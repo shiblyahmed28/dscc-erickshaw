@@ -1891,6 +1891,100 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "প্রয়োজনীয় নথি যুক্ত করা হয়নি: {keys}",
         "Required documents are missing: {keys}",
     ),
+    # X3.3: appointments
+    "APPOINTMENT_PURPOSE_INVALID": (
+        "এই আবেদনে এই ধরনের অ্যাপয়েন্টমেন্ট হয় না।",
+        "This kind of appointment does not apply to this application.",
+    ),
+    "APPOINTMENT_APPLICATION_NOT_OPEN": (
+        "আবেদনটি এখন পর্যালোচনায় নেই।",
+        "The application is not under review.",
+    ),
+    "APPOINTMENT_EXISTS": (
+        "এই উদ্দেশ্যে একটি অ্যাপয়েন্টমেন্ট আগেই নির্ধারিত আছে।",
+        "An appointment for this purpose is already scheduled.",
+    ),
+    "APPOINTMENT_NOT_OPEN": (
+        "অ্যাপয়েন্টমেন্টটি আর নির্ধারিত অবস্থায় নেই।",
+        "The appointment is no longer scheduled.",
+    ),
+    "APPOINTMENT_SLOT_REQUIRED": (
+        "পরীক্ষার জন্য প্রকাশিত সময়সূচি থেকে একটি সময় বেছে নিন।",
+        "Pick a published time slot for an exam.",
+    ),
+    "APPOINTMENT_TIME_REQUIRED": (
+        "একটি সময়সূচি অথবা একটি তারিখ দিন, দুটোই নয়।",
+        "Give either a time slot or a date, not both.",
+    ),
+    "APPOINTMENT_DATE_INVALID": (
+        "আজ বা ভবিষ্যতের তারিখ দিন; শেষ সময় শুরুর পরে হতে হবে।",
+        "Give today or a later date; the end time must be after the start.",
+    ),
+    "APPOINTMENT_TOO_EARLY": (
+        "নির্ধারিত দিনের আগে সম্পন্ন বা অনুপস্থিত চিহ্নিত করা যায় না।",
+        "It cannot be marked done or missed before its day.",
+    ),
+    "APPOINTMENT_OFFICER_INVALID": (
+        "নির্বাচিত কর্মকর্তাকে অ্যাপয়েন্টমেন্টে দেওয়া যায় না।",
+        "That officer cannot be assigned to an appointment.",
+    ),
+    "SLOT_OTHER_PURPOSE": (
+        "এই স্থানটি এই উদ্দেশ্যে ব্যবহার হয় না।",
+        "This place is not used for this purpose.",
+    ),
+    "SLOT_RANGE_INVALID": (
+        "তারিখের পরিসর, বার, সময় ও আসন ঠিকভাবে দিন (একবারে অনধিক {max}টি সময়)।",
+        "Give a valid date range, weekdays, times and capacity (at most {max} slots at once).",
+    ),
+    "PLACE_INVALID": (
+        "স্থানের নাম ও অন্তত একটি উদ্দেশ্য দিন।",
+        "Give the place's names and at least one purpose.",
+    ),
+    # X3.3: scored checklists
+    "CHECKLIST_KIND_INVALID": (
+        "এই আবেদনে এই চেকলিস্ট প্রযোজ্য নয়।",
+        "This checklist does not apply to this application.",
+    ),
+    "CHECKLIST_NO_TEMPLATE": (
+        "এই চেকলিস্টের কোনো চালু নমুনা নেই।",
+        "There is no current template for this checklist.",
+    ),
+    "CHECKLIST_TEMPLATE_INVALID": (
+        "চেকলিস্টের নমুনা সঠিক নয়। বিস্তারিত (ইংরেজিতে): {why}",
+        "The checklist template is not valid: {why}",
+    ),
+    "CHECKLIST_NOT_SIGNED": (
+        "স্বাক্ষর না করা চেকলিস্টের পিডিএফ হয় না।",
+        "An unsigned checklist has no PDF.",
+    ),
+    "CHECKLIST_SIGNED": (
+        "স্বাক্ষরিত চেকলিস্ট বদলানো যায় না।",
+        "A signed checklist cannot be changed.",
+    ),
+    "CHECKLIST_TEMPLATE_BUSY": (
+        "একই সময়ে আরেকজন এই নমুনা প্রকাশ করেছেন। আবার চেষ্টা করুন।",
+        "Someone else published this template at the same moment. Try again.",
+    ),
+    "CHECKLIST_DRAFT_EXISTS": (
+        "এই চেকলিস্টের একটি খসড়া আগেই আছে।",
+        "A draft of this checklist already exists.",
+    ),
+    "CHECKLIST_INCOMPLETE": (
+        "বাধ্যতামূলক বিষয় বা ছবি বাকি আছে: {items_bn}",
+        "Mandatory answers or photos are missing: {items_en}",
+    ),
+    "CHECKLIST_ITEM_UNKNOWN": (
+        "এই চেকলিস্টে এমন কোনো বিষয় নেই।",
+        "The checklist has no such item.",
+    ),
+    "CHECKLIST_VALUE_INVALID": (
+        "মানটি সঠিক নয়: {item_bn}",
+        "The value is not valid: {item_en}",
+    ),
+    "CHECKLIST_PHOTO_INVALID": (
+        "ছবিটি গ্রহণযোগ্য নয়। নিজের আপলোড করা ছবি দিন।",
+        "The picture cannot be used. Attach a picture you uploaded.",
+    ),
     "LICENCE_ALREADY_HELD": (
         "এর জন্য একটি চালু লাইসেন্স ইতিমধ্যে আছে।",
         "A live licence for this already exists.",

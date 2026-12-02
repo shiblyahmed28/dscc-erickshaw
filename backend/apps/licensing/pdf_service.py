@@ -42,3 +42,33 @@ def make_pdf(*, licence_id: Any, actor: Any) -> Any:
             after={"pdf_file": str(file.pk)},
         )
     return file
+
+
+def make_checklist_pdf(*, run_id: Any, actor: Any) -> Any:
+    """(Re)make a signed checklist run's PDF (X3.3)."""
+    from . import checklist_documents
+    from .enums import ChecklistRunStatus
+    from .models import ChecklistRun
+
+    with transaction.atomic():
+        run = (
+            ChecklistRun.objects.select_for_update(of=("self",))
+            .select_related("template", "application__applicant_person", "filled_by")
+            .filter(pk=run_id, status=ChecklistRunStatus.SIGNED)
+            .first()
+        )
+        if run is None:
+            return None
+        file = checklist_documents.render(run, actor=actor)
+        previous = run.pdf_file_id
+        run.pdf_file = file
+        run.save(update_fields=["pdf_file", "updated_at"])
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="licensing.checklist_run",
+            entity_id=run.pk,
+            before={"pdf_file": str(previous) if previous else None},
+            after={"pdf_file": str(file.pk)},
+        )
+    return file

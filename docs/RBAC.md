@@ -214,15 +214,15 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 | Role | Name | Organisation | Rank | Permissions |
 | --- | --- | --- | --- | --- |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 129 |
-| `cro` | CRO | DSCC | 50 | 38 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 135 |
+| `cro` | CRO | DSCC | 50 | 40 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
-| `verification_officer` | Verification officer | DSCC | 30 | 24 |
+| `verification_officer` | Verification officer | DSCC | 30 | 28 |
 | `officer` | Officer | DSCC | 20 | 40 |
 | `collection_desk` | Collection desk | DSCC | 15 | 19 |
 | `data_entry_operator` | Data entry operator | DSCC | 10 | 20 |
 | `report_viewer` | Report viewer | DSCC | 5 | 8 |
-| `auditor` | Auditor | DSCC | 0 | 32 |
+| `auditor` | Auditor | DSCC | 0 | 34 |
 | `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 11 |
 | `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 5 |
 | `police_admin` | Police administrator | POLICE | 70 | 46 |
@@ -231,9 +231,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 134 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 140 |
 
-### Permissions (134) and the default roles that hold them
+### Permissions (140) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -329,9 +329,15 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `gps.view_live` | gps | ACTION | View live GPS | auditor, case_officer, cro, dscc_admin, police_admin |
 | `gps.view_tracks` | gps | ACTION | View GPS tracks | case_officer, dscc_admin, police_admin |
 | `intercc.manage` | intercc | ACTION | Manage inter-CC exchange | dscc_admin |
+| `appointment.manage_places` | licensing | ACTION | Manage appointment places and slots | dscc_admin |
+| `appointment.schedule` | licensing | ACTION | Schedule appointments | dscc_admin, verification_officer |
+| `checklist.fill` | licensing | ACTION | Fill checklists | dscc_admin, verification_officer |
+| `checklist.manage_templates` | licensing | ACTION | Edit checklist templates | dscc_admin |
 | `licence.cancel` | licensing | ACTION | Cancel a licence | cro, dscc_admin |
 | `licence.reinstate` | licensing | ACTION | Reinstate a licence | cro, dscc_admin |
 | `licence.suspend` | licensing | ACTION | Suspend a licence | cro, dscc_admin |
+| `page.appointments` | licensing | PAGE | Appointments | auditor, cro, dscc_admin, verification_officer |
+| `page.checklists` | licensing | PAGE | Checklists | auditor, cro, dscc_admin, verification_officer |
 | `page.licences` | licensing | PAGE | Licences | auditor, cro, dscc_admin |
 | `notification.log_view` | notifications | ACTION | View notification log | dscc_admin |
 | `notification.manage` | notifications | ACTION | Manage the notification matrix | dscc_admin |

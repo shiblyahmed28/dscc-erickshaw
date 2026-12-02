@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import views
+from . import appointment_views, checklist_views, views
 
 urlpatterns = [
     path("licences/", views.LicenceViewSet.as_view({"get": "list"}), name="licences"),
@@ -23,5 +23,95 @@ urlpatterns = [
             name=f"licence-{name}",
         )
         for name in views.ACTIONS
+    ),
+    # X3.3: appointments
+    path(
+        "appointment-places/",
+        appointment_views.PlaceViewSet.as_view({"get": "list", "post": "create"}),
+        name="appointment-places",
+    ),
+    path(
+        "appointment-places/<uuid:pk>/",
+        appointment_views.PlaceViewSet.as_view({"patch": "partial_update"}),
+        name="appointment-place",
+    ),
+    path(
+        "appointment-slots/",
+        appointment_views.SlotViewSet.as_view({"get": "list"}),
+        name="appointment-slots",
+    ),
+    path(
+        "appointment-slots/bulk/",
+        appointment_views.SlotViewSet.as_view({"post": "bulk"}),
+        name="appointment-slots-bulk",
+    ),
+    path(
+        "appointment-slots/<uuid:pk>/close/",
+        appointment_views.SlotViewSet.as_view({"post": "close"}),
+        name="appointment-slot-close",
+    ),
+    path(
+        "appointments/",
+        appointment_views.AppointmentViewSet.as_view({"get": "list", "post": "create"}),
+        name="appointments",
+    ),
+    path(
+        "appointments/<uuid:pk>/",
+        appointment_views.AppointmentViewSet.as_view({"get": "retrieve"}),
+        name="appointment-detail",
+    ),
+    *(
+        path(
+            f"appointments/<uuid:pk>/{name}/",
+            appointment_views.AppointmentViewSet.as_view({"post": name}),
+            name=f"appointment-{name}",
+        )
+        for name in ("reschedule", "cancel", "outcome")
+    ),
+    path(
+        "appointment-officers/",
+        appointment_views.OfficerOptionsView.as_view(),
+        name="appointment-officers",
+    ),
+    path(
+        "applications/<uuid:pk>/options/",
+        appointment_views.ApplicationOptionsView.as_view(),
+        name="licensing-application-options",
+    ),
+    # X3.3: scored checklists
+    path(
+        "checklist-templates/",
+        checklist_views.TemplateViewSet.as_view({"get": "list", "post": "create"}),
+        name="checklist-templates",
+    ),
+    path(
+        "checklist-templates/<uuid:pk>/",
+        checklist_views.TemplateViewSet.as_view({"get": "retrieve"}),
+        name="checklist-template",
+    ),
+    path(
+        "checklist-runs/",
+        checklist_views.RunViewSet.as_view({"get": "list", "post": "create"}),
+        name="checklist-runs",
+    ),
+    path(
+        "checklist-runs/<uuid:pk>/",
+        checklist_views.RunViewSet.as_view({"get": "retrieve"}),
+        name="checklist-run",
+    ),
+    path(
+        "checklist-runs/<uuid:pk>/answers/",
+        checklist_views.RunViewSet.as_view({"put": "answers"}),
+        name="checklist-run-answers",
+    ),
+    path(
+        "checklist-runs/<uuid:pk>/sign/",
+        checklist_views.RunViewSet.as_view({"post": "sign"}),
+        name="checklist-run-sign",
+    ),
+    path(
+        "checklist-runs/<uuid:pk>/pdf/",
+        checklist_views.RunViewSet.as_view({"get": "pdf"}),
+        name="checklist-run-pdf",
     ),
 ]

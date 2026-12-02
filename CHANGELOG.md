@@ -13,6 +13,31 @@ Entry template:
 ### Known gaps
 ```
 
+## [X3.3] — 2026-12-02 — Appointments and scored checklists ★
+### Added
+- Appointment places and time slots (bulk publish by weekday and time, holidays skipped), appointments of licence applications (schedule, move, cancel, done, missed) with history; a slot cannot be overbooked (row lock and a database check). A withdrawn, rejected or cancelled application cancels its appointments.
+- Scored checklists: versioned templates (yes/no, score, measured number, text, photo required, weights, pass marks per section and overall), runs filled and signed with PASS/FAIL, limits read from the settings at signing, a PDF; five starter templates (`seed_checklist_templates`: factory, model test, driving exam, garage site, charging site).
+- Settings `DL_EXAM_PASS_PERCENT` (60) and `SPEEDOMETER_TOLERANCE_PERCENT` (10); 6 permissions (140); notification events `appointment.scheduled/changed/cancelled` (e-mail, SMS, in-app, push) and the audience "assigned officers"; file purpose `CHECKLIST_PHOTO` (pictures only).
+- Screens: my appointments, appointment places and slots, appointment and checklist panels on the licence-application review page, checklist list, fill-and-sign page, template editor.
+- API under `/api/v1/licensing/`: appointment places, slots, appointments, officers, application options, checklist templates and runs.
+### Changed
+- `workflow.transitions` has end hooks (run when an application ends refused). `purge_demo_data` removes appointments, slots and checklist runs (places and templates stay).
+### Database (migrations: `licensing/0003_x33_appointments_checklists`, `core/0014_x33_checklist_photo_purpose`; reversible)
+### Docs
+- ADR-X33, `docs/API.md`, `docs/BUSINESS_RULES.md`, `DATABASE.md`, `ABOUT.md`, `CONTEXT_CLAUDE.md`.
+### Fixed
+- In-session ★ `phase-reviewer`: PASS WITH FIXES (0 high, 8 medium, several low). Fixed: (M1) section and item codes are small letters, digits and `_` only (a "." made signing crash or silently drop a mandatory item); (M2) a cancelled appointment no longer opens the application's appointments and checklists to its officers; (M3) one reachability rule for reads and writes, and only DSCC and Police users can be assigned; (M4) tests for an unassigned zone holder (runs and pictures); (M5) the screens read every page of slots, appointments and runs, and an already started slot of today is not offered; (M6) newly added officers and a new end time are told; (M7) the move form changes officers and records the reason; (M8) the application's checklists open from "my appointments" (assigned officers outside the review page's scope had no way in). Lows: reasons and answered values in the audit rows; item names in the refusals in both languages; a malformed template is a refusal, not a server error; a run cannot hang on a cancelled appointment; a new place needs its time; labelled inputs.
+### Bugs
+- Found by `make ci`: a latent test-isolation bug from X3.1. Its parallel numbering test runs eager Celery tasks in threads, which can leave Celery's process-wide "inside a task" flag set; a later `result.get()` on the same worker (`core/tests/test_celery.py`) then failed, depending on how tests were spread over workers. Reproduced 4 of 4 with that pair; `backend/conftest.py` now resets the flag before every test (0 of 6 after). No application code changed.
+- Found while building: the demo purge did not know the new tables (fixed); two serializer names would have collided with existing API components (renamed). Open: none known.
+### Gaps
+- Appointments and checklists do not move the application's state; the module chains do (X5–X7). Citizens have no appointment screen yet.
+- Only the verification officer and CRO hold the new rights; the examiner, inspector and committee roles come with X3.4/X3.5.
+- No appointment reminders (X8.2). The template editor takes setting codes as text.
+- For X5 to X7: several signed runs per application and kind are allowed (a FAIL can be followed by a new PASS): define which counts; a driving exam run needs no appointment and the screen never links one (X6.2: attempts, retake wait, exam link); an issued application does not cancel a future appointment; a RETURNED application's appointment can be cancelled but not moved.
+### Manual tests
+- Create an exam centre with slots for next week; fill a demo garage checklist with a photo; print the PDF. Result: pending.
+
 ## [X3.2] — 2026-12-02 — Licence applications on the workflow engine ★
 ### Added
 - Application types MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, LICENCE_RENEWAL (GARAGE_LICENCE gets its own kind); number series MLA, MDA, DLA, GLA, LRA; 13 neutral states (APP_FEE_DUE, FORM_OPEN, SUBMITTED, UNDER_VERIFICATION, UNDER_COMMITTEE_REVIEW, VISIT_SCHEDULED, EXAM_SCHEDULED, EXAM_PASSED, EXAM_FAILED, AWAITING_DECISION, LICENCE_FEE_DUE, AWAITING_ISSUE, ISSUED) with tracker text and their own transition table (ADR-X32).

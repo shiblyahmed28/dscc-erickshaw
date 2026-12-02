@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AppointmentPanel } from '@/features/appointments/components/AppointmentPanel'
+import { ChecklistPanel } from '@/features/checklists/components/ChecklistPanel'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApplicationPaymentsPanel } from '@/features/finance/components/ApplicationPaymentsPanel'
@@ -169,6 +171,14 @@ export default function LicenceAppReviewPage() {
           </ul>
         )}
       </section>
+
+      {/* X3.3: exams, visits and scored checklists of this application */}
+      <Can perm="page.appointments">
+        <AppointmentPanel applicationId={app.id} />
+      </Can>
+      <Can perm="page.checklists">
+        <ChecklistPanel applicationId={app.id} />
+      </Can>
 
       <section className="grid gap-2" aria-label={t('apps.review.payments')}>
         <ApplicationPaymentsPanel applicationId={app.id} />

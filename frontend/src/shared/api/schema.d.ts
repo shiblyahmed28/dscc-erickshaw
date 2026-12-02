@@ -5517,6 +5517,330 @@ export interface paths {
         patch: operations["iam_users_roles_partial_update"];
         trace?: never;
     };
+    "/api/v1/licensing/applications/{id}/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What an application can have: appointment purposes and checklist kinds. */
+        get: operations["licensing_applications_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointment-officers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Who may be assigned to an appointment. */
+        get: operations["licensing_appointment_officers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointment-places/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["licensing_appointment_places_list"];
+        put?: never;
+        post: operations["licensing_appointment_places_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointment-places/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["licensing_appointment_places_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/licensing/appointment-slots/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?place=&from=&to=&purpose=&open=1``: the published times. */
+        get: operations["licensing_appointment_slots_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointment-slots/{id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?place=&from=&to=&purpose=&open=1``: the published times. */
+        post: operations["licensing_appointment_slots_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointment-slots/bulk/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?place=&from=&to=&purpose=&open=1``: the published times. */
+        post: operations["licensing_appointment_slots_bulk_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?mine=1&application=&from=&to=&status=``. */
+        get: operations["licensing_appointments_list"];
+        put?: never;
+        /** @description ``GET ?mine=1&application=&from=&to=&status=``. */
+        post: operations["licensing_appointments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointments/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?mine=1&application=&from=&to=&status=``. */
+        get: operations["licensing_appointments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointments/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?mine=1&application=&from=&to=&status=``. */
+        post: operations["licensing_appointments_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointments/{id}/outcome/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?mine=1&application=&from=&to=&status=``. */
+        post: operations["licensing_appointments_outcome_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/appointments/{id}/reschedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?mine=1&application=&from=&to=&status=``. */
+        post: operations["licensing_appointments_reschedule_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/checklist-runs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?application=``: the runs the user may reach (by application scope or assignment). */
+        get: operations["licensing_checklist_runs_list"];
+        put?: never;
+        /** @description ``GET ?application=``: the runs the user may reach (by application scope or assignment). */
+        post: operations["licensing_checklist_runs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/checklist-runs/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?application=``: the runs the user may reach (by application scope or assignment). */
+        get: operations["licensing_checklist_runs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/checklist-runs/{id}/answers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description ``GET ?application=``: the runs the user may reach (by application scope or assignment). */
+        put: operations["licensing_checklist_runs_answers_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/checklist-runs/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?application=``: the runs the user may reach (by application scope or assignment). */
+        get: operations["licensing_checklist_runs_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/checklist-runs/{id}/sign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?application=``: the runs the user may reach (by application scope or assignment). */
+        post: operations["licensing_checklist_runs_sign_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/checklist-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?kind=&current=1``; ``POST`` publishes the next version of a kind. */
+        get: operations["licensing_checklist_templates_list"];
+        put?: never;
+        /** @description ``GET ?kind=&current=1``; ``POST`` publishes the next version of a kind. */
+        post: operations["licensing_checklist_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/checklist-templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET ?kind=&current=1``; ``POST`` publishes the next version of a kind. */
+        get: operations["licensing_checklist_templates_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/licensing/licences/": {
         parameters: {
             query?: never;
@@ -8546,6 +8870,164 @@ export interface components {
             /** Format: uuid */
             medical_certificate_file_id?: string | null;
         };
+        Appointment: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly application: components["schemas"]["_AppointmentApplication"];
+            readonly purpose: components["schemas"]["AppointmentPurposeEnum"];
+            readonly status: components["schemas"]["AppointmentStatusEnum"];
+            /** Format: uuid */
+            readonly slot: string | null;
+            /** Format: uuid */
+            readonly place: string | null;
+            readonly place_name_bn: string;
+            readonly place_name_en: string;
+            readonly location: string;
+            /** Format: date */
+            readonly date: string;
+            /** Format: time */
+            readonly start_time: string | null;
+            /** Format: time */
+            readonly end_time: string | null;
+            readonly officers: components["schemas"]["_AppointmentOfficer"][];
+            readonly note: string;
+            readonly reason: string;
+            readonly reschedule_count: number;
+            readonly history: components["schemas"]["AppointmentChange"][];
+        };
+        AppointmentBulkSlotsInput: {
+            /** Format: uuid */
+            place: string;
+            /** Format: date */
+            date_from: string;
+            /** Format: date */
+            date_to: string;
+            weekdays: number[];
+            times: components["schemas"]["_AppointmentTimeRange"][];
+            capacity: number;
+            /** @default true */
+            skip_holidays: boolean;
+        };
+        AppointmentBulkSlotsResult: {
+            created: number;
+        };
+        AppointmentCancelInput: {
+            reason: string;
+        };
+        AppointmentChange: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly action: components["schemas"]["AppointmentChangeActionEnum"];
+            /** Format: date-time */
+            readonly at: string;
+            readonly reason: string;
+            readonly data: unknown;
+            readonly actor_name: string;
+        };
+        /**
+         * @description * `SCHEDULED` - Scheduled
+         *     * `RESCHEDULED` - Rescheduled
+         *     * `CANCELLED` - Cancelled
+         *     * `DONE` - Done
+         *     * `MISSED` - Missed
+         * @enum {string}
+         */
+        AppointmentChangeActionEnum: "SCHEDULED" | "RESCHEDULED" | "CANCELLED" | "DONE" | "MISSED";
+        AppointmentOfficerOption: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        AppointmentOutcomeInput: {
+            status: components["schemas"]["AppointmentOutcomeInputStatusEnum"];
+        };
+        /**
+         * @description * `DONE` - DONE
+         *     * `MISSED` - MISSED
+         * @enum {string}
+         */
+        AppointmentOutcomeInputStatusEnum: "DONE" | "MISSED";
+        AppointmentPlace: {
+            /** Format: uuid */
+            readonly id: string;
+            name_bn: string;
+            name_en: string;
+            address_bn?: string;
+            address_en?: string;
+            /** Format: uuid */
+            ward?: string | null;
+            purposes: components["schemas"]["AppointmentPurposeEnum"][];
+            is_active?: boolean;
+        };
+        /**
+         * @description * `DL_EXAM` - Driving licence exam
+         *     * `SITE_VISIT` - Site visit
+         *     * `FACTORY_VISIT` - Factory visit
+         * @enum {string}
+         */
+        AppointmentPurposeEnum: "DL_EXAM" | "SITE_VISIT" | "FACTORY_VISIT";
+        AppointmentRescheduleInput: {
+            /** Format: uuid */
+            slot?: string | null;
+            /** Format: date */
+            date?: string | null;
+            /** Format: time */
+            start_time?: string | null;
+            /** Format: time */
+            end_time?: string | null;
+            /** Format: uuid */
+            place?: string | null;
+            /** @default  */
+            location: string;
+            officers?: string[];
+            /** @default  */
+            reason: string;
+        };
+        AppointmentScheduleInput: {
+            /** Format: uuid */
+            slot?: string | null;
+            /** Format: date */
+            date?: string | null;
+            /** Format: time */
+            start_time?: string | null;
+            /** Format: time */
+            end_time?: string | null;
+            /** Format: uuid */
+            place?: string | null;
+            /** @default  */
+            location: string;
+            /** Format: uuid */
+            application: string;
+            purpose: components["schemas"]["AppointmentPurposeEnum"];
+            officers?: string[];
+            /** @default  */
+            note: string;
+        };
+        AppointmentSlot: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly place: string;
+            readonly place_name_bn: string;
+            readonly place_name_en: string;
+            /** Format: date */
+            readonly date: string;
+            /** Format: time */
+            readonly start_time: string;
+            /** Format: time */
+            readonly end_time: string;
+            readonly capacity: number;
+            readonly booked: number;
+            readonly is_open: boolean;
+        };
+        /**
+         * @description * `SCHEDULED` - Scheduled
+         *     * `DONE` - Done
+         *     * `MISSED` - Missed
+         *     * `CANCELLED` - Cancelled
+         * @enum {string}
+         */
+        AppointmentStatusEnum: "SCHEDULED" | "DONE" | "MISSED" | "CANCELLED";
         ApprovalTask: {
             /** Format: uuid */
             readonly id: string;
@@ -9238,6 +9720,20 @@ export interface components {
             approved_ref?: string;
             readonly items: components["schemas"]["ChecklistItem"][];
         };
+        ChecklistAnswerInput: {
+            item: string;
+            yes?: boolean | null;
+            number?: string | null;
+            /** @default  */
+            text: string;
+            /** @default  */
+            remarks: string;
+            /** Format: uuid */
+            photo?: string | null;
+        };
+        ChecklistAnswersInput: {
+            answers: components["schemas"]["ChecklistAnswerInput"][];
+        };
         ChecklistCreate: {
             version: string;
             /** Format: date */
@@ -9271,6 +9767,153 @@ export interface components {
             is_mandatory: boolean;
             measure_unit?: string;
             limit_rule?: string;
+        };
+        ChecklistItemShape: {
+            code: string;
+            name_bn: string;
+            name_en: string;
+            item_type: components["schemas"]["ChecklistItemTypeEnum"];
+            /** Format: decimal */
+            weight: string;
+            /** Format: decimal */
+            max_score?: string | null;
+            /** Format: decimal */
+            min_value?: string | null;
+            /** Format: decimal */
+            max_value?: string | null;
+            min_setting?: string;
+            max_setting?: string;
+            /** Format: decimal */
+            target_value?: string | null;
+            tolerance_setting?: string;
+            unit?: string;
+            is_mandatory: boolean;
+            photo_required: boolean;
+        };
+        /**
+         * @description * `YES_NO` - Yes or no
+         *     * `SCORE` - Score
+         *     * `NUMBER` - Measured number
+         *     * `TEXT` - টেক্সট
+         * @enum {string}
+         */
+        ChecklistItemTypeEnum: "YES_NO" | "SCORE" | "NUMBER" | "TEXT";
+        /**
+         * @description * `FACTORY` - Factory visit
+         *     * `MODEL_TEST` - Model test
+         *     * `DL_EXAM` - Driving licence exam
+         *     * `GARAGE_SITE` - Garage site
+         *     * `CHARGING_SITE` - Charging point site
+         * @enum {string}
+         */
+        ChecklistKindEnum: "FACTORY" | "MODEL_TEST" | "DL_EXAM" | "GARAGE_SITE" | "CHARGING_SITE";
+        ChecklistPublishInput: {
+            kind: components["schemas"]["ChecklistKindEnum"];
+            name_bn: string;
+            name_en: string;
+            /** Format: decimal */
+            pass_percent?: string | null;
+            /** @default  */
+            pass_setting: string;
+            sections: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * @description * `PASS` - Pass
+         *     * `FAIL` - Fail
+         * @enum {string}
+         */
+        ChecklistResultEnum: "PASS" | "FAIL";
+        ChecklistRun: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: string;
+            readonly version: number;
+            /** Format: uuid */
+            readonly application: string;
+            readonly application_no: string;
+            /** Format: uuid */
+            readonly appointment: string | null;
+            readonly status: components["schemas"]["ChecklistRunStatusEnum"];
+            readonly filled_by_name: string;
+            /** Format: decimal */
+            readonly total_points: string | null;
+            /** Format: decimal */
+            readonly max_points: string | null;
+            /** Format: decimal */
+            readonly percent: string | null;
+            readonly result: components["schemas"]["ChecklistResultEnum"];
+            /** Format: date-time */
+            readonly signed_at: string | null;
+        };
+        ChecklistRunDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: string;
+            readonly version: number;
+            /** Format: uuid */
+            readonly application: string;
+            readonly application_no: string;
+            /** Format: uuid */
+            readonly appointment: string | null;
+            /** @default DRAFT */
+            readonly status: components["schemas"]["ChecklistRunStatusEnum"];
+            readonly filled_by_name: string;
+            /** Format: decimal */
+            readonly total_points: string | null;
+            /** Format: decimal */
+            readonly max_points: string | null;
+            /** Format: decimal */
+            readonly percent: string | null;
+            readonly result: components["schemas"]["ChecklistResultEnum"];
+            /** Format: date-time */
+            readonly signed_at: string | null;
+            readonly template: components["schemas"]["ChecklistTemplate"];
+            readonly answers: {
+                [key: string]: unknown;
+            };
+            readonly limits: {
+                [key: string]: unknown;
+            };
+            readonly missing: string[];
+            readonly summary: unknown;
+        };
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `SIGNED` - Signed
+         * @enum {string}
+         */
+        ChecklistRunStatusEnum: "DRAFT" | "SIGNED";
+        ChecklistSectionShape: {
+            code: string;
+            name_bn: string;
+            name_en: string;
+            /** Format: decimal */
+            pass_percent?: string | null;
+            pass_setting?: string;
+            items: components["schemas"]["ChecklistItemShape"][];
+        };
+        ChecklistStartInput: {
+            /** Format: uuid */
+            application: string;
+            kind: components["schemas"]["ChecklistKindEnum"];
+            /** Format: uuid */
+            appointment?: string | null;
+        };
+        ChecklistTemplate: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["ChecklistKindEnum"];
+            readonly version: number;
+            readonly name_bn: string;
+            readonly name_en: string;
+            /** @default true */
+            readonly is_current: boolean;
+            /** Format: decimal */
+            readonly pass_percent: string | null;
+            readonly pass_setting: string;
+            readonly sections: components["schemas"]["ChecklistSectionShape"][];
         };
         /**
          * @description List, detail and draft in one shape: the stepper data (``steps``, ``valid``) is there for
@@ -10219,7 +10862,7 @@ export interface components {
             readonly mime_type: string;
             readonly size_bytes: number;
             readonly sha256: string;
-            readonly purpose: components["schemas"]["Purpose5feEnum"];
+            readonly purpose: components["schemas"]["Purpose3d9Enum"];
         };
         FileAppeal: {
             grounds: string;
@@ -10248,7 +10891,7 @@ export interface components {
         FileUpload: {
             /** Format: uri */
             file: string;
-            purpose: components["schemas"]["Purpose5feEnum"];
+            purpose: components["schemas"]["Purpose3d9Enum"];
         };
         FineChangeInput: {
             fine_amount: string;
@@ -10368,7 +11011,7 @@ export interface components {
             inspected_at?: string;
             /** Format: date-time */
             completed_at?: string | null;
-            result?: components["schemas"]["InspectionResultEnum"] | components["schemas"]["BlankEnum"];
+            result?: components["schemas"]["ChecklistResultEnum"] | components["schemas"]["BlankEnum"];
             defects_summary?: string;
             needs_reinspection?: boolean;
             /** @description For an inspection that calls for another one: why it cannot be started now. */
@@ -10400,12 +11043,6 @@ export interface components {
             /** Format: uuid */
             centre?: string | null;
         };
-        /**
-         * @description * `PASS` - Pass
-         *     * `FAIL` - Fail
-         * @enum {string}
-         */
-        InspectionResultEnum: "PASS" | "FAIL";
         Invoice: {
             /** Format: uuid */
             readonly id: string;
@@ -10791,6 +11428,11 @@ export interface components {
          * @enum {string}
          */
         LicenceStatusEnum: "ACTIVE" | "EXPIRED" | "SUSPENDED" | "CANCELLED" | "CLOSED";
+        LicensingApplicationOptions: {
+            purposes: string[];
+            checklist_kinds: string[];
+            open: boolean;
+        };
         /** @description Fields shared by create and update (all optional on update). */
         LinkProfile: {
             name_bn: string;
@@ -11306,6 +11948,51 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ApplicationList"][];
         };
+        PaginatedAppointmentList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Appointment"][];
+        };
+        PaginatedAppointmentPlaceList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AppointmentPlace"][];
+        };
+        PaginatedAppointmentSlotList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AppointmentSlot"][];
+        };
         PaginatedApprovalTaskList: {
             /** @example 123 */
             count: number;
@@ -11380,6 +12067,36 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Chassis"][];
+        };
+        PaginatedChecklistRunList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ChecklistRun"][];
+        };
+        PaginatedChecklistTemplateList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ChecklistTemplate"][];
         };
         PaginatedDriverListList: {
             /** @example 123 */
@@ -11697,6 +12414,18 @@ export interface components {
             number?: number;
             name_bn?: string;
             name_en?: string;
+            is_active?: boolean;
+        };
+        PatchedAppointmentPlace: {
+            /** Format: uuid */
+            readonly id?: string;
+            name_bn?: string;
+            name_en?: string;
+            address_bn?: string;
+            address_en?: string;
+            /** Format: uuid */
+            ward?: string | null;
+            purposes?: components["schemas"]["AppointmentPurposeEnum"][];
             is_active?: boolean;
         };
         PatchedAreaWrite: {
@@ -12922,10 +13651,11 @@ export interface components {
          *     * `GENERATED_PDF` - Generated PDF
          *     * `IMPORT` - Import file
          *     * `REPORT_EXPORT` - Report export
+         *     * `CHECKLIST_PHOTO` - Checklist photo
          *     * `OTHER` - Other
          * @enum {string}
          */
-        Purpose5feEnum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "GARAGE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "OTHER";
+        Purpose3d9Enum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "GARAGE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "CHECKLIST_PHOTO" | "OTHER";
         Question: {
             question: string;
         };
@@ -14411,6 +15141,26 @@ export interface components {
          * @enum {string}
          */
         ZonePartModeEnum: "BANGLA_LETTER" | "ZONE_NUMBER" | "FIXED" | "NONE";
+        _AppointmentApplication: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            type: string;
+            state: string;
+            applicant_bn: string;
+            applicant_en: string;
+        };
+        _AppointmentOfficer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        _AppointmentTimeRange: {
+            /** Format: time */
+            start: string;
+            /** Format: time */
+            end: string;
+        };
         _Bilingual: {
             bn: string;
             en: string;
@@ -24277,6 +25027,572 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Assignment"];
+                };
+            };
+        };
+    };
+    licensing_applications_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensingApplicationOptions"];
+                };
+            };
+        };
+    };
+    licensing_appointment_officers_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentOfficerOption"][];
+                };
+            };
+        };
+    };
+    licensing_appointment_places_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAppointmentPlaceList"];
+                };
+            };
+        };
+    };
+    licensing_appointment_places_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentPlace"];
+                "application/x-www-form-urlencoded": components["schemas"]["AppointmentPlace"];
+                "multipart/form-data": components["schemas"]["AppointmentPlace"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentPlace"];
+                };
+            };
+        };
+    };
+    licensing_appointment_places_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAppointmentPlace"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAppointmentPlace"];
+                "multipart/form-data": components["schemas"]["PatchedAppointmentPlace"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentPlace"];
+                };
+            };
+        };
+    };
+    licensing_appointment_slots_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAppointmentSlotList"];
+                };
+            };
+        };
+    };
+    licensing_appointment_slots_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentSlot"];
+                };
+            };
+        };
+    };
+    licensing_appointment_slots_bulk_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentBulkSlotsInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AppointmentBulkSlotsInput"];
+                "multipart/form-data": components["schemas"]["AppointmentBulkSlotsInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentBulkSlotsResult"];
+                };
+            };
+        };
+    };
+    licensing_appointments_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAppointmentList"];
+                };
+            };
+        };
+    };
+    licensing_appointments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentScheduleInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AppointmentScheduleInput"];
+                "multipart/form-data": components["schemas"]["AppointmentScheduleInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+        };
+    };
+    licensing_appointments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+        };
+    };
+    licensing_appointments_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentCancelInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AppointmentCancelInput"];
+                "multipart/form-data": components["schemas"]["AppointmentCancelInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+        };
+    };
+    licensing_appointments_outcome_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentOutcomeInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AppointmentOutcomeInput"];
+                "multipart/form-data": components["schemas"]["AppointmentOutcomeInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+        };
+    };
+    licensing_appointments_reschedule_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AppointmentRescheduleInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AppointmentRescheduleInput"];
+                "multipart/form-data": components["schemas"]["AppointmentRescheduleInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+        };
+    };
+    licensing_checklist_runs_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedChecklistRunList"];
+                };
+            };
+        };
+    };
+    licensing_checklist_runs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistStartInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistStartInput"];
+                "multipart/form-data": components["schemas"]["ChecklistStartInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistRunDetail"];
+                };
+            };
+        };
+    };
+    licensing_checklist_runs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistRunDetail"];
+                };
+            };
+        };
+    };
+    licensing_checklist_runs_answers_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistAnswersInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistAnswersInput"];
+                "multipart/form-data": components["schemas"]["ChecklistAnswersInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistRunDetail"];
+                };
+            };
+        };
+    };
+    licensing_checklist_runs_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileLink"];
+                };
+            };
+        };
+    };
+    licensing_checklist_runs_sign_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistRunDetail"];
+                };
+            };
+        };
+    };
+    licensing_checklist_templates_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedChecklistTemplateList"];
+                };
+            };
+        };
+    };
+    licensing_checklist_templates_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistPublishInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChecklistPublishInput"];
+                "multipart/form-data": components["schemas"]["ChecklistPublishInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+        };
+    };
+    licensing_checklist_templates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistTemplate"];
                 };
             };
         };

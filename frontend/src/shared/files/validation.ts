@@ -10,6 +10,7 @@ export type FilePurpose =
   | 'GENERATED_PDF'
   | 'IMPORT'
   | 'REPORT_EXPORT'
+  | 'CHECKLIST_PHOTO'
   | 'OTHER'
 
 export const MAX_UPLOAD_MB = Number(import.meta.env.VITE_FILE_MAX_MB ?? 5)
@@ -33,8 +34,16 @@ function extension(name: string): string {
   return dot < 0 ? '' : name.slice(dot + 1).toLowerCase()
 }
 
+/** Checklist photos are pictures only (X3.3); imports also take CSV and Excel. */
+function typesFor(purpose: FilePurpose): Record<string, string[]> {
+  if (purpose === 'IMPORT') return { ...BASE_TYPES, ...IMPORT_TYPES }
+  if (purpose === 'CHECKLIST_PHOTO')
+    return Object.fromEntries(Object.entries(BASE_TYPES).filter(([t]) => t.startsWith('image/')))
+  return BASE_TYPES
+}
+
 export function acceptFor(purpose: FilePurpose): string {
-  const types = purpose === 'IMPORT' ? { ...BASE_TYPES, ...IMPORT_TYPES } : BASE_TYPES
+  const types = typesFor(purpose)
   return [
     ...new Set(
       Object.values(types)
@@ -51,7 +60,7 @@ export function checkFile(
 ): FileProblem | null {
   if (file.size === 0) return 'empty'
   if (file.size > maxMb * 1024 * 1024) return 'tooLarge'
-  const types = purpose === 'IMPORT' ? { ...BASE_TYPES, ...IMPORT_TYPES } : BASE_TYPES
+  const types = typesFor(purpose)
   const ext = extension(file.name)
   const typeOk = file.type === '' || file.type in types
   const extOk = Object.values(types).some((exts) => exts.includes(ext))

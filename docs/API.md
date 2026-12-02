@@ -445,6 +445,23 @@ Fee first: an application is created in `APP_FEE_DUE` with only its fee invoice 
 | `/citizen/licence-applications/{id}/withdraw/` | POST | `{reason}`; while APP_FEE_DUE, FORM_OPEN, RETURNED, SUBMITTED or UNDER_VERIFICATION; an unpaid fee is cancelled | X3.2 |
 | `/workflow/licence-applications/{id}/` | GET | `page.applications` or `page.approvals`, scoped like every application; adds `applicant{name_*, nid, mobile, email, address}` (in full) and `task{id, step_*, allow_reject}`; moves go through `/workflow/approval-tasks/{id}/approve\|return\|reject/` and `/workflow/applications/{id}/documents/{doc}/verify/` | X3.2 |
 
+### appointments and checklists (X3.3, ADR-X33; `/api/v1/licensing/…`, staff only)
+Appointments and runs are reached through their application (all-zones holders; DSCC and Police) or by being assigned; anything else is a 404. Places, slots and templates are city-wide (changes need the permission with ALL scope).
+
+| Endpoint | Methods | Notes |
+| --- | --- | --- |
+| `appointment-places/` (+ `{id}/`) | GET POST PATCH | read: any appointment permission; write: `appointment.manage_places` |
+| `appointment-slots/` | GET | `?place=&from=&to=&purpose=&open=1` |
+| `appointment-slots/bulk/` · `{id}/close/` | POST | `{place, date_from, date_to, weekdays[0-6], times[{start,end}], capacity, skip_holidays}` → `{created}`; 422 `SLOT_RANGE_INVALID`, `SLOT_HAS_BOOKINGS` |
+| `appointments/` (+ `{id}/`) | GET POST | `page.appointments`; `?mine=1&application=&from=&to=&status=`; POST `{application, purpose, slot \| date+start_time+end_time, place?, location?, officers[], note}` (`appointment.schedule`) |
+| `appointments/{id}/reschedule/` · `cancel/` · `outcome/` | POST | reschedule: a new slot or date, officers, reason; cancel: `{reason}`; outcome `{status: DONE\|MISSED}` from the day. Codes: `SLOT_FULL`, `SLOT_CLOSED`, `SLOT_PAST`, `APPOINTMENT_EXISTS`, `APPOINTMENT_SLOT_REQUIRED`, `APPOINTMENT_TOO_EARLY` |
+| `appointment-officers/` | GET | holders of `page.appointments` |
+| `applications/{id}/options/` | GET | `{purposes, checklist_kinds, open}` |
+| `checklist-templates/` (+ `{id}/`) | GET POST | `?kind=&current=1`; POST publishes the next version (`checklist.manage_templates`, ALL) |
+| `checklist-runs/` (+ `{id}/`) | GET POST | `?application=`; POST `{application, kind, appointment?}` (`checklist.fill`) |
+| `checklist-runs/{id}/answers/` | PUT | `{answers: [{item: "section.item", yes \| number \| text, remarks, photo}]}` |
+| `checklist-runs/{id}/sign/` · `pdf/` | POST · GET | sign: 422 `CHECKLIST_INCOMPLETE`; pdf: 5-minute link, audited |
+
 ### public (`/api/v1/public/…`, no auth, throttled)
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
@@ -527,7 +544,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-572 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+595 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -974,6 +991,29 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 | Path | Method | Access |
 | --- | --- | --- |
+| `/api/v1/licensing/applications/{pk}/options/` | GET | `page.appointments` or `appointment.schedule` or `page.checklists` or `checklist.fill` |
+| `/api/v1/licensing/appointment-officers/` | GET | `appointment.schedule` |
+| `/api/v1/licensing/appointment-places/` | GET | `page.appointments` or `appointment.schedule` or `appointment.manage_places` |
+| `/api/v1/licensing/appointment-places/` | POST | `appointment.manage_places` |
+| `/api/v1/licensing/appointment-places/{pk}/` | PATCH | `appointment.manage_places` |
+| `/api/v1/licensing/appointment-slots/` | GET | `page.appointments` or `appointment.schedule` or `appointment.manage_places` |
+| `/api/v1/licensing/appointment-slots/bulk/` | POST | `appointment.manage_places` |
+| `/api/v1/licensing/appointment-slots/{pk}/close/` | POST | `appointment.manage_places` |
+| `/api/v1/licensing/appointments/` | GET | `page.appointments` or `appointment.schedule` |
+| `/api/v1/licensing/appointments/` | POST | `appointment.schedule` |
+| `/api/v1/licensing/appointments/{pk}/` | GET | `page.appointments` or `appointment.schedule` |
+| `/api/v1/licensing/appointments/{pk}/cancel/` | POST | `appointment.schedule` |
+| `/api/v1/licensing/appointments/{pk}/outcome/` | POST | `appointment.schedule` |
+| `/api/v1/licensing/appointments/{pk}/reschedule/` | POST | `appointment.schedule` |
+| `/api/v1/licensing/checklist-runs/` | GET | `page.checklists` or `checklist.fill` |
+| `/api/v1/licensing/checklist-runs/` | POST | `checklist.fill` |
+| `/api/v1/licensing/checklist-runs/{pk}/` | GET | `page.checklists` or `checklist.fill` |
+| `/api/v1/licensing/checklist-runs/{pk}/answers/` | PUT | `checklist.fill` |
+| `/api/v1/licensing/checklist-runs/{pk}/pdf/` | GET | `page.checklists` or `checklist.fill` |
+| `/api/v1/licensing/checklist-runs/{pk}/sign/` | POST | `checklist.fill` |
+| `/api/v1/licensing/checklist-templates/` | GET | `page.checklists` or `checklist.fill` or `checklist.manage_templates` |
+| `/api/v1/licensing/checklist-templates/` | POST | `checklist.manage_templates` |
+| `/api/v1/licensing/checklist-templates/{pk}/` | GET | `page.checklists` or `checklist.fill` or `checklist.manage_templates` |
 | `/api/v1/licensing/licences/` | GET | `page.licences` |
 | `/api/v1/licensing/licences/{pk}/` | GET | `page.licences` |
 | `/api/v1/licensing/licences/{pk}/cancel/` | POST | `licence.cancel` |

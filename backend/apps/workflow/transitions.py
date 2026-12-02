@@ -89,6 +89,17 @@ def can_move(current: str, to: str) -> bool:
     return to == current or to in ALLOWED.get(current, frozenset())
 
 
+# X3.3: what other apps release when an application ends refused (appointments and their slots)
+_END_HOOKS: list[Any] = []
+
+
+def register_end_hook(fn: Any) -> None:
+    """``fn(app, state, actor)`` runs inside the transaction that ends an application as
+    REJECTED, WITHDRAWN or CANCELLED (the caller holds the application row lock)."""
+    if fn not in _END_HOOKS:
+        _END_HOOKS.append(fn)
+
+
 # an application that ends gives its garage place back (X1.2, G4-2)
 _FREES_THE_GARAGE: dict[str, str] = {
     S.REJECTED: "APPLICATION_REJECTED",
@@ -144,6 +155,8 @@ def set_state(
     app.save(update_fields=["state", "updated_at"])
     if to in _FREES_THE_GARAGE:
         _free_the_garage(app, _FREES_THE_GARAGE[to], actor)
+        for hook in _END_HOOKS:
+            hook(app, to, actor)
     audit.record(  # every status change, also those no person made (payment, booking, system)
         actor=actor if getattr(actor, "pk", None) else None,
         action=AuditAction.UPDATE,

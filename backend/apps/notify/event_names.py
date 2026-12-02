@@ -112,6 +112,9 @@ NAMES: dict[str, tuple[str, str]] = {
     "chassis.batch_verified": ("চেসিস যাচাই সম্পন্ন", "Chassis verified, awaiting approval"),
     "chassis.batch_reviewed": ("চেসিসের সিদ্ধান্ত", "Chassis decision"),
     "notify.daily_cap_near": ("দৈনিক ইমেইল সীমার কাছাকাছি", "Daily email cap near"),
+    "appointment.scheduled": ("অ্যাপয়েন্টমেন্ট নির্ধারিত", "Appointment scheduled"),  # X3.3
+    "appointment.changed": ("অ্যাপয়েন্টমেন্টের সময় বদল", "Appointment changed"),
+    "appointment.cancelled": ("অ্যাপয়েন্টমেন্ট বাতিল", "Appointment cancelled"),
     "licence.expiring": ("লাইসেন্সের মেয়াদ শেষ হচ্ছে", "Licence ending soon"),  # X3.1
     "licence.expired": ("লাইসেন্সের মেয়াদ শেষ", "Licence expired"),
     # ---------------------------------------------------------------- Reports (W11.1)
@@ -144,6 +147,9 @@ DYNAMIC_EMITS: dict[str, frozenset[str]] = {
         }
     ),
     "police/jobs.py": frozenset({"booking.reminder_day", "booking.reminder_soon"}),
+    "licensing/appointments.py": frozenset(  # X3.3
+        {"appointment.scheduled", "appointment.changed", "appointment.cancelled"}
+    ),
     "compliance/services.py": frozenset({"fitness.revoked", "fitness.refused"}),
     "fleet/chassis_approval.py": frozenset({"chassis.batch_verified", "chassis.batch_reviewed"}),
     "enforcement/services.py": frozenset(  # case transitions (X1.3)

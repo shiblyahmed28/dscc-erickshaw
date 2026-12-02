@@ -45,6 +45,10 @@
     "policeChecklist": "পরিদর্শন চেকলিস্ট",
     "policeDashboard": "পুলিশ ড্যাশবোর্ড",
     "policeMap": "পুলিশ মানচিত্র",
-    "licences": "লাইসেন্সসমূহ"
+    "licences": "লাইসেন্সসমূহ",
+    "appointments": "অ্যাপয়েন্টমেন্ট",
+    "appointmentPlaces": "অ্যাপয়েন্টমেন্টের স্থান",
+    "checklists": "চেকলিস্ট",
+    "checklistTemplates": "চেকলিস্টের নমুনা"
   }
 }

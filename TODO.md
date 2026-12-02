@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X3.3 — Appointments and scored checklists ★ (`docs/prompts/X3.3-appointments-checklists.md`, Opus), X3.2 is done and independently reviewed (2026-12-02).** Phase X2 is closed (tag `phase-X2`, 2026-12-02): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X2]` and the sub-phase records below; all X2 manual tests are pending. X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
+**Current sub-phase: X3.4 — Committees ★ (`docs/prompts/X3.4-committees.md`, Opus), after the independent review of X3.3 in a fresh session (ADR-X20).** X3.3 is done (2026-12-02). Phase X2 is closed (tag `phase-X2`, 2026-12-02): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X2]` and the sub-phase records below; all X2 manual tests are pending. X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -36,7 +36,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ### X3 Shared licensing engine
 - [x] **X3.1** Licence core: one licence record for all modules ★ (Opus) — `docs/prompts/X3.1-licence-core.md`
 - [x] **X3.2** Licence applications on the workflow engine ★ (Opus) — `docs/prompts/X3.2-licence-applications.md`
-- [ ] **X3.3** Appointments and scored checklists ★ (Opus) — `docs/prompts/X3.3-appointments-checklists.md`
+- [x] **X3.3** Appointments and scored checklists ★ (Opus) — `docs/prompts/X3.3-appointments-checklists.md`
 - [ ] **X3.4** Committees: members, votes, chair decision, minutes ★ (Opus) — `docs/prompts/X3.4-committees.md`
 - [ ] **X3.5** Modules in the menu, settings and roles (Sonnet) — `docs/prompts/X3.5-modules-menu-settings.md`
 
@@ -72,6 +72,14 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ---
 
 ## Records of finished X sub-phases
+
+### [x] X3.3 — Appointments and scored checklists ★ (2026-12-02)
+- Built: appointment places, slots (no overbooking), appointments with history; versioned scored checklists, runs, signing, PDF; settings `DL_EXAM_PASS_PERCENT`, `SPEEDOMETER_TOLERANCE_PERCENT`; 6 permissions; three notification events; screens (ADR-X33).
+- Review: in-session `phase-reviewer` PASS WITH FIXES (0 high, 8 medium fixed, several lows fixed). **Independent review in a fresh session still due** (ADR-X20).
+- **Gaps:** appointments and checklists do not move the application's state (X5 to X7); no citizen appointment screen; examiner/inspector/committee roles (X3.4, X3.5); no reminders (X8.2); template editor takes setting codes as text.
+- **Bugs:** found and fixed: the demo purge missed the new tables; serializer name collisions; the eight review mediums. Open: none known.
+- **Follow-ups:** several signed runs per application and kind (X5 to X7 decide which counts); a DL exam run needs no appointment (X6.2); ISSUED does not cancel a future appointment; RETURNED allows cancel but not move; more tests (concurrent move/cancel, template publish race, scoped users on slot bulk/close); the checklist screens link to the review page, which 404s for an assigned officer outside its scope (they work from "my appointments").
+- **Manual tests (result: pending):** create an exam centre with slots for next week; fill a demo garage checklist with a photo; print the PDF (a garage application under review is needed).
 
 ### [x] X3.2 — Licence applications on the workflow engine ★ (2026-12-02)
 - Built: licence types and 13 neutral states (ADR-X32), fee-first gate (`workflow/licence_apps.py`), licence chains, `ISSUE_LICENCE` (`licensing/application_issue.py`) and `licensing.services.renew`, 12 fee codes, `LICENCE_DOCS_<TYPE>` settings and document types, NID counter parts, citizen and staff API, officer review page, citizen chooser, licence-application page and 5-tab nav.

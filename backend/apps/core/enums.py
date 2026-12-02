@@ -15,6 +15,7 @@ class FilePurpose(models.TextChoices):
     GENERATED_PDF = "GENERATED_PDF", _("Generated PDF")
     IMPORT = "IMPORT", _("Import file")
     REPORT_EXPORT = "REPORT_EXPORT", _("Report export")
+    CHECKLIST_PHOTO = "CHECKLIST_PHOTO", _("Checklist photo")  # X3.3
     OTHER = "OTHER", _("Other")
 
 

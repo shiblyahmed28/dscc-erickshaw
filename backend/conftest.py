@@ -43,6 +43,17 @@ def _no_automatic_subscribers(request):
     notify_subscribers.register()
 
 
+@pytest.fixture(autouse=True)
+def _celery_join_flag():
+    """Celery keeps "a task is running" in one process-wide flag, saved and restored around each
+    eager task. That is not safe across threads: a test that runs eager tasks in parallel threads
+    (the number and slot concurrency tests) can leave it set, and a later ``result.get()`` in the
+    same worker then fails with "Never call result.get() within a task". Start every test clean."""
+    from celery._state import _set_task_join_will_block
+
+    _set_task_join_will_block(False)
+
+
 @pytest.fixture
 def api_client() -> APIClient:
     return APIClient()

@@ -11,6 +11,8 @@ routes, roads, slow areas, SAMPLE places), fees, rules, calendar, checklists, po
 manufacturers and approved models, inspection centres, offence types, saved report definitions.
 Licences (X3.1) are demo data and go; the kept manufacturers' licence records are made again from
 the number and date on the manufacturer.
+Appointments, published slots and filled checklists (X3.3) are demo data and go; appointment places
+and checklist templates stay.
 
 Dev/demo only: refuses unless ``DEBUG`` is on and ``ALLOW_PURGE=true``; ``--yes`` is required.
 """
@@ -52,6 +54,14 @@ TRANSACTIONAL_MODELS = (
     # from their number and date afterwards (``licensing.adoption``)
     licensing.LicenceEvent,
     licensing.Licence,
+    # X3.3: filled checklists, appointments, their history and published slots; places and
+    # checklist templates are masters and stay
+    licensing.ChecklistAnswer,
+    licensing.ChecklistRun,
+    licensing.AppointmentChange,
+    licensing.Appointment.officers.through,
+    licensing.Appointment,
+    licensing.AppointmentSlot,
     enforcement.EnfCase,  # W10: cases, evidence and accidents; offence types are a master
     enforcement.EnfEvidence,
     enforcement.EnfAccident,

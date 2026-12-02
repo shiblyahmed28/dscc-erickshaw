@@ -25,6 +25,7 @@ Django 5.2 + DRF + GeoDjango + Celery (Python 3.14) · React 19 + TS + Vite · P
 | notify | event names, templates, rules, matrix, email/in-app/SMS, push placeholder |
 | reports | status view, KPIs, dashboard, map data, report builder and exports |
 | licensing | **X3.1** the shared licence record of every module: `Licence` (6 kinds) + `LicenceEvent`; numbers/validity from settings (`numbers.py`), `services.issue/suspend/reinstate/cancel/use_quota`, nightly `licensing.daily` (expiry, reminders), base PDF, QR target `LICENCE`; the manufacturer licence lives here (ADR-X31: the maker row's number/date are a mirror kept by `sync_manufacturer_licence`) |
+| licensing (X3.3) | appointments (`appointments.py`: places, slots with a locked `booked` counter, exams and visits, history) and scored checklists (`checklists.py` + pure `scoring.py`: immutable template versions, runs, limits read at signing, PDF); `seed_checklist_templates` |
 | citizen | citizen portal API (own records only) · ops: field scans, QR resolutions |
 
 Outside systems only through `backend/integrations/` (`payments`, `sms`, `nid`, `intercc` = the national NID hub: HTTP when `HUB_ENABLED`, in-memory mock otherwise); mock is the default. `nidmock/` is a separate mock NID service (Compose profile `nidmock`): the portal at `/nidmock/` (admin `/nidmock/admin/`, login `/nidmock/login/`) and the mock national hub (app `hub`, `/api/v1/hub/report|totals/`, cities DSCC/DNCC/CCC by `seed_hub`). Only NID **hashes** (`NATIONAL_NID_PEPPER`) and counts go to the hub.
@@ -43,9 +44,9 @@ Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` a
 10. **Licence applications (X3.2, ADR-X32):** `licence_apps.py`: fee first outside the chain (APP_FEE_DUE → paid hook → FORM_OPEN), submit starts the chain SUBMIT → VERIFICATION → DECISION → LICENCE_FEE → ISSUE (`ISSUE_LICENCE` in `licensing/application_issue.py`, providers per type for X5–X7); own transition table; staff review page `/licence-applications/:id`.
 
 ### Registries and shared services (reuse these; no parallel versions)
-- **Settings:** one `SettingDef` in `core/settings_registry.py` (108 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
+- **Settings:** one `SettingDef` in `core/settings_registry.py` (110 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
 - **Regulated values:** `core.rules.get` (`core_regulatory_rule`); fees only via `finance.fees.get_fee` (`finance_fee_type`); versioning `core/versioning.py`. Money is `Decimal`.
-- **Permissions:** `iam/registry.py` (134 permissions, 18 default roles; generated list in `docs/RBAC.md`) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
+- **Permissions:** `iam/registry.py` (140 permissions, 18 default roles; generated list in `docs/RBAC.md`) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
 - **Notify:** a new event needs `notify/event_names.py`, `catalogue.py` (whitelisted values) and `defaults.py`, bn + en; a completeness test enforces it. `seed_templates`.
 - **Events:** `core.events.emit`; subscribers run after commit and may be asynchronous.
 - **PDFs:** `core.pdf.render` + `backend/templates/pdf/` (WeasyPrint, Noto Sans Bengali).
@@ -95,6 +96,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-02 — account unknown (env unset) — X3.3 done (★ review due)
+- State: X3.3 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (0 high, 8 medium fixed, several lows fixed; rest in TODO). **The independent ★ review in a fresh session is still due** before X3.4.
+- Last commit: `968a834` chore(handoff): X3.2 reviewed, X3.3 next (the X3.3 commit follows it)
+- Changed: appointments and scored checklists in `licensing` (ADR-X33): places, slots, appointments, versioned templates, runs, PDF; `transitions.register_end_hook`; settings `DL_EXAM_PASS_PERCENT`, `SPEEDOMETER_TOLERANCE_PERCENT`; 6 permissions (140); notify `appointment.*` and audience `ASSIGNED_OFFICERS`; `seed_checklist_templates`; screens `/appointments`, `/appointment-places`, `/checklists`, `/checklist-templates`, panels on the licence review page. Migrations `licensing/0003`, `core/0014`. `make ci` 2696 / 700, coverage 93.97 %; e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X3.3` (tell it not to run tests); then `/subphase X3.4`.
+- Open questions: zone-less licence applications (X3.2 M1) still open. Manual tests pending (X3.3 and earlier).
+- Traps: Celery's "inside a task" flag is process-wide and not thread-safe: `backend/conftest.py` resets it per test (a threaded test leaked it and broke `test_celery`). X3.4 adds the Committee organisation: `licensing.selectors.STAFF_SIDE_KINDS` limits who can be assigned and reach applications. The e2e sign-up limit: one full run in this session.
 
 ### 2026-12-02 14:54 — account unknown (env unset) — handoff after X3.2 (X3.3 next)
 - State: X3.1 and X3.2 built, reviewed and pushed; Phase X3 2/5, `Revision X: 16/36`. Nothing half built, no uncommitted work, no test run in progress. Both independent ★ reviews ran with fresh `phase-reviewer` agents in the building session (not cleared), as recorded in STATUS.

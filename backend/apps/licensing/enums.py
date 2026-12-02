@@ -43,3 +43,79 @@ class LicenceEventType(models.TextChoices):
     QUOTA_USED = "QUOTA_USED", _("Quota used")
     REMINDED = "REMINDED", _("Expiry reminder sent")
     PDF_MADE = "PDF_MADE", _("PDF made")
+
+
+# ------------------------------------------------------------------ X3.3: appointments
+
+
+class AppointmentPurpose(models.TextChoices):
+    DL_EXAM = "DL_EXAM", _("Driving licence exam")
+    SITE_VISIT = "SITE_VISIT", _("Site visit")
+    FACTORY_VISIT = "FACTORY_VISIT", _("Factory visit")
+
+
+class AppointmentStatus(models.TextChoices):
+    SCHEDULED = "SCHEDULED", _("Scheduled")
+    DONE = "DONE", _("Done")
+    MISSED = "MISSED", _("Missed")
+    CANCELLED = "CANCELLED", _("Cancelled")
+
+
+class AppointmentAction(models.TextChoices):
+    SCHEDULED = "SCHEDULED", _("Scheduled")
+    RESCHEDULED = "RESCHEDULED", _("Rescheduled")
+    CANCELLED = "CANCELLED", _("Cancelled")
+    DONE = "DONE", _("Done")
+    MISSED = "MISSED", _("Missed")
+
+
+# an exam is held at an exam centre in a published slot; a visit may also take a free date
+SLOT_ONLY_PURPOSES = (AppointmentPurpose.DL_EXAM,)
+
+
+# ------------------------------------------------------------------ X3.3: scored checklists
+
+
+class ChecklistKind(models.TextChoices):
+    FACTORY = "FACTORY", _("Factory visit")
+    MODEL_TEST = "MODEL_TEST", _("Model test")
+    DL_EXAM = "DL_EXAM", _("Driving licence exam")
+    GARAGE_SITE = "GARAGE_SITE", _("Garage site")
+    CHARGING_SITE = "CHARGING_SITE", _("Charging point site")
+
+
+class ChecklistItemType(models.TextChoices):
+    YES_NO = "YES_NO", _("Yes or no")
+    SCORE = "SCORE", _("Score")
+    NUMBER = "NUMBER", _("Measured number")
+    TEXT = "TEXT", _("Text")
+
+
+class ChecklistRunStatus(models.TextChoices):
+    DRAFT = "DRAFT", _("Draft")
+    SIGNED = "SIGNED", _("Signed")
+
+
+class ChecklistResult(models.TextChoices):
+    PASS = "PASS", _("Pass")
+    FAIL = "FAIL", _("Fail")
+
+
+# which licence kind an application type is about, for renewals too (REVISION_X §8)
+PURPOSES_OF_KIND: dict[str, tuple[str, ...]] = {
+    LicenceKind.MANUFACTURER: (AppointmentPurpose.FACTORY_VISIT,),
+    LicenceKind.MODEL: (AppointmentPurpose.FACTORY_VISIT,),
+    LicenceKind.LEARNER: (AppointmentPurpose.DL_EXAM,),
+    LicenceKind.DRIVING: (AppointmentPurpose.DL_EXAM,),
+    LicenceKind.GARAGE: (AppointmentPurpose.SITE_VISIT,),
+    LicenceKind.CHARGING: (AppointmentPurpose.SITE_VISIT,),
+}
+CHECKLISTS_OF_KIND: dict[str, tuple[str, ...]] = {
+    LicenceKind.MANUFACTURER: (ChecklistKind.FACTORY, ChecklistKind.MODEL_TEST),
+    LicenceKind.MODEL: (ChecklistKind.FACTORY, ChecklistKind.MODEL_TEST),
+    LicenceKind.LEARNER: (ChecklistKind.DL_EXAM,),
+    LicenceKind.DRIVING: (ChecklistKind.DL_EXAM,),
+    # one application may ask for a garage and a charging point (REVISION_X §8.4)
+    LicenceKind.GARAGE: (ChecklistKind.GARAGE_SITE, ChecklistKind.CHARGING_SITE),
+    LicenceKind.CHARGING: (ChecklistKind.CHARGING_SITE,),
+}

@@ -14,8 +14,8 @@ from django.utils import timezone
 
 from apps.iam.scoping import organisation_queryset, scope_queryset
 
-from .enums import LicenceKind, LicenceStatus
-from .models import Licence
+from .enums import AppointmentStatus, LicenceKind, LicenceStatus
+from .models import Appointment, ChecklistRun, Licence
 
 PAGE = "page.licences"
 
@@ -143,3 +143,86 @@ def active_licences_counter(kind: str) -> Any:
         return {"licences": n}
 
     return count
+
+
+# ------------------------------------------------------------------ X3.3: appointments, checklists
+
+
+STAFF_SIDE_KINDS = ("DSCC", "POLICE")  # X3.4 adds the committee's own path
+
+
+def is_staff_side(user: Any) -> bool:
+    """A user of an organisation that works on licence applications."""
+    from apps.iam.selectors import is_super_admin
+
+    organisation = getattr(user, "organisation", None)
+    return is_super_admin(user) or getattr(organisation, "kind", None) in STAFF_SIDE_KINDS
+
+
+def assigned_application_ids(user: Any) -> QuerySet[Appointment, Any]:
+    """Applications the user is assigned to through an appointment that was not cancelled."""
+    return (
+        Appointment.objects.filter(officers=user)
+        .exclude(status=AppointmentStatus.CANCELLED)
+        .values("application_id")
+    )
+
+
+def reaches_application(user: Any, permissions: tuple[str, ...], pk: Any) -> bool:
+    """May the user act on this licence application's appointments and checklists through one of
+    ``permissions``: in scope like every application (staff-side users only), or assigned."""
+    from apps.iam.selectors import effective_access
+    from apps.workflow import selectors as workflow_selectors
+
+    if is_staff_side(user):
+        access = effective_access(user)
+        for code in permissions:
+            if access.has(code) and (
+                workflow_selectors.scope_applications(user, code).filter(pk=pk).exists()
+            ):
+                return True
+    return assigned_application_ids(user).filter(application_id=pk).exists()
+
+
+def _reachable_applications(user: Any, permission: str) -> Q:
+    """Rows (with an ``application``) the user may reach through ``permission``: in scope like
+    every application (a licence application has no zone, so only an all-zones holder) for staff
+    of DSCC and the police, and for anyone the applications they are assigned to."""
+    from apps.iam.selectors import effective_access
+    from apps.workflow import selectors as workflow_selectors
+
+    assigned = Q(application_id__in=assigned_application_ids(user))
+    if not is_staff_side(user) or not effective_access(user).scopes_for(permission):
+        return assigned
+    in_scope = workflow_selectors.scope_applications(user, permission)
+    return Q(application__in=in_scope) | assigned
+
+
+def staff_appointments(user: Any, permission: str = "page.appointments") -> QuerySet[Appointment]:
+    # an officer keeps sight of their own appointments, cancelled ones included
+    mine = Q(officers=user)
+    ids = Appointment.objects.filter(_reachable_applications(user, permission) | mine).values("pk")
+    return (
+        Appointment.objects.filter(pk__in=ids)
+        .select_related("application__applicant_person", "place", "slot")
+        .prefetch_related("officers", "history__actor")
+    )
+
+
+def staff_runs(user: Any, permission: str = "page.checklists") -> QuerySet[ChecklistRun]:
+    ids = ChecklistRun.objects.filter(_reachable_applications(user, permission)).values("pk")
+    return ChecklistRun.objects.filter(pk__in=ids).select_related(
+        "template", "application__applicant_person", "filled_by", "appointment"
+    )
+
+
+def may_read_checklist_photo(user: Any, file: Any) -> bool:
+    """A checklist picture is read by whoever may see or fill a run it is attached to."""
+    from apps.core.permissions import user_has_permission
+
+    for code in ("page.checklists", "checklist.fill"):
+        if user_has_permission(user, code) and (
+            staff_runs(user, code).filter(answers__photo_id=file.pk).exists()
+        ):
+            return True
+    return False

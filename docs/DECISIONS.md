@@ -113,6 +113,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X30 | A typed chassis is only for migrated vehicles: the staff vehicle-create API takes a picked chassis for every new vehicle | Accepted (X2 audit) |
 | ADR-X31 | One licence record for every module (`licensing.Licence`); the manufacturer's typed licence is its mirror until X5 | Accepted (X3.1) |
 | ADR-X32 | Licence applications run on the workflow engine with their own neutral states, fee first outside the chain, and a SYSTEM action that issues the licence | Accepted (X3.2) |
+| ADR-X33 | Appointments and scored checklists live in `licensing`, beside the workflow engine: they do not move an application's state; templates are immutable versions and limits are read at signing | Accepted (X3.3) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -858,3 +859,19 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 7. **Screens.** A generic officer review page (applicant in full, form sections, documents with verify/reject, payments panel, history, the open task's approve/return/reject) for every licence type; the approvals inbox and the application detail send licence types there. Citizens get a chooser with four cards (the e-rickshaw registration page moved to `/apply/erickshaw`), a licence-application page (fee first, then documents and submit) and five tabs (Home, Applications, Vehicles and licences, Payments and fines, Profile).
 
 **Consequences.** The registration flow is unchanged; its tests stand. Two tests moved with the new rules: the citizen nav test (five tabs, vehicles and licences together) and the e2e `citizen-apply.spec.ts` (one click on the chooser card first). The approval audit row now records the application's real state after the decision instead of always REGISTERED (the same value for registrations). Reports and dashboards do not count licence applications yet (X8.1); the rejection letter still uses registration wording for licence types (X5–X7 give each module its letter). A licence application has no operating zone (until a module provider sets one, e.g. from the garage's ward in X7), so only officers whose role is held for all zones get its tasks and see it; zone- or ward-scoped officers do not (unmapped fails closed, independent review).
+
+### ADR-X33 Appointments and scored checklists (X3.3, 2026-12-02)
+
+**Context.** Discovery-2 §C2/§C3: the police booking and the fitness checklist are bound to police divisions, vehicles and inspections (publishing another fitness checklist would replace the fitness one). X3.3 needs exam and visit appointments and scored checklists for all modules.
+
+**Decision.**
+1. **Own models in `licensing`**, reusing the patterns (slot row lock, versioned items and results), not the police or compliance tables. The police booking and fitness checklist are untouched.
+2. **Slots** carry a `booked` counter changed only under the slot's row lock, with a database check `booked <= capacity`. Lock order: application → appointment → slots (two slots in primary-key order). A scheduled appointment is one per application and purpose. A withdrawn, rejected or cancelled application cancels its scheduled appointments and frees the places (`workflow.transitions.register_end_hook`).
+3. **Which purpose and checklist** follows the licence kind: DL exam (slot only) for driving, factory visit and the factory/model-test checklists for manufacturer and model, site visit and the garage/charging checklists for garage and charging. Visits may take a free date.
+4. **An appointment or a checklist does not move the application's state** (VISIT_SCHEDULED, EXAM_SCHEDULED, …): the module chains decide that (X5–X7). Both exist only while the application is under review.
+5. **Checklists.** A template is never edited; publishing makes the next version, and a run keeps its own. Item types yes/no, score, measured number (fixed limits, limit settings, or target ± tolerance setting) and text; pass marks per section and overall, fixed or from a setting. Limits and pass marks are read when the run is **signed** and stored, so a later change never rewrites a result. A signed run is frozen; its PDF is made after the commit. Weights multiply the points.
+6. **Who reaches them.** Through the application's scope (a licence application has no zone, so only all-zones holders, as ADR-X32) for DSCC and Police users, or because the user is assigned to its appointment. Places, slots and templates are city-wide masters: changing them needs the permission for all of the city.
+7. **Photos** are their own file purpose (`CHECKLIST_PHOTO`, pictures only), readable by whoever may see or fill a run they are on; general document rights do not open them.
+8. **New settings** `DL_EXAM_PASS_PERCENT` (60) and `SPEEDOMETER_TOLERANCE_PERCENT` (10); horn and speed limits reuse `CHASSIS_MAX_HORN_DB` and `CHASSIS_MAX_SPEED_LIMITER_KMH`. SMS is sent for the three appointment events (a REVISION_X §9 key event).
+
+**Consequences.** Citizens see no appointment screen yet (they are told by e-mail, SMS, in-app and push); module flows (X5–X7) show them. Default grants go to the verification officer (set and fill) and the CRO (view); the examiner, inspector and committee roles come with X3.4/X3.5.

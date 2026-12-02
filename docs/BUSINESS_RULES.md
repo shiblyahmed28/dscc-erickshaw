@@ -330,6 +330,20 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | One renewal | one open renewal per licence |
 | Who handles it | a licence application has no operating zone (until a module sets one), so only officers whose role is held for all zones get its tasks and see it; a zone- or ward-scoped officer does not (unmapped fails closed) |
 
+## 6e. Appointments and scored checklists (X3.3, ADR-X33)
+
+| Rule | Value |
+| --- | --- |
+| When | only while a licence application is under review (submitted and not ended) |
+| Purposes | DL_EXAM (driving; a published slot only), FACTORY_VISIT (manufacturer, model), SITE_VISIT (garage, charging); a visit may take a free date |
+| Slots | capacity per slot, never exceeded; published by weekday and time (public holidays skipped); a slot with scheduled appointments cannot be closed |
+| One at a time | one scheduled appointment per application and purpose; done or missed only from its day; cancel needs a reason |
+| Application ends | withdrawn, rejected or cancelled: its scheduled appointments are cancelled and the places freed |
+| Checklists | by licence kind: factory and model test; driving exam; garage and charging site. One draft per application and kind |
+| Scoring | yes/no: weight for yes; score: score × weight; number: weight inside the limits; text: not scored. A mandatory failure fails the section; a section needs its pass mark; the run needs every section and the overall mark |
+| Limits | read when signing: horn `CHASSIS_MAX_HORN_DB`, speed `CHASSIS_MAX_SPEED_LIMITER_KMH`, speedometer 15 and 25 km/h ± `SPEEDOMETER_TOLERANCE_PERCENT`, driving exam every part ≥ `DL_EXAM_PASS_PERCENT`; stored with the result |
+| Signing | needs every mandatory answer and required photo; a signed run cannot change; a new template version never changes an old run |
+
 ## Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026)
 
 The rules above describe what is wanted. This section says what the system does today.

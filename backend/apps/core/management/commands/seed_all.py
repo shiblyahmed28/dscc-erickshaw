@@ -23,6 +23,7 @@ class Command(BaseCommand):
         call_command("seed_offices", stdout=self.stdout)
         call_command("seed_policies", stdout=self.stdout)
         call_command("seed_checklist", stdout=self.stdout)
+        call_command("seed_checklist_templates", stdout=self.stdout)  # X3.3: scored checklists
         call_command("seed_templates", stdout=self.stdout)
         call_command("seed_inspection_centres", stdout=self.stdout)
         call_command("seed_police", stdout=self.stdout)

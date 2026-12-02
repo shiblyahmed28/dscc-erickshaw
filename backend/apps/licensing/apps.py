@@ -15,6 +15,18 @@ class LicensingConfig(AppConfig):
         from . import application_issue, selectors
 
         application_issue.register()  # X3.2: the SYSTEM stage action ISSUE_LICENCE
+        # X3.3: a refused or withdrawn application frees its appointments' slots; who may read
+        # the pictures of a checklist
+        from apps.core import files
+        from apps.core.enums import FilePurpose
+        from apps.workflow import transitions
+
+        from . import appointments
+
+        transitions.register_end_hook(appointments.cancel_for_application)
+        files.register_access_rule(
+            str(FilePurpose.CHECKLIST_PHOTO), selectors.may_read_checklist_photo
+        )
         # X3.2: active licences count toward the per-NID licence limits (X2.6)
         for kind in ("DRIVING", "GARAGE", "CHARGING", "MANUFACTURER"):
             nid_limits.register_part(kind, selectors.active_licences_counter(kind))

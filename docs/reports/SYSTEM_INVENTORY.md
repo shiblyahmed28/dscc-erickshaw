@@ -287,6 +287,7 @@ Live dev stack checked today: all 12 running containers healthy (db, keycloak, k
 | `core` | BaseModel, versioned regulatory rules, settings registry/store (`settings_registry.py`, `settings_store`), working-day calendar, number sequences, files (MinIO), audit log, events bus, PDF engine, PII crypto, links, messages catalogue, purge/seed commands |
 | `iam` | User, organisations, roles/permissions registry, scoped role assignments, offices, staff profile/posting, OTP, citizen accounts, Keycloak JWT auth + admin client, login events, act-as |
 | `geo` | colour zones (4), admin zones (10), wards (75), areas (632), garages, charging points, parking areas, routes, restricted roads, slow areas, address resolver |
+| `licensing` | licence record of every module (X3.1), issue stage of licence applications (X3.2), appointment places, slots and appointments, scored checklist templates and runs with PDF (X3.3) |
 | `person` | person registry with encrypted NID, owner/driver profiles, driver cards, NID checks (mock portal), driver licences (W9.2), documents, training records |
 | `fleet` | manufacturers + licence + capacities, approved models, chassis master and batches (two-step review), batteries, vehicles, ownership/garage/driver periods, registrations, status history, Blue Book, QR tokens, plate/card prints, OTP handover |
 | `workflow` | applications (all types), stages engine, transition table, gates, checks, decision clock, approval policies/steps/tasks, form purchases, appeals, limits, issuance, services after registration |
@@ -464,7 +465,7 @@ Generated from `apps/*/enums.py`: [`DATABASE.md`](../../DATABASE.md#every-table-
 - **Storage:** Django S3Storage, path-style, no overwrite. Object key `<app>/<yyyy>/<mm>/<uuid>.<ext>`; the extension comes from the detected content, never from the uploaded name.
 - **Links:** presigned GET, 300 s (`FILE_URL_EXPIRES_SECONDS`).
 - **Limits:** `FILE_MAX_MB` = 5. Types: pdf, jpeg, png, webp; xlsx and csv for purpose IMPORT only. Nginx allows 210 MB on the manufacturer batch import (ZIP of images).
-- **Access:** `core.files.can_access` (manufacturers see only their own uploads and chassis pictures). File purposes are listed in §5.2.
+- **Access:** `core.files.can_access` (manufacturers see only their own uploads and chassis pictures). File purposes are listed in §5.2. X3.3 adds `CHECKLIST_PHOTO` (access: the runs the picture is on).
 - **Dev database:** 382 `core_file` rows.
 
 ### 5.5 ER diagram (main tables)

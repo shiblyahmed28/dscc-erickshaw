@@ -45,6 +45,10 @@
     "policeChecklist": "Inspection checklist",
     "policeDashboard": "Police dashboard",
     "policeMap": "Police map",
-    "licences": "Licences"
+    "licences": "Licences",
+    "appointments": "Appointments",
+    "appointmentPlaces": "Appointment places",
+    "checklists": "Checklists",
+    "checklistTemplates": "Checklist templates"
   }
 }

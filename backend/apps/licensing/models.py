@@ -9,13 +9,26 @@ status, validity or quota writes a ``LicenceEvent`` (and an audit row).
 """
 
 from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
-from apps.core.models import BaseModel
+from apps.core.models import BaseModel, MasterModel
 
-from .enums import HOLDING_STATUSES, LicenceEventType, LicenceKind, LicenceStatus
+from .enums import (
+    HOLDING_STATUSES,
+    AppointmentAction,
+    AppointmentPurpose,
+    AppointmentStatus,
+    ChecklistItemType,
+    ChecklistKind,
+    ChecklistResult,
+    ChecklistRunStatus,
+    LicenceEventType,
+    LicenceKind,
+    LicenceStatus,
+)
 
 _ORG_KINDS = [LicenceKind.MANUFACTURER, LicenceKind.MODEL]
 _HOLDING = list(HOLDING_STATUSES)
@@ -159,3 +172,256 @@ class LicenceEvent(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.licence_id} {self.type}"
+
+
+# ------------------------------------------------------------------ X3.3: appointments
+
+
+class AppointmentPlace(MasterModel):
+    """A DSCC place appointments are held at (an exam centre, an office a visit starts from)."""
+
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    address_bn = models.CharField(max_length=255, blank=True)
+    address_en = models.CharField(max_length=255, blank=True)
+    ward = models.ForeignKey(
+        "geo.Ward", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    purposes = ArrayField(
+        models.CharField(max_length=16, choices=AppointmentPurpose.choices), default=list
+    )
+
+    class Meta:
+        db_table = "licensing_appointment_place"
+        ordering = ["name_en"]
+
+    def __str__(self) -> str:
+        return self.name_en
+
+
+class AppointmentSlot(BaseModel):
+    """A published time at a place: ``capacity`` appointments at once. ``booked`` is changed only
+    under the slot's row lock, and the database keeps it within the capacity."""
+
+    place = models.ForeignKey(AppointmentPlace, on_delete=models.PROTECT, related_name="slots")
+    date = models.DateField()
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    capacity = models.PositiveSmallIntegerField(default=1)
+    booked = models.PositiveSmallIntegerField(default=0)
+    is_open = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "licensing_appointment_slot"
+        ordering = ["date", "start_time"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["place", "date", "start_time"], name="licensing_slot_unique_time"
+            ),
+            models.CheckConstraint(
+                condition=Q(capacity__gte=1), name="licensing_slot_capacity_pos"
+            ),
+            models.CheckConstraint(
+                condition=Q(booked__lte=F("capacity")), name="licensing_slot_not_overbooked"
+            ),
+            models.CheckConstraint(
+                condition=Q(end_time__gt=F("start_time")), name="licensing_slot_time_order"
+            ),
+        ]
+
+
+class Appointment(BaseModel):
+    """An exam or a visit for a licence application. A slot, or (visits only) a free date."""
+
+    application = models.ForeignKey(
+        "workflow.Application", on_delete=models.PROTECT, related_name="appointments"
+    )
+    purpose = models.CharField(max_length=16, choices=AppointmentPurpose.choices)
+    status = models.CharField(
+        max_length=10, choices=AppointmentStatus.choices, default=AppointmentStatus.SCHEDULED
+    )
+    slot = models.ForeignKey(
+        AppointmentSlot,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="appointments",
+    )
+    place = models.ForeignKey(
+        AppointmentPlace, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    location = models.CharField(max_length=255, blank=True)  # a visit away from a DSCC place
+    date = models.DateField()
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    officers = models.ManyToManyField("iam.User", blank=True, related_name="appointments")
+    note = models.CharField(max_length=300, blank=True)
+    reason = models.CharField(max_length=300, blank=True)  # why it was cancelled
+    reschedule_count = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        db_table = "licensing_appointment"
+        ordering = ["date", "start_time", "created_at"]
+        indexes = [models.Index(fields=["date", "status"], name="licensing_appt_date_idx")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application", "purpose"],
+                condition=Q(status=AppointmentStatus.SCHEDULED),
+                name="licensing_one_open_appointment",
+            ),
+        ]
+
+
+class AppointmentChange(BaseModel):
+    """The history of an appointment: scheduled, rescheduled, cancelled, done, missed."""
+
+    appointment = models.ForeignKey(Appointment, on_delete=models.PROTECT, related_name="history")
+    action = models.CharField(max_length=12, choices=AppointmentAction.choices)
+    actor = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.CharField(max_length=300, blank=True)
+    data = models.JSONField(default=dict, blank=True)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "licensing_appointment_change"
+        ordering = ["at", "created_at"]
+
+
+# ------------------------------------------------------------------ X3.3: scored checklists
+
+
+class ChecklistTemplate(BaseModel):
+    """One version of a kind's checklist. Never edited: a change publishes the next version, so a
+    run keeps the questions it was filled with."""
+
+    kind = models.CharField(max_length=14, choices=ChecklistKind.choices)
+    version = models.PositiveIntegerField()
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    is_current = models.BooleanField(default=True)
+    # the overall pass mark: a fixed percent, or the setting that holds it (none: no overall rule)
+    pass_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    pass_setting = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        db_table = "licensing_checklist_template"
+        ordering = ["kind", "-version"]
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "version"], name="licensing_template_version"),
+            models.UniqueConstraint(
+                fields=["kind"], condition=Q(is_current=True), name="licensing_template_current"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.kind} v{self.version}"
+
+
+class ChecklistSection(BaseModel):
+    template = models.ForeignKey(
+        ChecklistTemplate, on_delete=models.PROTECT, related_name="sections"
+    )
+    code = models.CharField(max_length=40)
+    name_bn = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    pass_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    pass_setting = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        db_table = "licensing_checklist_section"
+        ordering = ["sort_order", "code"]
+        constraints = [
+            models.UniqueConstraint(fields=["template", "code"], name="licensing_section_unique")
+        ]
+
+
+class ChecklistTemplateItem(BaseModel):
+    section = models.ForeignKey(ChecklistSection, on_delete=models.PROTECT, related_name="items")
+    code = models.CharField(max_length=40)
+    name_bn = models.CharField(max_length=200)
+    name_en = models.CharField(max_length=200)
+    item_type = models.CharField(max_length=8, choices=ChecklistItemType.choices)
+    weight = models.DecimalField(max_digits=6, decimal_places=2, default=1)
+    max_score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    # limits of a measured number: fixed, or read from the named settings when the run is signed
+    min_value = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    max_value = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    min_setting = models.CharField(max_length=64, blank=True)
+    max_setting = models.CharField(max_length=64, blank=True)
+    # a reading that must be within ± the tolerance setting (percent) of a target
+    target_value = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    tolerance_setting = models.CharField(max_length=64, blank=True)
+    unit = models.CharField(max_length=10, blank=True)
+    is_mandatory = models.BooleanField(default=True)
+    photo_required = models.BooleanField(default=False)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        db_table = "licensing_checklist_item"
+        ordering = ["sort_order", "code"]
+        constraints = [
+            models.UniqueConstraint(fields=["section", "code"], name="licensing_item_unique")
+        ]
+
+
+class ChecklistRun(BaseModel):
+    """A checklist filled in for an application; frozen once signed."""
+
+    template = models.ForeignKey(ChecklistTemplate, on_delete=models.PROTECT, related_name="runs")
+    application = models.ForeignKey(
+        "workflow.Application", on_delete=models.PROTECT, related_name="checklist_runs"
+    )
+    appointment = models.ForeignKey(
+        Appointment, null=True, blank=True, on_delete=models.PROTECT, related_name="checklist_runs"
+    )
+    status = models.CharField(
+        max_length=8, choices=ChecklistRunStatus.choices, default=ChecklistRunStatus.DRAFT
+    )
+    filled_by = models.ForeignKey("iam.User", on_delete=models.PROTECT, related_name="+")
+    total_points = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    max_points = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    result = models.CharField(max_length=4, choices=ChecklistResult.choices, blank=True)
+    summary = models.JSONField(default=dict, blank=True)  # section totals and pass marks applied
+    signed_at = models.DateTimeField(null=True, blank=True)
+    pdf_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "licensing_checklist_run"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application", "template"],
+                condition=Q(status=ChecklistRunStatus.DRAFT),
+                name="licensing_one_draft_run",
+            ),
+        ]
+
+
+class ChecklistAnswer(BaseModel):
+    run = models.ForeignKey(ChecklistRun, on_delete=models.PROTECT, related_name="answers")
+    item = models.ForeignKey(ChecklistTemplateItem, on_delete=models.PROTECT, related_name="+")
+    value_yes = models.BooleanField(null=True, blank=True)
+    value_number = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    value_text = models.CharField(max_length=1000, blank=True)
+    remarks = models.CharField(max_length=300, blank=True)
+    photo = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # written at signing: the limits applied and the points given
+    limit_min = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    limit_max = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    points = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    max_points = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    passed = models.BooleanField(null=True, blank=True)
+
+    class Meta:
+        db_table = "licensing_checklist_answer"
+        constraints = [
+            models.UniqueConstraint(fields=["run", "item"], name="licensing_answer_unique")
+        ]

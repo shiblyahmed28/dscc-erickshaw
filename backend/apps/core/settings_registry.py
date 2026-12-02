@@ -724,6 +724,33 @@ _DEFS: list[SettingDef] = [
             ("LICENCE_RENEWAL", [], "লাইসেন্স নবায়নের আবেদন", "Licence renewal application"),
         )
     ),
+    # ---- X3.3: limits the scored checklists read when a run is signed
+    _d(
+        "DL_EXAM_PASS_PERCENT",
+        "DSCC",
+        _DSCC_LIC,
+        INT,
+        60,
+        "ড্রাইভিং পরীক্ষার পাস নম্বর (শতকরা, প্রতি অংশে)",
+        "Driving exam pass mark (percent, each part)",
+        "লিখিত, মৌখিক ও ব্যবহারিক প্রতিটি অংশে অন্তত এত শতাংশ লাগে।",
+        "Written, oral and practical must each reach this percent.",
+        minimum=1,
+        maximum=100,
+    ),
+    _d(
+        "SPEEDOMETER_TOLERANCE_PERCENT",
+        "DSCC",
+        _DSCC_LIC,
+        INT,
+        10,
+        "স্পিডোমিটার রিডিংয়ের অনুমোদিত ব্যবধান (শতকরা)",
+        "Speedometer reading tolerance (percent)",
+        "মডেল পরীক্ষায় ১৫ ও ২৫ কিমি/ঘণ্টায় রিডিং এই ব্যবধানের মধ্যে থাকতে হবে।",
+        "In the model test the readings at 15 and 25 km/h must be within this tolerance.",
+        minimum=0,
+        maximum=100,
+    ),
     _d(
         "LICENCE_REMINDER_DAYS",
         "DSCC",

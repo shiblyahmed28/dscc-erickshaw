@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Noto Sans Bengali"; font-weight: 400; src: url("{{ font_dir }}/NotoSansBengali-Regular.ttf"); }
+  @font-face { font-family: "Noto Sans Bengali"; font-weight: 700; src: url("{{ font_dir }}/NotoSansBengali-Bold.ttf"); }
+  @page { size: A4; margin: 14mm; @bottom-center { content: counter(page) " / " counter(pages); font-size: 8pt; color: #567 } }
+  * { box-sizing: border-box }
+  body { font-family: "Noto Sans Bengali", sans-serif; color: #111; font-size: 9.5pt; line-height: 1.45 }
+  .head { text-align: center; border-bottom: 1.5mm solid #0b6b4f; padding-bottom: 3mm; margin-bottom: 4mm }
+  .head img { width: 14mm; height: 14mm }
+  .org { font-weight: 700; font-size: 13pt }
+  .title { font-weight: 700; font-size: 12pt; margin-top: 1mm }
+  .meta td { padding: 0.8mm 2mm 0.8mm 0; vertical-align: top }
+  .meta td.l { color: #456; width: 32mm }
+  h2 { font-size: 10.5pt; color: #0b6b4f; margin: 4mm 0 1mm; border-bottom: 0.2mm solid #0b6b4f }
+  table.items { width: 100%; border-collapse: collapse }
+  table.items th, table.items td { border: 0.2mm solid #999; padding: 1.2mm 1.5mm; vertical-align: top; text-align: left }
+  table.items th { background: #eef5f2; font-size: 8.5pt }
+  .failed { color: #b42318; font-weight: 700 }
+  .photo { max-width: 45mm; max-height: 35mm; display: block; margin-top: 1mm }
+  .result { margin-top: 5mm; border: 0.6mm solid #0b6b4f; padding: 3mm; font-weight: 700; font-size: 11pt }
+  .result.fail { border-color: #b42318; color: #b42318 }
+  .sign { margin-top: 12mm; width: 70mm; margin-left: auto; text-align: center; border-top: 0.3mm solid #333; padding-top: 1mm }
+</style>
+</head>
+<body>
+<div class="head">
+  {% if city.logo %}<img src="{{ city.logo }}" alt="">{% endif %}
+  <div class="org">{{ city.name_bn }}</div>
+  <div>{{ city.name_en }}</div>
+  <div class="title">{{ title_bn }} · {{ title_en }}</div>
+</div>
+
+<table class="meta">
+  <tr><td class="l">আবেদন / Application</td><td>{{ application_no }}</td></tr>
+  <tr><td class="l">আবেদনকারী / Applicant</td><td>{{ applicant_bn }}{% if applicant_en %} · {{ applicant_en }}{% endif %}</td></tr>
+  <tr><td class="l">নমুনা / Template</td><td>{{ template_name_bn }} · {{ template_name_en }} (সংস্করণ {{ version }})</td></tr>
+  <tr><td class="l">স্বাক্ষরের সময় / Signed</td><td>{{ signed_on_bn }} · {{ signed_on_en }}</td></tr>
+</table>
+
+{% for section in sections %}
+<h2>{{ section.name_bn }} · {{ section.name_en }} — {{ section.percent }}%{% if section.pass_mark %} (পাস · pass {{ section.pass_mark }}%){% endif %}{% if not section.passed %} <span class="failed">অনুত্তীর্ণ · FAIL</span>{% endif %}</h2>
+<table class="items">
+  <tr><th style="width:42%">বিষয় / Item</th><th>উত্তর / Answer</th><th style="width:17%">সীমা / Limit</th><th style="width:12%">নম্বর / Points</th></tr>
+  {% for item in section.items %}
+  <tr>
+    <td>{{ item.name_bn }}<br>{{ item.name_en }}{% if item.remarks %}<br><em>{{ item.remarks }}</em>{% endif %}{% if item.photo %}<img class="photo" src="{{ item.photo }}" alt="">{% endif %}</td>
+    <td{% if item.failed %} class="failed"{% endif %}>{{ item.answer }}</td>
+    <td>{{ item.limit }}</td>
+    <td>{% if item.max_points and item.max_points != "0" %}{{ item.points }} / {{ item.max_points }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endfor %}
+
+<div class="result{% if not passed %} fail{% endif %}">
+  ফলাফল / Result: {{ result_bn }} · {{ result_en }}<br>
+  মোট / Total: {{ total }} / {{ max_total }} ({{ percent }}%){% if pass_mark %} · পাস · pass {{ pass_mark }}%{% endif %}
+</div>
+
+<div class="sign">{{ filled_by }}{% if designation %}<br>{{ designation }}{% endif %}<br>পূরণকারী কর্মকর্তা · Officer</div>
+</body>
+</html>

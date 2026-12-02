@@ -22,6 +22,7 @@ import bnFinance from '@/locales/bn/finance.json'
 import bnManufacturer from '@/locales/bn/manufacturer.json'
 import bnMap from '@/locales/bn/map.json'
 import bnLicences from '@/locales/bn/licences.json'
+import bnAppointments from '@/locales/bn/appointments.json'
 import bnNotify from '@/locales/bn/notify.json'
 import bnValidation from '@/locales/bn/validation.json'
 import enAudit from '@/locales/en/audit.json'
@@ -48,6 +49,7 @@ import enFinance from '@/locales/en/finance.json'
 import enManufacturer from '@/locales/en/manufacturer.json'
 import enMap from '@/locales/en/map.json'
 import enLicences from '@/locales/en/licences.json'
+import enAppointments from '@/locales/en/appointments.json'
 import enNotify from '@/locales/en/notify.json'
 import enValidation from '@/locales/en/validation.json'
 
@@ -78,6 +80,7 @@ export const resources = {
     dashboard: bnDashboard,
     map: bnMap,
     licences: bnLicences,
+    appointments: bnAppointments,
     iam: bnIam,
   },
   en: {
@@ -106,6 +109,7 @@ export const resources = {
     dashboard: enDashboard,
     map: enMap,
     licences: enLicences,
+    appointments: enAppointments,
     iam: enIam,
   },
 } as const

@@ -117,6 +117,13 @@ const EnforcementPage = lazy(() => import('@/features/enforcement/pages/Enforcem
 const CaseDetailPage = lazy(() => import('@/features/enforcement/pages/CaseDetailPage'))
 const LicencesPage = lazy(() => import('@/features/licences/pages/LicencesPage'))
 const LicenceProfilePage = lazy(() => import('@/features/licences/pages/LicenceProfilePage'))
+const AppointmentsPage = lazy(() => import('@/features/appointments/pages/AppointmentsPage'))
+const PlacesPage = lazy(() => import('@/features/appointments/pages/PlacesPage'))
+const ChecklistRunsPage = lazy(() => import('@/features/checklists/pages/ChecklistRunsPage'))
+const ChecklistRunPage = lazy(() => import('@/features/checklists/pages/ChecklistRunPage'))
+const ChecklistTemplatesPage = lazy(
+  () => import('@/features/checklists/pages/ChecklistTemplatesPage'),
+)
 const LicenceAppReviewPage = lazy(() => import('@/features/licenceApps/pages/LicenceAppReviewPage'))
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 const ReportBuilderPage = lazy(() => import('@/features/reports/pages/ReportBuilderPage'))
@@ -406,6 +413,27 @@ export const routes: RouteObject[] = [
         ['case.manage', 'case.view'],
         <CaseDetailPage />,
         'nav:item.enforcement',
+      ),
+      // X3.3: appointments and scored checklists
+      guarded('appointments', 'page.appointments', <AppointmentsPage />, 'nav:item.appointments'),
+      guarded(
+        'appointment-places',
+        'appointment.manage_places',
+        <PlacesPage />,
+        'nav:item.appointmentPlaces',
+      ),
+      guarded('checklists', 'page.checklists', <ChecklistRunsPage />, 'nav:item.checklists'),
+      guarded(
+        'checklists/runs/:id',
+        ['page.checklists', 'checklist.fill'],
+        <ChecklistRunPage />,
+        'nav:item.checklists',
+      ),
+      guarded(
+        'checklist-templates',
+        'checklist.manage_templates',
+        <ChecklistTemplatesPage />,
+        'nav:item.checklistTemplates',
       ),
       guarded('licences', 'page.licences', <LicencesPage />, 'nav:item.licences'),
       guarded('licences/:id', 'page.licences', <LicenceProfilePage />, 'nav:item.licences'),

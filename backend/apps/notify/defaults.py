@@ -1163,4 +1163,101 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # X3.3: exams and visits of licence applications (SMS is a key event, REVISION_X §9)
+    "appointment.scheduled": (
+        [
+            ("APPLICANT", ["EMAIL", "SMS", "IN_APP", "PUSH"]),
+            ("ASSIGNED_OFFICERS", ["EMAIL", "IN_APP", "PUSH"]),
+        ],
+        {
+            "EMAIL": Text(
+                "অ্যাপয়েন্টমেন্ট নির্ধারিত: {{ application_no }}",
+                "Appointment set: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার আবেদন {{ application_no }}-এর {{ purpose }} {{ scheduled_on }} {{ start_time }}, {{ place_name }}-এ নির্ধারিত হয়েছে।",
+                "Dear {{ recipient_name }},\n\nThe {{ purpose }} for application {{ application_no }} is set for {{ scheduled_on }} {{ start_time }}, {{ place_name }}.",
+            ),
+            "SMS": Text(
+                "অ্যাপয়েন্টমেন্ট নির্ধারিত",
+                "Appointment set",
+                "{{ purpose }}: {{ scheduled_on }} {{ start_time }}। আবেদন {{ application_no }}",
+                "{{ purpose }}: {{ scheduled_on }} {{ start_time }}. App {{ application_no }}",
+            ),
+            "IN_APP": Text(
+                "অ্যাপয়েন্টমেন্ট নির্ধারিত: {{ application_no }}",
+                "Appointment set: {{ application_no }}",
+                "{{ purpose }} · {{ scheduled_on }} {{ start_time }}, {{ place_name }}",
+                "{{ purpose }} · {{ scheduled_on }} {{ start_time }}, {{ place_name }}",
+            ),
+            "PUSH": Text(
+                "অ্যাপয়েন্টমেন্ট নির্ধারিত",
+                "Appointment set",
+                "অ্যাপয়েন্টমেন্ট নির্ধারিত: {{ scheduled_on }} {{ start_time }}",
+                "Appointment set: {{ scheduled_on }} {{ start_time }}",
+            ),
+        },
+    ),
+    "appointment.changed": (
+        [
+            ("APPLICANT", ["EMAIL", "SMS", "IN_APP", "PUSH"]),
+            ("ASSIGNED_OFFICERS", ["EMAIL", "IN_APP", "PUSH"]),
+        ],
+        {
+            "EMAIL": Text(
+                "অ্যাপয়েন্টমেন্টের সময় বদলেছে: {{ application_no }}",
+                "Appointment moved: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার আবেদন {{ application_no }}-এর {{ purpose }}-এর নতুন সময়: {{ scheduled_on }} {{ start_time }}, {{ place_name }}।",
+                "Dear {{ recipient_name }},\n\nThe new time of the {{ purpose }} for application {{ application_no }}: {{ scheduled_on }} {{ start_time }}, {{ place_name }}.",
+            ),
+            "SMS": Text(
+                "অ্যাপয়েন্টমেন্টের সময় বদলেছে",
+                "Appointment moved",
+                "নতুন সময় {{ scheduled_on }} {{ start_time }}: {{ purpose }}। {{ application_no }}",
+                "New time {{ scheduled_on }} {{ start_time }}: {{ purpose }}. {{ application_no }}",
+            ),
+            "IN_APP": Text(
+                "অ্যাপয়েন্টমেন্টের সময় বদলেছে: {{ application_no }}",
+                "Appointment moved: {{ application_no }}",
+                "{{ purpose }} · {{ scheduled_on }} {{ start_time }}, {{ place_name }}",
+                "{{ purpose }} · {{ scheduled_on }} {{ start_time }}, {{ place_name }}",
+            ),
+            "PUSH": Text(
+                "অ্যাপয়েন্টমেন্টের সময় বদলেছে",
+                "Appointment moved",
+                "অ্যাপয়েন্টমেন্টের সময় বদলেছে: {{ scheduled_on }} {{ start_time }}",
+                "Appointment moved: {{ scheduled_on }} {{ start_time }}",
+            ),
+        },
+    ),
+    "appointment.cancelled": (
+        [
+            ("APPLICANT", ["EMAIL", "SMS", "IN_APP", "PUSH"]),
+            ("ASSIGNED_OFFICERS", ["EMAIL", "IN_APP", "PUSH"]),
+        ],
+        {
+            "EMAIL": Text(
+                "অ্যাপয়েন্টমেন্ট বাতিল: {{ application_no }}",
+                "Appointment cancelled: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার আবেদন {{ application_no }}-এর {{ scheduled_on }} {{ start_time }}, {{ place_name }}-এর {{ purpose }} বাতিল হয়েছে।",
+                "Dear {{ recipient_name }},\n\nThe {{ purpose }} of application {{ application_no }} on {{ scheduled_on }} {{ start_time }}, {{ place_name }} is cancelled.",
+            ),
+            "SMS": Text(
+                "অ্যাপয়েন্টমেন্ট বাতিল",
+                "Appointment cancelled",
+                "বাতিল: {{ scheduled_on }}-এর {{ purpose }}। {{ application_no }}",
+                "Cancelled: {{ purpose }} of {{ scheduled_on }}. {{ application_no }}",
+            ),
+            "IN_APP": Text(
+                "অ্যাপয়েন্টমেন্ট বাতিল: {{ application_no }}",
+                "Appointment cancelled: {{ application_no }}",
+                "{{ purpose }} · {{ scheduled_on }} {{ start_time }}, {{ place_name }}",
+                "{{ purpose }} · {{ scheduled_on }} {{ start_time }}, {{ place_name }}",
+            ),
+            "PUSH": Text(
+                "অ্যাপয়েন্টমেন্ট বাতিল",
+                "Appointment cancelled",
+                "অ্যাপয়েন্টমেন্ট বাতিল: {{ scheduled_on }} {{ start_time }}",
+                "Appointment cancelled: {{ scheduled_on }} {{ start_time }}",
+            ),
+        },
+    ),
 }

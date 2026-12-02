@@ -412,6 +412,7 @@ As built on 2026-11-30 (checked against the models). W9–W11 are **partly built
 | Driver licence (W9.2, server only) | `person_driver_licence`: `driver_profile`, `application_id`, `licence_no` `DL-YYYY-NNNNNN` (unique), `issue_date`, `expiry_date`, `status`, `status_reason`, `file`; one active licence per driver. **No licence fee type exists.** The driver identity card is separate: `person_drivercard` |
 | Enforcement and accidents (W10.x, X1.3) | `enf_offence_type` (10 Rule 19 offences, `seed_offences`; code, names, `rule_ref`, active), `enf_offence_fine` (X1.3: effective-dated fine versions per offence code: `fine_amount`, `repeat_amount`, `vat_applicable`, `effective_from/to`; versions never overlap, exclusion constraint `enf_offence_fine_no_overlap`), `enf_case` (FILED → SETTLED / FORWARDED_TO_COURT / WITHDRAWN; SETTLED → FILED when the fine payment is reversed or refunded; keeps `offence_fine`, `is_repeat`, `fine_amount`, and `application` for a vehicle without a registration), `enf_evidence` (append-only), `enf_accident`. A fine invoice carries `case_id` and, for a vehicle case, the registration (ADR-X19) |
 | Licences (X3.1, ADR-X31) | `licensing_licence`: `kind`, `licence_no` (unique), `holder_person`, `organisation`, `subject_type` + `subject_id` (generic link: model, garage, charging point, manufacturer), `ward`, `status`, `status_reason`, `status_changed_at`, `issued_at`, `valid_from`, `valid_until` (empty only for MODEL), `issued_by`, `quota_total`/`quota_used` (MODEL only, never over), `parent` (MODEL → MANUFACTURER), `source_application`, `pdf_file`; checks for the holder, dates and quota; one live licence per subject and kind and one live MANUFACTURER per organisation (partial unique). `licensing_licence_event`: `licence`, `type`, `actor`, `reason`, `data`, `at`, `dedupe_key` (unique: a job's write happens once). QR tokens of target type `LICENCE` sit in `fleet_qrtoken` |
+| Appointments and checklists (X3.3, ADR-X33) | `licensing_appointment_place` (names, address, ward, `purposes[]`), `licensing_appointment_slot` (`booked <= capacity` check, unique per place, date and start), `licensing_appointment` (one SCHEDULED per application and purpose; officers in `licensing_appointment_officers`), `licensing_appointment_change` (history); `licensing_checklist_template` (unique kind+version, one current per kind), `_section`, `_item`; `licensing_checklist_run` (one DRAFT per application and template), `licensing_checklist_answer` (limits and points stored at signing) |
 | Reports (W11.1) | `reports_report_definition`, `reports_report_export` (exports are links with an expiry, never attachments); KPI views `rpt_vehicle_status`, `rpt_kpi_daily` (P5.1) |
 
 ## 5. Retired in W0.2
@@ -427,7 +428,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-115 managed tables in 14 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+124 managed tables in 14 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### compliance
 
@@ -544,6 +545,15 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 | Table | Model | Columns | Constraints |
 | --- | --- | --- | --- |
+| `licensing_appointment` | Appointment | application_id → workflow_application, purpose, status, slot_id → licensing_appointment_slot, place_id → licensing_appointment_place, location, date, start_time, end_time, note, reason, reschedule_count | licensing_one_open_appointment |
+| `licensing_appointment_change` | AppointmentChange | appointment_id → licensing_appointment, action, actor_id → iam_user, reason, data, at | — |
+| `licensing_appointment_place` | AppointmentPlace | is_active, name_bn, name_en, address_bn, address_en, ward_id → geo_ward, purposes | — |
+| `licensing_appointment_slot` | AppointmentSlot | place_id → licensing_appointment_place, date, start_time, end_time, capacity, booked, is_open | licensing_slot_unique_time, licensing_slot_capacity_pos, licensing_slot_not_overbooked, licensing_slot_time_order |
+| `licensing_checklist_answer` | ChecklistAnswer | run_id → licensing_checklist_run, item_id → licensing_checklist_item, value_yes, value_number, value_text, remarks, photo_id → core_file, limit_min, limit_max, points, max_points, passed | licensing_answer_unique |
+| `licensing_checklist_item` | ChecklistTemplateItem | section_id → licensing_checklist_section, code, name_bn, name_en, item_type, weight, max_score, min_value, max_value, min_setting, max_setting, target_value, tolerance_setting, unit, is_mandatory, photo_required, sort_order | licensing_item_unique |
+| `licensing_checklist_run` | ChecklistRun | template_id → licensing_checklist_template, application_id → workflow_application, appointment_id → licensing_appointment, status, filled_by_id → iam_user, total_points, max_points, percent, result, summary, signed_at, pdf_file_id → core_file | licensing_one_draft_run |
+| `licensing_checklist_section` | ChecklistSection | template_id → licensing_checklist_template, code, name_bn, name_en, sort_order, pass_percent, pass_setting | licensing_section_unique |
+| `licensing_checklist_template` | ChecklistTemplate | kind, version, name_bn, name_en, is_current, pass_percent, pass_setting | licensing_template_version, licensing_template_current |
 | `licensing_licence` | Licence | kind, licence_no, holder_person_id → person_person, organisation_id → iam_organisation, subject_type_id → django_content_type, subject_id, ward_id → geo_ward, status, status_reason, status_changed_at, issued_at, valid_from, valid_until, issued_by_id → iam_user, quota_total, quota_used, parent_id → licensing_licence, source_application_id → workflow_application, pdf_file_id → core_file | licensing_has_holder, licensing_org_kinds_have_organisation, licensing_person_kinds_have_person, licensing_valid_until_unless_model, licensing_valid_range, licensing_quota_only_model, licensing_quota_not_over, licensing_model_has_parent, licensing_subject_pair, licensing_one_live_manufacturer_per_org, licensing_one_live_per_subject |
 | `licensing_licence_event` | LicenceEvent | licence_id → licensing_licence, type, actor_id → iam_user, reason, data, at, dedupe_key | — |
 
@@ -625,7 +635,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | compliance | InspectionResultCode | PASS, FAIL |
 | core | ActorType | USER, CITIZEN, SYSTEM |
 | core | AuditAction | CREATE, UPDATE, DELETE, APPROVE, REJECT, RETURN, ESCALATE, SUBMIT, ISSUE, CANCEL, SUSPEND, REINSTATE, PAYMENT, REFUND, VIEW_SENSITIVE, EXPORT, LOGIN, LOGOUT, CONFIG_CHANGE, IMPORT |
-| core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, OTHER |
+| core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, CHECKLIST_PHOTO, OTHER |
 | enforcement | AccidentStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
 | enforcement | CaseStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
 | enforcement | SubjectType | VEHICLE, DRIVER, OWNER |
@@ -683,6 +693,13 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | iam | ScopeType | ALL, OP_ZONE, WARD, OFFICE, POLICE_DIVISION, MANUFACTURER |
 | iam | Theme | DSCC, LIGHT, DARK |
 | iam | UserType | STAFF, CITIZEN |
+| licensing | AppointmentAction | SCHEDULED, RESCHEDULED, CANCELLED, DONE, MISSED |
+| licensing | AppointmentPurpose | DL_EXAM, SITE_VISIT, FACTORY_VISIT |
+| licensing | AppointmentStatus | SCHEDULED, DONE, MISSED, CANCELLED |
+| licensing | ChecklistItemType | YES_NO, SCORE, NUMBER, TEXT |
+| licensing | ChecklistKind | FACTORY, MODEL_TEST, DL_EXAM, GARAGE_SITE, CHARGING_SITE |
+| licensing | ChecklistResult | PASS, FAIL |
+| licensing | ChecklistRunStatus | DRAFT, SIGNED |
 | licensing | LicenceEventType | ISSUED, ADOPTED, RENEWED, SUSPENDED, REINSTATED, CANCELLED, EXPIRED, CLOSED, QUOTA_USED, REMINDED, PDF_MADE |
 | licensing | LicenceKind | MANUFACTURER, MODEL, LEARNER, DRIVING, GARAGE, CHARGING |
 | licensing | LicenceStatus | ACTIVE, EXPIRED, SUSPENDED, CANCELLED, CLOSED |

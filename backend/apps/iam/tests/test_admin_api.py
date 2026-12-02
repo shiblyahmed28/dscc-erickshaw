@@ -276,8 +276,9 @@ def test_permission_catalogue(admin):
     # X1.3: + case.view, registration.suspend_for_case; X2.1: - person.view_full_nid,
     # person.view_mobile (the only FIELD permissions, ADR-X01); X2.5: + settings.dscc.city;
     # X2.6: + settings.dscc.nid_limits; X3.1: + page.licences, licence.suspend,
-    # licence.reinstate, licence.cancel
-    assert len(body) == 134 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # licence.reinstate, licence.cancel; X3.3: + page.appointments, appointment.schedule,
+    # appointment.manage_places, page.checklists, checklist.fill, checklist.manage_templates
+    assert len(body) == 140 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

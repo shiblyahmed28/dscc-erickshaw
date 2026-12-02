@@ -22,6 +22,19 @@ def make_licence_pdf(self: Any, licence_id: str) -> str | None:
     return str(file.pk) if file else None
 
 
+@shared_task(name="licensing.make_checklist_pdf", bind=True, max_retries=3, default_retry_delay=60)
+def make_checklist_pdf(self: Any, run_id: str) -> str | None:
+    """Make a signed checklist run's PDF after the signature was committed (X3.3)."""
+    from . import pdf_service
+
+    try:
+        file = pdf_service.make_checklist_pdf(run_id=run_id, actor=None)
+    except Exception as exc:
+        logger.exception("checklist run %s: PDF failed", run_id)
+        raise self.retry(exc=exc) from exc
+    return str(file.pk) if file else None
+
+
 @shared_task(name="licensing.daily")
 def daily(today: str | None = None) -> dict[str, int]:
     """Nightly: expire licences past their last day, then send the reminders."""

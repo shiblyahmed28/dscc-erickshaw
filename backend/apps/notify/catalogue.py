@@ -984,6 +984,63 @@ event("chassis.batch_verified", MANUFACTURER_VARS)(_manufacturer_context)
 event("chassis.batch_reviewed", MANUFACTURER_VARS)(_manufacturer_context)
 
 
+APPOINTMENT_VARS = {
+    "application_no": ("Application number", "আবেদন নম্বর"),
+    "purpose": ("Kind of appointment", "অ্যাপয়েন্টমেন্টের ধরন"),
+    "scheduled_on": ("Date", "তারিখ"),
+    "start_time": ("Time", "সময়"),
+    "place_name": ("Place", "স্থান"),
+}
+_PURPOSES = {
+    "DL_EXAM": ("ড্রাইভিং পরীক্ষা", "driving exam"),
+    "SITE_VISIT": ("স্থান পরিদর্শন", "site visit"),
+    "FACTORY_VISIT": ("কারখানা পরিদর্শন", "factory visit"),
+}
+
+
+def _appointment_context(payload: dict[str, Any]) -> EventContext | None:
+    """X3.3: an exam or visit of a licence application. The applicant and the officers put on it."""
+    from apps.licensing.models import Appointment
+
+    appt = (
+        Appointment.objects.select_related(
+            "application__applicant_person", "application__op_zone", "place"
+        )
+        .filter(pk=_id(payload, "appointment"))
+        .first()
+    )
+    if appt is None:
+        return None
+    app = appt.application
+    bn, en = _PURPOSES.get(appt.purpose, (appt.purpose, appt.purpose))
+    place_bn = appt.place.name_bn if appt.place else appt.location
+    place_en = appt.place.name_en if appt.place else appt.location
+    return EventContext(
+        values={
+            "application_no": app.application_no,
+            "purpose": {"bn": bn, "en": en},
+            "scheduled_on": appt.date,
+            "start_time": f"{appt.start_time:%H:%M}" if appt.start_time else "",
+            "place_name": {"bn": place_bn, "en": place_en},
+            "officer_ids": (
+                [str(i) for i in payload["only_officers"]]
+                if "only_officers" in payload
+                else [str(u.pk) for u in appt.officers.all()]
+            ),
+        },
+        zone=app.op_zone,
+        application=app,
+        # officers newly put on it: only they are told
+        applicant=None if "only_officers" in payload else app.applicant_person,
+        officer_path="/appointments",
+        citizen_path=f"/citizen/licence-applications/{app.pk}",
+    )
+
+
+for _code in ("appointment.scheduled", "appointment.changed", "appointment.cancelled"):
+    event(_code, APPOINTMENT_VARS)(_appointment_context)
+
+
 LICENCE_VARS = {
     "licence_no": ("Licence number", "লাইসেন্স নম্বর"),
     "licence_kind": ("Kind of licence", "লাইসেন্সের ধরন"),
