@@ -167,7 +167,12 @@
       "DUPLICATE_BLUE_BOOK": "ডুপ্লিকেট ব্লু-বুক",
       "CANCEL": "নিবন্ধন বাতিল",
       "DRIVER_CARD": "চালক কার্ড",
-      "FITNESS_RENEWAL": "ফিটনেস নবায়ন"
+      "FITNESS_RENEWAL": "ফিটনেস নবায়ন",
+      "MANUFACTURER_LICENCE": "প্রস্তুতকারক লাইসেন্স",
+      "MODEL_APPROVAL": "মডেল অনুমোদন",
+      "DRIVING_LICENCE": "ড্রাইভিং লাইসেন্স",
+      "GARAGE_LICENCE": "গ্যারেজ ও চার্জিং লাইসেন্স",
+      "LICENCE_RENEWAL": "লাইসেন্স নবায়ন"
     }
   },
   "limit": {

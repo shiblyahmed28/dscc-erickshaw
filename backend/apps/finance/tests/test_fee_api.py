@@ -63,7 +63,8 @@ def test_viewing_needs_page_settings_and_writing_needs_fees_manage(grant, django
 def test_the_fee_table_has_every_code_with_current_next_and_pending(admin_user):
     api(admin_user).post(F + "fee-types/REG_2P/versions/", change(), format="json")
     rows = {r["code"]: r for r in api(admin_user).get(F + "fee-types/").json()}
-    assert len(rows) == 16  # W10.1 added FINE; audit X1: the retired fee is not listed
+    # W10.1 added FINE; audit X1: the retired fee is not listed; X3.2: the 12 licence fees
+    assert len(rows) == 28
     assert "OWNER_INFO_CHANGE" not in rows
     reg = rows["REG_2P"]
     assert (

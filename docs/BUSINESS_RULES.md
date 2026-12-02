@@ -315,6 +315,20 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | QR | resolves like a plate: staff with `profile.view_via_qr` open the licence profile; citizens get nothing |
 | Citizens | see only the licences they hold and download their PDF; anything else is a neutral 404 |
 
+## 6d. Licence applications (X3.2, ADR-X32)
+
+| Rule | Value |
+| --- | --- |
+| Types | MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, GARAGE_LICENCE (garage and/or charging point), LICENCE_RENEWAL (subject: a licence of the applicant) |
+| Fee first | the application fee (MFR_APP, MODEL_APP, DL_LEARNER, GAR_APP; a renewal: MFR_RENEW, DL_RENEW, GAR_RENEW or CHG_RENEW by the licence's kind) is paid before the form opens; no active fee: the form opens at once |
+| Licence fee | after the decision: MFR_LIC, DL_LIC, GAR_LIC (none for a model or a renewal) |
+| Chain (default) | submit → verification (documents) → decision (CRO) → licence fee → issue; an administrator may edit it |
+| Issue | the SYSTEM stage `ISSUE_LICENCE` makes the licence (or extends the renewed one by one validity of its kind), once per application |
+| Per-NID limit | checked at create and at submit for MANUFACTURER, DRIVING and GARAGE (`NID_LIMIT_<KIND>`); open applications and active licences both count |
+| Documents | required keys per type: setting `LICENCE_DOCS_<TYPE>`; a citizen attaches only files they uploaded |
+| Withdraw | before the decision; an unpaid fee is cancelled |
+| One renewal | one open renewal per licence |
+
 ## Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026)
 
 The rules above describe what is wanted. This section says what the system does today.

@@ -12,6 +12,7 @@ from apps.iam.selectors import effective_access
 from .enums import (
     DRAFT_STATES,
     ISSUED_STATES,
+    LICENCE_DRAFT_STATES,
     LIMIT_COUNTED_TYPES,
     LIMIT_COUNTING_STATES,
     ApplicationState,
@@ -40,7 +41,10 @@ def scope_applications(
     if any(s.type == ScopeType.ALL for s in scopes):
         # a form that is not submitted and has no zone yet (a draft, a bought form) is its
         # creator's alone: its zone is chosen in Form-1
-        return qs.exclude(~own, state__in=DRAFT_STATES, op_zone__isnull=True)
+        # X3.2: a licence application before its submit (fee due, form open) is the applicant's
+        return qs.exclude(
+            ~own, state__in=(*DRAFT_STATES, *LICENCE_DRAFT_STATES), op_zone__isnull=True
+        )
     zone_ids = [i for s in scopes if s.type == ScopeType.OP_ZONE for i in s.ids]
     cond = own | Q(op_zone_id__in=zone_ids) if zone_ids else own
     return qs.filter(cond)

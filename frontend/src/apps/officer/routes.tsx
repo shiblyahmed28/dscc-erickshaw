@@ -117,6 +117,7 @@ const EnforcementPage = lazy(() => import('@/features/enforcement/pages/Enforcem
 const CaseDetailPage = lazy(() => import('@/features/enforcement/pages/CaseDetailPage'))
 const LicencesPage = lazy(() => import('@/features/licences/pages/LicencesPage'))
 const LicenceProfilePage = lazy(() => import('@/features/licences/pages/LicenceProfilePage'))
+const LicenceAppReviewPage = lazy(() => import('@/features/licenceApps/pages/LicenceAppReviewPage'))
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 const ReportBuilderPage = lazy(() => import('@/features/reports/pages/ReportBuilderPage'))
 const RevenueByPayeePage = lazy(() => import('@/features/reports/pages/RevenueByPayeePage'))
@@ -408,6 +409,12 @@ export const routes: RouteObject[] = [
       ),
       guarded('licences', 'page.licences', <LicencesPage />, 'nav:item.licences'),
       guarded('licences/:id', 'page.licences', <LicenceProfilePage />, 'nav:item.licences'),
+      guarded(
+        'licence-applications/:id',
+        ['page.applications', 'page.approvals'],
+        <LicenceAppReviewPage />,
+        'nav:item.applications',
+      ),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),
       guarded('reports/:id/run', 'page.reports', <ReportBuilderPage />, 'nav:item.reports'),

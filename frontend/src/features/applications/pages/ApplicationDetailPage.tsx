@@ -3,7 +3,8 @@ import { DocumentList } from '../components/DocumentList'
 import { RegistrationAreaPanel } from '../components/RegistrationAreaPanel'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { LICENCE_TYPES } from '@/features/licenceApps/types'
+import { Link, Navigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { openPdf } from '@/features/fitness/api/fitnessApi'
 import { useApiError } from '@/shared/api/useApiError'
@@ -285,5 +286,8 @@ export default function ApplicationDetailPage() {
         onRetry={() => void q.refetch()}
       />
     )
+  if (LICENCE_TYPES.includes(q.data.type))
+    // X3.2: a licence application has its own generic review page
+    return <Navigate to={`/licence-applications/${q.data.id}`} replace />
   return <Detail app={q.data} />
 }

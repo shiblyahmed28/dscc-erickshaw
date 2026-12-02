@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { LICENCE_TYPES } from '@/features/licenceApps/types'
+import { Link, Navigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApplicationPaymentsPanel } from '@/features/finance/components/ApplicationPaymentsPanel'
 import { Can } from '@/shared/auth/Can'
@@ -148,6 +149,9 @@ export default function TaskReviewPage() {
       />
     )
   const d = task.data
+  if (LICENCE_TYPES.includes(d.application.type))
+    // X3.2: a licence application has its own generic review page
+    return <Navigate to={`/licence-applications/${d.application.id}`} replace />
   const flags = d.application.flags
   return (
     <div className="grid gap-4">

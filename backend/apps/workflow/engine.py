@@ -40,6 +40,7 @@ from apps.iam.selectors import effective_access
 
 from . import gates, sla, transitions
 from .enums import (
+    LICENCE_TYPES,
     OPEN_TASK_STATUSES,
     ApplicationKind,
     ApplicationState,
@@ -198,8 +199,21 @@ def start_workflow(*, app: Application, actor: Any, request: Any = None) -> bool
     steps = list(policy.steps.select_related("role").order_by("step_no", "created_at"))
     if not steps:
         return False
-    # the decision step: the one that ends in REGISTERED, else (older policies) the last one
+    # the decision step: the one that ends in REGISTERED, else (older policies) the last one; a
+    # licence chain (X3.2) decides at its last DSCC officer task (licence fee and issue follow)
     deciding = [s.step_no for s in steps if s.done_state == ApplicationState.REGISTERED]
+    if not deciding and app.type in LICENCE_TYPES:
+        deciding = [
+            max(
+                (
+                    s.step_no
+                    for s in steps
+                    if (s.stage_kind or StageKind.TASK) == StageKind.TASK
+                    and s.organisation_kind not in (StageOrganisation.CITIZEN,)
+                ),
+                default=max(s.step_no for s in steps),
+            )
+        ]
     last = deciding[0] if deciding else max(s.step_no for s in steps)
     for s in steps:
         snap = ApplicationStep(
@@ -492,6 +506,10 @@ def resume_stalled_payments() -> dict[str, int]:
         except Exception:
             logger.exception("stalled payment step %s of %s still fails", step_id, application_id)
             failed += 1
+    # X3.2: a licence application whose paid fee did not open the form
+    from . import licence_apps
+
+    done += licence_apps.retry_stalled()
     return {"resumed": done, "failed": failed}
 
 
@@ -707,6 +725,13 @@ def finish_step(
     if step.done_state == ApplicationState.REGISTRATION_FEE_PAID and settled:
         start_clock(app, actor, paid_on=paid_on)
     if (
+        app.type in LICENCE_TYPES
+        and step.is_final
+        and not skipped
+        and (step.stage_kind or StageKind.TASK) == StageKind.TASK
+    ):
+        _approve(app, actor)  # X3.2: the licence decision (the fee and the issue follow)
+    if (
         step.done_state == ApplicationState.REGISTERED
         and not skipped
         and app.type
@@ -778,6 +803,7 @@ def _approve(app: Application, actor: Any) -> None:
     record_event(application=app, event=EventType.APPROVED, actor=actor, data={})
     arrived = (
         app.status_history.filter(state=ApplicationState.REGISTERED).order_by("-at", "-id").first()
+        or app.status_history.order_by("-at", "-id").first()  # X3.2: a licence's decision
     )
     audit.record(
         actor=actor,
@@ -787,7 +813,7 @@ def _approve(app: Application, actor: Any) -> None:
         before={
             "state": arrived.previous_state if arrived else ApplicationState.AWAITING_FINAL_APPROVAL
         },
-        after={"state": ApplicationState.REGISTERED, "decision": Decision.APPROVED},
+        after={"state": app.state, "decision": Decision.APPROVED},
     )
     events.emit(
         "application.approved",
@@ -823,6 +849,11 @@ def complete_application(*, app: Application, actor: Any) -> None:
             _approve(app, actor)
         licences.issue_driver_licence(application_id=app.pk, actor=actor)
         app.refresh_from_db()
+        return
+    if app.type in LICENCE_TYPES:
+        # X3.2: the chain ends with ISSUE_LICENCE (ISSUED); nothing is registered
+        if app.state != ApplicationState.ISSUED:
+            logger.warning("licence application %s ended in %s, not ISSUED", app.pk, app.state)
         return
     if app.decision == Decision.APPROVED:
         return

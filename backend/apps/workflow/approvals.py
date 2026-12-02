@@ -24,6 +24,7 @@ from . import engine, gates, letters, limits, sla, transitions
 from .enums import (
     IN_PROGRESS_STATES,
     ISSUING_TYPES,
+    LICENCE_IN_PROGRESS_STATES,
     OPEN_TASK_STATUSES,
     ApplicationState,
     ApplicationType,
@@ -47,7 +48,11 @@ from .services import record_event
 CLAIM_HOURS = 2
 REJECT_MIN_CHARS = 20
 # an officer acts on an application while it is on the way (W5.1: every stage status)
-REVIEWABLE = (*IN_PROGRESS_STATES, ApplicationState.READY_FOR_COLLECTION)
+REVIEWABLE = (
+    *IN_PROGRESS_STATES,
+    ApplicationState.READY_FOR_COLLECTION,
+    *LICENCE_IN_PROGRESS_STATES,  # X3.2: a licence application on its way
+)
 
 
 # ------------------------------------------------------------------ shared checks
@@ -667,13 +672,22 @@ def resubmit(
             request=request,
         )
         from . import checks
+        from .enums import LICENCE_TYPES
 
-        checks.run_all(
-            app
-        )  # the corrected documents and data: an auto-skip must not use old results
+        licence = app.type in LICENCE_TYPES
+        if not licence:  # the registration checks (chassis, age, quota) are not a licence's
+            checks.run_all(
+                app
+            )  # the corrected documents and data: an auto-skip must not use old results
         engine.activate_next_steps(app=app, actor=actor)  # the reopened step sets the status
         if app.state == ApplicationState.RETURNED:  # a chain with nothing left to reopen
-            transitions.set_state(app, ApplicationState.UNDER_DSCC_VERIFICATION, actor=actor)
+            transitions.set_state(
+                app,
+                ApplicationState.UNDER_VERIFICATION
+                if licence
+                else ApplicationState.UNDER_DSCC_VERIFICATION,
+                actor=actor,
+            )
         events.emit(
             "application.submitted",
             payload={"application_id": app.pk, "resubmitted": True},

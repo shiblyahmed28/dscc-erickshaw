@@ -29,6 +29,12 @@ const TYPES = [
   'DUPLICATE_BLUE_BOOK',
   'CANCEL',
   'DRIVER_CARD',
+  // X3.2: licence applications
+  'MANUFACTURER_LICENCE',
+  'MODEL_APPROVAL',
+  'DRIVING_LICENCE',
+  'GARAGE_LICENCE',
+  'LICENCE_RENEWAL',
 ]
 const MODES: StepMode[] = ['ANY_ONE', 'ALL', 'MIN_N']
 

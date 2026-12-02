@@ -567,6 +567,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/licence-applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: the citizen's licence applications; ``POST {type, renews?}``: a new one, in
+         *     APP_FEE_DUE with its fee invoice (pay it on the payment page).
+         */
+        get: operations["citizen_licence_applications_list"];
+        put?: never;
+        /**
+         * @description ``GET``: the citizen's licence applications; ``POST {type, renews?}``: a new one, in
+         *     APP_FEE_DUE with its fee invoice (pay it on the payment page).
+         */
+        post: operations["citizen_licence_applications_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/licence-applications/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citizen_licence_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/licence-applications/{id}/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["citizen_licence_applications_documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/licence-applications/{id}/form/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["citizen_licence_applications_form_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/licence-applications/{id}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["citizen_licence_applications_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/licence-applications/{id}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["citizen_licence_applications_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/licences/": {
         parameters: {
             query?: never;
@@ -7819,6 +7923,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/licence-applications/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /workflow/licence-applications/{id}/``: the generic officer review payload. Scoped
+         *     like every application (``selectors.scope_applications``); out of scope is a 404.
+         */
+        get: operations["workflow_licence_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/policies/": {
         parameters: {
             query?: never;
@@ -8266,8 +8390,8 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["TypeC63Enum"];
-            readonly kind: components["schemas"]["KindAffEnum"];
+            readonly type: components["schemas"]["Type4caEnum"];
+            readonly kind: components["schemas"]["Kind378Enum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly flags: string[];
@@ -8354,8 +8478,8 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["TypeC63Enum"];
-            readonly kind: components["schemas"]["KindAffEnum"];
+            readonly type: components["schemas"]["Type4caEnum"];
+            readonly kind: components["schemas"]["Kind378Enum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly flags: string[];
@@ -8403,9 +8527,13 @@ export interface components {
          *     * `OWNER_CHANGE` - Owner data change
          *     * `VEHICLE_CHANGE` - Vehicle or battery change
          *     * `DRIVER_CHANGE` - Driver change
+         *     * `MANUFACTURER_LICENCE` - Manufacturer licence
+         *     * `MODEL_APPROVAL` - Model approval
+         *     * `DRIVING_LICENCE` - Driving licence
+         *     * `LICENCE_RENEWAL` - Licence renewal
          * @enum {string}
          */
-        ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
+        ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "MANUFACTURER_LICENCE" | "MODEL_APPROVAL" | "DRIVING_LICENCE" | "LICENCE_RENEWAL";
         /**
          * @description Apply for a driver licence. Only new uploads are sent; NID verification, training and the
          *     BRTA licence are read from the records, never taken from the caller.
@@ -9152,8 +9280,8 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["TypeC63Enum"];
-            readonly kind: components["schemas"]["KindAffEnum"];
+            readonly type: components["schemas"]["Type4caEnum"];
+            readonly kind: components["schemas"]["Kind378Enum"];
             readonly state: components["schemas"]["StateEnum"];
             /** Format: uuid */
             readonly op_zone: string | null;
@@ -9260,7 +9388,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["TypeC63Enum"];
+            readonly type: components["schemas"]["Type4caEnum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly op_zone_code: string;
             readonly colour_hex: string;
@@ -9405,9 +9533,21 @@ export interface components {
          *     * `CARD_PRINT` - Registration card print
          *     * `OWNER_INFO_CHANGE` - Owner information change
          *     * `FINE` - Fine (enforcement)
+         *     * `MFR_APP` - Manufacturer licence application
+         *     * `MFR_LIC` - Manufacturer licence
+         *     * `MFR_RENEW` - Manufacturer licence renewal
+         *     * `MODEL_APP` - Model approval or quota increase
+         *     * `DL_LEARNER` - Driving licence: learner permit
+         *     * `DL_LIC` - Driving licence
+         *     * `DL_RENEW` - Driving licence renewal
+         *     * `GAR_APP` - Garage or charging licence application
+         *     * `GAR_LIC` - Garage licence
+         *     * `GAR_RENEW` - Garage licence renewal
+         *     * `CHG_LIC` - Charging point licence
+         *     * `CHG_RENEW` - Charging point licence renewal
          * @enum {string}
          */
-        CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "LATE_RENEWAL" | "PLATE_PRINT" | "CARD_PRINT" | "OWNER_INFO_CHANGE" | "FINE";
+        CodeEnum: "FORM" | "REG_2P" | "REG_4P" | "RENEW_2P" | "RENEW_4P" | "FITNESS" | "DUP_PLATE" | "DUP_BLUE_BOOK" | "TRANSFER" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "LATE_RENEWAL" | "PLATE_PRINT" | "CARD_PRINT" | "OWNER_INFO_CHANGE" | "FINE" | "MFR_APP" | "MFR_LIC" | "MFR_RENEW" | "MODEL_APP" | "DL_LEARNER" | "DL_LIC" | "DL_RENEW" | "GAR_APP" | "GAR_LIC" | "GAR_RENEW" | "CHG_LIC" | "CHG_RENEW";
         Comment: {
             /** @default  */
             comment: string;
@@ -9531,10 +9671,20 @@ export interface components {
          *     * `BUET_CLEARANCE` - BUET clearance
          *     * `INSURANCE` - Insurance
          *     * `OWNERSHIP_PROOF` - Ownership proof
+         *     * `MEDICAL_CERT` - Medical certificate
+         *     * `TRAINING_CERT` - Training certificate
+         *     * `EDUCATION_CERT` - Education certificate
+         *     * `TRADE_LICENCE` - Trade licence
+         *     * `COMPANY_REG` - Company registration
+         *     * `TIN_CERT` - TIN certificate
+         *     * `PREMISES_DEED` - Ownership or rent deed of the premises
+         *     * `FIRE_SAFETY` - Fire safety clearance
+         *     * `ELECTRICITY` - Electricity connection papers
+         *     * `MODEL_SPEC` - Model specification
          *     * `OTHER` - Other
          * @enum {string}
          */
-        DocumentDocTypeEnum: "NID_COPY" | "PHOTO" | "FEE_RECEIPT" | "FITNESS_CERT" | "BUET_CLEARANCE" | "INSURANCE" | "OWNERSHIP_PROOF" | "OTHER";
+        DocumentDocTypeEnum: "NID_COPY" | "PHOTO" | "FEE_RECEIPT" | "FITNESS_CERT" | "BUET_CLEARANCE" | "INSURANCE" | "OWNERSHIP_PROOF" | "MEDICAL_CERT" | "TRAINING_CERT" | "EDUCATION_CERT" | "TRADE_LICENCE" | "COMPANY_REG" | "TIN_CERT" | "PREMISES_DEED" | "FIRE_SAFETY" | "ELECTRICITY" | "MODEL_SPEC" | "OTHER";
         /**
          * @description * `PENDING` - Pending
          *     * `VERIFIED` - Verified
@@ -9573,9 +9723,22 @@ export interface components {
          *     * `COLLECTED` - Collected
          *     * `CANCELLED` - Cancelled
          *     * `WITHDRAWN` - Withdrawn
+         *     * `APP_FEE_DUE` - Application fee due
+         *     * `FORM_OPEN` - Form open
+         *     * `SUBMITTED` - Submitted
+         *     * `UNDER_VERIFICATION` - Under verification
+         *     * `UNDER_COMMITTEE_REVIEW` - Under committee review
+         *     * `VISIT_SCHEDULED` - Visit scheduled
+         *     * `EXAM_SCHEDULED` - Exam scheduled
+         *     * `EXAM_PASSED` - Exam passed
+         *     * `EXAM_FAILED` - Exam failed
+         *     * `AWAITING_DECISION` - Awaiting decision
+         *     * `LICENCE_FEE_DUE` - Licence fee due
+         *     * `AWAITING_ISSUE` - Awaiting issue
+         *     * `ISSUED` - Licence issued
          * @enum {string}
          */
-        DoneStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
+        DoneStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN" | "APP_FEE_DUE" | "FORM_OPEN" | "SUBMITTED" | "UNDER_VERIFICATION" | "UNDER_COMMITTEE_REVIEW" | "VISIT_SCHEDULED" | "EXAM_SCHEDULED" | "EXAM_PASSED" | "EXAM_FAILED" | "AWAITING_DECISION" | "LICENCE_FEE_DUE" | "AWAITING_ISSUE" | "ISSUED";
         DownloadLink: {
             download_url: string;
             /** Format: date-time */
@@ -9586,8 +9749,8 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly application_no: string;
-            readonly type: components["schemas"]["TypeC63Enum"];
-            readonly kind: components["schemas"]["KindAffEnum"];
+            readonly type: components["schemas"]["Type4caEnum"];
+            readonly kind: components["schemas"]["Kind378Enum"];
             readonly channel: components["schemas"]["Channel890Enum"];
             readonly state: components["schemas"]["StateEnum"];
             readonly flags: string[];
@@ -9935,9 +10098,22 @@ export interface components {
          *     * `COLLECTED` - Collected
          *     * `CANCELLED` - Cancelled
          *     * `WITHDRAWN` - Withdrawn
+         *     * `APP_FEE_DUE` - Application fee due
+         *     * `FORM_OPEN` - Form open
+         *     * `SUBMITTED` - Submitted
+         *     * `UNDER_VERIFICATION` - Under verification
+         *     * `UNDER_COMMITTEE_REVIEW` - Under committee review
+         *     * `VISIT_SCHEDULED` - Visit scheduled
+         *     * `EXAM_SCHEDULED` - Exam scheduled
+         *     * `EXAM_PASSED` - Exam passed
+         *     * `EXAM_FAILED` - Exam failed
+         *     * `AWAITING_DECISION` - Awaiting decision
+         *     * `LICENCE_FEE_DUE` - Licence fee due
+         *     * `AWAITING_ISSUE` - Awaiting issue
+         *     * `ISSUED` - Licence issued
          * @enum {string}
          */
-        EntryStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
+        EntryStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN" | "APP_FEE_DUE" | "FORM_OPEN" | "SUBMITTED" | "UNDER_VERIFICATION" | "UNDER_COMMITTEE_REVIEW" | "VISIT_SCHEDULED" | "EXAM_SCHEDULED" | "EXAM_PASSED" | "EXAM_FAILED" | "AWAITING_DECISION" | "LICENCE_FEE_DUE" | "AWAITING_ISSUE" | "ISSUED";
         Event: {
             /** Format: uuid */
             readonly id: string;
@@ -10371,15 +10547,6 @@ export interface components {
          */
         ItemsEnum: "PLATE" | "CARD" | "BLUE_BOOK";
         /**
-         * @description * `DSCC` - Dhaka South City Corporation
-         *     * `POLICE` - Bangladesh Police (Traffic)
-         *     * `TREASURY` - Government treasury
-         *     * `MANUFACTURER` - Manufacturer
-         *     * `CITIZEN` - Citizens
-         * @enum {string}
-         */
-        Kind90bEnum: "DSCC" | "POLICE" | "TREASURY" | "MANUFACTURER" | "CITIZEN";
-        /**
          * @description * `NEW_REGISTRATION` - New registration
          *     * `FITNESS_RENEWAL` - Fitness renewal
          *     * `RENEWAL_FEE` - Renewal fee
@@ -10391,9 +10558,23 @@ export interface components {
          *     * `DUPLICATE_PLATE` - Duplicate number plate
          *     * `DUPLICATE_BLUE_BOOK` - Duplicate Blue Book
          *     * `CANCEL` - Cancellation
+         *     * `MANUFACTURER_LICENCE` - Manufacturer licence
+         *     * `MODEL_APPROVAL` - Model approval
+         *     * `DRIVING_LICENCE` - Driving licence
+         *     * `GARAGE_LICENCE` - Garage and charging licence
+         *     * `LICENCE_RENEWAL` - Licence renewal
          * @enum {string}
          */
-        KindAffEnum: "NEW_REGISTRATION" | "FITNESS_RENEWAL" | "RENEWAL_FEE" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "TRANSFER" | "DRIVER_CHANGE" | "DRIVER_LICENCE" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL";
+        Kind378Enum: "NEW_REGISTRATION" | "FITNESS_RENEWAL" | "RENEWAL_FEE" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "TRANSFER" | "DRIVER_CHANGE" | "DRIVER_LICENCE" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "MANUFACTURER_LICENCE" | "MODEL_APPROVAL" | "DRIVING_LICENCE" | "GARAGE_LICENCE" | "LICENCE_RENEWAL";
+        /**
+         * @description * `DSCC` - Dhaka South City Corporation
+         *     * `POLICE` - Bangladesh Police (Traffic)
+         *     * `TREASURY` - Government treasury
+         *     * `MANUFACTURER` - Manufacturer
+         *     * `CITIZEN` - Citizens
+         * @enum {string}
+         */
+        Kind90bEnum: "DSCC" | "POLICE" | "TREASURY" | "MANUFACTURER" | "CITIZEN";
         /**
          * @description * `INITIAL` - Initial
          *     * `ANNUAL` - Annual
@@ -10429,6 +10610,73 @@ export interface components {
          * @enum {string}
          */
         LevelEnum: "OK" | "AT_LIMIT" | "OVER";
+        LicenceAppCreateInput: {
+            type: components["schemas"]["LicenceAppCreateInputTypeEnum"];
+            /** Format: uuid */
+            renews?: string | null;
+        };
+        /**
+         * @description * `DRIVING_LICENCE` - DRIVING_LICENCE
+         *     * `GARAGE_LICENCE` - GARAGE_LICENCE
+         *     * `MANUFACTURER_LICENCE` - MANUFACTURER_LICENCE
+         *     * `LICENCE_RENEWAL` - LICENCE_RENEWAL
+         * @enum {string}
+         */
+        LicenceAppCreateInputTypeEnum: "DRIVING_LICENCE" | "GARAGE_LICENCE" | "MANUFACTURER_LICENCE" | "LICENCE_RENEWAL";
+        LicenceAppDocumentsInput: {
+            documents: {
+                [key: string]: string[];
+            };
+        };
+        LicenceAppFormInput: {
+            sections: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        LicenceAppReasonInput: {
+            reason: string;
+        };
+        /** @description Shape of the citizen and staff payloads (for the OpenAPI schema). */
+        LicenceApplication: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            application_no: string;
+            state: string;
+            state_label: {
+                [key: string]: string;
+            };
+            next_action: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            form_open: boolean;
+            can_withdraw: boolean;
+            sections: {
+                [key: string]: unknown;
+            };
+            licence_kind: string;
+            invoices: {
+                [key: string]: unknown;
+            }[];
+            required_documents: {
+                [key: string]: unknown;
+            }[];
+            documents: {
+                [key: string]: unknown;
+            }[];
+            history: {
+                [key: string]: unknown;
+            }[];
+            licence: {
+                [key: string]: unknown;
+            } | null;
+        };
         LicenceDetail: {
             /** Format: uuid */
             readonly id: string;
@@ -12836,9 +13084,22 @@ export interface components {
          *     * `COLLECTED` - Collected
          *     * `CANCELLED` - Cancelled
          *     * `WITHDRAWN` - Withdrawn
+         *     * `APP_FEE_DUE` - Application fee due
+         *     * `FORM_OPEN` - Form open
+         *     * `SUBMITTED` - Submitted
+         *     * `UNDER_VERIFICATION` - Under verification
+         *     * `UNDER_COMMITTEE_REVIEW` - Under committee review
+         *     * `VISIT_SCHEDULED` - Visit scheduled
+         *     * `EXAM_SCHEDULED` - Exam scheduled
+         *     * `EXAM_PASSED` - Exam passed
+         *     * `EXAM_FAILED` - Exam failed
+         *     * `AWAITING_DECISION` - Awaiting decision
+         *     * `LICENCE_FEE_DUE` - Licence fee due
+         *     * `AWAITING_ISSUE` - Awaiting issue
+         *     * `ISSUED` - Licence issued
          * @enum {string}
          */
-        RejectStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
+        RejectStateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN" | "APP_FEE_DUE" | "FORM_OPEN" | "SUBMITTED" | "UNDER_VERIFICATION" | "UNDER_COMMITTEE_REVIEW" | "VISIT_SCHEDULED" | "EXAM_SCHEDULED" | "EXAM_PASSED" | "EXAM_FAILED" | "AWAITING_DECISION" | "LICENCE_FEE_DUE" | "AWAITING_ISSUE" | "ISSUED";
         RelinkAccount: {
             /** Format: uuid */
             user_id: string;
@@ -13278,6 +13539,51 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** @description Shape of the citizen and staff payloads (for the OpenAPI schema). */
+        StaffLicenceApplication: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            application_no: string;
+            state: string;
+            state_label: {
+                [key: string]: string;
+            };
+            next_action: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            form_open: boolean;
+            can_withdraw: boolean;
+            sections: {
+                [key: string]: unknown;
+            };
+            licence_kind: string;
+            invoices: {
+                [key: string]: unknown;
+            }[];
+            required_documents: {
+                [key: string]: unknown;
+            }[];
+            documents: {
+                [key: string]: unknown;
+            }[];
+            history: {
+                [key: string]: unknown;
+            }[];
+            licence: {
+                [key: string]: unknown;
+            } | null;
+            applicant: {
+                [key: string]: unknown;
+            } | null;
+            task: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** @description The user plus their profile (built from the ``User`` row). */
         StaffProfile: {
             /** Format: uuid */
@@ -13339,9 +13645,22 @@ export interface components {
          *     * `COLLECTED` - Collected
          *     * `CANCELLED` - Cancelled
          *     * `WITHDRAWN` - Withdrawn
+         *     * `APP_FEE_DUE` - Application fee due
+         *     * `FORM_OPEN` - Form open
+         *     * `SUBMITTED` - Submitted
+         *     * `UNDER_VERIFICATION` - Under verification
+         *     * `UNDER_COMMITTEE_REVIEW` - Under committee review
+         *     * `VISIT_SCHEDULED` - Visit scheduled
+         *     * `EXAM_SCHEDULED` - Exam scheduled
+         *     * `EXAM_PASSED` - Exam passed
+         *     * `EXAM_FAILED` - Exam failed
+         *     * `AWAITING_DECISION` - Awaiting decision
+         *     * `LICENCE_FEE_DUE` - Licence fee due
+         *     * `AWAITING_ISSUE` - Awaiting issue
+         *     * `ISSUED` - Licence issued
          * @enum {string}
          */
-        StateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN";
+        StateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN" | "APP_FEE_DUE" | "FORM_OPEN" | "SUBMITTED" | "UNDER_VERIFICATION" | "UNDER_COMMITTEE_REVIEW" | "VISIT_SCHEDULED" | "EXAM_SCHEDULED" | "EXAM_PASSED" | "EXAM_FAILED" | "AWAITING_DECISION" | "LICENCE_FEE_DUE" | "AWAITING_ISSUE" | "ISSUED";
         /**
          * @description * `APPLIED` - Applied
          *     * `ROLLED_BACK` - Rolled back
@@ -13672,6 +13991,26 @@ export interface components {
             file_id?: string | null;
         };
         /**
+         * @description * `NEW` - New registration
+         *     * `REGULARISE` - Regularise an existing vehicle
+         *     * `TRANSFER` - Ownership transfer
+         *     * `DUPLICATE_PLATE` - Duplicate number plate
+         *     * `DUPLICATE_BLUE_BOOK` - Duplicate Blue Book
+         *     * `CANCEL` - Cancellation
+         *     * `DRIVER_CARD` - Driver card
+         *     * `GARAGE_LICENCE` - Garage licence
+         *     * `FITNESS_RENEWAL` - Fitness renewal
+         *     * `OWNER_CHANGE` - Owner data change
+         *     * `VEHICLE_CHANGE` - Vehicle or battery change
+         *     * `DRIVER_CHANGE` - Driver change
+         *     * `MANUFACTURER_LICENCE` - Manufacturer licence
+         *     * `MODEL_APPROVAL` - Model approval
+         *     * `DRIVING_LICENCE` - Driving licence
+         *     * `LICENCE_RENEWAL` - Licence renewal
+         * @enum {string}
+         */
+        Type4caEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "MANUFACTURER_LICENCE" | "MODEL_APPROVAL" | "DRIVING_LICENCE" | "LICENCE_RENEWAL";
+        /**
          * @description * `NEW` - NEW
          *     * `REGULARISE` - REGULARISE
          * @enum {string}
@@ -13692,22 +14031,6 @@ export interface components {
          * @enum {string}
          */
         TypeBfdEnum: "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
-        /**
-         * @description * `NEW` - New registration
-         *     * `REGULARISE` - Regularise an existing vehicle
-         *     * `TRANSFER` - Ownership transfer
-         *     * `DUPLICATE_PLATE` - Duplicate number plate
-         *     * `DUPLICATE_BLUE_BOOK` - Duplicate Blue Book
-         *     * `CANCEL` - Cancellation
-         *     * `DRIVER_CARD` - Driver card
-         *     * `GARAGE_LICENCE` - Garage licence
-         *     * `FITNESS_RENEWAL` - Fitness renewal
-         *     * `OWNER_CHANGE` - Owner data change
-         *     * `VEHICLE_CHANGE` - Vehicle or battery change
-         *     * `DRIVER_CHANGE` - Driver change
-         * @enum {string}
-         */
-        TypeC63Enum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
         UnlistedAdd: {
             /** Format: uuid */
             ward: string;
@@ -15016,6 +15339,173 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    citizen_licence_applications_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"][];
+                };
+            };
+        };
+    };
+    citizen_licence_applications_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceAppCreateInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["LicenceAppCreateInput"];
+                "multipart/form-data": components["schemas"]["LicenceAppCreateInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    citizen_licence_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    citizen_licence_applications_documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceAppDocumentsInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["LicenceAppDocumentsInput"];
+                "multipart/form-data": components["schemas"]["LicenceAppDocumentsInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    citizen_licence_applications_form_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceAppFormInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["LicenceAppFormInput"];
+                "multipart/form-data": components["schemas"]["LicenceAppFormInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    citizen_licence_applications_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    citizen_licence_applications_withdraw_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceAppReasonInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["LicenceAppReasonInput"];
+                "multipart/form-data": components["schemas"]["LicenceAppReasonInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
                 };
             };
         };
@@ -28055,6 +28545,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Draft"];
+                };
+            };
+        };
+    };
+    workflow_licence_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffLicenceApplication"];
                 };
             };
         };

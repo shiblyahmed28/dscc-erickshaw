@@ -22,7 +22,12 @@
 
 ## In progress
 
-Nothing is half built. Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`). The e2e sign-up limit is 60 an hour per address and one full run uses about 20: never repeat runs. Docker may need `sg docker -c '…'` in a session started before the group change.
+**X3.2 in progress (2026-12-02), UNCOMMITTED, backend half built:**
+- Done (backend): licence types and kinds, 13 neutral states + tracker text, licence transition table (`workflow/transitions.py`), `workflow/licence_apps.py` (fee-first create, paid hook opens the form, save_form, attach_documents, submit with NID limit and required docs, withdraw), engine decision/completion for licence types, `approvals` REVIEWABLE + resubmit fallback, `licensing/application_issue.py` (ISSUE_LICENCE, idempotent, providers) + `services.renew`, extra NID counter parts (`nid_limits.register_part`), 12 fee codes + seed (fee seed test 29), `LICENCE_DOCS_<TYPE>` settings + document types, licence policies in `seed_policies`, migrations `finance/0019_x32_licence_fee_codes`, `workflow/0018_x32_licence_types_states` (applied on dev DB; seed_fees/settings/policies run), notify type labels, fees page groups. `workflow/tests/test_x32_licence_apps.py`: 31 passed.
+- Remaining: API (citizen create/list/detail/form/documents/submit/withdraw under `/citizen/licence-applications/`; officer review endpoint), `make api-types`; frontend officer review page, citizen chooser (4 cards), citizen licence-application page, citizen nav regrouped to 5 tabs; lint/mypy; docs (ADR, CHANGELOG, API, BUSINESS_RULES, DATABASE, TODO, STATUS); full `make ci`; ★ reviewer; e2e; commit `Refs: X3.2`.
+- Known gaps to record: dashboards/reports do not count licence applications; rejection letter wording is registration-shaped for licence types.
+
+ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`). The e2e sign-up limit is 60 an hour per address and one full run uses about 20: never repeat runs. Docker may need `sg docker -c '…'` in a session started before the group change.
 
 ## Completed sub-phases (Revision X; earlier ones in the archive)
 

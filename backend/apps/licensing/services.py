@@ -6,7 +6,7 @@ the settings (``numbers``); nothing here is hard-coded. Module flows (X5 to X7) 
 licence applications of X3.2 pass ``source_application``.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from django.contrib.contenttypes.models import ContentType
@@ -344,6 +344,55 @@ def use_quota(
             after=audit.snapshot(locked, SNAPSHOT),
             request=request,
         )
+    return locked
+
+
+def renew(
+    *, actor: Any, licence: Licence | Any, application: Any = None, request: Any = None
+) -> Licence:
+    """Extend a licence by one validity of its kind (X3.2 renewal application): from the day after
+    its last day, or from today when it has expired. An expired licence is ACTIVE again, one that
+    was suspended stays suspended. Once per application (a repeat returns it unchanged)."""
+    with transaction.atomic():
+        locked = _locked(licence)
+        if locked.kind == LicenceKind.MODEL or locked.status in FINAL_STATUSES:
+            raise _err(
+                "LICENCE_KIND_INVALID"
+                if locked.kind == LicenceKind.MODEL
+                else "LICENCE_STATUS_INVALID"
+            )
+        key = str(getattr(application, "pk", "") or "")
+        if (
+            key
+            and locked.events.filter(type=LicenceEventType.RENEWED, data__application=key).exists()
+        ):
+            return locked
+        today = _today()
+        last = locked.valid_until or today
+        start = max(last + timedelta(days=1), today)
+        before = audit.snapshot(locked, SNAPSHOT)
+        locked.valid_until = numbers.valid_until(locked.kind, start)
+        if locked.status == LicenceStatus.EXPIRED:
+            locked.status = LicenceStatus.SUSPENDED if _held_back(locked) else LicenceStatus.ACTIVE
+            locked.status_changed_at = timezone.now()
+        locked.stamp(actor)
+        locked.save()
+        _event(
+            locked,
+            LicenceEventType.RENEWED,
+            actor=actor,
+            data={"valid_until": str(locked.valid_until), "application": key},
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity=ENTITY,
+            entity_id=locked.pk,
+            before=before,
+            after=audit.snapshot(locked, SNAPSHOT),
+            request=request,
+        )
+        _pdf_after_commit(locked.pk)
     return locked
 
 

@@ -23,6 +23,12 @@ const TYPES = [
   'DUPLICATE_BLUE_BOOK',
   'CANCEL',
   'DRIVER_CARD',
+  // X3.2: licence applications
+  'MANUFACTURER_LICENCE',
+  'MODEL_APPROVAL',
+  'DRIVING_LICENCE',
+  'GARAGE_LICENCE',
+  'LICENCE_RENEWAL',
 ]
 
 /** `/approvals`: my tasks, tasks I could take, and (with `approval.view_all`) every task. */

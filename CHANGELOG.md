@@ -13,6 +13,41 @@ Entry template:
 ### Known gaps
 ```
 
+## [X3.2] — 2026-12-02 — Licence applications on the workflow engine ★
+### Added
+- Application types MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, LICENCE_RENEWAL (GARAGE_LICENCE gets its own kind); number series MLA, MDA, DLA, GLA, LRA; 13 neutral states (APP_FEE_DUE, FORM_OPEN, SUBMITTED, UNDER_VERIFICATION, UNDER_COMMITTEE_REVIEW, VISIT_SCHEDULED, EXAM_SCHEDULED, EXAM_PASSED, EXAM_FAILED, AWAITING_DECISION, LICENCE_FEE_DUE, AWAITING_ISSUE, ISSUED) with tracker text and their own transition table (ADR-X32).
+- Fee-first gate (`workflow/licence_apps.py`): an application starts in APP_FEE_DUE with only its fee invoice; the paid hook issues the number and opens the form; form, documents and submit are refused before (`LICENCE_FORM_CLOSED`). Submit checks the per-NID limit again and the required documents, then starts the policy. Withdraw cancels an unpaid fee.
+- SYSTEM stage action `ISSUE_LICENCE` (`licensing/application_issue.py`, idempotent, a data provider per type) and `licensing.services.renew`.
+- Licence chains in `seed_policies` (submit → verification → decision → licence fee → issue).
+- 12 fee codes from REVISION_X §5 (MFR_APP, MFR_LIC, MFR_RENEW, MODEL_APP, DL_LEARNER, DL_LIC, DL_RENEW, GAR_APP, GAR_LIC, GAR_RENEW, CHG_LIC, CHG_RENEW) in `FeeCode`, `seed_fees` and the master-settings fees page (three new groups).
+- Licence document types and the settings `LICENCE_DOCS_<TYPE>` (required document keys per type, 5 settings).
+- Per-NID limits: `nid_limits.register_part`; open licence applications and active licences count toward the DRIVING, GARAGE, CHARGING and MANUFACTURER limits.
+- API: `/citizen/licence-applications/` (list, create; `{id}/`, `form/`, `documents/`, `submit/`, `withdraw/`; own only, neutral 404), `GET /workflow/licence-applications/{id}/` (staff review payload).
+- Screens: officer licence-application review page (applicant in full, form sections, documents with verify/reject, payments panel, history, approve/return/reject); citizen chooser "নতুন আবেদন" with four cards, citizen licence-application page (fee first), licence applications on the citizen Applications page; licence types in the approvals inbox filter and the policy editor.
+### Changed
+- Citizen navigation: five tabs (Home, Applications, Vehicles and licences, Payments and fines, Profile); the e-rickshaw registration start moved to `/apply/erickshaw` (the chooser is at `/apply`); the X3.1 licences tab is part of "Vehicles and licences". Tests moved: the nav test (five tabs) and `e2e/citizen-apply.spec.ts` (clicks the chooser card first).
+- Officer actions accept the licence states (`approvals.REVIEWABLE`); a resubmitted licence application with nothing to reopen goes to UNDER_VERIFICATION; registration checks are not run on licence applications.
+- The approval audit row records the application's real state after the decision (unchanged for registrations).
+- Notification type labels for the licence types and for FITNESS_RENEWAL and the W8.1 services, which had none.
+### Database (migrations: `finance/0019_x32_licence_fee_codes`, `workflow/0018_x32_licence_types_states`; choices only)
+### Docs
+- ADR-X32; `docs/API.md`, `docs/BUSINESS_RULES.md`, generated sections; `CONTEXT_CLAUDE.md`.
+### Fixed
+- In-session ★ `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium, 9 low). Fixed: (M1) licence applications no longer also appear in the citizen registration list; (M2) a citizen cannot start a manufacturer licence before X5 registers what its licence carries (`LICENCE_TYPE_NOT_OPEN`, refused before any fee; the card shows "opens soon"), so no fee is taken for an application that could never be issued; (M3) the citizen create takes only driving, garage, manufacturer and renewal (a model approval comes from the manufacturer portal) and has the draft throttle; (M4) a paid fee whose hook failed emits `application.stage_resume_failed` and is opened by `licence_apps.retry_open` from the stalled-payment job; (M5) a resubmit checks the required documents, with a test of return → resubmit → issued; (L) unsubmitted licence applications are hidden from ALL-scope staff; FORM_OPEN can only move to SUBMITTED or UNDER_VERIFICATION; the decision audit has the right "before" state.
+- Tests moved to the new rules (no assertion loosened): `person/tests/test_x26_nid_limits.py` (the DRIVING breakdown has the `licences` and `open_applications` parts; five counted kinds are reported to the hub instead of three), `finance/tests/test_fee_api.py` (28 fee rows).
+### Gaps
+- Module forms, their sections, checks and data providers come with X5–X7; the citizen page shows documents and submit only.
+- An unpaid licence application never expires; it counts against the per-NID limit until withdrawn (an expiry setting may follow).
+- The licence fee has no deadline job like the registration fee's.
+- `attach_documents` does not check the file's purpose and type as the registration wizard does (review low).
+- Double counting risk for later modules: GARAGE counts garages, open garage applications and garage licences; DRIVING counts the old driver licences and the new ones (X6, X7 must keep one source each).
+- Reports and dashboards do not count licence applications yet (X8.1).
+- The rejection letter keeps registration wording for licence types (module letters with X5–X7).
+- No counter (staff) screen to start a licence application yet; the service takes `channel=COUNTER` (X5–X7).
+- New default roles of REVISION_X §10 (licence_verification_officer, …) come with X3.5; the chains use the verification officer and the CRO.
+### Manual tests
+- As a citizen, open the chooser; start a garage licence; see the fee screen first. Result: pending.
+
 ## [X3.1] — 2026-12-02 — Licence core: one licence record for all modules ★
 ### Added
 - New app `licensing` (ADR-X31): `Licence` (kinds MANUFACTURER, MODEL, LEARNER, DRIVING, GARAGE, CHARGING; holder person and/or organisation; generic subject; ward; status ACTIVE, EXPIRED, SUSPENDED, CANCELLED, CLOSED; dates; issued by; quota; parent; source application; PDF) and `LicenceEvent` (history, a claim key for job writes). Services `issue`, `suspend`, `reinstate`, `cancel` (reason required, event, audit, PDF remade after commit), `use_quota` (row lock; a MODEL licence closes when its quota is used), `sync_manufacturer_licence`.

@@ -28,7 +28,8 @@ def run_seed() -> str:
 
 
 def test_seed_creates_every_fee_code_and_is_idempotent():
-    assert run_seed() == "seed_fees: 17 created"  # W10.1 added FINE
+    # W10.1 added FINE; X3.2 the 12 licence fees (REVISION_X §5)
+    assert run_seed() == "seed_fees: 29 created"
     assert run_seed() == "seed_fees: 0 created"
     assert set(FeeType.objects.values_list("code", flat=True)) == set(FeeCode.values)
 

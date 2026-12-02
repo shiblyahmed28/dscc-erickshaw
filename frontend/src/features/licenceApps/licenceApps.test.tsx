@@ -1,0 +1,157 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import lic from '@/locales/bn/licences.json'
+import { renderWithProviders } from '@/test/utils'
+import ApplyChooserPage from './pages/ApplyChooserPage'
+import LicenceApplicationPage from './pages/LicenceApplicationPage'
+import LicenceAppReviewPage from './pages/LicenceAppReviewPage'
+
+const mocks = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  me: { data: undefined as unknown, isError: false },
+}))
+
+vi.mock('@/shared/api/client', async (orig) => ({
+  ...(await orig<typeof import('@/shared/api/client')>()),
+  apiFetch: mocks.apiFetch,
+}))
+
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => mocks.me,
+}))
+
+const APP = {
+  id: 'a1',
+  type: 'GARAGE_LICENCE',
+  application_no: '',
+  state: 'APP_FEE_DUE',
+  state_label: { bn: 'আবেদন ফি বাকি', en: 'Application fee due' },
+  next_action: { bn: 'আবেদন ফি পরিশোধ করুন; তারপর ফরম খুলবে।', en: 'Pay the fee.' },
+  created_at: '2026-12-02T10:00:00+06:00',
+  submitted_at: null,
+  form_open: false,
+  can_withdraw: true,
+  sections: {},
+  licence_kind: 'GARAGE',
+  invoices: [
+    {
+      id: 'i1',
+      invoice_no: 'INV-2026-000009',
+      status: 'UNPAID',
+      total: '500.00',
+      codes: ['GAR_APP'],
+    },
+  ],
+  required_documents: [
+    { key: 'trade_licence', doc_type: 'TRADE_LICENCE', required: true, missing: true },
+  ],
+  documents: [],
+  history: [],
+  licence: null,
+}
+
+const STAFF = {
+  ...APP,
+  state: 'UNDER_VERIFICATION',
+  state_label: { bn: 'যাচাই চলছে', en: 'Under verification' },
+  application_no: 'GLA-2026-000001',
+  sections: { premises: { capacity: 12 } },
+  applicant: {
+    id: 'p1',
+    name_bn: 'রুবিনা ইয়াসমিন',
+    name_en: 'RUBINA YASMIN',
+    nid: '1987654321',
+    mobile: '01911002233',
+    email: '',
+    address: 'ধানমন্ডি',
+  },
+  task: { id: 't1', step_bn: 'তথ্য ও নথি যাচাই', step_en: 'Verification', allow_reject: true },
+}
+
+function as(permissions: string[]) {
+  mocks.me = {
+    data: { id: 'u', permissions, scopes: {}, all_scope_codes: permissions, is_super_admin: false },
+    isError: false,
+  }
+}
+
+beforeEach(() => {
+  mocks.apiFetch.mockReset()
+  mocks.apiFetch.mockImplementation((path: string) => {
+    if (path.startsWith('/workflow/licence-applications/')) return Promise.resolve(STAFF)
+    if (path.includes('/payments') || path.includes('invoices')) return Promise.resolve([])
+    return Promise.resolve(APP)
+  })
+})
+
+describe('licence applications (X3.2)', () => {
+  it('offers four cards and starts a garage licence application', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/apply" element={<ApplyChooserPage />} />
+        <Route path="/licence-applications/:id" element={<p>opened</p>} />
+      </Routes>,
+      { route: '/apply' },
+    )
+    expect(
+      screen.getByRole('link', { name: lic.apps.chooser.cards.ERICKSHAW.title }),
+    ).toHaveAttribute('href', '/apply/erickshaw')
+    await user.click(
+      screen.getByRole('button', { name: lic.apps.chooser.cards.GARAGE_LICENCE.title }),
+    )
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/licence-applications/', {
+        method: 'POST',
+        body: { type: 'GARAGE_LICENCE' },
+      }),
+    )
+    expect(await screen.findByText('opened')).toBeInTheDocument()
+  })
+
+  it('shows the manufacturer card but does not open it before X5', () => {
+    renderWithProviders(<ApplyChooserPage />)
+    expect(
+      screen.getByRole('button', { name: lic.apps.chooser.cards.MANUFACTURER_LICENCE.title }),
+    ).toBeDisabled()
+  })
+
+  it('shows the fee screen first and no submit while the fee is due', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/a1' },
+    )
+    expect(await screen.findByRole('heading', { name: lic.apps.app.feeTitle })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: lic.apps.app.pay })).toHaveAttribute(
+      'href',
+      '/dues/i1/pay',
+    )
+    expect(screen.queryByRole('button', { name: lic.apps.app.submit })).toBeNull()
+  })
+
+  it('gives the officer the applicant in full, the form and the task moves', async () => {
+    as(['page.approvals', 'approval.act'])
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceAppReviewPage />} />
+      </Routes>,
+      { route: '/licence-applications/a1' },
+    )
+    expect(await screen.findByText('1987654321')).toBeInTheDocument()
+    expect(screen.getByText('premises')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: lic.apps.review.approve }))
+    await user.click(screen.getByRole('button', { name: 'নিশ্চিত করুন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/approval-tasks/t1/approve/', {
+        method: 'POST',
+        body: { comment: '' },
+      }),
+    )
+  })
+})

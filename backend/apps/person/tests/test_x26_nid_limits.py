@@ -90,7 +90,13 @@ def test_driving_counts_active_unexpired_licences_and_blocks_the_second():
     assert result.exceeds and result.blocks and not result.warns
     err = result.refusal()
     assert err.code == "NID_KIND_LIMIT_EXCEEDED" and "driving licences" in err.message_en
-    assert err.data["breakdown"] == {"active": 1, "other_cc": 0}
+    # X3.2: open licence applications and licence records are parts of the count too
+    assert err.data["breakdown"] == {
+        "active": 1,
+        "licences": 0,
+        "open_applications": 0,
+        "other_cc": 0,
+    }
 
 
 def test_warn_mode_lets_it_go_on_with_a_warning():
@@ -216,9 +222,10 @@ def test_the_report_sends_only_hash_kind_count_and_city():
     p = person_with_nid()
     licence(p)
     sent = nid_limits.report_now(p)
-    assert sent == {"ERICKSHAW": 0, "DRIVING": 1, "GARAGE": 0}
+    # X3.2: MANUFACTURER and CHARGING are counted (licence records, open applications) too
+    assert sent == {"ERICKSHAW": 0, "DRIVING": 1, "GARAGE": 0, "MANUFACTURER": 0, "CHARGING": 0}
     digest = nid_limits.national_hash(p)
-    assert len(hub.reports) == 3
+    assert len(hub.reports) == 5  # one per counted kind (X3.2: five)
     for payload in hub.reports:
         assert set(payload) == {"city", "nid_hash", "kind", "count"}
         assert payload["city"] == "DSCC" and payload["nid_hash"] == digest
@@ -268,7 +275,8 @@ def test_hub_sync_reports_everyone_with_a_nid():
     out = StringIO()
     with mock.patch.object(HttpInterCcRegistry, "report") as report:
         call_command("hub_sync", stdout=out)
-    assert report.call_count == 3 and "1 persons reported, 0 failed" in out.getvalue()
+    # one report per counted kind: five since X3.2 (MANUFACTURER and CHARGING joined)
+    assert report.call_count == 5 and "1 persons reported, 0 failed" in out.getvalue()
 
 
 def test_hub_sync_needs_the_hub():
@@ -314,7 +322,7 @@ def test_the_http_report_body_is_only_city_hash_kind_and_count():
     ) as post:
         nid_limits.report_now(p)
     digest = nid_limits.national_hash(p)
-    assert post.call_count == 3
+    assert post.call_count == 5  # one per counted kind (X3.2: five)
     for call in post.call_args_list:
         url, body = call.args[0], call.kwargs["json"]
         assert url == "http://hub.test/api/v1/hub/report/" and digest not in url

@@ -432,6 +432,19 @@ The shared licence record (ADR-X31). Staff lists are scoped by `page.licences` (
 | `/citizen/licences/{id}/pdf/` | GET | citizen: `{url, expires_at}` for their own licence; anything else the same neutral 404 | X3.1 |
 | `/qr/{token}/resolve/` | GET | target type `LICENCE` → path `/licences/{id}` for staff with `profile.view_via_qr`; citizens `{result: CITIZEN}` | X3.1 |
 
+### licence applications (X3.2, ADR-X32)
+Fee first: an application is created in `APP_FEE_DUE` with only its fee invoice (pay it with the normal invoice endpoints); paying opens the form (`FORM_OPEN`). Citizens see only their own (any other id is the same neutral 404).
+
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/citizen/licence-applications/` | GET POST | own licence applications; POST `{type: MANUFACTURER_LICENCE\|MODEL_APPROVAL\|DRIVING_LICENCE\|GARAGE_LICENCE\|LICENCE_RENEWAL, renews?}` → 201 in APP_FEE_DUE (422 `PROFILE_INCOMPLETE`, the per-NID limit refusal, `LICENCE_RENEWAL_INVALID`) | X3.2 |
+| `/citizen/licence-applications/{id}/` | GET | `{id, type, application_no, state, state_label, next_action, form_open, can_withdraw, sections, invoices[], required_documents[], documents[], history[], licence}` | X3.2 |
+| `/citizen/licence-applications/{id}/form/` | PUT | `{sections: {name: {…}}}` (data only, ≤ 64 KB); 422 `LICENCE_FORM_CLOSED` unless FORM_OPEN or RETURNED | X3.2 |
+| `/citizen/licence-applications/{id}/documents/` | POST | `{documents: {key: [file_id…]}}`; keys from `LICENCE_DOCUMENTS`; only the citizen's own uploads (422 `FILE_NOT_FOUND`, `DOCUMENT_KEY_INVALID`) | X3.2 |
+| `/citizen/licence-applications/{id}/submit/` | POST | per-NID limit again, required documents (422 `DOCUMENTS_MISSING`), then the policy; a RETURNED one is resubmitted | X3.2 |
+| `/citizen/licence-applications/{id}/withdraw/` | POST | `{reason}`; while APP_FEE_DUE, FORM_OPEN, RETURNED, SUBMITTED or UNDER_VERIFICATION; an unpaid fee is cancelled | X3.2 |
+| `/workflow/licence-applications/{id}/` | GET | `page.applications` or `page.approvals`, scoped like every application; adds `applicant{name_*, nid, mobile, email, address}` (in full) and `task{id, step_*, allow_reject}`; moves go through `/workflow/approval-tasks/{id}/approve\|return\|reject/` and `/workflow/applications/{id}/documents/{doc}/verify/` | X3.2 |
+
 ### public (`/api/v1/public/…`, no auth, throttled)
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
@@ -514,7 +527,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-564 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+572 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -553,6 +566,13 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/citizen/invoices/{pk}/mushak/` | GET | IsCitizenUser |
 | `/api/v1/citizen/invoices/{pk}/pay/` | POST | IsCitizenUser |
 | `/api/v1/citizen/invoices/{pk}/pdf/` | GET | IsCitizenUser |
+| `/api/v1/citizen/licence-applications/` | GET | IsCitizenUser |
+| `/api/v1/citizen/licence-applications/` | POST | IsCitizenUser |
+| `/api/v1/citizen/licence-applications/{pk}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/licence-applications/{pk}/documents/` | POST | IsCitizenUser |
+| `/api/v1/citizen/licence-applications/{pk}/form/` | PUT | IsCitizenUser |
+| `/api/v1/citizen/licence-applications/{pk}/submit/` | POST | IsCitizenUser |
+| `/api/v1/citizen/licence-applications/{pk}/withdraw/` | POST | IsCitizenUser |
 | `/api/v1/citizen/licences/` | GET | IsCitizenUser |
 | `/api/v1/citizen/licences/{pk}/pdf/` | GET | IsCitizenUser |
 | `/api/v1/citizen/me/` | GET | IsCitizenUser |
@@ -1164,6 +1184,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/workflow/drafts/{pk}/steps/{step}/` | PUT | `application.create_counter` or `application.edit_draft` |
 | `/api/v1/workflow/drafts/{pk}/submit/` | POST | `application.create_counter` or `application.edit_draft` |
 | `/api/v1/workflow/drafts/{pk}/withdraw/` | POST | `application.create_counter` or `application.edit_draft` |
+| `/api/v1/workflow/licence-applications/{pk}/` | GET | `page.applications` or `page.approvals` |
 | `/api/v1/workflow/policies/` | GET | `page.settings` |
 | `/api/v1/workflow/policies/` | POST | `settings.policies_manage` |
 | `/api/v1/workflow/policies/roles/` | GET | `page.settings` |

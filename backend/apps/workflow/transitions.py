@@ -19,6 +19,7 @@ from apps.person import nid_limits
 from .enums import (
     IN_PROGRESS_STATES,
     ISSUING_TYPES,
+    LICENCE_IN_PROGRESS_STATES,
     STATE_INFO,
     TERMINAL_STATES,
     ApplicationState,
@@ -59,6 +60,29 @@ ALLOWED: dict[str, frozenset[str]] = {
     S.CANCELLED: frozenset(),
     S.WITHDRAWN: frozenset(),
 }
+
+# X3.2: licence applications have their own neutral words. The fee is paid first (the form opens),
+# the submit starts the policy, whose stages move freely among the in-progress words; the chain
+# ends in ISSUED (the licence exists), REJECTED, WITHDRAWN or CANCELLED.
+_LICENCE_WAY = frozenset(LICENCE_IN_PROGRESS_STATES)
+ALLOWED.update(
+    {
+        S.APP_FEE_DUE: frozenset({S.FORM_OPEN}) | _LEAVE,
+        # the submit opens the chain at its first stages, never past verification or decision
+        S.FORM_OPEN: frozenset({S.SUBMITTED, S.UNDER_VERIFICATION}) | _LEAVE,
+        **{
+            s: _LICENCE_WAY
+            | _LEAVE
+            | {S.RETURNED, S.REJECTED}
+            | ({S.ISSUED} if s == S.AWAITING_ISSUE else set())
+            for s in LICENCE_IN_PROGRESS_STATES
+        },
+        S.ISSUED: frozenset(),
+    }
+)
+# a returned or appealed licence application goes back to one of its own stages
+ALLOWED[S.RETURNED] = ALLOWED[S.RETURNED] | _LICENCE_WAY
+ALLOWED[S.APPEALED] = ALLOWED[S.APPEALED] | _LICENCE_WAY
 
 
 def can_move(current: str, to: str) -> bool:

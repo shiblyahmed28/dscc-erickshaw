@@ -67,8 +67,31 @@ def register_counter(kind: str, counter: Counter) -> None:
     _counters[kind] = counter
 
 
+# X3.2: further parts of a kind's count, from apps above this one (open licence applications,
+# active licence records); each returns {part: count} and is added to the main counter's parts
+_extra_parts: dict[str, list[Counter]] = {}
+
+
+def register_part(kind: str, counter: Counter) -> None:
+    """Another app adds a part to a kind's local count (in its ``AppConfig.ready``)."""
+    if kind not in NidLimitKind.values:
+        raise ValueError(f"unknown NID limit kind {kind}")
+    parts = _extra_parts.setdefault(kind, [])
+    if counter not in parts:
+        parts.append(counter)
+
+
+def _local(person: Person, kind: str, **kw: Any) -> dict[str, int]:
+    counter = _counters.get(kind)
+    out = dict(counter(person, **kw)) if counter is not None else {}
+    for extra in _extra_parts.get(kind, []):
+        for part, n in extra(person, **kw).items():
+            out[part] = out.get(part, 0) + n
+    return out
+
+
 def counted_kinds() -> list[str]:
-    return [k for k in NidLimitKind.values if k in _counters]
+    return [k for k in NidLimitKind.values if k in _counters or k in _extra_parts]
 
 
 @dataclass(frozen=True)
@@ -241,16 +264,12 @@ class NidLimitService:
     ) -> LimitResult:
         day = on or timezone.localdate()
         limit, mode = limit_of(kind, day)
-        counter = _counters.get(kind)
-        local = (
-            counter(
-                person,
-                exclude_application=exclude_application,
-                registered_only=registered_only,
-                on=day,
-            )
-            if counter is not None
-            else {}
+        local = _local(
+            person,
+            kind,
+            exclude_application=exclude_application,
+            registered_only=registered_only,
+            on=day,
         )
         totals, hub_ok = other_cities(person)
         cities = dict(sorted(totals.get(kind, {}).items()))
@@ -292,7 +311,7 @@ def local_counts(person: Person, on: date | None = None) -> dict[str, int]:
     day = on or timezone.localdate()
     out: dict[str, int] = {}
     for kind in counted_kinds():
-        parts = _counters[kind](person, exclude_application=None, registered_only=False, on=day)
+        parts = _local(person, kind, exclude_application=None, registered_only=False, on=day)
         out[kind] = sum(n for part, n in parts.items() if not part.startswith("declared"))
     return out
 

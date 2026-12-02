@@ -3,10 +3,9 @@
     "label": "Citizen menu",
     "home": "Home",
     "applications": "Applications",
-    "vehicles": "E-rickshaws",
-    "licences": "Licences",
+    "vehicles": "Vehicles and licences",
     "profile": "Profile",
-    "dues": "Dues"
+    "dues": "Payments and fines"
   },
   "home": {
     "newApplication": "New application",

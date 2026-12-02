@@ -1870,6 +1870,27 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "লাইসেন্সধারী ব্যক্তি বা প্রতিষ্ঠান দিতে হবে।",
         "The licence holder (person or organisation) is required.",
     ),
+    # X3.2: licence applications
+    "LICENCE_RENEWAL_INVALID": (
+        "এই লাইসেন্সের নবায়নের আবেদন করা যাচ্ছে না।",
+        "A renewal cannot be started for this licence.",
+    ),
+    "LICENCE_TYPE_NOT_OPEN": (
+        "এই ধরনের আবেদন এখনো অনলাইনে নেওয়া হচ্ছে না।",
+        "Applications of this kind are not taken online yet.",
+    ),
+    "LICENCE_FORM_CLOSED": (
+        "ফরমটি এখন খোলা নেই: আগে আবেদন ফি পরিশোধ করুন, অথবা আবেদনটি জমা হয়ে গেছে।",
+        "The form is not open: pay the application fee first, or the application was submitted.",
+    ),
+    "DOCUMENT_KEY_INVALID": (
+        "এই আবেদনে এই ধরনের নথি নেওয়া হয় না।",
+        "This kind of document is not taken for this application.",
+    ),
+    "DOCUMENTS_MISSING": (
+        "প্রয়োজনীয় নথি যুক্ত করা হয়নি: {keys}",
+        "Required documents are missing: {keys}",
+    ),
     "LICENCE_ALREADY_HELD": (
         "এর জন্য একটি চালু লাইসেন্স ইতিমধ্যে আছে।",
         "A live licence for this already exists.",

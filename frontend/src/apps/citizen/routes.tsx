@@ -24,8 +24,12 @@ const PayInvoicePage = lazy(() => import('@/features/finance/pages/PayInvoicePag
 const PaymentReturnPage = lazy(() => import('@/features/finance/pages/PaymentReturnPage'))
 const MyPaymentsPage = lazy(() => import('@/features/finance/pages/MyPaymentsPage'))
 const NotificationsPage = lazy(() => import('@/features/notify/pages/NotificationsPage'))
-const VehiclesPage = lazy(() => import('@/features/citizen/pages/VehiclesPage'))
 const MyLicencesPage = lazy(() => import('@/features/licences/pages/MyLicencesPage'))
+const MineTabPage = lazy(() => import('@/features/citizen/pages/MineTabPage'))
+const ApplyChooserPage = lazy(() => import('@/features/licenceApps/pages/ApplyChooserPage'))
+const LicenceApplicationPage = lazy(
+  () => import('@/features/licenceApps/pages/LicenceApplicationPage'),
+)
 
 function ProtectedArea() {
   return (
@@ -55,12 +59,16 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'home', element: <HomePage /> },
           { path: 'profile', element: <ProfilePage /> },
-          { path: 'apply', element: <ApplyPage /> },
+          // X3.2: the chooser; the e-rickshaw registration keeps its own page
+          { path: 'apply', element: <ApplyChooserPage /> },
+          { path: 'apply/erickshaw', element: <ApplyPage /> },
+          { path: 'licence-applications/:id', element: <LicenceApplicationPage /> },
           { path: 'apply/:id', element: <ApplyWizardPage /> },
           { path: 'apply/:id/:step', element: <ApplyWizardPage /> },
           { path: 'applications', element: <ApplicationsPage /> },
           { path: 'applications/:id', element: <ApplicationDetailPage /> },
-          { path: 'vehicles', element: <VehiclesPage /> },
+          // X3.2: "My vehicles and licences" in one tab
+          { path: 'vehicles', element: <MineTabPage /> },
           { path: 'licences', element: <MyLicencesPage /> },
           { path: 'dues', element: <CitizenDuesPage /> },
           { path: 'dues/:invoiceId/pay', element: <PayInvoicePage /> },

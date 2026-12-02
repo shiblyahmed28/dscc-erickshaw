@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useMyLicenceApps } from '@/features/licenceApps/api/licenceAppApi'
 import { Link } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
@@ -65,6 +66,40 @@ export default function ApplicationsPage() {
           ))}
         </ul>
       )}
+      <MyLicenceApplications />
     </div>
+  )
+}
+
+/** X3.2: the citizen's licence applications under the registration ones. */
+function MyLicenceApplications() {
+  const { t } = useTranslation('licences')
+  const { t: ta } = useTranslation('applications')
+  const lang = useLang()
+  const q = useMyLicenceApps()
+  const rows = q.data ?? []
+  if (rows.length === 0) return null
+  return (
+    <section className="grid gap-2" aria-labelledby="my-licence-apps">
+      <h2 id="my-licence-apps" className="m-0 text-base font-semibold">
+        {t('apps.app.list')}
+      </h2>
+      <ul className="m-0 grid list-none gap-2 p-0">
+        {rows.map((a) => (
+          <li key={a.id} className="rounded-xl border border-line bg-surface p-3">
+            <Link
+              to={`/licence-applications/${a.id}`}
+              className="inline-block min-h-11 content-center underline"
+            >
+              {ta(`type.${a.type}`)}
+              {a.application_no ? ` · ${a.application_no}` : ''}
+            </Link>
+            <span className="block text-sm text-muted">
+              {lang === 'bn' ? a.state_label.bn : a.state_label.en}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

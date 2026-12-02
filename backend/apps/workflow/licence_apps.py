@@ -1,0 +1,453 @@
+"""Licence applications on the workflow engine (X3.2).
+
+Fee first: ``create`` makes the application in ``APP_FEE_DUE`` with only the invoice of its
+application fee (or, for a renewal, the renewal fee of the licence's kind). Paying it issues the
+application number and opens the form (``FORM_OPEN``); before that the form, the documents and the
+submit are refused. ``submit`` checks the per-NID limit again and the required documents (a
+DSCC setting per type), then copies the type's policy onto the application (``engine``). The
+chain ends with the SYSTEM action ``ISSUE_LICENCE`` (``licensing.application_issue``), which
+creates or renews the licence; the application ends ``ISSUED``.
+
+Module forms (X5 to X7) add their own sections and checks; this module keeps any section the
+module sends as data (``form_data["sections"]``).
+"""
+
+import json
+import logging
+from typing import Any
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.core import audit
+from apps.core.enums import AuditAction
+from apps.core.exceptions import BusinessRuleError
+
+from . import engine, required_documents, transitions
+from .enums import (
+    LICENCE_OPEN_STATES,
+    LICENCE_TYPES,
+    ApplicationState,
+    ApplicationType,
+    Channel,
+    DocStatus,
+    EventType,
+)
+from .models import Application, ApplicationDocument
+
+logger = logging.getLogger(__name__)
+S = ApplicationState
+T = ApplicationType
+
+# the fee paid before the form opens (REVISION_X §5)
+APP_FEE: dict[str, str] = {
+    T.MANUFACTURER_LICENCE: "MFR_APP",
+    T.MODEL_APPROVAL: "MODEL_APP",
+    T.DRIVING_LICENCE: "DL_LEARNER",
+    T.GARAGE_LICENCE: "GAR_APP",
+}
+# a renewal pays the renewal fee of the licence's kind first (no licence fee after)
+RENEW_FEE: dict[str, str] = {
+    "MANUFACTURER": "MFR_RENEW",
+    "DRIVING": "DL_RENEW",
+    "GARAGE": "GAR_RENEW",
+    "CHARGING": "CHG_RENEW",
+}
+# the fee paid after approval, before the licence is issued (none for a model or a renewal)
+LICENCE_FEE: dict[str, str] = {
+    T.MANUFACTURER_LICENCE: "MFR_LIC",
+    T.DRIVING_LICENCE: "DL_LIC",
+    T.GARAGE_LICENCE: "GAR_LIC",
+}
+# the licence kind each type issues (X3.1)
+LICENCE_KIND: dict[str, str] = {
+    T.MANUFACTURER_LICENCE: "MANUFACTURER",
+    T.MODEL_APPROVAL: "MODEL",
+    T.DRIVING_LICENCE: "DRIVING",
+    T.GARAGE_LICENCE: "GARAGE",
+}
+# the per-NID limit each type is counted against (X2.6); models and renewals are not
+NID_KIND: dict[str, str] = {
+    T.MANUFACTURER_LICENCE: "MANUFACTURER",
+    T.DRIVING_LICENCE: "DRIVING",
+    T.GARAGE_LICENCE: "GARAGE",
+}
+EDITABLE = (S.FORM_OPEN, S.RETURNED)
+MAX_FORM_BYTES = 64 * 1024  # a module form is data, not files
+
+
+def _err(code: str, **fmt: Any) -> BusinessRuleError:
+    return BusinessRuleError.from_code(code, **fmt)
+
+
+def _is_citizen(actor: Any) -> bool:
+    return getattr(actor, "user_type", "") == "CITIZEN"
+
+
+def _reserve(app_type: str, person: Any, *, actor: Any, exclude: Any = None) -> None:
+    """The per-NID limit of the licence kind (inside the caller's transaction; the person row is
+    locked first, AGENTS.md rule 16). A citizen gets the neutral refusal."""
+    kind = NID_KIND.get(app_type)
+    if kind is None:
+        return
+    from apps.person.nid_limits import NidLimitService
+
+    NidLimitService.reserve(person, kind, exclude_application=exclude, citizen=_is_citizen(actor))
+
+
+def _renewed_licence(actor: Any, person: Any, licence_id: Any) -> Any:
+    """The licence a renewal is for: held by the applicant, renewable kind, not cancelled or
+    closed, no other renewal open for it. A citizen gets one neutral answer for all of these."""
+    from apps.licensing.models import Licence
+
+    licence = (
+        Licence.objects.select_for_update()
+        .filter(pk=licence_id, holder_person=person)
+        .exclude(status__in=("CANCELLED", "CLOSED"))
+        .first()
+        if licence_id
+        else None
+    )
+    if licence is None or licence.kind not in RENEW_FEE:
+        raise _err("LICENCE_RENEWAL_INVALID")
+    busy = Application.objects.filter(
+        type=T.LICENCE_RENEWAL,
+        form_data__licence__renews=str(licence.pk),
+        state__in=LICENCE_OPEN_STATES,
+    ).exists()
+    if busy:
+        raise _err("LICENCE_RENEWAL_INVALID")
+    return licence
+
+
+def app_fee_code(app: Application) -> str:
+    if app.type == T.LICENCE_RENEWAL:
+        return RENEW_FEE.get(str(((app.form_data or {}).get("licence") or {}).get("kind")), "")
+    return APP_FEE.get(app.type, "")
+
+
+def create(
+    *,
+    actor: Any,
+    type: str,
+    applicant: Any,
+    channel: str = Channel.ONLINE,
+    renews: Any = None,
+    request: Any = None,
+) -> Application:
+    """A licence application in APP_FEE_DUE with only its fee invoice. No fee active: the form
+    opens at once."""
+    from apps.finance import invoices
+    from apps.finance.enums import InvoiceKind
+
+    from .forms import _kind_of
+    from .services import record_event
+
+    if type not in LICENCE_TYPES:
+        raise _err("APPLICATION_TYPE_INVALID")
+    if applicant is None:
+        raise _err("PROFILE_INCOMPLETE")
+    with transaction.atomic():
+        _reserve(type, applicant, actor=actor)
+        licence_part: dict[str, Any] = {}
+        if type == T.LICENCE_RENEWAL:
+            licence = _renewed_licence(actor, applicant, renews)
+            licence_part = {"renews": str(licence.pk), "kind": licence.kind}
+        else:
+            licence_part = {"kind": LICENCE_KIND[type]}
+        app = Application(
+            application_no="",
+            type=type,
+            kind=_kind_of(type),
+            channel=Channel(channel),
+            state=S.APP_FEE_DUE,
+            applicant_person=applicant,
+            assisted_by=actor
+            if getattr(actor, "pk", None) and channel == Channel.COUNTER
+            else None,
+            form_data={"schema_version": 1, "licence": licence_part, "sections": {}},
+        )
+        app.stamp(actor)
+        app.save()
+        record_event(application=app, event=EventType.CREATED, actor=actor, data={"type": type})
+        audit.record(
+            actor=actor,
+            action=AuditAction.CREATE,
+            entity="workflow.application",
+            entity_id=app.pk,
+            after={"type": type, "channel": channel, "state": app.state},
+            request=request,
+        )
+        code = app_fee_code(app)
+        if code and invoices.billable(code):
+            invoices.create_invoice(
+                actor=actor,
+                kind=InvoiceKind.APPLICATION,
+                lines=[(code, 1)],
+                payer_person=applicant,
+                application=app,
+            )
+        else:  # no fee is active: nothing to wait for
+            open_form(app, actor=actor, note="no application fee is due")
+    return app
+
+
+def open_form(app: Application, *, actor: Any, note: str = "") -> Application:
+    """The fee is paid (or none is due): the application number is issued and the form opens.
+    The caller holds the application row lock. A second call does nothing."""
+    from .services import number_for, record_event
+
+    if app.state != S.APP_FEE_DUE:
+        return app
+    if not app.application_no:
+        app.application_no = number_for(app.kind)
+        app.stamp(actor if getattr(actor, "pk", None) else None)
+        app.save(update_fields=["application_no", "updated_at", "updated_by"])
+    transitions.set_state(app, S.FORM_OPEN, actor=actor, note=note)
+    record_event(
+        application=app,
+        event=EventType.FORM_BOUGHT,
+        actor=actor if getattr(actor, "pk", None) else None,
+        data={"application_no": app.application_no, "fee": app_fee_code(app)},
+    )
+    return app
+
+
+def on_invoice_paid(invoice: Any) -> None:
+    """Finance paid hook: the application fee of a licence application is paid, so the form
+    opens. It runs inside the payment's transaction and must never undo the payment (savepoint;
+    a failure is logged with ``application.stage_resume_failed`` and ``retry_open`` does it
+    again)."""
+    if invoice.status != "PAID" or invoice.application_id is None:
+        return
+    try:
+        with transaction.atomic():
+            app = Application.objects.select_for_update().get(pk=invoice.application_id)
+            if app.type not in LICENCE_TYPES or app.state != S.APP_FEE_DUE:
+                return
+            if not invoice.lines.filter(code=app_fee_code(app)).exists():
+                return
+            open_form(app, actor=None, note=f"paid {invoice.invoice_no}")
+    except Exception as exc:
+        logger.exception("licence application form not opened for invoice %s", invoice.pk)
+        from apps.core import events
+
+        events.emit(
+            "application.stage_resume_failed",
+            payload={
+                "application_id": str(invoice.application_id),
+                "invoice_id": str(invoice.pk),
+                "code": getattr(exc, "code", type(exc).__name__),
+            },
+            actor=None,
+        )
+
+
+def retry_open(*, application_id: Any, actor: Any = None) -> Application:
+    """Open the form of a licence application whose fee is paid but whose paid hook failed (an
+    administrator, or the stalled-payment job). Nothing happens when the fee is not paid."""
+    with transaction.atomic():
+        app = Application.objects.select_for_update().get(pk=application_id)
+        if app.type not in LICENCE_TYPES or app.state != S.APP_FEE_DUE:
+            return app
+        code = app_fee_code(app)
+        if app.invoices.filter(status="PAID", lines__code=code).exists():
+            open_form(app, actor=actor, note="retried after the paid fee")
+    return app
+
+
+def retry_stalled() -> int:
+    """Every licence application whose fee is paid but which is still APP_FEE_DUE (the job that
+    resumes stalled payments calls it). Returns how many opened."""
+    opened = 0
+    for pk in (
+        Application.objects.filter(
+            type__in=LICENCE_TYPES, state=S.APP_FEE_DUE, invoices__status="PAID"
+        )
+        .values_list("pk", flat=True)
+        .distinct()
+    ):
+        try:
+            if retry_open(application_id=pk).state == S.FORM_OPEN:
+                opened += 1
+        except Exception:
+            logger.exception("licence application %s: form not opened on retry", pk)
+    return opened
+
+
+def _editable(app: Application) -> None:
+    if app.type not in LICENCE_TYPES:
+        raise _err("APPLICATION_TYPE_INVALID")
+    if app.state not in EDITABLE:
+        # before the fee is paid, or after the submit: the form is closed
+        raise _err("LICENCE_FORM_CLOSED")
+
+
+def save_form(
+    *, actor: Any, application: Application, sections: dict[str, Any], request: Any = None
+) -> Application:
+    """Store the module form's sections (data only). Refused unless the form is open."""
+    if not isinstance(sections, dict) or not all(isinstance(v, dict) for v in sections.values()):
+        raise BusinessRuleError("VALIDATION", "ফরমের তথ্য সঠিক নয়।", "The form data is not valid.")
+    if len(json.dumps(sections, ensure_ascii=False).encode()) > MAX_FORM_BYTES:
+        raise BusinessRuleError("VALIDATION", "ফরমের তথ্য খুব বড়।", "The form data is too large.")
+    with transaction.atomic():
+        app = Application.objects.select_for_update().get(pk=application.pk)
+        _editable(app)
+        form = dict(app.form_data or {})
+        before = dict(form.get("sections") or {})
+        form["sections"] = {**before, **sections}
+        app.form_data = form
+        app.stamp(actor)
+        app.save(update_fields=["form_data", "updated_at", "updated_by"])
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="workflow.application_form",
+            entity_id=app.pk,
+            before={"sections": sorted(before)},
+            after={"sections": sorted(form["sections"])},
+            request=request,
+        )
+    return app
+
+
+def attach_documents(
+    *, actor: Any, application: Application, documents: dict[str, list[Any]], request: Any = None
+) -> list[ApplicationDocument]:
+    """Add files for the required-document keys of the type. A citizen may attach only files
+    they uploaded. A new file for a key does not delete the old one (history is kept)."""
+    from apps.core.models import File
+
+    made: list[ApplicationDocument] = []
+    with transaction.atomic():
+        app = Application.objects.select_for_update().get(pk=application.pk)
+        _editable(app)
+        for key, file_ids in documents.items():
+            wanted = required_documents.by_key(app.type, key)
+            if wanted is None:
+                raise _err("DOCUMENT_KEY_INVALID", key=key)
+            for file_id in file_ids or []:
+                files = File.objects.filter(pk=file_id)
+                if _is_citizen(actor):
+                    files = files.filter(uploaded_by=actor)
+                file = files.first()
+                if file is None:
+                    raise _err("FILE_NOT_FOUND")
+                row = ApplicationDocument(
+                    application=app,
+                    doc_type=wanted.doc_type,
+                    subtype=wanted.subtype,
+                    file=file,
+                    status=DocStatus.PENDING,
+                )
+                row.stamp(actor)
+                row.save()
+                made.append(row)
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="workflow.application_document",
+            entity_id=app.pk,
+            after={"added": {k: len(v or []) for k, v in documents.items()}},
+            request=request,
+        )
+    return made
+
+
+def missing_documents(app: Application) -> list[str]:
+    """Required keys with no file on the application."""
+    missing: list[str] = []
+    for doc in required_documents.documents_for(app.type):
+        if not doc.required:
+            continue
+        have = app.documents.filter(doc_type=doc.doc_type, file__isnull=False)
+        if doc.subtype:
+            have = have.filter(subtype=doc.subtype)
+        if have.count() < doc.count:
+            missing.append(doc.key)
+    return missing
+
+
+def submit(*, actor: Any, application: Application, request: Any = None) -> Application:
+    """Submit the open form: the per-NID limit again, the required documents, then the policy.
+    A returned application goes back to the stage that returned it (``approvals.resubmit``)."""
+    from . import approvals
+    from .services import record_event
+
+    if application.state == S.RETURNED:
+        missing = missing_documents(application)
+        if missing:
+            raise _err("DOCUMENTS_MISSING", keys=", ".join(missing))
+        return approvals.resubmit(actor=actor, application=application, request=request)
+    with transaction.atomic():
+        if application.applicant_person_id:
+            _reserve(
+                application.type,
+                application.applicant_person,
+                actor=actor,
+                exclude=application.pk,
+            )
+        app = Application.objects.select_for_update().get(pk=application.pk)
+        if app.type not in LICENCE_TYPES or app.state != S.FORM_OPEN:
+            raise _err("LICENCE_FORM_CLOSED")
+        missing = missing_documents(app)
+        if missing:
+            raise _err("DOCUMENTS_MISSING", keys=", ".join(missing))
+        app.submitted_at = timezone.now()
+        app.stamp(actor)
+        app.save(update_fields=["submitted_at", "updated_at", "updated_by"])
+        record_event(application=app, event=EventType.SUBMITTED, actor=actor, data={})
+        audit.record(
+            actor=actor,
+            action=AuditAction.SUBMIT,
+            entity="workflow.application",
+            entity_id=app.pk,
+            before={"state": S.FORM_OPEN},
+            after={"submitted": True},
+            request=request,
+        )
+        if not engine.start_workflow(app=app, actor=actor, request=request):
+            # no active policy: it waits, submitted, for an officer (never lost)
+            transitions.set_state(app, S.SUBMITTED, actor=actor, note="no policy")
+        from apps.core import events
+
+        events.emit("application.submitted", payload={"application_id": app.pk}, actor=actor)
+    return app
+
+
+WITHDRAWABLE = (S.APP_FEE_DUE, S.FORM_OPEN, S.RETURNED, S.SUBMITTED, S.UNDER_VERIFICATION)
+
+
+def withdraw(
+    *, actor: Any, application: Application, reason: str, request: Any = None
+) -> Application:
+    """The applicant withdraws before the decision; open work is cancelled and an unpaid fee is
+    cancelled (``services.withdraw_draft``, the same lock order as a payment)."""
+    from .services import withdraw_draft
+
+    if application.type not in LICENCE_TYPES:
+        raise _err("APPLICATION_TYPE_INVALID")
+    return withdraw_draft(
+        actor=actor, application=application, reason=reason, request=request, allowed=WITHDRAWABLE
+    )
+
+
+def open_applications_counter(kind: str) -> Any:
+    """X2.6/X3.2: the open licence applications of a person for one per-NID kind (a part of that
+    kind's count; the application being decided is left out)."""
+    types = [t for t, k in NID_KIND.items() if k == kind]
+
+    def count(
+        person: Any, *, exclude_application: Any = None, registered_only: bool = False, **_: Any
+    ) -> dict[str, int]:
+        if registered_only:
+            return {}
+        qs = Application.objects.filter(
+            applicant_person=person, type__in=types, state__in=LICENCE_OPEN_STATES
+        )
+        if exclude_application is not None:
+            qs = qs.exclude(pk=exclude_application)
+        return {"open_applications": qs.count()}
+
+    return count

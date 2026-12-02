@@ -1,0 +1,90 @@
+"""The SYSTEM stage action ``ISSUE_LICENCE`` (X3.2): the last stage of a licence application.
+
+It creates the licence of the application's kind (``services.issue``) or, for a renewal, extends
+the licence it renews (``services.renew``). It is idempotent: an application that already has its
+licence (``Licence.source_application``) or its renewal event returns at once.
+
+What goes on the licence besides the applicant comes from a *data provider* per application type:
+the module that owns the form registers one (X5 manufacturer, X6 driving, X7 garage); until then
+the default reads ``form_data["licence"]`` (``organisation_id``, ``ward_id``, ``subject`` as
+``{"app": …, "model": …, "id": …}``, ``parent_id``, ``quota_total``).
+"""
+
+from collections.abc import Callable
+from typing import Any
+
+from django.apps import apps as django_apps
+
+from . import services
+from .models import Licence
+
+Provider = Callable[[Any], dict[str, Any]]
+_providers: dict[str, Provider] = {}
+
+
+def register_provider(application_type: str, provider: Provider) -> None:
+    """A module says what its licence carries (organisation, subject, ward, parent, quota)."""
+    _providers[application_type] = provider
+
+
+# types whose licence needs data only a module form gives (the company of a manufacturer
+# licence, the parent and quota of a model): open to citizens once the module registers a
+# provider (X5)
+NEEDS_MODULE = ("MANUFACTURER_LICENCE", "MODEL_APPROVAL")
+
+
+def ready_for(application_type: str) -> bool:
+    """Can an application of this type be issued (a provider is registered, or the default is
+    enough)?"""
+    return application_type in _providers or application_type not in NEEDS_MODULE
+
+
+def default_provider(app: Any) -> dict[str, Any]:
+    data = dict(((app.form_data or {}).get("licence")) or {})
+    out: dict[str, Any] = {}
+    if data.get("organisation_id"):
+        out["organisation"] = django_apps.get_model("iam", "Organisation").objects.get(
+            pk=data["organisation_id"]
+        )
+    if data.get("ward_id"):
+        out["ward"] = django_apps.get_model("geo", "Ward").objects.get(pk=data["ward_id"])
+    subject = data.get("subject") or {}
+    if subject.get("app") and subject.get("model") and subject.get("id"):
+        model = django_apps.get_model(subject["app"], subject["model"])
+        out["subject"] = model.objects.get(pk=subject["id"])
+    if data.get("parent_id"):
+        out["parent"] = Licence.objects.get(pk=data["parent_id"])
+    if data.get("quota_total") is not None:
+        out["quota_total"] = int(data["quota_total"])
+    return out
+
+
+def issue_for_application(app: Any, actor: Any) -> Licence:
+    """The licence of ``app`` (made now, or the one made before)."""
+    from apps.workflow import licence_apps
+    from apps.workflow.enums import ApplicationType
+
+    if app.type == ApplicationType.LICENCE_RENEWAL:
+        renews = ((app.form_data or {}).get("licence") or {}).get("renews")
+        return services.renew(actor=actor, licence=renews, application=app)
+    made = Licence.objects.filter(source_application=app).first()
+    if made is not None:
+        return made
+    data = _providers.get(app.type, default_provider)(app)
+    return services.issue(
+        actor=actor,
+        kind=data.pop("kind", licence_apps.LICENCE_KIND[app.type]),
+        holder_person=app.applicant_person,
+        source_application=app,
+        **data,
+    )
+
+
+def register() -> None:
+    """Install the SYSTEM action (called from ``LicensingConfig.ready``)."""
+    from apps.workflow import engine
+
+    @engine.system_action("ISSUE_LICENCE")
+    def _issue_licence(app: Any, step: Any, actor: Any) -> bool:
+        issue_for_application(app, actor)
+        return True

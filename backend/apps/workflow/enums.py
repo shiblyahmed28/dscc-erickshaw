@@ -21,6 +21,22 @@ class ApplicationType(models.TextChoices):
     OWNER_CHANGE = "OWNER_CHANGE", _("Owner data change")
     VEHICLE_CHANGE = "VEHICLE_CHANGE", _("Vehicle or battery change")
     DRIVER_CHANGE = "DRIVER_CHANGE", _("Driver change")
+    # X3.2: licence applications (the licensing engine). GARAGE_LICENCE above is one of them
+    # (garage and/or charging point).
+    MANUFACTURER_LICENCE = "MANUFACTURER_LICENCE", _("Manufacturer licence")
+    MODEL_APPROVAL = "MODEL_APPROVAL", _("Model approval")
+    DRIVING_LICENCE = "DRIVING_LICENCE", _("Driving licence")
+    LICENCE_RENEWAL = "LICENCE_RENEWAL", _("Licence renewal")
+
+
+# X3.2: the application types that end in a licence (fee first, neutral states, ISSUE_LICENCE)
+LICENCE_TYPES = (
+    ApplicationType.MANUFACTURER_LICENCE,
+    ApplicationType.MODEL_APPROVAL,
+    ApplicationType.DRIVING_LICENCE,
+    ApplicationType.GARAGE_LICENCE,
+    ApplicationType.LICENCE_RENEWAL,
+)
 
 
 class Channel(models.TextChoices):
@@ -53,6 +69,21 @@ class ApplicationState(models.TextChoices):
     COLLECTED = "COLLECTED", _("Collected")
     CANCELLED = "CANCELLED", _("Cancelled")
     WITHDRAWN = "WITHDRAWN", _("Withdrawn")
+    # X3.2: neutral words for licence applications (the registration words above stay as they
+    # are; RETURNED, REJECTED and WITHDRAWN are shared)
+    APP_FEE_DUE = "APP_FEE_DUE", _("Application fee due")
+    FORM_OPEN = "FORM_OPEN", _("Form open")
+    SUBMITTED = "SUBMITTED", _("Submitted")
+    UNDER_VERIFICATION = "UNDER_VERIFICATION", _("Under verification")
+    UNDER_COMMITTEE_REVIEW = "UNDER_COMMITTEE_REVIEW", _("Under committee review")
+    VISIT_SCHEDULED = "VISIT_SCHEDULED", _("Visit scheduled")
+    EXAM_SCHEDULED = "EXAM_SCHEDULED", _("Exam scheduled")
+    EXAM_PASSED = "EXAM_PASSED", _("Exam passed")
+    EXAM_FAILED = "EXAM_FAILED", _("Exam failed")
+    AWAITING_DECISION = "AWAITING_DECISION", _("Awaiting decision")
+    LICENCE_FEE_DUE = "LICENCE_FEE_DUE", _("Licence fee due")
+    AWAITING_ISSUE = "AWAITING_ISSUE", _("Awaiting issue")
+    ISSUED = "ISSUED", _("Licence issued")
 
 
 S = ApplicationState
@@ -143,7 +174,81 @@ STATE_INFO: dict[str, tuple[str, str, bool, str, str]] = {
         "প্রত্যাহার করা", "Withdrawn", True,
         "আপনি এই আবেদন প্রত্যাহার করেছেন।", "You withdrew this application.",
     ),
+    # X3.2: licence applications
+    S.APP_FEE_DUE: (
+        "আবেদন ফি বাকি", "Application fee due", True,
+        "আবেদন ফি পরিশোধ করুন; তারপর ফরম খুলবে।", "Pay the application fee; the form opens then.",
+    ),
+    S.FORM_OPEN: (
+        "ফরম খোলা", "Form open", True,
+        "ফরম পূরণ করুন, নথি যুক্ত করুন এবং জমা দিন।",
+        "Fill in the form, add the documents and submit.",
+    ),
+    S.SUBMITTED: (
+        "জমা হয়েছে", "Submitted", True,
+        "আপনার কিছু করার নেই: আবেদন যাচাইয়ের অপেক্ষায়।",
+        "Nothing to do: the application waits for verification.",
+    ),
+    S.UNDER_VERIFICATION: (
+        "যাচাই চলছে", "Under verification", True,
+        "আপনার কিছু করার নেই: {city_short_bn} তথ্য ও নথি যাচাই করছে।",
+        "Nothing to do: {city_short_en} is checking the details and documents.",
+    ),
+    S.UNDER_COMMITTEE_REVIEW: (
+        "কমিটির পর্যালোচনায়", "Under committee review", True,
+        "আপনার কিছু করার নেই: কমিটি আবেদনটি দেখছে।", "Nothing to do: the committee is reviewing it.",
+    ),
+    S.VISIT_SCHEDULED: (
+        "পরিদর্শন নির্ধারিত", "Visit scheduled", True,
+        "নির্ধারিত দিনে পরিদর্শনের জন্য প্রস্তুত থাকুন।", "Be ready for the visit on the set day.",
+    ),
+    S.EXAM_SCHEDULED: (
+        "পরীক্ষা নির্ধারিত", "Exam scheduled", True,
+        "নির্ধারিত সময়ে পরীক্ষায় উপস্থিত হন।", "Attend the exam at the set time.",
+    ),
+    S.EXAM_PASSED: (
+        "পরীক্ষায় উত্তীর্ণ", "Exam passed", True,
+        "আপনার কিছু করার নেই: সিদ্ধান্তের অপেক্ষা।", "Nothing to do: waiting for the decision.",
+    ),
+    S.EXAM_FAILED: (
+        "পরীক্ষায় অনুত্তীর্ণ", "Exam failed", True,
+        "নিয়ম অনুযায়ী আবার পরীক্ষা দিতে পারেন।", "You may take the exam again as the rules allow.",
+    ),
+    S.AWAITING_DECISION: (
+        "সিদ্ধান্তের অপেক্ষায়", "Awaiting decision", True,
+        "আপনার কিছু করার নেই: সিদ্ধান্তের অপেক্ষা।", "Nothing to do: waiting for the decision.",
+    ),
+    S.LICENCE_FEE_DUE: (
+        "লাইসেন্স ফি বাকি", "Licence fee due", True,
+        "অনুমোদিত: লাইসেন্স ফি পরিশোধ করুন।", "Approved: pay the licence fee.",
+    ),
+    S.AWAITING_ISSUE: (
+        "ইস্যুর অপেক্ষায়", "Awaiting issue", True,
+        "আপনার কিছু করার নেই: লাইসেন্স ইস্যু হচ্ছে।", "Nothing to do: the licence is being issued.",
+    ),
+    S.ISSUED: (
+        "লাইসেন্স ইস্যু হয়েছে", "Licence issued", True,
+        "সম্পন্ন: লাইসেন্স \"আমার লাইসেন্স\"-এ দেখুন।", "Done: see the licence under \"My licences\".",
+    ),
 }  # fmt: skip
+
+# X3.2: a licence application on its way after the submit (the policy decides the order)
+LICENCE_IN_PROGRESS_STATES = (
+    S.SUBMITTED,
+    S.UNDER_VERIFICATION,
+    S.UNDER_COMMITTEE_REVIEW,
+    S.VISIT_SCHEDULED,
+    S.EXAM_SCHEDULED,
+    S.EXAM_PASSED,
+    S.EXAM_FAILED,
+    S.AWAITING_DECISION,
+    S.LICENCE_FEE_DUE,
+    S.AWAITING_ISSUE,
+)
+# before the submit: the fee is not paid yet, or the form is open (the applicant edits it)
+LICENCE_DRAFT_STATES = (S.APP_FEE_DUE, S.FORM_OPEN)
+# open licence applications (counted against the per-NID licence limits)
+LICENCE_OPEN_STATES = (*LICENCE_DRAFT_STATES, *LICENCE_IN_PROGRESS_STATES, S.RETURNED)
 
 # W5.2: before Form-1 is submitted: the form is not bought yet (DRAFT) or bought (FORM_BOUGHT); the
 # applicant edits it here
@@ -182,7 +287,7 @@ LIMIT_COUNTED_TYPES = (ApplicationType.NEW, ApplicationType.REGULARISE)
 # (never before Form-1 is submitted)
 AREA_CORRECTABLE_STATES = (*(x for x in IN_PROGRESS_STATES if x != S.FORM_BOUGHT), S.RETURNED)
 # the application is over: nothing more happens to it
-TERMINAL_STATES = (S.REJECTED, S.COLLECTED, S.CANCELLED, S.WITHDRAWN)
+TERMINAL_STATES = (S.REJECTED, S.COLLECTED, S.CANCELLED, S.WITHDRAWN, S.ISSUED)
 # after the registration exists (issued)
 ISSUED_STATES = (S.READY_FOR_COLLECTION, S.COLLECTED)
 
@@ -202,6 +307,12 @@ class ApplicationKind(models.TextChoices):
     DUPLICATE_PLATE = "DUPLICATE_PLATE", _("Duplicate number plate")
     DUPLICATE_BLUE_BOOK = "DUPLICATE_BLUE_BOOK", _("Duplicate Blue Book")
     CANCEL = "CANCEL", _("Cancellation")
+    # X3.2: licence applications, one series each
+    MANUFACTURER_LICENCE = "MANUFACTURER_LICENCE", _("Manufacturer licence")
+    MODEL_APPROVAL = "MODEL_APPROVAL", _("Model approval")
+    DRIVING_LICENCE = "DRIVING_LICENCE", _("Driving licence")
+    GARAGE_LICENCE = "GARAGE_LICENCE", _("Garage and charging licence")
+    LICENCE_RENEWAL = "LICENCE_RENEWAL", _("Licence renewal")
 
 
 # the kind an application type has when nothing else is said, and its number prefix
@@ -213,7 +324,11 @@ KIND_OF_TYPE: dict[str, str] = {
     ApplicationType.DUPLICATE_BLUE_BOOK: ApplicationKind.DUPLICATE_BLUE_BOOK,
     ApplicationType.CANCEL: ApplicationKind.CANCEL,
     ApplicationType.DRIVER_CARD: ApplicationKind.DRIVER_LICENCE,
-    ApplicationType.GARAGE_LICENCE: ApplicationKind.NEW_REGISTRATION,
+    ApplicationType.GARAGE_LICENCE: ApplicationKind.GARAGE_LICENCE,
+    ApplicationType.MANUFACTURER_LICENCE: ApplicationKind.MANUFACTURER_LICENCE,
+    ApplicationType.MODEL_APPROVAL: ApplicationKind.MODEL_APPROVAL,
+    ApplicationType.DRIVING_LICENCE: ApplicationKind.DRIVING_LICENCE,
+    ApplicationType.LICENCE_RENEWAL: ApplicationKind.LICENCE_RENEWAL,
     ApplicationType.FITNESS_RENEWAL: ApplicationKind.FITNESS_RENEWAL,
     ApplicationType.OWNER_CHANGE: ApplicationKind.OWNER_CHANGE,
     ApplicationType.VEHICLE_CHANGE: ApplicationKind.VEHICLE_CHANGE,
@@ -231,6 +346,11 @@ NUMBER_PREFIX: dict[str, str] = {
     ApplicationKind.DUPLICATE_PLATE: "DPL",
     ApplicationKind.DUPLICATE_BLUE_BOOK: "DBB",
     ApplicationKind.CANCEL: "CNL",
+    ApplicationKind.MANUFACTURER_LICENCE: "MLA",
+    ApplicationKind.MODEL_APPROVAL: "MDA",
+    ApplicationKind.DRIVING_LICENCE: "DLA",
+    ApplicationKind.GARAGE_LICENCE: "GLA",
+    ApplicationKind.LICENCE_RENEWAL: "LRA",
 }
 
 
@@ -279,6 +399,17 @@ class DocType(models.TextChoices):
     BUET_CLEARANCE = "BUET_CLEARANCE", _("BUET clearance")
     INSURANCE = "INSURANCE", _("Insurance")
     OWNERSHIP_PROOF = "OWNERSHIP_PROOF", _("Ownership proof")
+    # X3.2: documents of the licence applications (required lists are settings)
+    MEDICAL_CERT = "MEDICAL_CERT", _("Medical certificate")
+    TRAINING_CERT = "TRAINING_CERT", _("Training certificate")
+    EDUCATION_CERT = "EDUCATION_CERT", _("Education certificate")
+    TRADE_LICENCE = "TRADE_LICENCE", _("Trade licence")
+    COMPANY_REG = "COMPANY_REG", _("Company registration")
+    TIN_CERT = "TIN_CERT", _("TIN certificate")
+    PREMISES_DEED = "PREMISES_DEED", _("Ownership or rent deed of the premises")
+    FIRE_SAFETY = "FIRE_SAFETY", _("Fire safety clearance")
+    ELECTRICITY = "ELECTRICITY", _("Electricity connection papers")
+    MODEL_SPEC = "MODEL_SPEC", _("Model specification")
     OTHER = "OTHER", _("Other")
 
 

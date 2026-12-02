@@ -1,0 +1,161 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '@/shared/api/client'
+import type { components } from '@/shared/api/schema'
+
+/** X3.2: what the licence application endpoints return (the OpenAPI shape is loose JSON). */
+export type LicenceAppType =
+  | 'MANUFACTURER_LICENCE'
+  | 'MODEL_APPROVAL'
+  | 'DRIVING_LICENCE'
+  | 'GARAGE_LICENCE'
+  | 'LICENCE_RENEWAL'
+/** What a citizen may start (the API's create input; a model approval comes from X5). */
+export type CitizenLicenceAppType = components['schemas']['LicenceAppCreateInputTypeEnum']
+export type Bilingual = { bn: string; en: string }
+
+export interface LicenceAppInvoice {
+  id: string
+  invoice_no: string
+  status: string
+  total: string
+  codes: string[]
+}
+export interface LicenceAppDocument {
+  id: string
+  key: string
+  doc_type: string
+  status: 'PENDING' | 'VERIFIED' | 'REJECTED'
+  file_id: string | null
+  file_name: string
+  remarks: string
+}
+export interface RequiredDoc {
+  key: string
+  doc_type: string
+  required: boolean
+  missing: boolean
+}
+export interface LicenceApp {
+  id: string
+  type: LicenceAppType
+  application_no: string
+  state: string
+  state_label: Bilingual
+  next_action: Bilingual
+  created_at: string
+  submitted_at: string | null
+  form_open: boolean
+  can_withdraw: boolean
+  sections: Record<string, Record<string, unknown>>
+  licence_kind: string
+  invoices: LicenceAppInvoice[]
+  required_documents: RequiredDoc[]
+  documents: LicenceAppDocument[]
+  history: { state: string; label: Bilingual; at: string; note: string }[]
+  licence: { id: string; licence_no: string; status: string } | null
+}
+export interface StaffLicenceApp extends LicenceApp {
+  applicant: {
+    id: string
+    name_bn: string
+    name_en: string
+    nid: string
+    mobile: string
+    email: string
+    address: string
+  } | null
+  task: { id: string; step_bn: string; step_en: string; allow_reject: boolean } | null
+}
+
+const CIT = '/citizen/licence-applications/'
+
+export function useMyLicenceApps() {
+  return useQuery({
+    queryKey: ['citizen', 'licence-apps'],
+    queryFn: () => apiFetch<LicenceApp[]>(CIT),
+  })
+}
+
+export function useMyLicenceApp(id: string) {
+  return useQuery({
+    queryKey: ['citizen', 'licence-apps', id],
+    queryFn: () => apiFetch<LicenceApp>(`${CIT}${id}/`),
+    enabled: Boolean(id),
+  })
+}
+
+export function useStartLicenceApp() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { type: CitizenLicenceAppType; renews?: string }) =>
+      apiFetch<LicenceApp>(CIT, { method: 'POST', body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['citizen'] }),
+  })
+}
+
+/** Documents, submit and withdraw on the citizen's own application. */
+export function useLicenceAppActions(id: string) {
+  const qc = useQueryClient()
+  const done = () => qc.invalidateQueries({ queryKey: ['citizen'] })
+  const attach = useMutation({
+    mutationFn: (documents: Record<string, string[]>) =>
+      apiFetch<LicenceApp>(`${CIT}${id}/documents/`, { method: 'POST', body: { documents } }),
+    onSuccess: done,
+  })
+  const submit = useMutation({
+    mutationFn: () => apiFetch<LicenceApp>(`${CIT}${id}/submit/`, { method: 'POST' }),
+    onSuccess: done,
+  })
+  const withdraw = useMutation({
+    mutationFn: (reason: string) =>
+      apiFetch<LicenceApp>(`${CIT}${id}/withdraw/`, { method: 'POST', body: { reason } }),
+    onSuccess: done,
+  })
+  return { attach, submit, withdraw }
+}
+
+export function useLicenceAppReview(id: string) {
+  return useQuery({
+    queryKey: ['licence-apps', 'review', id],
+    queryFn: () => apiFetch<StaffLicenceApp>(`/workflow/licence-applications/${id}/`),
+    enabled: Boolean(id),
+  })
+}
+
+export type TaskMove =
+  | { kind: 'approve'; comment: string }
+  | { kind: 'return'; reason: string }
+  | { kind: 'reject'; reason_bn: string; reason_en: string }
+
+/** The officer's moves go through the existing task and document endpoints. */
+export function useLicenceAppReviewActions(applicationId: string) {
+  const qc = useQueryClient()
+  const done = async () => {
+    await qc.invalidateQueries({ queryKey: ['licence-apps'] })
+    await qc.invalidateQueries({ queryKey: ['approvals'] })
+  }
+  const move = useMutation({
+    mutationFn: ({ taskId, move }: { taskId: string; move: TaskMove }) => {
+      const { kind, ...body } = move
+      return apiFetch(`/workflow/approval-tasks/${taskId}/${kind}/`, { method: 'POST', body })
+    },
+    onSuccess: done,
+  })
+  const verify = useMutation({
+    mutationFn: ({ docId, status }: { docId: string; status: 'VERIFIED' | 'REJECTED' }) =>
+      apiFetch(`/workflow/applications/${applicationId}/documents/${docId}/verify/`, {
+        method: 'POST',
+        body: { status, remarks: '' },
+      }),
+    onSuccess: done,
+  })
+  return { move, verify }
+}
+
+export const LICENCE_APP_TYPES: LicenceAppType[] = [
+  'MANUFACTURER_LICENCE',
+  'MODEL_APPROVAL',
+  'DRIVING_LICENCE',
+  'GARAGE_LICENCE',
+  'LICENCE_RENEWAL',
+]

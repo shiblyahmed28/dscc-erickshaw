@@ -37,6 +37,10 @@ const GROUPS: Array<[string, string[]]> = [
   ['print', ['PLATE_PRINT', 'CARD_PRINT']],
   ['change', ['OWNER_CHANGE', 'VEHICLE_CHANGE', 'DRIVER_CHANGE']],
   ['other', ['DUP_PLATE', 'DUP_BLUE_BOOK', 'TRANSFER']],
+  // X3.2: the licensing modules (REVISION_X §5)
+  ['manufacturer', ['MFR_APP', 'MFR_LIC', 'MFR_RENEW', 'MODEL_APP']],
+  ['driving', ['DL_LEARNER', 'DL_LIC', 'DL_RENEW']],
+  ['garage', ['GAR_APP', 'GAR_LIC', 'GAR_RENEW', 'CHG_LIC', 'CHG_RENEW']],
 ]
 const AMOUNT = /^\d+(\.\d{1,2})?$/
 

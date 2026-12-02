@@ -97,6 +97,22 @@ _DSCC_LIC = "licence"
 _DSCC_GAR = "garage"
 _DSCC_CITY = "city"  # X2.5: the city corporation that runs the system
 _DSCC_NID = "nid_limits"  # X2.6: per-NID limits of the licence kinds
+# X3.2: the document keys a licence application may carry (workflow.required_documents)
+_LICENCE_DOC_KEYS = (
+    "nid_copy",
+    "photo",
+    "medical_certificate",
+    "training_certificate",
+    "education_certificate",
+    "trade_licence",
+    "company_registration",
+    "tin_certificate",
+    "premises_deed",
+    "fire_safety",
+    "electricity",
+    "model_specification",
+    "buet_clearance",
+)
 
 _DEFS: list[SettingDef] = [
     # ---- X2.5: the city identity (read through ``core.city.get_city``)
@@ -661,6 +677,51 @@ _DEFS: list[SettingDef] = [
             ("DRIVING", "60M", "ড্রাইভিং লাইসেন্স", "Driving licence"),
             ("GARAGE", "12M", "গ্যারেজ লাইসেন্স", "Garage licence"),
             ("CHARGING", "12M", "চার্জিং পয়েন্ট লাইসেন্স", "Charging point licence"),
+        )
+    ),
+    # ---- X3.2: the documents each licence application must carry (keys of
+    # ``workflow.required_documents.LICENCE_DOCUMENTS``; the others are optional)
+    *(
+        _d(
+            f"LICENCE_DOCS_{_type}",
+            "DSCC",
+            _DSCC_LIC,
+            JSON,
+            _docs,
+            f"{_bn}: বাধ্যতামূলক নথি",
+            f"{_en}: required documents",
+            "তালিকার নথি ছাড়া আবেদন জমা দেওয়া যায় না; অন্যগুলো ঐচ্ছিক।",
+            "An application cannot be submitted without the listed documents; the rest are "
+            "optional.",
+            item="text",
+            choices=_LICENCE_DOC_KEYS,
+        )
+        for _type, _docs, _bn, _en in (
+            (
+                "MANUFACTURER_LICENCE",
+                ["nid_copy", "trade_licence", "company_registration", "tin_certificate"],
+                "প্রস্তুতকারক লাইসেন্সের আবেদন",
+                "Manufacturer licence application",
+            ),
+            (
+                "MODEL_APPROVAL",
+                ["model_specification", "buet_clearance"],
+                "মডেল অনুমোদনের আবেদন",
+                "Model approval application",
+            ),
+            (
+                "DRIVING_LICENCE",
+                ["nid_copy", "photo", "medical_certificate"],
+                "ড্রাইভিং লাইসেন্সের আবেদন",
+                "Driving licence application",
+            ),
+            (
+                "GARAGE_LICENCE",
+                ["nid_copy", "trade_licence", "premises_deed", "fire_safety"],
+                "গ্যারেজ/চার্জিং লাইসেন্সের আবেদন",
+                "Garage/charging licence application",
+            ),
+            ("LICENCE_RENEWAL", [], "লাইসেন্স নবায়নের আবেদন", "Licence renewal application"),
         )
     ),
     _d(

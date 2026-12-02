@@ -115,7 +115,10 @@
       "fitness": "Fitness",
       "other": "Other",
       "print": "Print fees",
-      "change": "Change fees"
+      "change": "Change fees",
+      "manufacturer": "Manufacturer licence and models",
+      "driving": "Driving licence",
+      "garage": "Garage and charging licence"
     },
     "columns": {
       "code": "Fee",

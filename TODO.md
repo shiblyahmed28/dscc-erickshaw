@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X3.2 — Licence applications on the workflow engine ★ (`docs/prompts/X3.2-licence-applications.md`, Opus), X3.1 is done and independently reviewed (2026-12-02).** Phase X2 is closed (tag `phase-X2`, 2026-12-02): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X2]` and the sub-phase records below; all X2 manual tests are pending. X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
+**Current sub-phase: X3.3 — Appointments and scored checklists ★ (`docs/prompts/X3.3-appointments-checklists.md`, Opus), after the independent review of X3.2 in a fresh session (ADR-X20).** X3.2 is done (2026-12-02). Phase X2 is closed (tag `phase-X2`, 2026-12-02): gaps, bugs and manual tests of the phase are in CHANGELOG `[Phase X2]` and the sub-phase records below; all X2 manual tests are pending. X2.6 is done (2026-12-02). The human's manual tests are still pending (X2.3 to X2.6).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -35,7 +35,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ### X3 Shared licensing engine
 - [x] **X3.1** Licence core: one licence record for all modules ★ (Opus) — `docs/prompts/X3.1-licence-core.md`
-- [ ] **X3.2** Licence applications on the workflow engine ★ (Opus) — `docs/prompts/X3.2-licence-applications.md`
+- [x] **X3.2** Licence applications on the workflow engine ★ (Opus) — `docs/prompts/X3.2-licence-applications.md`
 - [ ] **X3.3** Appointments and scored checklists ★ (Opus) — `docs/prompts/X3.3-appointments-checklists.md`
 - [ ] **X3.4** Committees: members, votes, chair decision, minutes ★ (Opus) — `docs/prompts/X3.4-committees.md`
 - [ ] **X3.5** Modules in the menu, settings and roles (Sonnet) — `docs/prompts/X3.5-modules-menu-settings.md`
@@ -72,6 +72,14 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ---
 
 ## Records of finished X sub-phases
+
+### [x] X3.2 — Licence applications on the workflow engine ★ (2026-12-02)
+- Built: licence types and 13 neutral states (ADR-X32), fee-first gate (`workflow/licence_apps.py`), licence chains, `ISSUE_LICENCE` (`licensing/application_issue.py`) and `licensing.services.renew`, 12 fee codes, `LICENCE_DOCS_<TYPE>` settings and document types, NID counter parts, citizen and staff API, officer review page, citizen chooser, licence-application page and 5-tab nav.
+- Review: in-session `phase-reviewer` PASS WITH FIXES (0 high, 5 medium fixed; 3 of 9 low fixed). **Independent review in a fresh session still due** (ADR-X20).
+- **Gaps:** module forms and providers (X5–X7; the manufacturer card opens with X5); reports and dashboards do not count licence applications (X8.1); rejection letter wording (X5–X7); no counter screen for licence applications; new default roles (X3.5); unpaid applications never expire; no licence-fee deadline job.
+- **Bugs:** found and fixed: the five review mediums (see CHANGELOG). Open: none known.
+- **Follow-ups (review lows):** `attach_documents` should check purpose and MIME like `citizen.services._own_files`; `MineTabPage` shows two h1 headings; `licenceAppApi.ts` uses untyped paths instead of the `schema.d.ts` client; double-counting risk for GARAGE and DRIVING in X6/X7; the decision step fallback picks the last non-citizen task (committee or police tasks after DECISION in X3.3/X3.4 would move it); a policy edit could remove ISSUE or LICENCE_FEE (consider a gate).
+- **Manual tests (result: pending):** as a citizen, open the chooser; start a garage licence; see the fee screen first.
 
 ### [x] X3.1 — Licence core: one licence record for all modules ★ (2026-12-02)
 - Built: app `licensing` (`Licence`, `LicenceEvent`; ADR-X31), numbers and validity from 12 settings (group `licence`), `core.numbering.pattern_number`, issue/suspend/reinstate/cancel/quota services, nightly expiry and reminders (`licence.expiring`, `licence.expired`), QR target `LICENCE`, base PDF, 4 permissions (134), officer list and profile, citizen "আমার লাইসেন্স" tab, manufacturer licence moved onto the record (data migration, mirror kept in step, purge and seed record it).

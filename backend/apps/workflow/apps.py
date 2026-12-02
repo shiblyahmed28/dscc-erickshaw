@@ -22,6 +22,11 @@ class WorkflowConfig(AppConfig):
 
         # X2.6: the local e-rickshaw count of the NidLimitService
         nid_limits.register_counter(NidLimitKind.ERICKSHAW, erickshaw_counter)
+        # X3.2: open licence applications count toward the licence kinds' limits
+        from .licence_apps import NID_KIND, open_applications_counter
+
+        for kind in set(NID_KIND.values()):
+            nid_limits.register_part(kind, open_applications_counter(kind))
 
         from . import appeals, issuance, open_requests, rejection, timeline  # noqa: F401
 
@@ -35,6 +40,10 @@ class WorkflowConfig(AppConfig):
         invoices.register_paid_hook(forms.on_invoice_paid)
         # W5.1: a paid invoice moves its payment step on (inside the paid transaction)
         invoices.register_paid_hook(engine.on_invoice_paid)
+        # X3.2: a paid licence application fee opens the form
+        from . import licence_apps
+
+        invoices.register_paid_hook(licence_apps.on_invoice_paid)
         # W7 audit: a reversed registration or form fee moves the application back / flags it
         from . import reversals
 

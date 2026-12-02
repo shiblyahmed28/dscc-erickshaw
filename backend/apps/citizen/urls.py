@@ -3,6 +3,7 @@
 from django.urls import URLPattern, URLResolver, path
 
 from apps.licensing import views as licensing_views
+from apps.workflow import licence_views
 
 from . import payment_views, views
 
@@ -135,6 +136,37 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("wards/", views.WardsView.as_view(), name="citizen-wards"),
     path("chassis/", views.ChassisLookupView.as_view(), name="citizen-chassis"),
     path("files/", views.FileUploadView.as_view(), name="citizen-files"),
+    # X3.2: licence applications (own only; fee first)
+    path(
+        "licence-applications/",
+        licence_views.CitizenLicenceApplicationsView.as_view(),
+        name="citizen-licence-applications",
+    ),
+    path(
+        "licence-applications/<str:pk>/",
+        licence_views.CitizenLicenceApplicationView.as_view(),
+        name="citizen-licence-application",
+    ),
+    path(
+        "licence-applications/<str:pk>/form/",
+        licence_views.CitizenLicenceFormView.as_view(),
+        name="citizen-licence-application-form",
+    ),
+    path(
+        "licence-applications/<str:pk>/documents/",
+        licence_views.CitizenLicenceDocumentsView.as_view(),
+        name="citizen-licence-application-documents",
+    ),
+    path(
+        "licence-applications/<str:pk>/submit/",
+        licence_views.CitizenLicenceSubmitView.as_view(),
+        name="citizen-licence-application-submit",
+    ),
+    path(
+        "licence-applications/<str:pk>/withdraw/",
+        licence_views.CitizenLicenceWithdrawView.as_view(),
+        name="citizen-licence-application-withdraw",
+    ),
     # X3.1: "আমার লাইসেন্স" (own licences only)
     path("licences/", licensing_views.CitizenLicencesView.as_view(), name="citizen-licences"),
     path(

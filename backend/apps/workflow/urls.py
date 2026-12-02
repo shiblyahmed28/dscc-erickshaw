@@ -3,7 +3,7 @@
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from . import appeal_views, approval_views, views
+from . import appeal_views, approval_views, licence_views, views
 
 router = SimpleRouter()
 router.register("drafts", views.DraftViewSet, basename="workflow-draft")
@@ -20,5 +20,11 @@ urlpatterns = [
     path("wizard/nid-check/", views.WizardNidCheckView.as_view(), name="wizard-nid-check"),
     path("wizard/chassis/", views.WizardChassisView.as_view(), name="wizard-chassis"),
     path("wizard/vehicles/", views.WizardVehiclesView.as_view(), name="wizard-vehicles"),
+    # X3.2: the generic officer review of a licence application
+    path(
+        "licence-applications/<uuid:pk>/",
+        licence_views.LicenceApplicationReviewView.as_view(),
+        name="licence-application-review",
+    ),
     path("", include(router.urls)),
 ]

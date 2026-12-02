@@ -181,11 +181,18 @@ describe('Home and navigation', () => {
     expect(screen.getByText('ডিএসসিসি যাচাই চলছে')).toBeInTheDocument()
   })
 
-  it('has six large tabs, the last but one "my licences" (X3.1)', () => {
+  it('has five large tabs, vehicles and licences together (X3.2)', () => {
     renderWithProviders(<CitizenNav />)
     const nav = screen.getByRole('navigation', { name: 'নাগরিক মেনু' })
-    expect(within(nav).getAllByRole('link')).toHaveLength(6)
-    expect(within(nav).getByRole('link', { name: 'লাইসেন্স' })).toHaveAttribute('href', '/licences')
+    expect(within(nav).getAllByRole('link')).toHaveLength(5)
+    expect(within(nav).getByRole('link', { name: 'ই-রিকশা ও লাইসেন্স' })).toHaveAttribute(
+      'href',
+      '/vehicles',
+    )
+    expect(within(nav).getByRole('link', { name: 'পরিশোধ ও জরিমানা' })).toHaveAttribute(
+      'href',
+      '/dues',
+    )
   })
 })
 

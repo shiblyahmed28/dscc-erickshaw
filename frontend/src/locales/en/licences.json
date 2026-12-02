@@ -94,5 +94,105 @@
     "title": "My licences",
     "none": "You hold no licence yet.",
     "pdf": "Download the PDF"
+  },
+  "apps": {
+    "chooser": {
+      "title": "New application",
+      "help": "Choose what you are applying for.",
+      "start": "Start",
+      "cards": {
+        "ERICKSHAW": {
+          "title": "E-rickshaw registration",
+          "body": "Register a new e-rickshaw or one already on the road."
+        },
+        "DRIVING_LICENCE": {
+          "title": "Driving licence",
+          "body": "The city's e-rickshaw driver licence (not a BRTA licence)."
+        },
+        "GARAGE_LICENCE": {
+          "title": "Garage or charging licence",
+          "body": "A licence for a garage and/or a charging point."
+        },
+        "MANUFACTURER_LICENCE": {
+          "title": "Manufacturer licence",
+          "body": "For an e-rickshaw manufacturing company and its first model."
+        }
+      },
+      "soon": "Opens soon"
+    },
+    "app": {
+      "title": "Licence application",
+      "number": "Application no.",
+      "state": "Status",
+      "next": "What next",
+      "feeTitle": "Pay the application fee first",
+      "feeHelp": "The form opens once the fee is paid.",
+      "pay": "Pay the fee",
+      "formHelp": "Add the documents below and submit. The full form for this licence is added soon.",
+      "documents": "Documents",
+      "required": "Required",
+      "optional": "Optional",
+      "missing": "Missing",
+      "added": "Added",
+      "submit": "Submit the application",
+      "submitted": "The application was submitted.",
+      "withdraw": "Withdraw",
+      "withdrawHelp": "The application ends and an unpaid fee is cancelled.",
+      "withdrawn": "The application was withdrawn.",
+      "history": "History",
+      "licence": "Your licence",
+      "openLicences": "See my licences",
+      "list": "My licence applications",
+      "none": "No licence application yet.",
+      "invoice": "Invoice",
+      "uploaded": "The file was added."
+    },
+    "review": {
+      "applicant": "Applicant",
+      "nid": "NID",
+      "mobile": "Mobile",
+      "email": "Email",
+      "address": "Address",
+      "form": "Form",
+      "noForm": "No form data yet.",
+      "documents": "Documents",
+      "noDocuments": "No document added.",
+      "verify": "Verify",
+      "rejectDoc": "Reject",
+      "history": "History",
+      "payments": "Payments",
+      "task": "Your task",
+      "noTask": "There is no task for you on this application now.",
+      "approve": "Approve",
+      "return": "Return for correction",
+      "reject": "Reject",
+      "approveHelp": "The application moves to the next stage.",
+      "returnHelp": "The applicant corrects and submits again. Say what is needed.",
+      "rejectHelp": "The application is refused. Give the reason in Bangla and English (at least 20 characters each).",
+      "reasonBn": "Reason (Bangla)",
+      "reasonEn": "Reason (English)",
+      "done": "Done.",
+      "back": "Back to applications"
+    },
+    "docs": {
+      "nid_copy": "NID copy",
+      "photo": "Photo",
+      "medical_certificate": "Medical certificate",
+      "training_certificate": "Training certificate",
+      "education_certificate": "Education certificate",
+      "trade_licence": "Trade licence",
+      "company_registration": "Company registration",
+      "tin_certificate": "TIN certificate",
+      "premises_deed": "Ownership or rent deed",
+      "fire_safety": "Fire safety clearance",
+      "electricity": "Electricity connection papers",
+      "model_specification": "Model specification",
+      "buet_clearance": "BUET clearance"
+    },
+    "docStatus": {
+      "PENDING": "Waiting",
+      "VERIFIED": "Verified",
+      "REJECTED": "Rejected"
+    }
   }
 }

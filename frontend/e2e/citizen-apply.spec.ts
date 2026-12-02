@@ -78,6 +78,8 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
 
   // 3) new application on a 390 px screen: type, vehicle
   await page.getByRole('link', { name: 'নতুন আবেদন' }).click()
+  // X3.2: the chooser comes first (e-rickshaw registration or one of the licences)
+  await page.getByRole('link', { name: 'ই-রিকশা নিবন্ধন' }).click()
   await page.getByRole('button', { name: 'ফরম কিনতে এগিয়ে যান' }).click()
   // W5.2: buy the form first (test mode); the application number is issued on payment
   await expect(page).toHaveURL(/\/citizen\/apply\/[0-9a-f-]{36}\/pay$/)

@@ -26,7 +26,23 @@ class FeeCode(models.TextChoices):
     OWNER_INFO_CHANGE = "OWNER_INFO_CHANGE", _("Owner information change")
     # W10.1: enforcement fines (per offence, Police settings, payee GOB_TREASURY)
     FINE = "FINE", _("Fine (enforcement)")
+    # X3.2: the licensing modules (REVISION_X §5; amounts in master settings, payee DSCC)
+    MFR_APP = "MFR_APP", _("Manufacturer licence application")
+    MFR_LIC = "MFR_LIC", _("Manufacturer licence")
+    MFR_RENEW = "MFR_RENEW", _("Manufacturer licence renewal")
+    MODEL_APP = "MODEL_APP", _("Model approval or quota increase")
+    DL_LEARNER = "DL_LEARNER", _("Driving licence: learner permit")
+    DL_LIC = "DL_LIC", _("Driving licence")
+    DL_RENEW = "DL_RENEW", _("Driving licence renewal")
+    GAR_APP = "GAR_APP", _("Garage or charging licence application")
+    GAR_LIC = "GAR_LIC", _("Garage licence")
+    GAR_RENEW = "GAR_RENEW", _("Garage licence renewal")
+    CHG_LIC = "CHG_LIC", _("Charging point licence")
+    CHG_RENEW = "CHG_RENEW", _("Charging point licence renewal")
 
+
+# X3.2: the licence fees that carry no VAT by default (REVISION_X §5: the application fees)
+LICENCE_FEES_NO_VAT = frozenset({"MFR_APP", "MODEL_APP", "DL_LEARNER", "GAR_APP"})
 
 # passenger capacity a capacity-specific fee code applies to
 CAPACITY_OF: dict[str, int] = {

@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 
 from apps.core import audit
 from apps.core.enums import AuditAction
-from apps.finance.enums import CAPACITY_OF, RETIRED_FEES, FeeCode
+from apps.finance.enums import CAPACITY_OF, LICENCE_FEES_NO_VAT, RETIRED_FEES, FeeCode
 from apps.finance.models import FeeType, TaxSetting
 
 SCHEDULE_II = "S.R.O. 384-Law/2026, Schedule II"
@@ -16,6 +16,7 @@ DSCC_NOTICE = "DSCC notice, 3 Nov 2026"
 DSCC_REVISION_R = "DSCC decision (Revision R)"
 FROM_GAZETTE = date(2026, 10, 29)
 FROM_DSCC_NOTICE = date(2026, 11, 3)
+REVISION_X = "DSCC decision (Revision X §5)"
 RETIRED_BN = "বাতিল ফি: পুরনো ইনভয়েস দেখার জন্য রাখা হয়েছে (W8.1-এর মালিকের তথ্য পরিবর্তন ফি এর জায়গায়)।"
 RETIRED_EN = (
     "Retired fee: kept so old invoices stay readable (replaced by the W8.1 owner data change fee)."
@@ -157,6 +158,44 @@ FEES: dict[str, tuple[str, str, str, str, date, bool]] = {
         FROM_GAZETTE,
         True,
     ),
+    # X3.2: the licensing modules (REVISION_X §5); amounts are DSCC master settings
+    **{
+        code: (bn, en, amount, REVISION_X, FROM_GAZETTE, True)
+        for code, bn, en, amount in (
+            (
+                FeeCode.MFR_APP,
+                "প্রস্তুতকারক লাইসেন্সের আবেদন ফি",
+                "Manufacturer licence application fee",
+                "5000",
+            ),
+            (FeeCode.MFR_LIC, "প্রস্তুতকারক লাইসেন্স ফি", "Manufacturer licence fee", "50000"),
+            (
+                FeeCode.MFR_RENEW,
+                "প্রস্তুতকারক লাইসেন্স নবায়ন ফি",
+                "Manufacturer licence renewal fee",
+                "25000",
+            ),
+            (FeeCode.MODEL_APP, "মডেল অনুমোদন ফি", "Model approval fee", "5000"),
+            (FeeCode.DL_LEARNER, "শিক্ষানবিশ অনুমতিপত্র ফি", "Learner permit fee", "100"),
+            (FeeCode.DL_LIC, "ড্রাইভিং লাইসেন্স ফি", "Driving licence fee", "2000"),
+            (FeeCode.DL_RENEW, "ড্রাইভিং লাইসেন্স নবায়ন ফি", "Driving licence renewal fee", "1000"),
+            (
+                FeeCode.GAR_APP,
+                "গ্যারেজ/চার্জিং লাইসেন্সের আবেদন ফি",
+                "Garage/charging licence application fee",
+                "500",
+            ),
+            (FeeCode.GAR_LIC, "গ্যারেজ লাইসেন্স ফি", "Garage licence fee", "10000"),
+            (FeeCode.GAR_RENEW, "গ্যারেজ লাইসেন্স নবায়ন ফি", "Garage licence renewal fee", "5000"),
+            (FeeCode.CHG_LIC, "চার্জিং পয়েন্ট লাইসেন্স ফি", "Charging point licence fee", "10000"),
+            (
+                FeeCode.CHG_RENEW,
+                "চার্জিং পয়েন্ট লাইসেন্স নবায়ন ফি",
+                "Charging point licence renewal fee",
+                "5000",
+            ),
+        )
+    },
 }
 
 
@@ -200,7 +239,7 @@ def _note(code: str, active: bool, lang: str) -> str:
 class Command(BaseCommand):
     help = (
         "Seed the fee types (Schedule II, FORM from 2026-11-03, 4 pending fees inactive, "
-        "3 R4.1 fees, 3 W8.1 service fees) and the tax setting."
+        "3 R4.1 fees, 3 W8.1 service fees, FINE, 12 X3.2 licence fees) and the tax setting."
     )
 
     def handle(self, *args: Any, **options: Any) -> None:
@@ -222,7 +261,9 @@ class Command(BaseCommand):
                     # the form fee is a service charge (W3.1); a fine carries no VAT or Tax
                     # unless DSCC switches it on in the FINE fee row (X1.3); the FINE amount is
                     # not used: each offence has its own (Police settings)
-                    "vat_applicable": code not in (FeeCode.FORM, FeeCode.FINE),
+                    # X3.2: the licence application fees carry no VAT by default (§5)
+                    "vat_applicable": code not in (FeeCode.FORM, FeeCode.FINE)
+                    and code not in LICENCE_FEES_NO_VAT,
                     "tax_applicable": code != FeeCode.FINE,
                     "gazette_ref": ref,
                     "is_active": active,

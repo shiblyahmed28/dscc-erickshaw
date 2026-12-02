@@ -167,7 +167,12 @@
       "DUPLICATE_BLUE_BOOK": "Duplicate Blue Book",
       "CANCEL": "Cancellation",
       "DRIVER_CARD": "Driver card",
-      "FITNESS_RENEWAL": "Fitness renewal"
+      "FITNESS_RENEWAL": "Fitness renewal",
+      "MANUFACTURER_LICENCE": "Manufacturer licence",
+      "MODEL_APPROVAL": "Model approval",
+      "DRIVING_LICENCE": "Driving licence",
+      "GARAGE_LICENCE": "Garage and charging licence",
+      "LICENCE_RENEWAL": "Licence renewal"
     }
   },
   "limit": {

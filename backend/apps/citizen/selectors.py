@@ -12,16 +12,17 @@ from apps.fleet.models import Vehicle, VehicleOwnership
 from apps.geo import selectors as geo_selectors
 from apps.geo.models import Garage
 from apps.workflow import selectors as workflow_selectors
-from apps.workflow.enums import DRAFT_STATES, Channel, EventType
+from apps.workflow.enums import DRAFT_STATES, LICENCE_TYPES, Channel, EventType
 from apps.workflow.models import Application, ApplicationEvent
 
 
 def my_applications(user: Any) -> QuerySet[Application]:
-    """Applications of the citizen's person, plus their own drafts (a draft has no applicant)."""
+    """Applications of the citizen's person, plus their own drafts (a draft has no applicant).
+    Licence applications have their own endpoints and pages (X3.2) and are left out here."""
     cond = Q(created_by=user, applicant_person__isnull=True)
     if user.person_id:
         cond |= Q(applicant_person_id=user.person_id)
-    return workflow_selectors.application_queryset().filter(cond)
+    return workflow_selectors.application_queryset().filter(cond).exclude(type__in=LICENCE_TYPES)
 
 
 def get_application(user: Any, pk: Any) -> Application | None:

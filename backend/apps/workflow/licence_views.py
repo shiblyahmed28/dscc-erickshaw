@@ -1,0 +1,358 @@
+"""Licence application API (X3.2).
+
+Citizens (``/api/v1/citizen/licence-applications/``): their own licence applications only; any
+other id is the same neutral 404. Staff (``/api/v1/workflow/licence-applications/{id}/``): the
+generic review payload (applicant in full, form sections, documents, invoices, history, the open
+task the officer may act on); actions go through the existing task and document endpoints.
+"""
+
+import uuid
+from typing import Any, cast
+
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers as s
+from rest_framework import status
+from rest_framework.exceptions import NotFound
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.core import pii
+from apps.core.exceptions import BusinessRuleError
+from apps.core.permissions import HasPermission, IsCitizenUser
+from apps.iam.models import User
+
+from . import approval_selectors, licence_apps, required_documents, selectors
+from .enums import LICENCE_TYPES, STATE_INFO
+from .models import Application
+
+
+def _label(state: str) -> dict[str, str]:
+    from apps.core import city
+
+    info = STATE_INFO.get(state)
+    if info is None:
+        return {"bn": state, "en": state}
+    return {"bn": city.fill(info[0]), "en": city.fill(info[1])}
+
+
+def _next(state: str) -> dict[str, str]:
+    from apps.core import city
+
+    info = STATE_INFO.get(state)
+    if info is None:
+        return {"bn": "", "en": ""}
+    return {"bn": city.fill(info[3]), "en": city.fill(info[4])}
+
+
+def _invoices(app: Application) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": str(i.pk),
+            "invoice_no": i.invoice_no,
+            "status": i.status,
+            "total": str(i.total),
+            "codes": list(i.lines.values_list("code", flat=True)),
+        }
+        for i in app.invoices.order_by("created_at")
+    ]
+
+
+def _documents(app: Application) -> list[dict[str, Any]]:
+    rows = app.documents.select_related("file").order_by("created_at")
+    keys: dict[str, str] = {
+        str(d.doc_type): d.key for d in required_documents.documents_for(app.type)
+    }
+    return [
+        {
+            "id": str(d.pk),
+            "key": keys.get(d.doc_type, ""),
+            "doc_type": d.doc_type,
+            "status": d.status,
+            "file_id": str(d.file_id) if d.file_id else None,
+            "file_name": d.file.original_name if d.file else "",
+            "remarks": d.remarks,
+        }
+        for d in rows
+    ]
+
+
+def _required(app: Application) -> list[dict[str, Any]]:
+    missing = set(licence_apps.missing_documents(app))
+    return [
+        {"key": d.key, "doc_type": d.doc_type, "required": d.required, "missing": d.key in missing}
+        for d in required_documents.documents_for(app.type)
+    ]
+
+
+def _history(app: Application) -> list[dict[str, Any]]:
+    return [
+        {"state": h.state, "label": _label(h.state), "at": h.at.isoformat(), "note": h.note}
+        for h in app.status_history.order_by("at", "id")
+    ]
+
+
+def _licence(app: Application) -> dict[str, Any] | None:
+    from apps.licensing.models import Licence
+
+    licence = Licence.objects.filter(source_application=app).first()
+    if licence is None:
+        renews = ((app.form_data or {}).get("licence") or {}).get("renews")
+        licence = Licence.objects.filter(pk=renews).first() if renews else None
+    if licence is None:
+        return None
+    return {"id": str(licence.pk), "licence_no": licence.licence_no, "status": licence.status}
+
+
+def _common(app: Application) -> dict[str, Any]:
+    form = app.form_data or {}
+    return {
+        "id": str(app.pk),
+        "type": app.type,
+        "application_no": app.application_no,
+        "state": app.state,
+        "state_label": _label(app.state),
+        "next_action": _next(app.state),
+        "created_at": app.created_at.isoformat(),
+        "submitted_at": app.submitted_at.isoformat() if app.submitted_at else None,
+        "form_open": app.state in licence_apps.EDITABLE,
+        "can_withdraw": app.state in licence_apps.WITHDRAWABLE,
+        "sections": form.get("sections") or {},
+        "licence_kind": (form.get("licence") or {}).get("kind", ""),
+        "invoices": _invoices(app),
+        "required_documents": _required(app),
+        "documents": _documents(app),
+        "history": _history(app),
+        "licence": _licence(app),
+    }
+
+
+class LicenceApplicationSerializer(s.Serializer):
+    """Shape of the citizen and staff payloads (for the OpenAPI schema)."""
+
+    id = s.UUIDField()
+    type = s.CharField()
+    application_no = s.CharField()
+    state = s.CharField()
+    state_label = s.DictField(child=s.CharField())
+    next_action = s.DictField(child=s.CharField())
+    created_at = s.DateTimeField()
+    submitted_at = s.DateTimeField(allow_null=True)
+    form_open = s.BooleanField()
+    can_withdraw = s.BooleanField()
+    sections = s.DictField()
+    licence_kind = s.CharField()
+    invoices = s.ListField(child=s.DictField())
+    required_documents = s.ListField(child=s.DictField())
+    documents = s.ListField(child=s.DictField())
+    history = s.ListField(child=s.DictField())
+    licence = s.DictField(allow_null=True)
+
+
+class StaffLicenceApplicationSerializer(LicenceApplicationSerializer):
+    applicant = s.DictField(allow_null=True)
+    task = s.DictField(allow_null=True)
+
+
+# what a citizen may start here (REVISION_X §8): a model approval comes from the manufacturer
+# portal (X5), and a manufacturer licence only once X5 registers what its licence carries
+CITIZEN_TYPES = ("DRIVING_LICENCE", "GARAGE_LICENCE", "MANUFACTURER_LICENCE", "LICENCE_RENEWAL")
+
+
+class LicenceAppCreateInput(s.Serializer):
+    type = s.ChoiceField(choices=list(CITIZEN_TYPES))
+    renews = s.UUIDField(required=False, allow_null=True)
+
+
+class LicenceAppFormInput(s.Serializer):
+    sections = s.DictField(child=s.DictField())
+
+
+class LicenceAppDocumentsInput(s.Serializer):
+    documents = s.DictField(child=s.ListField(child=s.UUIDField(), max_length=10))
+
+
+class LicenceAppReasonInput(s.Serializer):
+    reason = s.CharField(max_length=300)
+
+
+# ------------------------------------------------------------------ citizen
+
+
+def _user(request: Request) -> User:
+    return cast(User, request.user)
+
+
+def _mine(request: Request) -> Any:
+    person_id = getattr(_user(request), "person_id", None)
+    if person_id is None:
+        return Application.objects.none()
+    return Application.objects.filter(applicant_person_id=person_id, type__in=LICENCE_TYPES)
+
+
+def _own(request: Request, pk: str) -> Application:
+    try:
+        uuid.UUID(str(pk))
+    except ValueError:
+        raise NotFound() from None
+    app = _mine(request).filter(pk=pk).first()
+    if app is None:
+        raise NotFound()
+    return app
+
+
+class CitizenLicenceApplicationsView(APIView):
+    """``GET``: the citizen's licence applications; ``POST {type, renews?}``: a new one, in
+    APP_FEE_DUE with its fee invoice (pay it on the payment page)."""
+
+    permission_classes = [IsCitizenUser]
+
+    def get_throttles(self) -> list[Any]:
+        from apps.citizen.throttles import DraftCreateThrottle
+
+        # the same daily cap as registration drafts (each makes an invoice)
+        return [DraftCreateThrottle()] if self.request.method == "POST" else []
+
+    @extend_schema(responses={200: LicenceApplicationSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        return Response([_common(a) for a in _mine(request).order_by("-created_at")])
+
+    @extend_schema(request=LicenceAppCreateInput, responses={201: LicenceApplicationSerializer})
+    def post(self, request: Request) -> Response:
+        body = LicenceAppCreateInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        person = getattr(_user(request), "person", None)
+        if person is None:
+            raise BusinessRuleError.from_code("PROFILE_INCOMPLETE")
+        from apps.licensing import application_issue
+
+        if not application_issue.ready_for(body.validated_data["type"]):
+            # nothing could issue it yet: refuse before the citizen pays (X5 opens it)
+            raise BusinessRuleError.from_code("LICENCE_TYPE_NOT_OPEN")
+        app = licence_apps.create(
+            actor=_user(request),
+            type=body.validated_data["type"],
+            applicant=person,
+            renews=body.validated_data.get("renews"),
+            request=request,
+        )
+        return Response(_common(app), status=status.HTTP_201_CREATED)
+
+
+class CitizenLicenceApplicationView(APIView):
+    permission_classes = [IsCitizenUser]
+
+    @extend_schema(responses={200: LicenceApplicationSerializer})
+    def get(self, request: Request, pk: str) -> Response:
+        return Response(_common(_own(request, pk)))
+
+
+class CitizenLicenceFormView(APIView):
+    permission_classes = [IsCitizenUser]
+
+    @extend_schema(request=LicenceAppFormInput, responses={200: LicenceApplicationSerializer})
+    def put(self, request: Request, pk: str) -> Response:
+        app = _own(request, pk)
+        body = LicenceAppFormInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        app = licence_apps.save_form(
+            actor=_user(request),
+            application=app,
+            sections=body.validated_data["sections"],
+            request=request,
+        )
+        return Response(_common(app))
+
+
+class CitizenLicenceDocumentsView(APIView):
+    permission_classes = [IsCitizenUser]
+
+    @extend_schema(request=LicenceAppDocumentsInput, responses={200: LicenceApplicationSerializer})
+    def post(self, request: Request, pk: str) -> Response:
+        app = _own(request, pk)
+        body = LicenceAppDocumentsInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        licence_apps.attach_documents(
+            actor=_user(request),
+            application=app,
+            documents=body.validated_data["documents"],
+            request=request,
+        )
+        app.refresh_from_db()
+        return Response(_common(app))
+
+
+class CitizenLicenceSubmitView(APIView):
+    permission_classes = [IsCitizenUser]
+
+    @extend_schema(request=None, responses={200: LicenceApplicationSerializer})
+    def post(self, request: Request, pk: str) -> Response:
+        app = licence_apps.submit(
+            actor=_user(request), application=_own(request, pk), request=request
+        )
+        app.refresh_from_db()
+        return Response(_common(app))
+
+
+class CitizenLicenceWithdrawView(APIView):
+    permission_classes = [IsCitizenUser]
+
+    @extend_schema(request=LicenceAppReasonInput, responses={200: LicenceApplicationSerializer})
+    def post(self, request: Request, pk: str) -> Response:
+        body = LicenceAppReasonInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        app = licence_apps.withdraw(
+            actor=_user(request),
+            application=_own(request, pk),
+            reason=body.validated_data["reason"],
+            request=request,
+        )
+        return Response(_common(app))
+
+
+# ------------------------------------------------------------------ staff
+
+
+class LicenceApplicationReviewView(APIView):
+    """``GET /workflow/licence-applications/{id}/``: the generic officer review payload. Scoped
+    like every application (``selectors.scope_applications``); out of scope is a 404."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": ("page.applications", "page.approvals")}
+
+    @extend_schema(responses={200: StaffLicenceApplicationSerializer})
+    def get(self, request: Request, pk: str) -> Response:
+        user = _user(request)
+        qs = selectors.scope_applications(user, "page.applications") | selectors.scope_applications(
+            user, "page.approvals"
+        )
+        app = qs.filter(pk=pk, type__in=LICENCE_TYPES).first()
+        if app is None:
+            raise NotFound()
+        person = app.applicant_person
+        task = approval_selectors.acting_task_for(user, app)
+        data = _common(app)
+        data["applicant"] = (
+            {
+                "id": str(person.pk),
+                "name_bn": person.name_bn,
+                "name_en": person.name_en,
+                "nid": pii.plain_nid(person),  # staff see it in full (ADR-X01)
+                "mobile": person.mobile,
+                "email": person.email,
+                "address": person.present_address,
+            }
+            if person
+            else None
+        )
+        data["task"] = (
+            {
+                "id": str(task.pk),
+                "step_bn": task.step.name_bn,
+                "step_en": task.step.name_en,
+                "allow_reject": bool(task.step.allow_reject or task.step.is_final),
+            }
+            if task
+            else None
+        )
+        return Response(data)

@@ -1,0 +1,306 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useParams } from 'react-router'
+import { toast } from 'sonner'
+import { ApplicationPaymentsPanel } from '@/features/finance/components/ApplicationPaymentsPanel'
+import { Field } from '@/features/iam/components/fields'
+import { apiFetch } from '@/shared/api/client'
+import { useApiError } from '@/shared/api/useApiError'
+import { Can } from '@/shared/auth/Can'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
+import { ErrorState } from '@/shared/components/ErrorState'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import type { FileUrl } from '@/shared/files/useFileUrl'
+import { formatDateTime } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+import { useLicenceAppReview, useLicenceAppReviewActions } from '../api/licenceAppApi'
+
+type Asking = 'approve' | 'return' | 'reject' | null
+
+/** The generic officer review of a licence application (X3.2): applicant in full, the form by
+ * section, documents, payments, history and the open task's moves from the policy. */
+export default function LicenceAppReviewPage() {
+  const { t } = useTranslation('licences')
+  const { t: ta } = useTranslation('applications')
+  const { t: tc } = useTranslation('common')
+  const lang = useLang()
+  const apiError = useApiError()
+  const { id = '' } = useParams()
+  const q = useLicenceAppReview(id)
+  const { move, verify } = useLicenceAppReviewActions(id)
+  const [asking, setAsking] = useState<Asking>(null)
+  const [reasonBn, setReasonBn] = useState('')
+  const [reasonEn, setReasonEn] = useState('')
+
+  if (q.isLoading) return <LoadingState />
+  if (q.isError || !q.data)
+    return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
+  const app = q.data
+  const pick = (v: { bn: string; en: string }) => (lang === 'bn' ? v.bn : v.en || v.bn)
+  const failed = (e: unknown) => toast.error(apiError(e))
+  const ok = () => toast.success(t('apps.review.done'))
+  const openFile = (fileId: string) =>
+    apiFetch<FileUrl>(`/core/files/${fileId}/url/`)
+      .then(({ url }) => window.open(url, '_blank', 'noopener'))
+      .catch(failed)
+  const task = app.task
+  const sections = Object.entries(app.sections)
+
+  return (
+    <div className="grid gap-4">
+      <PageHeader
+        title={app.application_no || ta(`type.${app.type}`)}
+        subtitle={`${ta(`type.${app.type}`)} · ${pick(app.state_label)}`}
+      />
+
+      {app.applicant ? (
+        <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+          <h2 className="m-0 text-base font-semibold">{t('apps.review.applicant')}</h2>
+          <dl className="m-0 grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                [
+                  t('col.holder'),
+                  lang === 'bn'
+                    ? app.applicant.name_bn
+                    : app.applicant.name_en || app.applicant.name_bn,
+                ],
+                [t('apps.review.nid'), app.applicant.nid],
+                [t('apps.review.mobile'), app.applicant.mobile],
+                [t('apps.review.email'), app.applicant.email],
+                [t('apps.review.address'), app.applicant.address],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="m-0">{value || '—'}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+        <h2 className="m-0 text-base font-semibold">{t('apps.review.form')}</h2>
+        {sections.length === 0 ? (
+          <p className="m-0 text-sm text-muted">{t('apps.review.noForm')}</p>
+        ) : (
+          sections.map(([name, fields]) => (
+            <div key={name} className="grid gap-1">
+              <h3 className="m-0 text-sm font-semibold">{name}</h3>
+              <dl className="m-0 grid gap-2 sm:grid-cols-2">
+                {Object.entries(fields).map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-xs text-muted">{k}</dt>
+                    <dd className="m-0">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))
+        )}
+      </section>
+
+      <section className="grid gap-2" aria-labelledby="licence-review-docs">
+        <h2 id="licence-review-docs" className="m-0 text-base font-semibold">
+          {t('apps.review.documents')}
+        </h2>
+        {app.documents.length === 0 ? (
+          <p className="m-0 text-sm text-muted">{t('apps.review.noDocuments')}</p>
+        ) : (
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {app.documents.map((d) => (
+              <li
+                key={d.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3"
+              >
+                <span>
+                  {d.key ? t(`apps.docs.${d.key}`) : d.doc_type} · {d.file_name}
+                  <span className="block text-xs text-muted">
+                    {t(`apps.docStatus.${d.status}`)}
+                  </span>
+                </span>
+                <span className="flex flex-wrap gap-2">
+                  {d.file_id ? (
+                    <Button
+                      variant="outline"
+                      className="min-h-11"
+                      onClick={() => void openFile(d.file_id ?? '')}
+                    >
+                      {t('pdf')}
+                    </Button>
+                  ) : null}
+                  {task ? (
+                    <>
+                      <Button
+                        variant="outline"
+                        className="min-h-11"
+                        disabled={verify.isPending || d.status === 'VERIFIED'}
+                        onClick={() =>
+                          verify.mutate(
+                            { docId: d.id, status: 'VERIFIED' },
+                            { onSuccess: ok, onError: failed },
+                          )
+                        }
+                      >
+                        {t('apps.review.verify')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="min-h-11"
+                        disabled={verify.isPending || d.status === 'REJECTED'}
+                        onClick={() =>
+                          verify.mutate(
+                            { docId: d.id, status: 'REJECTED' },
+                            { onSuccess: ok, onError: failed },
+                          )
+                        }
+                      >
+                        {t('apps.review.rejectDoc')}
+                      </Button>
+                    </>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="grid gap-2" aria-label={t('apps.review.payments')}>
+        <ApplicationPaymentsPanel applicationId={app.id} />
+      </section>
+
+      <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+        <h2 className="m-0 text-base font-semibold">{t('apps.review.task')}</h2>
+        {task ? (
+          <>
+            <p className="m-0">{lang === 'bn' ? task.step_bn : task.step_en}</p>
+            <Can perm="approval.act">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  className="min-h-11"
+                  disabled={move.isPending}
+                  onClick={() => setAsking('approve')}
+                >
+                  {t('apps.review.approve')}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="min-h-11"
+                  disabled={move.isPending}
+                  onClick={() => setAsking('return')}
+                >
+                  {t('apps.review.return')}
+                </Button>
+                {task.allow_reject ? (
+                  <Button
+                    variant="destructive"
+                    className="min-h-11"
+                    disabled={move.isPending}
+                    onClick={() => setAsking('reject')}
+                  >
+                    {t('apps.review.reject')}
+                  </Button>
+                ) : null}
+              </div>
+            </Can>
+          </>
+        ) : (
+          <p className="m-0 text-sm text-muted">{t('apps.review.noTask')}</p>
+        )}
+      </section>
+
+      <section className="grid gap-2" aria-labelledby="licence-review-history">
+        <h2 id="licence-review-history" className="m-0 text-base font-semibold">
+          {t('apps.review.history')}
+        </h2>
+        <ol className="m-0 grid list-none gap-1 p-0">
+          {app.history.map((h) => (
+            <li key={`${h.state}-${h.at}`} className="text-sm">
+              {pick(h.label)} · <span className="text-muted">{formatDateTime(h.at, lang)}</span>
+              {h.note ? ` · ${h.note}` : ''}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <ConfirmDialog
+        open={asking === 'approve' || asking === 'return'}
+        title={asking === 'return' ? t('apps.review.return') : t('apps.review.approve')}
+        description={
+          asking === 'return' ? t('apps.review.returnHelp') : t('apps.review.approveHelp')
+        }
+        requireReason={asking === 'return'}
+        onCancel={() => setAsking(null)}
+        onConfirm={(reason) => {
+          if (task)
+            move.mutate(
+              {
+                taskId: task.id,
+                move:
+                  asking === 'return'
+                    ? { kind: 'return', reason }
+                    : { kind: 'approve', comment: reason },
+              },
+              { onSuccess: ok, onError: failed },
+            )
+          setAsking(null)
+        }}
+      />
+      {asking === 'reject' && task ? (
+        <section
+          className="grid gap-3 rounded-xl border border-critical p-4"
+          aria-label={t('apps.review.reject')}
+        >
+          <p className="m-0 text-sm">{t('apps.review.rejectHelp')}</p>
+          <Field label={t('apps.review.reasonBn')}>
+            {(fid) => (
+              <Input
+                id={fid}
+                className="min-h-11"
+                value={reasonBn}
+                onChange={(e) => setReasonBn(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t('apps.review.reasonEn')}>
+            {(fid) => (
+              <Input
+                id={fid}
+                className="min-h-11"
+                value={reasonEn}
+                onChange={(e) => setReasonEn(e.target.value)}
+              />
+            )}
+          </Field>
+          <div className="flex gap-2">
+            <Button
+              variant="destructive"
+              className="min-h-11"
+              disabled={move.isPending}
+              onClick={() => {
+                move.mutate(
+                  {
+                    taskId: task.id,
+                    move: { kind: 'reject', reason_bn: reasonBn, reason_en: reasonEn },
+                  },
+                  { onSuccess: ok, onError: failed },
+                )
+                setAsking(null)
+              }}
+            >
+              {t('apps.review.reject')}
+            </Button>
+            <Button variant="outline" className="min-h-11" onClick={() => setAsking(null)}>
+              {tc('action.cancel')}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+    </div>
+  )
+}

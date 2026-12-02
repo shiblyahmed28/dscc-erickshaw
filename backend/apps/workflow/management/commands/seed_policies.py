@@ -307,6 +307,93 @@ def seed_fitness_renewal(stdout: Any = None) -> bool:
     )
 
 
+# X3.2: licence applications. The application fee is paid before the form (outside the chain);
+# the chain is submit → verification → decision → licence fee (where one exists) → ISSUE_LICENCE.
+# X3.3, X3.4 and the modules (X5 to X7) add appointments, checklists and committee rounds to them.
+def _licence_steps(licence_fee: str = "") -> list[dict]:
+    after_decision = S.LICENCE_FEE_DUE if licence_fee else S.AWAITING_ISSUE
+    steps: list[dict] = [
+        dict(
+            code="SUBMIT",
+            name_bn="আবেদন জমা",
+            name_en="Submit the application",
+            stage_kind=StageKind.TASK,
+            organisation_kind="CITIZEN",
+            done_state=S.SUBMITTED,
+        ),
+        dict(
+            code="VERIFICATION",
+            name_bn="তথ্য ও নথি যাচাই",
+            name_en="Verification",
+            stage_kind=StageKind.TASK,
+            organisation_kind="DSCC",
+            role="verification_officer",
+            gates=["DOCS_VERIFIED"],
+            allow_reject=True,
+            entry_state=S.UNDER_VERIFICATION,
+        ),
+        dict(
+            code="DECISION",
+            name_bn="সিদ্ধান্ত",
+            name_en="Decision",
+            stage_kind=StageKind.TASK,
+            organisation_kind="DSCC",
+            role="cro",
+            allow_reject=True,
+            entry_state=S.AWAITING_DECISION,
+            done_state=after_decision,
+        ),
+    ]
+    if licence_fee:
+        steps.append(
+            dict(
+                code="LICENCE_FEE",
+                name_bn="লাইসেন্স ফি",
+                name_en="Licence fee",
+                stage_kind=StageKind.PAYMENT,
+                organisation_kind="CITIZEN",
+                fee_code=licence_fee,
+                entry_state=S.LICENCE_FEE_DUE,
+                done_state=S.AWAITING_ISSUE,
+            )
+        )
+    steps.append(
+        dict(
+            code="ISSUE",
+            name_bn="লাইসেন্স ইস্যু",
+            name_en="Issue the licence",
+            stage_kind=StageKind.SYSTEM,
+            organisation_kind="SYSTEM",
+            system_action="ISSUE_LICENCE",
+            done_state=S.ISSUED,
+        )
+    )
+    return steps
+
+
+LICENCE_CHAINS: tuple[tuple[str, str, str, str], ...] = (
+    (ApplicationType.MANUFACTURER_LICENCE, "প্রস্তুতকারক লাইসেন্স", "Manufacturer licence", "MFR_LIC"),
+    (ApplicationType.MODEL_APPROVAL, "মডেল অনুমোদন", "Model approval", ""),
+    (ApplicationType.DRIVING_LICENCE, "ড্রাইভিং লাইসেন্স", "Driving licence", "DL_LIC"),
+    (ApplicationType.GARAGE_LICENCE, "গ্যারেজ ও চার্জিং লাইসেন্স", "Garage and charging licence",
+     "GAR_LIC"),
+    (ApplicationType.LICENCE_RENEWAL, "লাইসেন্স নবায়ন", "Licence renewal", ""),
+)  # fmt: skip
+
+
+def seed_licence_policies(stdout: Any = None) -> int:
+    """One all-zones chain per licence type, made only when the type has no active all-zones
+    policy (an administrator's edited chain is never replaced). Returns how many were made."""
+    made = 0
+    for app_type, name_bn, name_en, fee in LICENCE_CHAINS:
+        if ApprovalPolicy.objects.filter(
+            application_type=app_type, op_zone__isnull=True, is_active=True
+        ).exists():
+            continue
+        made += int(_seed_chain(app_type, name_bn, name_en, _licence_steps(fee), stdout))
+    return made
+
+
 class Command(BaseCommand):
     help = "Seed the default approval policies (safe to run again)."
 
@@ -343,4 +430,5 @@ class Command(BaseCommand):
                     )
             created += 1
         created += seed_service_policies(self.stderr)
+        created += seed_licence_policies(self.stderr)
         self.stdout.write(f"seed_policies: {created} created")

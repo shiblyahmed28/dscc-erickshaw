@@ -3,10 +3,9 @@
     "label": "নাগরিক মেনু",
     "home": "হোম",
     "applications": "আবেদন",
-    "vehicles": "ই-রিকশা",
-    "licences": "লাইসেন্স",
+    "vehicles": "ই-রিকশা ও লাইসেন্স",
     "profile": "প্রোফাইল",
-    "dues": "বকেয়া"
+    "dues": "পরিশোধ ও জরিমানা"
   },
   "home": {
     "newApplication": "নতুন আবেদন",

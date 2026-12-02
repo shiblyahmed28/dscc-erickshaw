@@ -75,11 +75,15 @@
     "DUPLICATE_BLUE_BOOK": "Duplicate Blue Book",
     "CANCEL": "Cancellation",
     "DRIVER_CARD": "Driver card",
-    "GARAGE_LICENCE": "Garage licence",
+    "GARAGE_LICENCE": "Garage and charging licence",
     "FITNESS_RENEWAL": "Fitness renewal",
     "OWNER_CHANGE": "Owner data change",
     "VEHICLE_CHANGE": "Battery change",
-    "DRIVER_CHANGE": "Driver change"
+    "DRIVER_CHANGE": "Driver change",
+    "MANUFACTURER_LICENCE": "Manufacturer licence",
+    "MODEL_APPROVAL": "Model approval",
+    "DRIVING_LICENCE": "Driving licence",
+    "LICENCE_RENEWAL": "Licence renewal"
   },
   "state": {
     "DRAFT": "Draft",
@@ -101,7 +105,20 @@
     "READY_FOR_COLLECTION": "Ready for collection",
     "COLLECTED": "Collected",
     "CANCELLED": "Cancelled",
-    "WITHDRAWN": "Withdrawn"
+    "WITHDRAWN": "Withdrawn",
+    "APP_FEE_DUE": "Application fee due",
+    "FORM_OPEN": "Form open",
+    "SUBMITTED": "Submitted",
+    "UNDER_VERIFICATION": "Under verification",
+    "UNDER_COMMITTEE_REVIEW": "Under committee review",
+    "VISIT_SCHEDULED": "Visit scheduled",
+    "EXAM_SCHEDULED": "Exam scheduled",
+    "EXAM_PASSED": "Exam passed",
+    "EXAM_FAILED": "Exam failed",
+    "AWAITING_DECISION": "Awaiting decision",
+    "LICENCE_FEE_DUE": "Licence fee due",
+    "AWAITING_ISSUE": "Awaiting issue",
+    "ISSUED": "Licence issued"
   },
   "flag": {
     "DUPLICATE_CHASSIS": "Duplicate chassis",

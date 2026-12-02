@@ -75,11 +75,15 @@
     "DUPLICATE_BLUE_BOOK": "ডুপ্লিকেট ব্লু-বুক",
     "CANCEL": "বাতিলকরণ",
     "DRIVER_CARD": "চালক কার্ড",
-    "GARAGE_LICENCE": "গ্যারেজ লাইসেন্স",
+    "GARAGE_LICENCE": "গ্যারেজ ও চার্জিং লাইসেন্স",
     "FITNESS_RENEWAL": "ফিটনেস নবায়ন",
     "OWNER_CHANGE": "মালিকের তথ্য পরিবর্তন",
     "VEHICLE_CHANGE": "ব্যাটারি পরিবর্তন",
-    "DRIVER_CHANGE": "চালক পরিবর্তন"
+    "DRIVER_CHANGE": "চালক পরিবর্তন",
+    "MANUFACTURER_LICENCE": "প্রস্তুতকারক লাইসেন্স",
+    "MODEL_APPROVAL": "মডেল অনুমোদন",
+    "DRIVING_LICENCE": "ড্রাইভিং লাইসেন্স",
+    "LICENCE_RENEWAL": "লাইসেন্স নবায়ন"
   },
   "state": {
     "DRAFT": "খসড়া",
@@ -101,7 +105,20 @@
     "READY_FOR_COLLECTION": "সংগ্রহের জন্য প্রস্তুত",
     "COLLECTED": "সংগৃহীত",
     "CANCELLED": "বাতিল",
-    "WITHDRAWN": "প্রত্যাহার করা"
+    "WITHDRAWN": "প্রত্যাহার করা",
+    "APP_FEE_DUE": "আবেদন ফি বাকি",
+    "FORM_OPEN": "ফরম খোলা",
+    "SUBMITTED": "জমা হয়েছে",
+    "UNDER_VERIFICATION": "যাচাই চলছে",
+    "UNDER_COMMITTEE_REVIEW": "কমিটির পর্যালোচনায়",
+    "VISIT_SCHEDULED": "পরিদর্শন নির্ধারিত",
+    "EXAM_SCHEDULED": "পরীক্ষা নির্ধারিত",
+    "EXAM_PASSED": "পরীক্ষায় উত্তীর্ণ",
+    "EXAM_FAILED": "পরীক্ষায় অনুত্তীর্ণ",
+    "AWAITING_DECISION": "সিদ্ধান্তের অপেক্ষায়",
+    "LICENCE_FEE_DUE": "লাইসেন্স ফি বাকি",
+    "AWAITING_ISSUE": "ইস্যুর অপেক্ষায়",
+    "ISSUED": "লাইসেন্স ইস্যু হয়েছে"
   },
   "flag": {
     "DUPLICATE_CHASSIS": "চেসিস নম্বর দুবার",

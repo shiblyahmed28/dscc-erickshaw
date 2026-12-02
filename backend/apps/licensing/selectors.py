@@ -127,3 +127,19 @@ def holder_label(licence: Licence) -> dict[str, str]:
     if person is not None:
         return {"bn": person.name_bn, "en": person.name_en or person.name_bn}
     return {"bn": "", "en": ""}
+
+
+def active_licences_counter(kind: str) -> Any:
+    """X3.2: a person's active, unexpired licences of one kind (a part of the per-NID count)."""
+
+    def count(person: Any, *, on: date | None = None, **_: Any) -> dict[str, int]:
+        day = on or timezone.localdate()
+        n = Licence.objects.filter(
+            holder_person=person,
+            kind=kind,
+            status__in=(LicenceStatus.ACTIVE, LicenceStatus.SUSPENDED),
+            valid_until__gte=day,
+        ).count()
+        return {"licences": n}
+
+    return count

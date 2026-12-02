@@ -112,6 +112,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X29 | Per-NID limits for every kind through one service; a national hub that knows only hashes and counts | Accepted (X2.6) |
 | ADR-X30 | A typed chassis is only for migrated vehicles: the staff vehicle-create API takes a picked chassis for every new vehicle | Accepted (X2 audit) |
 | ADR-X31 | One licence record for every module (`licensing.Licence`); the manufacturer's typed licence is its mirror until X5 | Accepted (X3.1) |
+| ADR-X32 | Licence applications run on the workflow engine with their own neutral states, fee first outside the chain, and a SYSTEM action that issues the licence | Accepted (X3.2) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -842,3 +843,18 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 6. `person.DriverLicence` (W9.2) is left as it is: X6 moves the driving licence onto this record. No per-NID counter is registered here: X5 and X7 register MANUFACTURER and CHARGING (X2.6).
 
 **Consequences.** Two fleet tests that asserted the manufacturer events moved to the licence events (`test_manufacturer_portal.py`: the expiry test checks `licence.expired`, the reminder test checks `licence.expiring` and that a suspended licence is not reminded); test fixtures that made a licensed manufacturer straight through the ORM now use `create_manufacturer` (it records the licence). `purge_demo_data` deletes every licence and records the kept manufacturers' licences again. The citizen portal has six tabs instead of five (the test moved with the reason).
+
+### ADR-X32 Licence applications on the workflow engine (X3.2, 2026-12-02)
+
+**Context.** Discovery-2 §C1: the engine's tasks, returns and appeals are generic, but creation, state words, completion and the screens are registration-shaped. X3.2 needs licence applications of four kinds plus renewal on the same engine, fee first, without changing the registration words.
+
+**Decision.**
+1. **Types and words.** New types MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, LICENCE_RENEWAL (GARAGE_LICENCE, already a type, gets its own kind); each kind has its number series (MLA, MDA, DLA, GLA, LRA). Thirteen neutral states (APP_FEE_DUE … ISSUED) with their own transition table; RETURNED, REJECTED and WITHDRAWN are shared. ISSUED is final (in `TERMINAL_STATES`).
+2. **Fee first, outside the chain.** `licence_apps.create` makes the application in APP_FEE_DUE with only the fee invoice (MFR_APP, MODEL_APP, DL_LEARNER, GAR_APP; a renewal pays the RENEW fee of the licence's kind). A finance paid hook issues the number and opens the form (FORM_OPEN). The policy starts at the submit, so the gate cannot be edited away by a policy and the fee is never a policy stage. With no active fee the form opens at once (as the W5.2 form fee does).
+3. **Chains.** `seed_policies` makes one all-zones chain per type: SUBMIT → VERIFICATION (verification officer, DOCS_VERIFIED) → DECISION (CRO) → LICENCE_FEE (MFR_LIC, DL_LIC, GAR_LIC; none for a model or a renewal) → ISSUE (SYSTEM `ISSUE_LICENCE`). The decision is the last DSCC officer task (no REGISTERED state is involved); it records `decision=APPROVED`. An administrator's edited chain is never replaced. X3.3–X3.4 and the modules add appointments, checklists and committee rounds.
+4. **ISSUE_LICENCE** (`licensing.application_issue`) calls `licensing.services.issue` (or `renew`), once per application (`Licence.source_application`, or the RENEWED event naming the application). What goes on the licence besides the applicant comes from a provider per type that the module registers (X5–X7); until then the default reads `form_data["licence"]`.
+5. **Per-NID limits** are reserved at create and again at submit (`NidLimitService.reserve`, person row locked first). The kinds' local counts gain parts registered by the apps above person (`nid_limits.register_part`): open licence applications (workflow) and active licences (licensing).
+6. **Documents.** Licence document types are new `DocType` values; which keys are required is a DSCC setting per type (`LICENCE_DOCS_<TYPE>`), read by the submit and the DOCS_VERIFIED gate.
+7. **Screens.** A generic officer review page (applicant in full, form sections, documents with verify/reject, payments panel, history, the open task's approve/return/reject) for every licence type; the approvals inbox and the application detail send licence types there. Citizens get a chooser with four cards (the e-rickshaw registration page moved to `/apply/erickshaw`), a licence-application page (fee first, then documents and submit) and five tabs (Home, Applications, Vehicles and licences, Payments and fines, Profile).
+
+**Consequences.** The registration flow is unchanged; its tests stand. Two tests moved with the new rules: the citizen nav test (five tabs, vehicles and licences together) and the e2e `citizen-apply.spec.ts` (one click on the chooser card first). The approval audit row now records the application's real state after the decision instead of always REGISTERED (the same value for registrations). Reports and dashboards do not count licence applications yet (X8.1); the rejection letter still uses registration wording for licence types (X5–X7 give each module its letter).

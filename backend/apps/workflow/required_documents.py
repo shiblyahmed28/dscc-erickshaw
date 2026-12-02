@@ -60,7 +60,47 @@ REQUIRED: dict[str, tuple[RequiredDocument, ...]] = {
 }
 
 
+# X3.2: documents of the licence applications. Which of them are required is a DSCC setting per
+# type (``LICENCE_DOCS_<TYPE>``, list of keys); the rest may still be added.
+LICENCE_DOCUMENTS: dict[str, RequiredDocument] = {
+    d.key: d
+    for d in (
+        RequiredDocument("nid_copy", DocType.NID_COPY),
+        RequiredDocument("photo", DocType.PHOTO),
+        RequiredDocument("medical_certificate", DocType.MEDICAL_CERT),
+        RequiredDocument("training_certificate", DocType.TRAINING_CERT),
+        RequiredDocument("education_certificate", DocType.EDUCATION_CERT),
+        RequiredDocument("trade_licence", DocType.TRADE_LICENCE),
+        RequiredDocument("company_registration", DocType.COMPANY_REG),
+        RequiredDocument("tin_certificate", DocType.TIN_CERT),
+        RequiredDocument("premises_deed", DocType.PREMISES_DEED),
+        RequiredDocument("fire_safety", DocType.FIRE_SAFETY),
+        RequiredDocument("electricity", DocType.ELECTRICITY),
+        RequiredDocument("model_specification", DocType.MODEL_SPEC),
+        RequiredDocument("buet_clearance", DocType.BUET_CLEARANCE),
+    )
+}
+LICENCE_DOC_TYPES = (
+    ApplicationType.MANUFACTURER_LICENCE,
+    ApplicationType.MODEL_APPROVAL,
+    ApplicationType.DRIVING_LICENCE,
+    ApplicationType.GARAGE_LICENCE,
+    ApplicationType.LICENCE_RENEWAL,
+)
+
+
+def _licence_documents(application_type: str) -> tuple[RequiredDocument, ...]:
+    from dataclasses import replace
+
+    from apps.core import settings_store
+
+    wanted = set(settings_store.get_value(f"LICENCE_DOCS_{application_type}") or [])
+    return tuple(replace(d, required=d.key in wanted) for d in LICENCE_DOCUMENTS.values())
+
+
 def documents_for(application_type: str) -> tuple[RequiredDocument, ...]:
+    if application_type in LICENCE_DOC_TYPES:
+        return _licence_documents(application_type)
     return REQUIRED.get(application_type, ())
 
 
