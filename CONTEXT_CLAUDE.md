@@ -96,6 +96,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 — account unknown (env unset) — X3.2 done (★ review due)
+- State: X3.2 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium fixed, 3 of 9 low fixed; the rest in TODO). **The independent ★ review in a fresh session is still due** before X3.3.
+- Last commit: `5b1806e` feat(workflow): licence applications on the workflow engine
+- Changed: licence application types and 13 neutral states (ADR-X32); `workflow/licence_apps.py` (fee first, paid hook, form, documents, submit, withdraw, retry); licence chains in `seed_policies`; `licensing/application_issue.py` (`ISSUE_LICENCE`, providers, `ready_for`) and `services.renew`; 12 fee codes; `LICENCE_DOCS_<TYPE>` settings; `nid_limits.register_part`; API `/citizen/licence-applications/…`, `/workflow/licence-applications/{id}/`; screens: citizen chooser (`/apply`; registration at `/apply/erickshaw`), licence-application page, 5 tabs; officer review page. Migrations `finance/0019`, `workflow/0018`. `make ci` 2605 / 689, coverage 93.91 %; e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X3.2` (tell it not to run tests); then `/subphase X3.3`.
+- Open questions: none new. Manual tests pending (X3.2 chooser and fee screen, X3.1, earlier).
+- Traps: the citizen manufacturer licence stays closed until X5 registers its provider (`application_issue.register_provider`); per-NID counts now include open licence applications and licence records, so five kinds go to the hub. The e2e citizen-apply spec clicks the chooser card first. Four full e2e runs today: mind the sign-up limit.
+
 ### 2026-12-02 — account unknown (env unset) — X3.1 independent review done
 - State: independent ★ review of X3.1 (fresh `phase-reviewer`, session not cleared, no tests run by the reviewer): PASS WITH FIXES, 0 high, 2 medium and lows L1, L2, L3, L6 fixed; L4, L5 in TODO. Nothing half built.
 - Last commit: `c2739ec` feat(licensing): one licence record for every module (licence core)
