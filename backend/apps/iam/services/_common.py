@@ -17,7 +17,7 @@ from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 
 from .. import access, selectors
-from ..enums import ScopeType
+from ..enums import OrganisationKind, RoleKind, ScopeType
 from ..exceptions import ServiceUnavailable
 from ..keycloak_admin import KeycloakAdminError
 from ..models import Organisation, Role, User, UserRole, organisation_kind_of, role_fits
@@ -174,11 +174,21 @@ def assert_permission_ceiling(actor: User, codes: Any) -> None:
         raise BusinessRuleError("PERMISSION_CEILING", bn, en, data={"codes": missing})
 
 
+def assert_may_handle_role(actor: User, role: Role) -> None:
+    """A committee role is given, changed and ended only by the super admin and the City
+    Corporation's administrators (X3.4, ADR-X34), even though a police user may hold one."""
+    if role.organisation_kind != RoleKind.COMMITTEE or is_system_owner(actor):
+        return
+    if organisation_kind_of(actor) != OrganisationKind.DSCC:
+        raise org_forbidden()
+
+
 def check_can_grant(actor: User, role: Role, target: User | Organisation | None = None) -> None:
     """May ``actor`` give ``role`` to ``target``? The role's kind must fit the target's
     organisation, and an organisation admin may only hand out roles of their own kind."""
     if role.code == "super_admin" and not selectors.is_super_admin(actor):
         raise ConflictError.from_code("SUPER_ADMIN_ONLY")
+    assert_may_handle_role(actor, role)
     if target is not None:
         org = target.organisation if isinstance(target, User) else target
         if org is None or not role_fits(role.organisation_kind, org.kind):

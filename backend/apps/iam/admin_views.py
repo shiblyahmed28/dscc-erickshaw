@@ -46,10 +46,7 @@ def _own_organisation(
     """W1.1 delegation: the super admin sees every organisation, any other administrator only
     their own (the City Corporation's also the Committee organisation, X3.4). What is filtered
     out is a 404, never a 403."""
-    user = cast(User, request.user)
-    own = scoping.own_organisation(qs, user, field)
-    shared = selectors.shared_organisation_ids(user)
-    return own | qs.filter(**{f"{field}__in": shared}) if shared else own
+    return scoping.administration_queryset(qs, cast(User, request.user), field)
 
 
 def _assignment_input(data: dict[str, Any]) -> AssignmentInput:
@@ -522,4 +519,4 @@ class LoginEventListView(generics.ListAPIView):
         # W1.1: an administrator sees the logins of their own organisation's users only (events
         # of unknown users are the super admin's)
         qs = LoginEvent.objects.select_related("user").order_by("-at", "-id")
-        return scoping.own_organisation(qs, cast(User, self.request.user), "user__organisation_id")
+        return _own_organisation(qs, self.request, "user__organisation_id")

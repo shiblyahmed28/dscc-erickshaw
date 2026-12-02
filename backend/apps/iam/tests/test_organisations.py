@@ -8,13 +8,22 @@ import pytest
 from django.apps import apps as django_apps
 from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import AuditLog
 from apps.iam import scoping
 from apps.iam.enums import ScopeType
-from apps.iam.models import Organisation, Role, User, UserRole, organisation_of_kind, role_fits
+from apps.iam.models import (
+    LoginEvent,
+    Organisation,
+    Role,
+    User,
+    UserRole,
+    organisation_of_kind,
+    role_fits,
+)
 from apps.iam.registry import DEFAULT_ROLES
 from apps.iam.services import offices as office_svc
 from apps.iam.services import organisations as org_svc
@@ -749,3 +758,59 @@ def test_the_dscc_admin_sees_committee_accounts_and_roles_but_edits_no_committee
     police = api(world["police_admin"])
     assert "committee_member" not in {r["code"] for r in police.get(R).json()}
     assert {o["kind"] for o in police.get("/api/v1/iam/organisations/").json()} == {"POLICE"}
+
+
+# ------------------------------------------------------------------ X3.4 independent review
+
+
+def test_the_dscc_admin_handles_the_whole_committee_account(world, kc):
+    user = committee_user(world, "super", "whole@lged.example.com")
+    c = api(world["dscc_admin"])
+    assert c.get(f"{U}{user.pk}/profile/").status_code == 200
+    changed = c.patch(f"{U}{user.pk}/profile/", {"rank_en": "Professor"}, format="json")
+    assert changed.status_code == 200, changed.content
+    assert c.post(f"{U}{user.pk}/disable/", {"reason": "left"}, format="json").status_code == 200
+    police = api(world["police_admin"])
+    assert police.get(f"{U}{user.pk}/profile/").status_code == 404
+    LoginEvent.objects.create(user=user, result="SUCCESS", at=timezone.now(), kc_event_id="x34")
+    seen = c.get("/api/v1/iam/login-events/").json()["results"]
+    assert str(user.pk) in {str(row["user"]["id"]) for row in seen if row["user"]}
+
+
+def test_only_the_super_and_dscc_admins_give_change_or_end_a_committee_role(world):
+    """A police user may hold a committee seat, but a police administrator handles no committee
+    role, even one who sits on a committee and so holds the permissions."""
+    seated = world["police_admin"]
+    UserRole.objects.create(user=seated, role=Role.objects.get(code="committee_chair"))
+    colleague = world["police_user"]
+    with pytest.raises(BusinessRuleError) as e:
+        user_svc.add_assignment(
+            actor=seated, user=colleague, item=AssignmentInput(rid("committee_member"))
+        )
+    assert e.value.code == "ORG_FORBIDDEN"
+    seat = user_svc.add_assignment(
+        actor=world["super"], user=colleague, item=AssignmentInput(rid("committee_member"))
+    )
+    for call in (
+        lambda: user_svc.update_assignment(
+            actor=seated, assignment=seat, changes={"valid_to": None}
+        ),
+        lambda: user_svc.remove_assignment(actor=seated, assignment=seat),
+    ):
+        with pytest.raises(BusinessRuleError) as e:
+            call()
+        assert e.value.code == "ORG_FORBIDDEN"
+
+
+def test_a_dscc_user_without_the_organisation_right_manages_no_committee_account(world, grant):
+    user = committee_user(world, "super", "limited@buet.example.com")
+    clerk = world["dscc_user"]
+    grant(clerk, "page.users", "user.manage", "user.reset_password")
+    for call in (
+        lambda: user_svc.update_user(actor=clerk, user=user, changes={"phone": "1"}),
+        lambda: user_svc.reset_password(actor=clerk, user=user),
+        lambda: user_svc.set_active(actor=clerk, user=user, active=False, reason="x"),
+    ):
+        with pytest.raises(BusinessRuleError) as e:
+            call()
+        assert e.value.code == "ORG_FORBIDDEN"

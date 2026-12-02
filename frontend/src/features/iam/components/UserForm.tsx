@@ -59,7 +59,13 @@ export function UserForm({
     formState: { errors },
   } = useForm<UserFormValues>({
     resolver: zodResolver(userSchema),
-    defaultValues: { ...BLANK, ...defaults },
+    // with a choice of organisations the City Corporation's is preselected: the server uses
+    // the administrator's own when none is sent, and the form must say so
+    defaultValues: {
+      ...BLANK,
+      organisation_id: organisations.find((o) => o.kind === 'DSCC')?.id ?? '',
+      ...defaults,
+    },
   })
   const passwordMode = useWatch({ control, name: 'password_mode' })
   const organisationId = useWatch({ control, name: 'organisation_id' })

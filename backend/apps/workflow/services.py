@@ -278,7 +278,7 @@ def withdraw_draft(
         )
         from . import engine
 
-        engine.cancel_workflow(app)  # a submitted application may have open tasks
+        engine.cancel_workflow(app, actor=actor)  # a submitted application may have open tasks
         chassis_services.release_for_application(
             actor=actor, application_id=app.pk, request=request
         )

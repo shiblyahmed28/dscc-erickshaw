@@ -13,12 +13,21 @@ from apps.core import pdf
 from apps.core import settings_services as setting
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import AuditLog, File
+from apps.finance import invoices
 from apps.licensing import committee_documents, committees
 from apps.licensing.enums import AppointmentStatus, RoundStatus
 from apps.licensing.models import Appointment, CommitteeRound, CommitteeVote
 from apps.person.tests.factories import make_person
-from apps.workflow import appeals, approval_policies, approvals, engine, transitions
+from apps.workflow import (
+    appeals,
+    approval_policies,
+    approvals,
+    engine,
+    licence_apps,
+    transitions,
+)
 from apps.workflow.enums import (
+    LICENCE_TYPES,
     ApplicationKind,
     ApplicationState,
     ApplicationType,
@@ -434,49 +443,130 @@ def test_who_may_hold_a_committee_role(rbac_admin, person_of, django_user_model)
         person_of("mixed", "cro", org="COMMITTEE")  # a Committee user holds no DSCC role
 
 
-def test_a_committee_stage_belongs_to_manufacturer_and_model_only(rbac_admin):
-    step = {
-        "step_no": 1,
-        "name_bn": "ক",
-        "name_en": "A",
-        "role": None,
-        "mode": "ANY_ONE",
-        "sla_working_days": 5,
-        "code": "COMMITTEE_DOCUMENTS",
-        "stage_kind": "COMMITTEE",
-        "organisation_kind": "COMMITTEE",
-        "done_state": S.AWAITING_ISSUE,
-    }
+def chain(number_of: dict[str, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """A good licence chain with a committee stage: SUBMIT, COMMITTEE, ISSUE. ``number_of``
+    changes the stage of that code."""
+    base = {"name_bn": "ক", "name_en": "A", "role": None, "mode": "ANY_ONE", "sla_working_days": 5}
+    steps = [
+        {
+            "step_no": 1,
+            "code": "SUBMIT",
+            "stage_kind": "TASK",
+            "organisation_kind": "CITIZEN",
+            "done_state": S.SUBMITTED,
+        },
+        {
+            "step_no": 2,
+            "code": "COMMITTEE_DOCUMENTS",
+            "stage_kind": "COMMITTEE",
+            "organisation_kind": "COMMITTEE",
+            "done_state": S.AWAITING_ISSUE,
+        },
+        {
+            "step_no": 3,
+            "code": "ISSUE",
+            "stage_kind": "SYSTEM",
+            "organisation_kind": "SYSTEM",
+            "system_action": "ISSUE_LICENCE",
+            "done_state": S.ISSUED,
+        },
+    ]
+    return [{**base, **step, **(number_of or {}).get(str(step["code"]), {})} for step in steps]
 
-    def create(app_type: str, **change: Any):
-        return approval_policies.create_policy(
-            actor=rbac_admin,
-            data={
-                "application_type": app_type,
-                "name_bn": "ক",
-                "name_en": "A",
-                "op_zone": None,
-                "is_active": False,
-                "steps": [{**step, **change}],
-            },
-        )
 
-    for app_type, change, code in (
-        ("DRIVING_LICENCE", {}, "POLICY_COMMITTEE_TYPE"),
-        ("MODEL_APPROVAL", {"code": "COMMITTEE"}, "POLICY_COMMITTEE_STEP"),
-        ("MODEL_APPROVAL", {"role": "cro"}, "POLICY_COMMITTEE_STEP"),
-    ):
-        with pytest.raises(BusinessRuleError) as err:
-            create(app_type, **change)
-        assert err.value.data is not None
-        assert [i["code"] for i in err.value.data["issues"]] == [code]
-    # a good committee chain is saved and can be activated (M2: no REGISTERED in a licence chain)
-    policy = create("MODEL_APPROVAL")
-    assert approval_policies.set_active(actor=rbac_admin, policy=policy, active=True).is_active
+def create_chain(actor: Any, app_type: str, steps: list[dict[str, Any]]) -> ApprovalPolicy:
+    return approval_policies.create_policy(
+        actor=actor,
+        data={
+            "application_type": app_type,
+            "name_bn": "ক",
+            "name_en": "A",
+            "op_zone": None,
+            "is_active": False,
+            "steps": steps,
+        },
+    )
+
+
+def issues_of(call: Any) -> list[str]:
     with pytest.raises(BusinessRuleError) as err:
-        create("MODEL_APPROVAL", stage_kind="SYSTEM", organisation_kind="SYSTEM", code="X")
+        call()
     assert err.value.data is not None
-    assert [i["code"] for i in err.value.data["issues"]] == ["POLICY_NO_DECISION"]
+    return [i["code"] for i in err.value.data["issues"]]
+
+
+@pytest.mark.parametrize(
+    "app_type,change,codes",
+    [
+        ("LICENCE_RENEWAL", {}, ["POLICY_COMMITTEE_TYPE"]),
+        ("MODEL_APPROVAL", {"COMMITTEE_DOCUMENTS": {"code": "X"}}, ["POLICY_COMMITTEE_STEP"]),
+        ("MODEL_APPROVAL", {"COMMITTEE_DOCUMENTS": {"role": "cro"}}, ["POLICY_COMMITTEE_STEP"]),
+        (
+            "MODEL_APPROVAL",
+            {"SUBMIT": {"organisation_kind": "DSCC", "role": "cro"}},
+            ["POLICY_LICENCE_SUBMIT"],
+        ),
+        ("MODEL_APPROVAL", {"SUBMIT": {"step_no": 2}}, ["POLICY_LICENCE_SUBMIT"]),
+        (
+            "MODEL_APPROVAL",
+            {"ISSUE": {"system_action": ""}},
+            ["POLICY_LICENCE_ISSUE", "POLICY_LICENCE_STATE"],
+        ),
+        ("MODEL_APPROVAL", {"COMMITTEE_DOCUMENTS": {"done_state": ""}}, ["POLICY_LICENCE_ISSUE"]),
+        (
+            "MODEL_APPROVAL",
+            {"COMMITTEE_DOCUMENTS": {"entry_state": S.REGISTERED}},
+            ["POLICY_LICENCE_STATE"],
+        ),
+        ("MANUFACTURER_LICENCE", {}, ["POLICY_LICENCE_FEE"]),  # MFR_LIC is missing
+    ],
+)
+def test_a_licence_chain_the_engine_cannot_run_is_refused(rbac_admin, app_type, change, codes):
+    steps = chain(change)
+    assert issues_of(lambda: create_chain(rbac_admin, app_type, steps)) == codes
+
+
+def test_good_licence_chains_are_saved_and_the_seeded_ones_reactivate(rbac_admin):
+    policy = create_chain(rbac_admin, "MODEL_APPROVAL", chain())
+    assert approval_policies.set_active(actor=rbac_admin, policy=policy, active=True).is_active
+    ApprovalPolicy.objects.all().delete()
+    call_command("seed_fees", verbosity=0)
+    call_command("seed_policies", verbosity=0)
+    seeded = list(ApprovalPolicy.objects.filter(application_type__in=LICENCE_TYPES))
+    assert len(seeded) == 5
+    for row in seeded:
+        approval_policies.set_active(actor=rbac_admin, policy=row, active=False)
+        assert approval_policies.set_active(actor=rbac_admin, policy=row, active=True).is_active
+
+
+def test_the_real_submit_path_reaches_the_committee(rbac_admin, trio):
+    call_command("seed_fees", verbosity=0)
+    setting.change_setting(actor=rbac_admin, key="LICENCE_DOCS_MODEL_APPROVAL", value=[])
+    ApprovalPolicy.objects.filter(application_type="MODEL_APPROVAL").update(is_active=False)
+    policy = create_chain(rbac_admin, "MODEL_APPROVAL", chain())
+    approval_policies.set_active(actor=rbac_admin, policy=policy, active=True)
+    person = make_person(rbac_admin, name_bn="নাসিমা বেগম", name_en="NASIMA BEGUM")
+    app = licence_apps.create(actor=rbac_admin, type="MODEL_APPROVAL", applicant=person)
+    for invoice in app.invoices.filter(status="UNPAID"):
+        invoices.mock_pay(actor=rbac_admin, invoice_id=invoice.pk)
+    app.refresh_from_db()
+    assert app.state == S.FORM_OPEN
+    licence_apps.submit(actor=rbac_admin, application=app)
+    app.refresh_from_db()
+    assert app.state == S.UNDER_COMMITTEE_REVIEW
+    assert round_of(app).status == "OPEN" and round_of(app).committee is not None
+
+
+def test_a_cancelled_round_says_who_closed_the_work(rbac_admin, trio):
+    app = submitted(rbac_admin)
+    round_ = round_of(app)
+    with transaction.atomic():
+        locked = Application.objects.select_for_update().get(pk=app.pk)
+        engine.cancel_workflow(locked, actor=rbac_admin)
+    entry = AuditLog.objects.get(
+        entity="licensing.committee_round", entity_id=str(round_.pk), action="UPDATE"
+    )
+    assert entry.actor_user == rbac_admin
 
 
 # ------------------------------------------------------------------ the member-secretary

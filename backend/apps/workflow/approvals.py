@@ -294,6 +294,7 @@ def reject(
             # a failed inspection is not the end: this step and the later ones wait, so a
             # re-inspection (W6.2, by Police setting) reopens the chain here
             step_status=StepStatus.PENDING if fitness_failed else StepStatus.CANCELLED,
+            actor=actor,
         )
         task.status = TaskStatus.REJECTED
         task.decided_by = actor
@@ -366,7 +367,10 @@ def reject_by_committee(
     """The chair's refusal (X3.4; the caller holds the application row lock and audits the
     decision). The chair writes one reason; it is shown in both languages."""
     engine.close_open_work(
-        application, task_status=TaskStatus.CANCELLED, step_status=StepStatus.CANCELLED
+        application,
+        task_status=TaskStatus.CANCELLED,
+        step_status=StepStatus.CANCELLED,
+        actor=actor,
     )
     _refuse(
         actor=actor,
@@ -425,7 +429,7 @@ def return_for_correction(
     with transaction.atomic():
         app, task = _open(actor, task)
         engine.close_open_work(
-            app, task_status=TaskStatus.CANCELLED, step_status=StepStatus.PENDING
+            app, task_status=TaskStatus.CANCELLED, step_status=StepStatus.PENDING, actor=actor
         )
         # steps already finished before this number stay done; this number and later ones wait
         task.status = TaskStatus.RETURNED
@@ -468,7 +472,10 @@ def return_by_committee(
     """The chair sends the application back (X3.4; the caller holds the application row lock
     and audits the decision)."""
     engine.close_open_work(
-        application, task_status=TaskStatus.CANCELLED, step_status=StepStatus.PENDING
+        application,
+        task_status=TaskStatus.CANCELLED,
+        step_status=StepStatus.PENDING,
+        actor=actor,
     )
     _send_back(actor=actor, app=application, step=step, reason=reason, task_id=None)
 

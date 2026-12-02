@@ -193,6 +193,7 @@ def test_the_committee_screens_are_for_administrators_of_all_the_city(
         scope_ids=[make_zone("Z92").pk],
     )
     assert client(scoped).post(BASE + "committees/", body, format="json").status_code == 403
+    assert client(scoped).get(BASE + "committees/").status_code == 403
     member = person_of("m1")
     for url in ("committees/", "committee-candidates/"):
         assert client(member).get(BASE + url).status_code == 403, url
@@ -250,7 +251,9 @@ def test_the_minutes_wait_for_the_decision_and_are_audited(
     got = client(secretary).get(url)
     assert got.status_code == 200 and got.json()["url"] == "https://files/m", got.content
     round_.refresh_from_db()
-    assert round_.minutes_file is not None
+    # owned by nobody: opening it first must not give a lasting right to download it
+    assert round_.minutes_file is not None and round_.minutes_file.uploaded_by is None
+    assert not core_files.can_access(secretary, round_.minutes_file)
     assert AuditLog.objects.filter(
         entity="licensing.committee_round", entity_id=str(round_.pk), action="EXPORT"
     ).exists()

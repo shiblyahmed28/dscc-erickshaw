@@ -69,7 +69,9 @@ class _UserBase(APIView):
     def _user(self, pk: str) -> User:
         # W1.1: another organisation's staff profile is a 404 for everyone but the super admin
         user = (
-            scoping.own_organisation(_users(), cast(User, self.request.user)).filter(pk=pk).first()
+            scoping.administration_queryset(_users(), cast(User, self.request.user))
+            .filter(pk=pk)
+            .first()
         )
         if user is None:
             raise NotFound()

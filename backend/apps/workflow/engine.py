@@ -40,6 +40,7 @@ from apps.iam.selectors import effective_access
 
 from . import gates, sla, transitions
 from .enums import (
+    LICENCE_IN_PROGRESS_STATES,
     LICENCE_TYPES,
     OPEN_TASK_STATUSES,
     ApplicationKind,
@@ -903,7 +904,9 @@ def _complete_renewal(app: Application, actor: Any) -> None:
     # the owner is told by the ``fitness.countersigned`` event; no separate message
 
 
-def close_open_work(app: Application, *, task_status: str, step_status: str) -> None:
+def close_open_work(
+    app: Application, *, task_status: str, step_status: str, actor: Any = None
+) -> None:
     """Cancel every open task and step (reject, withdraw)."""
     now = timezone.now()
     app.approval_tasks.filter(status__in=OPEN_TASK_STATUSES).update(
@@ -914,12 +917,14 @@ def close_open_work(app: Application, *, task_status: str, step_status: str) -> 
     )
     from apps.licensing import committees
 
-    committees.cancel_open_rounds(app)  # X3.4: a closed stage takes no more votes
+    committees.cancel_open_rounds(app, actor=actor)  # X3.4: a closed stage takes no more votes
 
 
-def cancel_workflow(app: Application) -> None:
+def cancel_workflow(app: Application, *, actor: Any = None) -> None:
     """The application was withdrawn: its open tasks and steps are cancelled."""
-    close_open_work(app, task_status=TaskStatus.CANCELLED, step_status=StepStatus.CANCELLED)
+    close_open_work(
+        app, task_status=TaskStatus.CANCELLED, step_status=StepStatus.CANCELLED, actor=actor
+    )
 
 
 # ------------------------------------------------------------------ SLA job
@@ -987,13 +992,7 @@ def validate_policy_steps(
         for s in steps
     )
     if application_type in LICENCE_TYPES:
-        # a licence chain (X3.2) registers nothing: it needs somebody who decides
-        if not any(
-            s.get("stage_kind", StageKind.TASK) in DECIDING_KINDS
-            and s.get("organisation_kind") != StageOrganisation.CITIZEN
-            for s in steps
-        ):
-            add("POLICY_NO_DECISION", None)
+        _check_licence_chain(steps, application_type, add)
     elif staged and not any(s.get("done_state") == ApplicationState.REGISTERED for s in steps):
         # a staged chain must end its decision in REGISTERED (the status is reachable only from the
         # deciding step): without it the paid hook would fail on the last stage
@@ -1026,6 +1025,72 @@ def validate_policy_steps(
             if n < 1 or (role is not None and n > len(holders)):
                 add("POLICY_MIN_N_INVALID", i, n=n, holders=len(holders))
     return issues
+
+
+def _check_licence_chain(steps: list[dict[str, Any]], application_type: str, add: Any) -> None:
+    """A licence chain (X3.2) registers nothing, and the engine can run only one shape: the
+    applicant submits, somebody decides, the licence fee is paid where the type has one, and the
+    system issues. Statuses are the licence words, so a stage never fails at run time."""
+    from .licence_apps import LICENCE_FEE
+
+    def number(s: dict[str, Any]) -> int:
+        return int(s.get("step_no") or 0)
+
+    def kind(s: dict[str, Any]) -> str:
+        return str(s.get("stage_kind") or StageKind.TASK)
+
+    ordered = sorted(steps, key=number)
+    first = [s for s in ordered if number(s) == number(ordered[0])]
+    if any(
+        s.get("code") != "SUBMIT"
+        or s.get("organisation_kind") != StageOrganisation.CITIZEN
+        or s.get("done_state") != ApplicationState.SUBMITTED
+        for s in first
+    ):
+        add("POLICY_LICENCE_SUBMIT", None)
+
+    deciding = [
+        number(s)
+        for s in ordered
+        if kind(s) in DECIDING_KINDS and s.get("organisation_kind") != StageOrganisation.CITIZEN
+    ]
+    if not deciding:
+        add("POLICY_NO_DECISION", None)
+
+    issuing = [s for s in ordered if s.get("system_action") == "ISSUE_LICENCE"]
+    last = [s for s in ordered if number(s) == number(ordered[-1])]
+    before = [s for s in ordered if number(s) < number(ordered[-1])]
+    ready = [s for s in before if number(s) == max(map(number, before), default=0)]
+    if (
+        len(issuing) != 1
+        or last != issuing
+        or kind(issuing[0]) != StageKind.SYSTEM
+        or issuing[0].get("done_state") != ApplicationState.ISSUED
+        or not any(s.get("done_state") == ApplicationState.AWAITING_ISSUE for s in ready)
+    ):
+        add("POLICY_LICENCE_ISSUE", None)
+
+    fee = LICENCE_FEE.get(application_type)
+    if fee and deciding:
+        paid = [
+            s
+            for s in ordered
+            if kind(s) == StageKind.PAYMENT
+            and s.get("fee_code") == fee
+            and number(s) > max(deciding)
+        ]
+        if not paid:
+            add("POLICY_LICENCE_FEE", None, fee=fee)
+
+    allowed = {"", None, *LICENCE_IN_PROGRESS_STATES}
+    for i, s in enumerate(steps):
+        done = s.get("done_state")
+        if (
+            s.get("entry_state") not in allowed
+            or (done not in allowed and not (done == ApplicationState.ISSUED and s in issuing))
+            or s.get("reject_state") not in ("", None, ApplicationState.REJECTED)
+        ):
+            add("POLICY_LICENCE_STATE", i)
 
 
 def role_of(value: Any) -> Role | None:

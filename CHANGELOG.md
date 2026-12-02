@@ -31,6 +31,10 @@ Entry template:
 - No reminder for members who have not voted (X8.2). The applicant is not checked against the committee's members (conflict of interest).
 ### Manual tests
 - As super admin or DSCC admin, create a committee with three users; run `make simulate-committee`; vote as each; decide as chair; open the minutes. Result: pending.
+### Independent ★ review (2026-12-02; fresh `phase-reviewer`, session not cleared; PASS WITH FIXES: 0 high, 3 medium, 10 low)
+- Fixed, medium: (M1) the DSCC admin got 404 on a Committee account's profile, postings, signature and logins; (M2) a police administrator sitting on a committee could give committee roles, and any police administrator could revive an ended one; (M3) a licence chain could be saved without its issue or fee stage, with registration statuses or starting at the committee, and then strand or fail at run time (now refused: `POLICY_LICENCE_SUBMIT`, `_ISSUE`, `_FEE`, `_STATE`).
+- Fixed, low: whoever opened the minutes first kept the right to download them after leaving the committee; the committee list ignored the all-city rule; a cancelled round's audit row had no actor; the create-user form showed no organisation chosen for a DSCC admin (now the City Corporation is preselected).
+- Open lows: TODO.md, X3.4.
 ### Decided after the build (2026-12-02)
 - The DSCC administrator, like the super admin, manages Committee-organisation accounts and grants committee roles (sees the committee roles, does not edit them).
 - Officers who may open an application see the committee's votes before the decision: intended.

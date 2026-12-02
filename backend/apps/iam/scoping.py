@@ -99,6 +99,20 @@ def own_organisation(qs: QuerySet[Any], user: Any, field: str = "organisation_id
     return qs.filter(**{field: user.organisation_id})
 
 
+def administration_queryset(
+    qs: QuerySet[Any], user: Any, field: str = "organisation_id"
+) -> QuerySet[Any]:
+    """The accounts a user administers or sees in Administration: ``own_organisation``, and for
+    the City Corporation the Committee organisation too (X3.4, ADR-X34)."""
+    from .selectors import shared_organisation_ids
+
+    own = own_organisation(qs, user, field)
+    shared = shared_organisation_ids(user)
+    if not shared or selectors_is_super_admin(user):
+        return own
+    return own | qs.filter(**{f"{field}__in": shared})
+
+
 def organisation_queryset(
     qs: QuerySet[Any],
     user: Any,

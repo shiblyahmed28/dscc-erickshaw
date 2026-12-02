@@ -46,6 +46,23 @@ describe('UserForm organisations (W1.1)', () => {
     expect(within(select).queryByRole('option', { name: 'সিআরও' })).not.toBeInTheDocument()
   })
 
+  // X3.4: a DSCC administrator also manages the Committee organisation; the form must say which
+  it('preselects the City Corporation when there is a choice', async () => {
+    renderWithProviders(
+      <UserForm
+        mode="create"
+        roles={ROLES}
+        offices={[]}
+        organisations={[org('COMMITTEE', 'COMMITTEE', 'কমিটি'), org('DSCC', 'DSCC', 'ডিএসসিসি')]}
+      />,
+    )
+    expect(screen.getByLabelText('প্রতিষ্ঠান')).toHaveValue('o-DSCC')
+    await userEvent.click(screen.getByRole('button', { name: 'রোল যোগ করুন' }))
+    expect(
+      within(screen.getByLabelText('রোল')).getByRole('option', { name: 'সিআরও' }),
+    ).toBeInTheDocument()
+  })
+
   it('hides the organisation choice for an organisation admin with a single organisation', async () => {
     renderWithProviders(
       <UserForm

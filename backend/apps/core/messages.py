@@ -1990,6 +1990,23 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "A live licence for this already exists.",
     ),
     # X3.4: licence committees
+    "POLICY_LICENCE_SUBMIT": (
+        "লাইসেন্সের ধাপক্রম আবেদনকারীর জমা দেওয়ার ধাপ (SUBMIT) দিয়ে শুরু হবে।",
+        "A licence chain starts with the applicant's SUBMIT stage.",
+    ),
+    "POLICY_LICENCE_ISSUE": (
+        "লাইসেন্সের ধাপক্রম একটিমাত্র ইস্যু ধাপে (ISSUE_LICENCE) শেষ হবে, তার আগের ধাপ ইস্যুর অপেক্ষায় রাখবে।",
+        "A licence chain ends with one ISSUE_LICENCE stage, after a stage that leaves it "
+        "awaiting issue.",
+    ),
+    "POLICY_LICENCE_FEE": (
+        "সিদ্ধান্তের পরে লাইসেন্স ফি {fee}-এর পরিশোধ ধাপ থাকতে হবে।",
+        "A payment stage for the licence fee {fee} must follow the decision.",
+    ),
+    "POLICY_LICENCE_STATE": (
+        "লাইসেন্সের ধাপে শুধু লাইসেন্স আবেদনের অবস্থা দেওয়া যায়।",
+        "A licence stage takes only the statuses of a licence application.",
+    ),
     "POLICY_COMMITTEE_STEP": (
         "কমিটির ধাপে কোনো রোল থাকে না এবং কোড হবে COMMITTEE_DOCUMENTS বা COMMITTEE_POST_VISIT।",
         "A committee step has no role and its code is COMMITTEE_DOCUMENTS or COMMITTEE_POST_VISIT.",

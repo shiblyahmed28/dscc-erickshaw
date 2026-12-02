@@ -350,7 +350,8 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | --- | --- |
 | Who reviews | one active committee per purpose: manufacturer licences, model approvals. A round with no active committee waits for one |
 | Seats | one chair, one member-secretary, any number of members; users of the Committee, City Corporation or Police organisations with a committee role; ended, never deleted |
-| Accounts | the super admin and the DSCC administrator create Committee users and grant the committee roles |
+| Accounts | the super admin and the DSCC administrator create Committee users and grant, change or end committee roles; nobody else |
+| Licence chains | applicant's submit → decision (officer or committee) → licence fee where the type has one → issue; a policy of any other shape is refused |
 | Who sees votes | the committee's members, and officers who may open the application, before and after the decision |
 | Stage | a COMMITTEE stage of the approval chain (code `COMMITTEE_DOCUMENTS` or `COMMITTEE_POST_VISIT`) opens a round and waits for the chair |
 | Votes | every sitting member (chair and member-secretary too): approve, reject or return; remarks required to reject or return; changeable until the chair decides |

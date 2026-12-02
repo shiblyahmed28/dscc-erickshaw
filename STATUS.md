@@ -7,16 +7,16 @@
 | | |
 | --- | --- |
 | Current phase | **X3 Shared licensing engine** (4/5) · progress **`Revision X: 18/36`** · X2 closed and audited (`phase-X2-audited`) |
-| Last completed sub-phase | **X3.4** — Committees: members, votes, chair decision, minutes ★ (2026-12-02; in-session `phase-reviewer`: PASS WITH FIXES, high and mediums fixed; **independent review in a fresh session due**) |
+| Last completed sub-phase | **X3.4** — Committees: members, votes, chair decision, minutes ★ (2026-12-02; in-session and independent `phase-reviewer`: PASS WITH FIXES, high and mediums fixed) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X3.5 — Modules in the menu, settings and roles** (`docs/prompts/X3.5-modules-menu-settings.md`, Sonnet), after the independent review of X3.4 |
+| **Next sub-phase** | **X3.5 — Modules in the menu, settings and roles** (`docs/prompts/X3.5-modules-menu-settings.md`, Sonnet) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-02 (X3.4, committee accounts): all gates green — backend 2746 passed / 4 skipped, coverage 93.97 %, frontend 712, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
+| `make ci` on last commit | **2026-12-02 (X3.4 review): all gates green — backend 2760 passed / 4 skipped, coverage 93.98 %, frontend 713, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **Independent review of X3.4** in a fresh session (`phase-reviewer` on the commit `Refs: X3.4`), then **X3.5 — Modules in the menu, settings and roles** (Sonnet).
+- 1. **X3.5 — Modules in the menu, settings and roles** (Sonnet); then `/phase-done X3`.
 - 2. **Decide** (X3.2 review): should zone- or ward-scoped officers handle licence applications (they have no operating zone today)?
 - 3. The human's manual tests: X3.4 (a committee of three, `make simulate-committee`, votes, decision, minutes), X3.3 (exam centre slots; a garage checklist with a photo; its PDF; close and reopen a slot; edit a place), X3.2 (chooser, fee screen first), X3.1 (licence list, PDF, QR), the vehicle page (ADR-X30), W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
@@ -28,7 +28,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| X3.4 | Committees: members, votes, chair decision, minutes ★ | 2026-12-02 | see `git log` (Refs: X3.4) | in-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium fixed); **independent review due** | manual test pending; ADR-X34; migrations `core/0015`, `iam/0017`–`0019`, `workflow/0019`, `licensing/0004` |
+| X3.4 | Committees: members, votes, chair decision, minutes ★ | 2026-12-02 | see `git log` (Refs: X3.4) | in-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium fixed); independent review 2026-12-02 (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (0 high, 3 medium, 10 low), mediums and 4 lows fixed (`Refs: X3.4 review`) | manual test pending; ADR-X34; migrations `core/0015`, `iam/0017`–`0019`, `workflow/0019`, `licensing/0004` |
 | X3.3 | Appointments and scored checklists ★ | 2026-12-02 | see `git log` (Refs: X3.3) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 8 medium fixed); independent review 2026-12-02 (fresh session): PASS WITH FIXES (0 high, 4 medium, 11 low), mediums and 5 lows fixed (`Refs: X3.3 review`) | manual test pending; ADR-X33; migrations `licensing/0003`, `core/0014` |
 | X3.2 | Licence applications on the workflow engine ★ | 2026-12-02 | `5b1806e` (Refs: X3.2) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium fixed); independent review 2026-12-02 (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (0 high, 3 medium, 10 low), M2, M3 and 4 lows fixed, M1 documented (`Refs: X3.2 review`) | manual test pending; ADR-X32; migrations `finance/0019`, `workflow/0018` |
 | X3.1 | Licence core: one licence record for all modules ★ | 2026-12-02 | see `git log` (Refs: X3.1) | in-session `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium fixed); independent review 2026-12-02 (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (0 high, 2 medium, 6 low), mediums and 4 lows fixed (`Refs: X3.1 review`) | manual test pending; ADR-X31; migrations `licensing/0001`, `0002` (data), `fleet/0021` |

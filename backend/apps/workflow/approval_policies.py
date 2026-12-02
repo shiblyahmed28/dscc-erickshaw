@@ -172,6 +172,10 @@ def set_active(
                         "organisation_kind": s.organisation_kind or "DSCC",
                         "done_state": s.done_state,
                         "code": s.code,
+                        "fee_code": s.fee_code,
+                        "system_action": s.system_action,
+                        "entry_state": s.entry_state,
+                        "reject_state": s.reject_state,
                     }
                     for s in locked.steps.select_related("role")
                 ],

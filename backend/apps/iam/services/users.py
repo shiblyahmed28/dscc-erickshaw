@@ -367,6 +367,7 @@ def add_assignment(*, actor: User, user: User, item: AssignmentInput) -> UserRol
 
 def update_assignment(*, actor: User, assignment: UserRole, changes: dict[str, Any]) -> UserRole:
     c.assert_can_manage_user(actor, assignment.user)
+    c.assert_may_handle_role(actor, assignment.role)
     allowed = {"scope_type", "scope_ids", "valid_from", "valid_to"}
     if set(changes) - allowed:
         raise BusinessRuleError("VALIDATION", "অনুমোদিত নয় এমন ক্ষেত্র।", "Fields not allowed.")
@@ -419,6 +420,7 @@ def update_assignment(*, actor: User, assignment: UserRole, changes: dict[str, A
 def remove_assignment(*, actor: User, assignment: UserRole) -> UserRole:
     """End an assignment (history is never deleted: its period is closed yesterday)."""
     c.assert_can_manage_user(actor, assignment.user)
+    c.assert_may_handle_role(actor, assignment.role)
     yesterday = timezone.localdate() - timedelta(days=1)
     with transaction.atomic():
         assignment = (

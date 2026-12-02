@@ -373,6 +373,10 @@ class CommitteeViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     def get_queryset(self) -> Any:
         return Committee.objects.all().order_by("purpose", "-is_active", "name_en")
 
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        _manage_all(request)
+        return super().list(request, *args, **kwargs)
+
     def _out(self, committee: Committee, code: int = 200) -> Response:
         return Response(CommitteeSerializer(committee).data, status=code)
 
@@ -563,8 +567,9 @@ class CommitteeRoundViewSet(
         round_ = self.get_object()
         if round_.status not in (RoundStatus.DECIDED, RoundStatus.CLOSED):
             raise BusinessRuleError.from_code("ROUND_NOT_DECIDED")
+        # made without an owner: a file's uploader may always download it, a seat may end
         file = round_.minutes_file or committee_documents.make_minutes(
-            round_id=round_.pk, actor=request.user
+            round_id=round_.pk, actor=None
         )
         if file is None:
             raise NotFound()
