@@ -99,6 +99,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-02 23:18 — account unknown (env unset) — X3.5 done (phase X3 all built)
+- State: X3.5 built, checked and committed; nothing half built. Phase X3 5/5 built but **not closed**, `Revision X: 19/36`. Self-review (not ★). `make ci` 2768 / 722, coverage 93.99 %; e2e 45/45.
+- Last commit: `e3484ce` feat(ui): menu, settings and roles organised by module
+- Changed: `core/modules.py` (module on permissions, settings groups, menu items); module menu (collapsible) and `/modules/<module>` landing pages (`reports/modules.py`); settings tabs by module, hub for those who may change a setting; five licensing roles (25). No migration; dev DB seeded (`seed_permissions`, `seed_roles --add-missing`).
+- Next: `/clear`, `/catchup`, then `/phase-done X3`, `/audit-phase X3`; then `/model opus`, `/subphase X4.1` (★, plan first).
+- Open questions: should retiring a committee end its seats? Should the auditor keep the single settings pages (`page.settings`; the hub is now closed to it)? Is a separate "Licensing" menu group right (REVISION_X names none)? Zone-less licence applications (X3.2 M1). Manual tests pending (X3.5 and earlier).
+- Traps: no button label may contain "লুকান" (the no-masking e2e check). Editing any file while `make ci` runs its first step fails pre-commit ("files were modified by this hook"). Several full e2e runs today (last 22:49): mind the 60-an-hour sign-up limit.
+
 ### 2026-12-02 21:58 — account unknown (env unset) — X3.4 independent review done
 - State: independent ★ review of X3.4 (both commits; fresh `phase-reviewer`, session **not** cleared): PASS WITH FIXES (0 high, 3 medium, 10 low); all mediums and four lows fixed, committed. Nothing half built. Phase X3 4/5, `Revision X: 18/36`. `make ci` 2760 / 713, coverage 93.98 %; e2e 45/45.
 - Last commit: `64596e1` fix(licensing): X3.4 review
@@ -329,11 +337,3 @@ Entry template (written by `/handoff`):
 - Next: when the human allows tests: `docker compose exec backend python -m pytest apps/notify/tests/test_notify.py -q -p no:cacheprovider`, then `make ci` (code change) and, as the browser test setup changed, `make e2e`; commit; restart `worker`; then `/subphase X1.1`.
 - Open questions: whether to verify now or together with X1.1.
 - Traps: `/subphase` needs a clean tree. The running `worker` still has the old e-mail cap until restarted.
-
-### 2026-12-01 00:10 — account A — Audit X0 finished
-- State: X0 built, closed (`phase-X0`) and audited (`phase-X0-audited`): pass with deferred items. Nothing half built, nothing uncommitted. Account "A" is what the human said (`DSCC_AGENT_ACCOUNT` is not set).
-- Last commit: `8689327` docs: Phase X0 audit report
-- Changed: audit fixes (see `docs/reports/audit-phase-X0.md`); ADR-X12 (no masking, no exception), ADR-X13 (8 pytest workers), ADR-X14 (all phases on account A). `make e2e` 44 of 44.
-- Next: `/clear`, `/catchup`, then `/subphase X1.1` on Opus. After it: `/clear` and review X1.1 with the `phase-reviewer` agent (footer `Refs: X1.1 review`) before X1.2.
-- Open questions: the three `stash@{0}` changes with no X prompt (decide before X2.4).
-- Traps: the daily e-mail cap also counts Mailpit (mail queued until 00:01). Code still masks until X2.1. Only the exact `git push origin master` and `git push origin --tags` are auto-allowed.
