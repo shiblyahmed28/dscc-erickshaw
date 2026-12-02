@@ -214,15 +214,15 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 | Role | Name | Organisation | Rank | Permissions |
 | --- | --- | --- | --- | --- |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 125 |
-| `cro` | CRO | DSCC | 50 | 34 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 129 |
+| `cro` | CRO | DSCC | 50 | 38 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `verification_officer` | Verification officer | DSCC | 30 | 24 |
 | `officer` | Officer | DSCC | 20 | 40 |
 | `collection_desk` | Collection desk | DSCC | 15 | 19 |
 | `data_entry_operator` | Data entry operator | DSCC | 10 | 20 |
 | `report_viewer` | Report viewer | DSCC | 5 | 8 |
-| `auditor` | Auditor | DSCC | 0 | 31 |
+| `auditor` | Auditor | DSCC | 0 | 32 |
 | `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 11 |
 | `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 5 |
 | `police_admin` | Police administrator | POLICE | 70 | 46 |
@@ -231,9 +231,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 130 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 134 |
 
-### Permissions (130) and the default roles that hold them
+### Permissions (134) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -329,6 +329,10 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `gps.view_live` | gps | ACTION | View live GPS | auditor, case_officer, cro, dscc_admin, police_admin |
 | `gps.view_tracks` | gps | ACTION | View GPS tracks | case_officer, dscc_admin, police_admin |
 | `intercc.manage` | intercc | ACTION | Manage inter-CC exchange | dscc_admin |
+| `licence.cancel` | licensing | ACTION | Cancel a licence | cro, dscc_admin |
+| `licence.reinstate` | licensing | ACTION | Reinstate a licence | cro, dscc_admin |
+| `licence.suspend` | licensing | ACTION | Suspend a licence | cro, dscc_admin |
+| `page.licences` | licensing | PAGE | Licences | auditor, cro, dscc_admin |
 | `notification.log_view` | notifications | ACTION | View notification log | dscc_admin |
 | `notification.manage` | notifications | ACTION | Manage the notification matrix | dscc_admin |
 | `notification.templates_manage` | notifications | ACTION | Manage notification templates | dscc_admin |

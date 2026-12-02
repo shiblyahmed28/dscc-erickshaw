@@ -60,6 +60,7 @@ LIVE_REGISTRATION_STATUSES = (RegistrationStatus.ACTIVE, RegistrationStatus.SUSP
 class QrTargetType(models.TextChoices):
     VEHICLE = "VEHICLE", _("Vehicle (plate)")
     OWNER = "OWNER", _("Owner (card)")
+    LICENCE = "LICENCE", _("Licence")  # X3.1: any licence of the licensing app
 
 
 class ChassisStatus(models.TextChoices):

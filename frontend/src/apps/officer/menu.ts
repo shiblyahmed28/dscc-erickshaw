@@ -205,6 +205,14 @@ export const OFFICER_MENU: MenuGroup[] = [
         phase: 'P2.2',
         ready: true,
       },
+      {
+        key: 'licences',
+        path: '/licences',
+        icon: BadgeCheck,
+        permission: 'page.licences',
+        phase: 'X3.1',
+        ready: true,
+      },
     ],
   },
   {

@@ -2,6 +2,8 @@
 
 from django.urls import URLPattern, URLResolver, path
 
+from apps.licensing import views as licensing_views
+
 from . import payment_views, views
 
 urlpatterns: list[URLPattern | URLResolver] = [
@@ -133,4 +135,11 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("wards/", views.WardsView.as_view(), name="citizen-wards"),
     path("chassis/", views.ChassisLookupView.as_view(), name="citizen-chassis"),
     path("files/", views.FileUploadView.as_view(), name="citizen-files"),
+    # X3.1: "আমার লাইসেন্স" (own licences only)
+    path("licences/", licensing_views.CitizenLicencesView.as_view(), name="citizen-licences"),
+    path(
+        "licences/<str:pk>/pdf/",
+        licensing_views.CitizenLicencePdfView.as_view(),
+        name="citizen-licence-pdf",
+    ),
 ]

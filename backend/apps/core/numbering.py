@@ -5,6 +5,8 @@ with ``SELECT ... FOR UPDATE`` until that transaction ends, so concurrent caller
 are consecutive, and a rolled-back transaction gives its number back (nothing is skipped or reused).
 """
 
+import re
+
 from django.db import IntegrityError, connection, transaction
 
 from .exceptions import BusinessRuleError
@@ -123,3 +125,39 @@ def garage_no() -> str:
 def driver_licence_no(year: int) -> str:
     """The driver licence number: ``DL-YYYY-NNNNNN``."""
     return _yearly("DL", "DL", year)
+
+
+# ------------------------------------------------------------------ X3.1: numbers from a pattern
+
+# the tokens a number pattern setting may use (LICENCE_NUMBER_PATTERN_<KIND>, REVISION_X §7)
+PATTERN_TOKEN = re.compile(r"\{(CITY|YYYY|SEQ:([3-9]))\}")
+# a whole pattern: letters, digits, "-" and "/" between tokens, and exactly one {SEQ:n}
+PATTERN_RE = (
+    r"(?=.*\{SEQ:[3-9]\})(?!.*\{SEQ:.*\{SEQ:)(?:[A-Z0-9/\-]|\{(?:CITY|YYYY|SEQ:[3-9])\}){4,60}"
+)
+
+
+def pattern_number(series: str, pattern: str, *, year: int) -> str:
+    """The next number of ``series`` rendered with ``pattern`` (X3.1).
+
+    ``{CITY}`` is the city code (setting ``CITY_CODE``), ``{YYYY}`` the year, ``{SEQ:n}`` the
+    counter with ``n`` digits. A pattern with ``{YYYY}`` counts from 1 every year (series
+    ``<series>-<year>``); one without counts on for ever. Call inside ``transaction.atomic()``
+    (the series row is locked)."""
+    from .city import get_city
+
+    if not re.fullmatch(PATTERN_RE, pattern):
+        raise BusinessRuleError.from_code("NUMBER_PATTERN_INVALID", pattern=pattern)
+    key = f"{series}-{year}" if "{YYYY}" in pattern else series
+    value = next_value(key)
+    city = get_city().code
+
+    def token(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name == "CITY":
+            return city
+        if name == "YYYY":
+            return f"{year:04d}"
+        return f"{value:0{int(match.group(2))}d}"
+
+    return PATTERN_TOKEN.sub(token, pattern)

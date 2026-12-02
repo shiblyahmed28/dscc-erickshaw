@@ -1,10 +1,10 @@
 """``GET /api/v1/qr/{token}/resolve/``: where a scanned QR leads (R2.2, ADR-R-004).
 
 Signed-in only. Staff with ``profile.view_via_qr`` get the profile path (vehicle for a plate, owner
-for a card); a citizen gets a neutral "use the officer app" answer with no data; an unknown or
-revoked token gets the same neutral 404 whoever asks, so the answer never confirms a token. Every
-attempt is logged in ``ops_qr_resolution``. The response carries ids and a path only: no name,
-NID or plate.
+for a card, the licence profile for a licence, X3.1); a citizen gets a neutral "use the officer
+app" answer with no data; an unknown or revoked token gets the same neutral 404 whoever asks, so
+the answer never confirms a token. Every attempt is logged in ``ops_qr_resolution``. The response
+carries ids and a path only: no name, NID or plate.
 """
 
 from typing import Any, cast
@@ -24,7 +24,11 @@ from apps.ops.models import QrResolution
 from .enums import QrTargetType
 from .models import QrToken
 
-PATHS = {QrTargetType.VEHICLE: "/vehicles/{id}", QrTargetType.OWNER: "/owners/{id}"}
+PATHS = {
+    QrTargetType.VEHICLE: "/vehicles/{id}",
+    QrTargetType.OWNER: "/owners/{id}",
+    QrTargetType.LICENCE: "/licences/{id}",  # X3.1: the licence profile (same rule as plates)
+}
 
 
 class QrResolveThrottle(_RateInSeconds):

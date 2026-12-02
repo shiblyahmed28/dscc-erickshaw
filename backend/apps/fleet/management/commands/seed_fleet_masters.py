@@ -5,6 +5,7 @@ with the real BUET-approved models and the real registries. Idempotent. Needs th
 (``seed_geo``).
 """
 
+import re
 from datetime import timedelta
 from typing import Any
 
@@ -57,10 +58,13 @@ class Command(BaseCommand):
         from apps.fleet import manufacturers
         from apps.iam.models import Organisation
         from apps.iam.services import organisations
+        from apps.licensing import services as licensing
 
         today = timezone.localdate()
         if not maker.licence_no or (maker.licence_valid_to or today) < today:
-            maker.licence_no = maker.licence_no or f"SAMPLE-LIC-{maker.name_en[:6].upper()}"
+            # the whole name, so two sample makers never share a number (X3.1: it is unique)
+            slug = re.sub(r"[^A-Z0-9]+", "-", maker.name_en.upper()).strip("-")[:40]
+            maker.licence_no = maker.licence_no or f"SAMPLE-LIC-{slug}"
             maker.licence_valid_to = today + timedelta(days=365)
             maker.status = ManufacturerStatus.ACTIVE
         if maker.organisation_id is None:
@@ -71,6 +75,8 @@ class Command(BaseCommand):
                 )
             maker.organisation = org
         maker.save()
+        # X3.1 (ADR-X31): the licence itself is a record of the licensing engine
+        licensing.sync_manufacturer_licence(actor=None, manufacturer=maker)
         if not maker.capacities.exists():
             manufacturers.set_capacities(actor=None, manufacturer=maker, seats=(2, 4))
 

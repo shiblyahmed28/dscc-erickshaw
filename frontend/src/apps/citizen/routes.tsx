@@ -25,6 +25,7 @@ const PaymentReturnPage = lazy(() => import('@/features/finance/pages/PaymentRet
 const MyPaymentsPage = lazy(() => import('@/features/finance/pages/MyPaymentsPage'))
 const NotificationsPage = lazy(() => import('@/features/notify/pages/NotificationsPage'))
 const VehiclesPage = lazy(() => import('@/features/citizen/pages/VehiclesPage'))
+const MyLicencesPage = lazy(() => import('@/features/licences/pages/MyLicencesPage'))
 
 function ProtectedArea() {
   return (
@@ -60,6 +61,7 @@ export const routes: RouteObject[] = [
           { path: 'applications', element: <ApplicationsPage /> },
           { path: 'applications/:id', element: <ApplicationDetailPage /> },
           { path: 'vehicles', element: <VehiclesPage /> },
+          { path: 'licences', element: <MyLicencesPage /> },
           { path: 'dues', element: <CitizenDuesPage /> },
           { path: 'dues/:invoiceId/pay', element: <PayInvoicePage /> },
           { path: 'payments', element: <MyPaymentsPage /> },

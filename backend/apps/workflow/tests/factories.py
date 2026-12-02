@@ -148,6 +148,13 @@ class World:
             licence_no="L-SAMPLE",
             licence_valid_to=date.today() + timedelta(days=365),
         )
+        # X3.1 (ADR-X31): the licence record has a first day; the sample maker has been licensed
+        # for a while, so tests that travel back a few days still find it valid
+        from apps.licensing.models import Licence
+
+        Licence.objects.filter(organisation_id=self.maker.organisation_id).update(
+            valid_from=date.today() - timedelta(days=90)
+        )
         self.model = fleet_services.create_model(
             actor=actor, manufacturer_id=self.maker.pk, model_name="S4", passenger_capacity=4
         )

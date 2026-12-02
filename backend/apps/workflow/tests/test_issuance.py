@@ -146,7 +146,8 @@ def test_issuing_twice_returns_the_same_registration(
     first = issuance.issue_registration(application_id=app.pk)
     again = issuance.issue_registration(application_id=app.pk)
     assert again.pk == first.pk and Registration.objects.count() == 1
-    assert QrToken.objects.count() == 1
+    # X3.1: the manufacturer's licence has its own QR (target LICENCE); the plate has one
+    assert QrToken.objects.filter(target_type="VEHICLE").count() == 1
 
 
 def test_an_application_that_is_not_approved_is_not_issued(world):
@@ -180,7 +181,9 @@ def test_a_failure_after_the_registration_insert_rolls_everything_back(
         assert issuance.issue_for_application(app.pk) is None
     app.refresh_from_db()
     assert app.state == "REGISTERED" and app.registration_id is None
-    assert not Registration.objects.exists() and not QrToken.objects.exists()
+    # (X3.1: the manufacturer's licence keeps its own LICENCE token; no plate token is left)
+    assert not Registration.objects.exists()
+    assert not QrToken.objects.filter(target_type="VEHICLE").exists()
     assert not BlueBook.objects.exists()
     app.vehicle.refresh_from_db()
     assert app.vehicle.status != "REGISTERED"

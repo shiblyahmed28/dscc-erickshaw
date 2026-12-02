@@ -14,6 +14,7 @@ from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import AuditLog, File
 from apps.fleet import chassis_import, chassis_selectors
 from apps.fleet import chassis_services as cs
+from apps.fleet import services as fleet_services
 from apps.fleet.enums import ChassisStatus
 from apps.fleet.models import Battery, ChassisMaster, Manufacturer, VehicleBattery
 from apps.fleet.tests.factories import make_row_vehicle
@@ -24,7 +25,9 @@ URL = "/api/v1/fleet/chassis/"
 
 @pytest.fixture
 def maker(actor):
-    return Manufacturer.objects.create(
+    # X3.1: through the service, so the maker has its organisation and licence record
+    return fleet_services.create_manufacturer(
+        actor=actor,
         code="ACME",
         name_bn="একমি",
         name_en="Acme Motors",
@@ -35,7 +38,9 @@ def maker(actor):
 
 @pytest.fixture
 def maker2(actor):
-    return Manufacturer.objects.create(
+    # X3.1: through the service, so the maker has its organisation and licence record
+    return fleet_services.create_manufacturer(
+        actor=actor,
         code="BOLT",
         name_bn="বোল্ট",
         name_en="Bolt Autos",

@@ -7,8 +7,8 @@ from celery import shared_task
 
 @shared_task(name="fleet.expire_licences")
 def expire_licences() -> int:
-    """Hourly (idempotent): warn before a licence ends; suspend those whose licence ended."""
+    """Hourly (idempotent): suspend the manufacturers whose licence ended. The reminders before
+    the end and the notice at the end are the licence job's (``licensing.daily``, X3.1)."""
     from . import manufacturers
 
-    manufacturers.warn_expiring()  # 30 and 7 days before the end (once each)
     return manufacturers.expire_licences()

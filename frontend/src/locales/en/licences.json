@@ -1,0 +1,98 @@
+{
+  "title": "Licences",
+  "loadFailed": "The licences could not be loaded.",
+  "noneFound": "No licence matches these filters.",
+  "count": "{{n}} licences",
+  "back": "Back to licences",
+  "filters": {
+    "kind": "Kind",
+    "status": "Status",
+    "ward": "Ward",
+    "expiring": "Ending within",
+    "q": "Number or holder",
+    "any": "Any",
+    "days": "{{n}} days",
+    "apply": "Search"
+  },
+  "kinds": {
+    "MANUFACTURER": "Manufacturer licence",
+    "MODEL": "Model approval",
+    "LEARNER": "Learner permit",
+    "DRIVING": "Driving licence",
+    "GARAGE": "Garage licence",
+    "CHARGING": "Charging point licence"
+  },
+  "statuses": {
+    "ACTIVE": "Active",
+    "EXPIRED": "Expired",
+    "SUSPENDED": "Suspended",
+    "CANCELLED": "Cancelled",
+    "CLOSED": "Closed"
+  },
+  "events": {
+    "ISSUED": "Issued",
+    "ADOPTED": "Recorded from earlier data",
+    "RENEWED": "Validity changed",
+    "SUSPENDED": "Suspended",
+    "REINSTATED": "Reinstated",
+    "CANCELLED": "Cancelled",
+    "EXPIRED": "Expired",
+    "CLOSED": "Closed",
+    "QUOTA_USED": "Quota used",
+    "REMINDED": "Expiry reminder sent",
+    "PDF_MADE": "PDF made"
+  },
+  "col": {
+    "number": "Licence no.",
+    "kind": "Kind",
+    "holder": "Holder",
+    "subject": "Subject",
+    "ward": "Ward",
+    "status": "Status",
+    "validUntil": "Valid until"
+  },
+  "field": {
+    "validFrom": "Valid from",
+    "validUntil": "Valid until",
+    "followsCompany": "While the company licence is valid",
+    "issuedAt": "Issued on",
+    "issuedBy": "Issued by",
+    "quota": "Approved number",
+    "quotaValue": "{{used}} of {{total}} used",
+    "parent": "Company licence",
+    "application": "Application",
+    "reason": "Reason",
+    "person": "Holder (person)",
+    "nid": "NID",
+    "mobile": "Mobile",
+    "email": "Email",
+    "valid": "Valid now",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "history": "History",
+  "noHistory": "Nothing recorded yet.",
+  "qr": "QR code",
+  "qrHelp": "Staff who scan it after signing in open this page; a citizen gets nothing.",
+  "pdf": "Open the PDF",
+  "action": {
+    "suspend": "Suspend",
+    "reinstate": "Reinstate",
+    "cancel": "Cancel the licence"
+  },
+  "actionHelp": {
+    "suspend": "The licence stops being valid until it is reinstated. The reason is recorded.",
+    "reinstate": "The licence becomes valid again (if its dates allow). The reason is recorded.",
+    "cancel": "The licence is cancelled for good. This cannot be undone. The reason is recorded."
+  },
+  "done": {
+    "suspend": "The licence was suspended.",
+    "reinstate": "The licence was reinstated.",
+    "cancel": "The licence was cancelled."
+  },
+  "mine": {
+    "title": "My licences",
+    "none": "You hold no licence yet.",
+    "pdf": "Download the PDF"
+  }
+}

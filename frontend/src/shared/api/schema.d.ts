@@ -567,6 +567,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/licences/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/licences/``: the licences the signed-in citizen holds. */
+        get: operations["citizen_licences_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/licences/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/licences/{id}/pdf/``: a 5-minute link to the citizen's own licence PDF;
+         *     another licence is the same neutral 404 as one that does not exist.
+         */
+        get: operations["citizen_licences_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/me/": {
         parameters: {
             query?: never;
@@ -5376,6 +5413,102 @@ export interface paths {
         patch: operations["iam_users_roles_partial_update"];
         trace?: never;
     };
+    "/api/v1/licensing/licences/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["licensing_licences_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/licences/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["licensing_licences_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/licences/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["licensing_licences_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/licences/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["licensing_licences_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/licences/{id}/reinstate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["licensing_licences_reinstate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licensing/licences/{id}/suspend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["licensing_licences_suspend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notify/dev/sms-outbox/": {
         parameters: {
             query?: never;
@@ -9155,6 +9288,27 @@ export interface components {
          * @enum {string}
          */
         CitizenCodeRequestPurposeEnum: "SIGNUP" | "RESET";
+        CitizenLicence: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["LicenceKindEnum"];
+            readonly kind_label: components["schemas"]["_Bilingual"];
+            readonly licence_no: string;
+            readonly status: components["schemas"]["LicenceStatusEnum"];
+            readonly status_reason: string;
+            /** Format: date */
+            readonly valid_from: string;
+            /** Format: date */
+            readonly valid_until: string | null;
+            /** Format: date-time */
+            readonly issued_at: string;
+            readonly holder: components["schemas"]["_Bilingual"];
+            readonly subject: components["schemas"]["_Bilingual"];
+            readonly valid_now: boolean;
+            readonly has_pdf: boolean;
+            readonly quota_total: number | null;
+            readonly quota_used: number;
+        };
         CitizenPasswordReset: {
             contact: string;
             code: string;
@@ -9906,6 +10060,11 @@ export interface components {
             /** @default  */
             resolution_note: string;
         };
+        FileLink: {
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
         FileRef: {
             /** Format: uuid */
             file_id: string;
@@ -10270,6 +10429,120 @@ export interface components {
          * @enum {string}
          */
         LevelEnum: "OK" | "AT_LIMIT" | "OVER";
+        LicenceDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["LicenceKindEnum"];
+            readonly kind_label: components["schemas"]["_Bilingual"];
+            readonly licence_no: string;
+            /** @default ACTIVE */
+            readonly status: components["schemas"]["LicenceStatusEnum"];
+            readonly status_reason: string;
+            /** Format: date */
+            readonly valid_from: string;
+            /** Format: date */
+            readonly valid_until: string | null;
+            /** Format: date-time */
+            readonly issued_at: string;
+            readonly holder: components["schemas"]["_Bilingual"];
+            readonly subject: components["schemas"]["_Bilingual"];
+            readonly valid_now: boolean;
+            readonly has_pdf: boolean;
+            readonly quota_total: number | null;
+            readonly quota_used: number;
+            /** Format: uuid */
+            readonly ward: string | null;
+            readonly ward_name: components["schemas"]["_Bilingual"] | null;
+            /** Format: uuid */
+            readonly organisation: string | null;
+            /** Format: uuid */
+            readonly holder_person: string | null;
+            readonly person: components["schemas"]["_Person"] | null;
+            /** Format: uuid */
+            readonly parent: string | null;
+            readonly parent_no: string;
+            readonly issued_by_name: string;
+            /** Format: uuid */
+            readonly source_application: string | null;
+            readonly source_application_no: string;
+            /** Format: date-time */
+            readonly status_changed_at: string | null;
+            readonly events: components["schemas"]["LicenceEvent"][];
+            readonly qr: string;
+        };
+        LicenceEvent: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly type: components["schemas"]["LicenceEventTypeEnum"];
+            /** Format: date-time */
+            readonly at: string;
+            readonly reason: string;
+            readonly data: unknown;
+            readonly actor_name: string;
+        };
+        /**
+         * @description * `ISSUED` - Issued
+         *     * `ADOPTED` - Recorded from earlier data
+         *     * `RENEWED` - Validity changed
+         *     * `SUSPENDED` - Suspended
+         *     * `REINSTATED` - Reinstated
+         *     * `CANCELLED` - Cancelled
+         *     * `EXPIRED` - Expired
+         *     * `CLOSED` - Closed
+         *     * `QUOTA_USED` - Quota used
+         *     * `REMINDED` - Expiry reminder sent
+         *     * `PDF_MADE` - PDF made
+         * @enum {string}
+         */
+        LicenceEventTypeEnum: "ISSUED" | "ADOPTED" | "RENEWED" | "SUSPENDED" | "REINSTATED" | "CANCELLED" | "EXPIRED" | "CLOSED" | "QUOTA_USED" | "REMINDED" | "PDF_MADE";
+        /**
+         * @description * `MANUFACTURER` - Manufacturer licence
+         *     * `MODEL` - Model approval
+         *     * `LEARNER` - Learner permit
+         *     * `DRIVING` - Driving licence
+         *     * `GARAGE` - Garage licence
+         *     * `CHARGING` - Charging point licence
+         * @enum {string}
+         */
+        LicenceKindEnum: "MANUFACTURER" | "MODEL" | "LEARNER" | "DRIVING" | "GARAGE" | "CHARGING";
+        LicenceList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["LicenceKindEnum"];
+            readonly kind_label: components["schemas"]["_Bilingual"];
+            readonly licence_no: string;
+            /** @default ACTIVE */
+            readonly status: components["schemas"]["LicenceStatusEnum"];
+            readonly status_reason: string;
+            /** Format: date */
+            readonly valid_from: string;
+            /** Format: date */
+            readonly valid_until: string | null;
+            /** Format: date-time */
+            readonly issued_at: string;
+            readonly holder: components["schemas"]["_Bilingual"];
+            readonly subject: components["schemas"]["_Bilingual"];
+            readonly valid_now: boolean;
+            readonly has_pdf: boolean;
+            readonly quota_total: number | null;
+            readonly quota_used: number;
+            /** Format: uuid */
+            readonly ward: string | null;
+            readonly ward_name: components["schemas"]["_Bilingual"] | null;
+            /** Format: uuid */
+            readonly organisation: string | null;
+            /** Format: uuid */
+            readonly holder_person: string | null;
+        };
+        /**
+         * @description * `ACTIVE` - Active
+         *     * `EXPIRED` - Expired
+         *     * `SUSPENDED` - Suspended
+         *     * `CANCELLED` - Cancelled
+         *     * `CLOSED` - Closed
+         * @enum {string}
+         */
+        LicenceStatusEnum: "ACTIVE" | "EXPIRED" | "SUSPENDED" | "CANCELLED" | "CLOSED";
         /** @description Fields shared by create and update (all optional on update). */
         LinkProfile: {
             name_bn: string;
@@ -10949,6 +11222,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Invoice"][];
+        };
+        PaginatedLicenceListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["LicenceList"][];
         };
         PaginatedLoginEventList: {
             /** @example 123 */
@@ -12411,6 +12699,9 @@ export interface components {
          * @enum {string}
          */
         ReasonEnum: "NATIONAL_HIGHWAY" | "EXPRESSWAY" | "ELEVATED_EXPRESSWAY" | "BRT_CORRIDOR" | "MAIN_BUS_ROUTE" | "DECLARED";
+        ReasonInput: {
+            reason: string;
+        };
         ReconImport: {
             channel: string;
             /** Format: date */
@@ -13797,6 +14088,19 @@ export interface components {
          * @enum {string}
          */
         ZonePartModeEnum: "BANGLA_LETTER" | "ZONE_NUMBER" | "FIXED" | "NONE";
+        _Bilingual: {
+            bn: string;
+            en: string;
+        };
+        _Person: {
+            /** Format: uuid */
+            id: string;
+            name_bn: string;
+            name_en: string;
+            mobile: string;
+            email: string;
+            nid: string;
+        };
         _UserBrief: {
             /** Format: uuid */
             readonly id: string;
@@ -14712,6 +15016,46 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    citizen_licences_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenLicence"][];
+                };
+            };
+        };
+    };
+    citizen_licences_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileLink"];
                 };
             };
         };
@@ -23443,6 +23787,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Assignment"];
+                };
+            };
+        };
+    };
+    licensing_licences_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedLicenceListList"];
+                };
+            };
+        };
+    };
+    licensing_licences_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceDetail"];
+                };
+            };
+        };
+    };
+    licensing_licences_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonInput"];
+                "multipart/form-data": components["schemas"]["ReasonInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceDetail"];
+                };
+            };
+        };
+    };
+    licensing_licences_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileLink"];
+                };
+            };
+        };
+    };
+    licensing_licences_reinstate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonInput"];
+                "multipart/form-data": components["schemas"]["ReasonInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceDetail"];
+                };
+            };
+        };
+    };
+    licensing_licences_suspend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonInput"];
+                "multipart/form-data": components["schemas"]["ReasonInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceDetail"];
                 };
             };
         };

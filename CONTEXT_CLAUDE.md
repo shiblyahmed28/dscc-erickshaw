@@ -24,6 +24,7 @@ Django 5.2 + DRF + GeoDjango + Celery (Python 3.14) · React 19 + TS + Vite · P
 | enforcement | offence types with dated fine versions (Police settings), cases, evidence, accidents; fine invoices built once, reversal/refund re-opens a case (X1.3); screens to file cases come in X4 |
 | notify | event names, templates, rules, matrix, email/in-app/SMS, push placeholder |
 | reports | status view, KPIs, dashboard, map data, report builder and exports |
+| licensing | **X3.1** the shared licence record of every module: `Licence` (6 kinds) + `LicenceEvent`; numbers/validity from settings (`numbers.py`), `services.issue/suspend/reinstate/cancel/use_quota`, nightly `licensing.daily` (expiry, reminders), base PDF, QR target `LICENCE`; the manufacturer licence lives here (ADR-X31: the maker row's number/date are a mirror kept by `sync_manufacturer_licence`) |
 | citizen | citizen portal API (own records only) · ops: field scans, QR resolutions |
 
 Outside systems only through `backend/integrations/` (`payments`, `sms`, `nid`, `intercc` = the national NID hub: HTTP when `HUB_ENABLED`, in-memory mock otherwise); mock is the default. `nidmock/` is a separate mock NID service (Compose profile `nidmock`): the portal at `/nidmock/` (admin `/nidmock/admin/`, login `/nidmock/login/`) and the mock national hub (app `hub`, `/api/v1/hub/report|totals/`, cities DSCC/DNCC/CCC by `seed_hub`). Only NID **hashes** (`NATIONAL_NID_PEPPER`) and counts go to the hub.
@@ -41,14 +42,14 @@ Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` a
 9. Service requests: `service_requests.py`, `requests.py`; reversals: `reversals.py`. 20 states; types in `enums.ApplicationType`.
 
 ### Registries and shared services (reuse these; no parallel versions)
-- **Settings:** one `SettingDef` in `core/settings_registry.py` (77 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
+- **Settings:** one `SettingDef` in `core/settings_registry.py` (103 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
 - **Regulated values:** `core.rules.get` (`core_regulatory_rule`); fees only via `finance.fees.get_fee` (`finance_fee_type`); versioning `core/versioning.py`. Money is `Decimal`.
-- **Permissions:** `iam/registry.py` (130 permissions, 18 default roles; generated list in `docs/RBAC.md`) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
+- **Permissions:** `iam/registry.py` (134 permissions, 18 default roles; generated list in `docs/RBAC.md`) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
 - **Notify:** a new event needs `notify/event_names.py`, `catalogue.py` (whitelisted values) and `defaults.py`, bn + en; a completeness test enforces it. `seed_templates`.
 - **Events:** `core.events.emit`; subscribers run after commit and may be asynchronous.
 - **PDFs:** `core.pdf.render` + `backend/templates/pdf/` (WeasyPrint, Noto Sans Bengali).
-- **Numbers:** `core/numbering.py` (inside a transaction; row-locked sequences). **Working days:** `core.calendar`.
-- **QR:** `fleet/qr.py`: opaque token, link `{OFFICER_BASE_URL}/q/<token>`, resolved only for signed-in staff.
+- **Numbers:** `core/numbering.py` (inside a transaction; row-locked sequences; `pattern_number` renders `{CITY}`/`{YYYY}`/`{SEQ:n}` patterns from settings, X3.1). **Working days:** `core.calendar`.
+- **QR:** `fleet/qr.py`: opaque token, link `{OFFICER_BASE_URL}/q/<token>`, resolved only for signed-in staff; targets VEHICLE, OWNER, LICENCE (`qr_services.target_token`).
 - **Chassis and garage in Form-1 (X2.2, ADR-X25):** a chassis and a garage are only picked, never typed (`workflow/steps.py`); a driver is optional. A citizen finds a chassis with `POST /citizen/chassis/` (number + sale code, or buyer NID; one neutral answer; `CHASSIS_LOOKUP_RATE`); `fleet/chassis_services.claim`, `set_sale`, `claim_token`.
 - **Files:** `core/files.py` (`upload`, `register_access_rule`, `can_access`); stored in MinIO. **Audit:** `core.audit.record` on every write.
 - **PII:** `core/pii.py`: NID stored encrypted + hash + last 4. Revision X: no masking (`AGENTS.md` §5, ADR-X01, built in X2.1): display with `pii.plain_nid`; stored JSON (audit rows, form data, Blue Book snapshots) keeps a NID sealed (`pii.seal`, key `nid_sealed`); the audit log hides only `audit.SECRET_KEYS`. Secrets always stay hidden.
@@ -60,7 +61,7 @@ Keycloak realm `dscc` (`infra/keycloak/`); backend `iam.authentication`. Staff: 
 Entry apps `apps/{officer,citizen,field}` (officer menu: `apps/officer/menu.ts`); code per module in `features/`; shared UI in `shared/` (`api/client.ts`, generated `api/schema.d.ts`, `auth/Can.tsx`, `components/`, `files/`, `i18n/format.ts`, `map/`). Strings in `locales/{bn,en}/<namespace>.json`, both always. After an API change: `make api-types`.
 
 ### Make targets
-`up`, `migrate`, `makemigrations`, `seed`, `seed-dev-users`, `lint`, `fmt`, `test-be`, `test-fe`, `e2e`, `ci`, `api-types`, `setup-dev`, `nidmock-up`, `simulate-application` and `simulate-days` (**write to the dev database**). Scheduled jobs: 19 beat entries in `config/settings/base.py` (from every minute to nightly).
+`up`, `migrate`, `makemigrations`, `seed`, `seed-dev-users`, `lint`, `fmt`, `test-be`, `test-fe`, `e2e`, `ci`, `api-types`, `setup-dev`, `nidmock-up`, `simulate-application` and `simulate-days` (**write to the dev database**). Scheduled jobs: 20 beat entries in `config/settings/base.py` (from every minute to nightly).
 
 ### Tests
 Backend: `backend/apps/<app>/tests/` (+ `backend/conftest.py`, which turns off automatic issuance, rejection letters and notification subscribers unless a test is marked). Frontend: `*.test.tsx` beside the code. Browser: `frontend/e2e/` (read its README).
@@ -93,6 +94,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-02 — account unknown (env unset) — X3.1 done (★ review due)
+- State: X3.1 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium fixed; lows 5 and 6 fixed, 7–9 in TODO). **The independent ★ review in a fresh session is still due** before X3.2.
+- Last commit: `bb0dcd3` feat(fleet): staff vehicle create takes a picked approved chassis (ADR-X30) (the X3.1 commit follows it)
+- Changed: new app `licensing` (Licence, LicenceEvent; ADR-X31); 12 settings in group `licence` (number patterns, validity, reminder days); `core.numbering.pattern_number`; services issue/suspend/reinstate/cancel/use_quota/sync_manufacturer_licence; nightly `licensing.daily` (01:15); notify `licence.expiring`/`licence.expired`; QR target `LICENCE`; `templates/pdf/licence.html`; permissions page.licences, licence.suspend/reinstate/cancel (134); officer `/licences` list + profile, citizen tab "আমার লাইসেন্স" (six tabs); manufacturer licence moved onto the record (data migration `licensing/0002`, mirror synced by fleet create/update, seed and purge). `make ci` 2558 / 685, coverage 93.90 %, e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X3.1` (tell it not to run tests); then `/subphase X3.2`.
+- Open questions: none new. Manual tests pending (X3.1 list/PDF/QR, and earlier).
+- Traps: `fleet.manufacturers.licence_valid` needs both the maker row and the MANUFACTURER licence record: a test that makes a licensed maker straight through the ORM gets an invalid one (use `fleet.services.create_manufacturer`). The test `World` backdates its maker's licence 90 days for clock tests. The licence QR token makes `QrToken.objects.count()` include LICENCE rows. A full e2e run was done twice today (start and end of this session): mind the 60-an-hour sign-up limit.
 
 ### 2026-12-02 — account unknown (env unset) — audit Phase X2
 - State: audit of X2.1–X2.6 done (PASS WITH DEFERRED ITEMS); nothing half built; tests green.

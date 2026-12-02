@@ -601,6 +601,82 @@ _DEFS: list[SettingDef] = [
         minimum=1,
         maximum=60,
     ),
+    # ---- X3.1: the shared licence record (licensing). Numbers and validity per kind
+    # (REVISION_X §7); a MODEL licence is valid as long as its company licence, so it has no
+    # validity of its own.
+    *(
+        _d(
+            f"LICENCE_NUMBER_PATTERN_{_kind}",
+            "DSCC",
+            _DSCC_LIC,
+            TEXT,
+            _pattern,
+            f"{_bn}: নম্বরের বিন্যাস",
+            f"{_en}: number pattern",
+            "{CITY} = শহরের কোড, {YYYY} = বছর, {SEQ:n} = n অঙ্কের ক্রমিক (৩ থেকে ৯)। বড় হাতের "
+            "অক্ষর, অঙ্ক, - ও /। বছর থাকলে প্রতি বছর ১ থেকে গোনা হয়। আগের নম্বর বদলায় না।",
+            "{CITY} = city code, {YYYY} = year, {SEQ:n} = a counter of n digits (3 to 9). Capital "
+            "letters, digits, - and /. With a year the counter starts at 1 every year. Numbers "
+            "already issued do not change.",
+            pattern=r"(?=.*\{SEQ:[3-9]\})(?!.*\{SEQ:.*\{SEQ:)(?:[A-Z0-9/\-]|\{(?:CITY|YYYY|SEQ:[3-9])\}){4,60}",
+            required=True,
+        )
+        for _kind, _pattern, _bn, _en in (
+            (
+                "MANUFACTURER",
+                "{CITY}-MFL-{YYYY}-{SEQ:5}",
+                "প্রস্তুতকারক লাইসেন্স",
+                "Manufacturer licence",
+            ),
+            ("MODEL", "{CITY}-MDL-{YYYY}-{SEQ:5}", "মডেল অনুমোদন", "Model approval"),
+            ("LEARNER", "{CITY}-LRN-{YYYY}-{SEQ:6}", "শিক্ষানবিশ অনুমতিপত্র", "Learner permit"),
+            ("DRIVING", "{CITY}-DL-{YYYY}-{SEQ:6}", "ড্রাইভিং লাইসেন্স", "Driving licence"),
+            ("GARAGE", "{CITY}-GRL-{YYYY}-{SEQ:5}", "গ্যারেজ লাইসেন্স", "Garage licence"),
+            (
+                "CHARGING",
+                "{CITY}-CPL-{YYYY}-{SEQ:5}",
+                "চার্জিং পয়েন্ট লাইসেন্স",
+                "Charging point licence",
+            ),
+        )
+    ),
+    *(
+        _d(
+            f"LICENCE_VALIDITY_{_kind}",
+            "DSCC",
+            _DSCC_LIC,
+            TEXT,
+            _validity,
+            f"{_bn}: মেয়াদ",
+            f"{_en}: validity",
+            "সংখ্যা ও একক: M = মাস, D = দিন (যেমন 12M, 90D)। শেষ দিনটি শুরুর তারিখ থেকে গুনে আগের দিন।",
+            "A number and a unit: M = months, D = days (for example 12M, 90D). The last valid day "
+            "is the day before the same date after that time.",
+            pattern=r"[1-9][0-9]{0,3}[MD]",
+            required=True,
+        )
+        for _kind, _validity, _bn, _en in (
+            ("MANUFACTURER", "12M", "প্রস্তুতকারক লাইসেন্স", "Manufacturer licence"),
+            ("LEARNER", "90D", "শিক্ষানবিশ অনুমতিপত্র", "Learner permit"),
+            ("DRIVING", "60M", "ড্রাইভিং লাইসেন্স", "Driving licence"),
+            ("GARAGE", "12M", "গ্যারেজ লাইসেন্স", "Garage licence"),
+            ("CHARGING", "12M", "চার্জিং পয়েন্ট লাইসেন্স", "Charging point licence"),
+        )
+    ),
+    _d(
+        "LICENCE_REMINDER_DAYS",
+        "DSCC",
+        _DSCC_LIC,
+        JSON,
+        [30, 7, 1],
+        "লাইসেন্সের মেয়াদ শেষের অনুস্মারক (কত দিন আগে)",
+        "Licence expiry reminders (days before)",
+        "প্রতিটি সংখ্যায় লাইসেন্সধারীকে একবার জানানো হয়।",
+        "The holder is told once at each number.",
+        item="int",
+        minimum=1,
+        maximum=365,
+    ),
     _d(
         "GARAGE_BLOCK_AT_CAPACITY",
         "DSCC",

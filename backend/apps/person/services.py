@@ -585,6 +585,11 @@ def card_number(profile: DriverProfile) -> str:
     return profile.driver_no
 
 
+def photo_data_uri(person: Person) -> str:
+    """The person's newest photo as a data URI ('' when none): printed on cards and licences."""
+    return _photo_data_uri(person)
+
+
 def _photo_data_uri(person: Person) -> str:
     """The person's newest PHOTO document as a data URI for the card, or '' when there is none."""
     import base64

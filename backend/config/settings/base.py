@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.notify",
     "apps.reports",
     "apps.enforcement",
+    "apps.licensing",
     "apps.citizen",
 ]
 
@@ -136,6 +137,11 @@ CELERY_BEAT_SCHEDULE = {
     "compliance-fitness-renewal-reminders": {
         "task": "compliance.fitness_renewal_reminders",
         "schedule": crontab(hour=3, minute=0),
+    },
+    # 01:15 Asia/Dhaka: licences past their last day expire, then the reminders go (X3.1)
+    "licensing-daily": {
+        "task": "licensing.daily",
+        "schedule": crontab(hour=1, minute=15),
     },
     "compliance-end-of-life": {
         "task": "compliance.end_of_life",
@@ -362,6 +368,8 @@ SPECTACULAR_SETTINGS = {
     # two enums on a field called "status" with different choices would get a hash name
     "ENUM_NAME_OVERRIDES": {
         "ChassisStatusEnum": "apps.fleet.enums.ChassisStatus",
+        "LicenceKindEnum": "apps.licensing.enums.LicenceKind",
+        "LicenceStatusEnum": "apps.licensing.enums.LicenceStatus",
         "ChassisApprovalEnum": "apps.fleet.enums.ChassisApproval",
         "PortalBatchStatusEnum": "apps.fleet.enums.SubmissionStatus",
     },

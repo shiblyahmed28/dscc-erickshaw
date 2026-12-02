@@ -1838,6 +1838,42 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "নিজের কাউন্টার দিন নিজে যাচাই করা যায় না।",
         "You cannot verify your own counter day.",
     ),
+    # X3.1: the shared licence record
+    "NUMBER_PATTERN_INVALID": (
+        "নম্বরের বিন্যাস সঠিক নয়। বড় হাতের অক্ষর, অঙ্ক, - ও / এবং {{CITY}}, {{YYYY}}, একটি "
+        "{{SEQ:n}} (n = ৩ থেকে ৯) ব্যবহার করুন।",
+        "The number pattern is not valid. Use capital letters, digits, - and /, and the tokens "
+        "{{CITY}}, {{YYYY}} and exactly one {{SEQ:n}} (n from 3 to 9).",
+    ),
+    "LICENCE_VALIDITY_INVALID": (
+        "লাইসেন্সের মেয়াদ সঠিকভাবে নির্ধারিত নেই (যেমন 12M বা 90D)।",
+        "The licence validity setting is not valid (for example 12M or 90D).",
+    ),
+    "LICENCE_REASON_REQUIRED": ("কারণ লিখুন।", "Give a reason."),
+    "LICENCE_STATUS_INVALID": (
+        "লাইসেন্সটির বর্তমান অবস্থায় এই কাজ করা যায় না।",
+        "This cannot be done to the licence in its current state.",
+    ),
+    "LICENCE_NOT_VALID": (
+        "লাইসেন্সটি বৈধ নয় (মেয়াদ শেষ, স্থগিত, বাতিল বা বন্ধ)।",
+        "The licence is not valid (expired, suspended, cancelled or closed).",
+    ),
+    "LICENCE_QUOTA_FULL": (
+        "এই মডেলের অনুমোদিত সংখ্যা পূর্ণ হয়ে গেছে।",
+        "The approved number for this model has been used up.",
+    ),
+    "LICENCE_KIND_INVALID": (
+        "এই ধরনের লাইসেন্সে এটি প্রযোজ্য নয়।",
+        "This does not apply to this kind of licence.",
+    ),
+    "LICENCE_HOLDER_REQUIRED": (
+        "লাইসেন্সধারী ব্যক্তি বা প্রতিষ্ঠান দিতে হবে।",
+        "The licence holder (person or organisation) is required.",
+    ),
+    "LICENCE_ALREADY_HELD": (
+        "এর জন্য একটি চালু লাইসেন্স ইতিমধ্যে আছে।",
+        "A live licence for this already exists.",
+    ),
 }
 
 

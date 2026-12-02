@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Noto Sans Bengali"; font-weight: 400; src: url("{{ font_dir }}/NotoSansBengali-Regular.ttf"); }
+  @font-face { font-family: "Noto Sans Bengali"; font-weight: 700; src: url("{{ font_dir }}/NotoSansBengali-Bold.ttf"); }
+  @page { size: A4; margin: 15mm }
+  * { box-sizing: border-box }
+  body { font-family: "Noto Sans Bengali", sans-serif; color: #111; font-size: 10pt; line-height: 1.5 }
+  .head { display: table; width: 100%; border-bottom: 2mm solid #0b6b4f; padding-bottom: 3mm; margin-bottom: 5mm }
+  .head > div { display: table-cell; vertical-align: middle }
+  .head .logo { width: 20mm }
+  .head .logo img { width: 18mm; height: 18mm }
+  .head .text { text-align: center }
+  .head .org { font-weight: 700; font-size: 14pt }
+  .head .sub { font-size: 9.5pt; opacity: .9 }
+  .head .title { font-weight: 700; font-size: 13pt; margin-top: 2mm }
+  .head .qr { width: 32mm; text-align: right }
+  .head .qr img { width: 30mm; height: 30mm }
+  .state { text-align: center; font-weight: 700; font-size: 12pt; color: #b42318; border: 0.6mm solid #b42318; padding: 1.5mm; margin-bottom: 4mm }
+  .note { text-align: center; font-weight: 700; font-size: 10.5pt; border: 0.4mm dashed #0b6b4f; padding: 2mm; margin-bottom: 4mm }
+  .box { border: 0.5mm solid #0b6b4f; padding: 4mm; margin-bottom: 4mm }
+  .box h2 { font-size: 11pt; color: #0b6b4f; margin: 0 0 2mm 0; border-bottom: 0.2mm solid #0b6b4f; padding-bottom: 1mm }
+  table { width: 100%; border-collapse: collapse }
+  td { padding: 1.2mm 1.5mm; vertical-align: top }
+  td.l { width: 40%; font-size: 9pt; color: #456 }
+  td.v { font-weight: 700 }
+  .no { font-size: 12pt; letter-spacing: .3pt }
+  .photo { width: 30mm; text-align: right; vertical-align: top }
+  .photo img { width: 28mm; height: 34mm; object-fit: cover; border: 0.3mm solid #999 }
+  .sign { margin-top: 10mm; width: 70mm; margin-left: auto; text-align: center; font-size: 9pt }
+  .sign img { height: 14mm }
+  .sign .line { border-top: 0.3mm solid #333; padding-top: 1mm }
+  .foot { margin-top: 8mm; font-size: 8pt; color: #567; border-top: 0.2mm solid #999; padding-top: 2mm }
+</style>
+</head>
+<body>
+<div class="head">
+  <div class="logo">{% if city.logo %}<img src="{{ city.logo }}" alt="">{% endif %}</div>
+  <div class="text">
+    <div class="org">{{ city.name_bn }}</div>
+    <div class="sub">{{ city.name_en }}</div>
+    <div class="title">{{ title_bn }}<br>{{ title_en }}</div>
+  </div>
+  <div class="qr">{% if qr %}<img src="{{ qr }}" alt="QR">{% endif %}</div>
+</div>
+
+{% if not is_active %}<div class="state">অবস্থা: {{ status_bn }} · Status: {{ status_en }}</div>{% endif %}
+{% if note_bn %}<div class="note">{{ note_bn }}<br><span style="font-weight:400">{{ note_en }}</span></div>{% endif %}
+
+<div class="box">
+  <h2>লাইসেন্সের বিবরণ / Licence details</h2>
+  <table>
+    <tr>
+      <td colspan="2" style="padding:0">
+        <table>
+          <tr><td class="l">লাইসেন্স নম্বর / Licence no.</td><td class="v no">{{ licence_no }}</td></tr>
+          <tr><td class="l">লাইসেন্সধারী / Holder</td><td class="v">{{ holder.bn }}{% if holder.en and holder.en != holder.bn %}<br><span style="font-weight:400">{{ holder.en }}</span>{% endif %}</td></tr>
+          {% if organisation and person_name %}<tr><td class="l">আবেদনকারী / Applicant</td><td class="v">{{ person_name.bn }}{% if person_name.en %}<br><span style="font-weight:400">{{ person_name.en }}</span>{% endif %}</td></tr>{% endif %}
+          {% if subject.bn %}<tr><td class="l">বিষয় / Subject</td><td class="v">{{ subject.bn }}{% if subject.en and subject.en != subject.bn %} · {{ subject.en }}{% endif %}</td></tr>{% endif %}
+          {% if ward %}<tr><td class="l">ওয়ার্ড / Ward</td><td class="v">{{ ward.bn }} · {{ ward.en }}</td></tr>{% endif %}
+          {% if parent_no %}<tr><td class="l">প্রস্তুতকারক লাইসেন্স / Company licence</td><td class="v">{{ parent_no }}</td></tr>{% endif %}
+          <tr><td class="l">ইস্যুর তারিখ / Issued on</td><td class="v">{{ issued_on.bn }} · {{ issued_on.en }}</td></tr>
+          <tr><td class="l">মেয়াদ শুরু / Valid from</td><td class="v">{{ valid_from.bn }} · {{ valid_from.en }}</td></tr>
+          <tr><td class="l">মেয়াদ শেষ / Valid until</td><td class="v">{% if valid_until.bn %}{{ valid_until.bn }} · {{ valid_until.en }}{% else %}প্রস্তুতকারক লাইসেন্সের মেয়াদ পর্যন্ত · While the company licence is valid{% endif %}</td></tr>
+          {% if quota %}<tr><td class="l">অনুমোদিত সংখ্যা / Approved number</td><td class="v">{{ quota.total }} ({{ quota.used }} ব্যবহৃত) · {{ quota.total_en }} ({{ quota.used_en }} used)</td></tr>{% endif %}
+        </table>
+      </td>
+      {% if photo %}<td class="photo"><img src="{{ photo }}" alt=""></td>{% endif %}
+    </tr>
+  </table>
+</div>
+
+{% if kind_block %}{% include kind_block %}{% endif %}
+
+<div class="sign">
+  {% if signatory.signature %}<img src="{{ signatory.signature }}" alt=""><br>{% endif %}
+  <div class="line">
+    {% if signatory.name_bn %}{{ signatory.name_bn }}<br>{% endif %}
+    {% if signatory.designation_bn %}{{ signatory.designation_bn }}{% if signatory.designation_en %} · {{ signatory.designation_en }}{% endif %}<br>{% endif %}
+    {{ signatory.office_bn }}
+  </div>
+</div>
+
+<div class="foot">
+  QR কোডটি শুধু কর্মকর্তারা লগইন করে স্ক্যান করতে পারেন · Only signed-in officers can open the QR code.<br>
+  {{ city.short_bn }} ই-রিকশা ব্যবস্থাপনা · {{ city.short_en }} E-rickshaw Management System
+</div>
+</body>
+</html>

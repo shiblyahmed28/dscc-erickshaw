@@ -1,19 +1,25 @@
 """Manufacturer licence and seat capacities (W4.1).
 
 A manufacturer has a licence number and an expiry date. Chassis can be added and submitted only
-while the licence is valid and the manufacturer is ACTIVE; a daily job suspends the ones that
-expired and tells them. The admin sets which seat counts (2, 4) a manufacturer may build; its
-models and chassis must use one of them.
+while the licence is valid and the manufacturer is ACTIVE; an hourly job suspends the ones that
+expired. The admin sets which seat counts (2, 4) a manufacturer may build; its models and chassis
+must use one of them.
+
+X3.1 (ADR-X31): the licence itself is the MANUFACTURER record of the shared licensing engine
+(``licensing.Licence``); the number and date on the manufacturer row are its mirror, kept in step
+by ``licensing.services.sync_manufacturer_licence``. A licence is valid only when both say so, so a
+suspended or cancelled licence stops chassis work. The holder is told of the end through the
+licence events (``licence.expiring``, ``licence.expired``), no longer through manufacturer ones.
 """
 
 from collections.abc import Iterable
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, events
+from apps.core import audit
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
@@ -24,6 +30,10 @@ SEATS = (2, 4)
 
 
 def licence_valid(maker: Manufacturer, on: date | None = None) -> bool:
+    """The maker is active and its MANUFACTURER licence record is valid (X3.1), and the mirrored
+    number and date on the maker row agree."""
+    from apps.licensing import selectors as licensing
+
     on = on or timezone.localdate()
     return bool(
         maker.is_active
@@ -31,6 +41,7 @@ def licence_valid(maker: Manufacturer, on: date | None = None) -> bool:
         and maker.licence_no.strip()
         and maker.licence_valid_to is not None
         and maker.licence_valid_to >= on
+        and licensing.manufacturer_licence_valid(maker.organisation_id, on)
     )
 
 
@@ -92,8 +103,9 @@ def set_capacities(
 
 
 def expire_licences(today: date | None = None) -> int:
-    """Suspend every ACTIVE manufacturer whose licence ended before ``today`` and notify them.
-    Idempotent: a suspended manufacturer is not touched again."""
+    """Suspend every ACTIVE manufacturer whose licence ended before ``today``. Idempotent: a
+    suspended manufacturer is not touched again. The holder is told by the licence job
+    (``licence.expired``, X3.1), not here."""
     today = today or timezone.localdate()
     expired = list(
         Manufacturer.objects.filter(
@@ -115,45 +127,4 @@ def expire_licences(today: date | None = None) -> int:
                 before={"status": ManufacturerStatus.ACTIVE},
                 after={"status": locked.status, "reason": "licence expired"},
             )
-            events.emit(
-                "manufacturer.licence_expired",
-                payload={"manufacturer": str(locked.pk)},
-                actor=None,
-            )
     return len(expired)
-
-
-LICENCE_WARNING_DAYS = (30, 7)  # days before the end of the licence on which the maker is told
-
-
-def warn_expiring(today: date | None = None) -> int:
-    """Tell an ACTIVE manufacturer 30 and 7 days before its licence ends. Runs hourly with the
-    expiry job, so a notice is sent at most once per manufacturer per day count."""
-    from apps.core.models import EventLog
-
-    today = today or timezone.localdate()
-    sent = 0
-    for days in LICENCE_WARNING_DAYS:
-        due = today + timedelta(days=days)
-        for maker in Manufacturer.objects.filter(
-            status=ManufacturerStatus.ACTIVE, is_active=True, licence_valid_to=due
-        ):
-            already = EventLog.objects.filter(
-                code="manufacturer.licence_expiring",
-                payload__manufacturer=str(maker.pk),
-                payload__days_left=days,
-                payload__valid_to=str(due),
-            ).exists()
-            if already:
-                continue
-            events.emit(
-                "manufacturer.licence_expiring",
-                payload={
-                    "manufacturer": str(maker.pk),
-                    "days_left": days,
-                    "valid_to": str(due),
-                },
-                actor=None,
-            )
-            sent += 1
-    return sent

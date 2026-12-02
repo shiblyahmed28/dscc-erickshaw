@@ -300,13 +300,28 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Citizen visibility | own Form-1, Form-4 and uploads (settings); no officer names or internal remarks; no card or Blue Book download by default |
 | Enforcement | Rule 19 offences; each offence's fine and repeat fine are effective-dated versions in Police settings ("Offences and fines", police administrator only); a change applies to cases filed from its date. Repeat fine: the same offence against the same vehicle, driver or owner within `ENF_REPEAT_WINDOW_DAYS` (365; withdrawn cases do not count). Payee Government treasury; VAT only when both the FINE fee row and the offence allow it (off by default). The invoice is built once. Withdraw only while nothing is paid; a manual settle or forward to court cancels an unpaid invoice; a part-paid fine cannot be settled or withdrawn by hand. Full payment settles; a reversed or refunded payment re-opens the case (X1.3, ADR-X19). Accidents (Rule 18) reach DSCC (W10.x) |
 
+## 6c. Licences (X3.1, ADR-X31)
+
+| Rule | Value |
+| --- | --- |
+| Kinds | MANUFACTURER, MODEL, LEARNER, DRIVING, GARAGE, CHARGING (one record, `licensing_licence`) |
+| Holder | a person always (new licences); for MANUFACTURER and MODEL also the company. Manufacturer licences recorded from earlier data may have no person |
+| Number | setting `LICENCE_NUMBER_PATTERN_<KIND>` (defaults `REVISION_X.md` §7, e.g. `{CITY}-DL-{YYYY}-{SEQ:6}`); with `{YYYY}` the counter restarts every year; issued numbers never change |
+| Validity | setting `LICENCE_VALIDITY_<KIND>`: MANUFACTURER 12M, LEARNER 90D, DRIVING 60M, GARAGE 12M, CHARGING 12M; the last valid day is the day before the same date after that time. MODEL: valid while its company licence is |
+| Quota | only MODEL: taken under a row lock; the licence becomes CLOSED when the quota is used |
+| One live licence | one ACTIVE or SUSPENDED licence per subject and kind; one per company for MANUFACTURER |
+| Statuses | ACTIVE → SUSPENDED (reason) → ACTIVE (reason, only before the last day); ACTIVE/SUSPENDED/EXPIRED → CANCELLED (reason, final); ACTIVE/SUSPENDED → EXPIRED by the nightly job after the last day; MODEL → CLOSED when the quota is used. History is never deleted |
+| Reminders | `LICENCE_REMINDER_DAYS` (30, 7, 1) before the last day, once each, to the holder and the company (`licence.expiring`); `licence.expired` on expiry |
+| QR | resolves like a plate: staff with `profile.view_via_qr` open the licence profile; citizens get nothing |
+| Citizens | see only the licences they hold and download their PDF; anything else is a neutral 404 |
+
 ## Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026)
 
 The rules above describe what is wanted. This section says what the system does today.
 
 ### Manufacturers and chassis (W4.1, W4.2: built, audited)
 
-- A manufacturer needs a licence number, an expiry date and its allowed seats (2, 4). Chassis are added and submitted only while the licence is valid and the maker ACTIVE; an hourly job suspends expired makers and notifies.
+- A manufacturer needs a licence number, an expiry date and its allowed seats (2, 4). Chassis are added and submitted only while the licence is valid and the maker ACTIVE; an hourly job suspends expired makers. **X3.1 (ADR-X31):** the licence is a MANUFACTURER record of the licensing engine; the number and date on the maker are its mirror, and a suspended or cancelled licence record also stops chassis work; the holder is told by the licence events (`licence.expiring`, `licence.expired`).
 - A chassis above `CHASSIS_MAX_SPEED_LIMITER_KMH` or `CHASSIS_MAX_HORN_DB` cannot be submitted.
 - Submitted → verification officer (verify / return / reject) → CRO (approve / disapprove); rejected and disapproved are final; a reason is required to return, reject or disapprove. Only an APPROVED, AVAILABLE chassis of a licensed maker can be picked, also when its id is posted directly.
 - No deadline or escalation exists for the two review steps.

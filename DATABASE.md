@@ -411,6 +411,7 @@ As built on 2026-11-30 (checked against the models). W9–W11 are **partly built
 | Charging stations and parking (P1.3/P2.2) | `geo_chargingpoint`, `geo_parkingarea`: names, `ward`, `location`, `capacity`, `licence_no`, `licence_valid_to`, `operator_name`, `status` |
 | Driver licence (W9.2, server only) | `person_driver_licence`: `driver_profile`, `application_id`, `licence_no` `DL-YYYY-NNNNNN` (unique), `issue_date`, `expiry_date`, `status`, `status_reason`, `file`; one active licence per driver. **No licence fee type exists.** The driver identity card is separate: `person_drivercard` |
 | Enforcement and accidents (W10.x, X1.3) | `enf_offence_type` (10 Rule 19 offences, `seed_offences`; code, names, `rule_ref`, active), `enf_offence_fine` (X1.3: effective-dated fine versions per offence code: `fine_amount`, `repeat_amount`, `vat_applicable`, `effective_from/to`; versions never overlap, exclusion constraint `enf_offence_fine_no_overlap`), `enf_case` (FILED → SETTLED / FORWARDED_TO_COURT / WITHDRAWN; SETTLED → FILED when the fine payment is reversed or refunded; keeps `offence_fine`, `is_repeat`, `fine_amount`, and `application` for a vehicle without a registration), `enf_evidence` (append-only), `enf_accident`. A fine invoice carries `case_id` and, for a vehicle case, the registration (ADR-X19) |
+| Licences (X3.1, ADR-X31) | `licensing_licence`: `kind`, `licence_no` (unique), `holder_person`, `organisation`, `subject_type` + `subject_id` (generic link: model, garage, charging point, manufacturer), `ward`, `status`, `status_reason`, `status_changed_at`, `issued_at`, `valid_from`, `valid_until` (empty only for MODEL), `issued_by`, `quota_total`/`quota_used` (MODEL only, never over), `parent` (MODEL → MANUFACTURER), `source_application`, `pdf_file`; checks for the holder, dates and quota; one live licence per subject and kind and one live MANUFACTURER per organisation (partial unique). `licensing_licence_event`: `licence`, `type`, `actor`, `reason`, `data`, `at`, `dedupe_key` (unique: a job's write happens once). QR tokens of target type `LICENCE` sit in `fleet_qrtoken` |
 | Reports (W11.1) | `reports_report_definition`, `reports_report_export` (exports are links with an expiry, never attachments); KPI views `rpt_vehicle_status`, `rpt_kpi_daily` (P5.1) |
 
 ## 5. Retired in W0.2
@@ -426,7 +427,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-113 managed tables in 13 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+115 managed tables in 14 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### compliance
 
@@ -539,6 +540,13 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `iam_user` | User | password, last_login, is_superuser, keycloak_sub, user_type, email, phone, full_name_bn, full_name_en, job_role, designation_bn, designation_en, preferred_language, preferred_theme, posting_office_id → iam_office, organisation_id → iam_organisation, rank_bn, rank_en, person_id → person_person, person_link_verified, is_active, is_staff | iam_user_has_organisation, iam_user_citizen_phone_unique |
 | `iam_userrole` | UserRole | user_id → iam_user, role_id → iam_role, scope_type, scope_ids, valid_from, valid_to, granted_by_id → iam_user | iam_user_role_scope_consistent, iam_user_role_valid_period |
 
+### licensing
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `licensing_licence` | Licence | kind, licence_no, holder_person_id → person_person, organisation_id → iam_organisation, subject_type_id → django_content_type, subject_id, ward_id → geo_ward, status, status_reason, status_changed_at, issued_at, valid_from, valid_until, issued_by_id → iam_user, quota_total, quota_used, parent_id → licensing_licence, source_application_id → workflow_application, pdf_file_id → core_file | licensing_has_holder, licensing_org_kinds_have_organisation, licensing_person_kinds_have_person, licensing_valid_until_unless_model, licensing_valid_range, licensing_quota_only_model, licensing_quota_not_over, licensing_model_has_parent, licensing_subject_pair, licensing_one_live_manufacturer_per_org, licensing_one_live_per_subject |
+| `licensing_licence_event` | LicenceEvent | licence_id → licensing_licence, type, actor_id → iam_user, reason, data, at, dedupe_key | — |
+
 ### notify
 
 | Table | Model | Columns | Constraints |
@@ -649,7 +657,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | fleet | ManufacturerStatus | ACTIVE, SUSPENDED |
 | fleet | ModelStatus | PENDING, APPROVED, REJECTED, WITHDRAWN |
 | fleet | PhotoView | FRONT, BACK, LEFT, RIGHT, CHASSIS_NO, MOTOR_NO |
-| fleet | QrTargetType | VEHICLE, OWNER |
+| fleet | QrTargetType | VEHICLE, OWNER, LICENCE |
 | fleet | RegistrationStatus | ACTIVE, SUSPENDED, CANCELLED, EXPIRED |
 | fleet | Shift | DAY, NIGHT, FULL |
 | fleet | SubmissionStatus | DRAFT, SUBMITTED |
@@ -675,6 +683,9 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | iam | ScopeType | ALL, OP_ZONE, WARD, OFFICE, POLICE_DIVISION, MANUFACTURER |
 | iam | Theme | DSCC, LIGHT, DARK |
 | iam | UserType | STAFF, CITIZEN |
+| licensing | LicenceEventType | ISSUED, ADOPTED, RENEWED, SUSPENDED, REINSTATED, CANCELLED, EXPIRED, CLOSED, QUOTA_USED, REMINDED, PDF_MADE |
+| licensing | LicenceKind | MANUFACTURER, MODEL, LEARNER, DRIVING, GARAGE, CHARGING |
+| licensing | LicenceStatus | ACTIVE, EXPIRED, SUSPENDED, CANCELLED, CLOSED |
 | notify | Channel | EMAIL, SMS, IN_APP, PUSH |
 | notify | MessageStatus | QUEUED, SENT, FAILED, PENDING_DEVICE |
 | ops | ScanResult | OK, NOT_ELIGIBLE, OUT_OF_ZONE, REVOKED_QR, UNKNOWN_QR |

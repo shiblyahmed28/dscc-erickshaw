@@ -1124,4 +1124,43 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # X3.1: the shared licence record (every kind); SMS defaults come with X8.2
+    "licence.expiring": (
+        [("APPLICANT", ["EMAIL", "IN_APP"]), ("EVENT_ORGANISATION", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "লাইসেন্সের মেয়াদ শেষ হচ্ছে: {{ licence_no }}",
+                "Licence ending soon: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার {{ licence_kind }} ({{ licence_no }}) আর {{ days_left }} দিন পরে, {{ valid_until }} তারিখে শেষ হবে। সময়মতো নবায়ন করুন; বিস্তারিত পোর্টালে দেখুন।",
+                "Dear {{ recipient_name }},\n\nYour {{ licence_kind }} ({{ licence_no }}) ends in {{ days_left }} days, on {{ valid_until }}. Please renew it in time; see the portal for details.",
+            ),
+            "IN_APP": Text(
+                "লাইসেন্সের মেয়াদ শেষ হচ্ছে: {{ licence_no }}",
+                "Licence ending soon: {{ licence_no }}",
+                "{{ licence_kind }} · {{ days_left }} · {{ valid_until }}",
+                "{{ licence_kind }} · {{ days_left }} · {{ valid_until }}",
+            ),
+        },
+    ),
+    "licence.expired": (
+        [
+            ("APPLICANT", ["EMAIL", "IN_APP"]),
+            ("EVENT_ORGANISATION", ["EMAIL", "IN_APP"]),
+            ("PERMISSION:licence.suspend", ["IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "লাইসেন্সের মেয়াদ শেষ: {{ licence_no }}",
+                "Licence expired: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ licence_kind }} ({{ licence_no }}) এর মেয়াদ {{ valid_until }} তারিখে শেষ হয়েছে। নবায়ন না হওয়া পর্যন্ত এটি বৈধ নয়।",
+                "Dear {{ recipient_name }},\n\nThe {{ licence_kind }} ({{ licence_no }}) ended on {{ valid_until }}. It is not valid until it is renewed.",
+            ),
+            "IN_APP": Text(
+                "লাইসেন্সের মেয়াদ শেষ: {{ licence_no }}",
+                "Licence expired: {{ licence_no }}",
+                "{{ licence_kind }} · {{ valid_until }}",
+                "{{ licence_kind }} · {{ valid_until }}",
+            ),
+        },
+    ),
 }

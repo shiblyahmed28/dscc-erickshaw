@@ -209,8 +209,19 @@ def test_an_expired_licence_blocks_adding_and_submitting_and_the_job_suspends_it
     assert manufacturers.expire_licences() == 1
     acme.refresh_from_db()
     assert acme.status == ManufacturerStatus.SUSPENDED
-    assert EventLog.objects.filter(code="manufacturer.licence_expired").count() == 1
     assert manufacturers.expire_licences() == 0  # idempotent
+    # X3.1 (ADR-X31): the holder is told by the licence job, once
+    from apps.licensing import jobs
+    from apps.licensing.models import Licence
+
+    Licence.objects.filter(organisation=acme.organisation).update(
+        valid_from=timezone.localdate() - timedelta(days=30),
+        valid_until=timezone.localdate() - timedelta(days=1),
+    )
+    assert jobs.expire_due() == 1
+    assert jobs.expire_due() == 0
+    assert EventLog.objects.filter(code="licence.expired").count() == 1
+    assert not EventLog.objects.filter(code="manufacturer.licence_expired").exists()
     with pytest.raises(BusinessRuleError):  # no re-activation on the old date
         services.update_manufacturer(actor=admin, manufacturer=acme, status="ACTIVE")
     services.update_manufacturer(
@@ -589,21 +600,32 @@ def test_a_colleague_sees_the_pictures_of_their_organisations_chassis_and_no_one
 def test_a_manufacturer_is_warned_30_and_7_days_before_its_licence_ends_once(
     admin, django_user_model
 ):
+    """X3.1 (ADR-X31): the reminders are the licence job's (LICENCE_REMINDER_DAYS, 30/7/1 by
+    default); the manufacturer job no longer sends its own."""
+    from apps.licensing import jobs
+    from apps.licensing import services as licensing_services
+    from apps.licensing.models import Licence
+
     today = timezone.localdate()
     thirty = make_maker(admin, code="THRT", valid_to=today + timedelta(days=30))
     seven = make_maker(admin, code="SEVN", valid_to=today + timedelta(days=7))
     make_maker(admin, code="FARR", valid_to=today + timedelta(days=100))
-    assert manufacturers.warn_expiring(today) == 2
-    assert manufacturers.warn_expiring(today) == 0  # the hourly job does not repeat it
-    logged = EventLog.objects.filter(code="manufacturer.licence_expiring")
+    assert jobs.remind_expiring(today) == 2
+    assert jobs.remind_expiring(today) == 0  # a repeat run does not send it again
+    logged = EventLog.objects.filter(code="licence.expiring")
     assert {e.payload["days_left"] for e in logged} == {30, 7}
-    assert {e.payload["manufacturer"] for e in logged} == {str(thirty.pk), str(seven.pk)}
+    held = {str(Licence.objects.get(organisation=m.organisation).pk) for m in (thirty, seven)}
+    assert {e.payload["licence"] for e in logged} == held
+    assert not EventLog.objects.filter(code="manufacturer.licence_expiring").exists()
     # the next day it is the 29th day: no new notice
-    assert manufacturers.warn_expiring(today + timedelta(days=1)) == 0
-    # a suspended manufacturer is not warned
-    thirty.status = ManufacturerStatus.SUSPENDED
-    thirty.save()
-    assert manufacturers.warn_expiring(today + timedelta(days=23)) == 0
+    assert jobs.remind_expiring(today + timedelta(days=1)) == 0
+    # a suspended licence is not reminded
+    licensing_services.suspend(
+        actor=admin,
+        licence=Licence.objects.get(organisation=thirty.organisation),
+        reason="test",
+    )
+    assert jobs.remind_expiring(today + timedelta(days=23)) == 0
 
 
 def test_the_portal_tells_how_many_days_the_licence_has_left(user, acme):

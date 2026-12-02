@@ -1,0 +1,174 @@
+"""Licensing API shapes (X3.1). Staff see the holder in full (no masking, ADR-X01); the citizen
+shape carries only what is on the citizen's own licence."""
+
+from typing import Any
+
+from drf_spectacular.utils import extend_schema_field
+from rest_framework import serializers as s
+
+from . import selectors
+from .documents import TITLES
+from .models import Licence, LicenceEvent
+
+
+class _Bilingual(s.Serializer):
+    bn = s.CharField()
+    en = s.CharField()
+
+
+class LicenceEventSerializer(s.ModelSerializer):
+    actor_name = s.SerializerMethodField()
+
+    class Meta:
+        model = LicenceEvent
+        fields = ["id", "type", "at", "reason", "data", "actor_name"]
+        read_only_fields = fields
+
+    def get_actor_name(self, obj: LicenceEvent) -> str:
+        user = obj.actor
+        if user is None:
+            return ""
+        return str(user.full_name_bn or user.full_name_en or user.email)
+
+
+class _Base(s.ModelSerializer):
+    kind_label = s.SerializerMethodField()
+    holder = s.SerializerMethodField()
+    subject = s.SerializerMethodField()
+    valid_now = s.SerializerMethodField()
+    has_pdf = s.SerializerMethodField()
+
+    @extend_schema_field(_Bilingual)
+    def get_kind_label(self, obj: Licence) -> dict[str, str]:
+        bn, en = TITLES.get(obj.kind, (obj.kind, obj.kind))
+        return {"bn": bn, "en": en}
+
+    @extend_schema_field(_Bilingual)
+    def get_holder(self, obj: Licence) -> dict[str, str]:
+        return selectors.holder_label(obj)
+
+    @extend_schema_field(_Bilingual)
+    def get_subject(self, obj: Licence) -> dict[str, str]:
+        return selectors.subject_label(obj)
+
+    def get_valid_now(self, obj: Licence) -> bool:
+        return selectors.is_valid(obj)
+
+    def get_has_pdf(self, obj: Licence) -> bool:
+        return obj.pdf_file_id is not None
+
+
+_COMMON = [
+    "id",
+    "kind",
+    "kind_label",
+    "licence_no",
+    "status",
+    "status_reason",
+    "valid_from",
+    "valid_until",
+    "issued_at",
+    "holder",
+    "subject",
+    "valid_now",
+    "has_pdf",
+    "quota_total",
+    "quota_used",
+]
+
+
+class LicenceListSerializer(_Base):
+    ward_name = s.SerializerMethodField()
+
+    class Meta:
+        model = Licence
+        fields = [*_COMMON, "ward", "ward_name", "organisation", "holder_person"]
+        read_only_fields = fields
+
+    @extend_schema_field(_Bilingual(allow_null=True))
+    def get_ward_name(self, obj: Licence) -> dict[str, str] | None:
+        if obj.ward is None:
+            return None
+        return {"bn": obj.ward.name_bn, "en": obj.ward.name_en}
+
+
+class _PersonSerializer(s.Serializer):
+    id = s.UUIDField()
+    name_bn = s.CharField()
+    name_en = s.CharField()
+    mobile = s.CharField()
+    email = s.CharField()
+    nid = s.CharField()
+
+
+class LicenceDetailSerializer(LicenceListSerializer):
+    person = s.SerializerMethodField()
+    parent_no = s.SerializerMethodField()
+    issued_by_name = s.SerializerMethodField()
+    events = LicenceEventSerializer(many=True, read_only=True)
+    qr = s.SerializerMethodField()
+    source_application_no = s.SerializerMethodField()
+
+    class Meta:
+        model = Licence
+        fields = [
+            *LicenceListSerializer.Meta.fields,
+            "person",
+            "parent",
+            "parent_no",
+            "issued_by_name",
+            "source_application",
+            "source_application_no",
+            "status_changed_at",
+            "events",
+            "qr",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(_PersonSerializer(allow_null=True))
+    def get_person(self, obj: Licence) -> dict[str, Any] | None:
+        from apps.core import pii
+
+        p = obj.holder_person
+        if p is None:
+            return None
+        return {
+            "id": str(p.pk),
+            "name_bn": p.name_bn,
+            "name_en": p.name_en,
+            "mobile": p.mobile,
+            "email": p.email,
+            "nid": pii.plain_nid(p),  # staff see it in full (ADR-X01); never in a URL
+        }
+
+    def get_parent_no(self, obj: Licence) -> str:
+        return obj.parent.licence_no if obj.parent else ""
+
+    def get_issued_by_name(self, obj: Licence) -> str:
+        user = obj.issued_by
+        return str(user.full_name_bn or user.full_name_en or user.email) if user else ""
+
+    def get_source_application_no(self, obj: Licence) -> str:
+        app = obj.source_application
+        return str(getattr(app, "application_no", "") or "") if app else ""
+
+    def get_qr(self, obj: Licence) -> str:
+        from .documents import qr_data_uri
+
+        return qr_data_uri(obj)
+
+
+class CitizenLicenceSerializer(_Base):
+    class Meta:
+        model = Licence
+        fields = _COMMON
+        read_only_fields = _COMMON
+
+
+class ReasonInput(s.Serializer):
+    reason = s.CharField(max_length=300, allow_blank=True)
+
+
+class FileLinkSerializer(s.Serializer):
+    url = s.CharField()
+    expires_at = s.DateTimeField()

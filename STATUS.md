@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | **X3 Shared licensing engine** (0/5) · progress **`Revision X: 14/36`** · X2 closed and audited (`phase-X2-audited`) |
-| Last completed sub-phase | **X2.6** — Per-NID limits, national hub (mock) and the mock NID portal ★ (2026-12-02; in-session `phase-reviewer`: PASS WITH FIXES, fixed) |
+| Current phase | **X3 Shared licensing engine** (1/5) · progress **`Revision X: 15/36`** · X2 closed and audited (`phase-X2-audited`) |
+| Last completed sub-phase | **X3.1** — Licence core ★ (2026-12-02; in-session `phase-reviewer`: PASS WITH FIXES, high and mediums fixed; **independent review in a fresh session due**) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X3.1 — Licence core ★** (`docs/prompts/X3.1-licence-core.md`, Opus), plan first |
+| **Next sub-phase** | **X3.2 — Licence applications on the workflow engine ★** (`docs/prompts/X3.2-licence-applications.md`, Opus), after the independent review of X3.1 |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-02 (X2 audit fixes): all gates green — backend 2499 passed / 4 skipped, coverage 93.84 %, frontend 677, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
+| `make ci` on last commit | **2026-12-02 (X3.1): all gates green — backend 2558 passed / 4 skipped, coverage 93.90 %, frontend 685, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X3.1 — Licence core ★** (Opus, plan first).
+- 1. **Independent review of X3.1** in a fresh session (`phase-reviewer` on the commit `Refs: X3.1`), then **X3.2 — Licence applications ★** (Opus, plan first).
 - 2. The manual test of the vehicle page (Add vehicle: pick a chassis; migrated mode types numbers; ADR-X30).
 - 3. The human's manual tests: W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
@@ -28,6 +28,7 @@ Nothing is half built. Before any test run: `pgrep -af 'fork-session|make ci|pyt
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X3.1 | Licence core: one licence record for all modules ★ | 2026-12-02 | see `git log` (Refs: X3.1) | in-session `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium fixed; 2 of 6 low fixed); **independent review due** | manual test pending; ADR-X31; migrations `licensing/0001`, `0002` (data), `fleet/0021` |
 | X2.6 | Per-NID limits, national hub (mock) and the mock NID portal ★ | 2026-12-02 | see `git log` (Refs: X2.6) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium, 10 low), mediums fixed; independent review 2026-12-02 (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (0 high, 3 medium, 8 low), mediums and 4 lows fixed (`Refs: X2.6 review`) | manual test pending; ADR-X29; nidmock `hub/0001` |
 | X2.5 | City identity settings | 2026-12-02 | see `git log` (Refs: X2.5) | self-review | manual test pending; ADR-X28; structural DSCC identifiers stay (multi-tenancy out of scope) |
 | X2.4 | Blue Book in Bangla with cases and fines | 2026-12-02 | see `git log` (Refs: X2.4) | self-review | manual test pending; ADR-X27 (refresh in place, same number); `stash@{0}` kept untouched |
@@ -50,7 +51,7 @@ Nothing is half built. Before any test run: `pgrep -af 'fork-session|make ci|pyt
 | X0 Housekeeping and shared memory | done, audited (pass with deferred items); `/catchup` from both accounts not shown | `phase-X0`, `phase-X0-audited` |
 | X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
 | X2 Agreed changes and foundations | **done, audited** (pass with deferred items; 6/6; manual tests pending) | `phase-X2`, `phase-X2-audited` |
-| X3 Shared licensing engine | not started (0/5) | — |
+| X3 Shared licensing engine | in progress (1/5) | — |
 | X4 Traffic enforcement | not started (0/2) | — |
 | X5 Manufacturer licence and model approval | not started (0/5) | — |
 | X6 Driving licence | not started (0/3) | — |
@@ -62,7 +63,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Decisions
 
-- Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25…X29 (`docs/DECISIONS.md`; X26 counter payments, X27 the Blue Book is refreshed in place with the same number, X28 the city identity is a setting, X29 per-NID limits of every kind and the national hub of hashes and counts). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
+- Revision X: ADR-X01…X10, ADR-X-001 and ADR-X25…X31 (X30 staff vehicle create, X31 one licence record; the manufacturer licence's typed number and date are its mirror) (`docs/DECISIONS.md`; X26 counter payments, X27 the Blue Book is refreshed in place with the same number, X28 the city identity is a setting, X29 per-NID limits of every kind and the national hub of hashes and counts). Rule 19 decided 2026-12-01: citizens may see the NID of drivers staff entered (ADR-X24 (8) stands).
 - P and R prompts removed: built or superseded, kept in git (tag `pre-X`). W9, W10 and W12 prompts replaced by X4, X6, X7 and X9.2.
 
 ## Blockers / waiting on DSCC or the human
@@ -78,6 +79,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-02 | X3.1 | App `licensing` (Licence, LicenceEvent), numbers/validity from settings, actions, quota, nightly expiry and reminders, QR target LICENCE, base PDF, officer and citizen pages; manufacturer licence moved onto the record (ADR-X31). Reviewer high/mediums fixed; `make ci` 2558/685 green; e2e below. |
 | 2026-12-02 | Audit X2 | Pass with deferred items; six read-only auditors; fixed: Blue Book refresh on forwarded/withdrawn cases, public logo naming a person's file, hub settings checks, atomic chassis+sale write, malformed id filter 500; the staff vehicle-create decision taken by the human (option a, ADR-X30) and built: a new vehicle picks an approved chassis, typed numbers only for MIGRATION; final `make ci` and e2e results below. |
 | 2026-12-02 | Phase X2 | Closed: exit check met (results reused from `c81e777`; check-docs, check-migrations, hygiene run), tag `phase-X2`. Next: `/audit-phase X2`. |
 | 2026-12-02 | X2.6 review | Independent review: PASS WITH FIXES (3 medium fixed: seller reported after a transfer, scan skips hub-down owners, citizen sees no officer limit errors); `make ci` and e2e 45/45 green. |

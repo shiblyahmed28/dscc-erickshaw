@@ -13,6 +13,42 @@ Entry template:
 ### Known gaps
 ```
 
+## [X3.1] — 2026-12-02 — Licence core: one licence record for all modules ★
+### Added
+- New app `licensing` (ADR-X31): `Licence` (kinds MANUFACTURER, MODEL, LEARNER, DRIVING, GARAGE, CHARGING; holder person and/or organisation; generic subject; ward; status ACTIVE, EXPIRED, SUSPENDED, CANCELLED, CLOSED; dates; issued by; quota; parent; source application; PDF) and `LicenceEvent` (history, a claim key for job writes). Services `issue`, `suspend`, `reinstate`, `cancel` (reason required, event, audit, PDF remade after commit), `use_quota` (row lock; a MODEL licence closes when its quota is used), `sync_manufacturer_licence`.
+- Numbers and validity from settings: `LICENCE_NUMBER_PATTERN_<KIND>` (defaults `REVISION_X.md` §7, through the new `core.numbering.pattern_number`: `{CITY}`, `{YYYY}`, `{SEQ:n}`), `LICENCE_VALIDITY_<KIND>` (`12M`, `90D`, `60M`), `LICENCE_REMINDER_DAYS` (30, 7, 1): 12 settings in the DSCC group `licence`.
+- Nightly job `licensing.daily` (01:15): ACTIVE or SUSPENDED licences past their last day become EXPIRED; reminders at each reminder day, once. Notification events `licence.expiring`, `licence.expired` (names, catalogue, bn/en defaults: holder and company by e-mail and in-app; licence officers in-app on expiry).
+- QR target type `LICENCE`: the QR on a licence opens `/licences/<id>` for staff with `profile.view_via_qr`; citizens get nothing.
+- Base licence PDF (`templates/pdf/licence.html`): Bangla labels with English, city identity and logo, holder photo, QR, issuing officer and signature, "এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়" on the driving licence and "learning only" on the learner permit; a slot for each module's own block (`documents.KIND_BLOCKS`).
+- Permissions `page.licences`, `licence.suspend`, `licence.reinstate`, `licence.cancel` (134 permissions; granted to the CRO; administrators hold them all).
+- API: `GET /api/v1/licensing/licences/` (filters kind, status, ward, expiring, q), `GET …/{id}/`, `GET …/{id}/pdf/`, `POST …/{id}/suspend|reinstate|cancel/`; citizen `GET /api/v1/citizen/licences/`, `GET /api/v1/citizen/licences/{id}/pdf/`.
+- Officer pages: licence list (menu "Licences") and licence profile (details, holder in full, history, PDF, QR, actions). Citizen portal tab "আমার লাইসেন্স" (own licences, PDF download).
+### Changed
+- The manufacturer licence is a MANUFACTURER licence record; the number and date on the manufacturer are its mirror (ADR-X31). `fleet.manufacturers.licence_valid` / `assert_licence_valid` also need the record to be valid, so a suspended or cancelled licence stops chassis work. Creating or changing a manufacturer keeps the record in step.
+- The hourly manufacturer job only suspends; the reminders and the expiry notice come from the licence job (`manufacturer.licence_expiring` / `manufacturer.licence_expired` are no longer sent). Tests moved: `fleet/tests/test_manufacturer_portal.py` (two tests now check the licence events; reason in ADR-X31).
+- `fleet.qr_services.target_token`: a live QR token for any target. `person.services.photo_data_uri` is public (cards and licences).
+- `purge_demo_data` deletes licences and records the kept manufacturers' licences again.
+- The citizen portal has six tabs (the nav test now expects six, with the licences tab).
+- A manufacturer licence typed with only an end date starts one validity before it (setting `LICENCE_VALIDITY_MANUFACTURER`), never after today (`numbers.valid_from_for`).
+- Tests moved to the new rule (no assertion loosened): `workflow/tests/test_issuance.py` counts the plate's QR tokens (`target_type="VEHICLE"`), because the manufacturer's licence now has its own LICENCE token; the shared test `World` dates its manufacturer's licence 90 days back, so the clock tests that travel to a fixed earlier day still find a licence that had started.
+### Database (migrations: `licensing/0001_initial`, `licensing/0002_manufacturer_licences` (data: the demo manufacturers' licences), `fleet/0021_qr_target_licence`)
+- Reversible; tested `migrate licensing zero` and `migrate fleet 0020`, then forward again.
+### Docs
+- ADR-X31; `docs/API.md`, `docs/RBAC.md`, `DATABASE.md` (generated sections and licensing notes), `docs/BUSINESS_RULES.md`, `CONTEXT_CLAUDE.md` system map.
+### Fixed
+- (found while building) the PDF job locked the licence row with nullable joins (`FOR UPDATE cannot be applied to the nullable side of an outer join`); it locks only the licence row now.
+- (found while building) two sample manufacturers got the same typed licence number from `seed_fleet_masters` (`SAMPLE-LIC-` + 6 letters); the seed now uses the whole name, and the adoption writes a suffixed number back to the manufacturer so the mirror and the record agree.
+- In-session ★ `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium, 6 low). Fixed: (H) `seed_fleet_masters` now records the sample manufacturers' licence (a fresh server had none, so their chassis work was blocked); (M) after a cancellation the manufacturer page no longer fails every edit with 409 and never brings the licence back; a new number on a suspended licence is refused (`LICENCE_STATUS_INVALID`); a licence suspended before it expired stays suspended when a new date is typed; (M) tests for those and for a past date; (L) reinstate checks the last day under the row lock; the data migration carries a frozen copy of its code and its reverse removes every LICENCE QR token. Open lows in TODO.
+### Gaps
+- No licence is issued by a module flow yet: applications are X3.2, module flows and kind-specific PDF blocks X5–X7.
+- `person.DriverLicence` (W9.2) is not moved onto the new record (X6). No per-NID counters for MANUFACTURER and CHARGING here (X5, X7).
+- SMS defaults for the licence events come with X8.2 (in-app and e-mail now).
+- A pattern changed from one with `{YYYY}` to one without starts a new series at 1; a clash with an older number is refused by the unique number (409), not renumbered.
+- The officer menu item sits in the Registration group until X3.5 groups the menu by module.
+- The licence profile has no "documents" section yet: a licence's documents are its application's, which come with X3.2.
+### Manual tests
+- Open the licence list and the manufacturer licence migrated from demo data; print it (PDF); scan the QR on your phone (signed in as staff: the profile opens; as a citizen: nothing). Result: pending.
+
 ## [Phase X2 audit] — 2026-12-02 — audit of X2.1–X2.6 (`docs/reports/audit-phase-X2.md`)
 ### Fixed
 - X2.4: a forwarded or withdrawn case now refreshes the Blue Book (the book kept showing the fine as filed and open); one registration's failed refresh no longer stops the refresh of the others.

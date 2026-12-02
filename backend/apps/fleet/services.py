@@ -21,6 +21,7 @@ from apps.core.messages import message_pair
 from apps.core.models import File
 from apps.geo import selectors as geo_selectors
 from apps.geo.enums import GarageStatus
+from apps.licensing import services as licensing
 from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 
@@ -186,6 +187,8 @@ def create_manufacturer(
             manufacturers.set_capacities(
                 actor=actor, manufacturer=obj, seats=wanted, request=request
             )
+        # X3.1 (ADR-X31): the licence is a record of the shared licensing engine
+        licensing.sync_manufacturer_licence(actor=actor, manufacturer=obj, request=request)
         audit.record(
             actor=actor,
             action=AuditAction.CONFIG_CHANGE,
@@ -240,6 +243,7 @@ def update_manufacturer(
             setattr(locked, name, value)
         locked.stamp(actor)
         locked.save()
+        licensing.sync_manufacturer_licence(actor=actor, manufacturer=locked, request=request)
         audit.record(
             actor=actor,
             action=AuditAction.CONFIG_CHANGE,

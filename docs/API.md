@@ -419,6 +419,19 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/citizen/invoices/` (+ `/pay/`) | R A | | P4.2 |
 | `/citizen/applications/{id}/appeal/` | GET POST | `{can_appeal, deadline, has_rejection_letter, appeal{…}}`; POST `{grounds, file_ids}` (object-level 404; 409 `APPEAL_EXISTS`); `/citizen/applications/{id}/letters/rejection\|appeal/` return 5-minute PDF links; `/citizen/vehicles/{id}/requests/` POST starts a duplicate, cancellation or transfer (buyer by `new_owner_nid` only) for the citizen's own vehicle | P3.5 |
 
+### licensing (X3.1; `/api/v1/licensing/…` for staff, `/api/v1/citizen/licences/…` for citizens)
+The shared licence record (ADR-X31). Staff lists are scoped by `page.licences` (WARD / OP_ZONE through the licence's ward; a licence without premises needs an ALL scope) and by organisation (DSCC and Police see all, a manufacturer only its own); an out-of-scope licence is a 404. Every write is audited and adds a licence event.
+
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/licensing/licences/` | GET | `page.licences`; filters `kind`, `status`, `ward` (uuid; another value is 400), `expiring` (days: ACTIVE licences ending within them), `q` (number or holder name); paginated; rows `{id, kind, kind_label{bn,en}, licence_no, status, valid_from, valid_until, holder{bn,en}, subject{bn,en}, ward_name, valid_now, has_pdf, quota_total, quota_used, …}` | X3.1 |
+| `/licensing/licences/{id}/` | GET | `page.licences`; adds `person{name_*, mobile, email, nid}` (in full for staff, ADR-X01), `parent_no`, `issued_by_name`, `source_application_no`, `events[]`, `qr` (SVG data URI) | X3.1 |
+| `/licensing/licences/{id}/pdf/` | GET | `page.licences`; `{url, expires_at}` (5-minute link; the PDF is made now if missing); audited EXPORT | X3.1 |
+| `/licensing/licences/{id}/suspend/` · `/reinstate/` · `/cancel/` | POST | `licence.suspend` / `licence.reinstate` / `licence.cancel`; `{reason}` (422 `LICENCE_REASON_REQUIRED`); ACTIVE → SUSPENDED, SUSPENDED → ACTIVE (422 `LICENCE_NOT_VALID` after the last day), ACTIVE/SUSPENDED/EXPIRED → CANCELLED; another state 422 `LICENCE_STATUS_INVALID`; returns the detail; the PDF is remade after commit | X3.1 |
+| `/citizen/licences/` | GET | citizen: the licences they hold (`id, kind, licence_no, status, dates, holder, subject, valid_now, has_pdf, quota`); no person data or history | X3.1 |
+| `/citizen/licences/{id}/pdf/` | GET | citizen: `{url, expires_at}` for their own licence; anything else the same neutral 404 | X3.1 |
+| `/qr/{token}/resolve/` | GET | target type `LICENCE` → path `/licences/{id}` for staff with `profile.view_via_qr`; citizens `{result: CITIZEN}` | X3.1 |
+
 ### public (`/api/v1/public/…`, no auth, throttled)
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
@@ -501,7 +514,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-556 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+564 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -540,6 +553,8 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/citizen/invoices/{pk}/mushak/` | GET | IsCitizenUser |
 | `/api/v1/citizen/invoices/{pk}/pay/` | POST | IsCitizenUser |
 | `/api/v1/citizen/invoices/{pk}/pdf/` | GET | IsCitizenUser |
+| `/api/v1/citizen/licences/` | GET | IsCitizenUser |
+| `/api/v1/citizen/licences/{pk}/pdf/` | GET | IsCitizenUser |
 | `/api/v1/citizen/me/` | GET | IsCitizenUser |
 | `/api/v1/citizen/me/profile/` | PUT | IsCitizenUser |
 | `/api/v1/citizen/me/profile/` | PATCH | IsCitizenUser |
@@ -934,6 +949,17 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/iam/users/{pk}/roles/` | POST | `user.manage` |
 | `/api/v1/iam/users/{pk}/roles/{assignment_id}/` | PATCH | `user.manage` |
 | `/api/v1/iam/users/{pk}/roles/{assignment_id}/` | DELETE | `user.manage` |
+
+### licensing
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/licensing/licences/` | GET | `page.licences` |
+| `/api/v1/licensing/licences/{pk}/` | GET | `page.licences` |
+| `/api/v1/licensing/licences/{pk}/cancel/` | POST | `licence.cancel` |
+| `/api/v1/licensing/licences/{pk}/pdf/` | GET | `page.licences` |
+| `/api/v1/licensing/licences/{pk}/reinstate/` | POST | `licence.reinstate` |
+| `/api/v1/licensing/licences/{pk}/suspend/` | POST | `licence.suspend` |
 
 ### notify
 

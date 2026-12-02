@@ -108,6 +108,8 @@ NAMES: dict[str, tuple[str, str]] = {
     "chassis.batch_verified": ("চেসিস যাচাই সম্পন্ন", "Chassis verified, awaiting approval"),
     "chassis.batch_reviewed": ("চেসিসের সিদ্ধান্ত", "Chassis decision"),
     "notify.daily_cap_near": ("দৈনিক ইমেইল সীমার কাছাকাছি", "Daily email cap near"),
+    "licence.expiring": ("লাইসেন্সের মেয়াদ শেষ হচ্ছে", "Licence ending soon"),  # X3.1
+    "licence.expired": ("লাইসেন্সের মেয়াদ শেষ", "Licence expired"),
     # ---------------------------------------------------------------- Reports (W11.1)
     "export.ready": ("রপ্তানি প্রস্তুত", "Export ready"),
 }

@@ -984,6 +984,50 @@ event("chassis.batch_verified", MANUFACTURER_VARS)(_manufacturer_context)
 event("chassis.batch_reviewed", MANUFACTURER_VARS)(_manufacturer_context)
 
 
+LICENCE_VARS = {
+    "licence_no": ("Licence number", "লাইসেন্স নম্বর"),
+    "licence_kind": ("Kind of licence", "লাইসেন্সের ধরন"),
+    "holder": ("Licence holder", "লাইসেন্সধারী"),
+    "valid_until": ("Licence valid until", "লাইসেন্সের মেয়াদ"),
+    "days_left": ("Days left", "বাকি দিন"),
+}
+
+
+def _licence_context(payload: dict[str, Any]) -> EventContext | None:
+    """X3.1: a licence of any kind. The holder person is the APPLICANT audience, the company's
+    users are EVENT_ORGANISATION (manufacturer kinds)."""
+    from apps.licensing import selectors as licensing_selectors
+    from apps.licensing.documents import TITLES
+    from apps.licensing.models import Licence
+
+    licence = (
+        Licence.objects.select_related("holder_person", "organisation", "ward__op_zone")
+        .filter(pk=_id(payload, "licence"))
+        .first()
+    )
+    if licence is None:
+        return None
+    title = TITLES.get(licence.kind, (licence.kind, licence.kind))
+    return EventContext(
+        values={
+            "licence_no": licence.licence_no,
+            "licence_kind": {"bn": title[0], "en": title[1]},
+            "holder": licensing_selectors.holder_label(licence),
+            "valid_until": licence.valid_until,
+            "days_left": str(payload.get("days_left", "")),
+            "organisation_code": licence.organisation.code if licence.organisation else "",
+        },
+        zone=licence.ward.op_zone if licence.ward else None,
+        applicant=licence.holder_person,
+        officer_path=f"/licences/{licence.pk}",
+        citizen_path="/citizen/licences",
+    )
+
+
+event("licence.expiring", LICENCE_VARS)(_licence_context)
+event("licence.expired", LICENCE_VARS)(_licence_context)
+
+
 def _cycle_context(payload: dict[str, Any]) -> EventContext | None:
     from datetime import date as date_cls
 

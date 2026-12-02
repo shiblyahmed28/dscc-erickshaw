@@ -9,6 +9,8 @@ Number sequences restart at 1 only because every row that carries a number is de
 Kept: roles, permissions, staff users and their assignments, offices, geography (zones, wards,
 routes, roads, slow areas, SAMPLE places), fees, rules, calendar, checklists, policies, templates,
 manufacturers and approved models, inspection centres, offence types, saved report definitions.
+Licences (X3.1) are demo data and go; the kept manufacturers' licence records are made again from
+the number and date on the manufacturer.
 
 Dev/demo only: refuses unless ``DEBUG`` is on and ``ALLOW_PURGE=true``; ``--yes`` is required.
 """
@@ -27,6 +29,7 @@ from apps.finance import models as finance
 from apps.fleet import models as fleet
 from apps.geo import models as geo
 from apps.iam import models as iam
+from apps.licensing import models as licensing
 from apps.notify import models as notify
 from apps.ops import models as ops
 from apps.person import models as person
@@ -45,6 +48,10 @@ TRANSACTIONAL_MODELS = (
     person.DriverCard,
     person.NidCheck,
     person.DriverLicence,  # W9.2
+    # X3.1: every licence and its history; the kept manufacturers' licences are recorded again
+    # from their number and date afterwards (``licensing.adoption``)
+    licensing.LicenceEvent,
+    licensing.Licence,
     enforcement.EnfCase,  # W10: cases, evidence and accidents; offence types are a master
     enforcement.EnfEvidence,
     enforcement.EnfAccident,
@@ -163,6 +170,7 @@ class Command(BaseCommand):
         for place in (geo.ChargingPoint, geo.ParkingArea):
             place.objects.filter(is_sample=False).delete()
         counts.update(self._purge_sample_fleet_masters())
+        counts["manufacturer licences recorded again"] = self._readopt_manufacturer_licences()
         counts["number sequences"] = self._reset_sequences()
         citizens = iam.User.objects.filter(user_type=iam.UserType.CITIZEN)
         counts["citizen login events"] = iam.LoginEvent.objects.filter(user__in=citizens).delete()[
@@ -184,6 +192,15 @@ class Command(BaseCommand):
             is_sample=True, chassis__isnull=True, models__isnull=True
         ).delete()[0]
         return counts
+
+    def _readopt_manufacturer_licences(self) -> int:
+        """The kept manufacturers keep a licence record (X3.1): it is recorded again from the
+        number and date on the manufacturer, as the data migration did."""
+        from django.apps import apps
+
+        from apps.licensing.adoption import adopt_manufacturers
+
+        return adopt_manufacturers(apps)
 
     def _reset_sequences(self) -> int:
         """Every numbered row (applications, registrations, invoices, garages...) is gone by now,
