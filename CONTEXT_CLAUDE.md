@@ -104,7 +104,8 @@ Entry template (written by `/handoff`):
 - Last commit: `e3484ce` feat(ui): menu, settings and roles organised by module
 - Changed: `core/modules.py` (module on permissions, settings groups, menu items); module menu (collapsible) and `/modules/<module>` landing pages (`reports/modules.py`); settings tabs by module, hub for those who may change a setting; five licensing roles (25). No migration; dev DB seeded (`seed_permissions`, `seed_roles --add-missing`).
 - Next: `/clear`, `/catchup`, then `/phase-done X3`, `/audit-phase X3`; then `/model opus`, `/subphase X4.1` (★, plan first).
-- Open questions: should retiring a committee end its seats? Should the auditor keep the single settings pages (`page.settings`; the hub is now closed to it)? Is a separate "Licensing" menu group right (REVISION_X names none)? Zone-less licence applications (X3.2 M1). Manual tests pending (X3.5 and earlier).
+- Decided after the handoff (builder's judgement, at the human's request): the Licensing group stays; the auditor keeps read access to the single settings pages; retiring a committee ends its seats (**to build**: TODO.md "Small fixes", with the licence and checklist PDF ownership). Do those before `/phase-done X3`.
+- Open questions: zone-less licence applications (X3.2 M1). Manual tests pending (X3.5 and earlier).
 - Traps: no button label may contain "লুকান" (the no-masking e2e check). Editing any file while `make ci` runs its first step fails pre-commit ("files were modified by this hook"). Several full e2e runs today (last 22:49): mind the 60-an-hour sign-up limit.
 
 ### 2026-12-02 21:58 — account unknown (env unset) — X3.4 independent review done

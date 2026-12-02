@@ -71,6 +71,11 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ---
 
+## Small fixes to do before `/phase-done X3`
+
+- [ ] Retiring a committee ends its seats (decided 2026-12-02, ADR-X34 point 10).
+- [ ] The licence PDF (X3.1) and checklist PDF (X3.3) made on first open must have no owner, as the minutes (X3.4): today the opener keeps the right to download them.
+
 ## Records of finished X sub-phases
 
 ### [x] X3.5 — Modules in the menu, settings and roles (2026-12-02)
@@ -78,13 +83,14 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - Review: self-review.
 - **Gaps:** Driving licence has no page until X6 (menu group hidden); the licensing roles are in no approval chain (X5–X7) and hold no module rights yet; landing counts are a first set (X8.1 reports).
 - **Bugs:** found by the browser tests and fixed: the menu's new buttons were labelled "দেখান বা লুকান", which the no-masking spec reads as a hide button (reworded to expand or collapse). Open: none known.
-- **Follow-ups:** the auditor still opens the single settings pages with `page.settings` (confirm against REVISION_X "admins only"); landing pages have no browser test.
+- **Decided (2026-12-02, builder's judgement at the human's request):** the Licensing menu group stays; the auditor keeps read access to the single settings pages (ADR-X35).
+- **Follow-ups:** landing pages have no browser test.
 - **Manual tests (result: pending):** log in as each default role and check the menu shows only its modules; create a custom role with only Driving licence permissions; open a module's landing page.
 
 ### [x] X3.4 — Committees: members, votes, chair decision, minutes ★ (2026-12-02)
 - Built: committees and seats, the `COMMITTEE` workflow stage, rounds, votes, quorum, the chair's decision, member-secretary work, minutes PDF, organisation and role kind `COMMITTEE`, 5 permissions, 2 events, screens, `make simulate-committee` (ADR-X34).
 - Review: in-session `phase-reviewer` PASS WITH FIXES (1 high, 5 medium, 11 low); the high, all mediums and the cheap lows fixed before the commit. Independent review 2026-12-02 (fresh `phase-reviewer`, session not cleared): PASS WITH FIXES (0 high, 3 medium, 10 low); all mediums and four lows fixed (`Refs: X3.4 review`).
-- **Follow-ups (independent review lows):** (L1) ending a seat also drops the person from visits they were on in their own right, and a MEMBER→SECRETARY change drops them without putting them back; a former member can still be chosen as an officer and then gets 404; (L5) a member seated after the visit was set sees the checklist runs on the round but cannot open them (they vote on them); (L7) a committee chair has rank 0, so any `appeal.decide` holder outranks them; (L8) retiring a committee leaves its seats, so members keep reading past rounds, documents and NIDs: end the seats or confirm; (L9) account actions have no permission ceiling: a custom committee role carrying rights the DSCC admin lacks could be taken over by password reset; (L10) no confirmation on end seat or retire, no rename on the screen, `schedule_visit` does not lock the committee row; **(X3.1, X3.3, same fault as the minutes)** the licence PDF and checklist PDF made on first open are owned by the opener, who keeps the right to download them.
+- **Follow-ups (independent review lows):** (L1) ending a seat also drops the person from visits they were on in their own right, and a MEMBER→SECRETARY change drops them without putting them back; a former member can still be chosen as an officer and then gets 404; (L5) a member seated after the visit was set sees the checklist runs on the round but cannot open them (they vote on them); (L7) a committee chair has rank 0, so any `appeal.decide` holder outranks them; (L9) account actions have no permission ceiling: a custom committee role carrying rights the DSCC admin lacks could be taken over by password reset; (L10) no confirmation on end seat or retire, no rename on the screen, `schedule_visit` does not lock the committee row; **(X3.1, X3.3, same fault as the minutes)** the licence PDF and checklist PDF made on first open are owned by the opener, who keeps the right to download them.
 - **Decided by the human (2026-12-02):** the super admin and the DSCC admin both create Committee accounts and grant committee roles (built); officers seeing votes before the decision is intended.
 - **Gaps:** no seeded chain has a committee stage and manufacturer applications are not open (X5.2); the chair sets no quota (X5.2); the policy editor has no committee-stage control; no reminder, deadline or escalation for a committee stage (X8.2).
 - **Bugs:** found and fixed: the demo purge missed the new tables; the review's findings (CHANGELOG `[X3.4]`). Open: none known.

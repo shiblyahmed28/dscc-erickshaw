@@ -9,14 +9,14 @@
 | Current phase | **X3 Shared licensing engine** (5/5, **not yet closed**) · progress **`Revision X: 19/36`** · X2 closed and audited (`phase-X2-audited`) |
 | Last completed sub-phase | **X3.5** — Modules in the menu, settings and roles (2026-12-02; self-review) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **`/phase-done X3`**, then **X4.1 — Traffic cases and fines ★** (`docs/prompts/X4.1-cases-and-fines.md`, Opus) |
+| **Next sub-phase** | Two small fixes (TODO.md, before `/phase-done X3`), then **`/phase-done X3`**, then **X4.1 — Traffic cases and fines ★** (`docs/prompts/X4.1-cases-and-fines.md`, Opus) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
 | `make ci` on last commit | **2026-12-02 (X3.5): all gates green — backend 2768 passed / 4 skipped, coverage 93.99 %, frontend 722, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **`/phase-done X3`** (then `/audit-phase X3`), then **X4.1 — Traffic cases and fines ★** (Opus, plan first).
+- 1. Two small fixes (retire ends seats; licence and checklist PDFs unowned), then **`/phase-done X3`** and `/audit-phase X3`, then **X4.1 — Traffic cases and fines ★** (Opus, plan first).
 - 2. **Decide** (X3.2 review): should zone- or ward-scoped officers handle licence applications (they have no operating zone today)?
 - 3. The human's manual tests: X3.4 (a committee of three, `make simulate-committee`, votes, decision, minutes), X3.3 (exam centre slots; a garage checklist with a photo; its PDF; close and reopen a slot; edit a place), X3.2 (chooser, fee screen first), X3.1 (licence list, PDF, QR), the vehicle page (ADR-X30), W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 

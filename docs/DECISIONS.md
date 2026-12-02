@@ -893,6 +893,7 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 8. **Dev tool** `simulate_committee` (needs `PAYMENT_MODE=mock`) puts a synthetic application into a round, because no screen can before X5.2.
 
 9. **Officers who may open the application see each member's vote before the chair decides** (the human's decision, 2026-12-02: intended).
+10. **Retiring a committee ends its seats** (decided 2026-12-02, **not built yet**: TODO.md): a retired committee's members keep no access to past rounds, documents or minutes; restoring it does not restore the seats.
 
 **Consequences.** X5.2 adds the stages to the manufacturer chains, the quota the chair sets and the issue. A policy editor control for committee stages does not exist (policies are seeded or made through the API).
 
@@ -907,5 +908,6 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 4. **A module's landing page has no permission of its own**: each figure asks the permission and scope of the list it links to, and each link the page's permission.
 5. **Settings tabs are modules.** The hub opens only for who may change a master setting (REVISION_X §3), so `page.settings` alone (the auditor) no longer opens it; the single pages it guards (rules, fees, geography, offices …) are unchanged.
 6. **Licensing roles** of REVISION_X §10 are seeded with the licensing engine and application pages only; X4–X7 add the module rights, and no approval chain names the roles yet.
+7. **Confirmed 2026-12-02** (the human left the open points to the builder's judgement): the separate Licensing group stays; the auditor keeps read access to the single settings pages (`page.settings`: rules, fees, geography, offices), a read-only exception to the wording of REVISION_X §3, since an auditor's work is to read and every change still needs an administrator's right.
 
 **Consequences.** The Driving licence module has permissions but no page until X6, so its menu group is not shown.
