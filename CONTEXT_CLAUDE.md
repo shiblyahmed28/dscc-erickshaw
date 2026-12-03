@@ -102,6 +102,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 12:00 — account unknown (env unset) — X5.1 done
+- State: X5.1 built, committed and pushed; nothing half built; `Revision X: 22/36`. `make ci` 2875 / 743, coverage 94.12 %; e2e 45/45. In-session `phase-reviewer`: 0 high, 5 medium and 6 lows fixed. Independent review comes with the X5 audit (ADR-X38).
+- Last commit: `caf0190` feat(manufacturing): manufacturer licence application
+- Changed: new app `manufacturing` (speedometer master, application form), committee stage in the manufacturer chain, resubmission checks inside `approvals.resubmit` (ADR-X41); built on Sonnet, not Opus.
+- Next: `/clear`, `/catchup`, then `/model opus`, `/subphase X5.2` (★, plan first).
+- Open questions: the ADR-X41 choices for the human. X5.2 must register the issue provider and resume applications already in `AWAITING_ISSUE`.
+- Traps: no browser check or spec for the new screens; the X5.1 manual test is pending.
+
 ### 2026-12-03 10:45 — account unknown (env unset) — phase X4 audited
 - State: audit done (pass with deferred items), tag `phase-X4-audited`; nothing half built or uncommitted; `Revision X: 21/36`. `make ci` 2857 / 736, coverage 94.10 %; e2e 45/45. Session not cleared; the two auditors and the X4.1 reviewer started fresh.
 - Last commit: `80e0aa3` docs: Phase X4 audit report
@@ -334,11 +342,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X2.1` (★: independent review before X2.2).
 - Open questions: the staff-receipt permission (TODO "New from the X1 audit"); DSCC REGULARISE papers; Police fine amounts. Manual tests all pending. Before X2.4: decide `stash@{0}` (TODO, X0.1).
 - Traps: X2.1 removes masking: rules 2 and 17 change then; read `AGENTS.md` §5 and ADR-X01/X12 first.
-
-### 2026-12-01 17:45 — account unknown (env unset) — audit X1 done
-- State: Phase X1 audited (pass with deferred items), committed, tagged `phase-X1-audited`, pushed. Nothing half built. `/phase-done X1` still not run.
-- Last commit: `a28138f` docs: Phase X1 audit report
-- Changed: **a citizen could mark their own request fee as paid** (predated X1; fixed in portal, request service and finance); garage gaps (no `start` in assign-garage, vehicle page APPROVED only, shared-vehicle places, new-garage validation, citizen neutrality); duplicate new-driver NID; repeat fine follows; enforcement page needs `case.manage`/`case.view`; alert wording; API generator; stale docs. ADR-X23. `make ci` green (2373 / 657), `make e2e` 44/44.
-- Next: `/clear`, `/catchup`, `/phase-done X1`; then `/subphase X2.1` (★, Opus).
-- Open questions: should a staff user need counter-payment + payee permission to file a request with a receipt number? (recommended yes; TODO "New from the X1 audit"). DSCC: REGULARISE papers. Police: fine amounts.
-- Traps: never edit files while `make ci` runs (hygiene fails). A browser step that assigns a garage from the vehicle page must approve it first.

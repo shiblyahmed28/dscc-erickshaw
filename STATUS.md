@@ -93,7 +93,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
-| 2026-12-03 | X5.1 ★ | Manufacturer licence application and BUET speedometer master (ADR-X41); review 5 mediums fixed. Next: X5.2. |
+| 2026-12-03 | X5.1 ★ | Manufacturer licence application and BUET speedometer master (ADR-X41); review 5 mediums fixed. `make ci` 2875/743 green; e2e 45/45; `caf0190` pushed. Next: X5.2. |
 | 2026-12-03 | X4 audit | Pass with deferred items (`phase-X4-audited`): 1 high, 6 mediums and 8 lows fixed; X4.1 independently reviewed; ADR-X40. `make ci` 2857/736 green; e2e 45/45. Next: X5.1. |
 | 2026-12-03 | phase X4 | Closed and tagged `phase-X4`. 266 enforcement, report and record tests, migrations, docs and hygiene run now; `make ci` and e2e reused from `2c4ecaa`. Next: `/audit-phase X4` with the X4.1 review. |
 | 2026-12-03 | X4.2 | Accident screens and statuses, history on profiles, inspector panel, police dashboard, datasets (ADR-X39). `make ci` 2843/734 green; e2e 45/45. Next: `/phase-done X4`, audit with the X4.1 review. |
