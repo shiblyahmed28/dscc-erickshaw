@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X6.1 — Driving licence: application, verification, learner permit ★ (`docs/prompts/X6.1-driving-application-learner.md`, Opus).** X5.5 is built (2026-12-03), so X5 is complete; the independent reviews of X5.1, X5.2 and X5.4 come with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.5 are pending.
+**Current sub-phase: X6.1 — Driving licence: application, verification, learner permit ★ (`docs/prompts/X6.1-driving-application-learner.md`, Opus).** X5 is built and closed (2026-12-04, tag `phase-X5`); the independent reviews of X5.1, X5.2 and X5.4 and the X5 audit come in a fresh session (ADR-X38). The human's manual tests of X2 to X5.5 are pending, and the human's `make ci` is the gate for the phase (X5.5 was verified without Docker).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -440,6 +440,15 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ---
 
 ## Follow-ups
+
+### New from the close of Phase X5 (2026-12-04, tag `phase-X5`)
+The whole phase is built (X5.1 to X5.5). The open items of the phase, in one place:
+- **Decide (human):** ADR-X44 point 9 — a chassis DSCC staff create or import takes no quota and needs no part numbers or photo. Keep it, or apply the manufacturer rules to staff too?
+- **Decide (human):** ADR-X46 — the report rows are grouped by the approved model, and the quota comes from the licence while the chassis counts come from the chassis rows. A model without a licence is listed with an empty quota.
+- **Decide (human):** M1 of X5.2 — the company-e-mail refusal tells a paying applicant which addresses already have an account.
+- **Manual tests (pending):** the X5.5 reports as DSCC and as the demo manufacturer, plus an export of the MODEL_LICENCES dataset; the X5.4 sale code as a citizen, the freeze by wrong codes and the DSCC alert; the X5.3 second model and a larger quota; the X5.2 committee, visit and company login; the X5.1 application.
+- **The human's `make ci` is the gate for the phase:** X5.5 was verified without Docker (the `minio` and `db` hosts do not run outside it), and the whole backend suite was not run to the end.
+- **Bugs:** none open at the close. Fixed during the phase: the `MODEL_LICENCES` dataset was visible to nearly every staff role, and its saved filters were advertised but not applied (see `New from X5.5`).
 
 ### New from the X4 audit (2026-12-03, `docs/reports/audit-phase-X4.md`)
 Lows left open, with where they belong:

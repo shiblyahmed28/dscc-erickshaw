@@ -13,6 +13,27 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X5] — 2026-12-04 — Manufacturer licence and model approval closed
+The phase is closed with all five sub-phases built: X5.1 (company application, documents, first model), X5.2 (committee, factory visit, licence and the company login), X5.3 (renewal, more models, a larger quota), X5.4 (chassis quota, part numbers, sale code, silent check, freeze) and X5.5 (production against quota, chassis ↔ registration). Tag `phase-X5`.
+
+### Delivered
+- A manufacturer applies as a company, is checked by a committee and a factory visit, and gets a model licence, a quota and a portal login; the renewal, a second model and a larger quota work from the portal.
+- A chassis needs its part numbers and a plate photo, takes one place of the quota, is sold with a one-time code or the buyer's NID, and is frozen and alerted to DSCC and the Police on five wrong checks or a duplicate number.
+- The reports show production against the quota and which registration number went to which chassis, for DSCC and for each manufacturer (its own rows only).
+### Gaps
+- The human's manual tests of X5.1 to X5.5 are still pending (the reports, the sale code as a citizen, the freeze by wrong codes, the DSCC alert).
+- The fixed reports have no filters and no export of their own; the builder's saved reports carry that. The totals count the rows shown, not the whole table.
+- No browser spec for the X5.5 officer page (backend and screen tests only).
+- A chassis that DSCC staff create or import takes no quota and needs no part numbers or photo (ADR-X44 point 9) — the human decides whether to keep that.
+- The company-e-mail refusal (M1 of X5.2) tells a paying applicant which addresses already have an account.
+### Bugs
+- Fixed during the phase: the `MODEL_LICENCES` dataset was visible to nearly every staff role (`chassis.view` is held widely) and is now visible only with `page.manufacturer` or `report.operations`; the dataset's saved filters were advertised but not applied, so a filtered report returned more rows than it should.
+- Open: no known high.
+### Manual tests
+- Pending (human): the X5.5 reports as DSCC and as the demo manufacturer, and an export of the MODEL_LICENCES dataset; the X5.4 sale code as a citizen, the freeze by wrong codes and the DSCC alert; the X5.3 second model and larger quota; the X5.2 committee, visit and company login; the X5.1 application.
+### Verify
+- `make ci` green on the last Docker run (2026-12-03, X5.4): backend 2967 passed / 4 skipped, coverage 94.14 %, frontend 760; e2e 45 passed, 1 flaky. X5.5 was verified without Docker (a local venv + uv + a local PostGIS): `apps/reports` 113 passed, the X5.5 file 16 passed, the frontend 765 passed, lint and build green. The failures that remain need the `minio` or the `db` host and fail the same way on the parent commit — no regression. The whole backend suite was not run to the end, so the human's `make ci` is still the gate for the phase.
+
 ## [X5.5] — 2026-12-03 — Manufacturer reports: production against quota, chassis ↔ registration
 ### Added
 - Report "Production against quota" (`GET /api/v1/reports/fixed/manufacturer-production/`): one row per (manufacturer, model) with the licence number and status, the valid-until date, the quota total / used / remaining and the chassis counts (created, approved, sold, registered, frozen), plus totals over the rows shown.

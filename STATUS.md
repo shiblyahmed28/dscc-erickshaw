@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| Current phase | **X6 Driving licence**, 0/3 · progress **`Revision X: 26/36`** · X5 built (5/5), the X5 audit is due |
+| Current phase | **X6 Driving licence**, 0/3 · progress **`Revision X: 26/36`** · X5 closed (5/5, tag `phase-X5`), the X5 audit is due |
 | Last completed sub-phase | **X5.5** — Manufacturer reports: production against quota, chassis ↔ registration (2026-12-03; self-review) |
 | In progress | nothing half built. Development is **localhost only**. |
 | **Next sub-phase** | **X6.1 — Driving licence: application, verification, learner permit ★** (`docs/prompts/X6.1-driving-application-learner.md`, Opus) |
@@ -16,9 +16,9 @@
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X6.1** (Opus ★): driving licence — application, verification, learner permit. Before it, `/phase-done X5`, and in a fresh session `/audit-phase X5` with the reviews of X5.1, X5.2 and X5.4 (ADR-X38).
+- 1. **X6.1** (Opus ★): driving licence — application, verification, learner permit. Before it, in a fresh session `/audit-phase X5` with the reviews of X5.1, X5.2 and X5.4 (ADR-X38). **Phase X5 is closed** (tag `phase-X5`, 2026-12-04).
 - 2. **The human decides:** M1 from X5.2 (the company-e-mail refusal tells a paying applicant which addresses have an account), ADR-X44 point 9 (staff chassis records skip the quota and the part numbers) and ADR-X46's two judgement calls (grouping by the approved model; the quota from the licence).
-- 3. The human's manual tests: X5.5 (both reports as DSCC and as the manufacturer, export the MODEL_LICENCES dataset), X5.4 (sale code as a citizen, freeze by wrong codes, the DSCC alert), X5.3, X5.2, X5.1, X3.x, X2.x, X1.x, W8 and W11 lists (TODO.md).
+- 3. The human's manual tests: X5.5 (both reports as DSCC and as the manufacturer, export the MODEL_LICENCES dataset), X5.4 (sale code as a citizen, freeze by wrong codes, the DSCC alert), X5.3, X5.2, X5.1, X3.x, X2.x, X1.x, W8 and W11 lists (TODO.md). **The human's `make ci` is the gate for the phase** (X5.5 was verified without Docker).
 
 ## In progress
 
@@ -30,7 +30,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| X5.5 | Manufacturer reports | 2026-12-03 | see `git log` (Refs: X5.5) | self-review | manual test pending; ADR-X46; migration `reports/0005`; 2 fixed reports; dataset `MODEL_LICENCES`; no new permission (149) |
+| X5.5 | Manufacturer reports | 2026-12-03 | `ce52d9f` (Refs: X5.5) | self-review | manual test pending; ADR-X46; migration `reports/0005`; 2 fixed reports; dataset `MODEL_LICENCES`; no new permission (149) |
 | X5.4 | Chassis protection ★ | 2026-12-03 | see `git log` (Refs: X5.4) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 6 medium, 10 low; mediums fixed except the staff exemption of M5, left to the human; 5 lows fixed); independent review due with the X5 audit | manual test pending; ADR-X44; migrations `fleet/0024`, `licensing/0007`; permissions `manufacturer.sales`, `chassis.unfreeze`; 3 settings; 2 events |
 | X5.3 | Manufacturer renewal, more models, quota | 2026-12-03 | see `git log` (Refs: X5.3) | self-review | manual test pending; ADR-X43; migrations `fleet/0022`, `0023` (data), `iam/0021` (data), `licensing/0006`; setting `MODEL_APPROVAL_REQUIRES_VISIT`; permission `manufacturer.apply` replaces `model.review` |
 | X5.2 | Manufacturer: committee, factory visit, licence and account ★ | 2026-12-03 | see `git log` (Refs: X5.2) | in-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium, 9 low; high, M2–M5 and 3 lows fixed, M1 to the human); independent review due with the X5 audit | manual test pending; ADR-X42; migration `licensing/0005`; browser spec `manufacturer.spec.ts` |
@@ -66,7 +66,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 | X2 Agreed changes and foundations | **done, audited** (pass with deferred items; 6/6; manual tests pending) | `phase-X2`, `phase-X2-audited` |
 | X3 Shared licensing engine | **done, audited** (pass with deferred items; 5/5; manual tests pending) | `phase-X3`, `phase-X3-audited` |
 | X4 Traffic enforcement | **done, audited** (pass with deferred items; 2/2; manual tests pending) | `phase-X4`, `phase-X4-audited` |
-| X5 Manufacturer licence and model approval | **built (5/5: X5.1–X5.5)**; the X5 audit and the independent reviews of X5.1, X5.2 and X5.4 are due | — |
+| X5 Manufacturer licence and model approval | **built (5/5: X5.1–X5.5)**; closed 2026-12-04; the X5 audit and the independent reviews of X5.1, X5.2 and X5.4 are due | `phase-X5` |
 | X6 Driving licence | not started (0/3) | — |
 | X7 Garage and charging licence | not started (0/3) | — |
 | X8 Reports and notifications | not started (0/2) | — |
@@ -101,6 +101,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-04 | Phase X5 | **Phase closed** (tag `phase-X5`): all five sub-phases built. The phase entry in CHANGELOG carries the gaps, the bugs and the manual tests. X5.5 was verified without Docker, so the human's `make ci` is still the gate. Next: the X5 audit in a fresh session, then X6.1. |
 | 2026-12-03 | X5.5 | Production against quota, chassis ↔ registration, the `MODEL_LICENCES` dataset, the officer page (ADR-X46). Verified without Docker: `apps/reports` 113 passed, X5.5 16, frontend 765, lint and build green. Next: `/phase-done X5`, then the X5 audit. |
 | 2026-12-03 | X5.4 ★ | Quota, part numbers, sale and one-time code, freeze, parts match (ADR-X44); review 0 high / 6 medium. `make ci` 2967/760 green; e2e 45 passed, 1 flaky. Next: X5.5. |
 | 2026-12-03 | X5.3 | Company renewal, more models, larger quota from the portal; interim model review retired (ADR-X43). `make ci` 2922/752 green; e2e 40/46 then the 6 fixed and rerun. Next: X5.4. |
