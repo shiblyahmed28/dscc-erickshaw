@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | **X4 Traffic enforcement** closed 2026-12-03 (2/2, `phase-X4`), **not audited** · progress **`Revision X: 21/36`** · X3 closed and audited (`phase-X3-audited`) |
-| Last completed sub-phase | **X4.2** — Accidents and enforcement records (2026-12-03; self-review) |
+| Current phase | **X4 Traffic enforcement** closed and audited 2026-12-03 (2/2, `phase-X4-audited`) · progress **`Revision X: 21/36`** · X3 closed and audited |
+| Last completed sub-phase | **X4.2** — Accidents and enforcement records (2026-12-03; self-review; audited with X4) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | In a fresh session `/audit-phase X4` + the independent review of X4.1 ★ (ADR-X38); then **X5.1** (`docs/prompts/X5.1-manufacturer-application.md`, Opus) |
+| **Next sub-phase** | **X5.1 — Manufacturer licence application ★** (`docs/prompts/X5.1-manufacturer-application.md`, Opus, plan first) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-03 (X4.2, `2c4ecaa`; reused for the X4 close): all gates green — backend 2843 passed / 4 skipped, coverage 94.07 %, frontend 734, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
+| `make ci` on last commit | **2026-12-03 (X4 audit): all gates green — backend 2857 passed / 4 skipped, coverage 94.10 %, frontend 736, build green.** `make e2e`: **45 of 45** · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. In a fresh session `/audit-phase X4` and the independent review of X4.1 ★ (ADR-X38); then **X5.1** (Opus).
+- 1. **X5.1** ★ (Opus, plan first). X5's reviews and audit come after the phase (ADR-X38).
 - 2. **Build later** (decided 2026-12-02): zone- and ward-scoped officers handle licence applications (TODO.md, "Decided by the human").
 - 3. The human's manual tests: X3.4 (a committee of three, `make simulate-committee`, votes, decision, minutes), X3.3 (exam centre slots; a garage checklist with a photo; its PDF; close and reopen a slot; edit a place), X3.2 (chooser, fee screen first), X3.1 (licence list, PDF, QR), the vehicle page (ADR-X30), W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
@@ -29,7 +29,7 @@ Nothing. Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must sho
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
 | X4.2 | Accidents and enforcement records on profiles and reports | 2026-12-03 | see `git log` (Refs: X4.2) | self-review | manual test pending; ADR-X39; migrations `enforcement/0008`–`0010` |
-| X4.1 | Traffic cases and fines: filing, payer rules, citizen page ★ | 2026-12-03 | see `git log` (Refs: X4.1) | in-session `phase-reviewer`: PASS WITH FIXES (2 high, 3 medium, 7 low; all fixed); **independent review due with the X4 audit** (ADR-X38) | manual test pending; ADR-X37; migrations `enforcement/0007`, `iam/0020`, `notify/0004` |
+| X4.1 | Traffic cases and fines: filing, payer rules, citizen page ★ | 2026-12-03 | see `git log` (Refs: X4.1) | in-session `phase-reviewer`: PASS WITH FIXES (2 high, 3 medium, 7 low; all fixed); independent review 2026-12-03 with the X4 audit (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (1 high, 2 medium, 8 low), high, mediums and 5 lows fixed (`Refs: X4.1 review`) | manual test pending; ADR-X37; migrations `enforcement/0007`, `iam/0020`, `notify/0004` |
 | X3.5 | Modules in the menu, settings and roles | 2026-12-02 | see `git log` (Refs: X3.5) | self-review | manual test pending; ADR-X35; no migration (`seed_permissions`, `seed_roles --add-missing`) |
 | X3.4 | Committees: members, votes, chair decision, minutes ★ | 2026-12-02 | see `git log` (Refs: X3.4) | in-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium fixed); independent review 2026-12-02 (session not cleared, fresh `phase-reviewer`): PASS WITH FIXES (0 high, 3 medium, 10 low), mediums and 4 lows fixed (`Refs: X3.4 review`) | manual test pending; ADR-X34; migrations `core/0015`, `iam/0017`–`0019`, `workflow/0019`, `licensing/0004` |
 | X3.3 | Appointments and scored checklists ★ | 2026-12-02 | see `git log` (Refs: X3.3) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 8 medium fixed); independent review 2026-12-02 (fresh session): PASS WITH FIXES (0 high, 4 medium, 11 low), mediums and 5 lows fixed (`Refs: X3.3 review`) | manual test pending; ADR-X33; migrations `licensing/0003`, `core/0014` |
@@ -58,7 +58,7 @@ Nothing. Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must sho
 | X1 Stabilise | **done, audited** (5/5; manual tests pending) | `phase-X1`, `phase-X1-audited`, `phase-W-closed` |
 | X2 Agreed changes and foundations | **done, audited** (pass with deferred items; 6/6; manual tests pending) | `phase-X2`, `phase-X2-audited` |
 | X3 Shared licensing engine | **done, audited** (pass with deferred items; 5/5; manual tests pending) | `phase-X3`, `phase-X3-audited` |
-| X4 Traffic enforcement | **done** (2/2; manual tests pending; audit due) | `phase-X4` |
+| X4 Traffic enforcement | **done, audited** (pass with deferred items; 2/2; manual tests pending) | `phase-X4`, `phase-X4-audited` |
 | X5 Manufacturer licence and model approval | not started (0/5) | — |
 | X6 Driving licence | not started (0/3) | — |
 | X7 Garage and charging licence | not started (0/3) | — |
@@ -69,6 +69,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Decisions
 
+- **2026-12-03, the human (X4 audit, ADR-X40):** when a driver pays, the repeat fine follows that driver's own history.
 - X4.2: ADR-X39 (builder's judgement): accident vehicles and people in their own rows; one status chain with `accident.manage`; history follows the reader's rights; the inspector sees the vehicle without names.
 - **2026-12-03, the human (ADR-X38):** independent ★ reviews happen at the end of their phase, with the phase audit, not before the next sub-phase.
 - X4.1: ADR-X37 (builder's judgement, for the human to confirm): one case per offence; the unpaid-fine block leaves annual renewal payments and requests under way alone; a refunded fine is not billed again.
@@ -88,6 +89,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-03 | X4 audit | Pass with deferred items (`phase-X4-audited`): 1 high, 6 mediums and 8 lows fixed; X4.1 independently reviewed; ADR-X40. `make ci` 2857/736 green; e2e 45/45. Next: X5.1. |
 | 2026-12-03 | phase X4 | Closed and tagged `phase-X4`. 266 enforcement, report and record tests, migrations, docs and hygiene run now; `make ci` and e2e reused from `2c4ecaa`. Next: `/audit-phase X4` with the X4.1 review. |
 | 2026-12-03 | X4.2 | Accident screens and statuses, history on profiles, inspector panel, police dashboard, datasets (ADR-X39). `make ci` 2843/734 green; e2e 45/45. Next: `/phase-done X4`, audit with the X4.1 review. |
 | 2026-12-03 | X4.1 ★ | Cases and fines: filing screen, payer rules, citizen page, notices, block setting (ADR-X37). Review 2 high / 3 medium fixed; `make ci` 2829/729 green; e2e 45/45. Next: independent review, then X4.2. |
@@ -97,4 +99,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-02 | handoff | X3.5 pushed (`e3484ce`); all X3 sub-phases built. Next: `/phase-done X3`, `/audit-phase X3`, then X4.1 ★. |
 | 2026-12-02 | X3.5 | Modules on permissions, settings and menu; collapsible module menu and landing pages; settings tabs by module (admins only); five licensing roles (ADR-X35). `make ci` and e2e 45/45 green. |
 | 2026-12-02 | X3.4 review | Independent review (session not cleared): PASS WITH FIXES; DSCC admin reaches the whole Committee account, police admins handle no committee role, licence chains validated, four lows. `make ci` 2760/713 green; e2e 45/45. |
-| 2026-12-02 | handoff | Decided: DSCC admin and super admin both create Committee accounts and grant committee roles (built, `2fe7d4c`); early view of votes intended. `make ci` 2746/712 green; e2e 45/45. Next: independent review of X3.4, then X3.5. |

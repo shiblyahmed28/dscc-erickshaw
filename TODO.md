@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X4 audit and the independent review of X4.1 ★, in a fresh session (`/audit-phase X4`, ADR-X38); then X5.1.** Phase X4 is built and closed (2026-12-03, `phase-X4`). The human's manual tests of X2, X3 and X4 are pending.
+**Current sub-phase: X5.1 — Manufacturer licence application ★ (`docs/prompts/X5.1-manufacturer-application.md`, Opus, plan first).** Phase X4 is closed and audited (`phase-X4`, `phase-X4-audited`, 2026-12-03). The human's manual tests of X2, X3 and X4 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -12,7 +12,8 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ## Reviews due at the end of the current phase (ADR-X38)
 
-- [ ] X4 is closed (`phase-X4`). In a fresh session: `/audit-phase X4` and the independent review of **X4.1** ★ (`git log --grep "Refs: X4.1"`). Before X5.1.
+- X4: done 2026-12-03 (audit and the independent review of X4.1; `docs/reports/audit-phase-X4.md`).
+- [ ] After X5 is built and closed, in a fresh session: `/audit-phase X5` and the independent reviews of **X5.1**, **X5.2** and **X5.4** ★. Before X6.1.
 
 ## Revision X checklist
 
@@ -45,7 +46,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X3.4** Committees: members, votes, chair decision, minutes ★ (Opus) — `docs/prompts/X3.4-committees.md`
 - [x] **X3.5** Modules in the menu, settings and roles (Sonnet) — `docs/prompts/X3.5-modules-menu-settings.md`
 
-### X4 Traffic enforcement — **closed 2026-12-03** (`phase-X4`; audit and X4.1 review due, ADR-X38)
+### X4 Traffic enforcement — **closed 2026-12-03** (`phase-X4`; audited `phase-X4-audited`)
 - Phase gaps, bugs and manual tests: CHANGELOG `[Phase X4]`. Gaps: no browser check or browser spec; accident details not editable; the block leaves annual renewal payments and requests under way alone; no fines report yet (X8.1). Bugs open: no known high or medium. Manual tests: all pending.
 - [x] **X4.1** Traffic cases and fines: filing, payer rules, citizen page ★ (Opus) — `docs/prompts/X4.1-cases-and-fines.md`
 - [x] **X4.2** Accidents and enforcement records on profiles and reports (Sonnet) — `docs/prompts/X4.2-accidents-and-records.md`
@@ -418,6 +419,16 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ---
 
 ## Follow-ups
+
+### New from the X4 audit (2026-12-03, `docs/reports/audit-phase-X4.md`)
+Lows left open, with where they belong:
+- A second filing of the same incident (after a lost answer and a reload, or by a second officer) is billed as a repeat: warn or refuse on the same offence, subject and time.
+- A time of offence before a transfer still bills the owner of the day of filing (as the prompt says); the screen does not warn. Ask the human if it should.
+- Reminders match exact days: a night `beat` misses is not caught up.
+- A vehicle with no owner, or none registered, can be fined with nobody to pay or see it; the citizen and staff lists then show no vehicle number.
+- Accidents: a zone officer can add any person or vehicle by id beside one of their own; an accident without a registered vehicle tells no zone officer; the status buttons ignore scope (the API refuses); the CASES ward column shows only the offence ward; panels stop at 50 rows without saying so; the finder drops driving-licence hits; one query per vehicle row on the list (X8.1 for the reports).
+- The cases list still shows only its first page (older pattern).
+- No browser spec for filing, the citizen page or the accident screens (X9.1).
 
 ### New from X4.1 (2026-12-03)
 - **Choices for the human to confirm (ADR-X37):** one case per offence; the block does not stop annual renewal payments or a request already under way; a refunded fine is not billed again.
