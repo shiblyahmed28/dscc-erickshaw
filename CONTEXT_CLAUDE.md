@@ -100,6 +100,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 09:25 — account unknown (env unset) — X4.2 done (phase X4 all built)
+- State: X4.2 built, committed and pushed; nothing half built; `Revision X: 21/36`; phase X4 2/2 built, **not closed**. Self-review. `make ci` 2843 / 734, coverage 94.07 %; e2e 45/45.
+- Last commit: `2c4ecaa` feat(enforcement): accidents and enforcement records on profiles and reports
+- Changed: accident vehicles/people/photos rows (`enforcement/0008`–`0010`), `accident.manage`, `history.py` + four profile panels, inspector panel, police dashboard, datasets, ADR-X39; upload "Remove" no longer submits a form. Dev database migrated and seeded; `worker` and `beat` restarted.
+- Next: `/clear`, `/catchup`, `/phase-done X4`; then in a fresh session `/audit-phase X4` plus the independent review of X4.1 (`Refs: X4.1`, ADR-X38); then `/subphase X5.1` (★, Opus).
+- Open questions: ADR-X37 and ADR-X39 choices for the human.
+- Traps: not checked by hand in a browser; no browser spec for the enforcement screens. Test paths given to pytest must exist, or it collects nothing (exit 5).
+
 ### 2026-12-03 — account unknown (env unset) — reviews move to the end of each phase (ADR-X38)
 - State: documents only; nothing half built.
 - Last commit: `d94816b` chore(handoff): X4.1 done, independent review due
@@ -332,11 +340,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, then `/subphase X1.5` (Sonnet); after it `/phase-done X1`.
 - Open questions: DSCC to confirm the REGULARISE papers; Police to confirm fine amounts.
 - Traps: a browser step that expects a refusal must use a plain click, not `clickSignupButton`. Workflow tests only bill payment stages after `seed_fees` (else they are SKIPPED, NEW too).
-
-### 2026-12-01 12:55 — account unknown (env unset) — X1.3 review done
-- State: independent review of X1.3 done, findings fixed, committed and pushed. Nothing half built. Run from the session that built X1.3 (not cleared); the reviewer agent started without that history.
-- Last commit: `0fe952c` fix(enforcement): X1.3 review findings
-- Changed: refunds of an overpayment no longer count as money given back (finance `record_payout` and enforcement `_net_paid`); VAT-flag test; offence services check `settings.police.enforcement`; ASCII offence codes; filing re-checks the offence under the lock; suspension links only an open case; cases report and case notifications use the application's zone. `make ci` green (2308 / 655), `make e2e` 44/44.
-- Next: `/clear`, `/model sonnet`, `/catchup`, then `/subphase X1.4`.
-- Open questions: Police to confirm the seeded fine amounts.
-- Traps: an OVERPAYMENT payment is SUCCESS but not in `paid_total`; anything summing refunds against `paid_total` must exclude its refunds.
