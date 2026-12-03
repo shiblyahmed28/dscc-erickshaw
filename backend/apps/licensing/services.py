@@ -353,6 +353,51 @@ def use_quota(
     return locked
 
 
+def release_quota(
+    *, actor: Any, licence: Licence | Any, count: int = 1, request: Any = None
+) -> Licence:
+    """Give ``count`` places back to a MODEL licence (X5.4: a draft chassis deleted, its model
+    changed, or the chassis rejected). A licence that closed only because its quota was used opens
+    again. A licence that is no longer live just gets the count back."""
+    if count < 1:
+        raise BusinessRuleError("VALIDATION", "সংখ্যা ১ বা বেশি।", "The count must be 1 or more.")
+    with transaction.atomic():
+        pk: Any = getattr(licence, "pk", licence)
+        parent_id = Licence.objects.filter(pk=pk).values_list("parent_id", flat=True).first()
+        if parent_id is not None:
+            Licence.objects.select_for_update().filter(pk=parent_id).first()
+        locked = _locked(licence)
+        if locked.kind != LicenceKind.MODEL or locked.quota_total is None:
+            raise _err("LICENCE_KIND_INVALID")
+        full = locked.status == LicenceStatus.CLOSED and locked.quota_used >= locked.quota_total
+        before = audit.snapshot(locked, SNAPSHOT)
+        count = min(count, locked.quota_used)
+        locked.quota_used -= count
+        if full and locked.quota_used < locked.quota_total:
+            locked.status = LicenceStatus.ACTIVE
+            locked.status_reason = ""
+            locked.status_changed_at = timezone.now()
+        locked.stamp(actor)
+        locked.save()
+        _event(
+            locked,
+            LicenceEventType.QUOTA_FREED,
+            actor=actor,
+            data={"count": count, "used": locked.quota_used, "total": locked.quota_total},
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity=ENTITY,
+            entity_id=locked.pk,
+            before=before,
+            after=audit.snapshot(locked, SNAPSHOT),
+            request=request,
+        )
+        _pdf_after_commit(locked.pk)
+    return locked
+
+
 def raise_quota(
     *, actor: Any, licence: Licence | Any, count: int, application: Any, request: Any = None
 ) -> Licence:

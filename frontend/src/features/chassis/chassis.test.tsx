@@ -1,11 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import common from '@/locales/bn/common.json'
 import bn from '@/locales/bn/fleet.json'
 import { renderWithProviders } from '@/test/utils'
 import { BatteryHistory } from './components/BatteryHistory'
 import { ChassisFormDialog } from './components/ChassisFormDialog'
 import { ChassisImportDialog } from './components/ChassisImportDialog'
+import ChassisDetailPage from './pages/ChassisDetailPage'
 import ChassisListPage from './pages/ChassisListPage'
 import type { Chassis, VehicleBattery } from './types'
 
@@ -52,6 +55,12 @@ const chassis = (over: Partial<Chassis> = {}): Chassis =>
     used_by_vehicle: null,
     import_batch: null,
     remarks: '',
+    controller_no: 'CT0001',
+    speedometer_no: 'SP0001',
+    frozen: false,
+    frozen_at: null,
+    freeze_reason: '',
+    sales: [],
     locked: false,
     battery: null,
     photos: [],
@@ -286,5 +295,51 @@ describe('ChassisFormDialog', () => {
       const patch = mocks.apiFetch.mock.calls.find(([, i]) => i?.method === 'PATCH')
       expect(patch?.[1].body).toEqual({ remarks: 'sold' })
     })
+  })
+})
+
+describe('A frozen chassis (X5.4)', () => {
+  const show = () => {
+    mocks.apiFetch.mockResolvedValue(
+      chassis({
+        frozen: true,
+        frozen_at: '2026-12-02T10:00:00Z',
+        freeze_reason: 'FAILED_ATTEMPTS',
+      }),
+    )
+    renderWithProviders(
+      <Routes>
+        <Route path="/settings/chassis/:id" element={<ChassisDetailPage />} />
+      </Routes>,
+      { route: '/settings/chassis/c1' },
+    )
+  }
+
+  it('is unfrozen with a reason', async () => {
+    as(['chassis.view', 'chassis.unfreeze'])
+    show()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      bn.chassis.freezeReason.FAILED_ATTEMPTS,
+    )
+    await userEvent.click(screen.getByRole('button', { name: bn.chassis.unfreeze }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.type(
+      within(dialog).getByLabelText(common.confirm.reasonLabel),
+      'the buyer mistyped',
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: bn.chassis.unfreeze }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/chassis/c1/unfreeze/', {
+        method: 'POST',
+        body: { reason: 'the buyer mistyped' },
+      }),
+    )
+  })
+
+  it('shows the freeze but no unfreeze button without the permission', async () => {
+    as(['chassis.view', 'chassis.manage'])
+    show()
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('button', { name: bn.chassis.unfreeze })).not.toBeInTheDocument()
   })
 })

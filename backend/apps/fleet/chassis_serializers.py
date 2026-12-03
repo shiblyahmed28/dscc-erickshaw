@@ -5,8 +5,17 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
+from apps.core import pii
+
 from .enums import BatteryType, ChassisPhotoView, ChassisStatus
-from .models import Battery, ChassisImportBatch, ChassisMaster, ChassisPhoto, VehicleBattery
+from .models import (
+    Battery,
+    ChassisImportBatch,
+    ChassisMaster,
+    ChassisPhoto,
+    ChassisSale,
+    VehicleBattery,
+)
 
 
 class BatterySerializer(s.ModelSerializer[Battery]):
@@ -52,6 +61,32 @@ class ChassisPhotoSerializer(s.ModelSerializer[ChassisPhoto]):
         read_only_fields = fields
 
 
+class ChassisSaleSerializer(s.ModelSerializer[ChassisSale]):
+    """A sale record; the buyer's NID in full (ADR-X01), never the code (only its hash exists)."""
+
+    buyer_nid = s.SerializerMethodField()
+
+    class Meta:
+        model = ChassisSale
+        fields = [
+            "id",
+            "method",
+            "dealer_name",
+            "sold_on",
+            "invoice_no",
+            "buyer_nid",
+            "code_count",
+            "code_issued_at",
+            "is_current",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    @extend_schema_field(s.CharField())
+    def get_buyer_nid(self, obj: ChassisSale) -> str:
+        return pii.plain_nid(obj)
+
+
 class ChassisSerializer(s.ModelSerializer[ChassisMaster]):
     manufacturer_name_bn = s.CharField(source="manufacturer.name_bn", read_only=True)
     manufacturer_name_en = s.CharField(source="manufacturer.name_en", read_only=True)
@@ -60,6 +95,8 @@ class ChassisSerializer(s.ModelSerializer[ChassisMaster]):
     photos = s.SerializerMethodField()
     locked = s.SerializerMethodField()
     sold = s.SerializerMethodField()
+    frozen = s.SerializerMethodField()
+    sales = ChassisSaleSerializer(many=True, read_only=True)
 
     class Meta:
         model = ChassisMaster
@@ -82,6 +119,7 @@ class ChassisSerializer(s.ModelSerializer[ChassisMaster]):
             "width_mm",
             "height_mm",
             "controller_no",
+            "speedometer_no",
             "speed_limiter_kmh",
             "horn_db",
             "speedometer_fitted",
@@ -99,6 +137,10 @@ class ChassisSerializer(s.ModelSerializer[ChassisMaster]):
             "remarks",
             "locked",
             "sold",
+            "frozen",
+            "frozen_at",
+            "freeze_reason",
+            "sales",
             "battery",
             "photos",
             "created_at",
@@ -109,6 +151,10 @@ class ChassisSerializer(s.ModelSerializer[ChassisMaster]):
     @extend_schema_field(s.BooleanField())
     def get_locked(self, obj: ChassisMaster) -> bool:
         return obj.status in (ChassisStatus.RESERVED, ChassisStatus.USED)
+
+    @extend_schema_field(s.BooleanField())
+    def get_frozen(self, obj: ChassisMaster) -> bool:
+        return obj.frozen_at is not None
 
     @extend_schema_field(s.BooleanField())
     def get_sold(self, obj: ChassisMaster) -> bool:
@@ -134,6 +180,8 @@ class ChassisWriteSerializer(s.Serializer[None]):
         required=False, allow_null=True, min_value=1990, max_value=2100
     )
     colour = s.CharField(max_length=50, required=False, allow_blank=True)
+    controller_no = s.CharField(max_length=60, required=False, allow_blank=True)
+    speedometer_no = s.CharField(max_length=60, required=False, allow_blank=True)
     seat_capacity = s.IntegerField(required=False, min_value=2, max_value=4)
     body_type = s.CharField(max_length=60, required=False, allow_blank=True)
     length_mm = s.IntegerField(required=False, allow_null=True, min_value=0)
@@ -147,6 +195,10 @@ class ChassisWriteSerializer(s.Serializer[None]):
 
 
 class ChassisBlockSerializer(s.Serializer[None]):
+    reason = s.CharField(max_length=500)
+
+
+class ChassisUnfreezeSerializer(s.Serializer[None]):
     reason = s.CharField(max_length=500)
 
 

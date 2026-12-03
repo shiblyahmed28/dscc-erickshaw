@@ -21,6 +21,7 @@ from apps.core import audit, events
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
+from . import quota
 from .enums import ChassisApproval
 from .models import ChassisMaster
 
@@ -92,6 +93,8 @@ def _apply(
             c.decided_by, c.decided_at = actor, now
         c.stamp(actor)
         c.save()
+        if to == ChassisApproval.REJECTED:
+            quota.give_back(actor=actor, chassis=c)  # X5.4: a rejected chassis frees its place
         audit.record(
             actor=actor,
             action=_AUDIT[to],

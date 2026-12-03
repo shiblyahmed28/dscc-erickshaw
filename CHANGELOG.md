@@ -13,6 +13,30 @@ Entry template:
 ### Known gaps
 ```
 
+## [X5.4] — 2026-12-03 — Chassis protection: quota, part numbers, sale code, silent check, freeze
+### Added
+- A manufacturer's chassis takes one place of the model licence quota (typed or imported); given back on draft delete, model change and final rejection.
+- Required at entry: motor, controller, battery and speedometer serials and the chassis plate photo (import column `speedometer_serial`, picture `<chassis_no>_plate.jpg`).
+- Sale record (`manufacturer.sales`): one-time sale code or buyer NID, dealer, date, invoice number; invoice PDF with the code once, reprint without it, new code stops the old one.
+- Freeze after `CHASSIS_FAILED_ATTEMPTS_FREEZE` (5) wrong checks in `CHASSIS_FAILED_WINDOW_HOURS` (24), or a duplicate chassis or motor number; unfreeze with a reason (`chassis.unfreeze`); events `chassis.suspicious_attempt`, `chassis.mismatch`.
+- Inspection "parts match": plate photo and each recorded number; a mismatch fails the inspection and is listed on the defect notice.
+- Settings `CHASSIS_FAILED_ATTEMPTS_FREEZE` (5), `CHASSIS_FAILED_WINDOW_HOURS` (24), `CHASSIS_SALE_CODE_LENGTH` (10).
+### Changed
+- A model without a valid model licence gets no chassis. Passing an application's inspection needs every recorded part number answered.
+- Tests moved to the new rules (ADR-X44): manufacturer chassis tests give a model licence and the part numbers; inspection helpers answer the parts; the permission count is 149; browser specs answer the parts.
+### Removed
+- Nothing.
+### Database
+- `fleet/0024_x54_chassis_protection`, `licensing/0007_x54_chassis_protection`. Servers: `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_templates`, restart worker and beat.
+### Fixed
+- Review fixes before the commit: the defect notice no longer prints a recorded part number; a refused check on a frozen chassis costs the same queries as any other; only a free chassis can be frozen by wrong codes; `purge_demo_data` handles sales and attempts; a staff change of the sale fields closes the sale record; a quota used up in between reads "quota full".
+### Verify
+- `make ci`: backend 2967 passed / 4 skipped, coverage 94.14 %, frontend 760, build green. Migrations `fleet/0024` and `licensing/0007` applied, reversed and applied again on the development database. `make e2e`: 45 passed, 1 flaky (`approvals.spec.ts` stalled once while opening a task from the inbox, after the inspection had completed, and passed on retry); that spec then passed 2 of 2 with retries off.
+### Gaps / Bugs / Manual tests
+- Gaps: part numbers are not checked for being unique; the chassis dialog does not show the quota left; whoever knows an approved chassis number can freeze it with wrong codes (by design); a staff vehicle record with a duplicate number is refused without freezing; the claim token still has no age limit (X2.2).
+- Bugs: found and fixed before the commit: the six review points above; another maker's empty sale request answered 400 instead of 404; a part-number answer was demanded even for a failing inspection. Open: no known high; the lows under "New from X5.4" in `TODO.md`.
+- Manual tests (pending, human): record a sale, use the code as a citizen, try wrong codes on another chassis until it freezes, check the alert as DSCC.
+
 ## [X5.3] — 2026-12-03 — Manufacturer: renewal, more models, quota
 ### Added
 - Manufacturer portal applications (`/api/v1/manufacturing/portal/applications/`): licence renewal (`MFR_RENEW`), a new model and a larger quota (`MODEL_APP`), paid online; permission `manufacturer.apply` (`manufacturer_admin`).

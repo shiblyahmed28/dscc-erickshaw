@@ -6,6 +6,7 @@ manufacturer named in the header ``X-Act-As-Manufacturer``. A chassis of another
 simply not found.
 """
 
+import base64
 from typing import Any, cast
 
 from django.db.models import Count, QuerySet
@@ -24,12 +25,14 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
 
-from . import chassis_selectors, manufacturers, submissions
+from . import chassis_selectors, manufacturers, sales, submissions
 from . import chassis_serializers as cs
+from .enums import SaleMethod
 from .models import ApprovedModel, ChassisBatch, ChassisMaster, Manufacturer
 
 PAGE = "page.manufacturer"
 MANAGE = "manufacturer.chassis_manage"
+SALES = "manufacturer.sales"
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MAX_UPLOAD = 5 * 1024 * 1024
 MAX_ZIP_UPLOAD = 200 * 1024 * 1024
@@ -114,6 +117,9 @@ class PortalChassisWriteSerializer(s.Serializer[None]):
     width_mm = s.IntegerField(required=False, allow_null=True, min_value=0)
     height_mm = s.IntegerField(required=False, allow_null=True, min_value=0)
     controller_no = s.CharField(max_length=60, required=False, allow_blank=True)
+    speedometer_no = s.CharField(max_length=60, required=False, allow_blank=True)
+    # required when the chassis is entered (X5.4); later pictures use the photos action
+    plate_photo = s.UUIDField(required=False)
     speed_limiter_kmh = s.DecimalField(
         max_digits=5, decimal_places=1, required=False, allow_null=True
     )
@@ -138,6 +144,22 @@ class PortalChassisSerializer(cs.ChassisSerializer):
         if obj.approval_status not in submissions.EDITABLE:
             return []
         return submissions.missing_for_submit(obj)
+
+
+class PortalSaleSerializer(s.Serializer[None]):
+    method = s.ChoiceField(choices=SaleMethod.choices)
+    dealer_name = s.CharField(max_length=150)
+    sold_on = s.DateField()
+    invoice_no = s.CharField(max_length=60)
+    buyer_nid = s.CharField(max_length=40, required=False, allow_blank=True)
+
+
+class PortalSaleResultSerializer(s.Serializer[None]):
+    chassis = cs.ChassisSerializer()
+    # shown this once; empty for a sale by NID
+    sale_code = s.CharField(allow_blank=True)
+    file_name = s.CharField()
+    invoice_pdf = s.CharField(help_text="The invoice PDF, base64")
 
 
 class PortalSubmitSerializer(s.Serializer[None]):
@@ -226,6 +248,9 @@ class PortalChassisViewSet(
         "destroy": MANAGE,
         "add_photo": MANAGE,
         "submit": MANAGE,
+        "sale": SALES,
+        "sale_code": SALES,
+        "sale_invoice": SALES,
     }
     serializer_class = PortalChassisSerializer
     queryset = ChassisMaster.objects.none()
@@ -278,6 +303,7 @@ class PortalChassisViewSet(
         ser.is_valid(raise_exception=True)
         data = dict(ser.validated_data)
         battery = data.pop("battery", None) if "battery" in data else None
+        data.pop("plate_photo", None)
         obj = submissions.update_chassis(
             actor=_user(request),
             maker=maker_of(request),
@@ -308,6 +334,53 @@ class PortalChassisViewSet(
             request=request,
         )
         return Response(self._row(pk), status=status.HTTP_201_CREATED)
+
+    def _sold(self, pk: Any, sale: Any, code: str, document: bytes) -> Response:
+        body = {
+            "chassis": self._row(pk),
+            "sale_code": code,
+            "file_name": f"invoice-{sale.invoice_no}.pdf",
+            "invoice_pdf": base64.b64encode(document).decode("ascii"),
+        }
+        # the code is in this answer only: no cache may keep it
+        return Response(body, headers={"Cache-Control": "no-store"})
+
+    @extend_schema(request=PortalSaleSerializer, responses=PortalSaleResultSerializer)
+    @action(detail=True, methods=["post"])
+    def sale(self, request: Request, pk: str) -> Response:
+        """Record the sale; the answer carries the sale code and the invoice PDF once."""
+        chassis = self.get_object()  # another maker's record is 404 before anything else
+        ser = PortalSaleSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        sale, code, document = sales.record_sale(
+            actor=_user(request),
+            maker=maker_of(request),
+            chassis=chassis,
+            request=request,
+            **ser.validated_data,
+        )
+        return self._sold(pk, sale, code, document)
+
+    @extend_schema(request=None, responses=PortalSaleResultSerializer)
+    @action(detail=True, methods=["post"], url_path="sale-code")
+    def sale_code(self, request: Request, pk: str) -> Response:
+        """A new sale code; the old one stops working."""
+        sale, code, document = sales.regenerate_code(
+            actor=_user(request),
+            maker=maker_of(request),
+            chassis=self.get_object(),
+            request=request,
+        )
+        return self._sold(pk, sale, code, document)
+
+    @extend_schema(responses={(200, "application/pdf"): bytes})
+    @action(detail=True, methods=["get"], url_path="sale-invoice")
+    def sale_invoice(self, request: Request, pk: str) -> HttpResponse:
+        """The current invoice again, without the code."""
+        sale, document = sales.reprint(maker=maker_of(request), chassis=self.get_object())
+        response = HttpResponse(document, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="invoice-{sale.pk}.pdf"'
+        return response
 
     @extend_schema(request=PortalSubmitSerializer, responses={200: dict})
     @action(detail=False, methods=["post"])

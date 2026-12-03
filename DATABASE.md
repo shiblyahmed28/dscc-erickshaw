@@ -133,9 +133,11 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
 - **fleet_manufacturer_capacity** (ManufacturerCapacity, W4.1): manufacturer→fleet_manufacturer; seats:PositiveSmallIntegerField[2|4]
   - constraints: Check:fleet_mfr_capacity_2_or_4, Unique:fleet_mfr_capacity_unique (manufacturer, seats)
 - **fleet_chassisimportbatch** (ChassisImportBatch): file_name:CharField; rows:PositiveIntegerField; created_count:PositiveIntegerField; status:CharField[APPLIED|ROLLED_BACK]; rolled_back_at:DateTimeField; created_makers:JSONField
-- **fleet_chassismaster** (ChassisMaster): manufacturer→fleet_manufacturer; chassis_no:CharField(U); motor_no:CharField(U); chassis_no_raw:CharField; motor_no_raw:CharField; model:CharField; manufacture_year:PositiveSmallIntegerField; colour:CharField; seat_capacity:PositiveSmallIntegerField; body_type:CharField; length_mm:PositiveIntegerField; width_mm:PositiveIntegerField; height_mm:PositiveIntegerField; status:CharField[AVAILABLE|RESERVED|USED|BLOCKED]; blocked_reason:TextField; reserved_by_application_id:UUIDField; used_by_vehicle→fleet_vehicle; import_batch→fleet_chassisimportbatch; remarks:TextField; batch→fleet_chassis_batch; approval_status:CharField[DRAFT|SUBMITTED|VERIFIED|RETURNED|REJECTED|APPROVED] (default APPROVED: staff-added records); approved_model→fleet_approvedmodel; controller_no:CharField; speed_limiter_kmh:Decimal(5,1); horn_db:Decimal(5,1); speedometer_fitted:Boolean(null); review_note:TextField; verified_by→iam_user; verified_at; decided_by→iam_user; decided_at (W4.2); sold_to_nid_hash, claim_code_hash:CharField(null, unused)
+- **fleet_chassismaster** (ChassisMaster): manufacturer→fleet_manufacturer; chassis_no:CharField(U); motor_no:CharField(U); chassis_no_raw:CharField; motor_no_raw:CharField; model:CharField; manufacture_year:PositiveSmallIntegerField; colour:CharField; seat_capacity:PositiveSmallIntegerField; body_type:CharField; length_mm:PositiveIntegerField; width_mm:PositiveIntegerField; height_mm:PositiveIntegerField; status:CharField[AVAILABLE|RESERVED|USED|BLOCKED]; blocked_reason:TextField; reserved_by_application_id:UUIDField; used_by_vehicle→fleet_vehicle; import_batch→fleet_chassisimportbatch; remarks:TextField; batch→fleet_chassis_batch; approval_status:CharField[DRAFT|SUBMITTED|VERIFIED|RETURNED|REJECTED|APPROVED] (default APPROVED: staff-added records); approved_model→fleet_approvedmodel; controller_no:CharField; speed_limiter_kmh:Decimal(5,1); horn_db:Decimal(5,1); speedometer_fitted:Boolean(null); review_note:TextField; verified_by→iam_user; verified_at; decided_by→iam_user; decided_at (W4.2); sold_to_nid_hash, claim_code_hash:CharField(null; set by a sale, X2.2/X5.4); speedometer_no:CharField; quota_licence_id:UUID(null; the MODEL licence this chassis counts against, no FK); frozen_at, unfrozen_at:DateTime(null); freeze_reason:CharField[FAILED_ATTEMPTS|DUPLICATE_SERIAL] (X5.4)
   - constraints: Check:fleet_chassis_seats_2_or_4, Check:fleet_chassis_blocked_has_reason, Check:fleet_chassis_used_has_vehicle, Check:fleet_chassis_reserved_has_application
   - indexes: fleet_chassis_maker_status, fleet_chassis_approval (approval_status, status)
+- **fleet_chassis_sale** (ChassisSale, X5.4): chassis→fleet_chassismaster (PROTECT); method:CharField[CODE|NID]; dealer_name; sold_on; invoice_no; buyer_nid_encrypted, buyer_nid_hash, buyer_nid_last4; code_issued_at; code_count; is_current (one current per chassis). The code itself is only the keyed hash on the chassis
+- **fleet_chassis_claim_attempt** (ChassisClaimAttempt, X5.4): chassis→fleet_chassismaster (null); user→iam_user; counted:bool; at. One row per refused citizen check
 - **fleet_chassisphoto** (ChassisPhoto): chassis→fleet_chassismaster; view:CharField[FRONT|BACK|LEFT|RIGHT|CHASSIS_PLATE|OTHER]; file→core_file; is_current:BooleanField
 - **fleet_document_print** (DocumentPrint): registration→fleet_registration; doc_type:CharField[PLATE|CARD]; cycle_no:PositiveSmallIntegerField; invoice→finance_invoice; file→core_file; settings_snapshot:JSONField; printed_at:DateTimeField
   - constraints: Unique:fleet_document_print_invoice_once
@@ -432,7 +434,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-133 managed tables in 15 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+135 managed tables in 15 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### compliance
 
@@ -497,8 +499,10 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `fleet_battery` | Battery | chassis_id → fleet_chassismaster, type, capacity_ah, voltage_v, brand, serial_no, purchase_date, weight_kg, count, remarks | — |
 | `fleet_bluebook` | BlueBook | registration_id → fleet_registration, blue_book_no, garage_id → geo_garage, snapshot, issued_on, file_id → core_file, plate_file_id → core_file, plate_sheet_file_id → core_file, superseded_by_id → fleet_bluebook | — |
 | `fleet_chassis_batch` | ChassisBatch | manufacturer_id → fleet_manufacturer, batch_no, source_file_name, status, submitted_at, submitted_by_id → iam_user | — |
+| `fleet_chassis_claim_attempt` | ChassisClaimAttempt | chassis_id → fleet_chassismaster, user_id → iam_user, counted, at | — |
+| `fleet_chassis_sale` | ChassisSale | chassis_id → fleet_chassismaster, method, dealer_name, sold_on, invoice_no, buyer_nid_encrypted, buyer_nid_hash, buyer_nid_last4, code_issued_at, code_count, is_current | fleet_chassis_one_current_sale |
 | `fleet_chassisimportbatch` | ChassisImportBatch | file_name, rows, created_count, status, rolled_back_at, created_makers | — |
-| `fleet_chassismaster` | ChassisMaster | manufacturer_id → fleet_manufacturer, chassis_no, motor_no, chassis_no_raw, motor_no_raw, model, manufacture_year, colour, seat_capacity, body_type, length_mm, width_mm, height_mm, status, blocked_reason, reserved_by_application_id, used_by_vehicle_id → fleet_vehicle, import_batch_id → fleet_chassisimportbatch, remarks, batch_id → fleet_chassis_batch, approval_status, approved_model_id → fleet_approvedmodel, review_note, verified_by_id → iam_user, verified_at, decided_by_id → iam_user, decided_at, controller_no, speed_limiter_kmh, horn_db, speedometer_fitted, sold_to_nid_hash, claim_code_hash | fleet_chassis_seats_2_or_4, fleet_chassis_blocked_has_reason, fleet_chassis_used_has_vehicle, fleet_chassis_reserved_has_application |
+| `fleet_chassismaster` | ChassisMaster | manufacturer_id → fleet_manufacturer, chassis_no, motor_no, chassis_no_raw, motor_no_raw, model, manufacture_year, colour, seat_capacity, body_type, length_mm, width_mm, height_mm, status, blocked_reason, reserved_by_application_id, used_by_vehicle_id → fleet_vehicle, import_batch_id → fleet_chassisimportbatch, remarks, batch_id → fleet_chassis_batch, approval_status, approved_model_id → fleet_approvedmodel, review_note, verified_by_id → iam_user, verified_at, decided_by_id → iam_user, decided_at, controller_no, speed_limiter_kmh, horn_db, speedometer_fitted, speedometer_no, quota_licence_id, frozen_at, freeze_reason, unfrozen_at, sold_to_nid_hash, claim_code_hash | fleet_chassis_seats_2_or_4, fleet_chassis_blocked_has_reason, fleet_chassis_used_has_vehicle, fleet_chassis_reserved_has_application |
 | `fleet_chassisphoto` | ChassisPhoto | chassis_id → fleet_chassismaster, view, file_id → core_file, is_current | — |
 | `fleet_document_handover` | DocumentHandover | registration_id → fleet_registration, application_id, status, channel, target_hint, otp_id → iam_otp, started_by_id → iam_user, started_at, resend_count, wrong_tries, items, other_items, delivered_by_id → iam_user, delivered_at, cancel_reason | fleet_handover_one_started, fleet_handover_one_delivered |
 | `fleet_document_print` | DocumentPrint | registration_id → fleet_registration, doc_type, cycle_no, invoice_id → finance_invoice, file_id → core_file, settings_snapshot, printed_at | fleet_document_print_invoice_once |
@@ -683,6 +687,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | fleet | ChassisSource | MASTER, MANUAL |
 | fleet | ChassisStatus | AVAILABLE, RESERVED, USED, BLOCKED |
 | fleet | DocumentPrintType | PLATE, CARD |
+| fleet | FreezeReason | FAILED_ATTEMPTS, DUPLICATE_SERIAL |
 | fleet | HandoverItem | PLATE, CARD, BLUE_BOOK |
 | fleet | HandoverStatus | STARTED, DELIVERED, CANCELLED |
 | fleet | ManufacturerStatus | ACTIVE, SUSPENDED |
@@ -690,6 +695,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | fleet | PhotoView | FRONT, BACK, LEFT, RIGHT, CHASSIS_NO, MOTOR_NO |
 | fleet | QrTargetType | VEHICLE, OWNER, LICENCE |
 | fleet | RegistrationStatus | ACTIVE, SUSPENDED, CANCELLED, EXPIRED |
+| fleet | SaleMethod | CODE, NID |
 | fleet | Shift | DAY, NIGHT, FULL |
 | fleet | SubmissionStatus | DRAFT, SUBMITTED |
 | fleet | VehicleStatus | DRAFT, REGISTERED, SUSPENDED, CANCELLED, END_OF_LIFE |
@@ -723,7 +729,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | licensing | ChecklistRunStatus | DRAFT, SIGNED |
 | licensing | CommitteePurpose | MANUFACTURER, MODEL |
 | licensing | CommitteeRole | CHAIR, SECRETARY, MEMBER |
-| licensing | LicenceEventType | ISSUED, ADOPTED, RENEWED, SUSPENDED, REINSTATED, CANCELLED, EXPIRED, CLOSED, QUOTA_USED, QUOTA_RAISED, REMINDED, PDF_MADE |
+| licensing | LicenceEventType | ISSUED, ADOPTED, RENEWED, SUSPENDED, REINSTATED, CANCELLED, EXPIRED, CLOSED, QUOTA_USED, QUOTA_RAISED, QUOTA_FREED, REMINDED, PDF_MADE |
 | licensing | LicenceKind | MANUFACTURER, MODEL, LEARNER, DRIVING, GARAGE, CHARGING |
 | licensing | LicenceStatus | ACTIVE, EXPIRED, SUSPENDED, CANCELLED, CLOSED |
 | licensing | RoundPurpose | DOCUMENTS, POST_VISIT, MODEL |

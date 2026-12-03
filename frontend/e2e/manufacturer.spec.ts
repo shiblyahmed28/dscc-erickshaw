@@ -18,7 +18,7 @@ import { makePng } from './images'
 // X5.2: a manufacturer from the application to its own portal login. A citizen applies and pays,
 // an officer verifies, the committee approves the papers, visits and tests the model, the chair
 // approves with a quota, the fee is paid, the issuer issues, and the new company login (set up
-// from the e-mailed link, with TOTP) adds a chassis. All data is invented; each run adds rows.
+// from the e-mailed link, with TOTP) adds a chassis with its part numbers. All data is invented; each run adds rows.
 
 const EMPTY = { cookies: [], origins: [] }
 const PNG = makePng(800, 600).toString('base64')
@@ -368,12 +368,21 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     await portal.locator('#kc-login').click()
     await portal.waitForURL(/localhost:8090\/officer\//)
     await expect(portal.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+    // X5.4: a chassis comes with every part number and the plate photo, and takes a quota place
     const chassis = await call(portal, 'POST', '/fleet/portal/chassis/', {
       chassis_no: `X52CH${tag.toUpperCase()}`,
       motor_no: `X52MT${tag.toUpperCase()}`,
       model: modelName,
+      controller_no: `X54CT${tag.toUpperCase()}`,
+      speedometer_no: `X54SP${tag.toUpperCase()}`,
+      battery: { type: 'LITHIUM_ION', count: 1, serial_no: `X54BT${tag.toUpperCase()}` },
+      plate_photo: await upload(portal, '/core/files/', 'VEHICLE_PHOTO'),
     })
     expect(chassis.id).toBeTruthy()
+    const { models } = await call<{
+      models: { model_name: string; licence: { quota_used: number } }[]
+    }>(portal, 'GET', '/manufacturing/portal/applications/overview/')
+    expect(models.find((m) => m.model_name === modelName)?.licence.quota_used).toBe(1)
 
     // ---- X5.3: the company asks for a larger quota from its portal, pays, fills, submits
     await portal.goto('/officer/manufacturer/models')

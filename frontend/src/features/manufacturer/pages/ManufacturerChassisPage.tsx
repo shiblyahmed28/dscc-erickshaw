@@ -17,6 +17,7 @@ import {
   type PhotoView,
   type PortalChassis,
   useAddPhoto,
+  downloadInvoice,
   useDeleteChassis,
   usePortalChassis,
   useSubmit,
@@ -24,6 +25,7 @@ import {
 import { PhotoThumb } from '@/features/chassis/components/PhotoThumb'
 import { ChassisDialog } from '../components/ChassisDialog'
 import { LicenceBanner } from '../components/LicenceBanner'
+import { SaleDialog } from '../components/SaleDialog'
 
 const STATUSES: Approval[] = ['DRAFT', 'RETURNED', 'SUBMITTED', 'VERIFIED', 'APPROVED', 'REJECTED']
 const EDITABLE: Approval[] = ['DRAFT', 'RETURNED']
@@ -70,6 +72,62 @@ function Photos({ c }: { c: PortalChassis }) {
   )
 }
 
+/** An approved chassis: record its sale, make a new code, print the invoice again. */
+function Sale({ c }: { c: PortalChassis }) {
+  const { t } = useTranslation('manufacturer')
+  const apiError = useApiError()
+  const [dialog, setDialog] = useState<'record' | 'code' | null>(null)
+  const sale = c.sales.find((s) => s.is_current)
+  const open = c.status === 'AVAILABLE' && !c.frozen
+  return (
+    <div className="grid gap-2">
+      {sale ? (
+        <p className="m-0 text-sm" data-testid="sale">
+          {t('sale.recorded', { invoice: sale.invoice_no, dealer: sale.dealer_name })} ·{' '}
+          {t(sale.method === 'CODE' ? 'sale.byCode' : 'sale.byNid')}
+          {sale.buyer_nid ? <span dir="ltr"> · {sale.buyer_nid}</span> : null}
+        </p>
+      ) : null}
+      <Can perm="manufacturer.sales">
+        <div className="flex flex-wrap gap-2">
+          {open ? (
+            <Button size="sm" className="min-h-11" onClick={() => setDialog('record')}>
+              {sale ? t('sale.recordAgain') : t('sale.record')}
+            </Button>
+          ) : null}
+          {open && sale?.method === 'CODE' ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setDialog('code')}
+            >
+              {t('sale.newCode')}
+            </Button>
+          ) : null}
+          {sale ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-11"
+              onClick={() =>
+                void downloadInvoice(c.id, `invoice-${sale.invoice_no}.pdf`).catch((e: unknown) =>
+                  toast.error(apiError(e)),
+                )
+              }
+            >
+              {t('sale.reprint')}
+            </Button>
+          ) : null}
+        </div>
+      </Can>
+      {dialog ? (
+        <SaleDialog chassis={c} newCode={dialog === 'code'} onClose={() => setDialog(null)} />
+      ) : null}
+    </div>
+  )
+}
+
 function Row({ c, onEdit }: { c: PortalChassis; onEdit: (c: PortalChassis) => void }) {
   const { t } = useTranslation('manufacturer')
   const apiError = useApiError()
@@ -98,7 +156,13 @@ function Row({ c, onEdit }: { c: PortalChassis; onEdit: (c: PortalChassis) => vo
           {t('chassis.missing')}: {c.missing.join(', ')}
         </p>
       ) : null}
+      {c.frozen ? (
+        <p role="status" className="m-0 text-sm text-bad" data-testid="frozen">
+          {t('chassis.frozen')}
+        </p>
+      ) : null}
       <Photos c={c} />
+      {c.approval_status === 'APPROVED' ? <Sale c={c} /> : null}
       {editable ? (
         <Can perm="manufacturer.chassis_manage">
           <div className="flex flex-wrap gap-2">

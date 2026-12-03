@@ -11,7 +11,12 @@ from rest_framework.test import APIClient
 
 from apps.compliance import documents, selectors, services
 from apps.compliance.models import Checklist, FitnessCertificate, Inspection
-from apps.compliance.tests.helpers import complete, form4_items, open_police_rules
+from apps.compliance.tests.helpers import (
+    all_parts_match,
+    complete,
+    form4_items,
+    open_police_rules,
+)
 from apps.core import storage
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import EventLog, RegulatoryRule
@@ -430,7 +435,11 @@ def test_the_api_covers_the_inspection_flow_and_the_scope_rules(case, person):
     assert refused.json()["code"] == "INSPECTION_VERIFICATION_REQUIRED"
     ticked = insp_api.put(
         f"{URL}inspections/{body['id']}/verification/",
-        {"verification": {"documents": True, "nid": True, "chassis": True}, "notes": "ok"},
+        {
+            "verification": {"documents": True, "nid": True, "chassis": True},
+            "serial_matches": all_parts_match(Inspection.objects.get(pk=body["id"])),
+            "notes": "ok",
+        },
         format="json",
     )
     assert ticked.status_code == 200, ticked.content

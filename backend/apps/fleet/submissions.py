@@ -5,6 +5,8 @@ named ``<chassis_no>_<view>.jpg``), keep them as DRAFT, and submit them. Everyth
 one manufacturer, found from the user's organisation; nothing of another manufacturer is ever
 read or written. Review and approval of a submission is W4.2.
 A new model is asked for with a model-approval application (``manufacturing``, X5.3).
+X5.4: a chassis needs its model, the motor, controller, battery and speedometer serials and the
+chassis plate photo at entry, and takes a place of the model licence's quota (``quota``).
 """
 
 import io
@@ -22,7 +24,7 @@ from apps.core import audit, events, files, numbering, settings_store
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
 
-from . import chassis_import, chassis_services, manufacturers
+from . import chassis_import, chassis_services, manufacturers, quota
 from .enums import (
     ChassisApproval,
     ChassisPhotoView,
@@ -67,7 +69,16 @@ _REQUIRED_FIELDS = (
     ("speed_limiter_kmh", "speed limiter"),
     ("horn_db", "horn"),
     ("speedometer_fitted", "speedometer"),
+    ("speedometer_no", "speedometer serial"),
 )
+# X5.4: what every chassis carries from the moment it is entered
+COMPONENT_LABELS = {
+    "motor_no": ("মোটর নম্বর", "motor serial"),
+    "controller_no": ("কন্ট্রোলার নম্বর", "controller serial"),
+    "battery_serial": ("ব্যাটারি নম্বর", "battery serial"),
+    "speedometer_no": ("স্পিডোমিটার নম্বর", "speedometer serial"),
+    "plate_photo": ("চেসিস প্লেটের ছবি", "chassis plate photo"),
+}
 _REQUIRED_BATTERY = (
     ("type", "battery type"),
     ("capacity_ah", "battery capacity"),
@@ -168,21 +179,57 @@ def new_batch(actor: Any, maker: Manufacturer, file_name: str) -> ChassisBatch:
     return batch
 
 
+def _require_components(missing: list[str]) -> None:
+    if missing:
+        raise BusinessRuleError.from_code(
+            "CHASSIS_COMPONENTS_REQUIRED",
+            missing_bn=", ".join(COMPONENT_LABELS[k][0] for k in missing),
+            missing_en=", ".join(COMPONENT_LABELS[k][1] for k in missing),
+            data={"missing": missing},
+        )
+
+
+def _blank(value: Any) -> bool:
+    return not str(value or "").strip()
+
+
+def _count_against_quota(
+    actor: Any, maker: Manufacturer, rows: list[ChassisMaster], model: ApprovedModel
+) -> None:
+    """Take one place of the model's quota for each of ``rows`` and remember which licence."""
+    licence = quota.take(actor=actor, maker=maker, model=model, count=len(rows))
+    for row in rows:
+        row.quota_licence_id = licence.pk
+        row.save(update_fields=["quota_licence_id", "updated_at"])
+
+
 def add_chassis(
     *,
     actor: Any,
     maker: Manufacturer,
     chassis_no: str,
     motor_no: str,
+    plate_photo: Any = None,
     battery: dict[str, Any] | None = None,
     request: Any = None,
     **fields: Any,
 ) -> ChassisMaster:
     manufacturers.assert_licence_valid(maker)
     values = check_values(maker, fields)
+    model = values.get("approved_model")
+    if model is None:
+        raise BusinessRuleError.from_code("CHASSIS_MODEL_REQUIRED")
+    given = {
+        "motor_no": motor_no,
+        "controller_no": values.get("controller_no"),
+        "battery_serial": (battery or {}).get("serial_no"),
+        "speedometer_no": values.get("speedometer_no"),
+        "plate_photo": plate_photo,
+    }
+    _require_components([k for k, v in given.items() if _blank(v)])
     with transaction.atomic():
         batch = _current_draft_batch(actor, maker)
-        return chassis_services.create_chassis(
+        chassis = chassis_services.create_chassis(
             actor=actor,
             manufacturer_id=maker.pk,
             chassis_no=chassis_no,
@@ -193,6 +240,15 @@ def add_chassis(
             request=request,
             **values,
         )
+        _count_against_quota(actor, maker, [chassis], model)
+        set_photo(
+            actor=actor,
+            chassis=chassis,
+            view=ChassisPhotoView.CHASSIS_PLATE,
+            file_id=plate_photo,
+            request=request,
+        )
+    return chassis
 
 
 def _editable(chassis: ChassisMaster) -> None:
@@ -210,6 +266,13 @@ def update_chassis(
     **fields: Any,
 ) -> ChassisMaster:
     _editable(chassis)
+    # the components can be corrected, never removed (X5.4)
+    blanked: list[str] = [
+        k for k in ("controller_no", "speedometer_no") if k in fields and _blank(fields[k])
+    ]
+    if battery is not None and "serial_no" in battery and _blank(battery["serial_no"]):
+        blanked.append("battery_serial")
+    _require_components(blanked)
     merged = {
         "model": chassis.model,
         "seat_capacity": chassis.seat_capacity,
@@ -221,9 +284,23 @@ def update_chassis(
     changes = {
         k: checked[k] for k in {*fields, "approved_model", "seat_capacity", "model"} if k in checked
     }
-    return chassis_services.update_chassis(
-        actor=actor, chassis=chassis, battery=battery, request=request, **changes
-    )
+    with transaction.atomic():
+        locked = ChassisMaster.objects.select_for_update().get(pk=chassis.pk)
+        _editable(locked)
+        new_model = checked.get("approved_model")
+        moved = "model" in fields and (
+            new_model is None or str(checked["model"]).lower() != locked.model.lower()
+        )
+        if moved:
+            if new_model is None:
+                raise BusinessRuleError.from_code("CHASSIS_MODEL_REQUIRED")
+            quota.give_back(actor=actor, chassis=locked)
+        done = chassis_services.update_chassis(
+            actor=actor, chassis=locked, battery=battery, request=request, **changes
+        )
+        if moved and new_model is not None:
+            _count_against_quota(actor, maker, [done], new_model)
+    return done
 
 
 def delete_draft(*, actor: Any, chassis: ChassisMaster, request: Any = None) -> None:
@@ -302,6 +379,13 @@ def submit(
         )
         raise BusinessRuleError.from_code(code, missing=shown, data={"problems": problems})
     now = timezone.now()
+    for c in chosen:
+        if quota.licence_blocked(c):
+            raise BusinessRuleError.from_code("CHASSIS_NO_MODEL_LICENCE", model=c.model)
+        if c.quota_licence_id is None:  # a draft from before X5.4
+            if c.approved_model is None:
+                raise BusinessRuleError.from_code("CHASSIS_MODEL_REQUIRED")
+            _count_against_quota(actor, maker, [c], c.approved_model)
     batch_ids = {c.batch_id for c in chosen if c.batch_id}
     for c in chosen:
         c.approval_status = ChassisApproval.SUBMITTED
@@ -391,6 +475,7 @@ def _extras(raw: dict[str, Any], problems: list[str]) -> dict[str, Any]:
     out: dict[str, Any] = {
         "body_type": chassis_import._text(raw.get("body_type"))[:60],
         "controller_no": chassis_import._text(raw.get("controller_no"))[:60],
+        "speedometer_no": chassis_import._text(raw.get("speedometer_serial"))[:60],
         "remarks": chassis_import._text(raw.get("remarks")),
         "speedometer_fitted": _yes_no(raw.get("speedometer_fitted"), problems),
     }
@@ -481,10 +566,17 @@ def import_file(
         if serial:
             battery["serial_no"] = serial
         values: dict[str, Any] = {}
+        for column, value in (
+            ("controller_no", extras["controller_no"]),
+            ("battery_serial", serial),
+            ("speedometer_serial", extras["speedometer_no"]),
+        ):
+            if not value:
+                notes.append(f"{column}: required")
         try:
             values = check_values(maker, {**r.fields, **extras})
-            if not values.get("seat_capacity"):
-                notes.append("model: required (the seats come from the model)")
+            if values.get("approved_model") is None:
+                notes.append("model: required (the seats and the quota come from the model)")
         except BusinessRuleError as exc:
             notes.append(_message(exc))
         if notes:
@@ -507,6 +599,21 @@ def import_file(
                 problems.setdefault(row_of[norm], []).append(
                     f"picture {name}: not a JPEG or PNG picture"
                 )
+    for r, _values, _battery in plan:
+        norm = normalise_serial(r.chassis_no)
+        if (norm, ChassisPhotoView.CHASSIS_PLATE.value) not in pictures:
+            problems.setdefault(r.number, []).append(
+                f"chassis plate photo: required ({r.chassis_no}_plate.jpg in the ZIP)"
+            )
+    by_model: dict[Any, list[int]] = {}
+    models: dict[Any, ApprovedModel] = {}
+    for r, values, _battery in plan:
+        model = values["approved_model"]
+        models[model.pk] = model
+        by_model.setdefault(model.pk, []).append(r.number)
+    for pk, numbers_ in by_model.items():
+        for row_no, note in _quota_problems(maker, models[pk], numbers_):
+            problems.setdefault(row_no, []).append(note)
     report = Report(
         rows=len(rows),
         create=len(plan),
@@ -522,6 +629,7 @@ def import_file(
         )
     with transaction.atomic():
         batch = new_batch(actor, maker, file_name)
+        made: dict[Any, list[ChassisMaster]] = {}
         for r, values, battery in plan:
             chassis = chassis_services.create_chassis(
                 actor=actor,
@@ -534,6 +642,7 @@ def import_file(
                 request=request,
                 **values,
             )
+            made.setdefault(values["approved_model"].pk, []).append(chassis)
             norm = normalise_serial(r.chassis_no)
             for view in ChassisPhotoView:
                 picture = pictures.get((norm, view.value))
@@ -553,6 +662,9 @@ def import_file(
                     file_id=stored.pk,
                     request=request,
                 )
+        # under the licences' row locks: the check above only previews it
+        for pk in sorted(made, key=str):
+            _count_against_quota(actor, maker, made[pk], models[pk])
         audit.record(
             actor=actor,
             action=AuditAction.IMPORT,
@@ -563,6 +675,20 @@ def import_file(
         )
         report.batch_id = str(batch.pk)
     return report
+
+
+def _quota_problems(
+    maker: Manufacturer, model: ApprovedModel, row_numbers: list[int]
+) -> list[tuple[int, str]]:
+    """What the quota would refuse: every row when the model has no valid licence, else the rows
+    beyond the places left."""
+    licence = quota.model_licence(maker, model)
+    if licence is None or not quota.usable(licence):
+        note = f"model {model.model_name}: no valid model licence"
+        return [(n, note) for n in row_numbers]
+    left = (licence.quota_total or 0) - licence.quota_used
+    note = f"model {model.model_name}: over the quota ({left} places left)"
+    return [(n, note) for n in sorted(row_numbers)[max(left, 0) :]]
 
 
 TEMPLATE_COLUMNS = (
@@ -580,6 +706,7 @@ TEMPLATE_COLUMNS = (
     "speed_limiter_kmh",
     "horn_db",
     "speedometer_fitted",
+    "speedometer_serial",
     "battery_type",
     "battery_capacity_ah",
     "battery_voltage_v",
@@ -606,7 +733,7 @@ def template_xlsx(maker: Manufacturer) -> bytes:
         cell.font = Font(bold=True)
     ws.append(
         ["CH-0001", "MT-0001", "Model name", 2026, "Green", 4, "Open", 2400, 1200, 1700, "CT-0001",
-         20, 35, "yes", "LITHIUM_ION", 100, 48, "Brand", "BAT-0001", 1, 24, ""]
+         20, 35, "yes", "SPD-0001", "LITHIUM_ION", 100, 48, "Brand", "BAT-0001", 1, 24, ""]
     )  # fmt: skip
     note = wb.create_sheet("instructions")
     for line in (
@@ -623,6 +750,9 @@ def template_xlsx(maker: Manufacturer) -> bytes:
         "with view = front, back, left, right, plate.",
         "Use the check first: nothing is saved until you import. Everything is saved as a draft; "
         "submit it when all details and the five photos are there.",
+        "Required in every row: model, motor_no, controller_no, battery_serial, "
+        "speedometer_serial, and the picture <chassis_no>_plate.jpg in the ZIP.",
+        "Each chassis takes one place of its model licence's quota.",
     ):
         note.append([line])
     note.column_dimensions["A"].width = 110

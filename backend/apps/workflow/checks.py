@@ -81,6 +81,8 @@ def _chassis_free(app: Application) -> Result:
     chassis = vehicle.chassis_master
     if chassis is None:
         return CheckStatus.WARN, {"reason": "not in the chassis master"}
+    if chassis.frozen_at is not None:  # X5.4: an officer unfreezes it first
+        return CheckStatus.FAIL, {"reason": "frozen", "chassis_status": chassis.status}
     mine = str(chassis.reserved_by_application_id) == str(app.pk)
     used_by_this = chassis.used_by_vehicle_id == vehicle.pk
     ok = mine or used_by_this

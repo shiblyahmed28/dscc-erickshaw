@@ -19,7 +19,7 @@ from apps.core.permissions import HasPermission, user_has_permission
 from apps.iam.enums import OrganisationKind
 from apps.iam.models import User, organisation_kind_of
 
-from . import chassis_import, chassis_selectors, chassis_services
+from . import chassis_import, chassis_selectors, chassis_services, protection
 from . import chassis_serializers as cs
 from .enums import ChassisApproval
 from .models import ChassisImportBatch, ChassisMaster
@@ -54,6 +54,7 @@ class ChassisViewSet(
         "destroy": MANAGE,
         "block": MANAGE,
         "unblock": MANAGE,
+        "unfreeze": "chassis.unfreeze",
         "add_photo": MANAGE,
         "import_file": IMPORT,
         "batches": IMPORT,
@@ -171,6 +172,22 @@ class ChassisViewSet(
     def unblock(self, request: Request, pk: str) -> Response:
         obj = chassis_services.unblock_chassis(
             actor=_user(request), chassis=self.get_object(), request=request
+        )
+        return Response(self._fresh(obj.pk))
+
+    @extend_schema(request=cs.ChassisUnfreezeSerializer, responses=cs.ChassisSerializer)
+    @action(detail=True, methods=["post"])
+    def unfreeze(self, request: Request, pk: str) -> Response:
+        """X5.4: lift the freeze, with a reason. Never a manufacturer's own people."""
+        if organisation_kind_of(request.user) == OrganisationKind.MANUFACTURER:
+            raise PermissionDenied()
+        ser = cs.ChassisUnfreezeSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        obj = protection.unfreeze(
+            actor=_user(request),
+            chassis=self.get_object(),
+            reason=ser.validated_data["reason"],
+            request=request,
         )
         return Response(self._fresh(obj.pk))
 

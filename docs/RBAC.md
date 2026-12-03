@@ -197,6 +197,8 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 | --- | --- |
 | `manufacturer.chassis_manage` | `manufacturer_admin`, `manufacturer_user` (own organisation only), `dscc_admin` |
 | `manufacturer.apply` (X5.3) | `manufacturer_admin`: renewal, a new model or a larger quota for the own company. `model.review` (X1.1) is retired |
+| `manufacturer.sales` (X5.4) | `manufacturer_admin`, `manufacturer_user`: record a sale, make a new sale code (own organisation only; `dscc_admin` holds it too) |
+| `chassis.unfreeze` (X5.4) | `dscc_admin`, `cro`, `verification_officer`; refused to any manufacturer-organisation user |
 | `chassis.view` | `dscc_admin`, `cro`, `verification_officer`, `officer`, `data_entry_operator`, `collection_desk`, `auditor`, `police_admin`, `police_operator`, `police_viewer` |
 | `chassis.verify` / `chassis.approve` | `verification_officer` / `cro` (and `dscc_admin`) |
 | `chassis.manage` | `dscc_admin` |
@@ -219,31 +221,31 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 142 |
-| `cro` | CRO | DSCC | 50 | 39 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 144 |
+| `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 12 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `garage_inspector` | Garage inspector | DSCC | 30 | 13 |
 | `licence_issuer` | Licence issuer | DSCC | 30 | 11 |
 | `licence_verification_officer` | Licence verification officer | DSCC | 30 | 14 |
-| `verification_officer` | Verification officer | DSCC | 30 | 27 |
+| `verification_officer` | Verification officer | DSCC | 30 | 28 |
 | `officer` | Officer | DSCC | 20 | 40 |
 | `collection_desk` | Collection desk | DSCC | 15 | 19 |
 | `data_entry_operator` | Data entry operator | DSCC | 10 | 20 |
 | `report_viewer` | Report viewer | DSCC | 5 | 8 |
 | `auditor` | Auditor | DSCC | 0 | 36 |
-| `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 12 |
-| `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 5 |
+| `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 13 |
+| `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 6 |
 | `police_admin` | Police administrator | POLICE | 70 | 45 |
 | `police_countersigner` | Police countersigner | POLICE | 40 | 16 |
 | `case_officer` | Case officer | POLICE | 30 | 20 |
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 147 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 149 |
 
-### Permissions (147) and the default roles that hold them
+### Permissions (149) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -326,11 +328,13 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `chassis.approve` | manufacturer | ACTION | Approve verified chassis | cro, dscc_admin |
 | `chassis.import` | manufacturer | ACTION | Import chassis lists | dscc_admin |
 | `chassis.manage` | manufacturer | ACTION | Manage chassis information | dscc_admin |
+| `chassis.unfreeze` | manufacturer | ACTION | Unfreeze a chassis | cro, dscc_admin, verification_officer |
 | `chassis.verify` | manufacturer | ACTION | Verify submitted chassis | dscc_admin, verification_officer |
 | `chassis.view` | manufacturer | ACTION | View chassis information | auditor, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_operator, police_viewer, verification_officer |
 | `manufacturer.apply` | manufacturer | ACTION | Apply for renewal, models and quota | dscc_admin, manufacturer_admin |
 | `manufacturer.chassis_manage` | manufacturer | ACTION | Prepare and submit chassis | dscc_admin, manufacturer_admin, manufacturer_user |
 | `manufacturer.issue_licence` | manufacturer | ACTION | Issue a manufacturer licence | dscc_admin, licence_issuer |
+| `manufacturer.sales` | manufacturer | ACTION | Record chassis sales | dscc_admin, manufacturer_admin, manufacturer_user |
 | `page.chassis_review` | manufacturer | PAGE | Chassis review | auditor, cro, dscc_admin, verification_officer |
 | `page.manufacturer` | manufacturer | PAGE | Manufacturer portal | auditor, dscc_admin, manufacturer_admin, manufacturer_user |
 | `page.speedometers` | manufacturer | PAGE | BUET-approved speedometers | auditor, dscc_admin, licence_verification_officer |

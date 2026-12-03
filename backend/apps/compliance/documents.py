@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.core import pdf, storage
 from apps.core.models import File
 
+from . import serials
 from .enums import CertStatus
 from .models import FitnessCertificate, Inspection, InspectionResult
 
@@ -166,7 +167,21 @@ def render_defect_notice(inspection: Inspection, *, actor: Any) -> File:
         "chassis_no": inspection.vehicle.chassis_no,
         "inspected_on_en": date_en(day),
         "inspected_on_bn": date_bn(day),
-        "failed": [_measure(r) for r in failed],
+        "failed": [_measure(r) for r in failed]
+        + [
+            {  # X5.4: names the part only: the owner reads this, never the recorded number
+                "name_bn": f"{row['label_bn']} নথির সাথে মেলেনি",
+                "name_en": f"{row['label_en']} does not match the record",
+                "criteria_bn": "",
+                "criteria_en": "",
+                "measured": "",
+                "limit": "",
+                "unit": "",
+                "remarks": "",
+            }
+            for row in serials.checks(inspection)
+            if row["matches"] is False
+        ],
         "inspector_name_bn": _name(inspection.inspector, "bn"),
         "inspector_name_en": _name(inspection.inspector, "en"),
     }

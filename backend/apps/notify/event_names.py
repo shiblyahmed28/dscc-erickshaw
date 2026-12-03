@@ -113,6 +113,8 @@ NAMES: dict[str, tuple[str, str]] = {
     "chassis.batch_submitted": ("চেসিস তালিকা জমা", "Chassis list submitted"),
     "chassis.batch_verified": ("চেসিস যাচাই সম্পন্ন", "Chassis verified, awaiting approval"),
     "chassis.batch_reviewed": ("চেসিসের সিদ্ধান্ত", "Chassis decision"),
+    "chassis.suspicious_attempt": ("সন্দেহজনক চেসিস: স্থগিত", "Suspicious chassis: frozen"),
+    "chassis.mismatch": ("পরিদর্শনে যন্ত্রাংশ মেলেনি", "Parts did not match at inspection"),
     "notify.daily_cap_near": ("দৈনিক ইমেইল সীমার কাছাকাছি", "Daily email cap near"),
     "appointment.scheduled": ("অ্যাপয়েন্টমেন্ট নির্ধারিত", "Appointment scheduled"),  # X3.3
     "appointment.changed": ("অ্যাপয়েন্টমেন্টের সময় বদল", "Appointment changed"),

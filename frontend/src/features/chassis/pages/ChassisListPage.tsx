@@ -188,6 +188,7 @@ export default function ChassisListPage() {
                   {t(`chassis.status.${s}`)}
                 </option>
               ))}
+              <option value="FROZEN">{t('chassis.status.FROZEN')}</option>
             </select>
           )}
         </Field>

@@ -3,7 +3,7 @@ completing an inspection with the inspector's three ticks."""
 
 from typing import Any
 
-from apps.compliance import services
+from apps.compliance import serials, services
 from apps.core import settings_registry, settings_store
 
 
@@ -21,12 +21,19 @@ def open_police_rules() -> None:
     police_setting("REINSPECTION_MAX", 5)
 
 
+def all_parts_match(inspection: Any) -> dict[str, bool]:
+    """X5.4: the answer "matches" for every recorded part number."""
+    return {row["key"]: True for row in serials.checks(inspection)}
+
+
 def complete(*, actor: Any, inspection: Any) -> Any:
-    """Tick documents, NID and chassis, then complete (an application's inspection needs them)."""
+    """Tick documents, NID and chassis, answer the part numbers (X5.4), then complete (an
+    application's inspection needs them)."""
     services.record_verification(
         actor=actor,
         inspection=inspection,
         verification={"documents": True, "nid": True, "chassis": True},
+        serial_matches=all_parts_match(inspection),
     )
     return services.complete_inspection(actor=actor, inspection=inspection)
 

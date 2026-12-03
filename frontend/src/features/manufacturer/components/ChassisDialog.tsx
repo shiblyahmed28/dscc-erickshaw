@@ -5,6 +5,7 @@ import { BatteryFields } from '@/features/chassis/components/BatteryFields'
 import { type Battery, batteryForm } from '@/features/chassis/types'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
+import { uploadFile } from '@/shared/files/upload'
 import { Button } from '@/shared/components/ui/button'
 import {
   Dialog,
@@ -24,7 +25,10 @@ import {
 const text = (v: string | number | null | undefined) =>
   v === null || v === undefined ? '' : String(v)
 
-/** Add a chassis (or fix a draft) with every detail DSCC needs; photos come after saving. */
+/**
+ * Add a chassis (or fix a draft) with every detail DSCC needs. A new one needs its part serials
+ * and the chassis plate photo at once (X5.4); the other photos come after saving.
+ */
 export function ChassisDialog({
   chassis,
   onClose,
@@ -50,7 +54,9 @@ export function ChassisDialog({
     speed_limiter_kmh: text(chassis?.speed_limiter_kmh),
     horn_db: text(chassis?.horn_db),
     speedometer_fitted: chassis?.speedometer_fitted ?? false,
+    speedometer_no: chassis?.speedometer_no ?? '',
   })
+  const [plate, setPlate] = useState<File | null>(null)
   const [battery, setBattery] = useState(batteryForm((chassis?.battery as Battery | null) ?? null))
   const [message, setMessage] = useState<string | null>(null)
   const set = (patch: Partial<ChassisInput>) => setF({ ...f, ...patch })
@@ -58,7 +64,10 @@ export function ChassisDialog({
   const submit = async () => {
     setMessage(null)
     try {
-      await save.mutateAsync({ form: f, battery })
+      const platePhoto = plate
+        ? (await uploadFile({ file: plate, purpose: 'VEHICLE_PHOTO' })).id
+        : undefined
+      await save.mutateAsync({ form: f, battery, ...(platePhoto ? { platePhoto } : {}) })
       toast.success(t('chassis.saved'))
       onClose()
     } catch (e) {
@@ -141,6 +150,11 @@ export function ChassisDialog({
             onChange={(e) => set({ controller_no: e.target.value })}
           />
           <TextField
+            label={t('chassis.speedometerNo')}
+            value={f.speedometer_no}
+            onChange={(e) => set({ speedometer_no: e.target.value })}
+          />
+          <TextField
             label={t('chassis.speedLimiter')}
             inputMode="decimal"
             value={f.speed_limiter_kmh}
@@ -163,6 +177,19 @@ export function ChassisDialog({
         </div>
         <h3 className="m-0 text-base">{t('chassis.battery')}</h3>
         <BatteryFields value={battery} onChange={setBattery} />
+        {chassis ? null : (
+          <Field label={t('chassis.platePhoto')} hint={t('chassis.componentsHint')}>
+            {(id) => (
+              <input
+                id={id}
+                type="file"
+                accept="image/jpeg,image/png"
+                className="min-h-11"
+                onChange={(e) => setPlate(e.target.files?.[0] ?? null)}
+              />
+            )}
+          </Field>
+        )}
         {message ? (
           <p role="alert" className="m-0 text-sm text-bad">
             {message}
@@ -174,7 +201,16 @@ export function ChassisDialog({
           </Button>
           <Button
             className="min-h-11"
-            disabled={!f.chassis_no.trim() || !f.motor_no.trim() || !f.model || save.isPending}
+            disabled={
+              !f.chassis_no.trim() ||
+              !f.motor_no.trim() ||
+              !f.model ||
+              !f.controller_no.trim() ||
+              !f.speedometer_no.trim() ||
+              !battery.serial_no.trim() ||
+              (!chassis && !plate) ||
+              save.isPending
+            }
             onClick={() => void submit()}
           >
             {t('save')}

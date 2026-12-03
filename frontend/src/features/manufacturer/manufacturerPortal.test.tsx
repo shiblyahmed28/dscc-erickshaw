@@ -1,9 +1,11 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import fleet from '@/locales/bn/fleet.json'
 import manufacturer from '@/locales/bn/manufacturer.json'
 import { renderWithProviders } from '@/test/utils'
 import { ApiError } from '@/shared/api/errors'
+import { ChassisDialog } from './components/ChassisDialog'
 import { PortalGate } from './components/PortalGate'
 import ManufacturerChassisPage from './pages/ManufacturerChassisPage'
 import ManufacturerImportPage from './pages/ManufacturerImportPage'
@@ -60,6 +62,10 @@ const CHASSIS = (over: Record<string, unknown> = {}) => ({
   approval_status: 'DRAFT',
   photos: [{ id: 'p1', view: 'FRONT', file: 'f1' }],
   missing: ['colour', 'photo back'],
+  speedometer_no: 'SP0001',
+  status: 'AVAILABLE',
+  frozen: false,
+  sales: [],
   ...over,
 })
 
@@ -299,5 +305,110 @@ describe('PortalGate', () => {
     )
     expect(await screen.findByText(manufacturer.notManufacturer.title)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Try again|আবার চেষ্টা/ })).toBeNull()
+  })
+})
+
+describe('Sale and parts (X5.4)', () => {
+  const APPROVED = CHASSIS({ approval_status: 'APPROVED', missing: [] })
+
+  const maySell = () => {
+    const all = [...PERMS, 'manufacturer.sales']
+    mocks.me = {
+      data: { permissions: all, scopes: {}, all_scope_codes: all, is_super_admin: false },
+      isError: false,
+    }
+  }
+  const show = (chassis: unknown) => {
+    mocks.apiFetch.mockImplementation((url: string) => {
+      if (url.endsWith('/sale/'))
+        return Promise.resolve({
+          chassis,
+          sale_code: 'ABCDE-FGHJK',
+          file_name: 'invoice.pdf',
+          invoice_pdf: 'JVBERg==',
+        })
+      if (url.startsWith('/fleet/portal/chassis/'))
+        return Promise.resolve({ count: 1, results: [chassis] })
+      return Promise.resolve(url.startsWith('/fleet/portal/me/') ? ME : [])
+    })
+    renderWithProviders(<ManufacturerChassisPage />)
+  }
+
+  it('records a sale and shows the code in that one answer', async () => {
+    maySell()
+    show(APPROVED)
+    await userEvent.click(await screen.findByRole('button', { name: manufacturer.sale.record }))
+    const save = screen.getByRole('button', { name: manufacturer.save })
+    expect(save).toBeDisabled()
+    await userEvent.type(screen.getByLabelText(manufacturer.sale.dealer), 'Dealer One')
+    await userEvent.type(screen.getByLabelText(manufacturer.sale.date), '2026-12-01')
+    await userEvent.type(screen.getByLabelText(manufacturer.sale.invoiceNo), 'INV-1')
+    await userEvent.click(save)
+    expect(await screen.findByTestId('sale-code')).toHaveTextContent('ABCDE-FGHJK')
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/portal/chassis/c1/sale/', {
+      method: 'POST',
+      body: {
+        method: 'CODE',
+        dealer_name: 'Dealer One',
+        sold_on: '2026-12-01',
+        invoice_no: 'INV-1',
+      },
+    })
+    await userEvent.click(screen.getByRole('button', { name: manufacturer.sale.close }))
+    expect(screen.queryByText('ABCDE-FGHJK')).not.toBeInTheDocument()
+  })
+
+  it('offers no sale without the right, and none on a frozen chassis', async () => {
+    show(APPROVED)
+    await screen.findByTestId('chassis')
+    expect(screen.queryByRole('button', { name: manufacturer.sale.record })).not.toBeInTheDocument()
+  })
+
+  it('says a chassis is frozen and keeps only the reprint', async () => {
+    maySell()
+    show({
+      ...APPROVED,
+      frozen: true,
+      sales: [
+        {
+          id: 's1',
+          method: 'CODE',
+          dealer_name: 'Dealer',
+          sold_on: '2026-12-01',
+          invoice_no: 'INV-7',
+          buyer_nid: '',
+          code_count: 1,
+          is_current: true,
+        },
+      ],
+    })
+    expect(await screen.findByTestId('frozen')).toBeInTheDocument()
+    expect(screen.getByTestId('sale')).toHaveTextContent('INV-7')
+    expect(screen.getByRole('button', { name: manufacturer.sale.reprint })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: manufacturer.sale.newCode }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: manufacturer.sale.recordAgain }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('a new chassis cannot be saved without its part numbers and the plate photo', async () => {
+    route({ '/fleet/portal/models/': [{ id: 'x', model_name: 'Rider', seats: 4 }] })
+    renderWithProviders(<ChassisDialog onClose={() => {}} />)
+    await userEvent.type(screen.getByLabelText(manufacturer.chassis.chassisNo), 'CH9')
+    await userEvent.type(screen.getByLabelText(manufacturer.chassis.motorNo), 'MT9')
+    await screen.findByRole('option', { name: /Rider/ })
+    await userEvent.selectOptions(screen.getByLabelText(manufacturer.chassis.model), 'Rider')
+    await userEvent.type(screen.getByLabelText(manufacturer.chassis.controllerNo), 'CT9')
+    await userEvent.type(screen.getByLabelText(manufacturer.chassis.speedometerNo), 'SP9')
+    await userEvent.type(screen.getByLabelText(fleet.battery.serial), 'BAT9')
+    const save = screen.getByRole('button', { name: manufacturer.save })
+    expect(save).toBeDisabled()
+    await userEvent.upload(
+      screen.getByLabelText(manufacturer.chassis.platePhoto),
+      new File(['x'], 'plate.jpg', { type: 'image/jpeg' }),
+    )
+    expect(save).toBeEnabled()
   })
 })

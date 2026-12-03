@@ -39,6 +39,7 @@ export default function ChassisDetailPage() {
   const [editing, setEditing] = useState(false)
   const [blocking, setBlocking] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [unfreezing, setUnfreezing] = useState(false)
 
   if (q.isLoading) return <LoadingState />
   if (q.isError || !q.data) {
@@ -100,6 +101,24 @@ export default function ChassisDetailPage() {
       <p className="m-0 text-sm">
         <Link to="/settings/chassis">{t('chassis.back')}</Link>
       </p>
+      {c.frozen ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-bad/40 bg-bad/10 p-3 text-sm"
+        >
+          <span>
+            {t('chassis.frozenBecause', {
+              reason: t(`chassis.freezeReason.${c.freeze_reason}`),
+              on: c.frozen_at ? formatDate(c.frozen_at, lang) : '',
+            })}
+          </span>
+          <Can perm="chassis.unfreeze">
+            <Button variant="outline" className="min-h-11" onClick={() => setUnfreezing(true)}>
+              {t('chassis.unfreeze')}
+            </Button>
+          </Can>
+        </div>
+      ) : null}
       {c.status === 'BLOCKED' ? (
         <p role="status" className="m-0 rounded-md border border-bad/40 bg-bad/10 p-3 text-sm">
           {t('chassis.blockedBecause', { reason: c.blocked_reason })}
@@ -127,6 +146,16 @@ export default function ChassisDetailPage() {
           <Row label={t('chassis.motorNo')}>
             <span dir="ltr" className="font-mono">
               {c.motor_no}
+            </span>
+          </Row>
+          <Row label={t('chassis.controllerNo')}>
+            <span dir="ltr" className="font-mono">
+              {c.controller_no}
+            </span>
+          </Row>
+          <Row label={t('chassis.speedometerNo')}>
+            <span dir="ltr" className="font-mono">
+              {c.speedometer_no}
             </span>
           </Row>
           <Row label={t('chassis.model')}>{c.model}</Row>
@@ -160,6 +189,27 @@ export default function ChassisDetailPage() {
           </dl>
         ) : (
           <p className="m-0 text-sm text-muted">{t('chassis.noBattery')}</p>
+        )}
+      </section>
+      <section className="grid gap-3 rounded-xl border border-line bg-surface p-4">
+        <h2 className="m-0 text-base font-semibold">{t('chassis.sales')}</h2>
+        {c.sales.length === 0 ? (
+          <p className="m-0 text-sm text-muted">{t('chassis.noSales')}</p>
+        ) : (
+          <ul className="m-0 grid list-none gap-2 p-0 text-sm" aria-label={t('chassis.sales')}>
+            {c.sales.map((s) => (
+              <li key={s.id} className="flex flex-wrap gap-2">
+                <strong>{s.invoice_no}</strong>
+                <span>{formatDate(s.sold_on, lang)}</span>
+                <span>{s.dealer_name}</span>
+                <span>{t(`chassis.saleMethod.${s.method}`)}</span>
+                {s.buyer_nid ? <span dir="ltr">{s.buyer_nid}</span> : null}
+                {s.is_current ? null : (
+                  <span className="text-muted">{t('chassis.saleReplaced')}</span>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
       </section>
       <section className="grid gap-3">
@@ -206,6 +256,22 @@ export default function ChassisDetailPage() {
             setBlocking(false)
             actions.block.mutate(reason, {
               onSuccess: () => toast.success(t('chassis.blocked')),
+              onError: (e) => toast.error(apiError(e)),
+            })
+          }}
+        />
+      ) : null}
+      {unfreezing ? (
+        <ConfirmDialog
+          open
+          requireReason
+          title={t('chassis.unfreeze')}
+          confirmLabel={t('chassis.unfreeze')}
+          onCancel={() => setUnfreezing(false)}
+          onConfirm={(reason) => {
+            setUnfreezing(false)
+            actions.unfreeze.mutate(reason, {
+              onSuccess: () => toast.success(t('chassis.unfrozen')),
               onError: (e) => toast.error(apiError(e)),
             })
           }}

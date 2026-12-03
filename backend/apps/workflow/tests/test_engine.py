@@ -6,6 +6,7 @@ import time_machine
 from django.core.management import call_command
 from django.utils import timezone
 
+from apps.compliance.tests.helpers import all_parts_match
 from apps.core import calendar
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import EventLog
@@ -120,7 +121,8 @@ def pass_fitness(app, inspector, traffic=None, *, horn=38, speed=24):
         actor=inspector,
         inspection=insp,
         verification={"documents": True, "nid": True, "chassis": True},
-    )  # an application's inspection passes only with the three ticks (W6.2)
+        serial_matches=all_parts_match(insp),
+    )  # an application's inspection passes only with the ticks (W6.2) and the parts (X5.4)
     insp = fitness.complete_inspection(actor=inspector, inspection=insp)
     cert = insp.certificate
     if traffic is not None:

@@ -113,6 +113,19 @@ class ChassisSource(models.TextChoices):
     MANUAL = "MANUAL", _("Entered manually")
 
 
+class FreezeReason(models.TextChoices):
+    """Why a chassis is frozen (X5.4). A frozen chassis moves nowhere until an officer unfreezes
+    it."""
+
+    FAILED_ATTEMPTS = "FAILED_ATTEMPTS", _("Repeated failed checks")
+    DUPLICATE_SERIAL = "DUPLICATE_SERIAL", _("Duplicate chassis or motor number")
+
+
+class SaleMethod(models.TextChoices):
+    CODE = "CODE", _("One-time sale code")
+    NID = "NID", _("Buyer's NID")
+
+
 class DocumentPrintType(models.TextChoices):
     PLATE = "PLATE", _("Licence plate")
     CARD = "CARD", _("Registration card")

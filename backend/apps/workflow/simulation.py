@@ -85,6 +85,7 @@ def verify_documents(app: Application) -> None:
 def pass_inspection(app: Application, inspector: Any, countersigner: Any = None) -> Any:
     """A passing inspection linked to ``app`` (and its countersign): what the INSPECTION_PASSED and
     FITNESS_COUNTERSIGNED gates read."""
+    from apps.compliance import serials
     from apps.compliance import services as fitness
     from apps.finance import invoices
 
@@ -111,6 +112,8 @@ def pass_inspection(app: Application, inspector: Any, countersigner: Any = None)
         actor=inspector,
         inspection=insp,
         verification={"documents": True, "nid": True, "chassis": True},
+        # X5.4: every recorded part number matches
+        serial_matches={row["key"]: True for row in serials.checks(insp)},
     )
     insp = fitness.complete_inspection(actor=inspector, inspection=insp)
     cert = insp.certificate

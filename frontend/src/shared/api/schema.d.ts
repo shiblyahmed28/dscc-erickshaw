@@ -3243,6 +3243,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/chassis/{id}/unfreeze/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description X5.4: lift the freeze, with a reason. Never a manufacturer's own people. */
+        post: operations["fleet_chassis_unfreeze_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/chassis/batches/": {
         parameters: {
             query?: never;
@@ -3560,6 +3577,57 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["fleet_portal_chassis_photos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/chassis/{id}/sale/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record the sale; the answer carries the sale code and the invoice PDF once. */
+        post: operations["fleet_portal_chassis_sale_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/chassis/{id}/sale-code/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A new sale code; the old one stops working. */
+        post: operations["fleet_portal_chassis_sale_code_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/portal/chassis/{id}/sale-invoice/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The current invoice again, without the code. */
+        get: operations["fleet_portal_chassis_sale_invoice_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10396,6 +10464,7 @@ export interface components {
             readonly width_mm: number | null;
             readonly height_mm: number | null;
             readonly controller_no: string;
+            readonly speedometer_no: string;
             /** Format: decimal */
             readonly speed_limiter_kmh: string | null;
             /** Format: decimal */
@@ -10422,6 +10491,11 @@ export interface components {
             readonly remarks: string;
             readonly locked: boolean;
             readonly sold: boolean;
+            readonly frozen: boolean;
+            /** Format: date-time */
+            readonly frozen_at: string | null;
+            readonly freeze_reason: components["schemas"]["FreezeReasonEnum"];
+            readonly sales: components["schemas"]["ChassisSale"][];
             readonly battery: components["schemas"]["Battery"] | null;
             readonly photos: components["schemas"]["ChassisPhoto"][];
             /** Format: date-time */
@@ -10487,6 +10561,23 @@ export interface components {
             /** Format: uuid */
             file: string;
         };
+        /** @description A sale record; the buyer's NID in full (ADR-X01), never the code (only its hash exists). */
+        ChassisSale: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly method: components["schemas"]["Method848Enum"];
+            readonly dealer_name: string;
+            /** Format: date */
+            readonly sold_on: string;
+            readonly invoice_no: string;
+            readonly buyer_nid: string;
+            readonly code_count: number;
+            /** Format: date-time */
+            readonly code_issued_at: string | null;
+            readonly is_current: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         ChassisSetting: {
             fields_editable: boolean;
         };
@@ -10498,6 +10589,9 @@ export interface components {
          * @enum {string}
          */
         ChassisStatusEnum: "AVAILABLE" | "RESERVED" | "USED" | "BLOCKED";
+        ChassisUnfreeze: {
+            reason: string;
+        };
         ChassisWrite: {
             /** Format: uuid */
             manufacturer: string;
@@ -10506,6 +10600,8 @@ export interface components {
             model?: string;
             manufacture_year?: number | null;
             colour?: string;
+            controller_no?: string;
+            speedometer_no?: string;
             seat_capacity?: number;
             body_type?: string;
             length_mm?: number | null;
@@ -11937,6 +12033,12 @@ export interface components {
          * @enum {string}
          */
         FormatEnum: "XLSX" | "CSV" | "PDF";
+        /**
+         * @description * `FAILED_ATTEMPTS` - Repeated failed checks
+         *     * `DUPLICATE_SERIAL` - Duplicate chassis or motor number
+         * @enum {string}
+         */
+        FreezeReasonEnum: "FAILED_ATTEMPTS" | "DUPLICATE_SERIAL";
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         Garage: {
             /** Format: uuid */
@@ -12062,6 +12164,7 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             verification?: unknown;
+            readonly serial_checks: components["schemas"]["SerialCheck"][];
             notes?: string;
         };
         InspectionCreate: {
@@ -12414,11 +12517,12 @@ export interface components {
          *     * `CLOSED` - Closed
          *     * `QUOTA_USED` - Quota used
          *     * `QUOTA_RAISED` - Quota increased
+         *     * `QUOTA_FREED` - Quota given back
          *     * `REMINDED` - Expiry reminder sent
          *     * `PDF_MADE` - PDF made
          * @enum {string}
          */
-        LicenceEventTypeEnum: "ISSUED" | "ADOPTED" | "RENEWED" | "SUSPENDED" | "REINSTATED" | "CANCELLED" | "EXPIRED" | "CLOSED" | "QUOTA_USED" | "QUOTA_RAISED" | "REMINDED" | "PDF_MADE";
+        LicenceEventTypeEnum: "ISSUED" | "ADOPTED" | "RENEWED" | "SUSPENDED" | "REINSTATED" | "CANCELLED" | "EXPIRED" | "CLOSED" | "QUOTA_USED" | "QUOTA_RAISED" | "QUOTA_FREED" | "REMINDED" | "PDF_MADE";
         /**
          * @description * `MANUFACTURER` - Manufacturer licence
          *     * `MODEL` - Model approval
@@ -12668,6 +12772,12 @@ export interface components {
          * @enum {string}
          */
         MessageStatusEnum: "QUEUED" | "SENT" | "FAILED" | "PENDING_DEVICE";
+        /**
+         * @description * `CODE` - One-time sale code
+         *     * `NID` - Buyer's NID
+         * @enum {string}
+         */
+        Method848Enum: "CODE" | "NID";
         /**
          * @description * `temporary` - temporary
          *     * `email_link` - email_link
@@ -13564,6 +13674,8 @@ export interface components {
             model?: string;
             manufacture_year?: number | null;
             colour?: string;
+            controller_no?: string;
+            speedometer_no?: string;
             seat_capacity?: number;
             body_type?: string;
             length_mm?: number | null;
@@ -13797,6 +13909,9 @@ export interface components {
             width_mm?: number | null;
             height_mm?: number | null;
             controller_no?: string;
+            speedometer_no?: string;
+            /** Format: uuid */
+            plate_photo?: string;
             /** Format: decimal */
             speed_limiter_kmh?: string | null;
             /** Format: decimal */
@@ -14413,6 +14528,7 @@ export interface components {
             readonly width_mm: number | null;
             readonly height_mm: number | null;
             readonly controller_no: string;
+            readonly speedometer_no: string;
             /** Format: decimal */
             readonly speed_limiter_kmh: string | null;
             /** Format: decimal */
@@ -14439,6 +14555,11 @@ export interface components {
             readonly remarks: string;
             readonly locked: boolean;
             readonly sold: boolean;
+            readonly frozen: boolean;
+            /** Format: date-time */
+            readonly frozen_at: string | null;
+            readonly freeze_reason: components["schemas"]["FreezeReasonEnum"];
+            readonly sales: components["schemas"]["ChassisSale"][];
             readonly battery: components["schemas"]["Battery"] | null;
             readonly photos: components["schemas"]["ChassisPhoto"][];
             /** Format: date-time */
@@ -14458,6 +14579,9 @@ export interface components {
             width_mm?: number | null;
             height_mm?: number | null;
             controller_no?: string;
+            speedometer_no?: string;
+            /** Format: uuid */
+            plate_photo?: string;
             /** Format: decimal */
             speed_limiter_kmh?: string | null;
             /** Format: decimal */
@@ -14523,6 +14647,21 @@ export interface components {
             payment_no: string;
             redirect_url: string;
             instructions: string;
+        };
+        PortalSale: {
+            method: components["schemas"]["Method848Enum"];
+            dealer_name: string;
+            /** Format: date */
+            sold_on: string;
+            invoice_no: string;
+            buyer_nid?: string;
+        };
+        PortalSaleResult: {
+            chassis: components["schemas"]["Chassis"];
+            sale_code: string;
+            file_name: string;
+            /** @description The invoice PDF, base64 */
+            invoice_pdf: string;
         };
         PortalStartInput: {
             kind: components["schemas"]["PortalStartInputKindEnum"];
@@ -15379,6 +15518,14 @@ export interface components {
          * @enum {string}
          */
         SeparatorEnum: "-" | "/" | " " | ".";
+        /** @description X5.4: one recorded part number and the inspector's answer. */
+        SerialCheck: {
+            key: string;
+            label_bn: string;
+            label_en: string;
+            recorded: string;
+            matches: boolean | null;
+        };
         /**
          * @description A W8.1 service request from a registration. ``payload`` holds the type-specific fields
          *     (name/address, battery, driver and shift); ``files`` maps a document key of the type (for
@@ -16348,6 +16495,9 @@ export interface components {
         /** @description The inspector's ticks (documents, NID, chassis) and notes (W6.2). */
         Verification: {
             verification?: {
+                [key: string]: boolean;
+            };
+            serial_matches?: {
                 [key: string]: boolean;
             };
             notes?: string;
@@ -21838,6 +21988,34 @@ export interface operations {
             };
         };
     };
+    fleet_chassis_unfreeze_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChassisUnfreeze"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChassisUnfreeze"];
+                "multipart/form-data": components["schemas"]["ChassisUnfreeze"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
     fleet_chassis_batches_list: {
         parameters: {
             query?: {
@@ -22557,6 +22735,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_sale_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalSale"];
+                "application/x-www-form-urlencoded": components["schemas"]["PortalSale"];
+                "multipart/form-data": components["schemas"]["PortalSale"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSaleResult"];
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_sale_code_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSaleResult"];
+                };
+            };
+        };
+    };
+    fleet_portal_chassis_sale_invoice_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chassis master. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };

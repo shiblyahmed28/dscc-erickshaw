@@ -221,7 +221,16 @@ export async function fillInspection(
   }
 }
 
-/** The inspector's three checks (W6.2): documents, NID and chassis; a pass needs all three. */
+/** X5.4: "matches" for every part number the inspection asks about. */
+export function partsMatch(inspection: unknown): Record<string, boolean> {
+  const checks = (inspection as { serial_checks?: Array<{ key: string }> }).serial_checks ?? []
+  return Object.fromEntries(checks.map((c) => [c.key, true]))
+}
+
+/**
+ * The inspector's three checks (W6.2: documents, NID and chassis; a pass needs all three) and
+ * the part numbers (X5.4: each one is answered).
+ */
 export async function tickInspectionChecks(page: Page): Promise<void> {
   for (const label of [
     'কাগজপত্র সঠিক ও আবেদনকারীর সঙ্গে মেলে',
@@ -232,6 +241,14 @@ export async function tickInspectionChecks(page: Page): Promise<void> {
     // each tick is saved on the server and shows once it is back, so a plain check() is too early
     await box.click()
     await expect(box).toBeChecked({ timeout: 15_000 })
+  }
+  const parts = page.locator('[data-testid^="part-"]')
+  await expect(parts.first()).toBeVisible({ timeout: 15_000 })
+  const count = await parts.count()
+  for (let i = 0; i < count; i++) {
+    const same = parts.nth(i).getByRole('button', { name: 'মিলেছে', exact: true })
+    await same.click()
+    await expect(same).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 })
   }
 }
 
@@ -454,6 +471,7 @@ export async function issueViaApi(page: Page, app: { id: string; no: string }): 
   await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/results/`, { results })
   const ticked = await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/verification/`, {
     verification: { documents: true, nid: true, chassis: true },
+    serial_matches: partsMatch(started),
   })
   expect(ticked.status, JSON.stringify(ticked.data)).toBe(200)
   const done = await apiJson(page, 'POST', `/compliance/inspections/${started.id}/complete/`)

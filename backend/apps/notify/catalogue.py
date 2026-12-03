@@ -1001,6 +1001,58 @@ event("chassis.batch_verified", MANUFACTURER_VARS)(_manufacturer_context)
 event("chassis.batch_reviewed", MANUFACTURER_VARS)(_manufacturer_context)
 
 
+CHASSIS_ALERT_VARS = {
+    "chassis_no": ("Chassis number", "চেসিস নম্বর"),
+    "manufacturer": ("Manufacturer", "প্রস্তুতকারক"),
+    "reason": ("Why", "কারণ"),
+    "inspection_no": ("Inspection number", "পরিদর্শন নম্বর"),
+}
+_FREEZE_REASONS = {
+    "FAILED_ATTEMPTS": ("বারবার ভুল বিক্রয় কোড", "repeated wrong sale codes"),
+    "DUPLICATE_SERIAL": (
+        "একই চেসিস বা মোটর নম্বরের আরেকটি যানবাহন",
+        "another vehicle with the same number",
+    ),
+}
+_PART_NAMES = {
+    "motor": ("মোটর", "motor"),
+    "controller": ("কন্ট্রোলার", "controller"),
+    "battery": ("ব্যাটারি", "battery"),
+    "speedometer": ("স্পিডোমিটার", "speedometer"),
+}
+
+
+def _chassis_alert_context(payload: dict[str, Any]) -> EventContext | None:
+    """X5.4: a frozen chassis, or parts that do not match at the fitness inspection."""
+    from apps.fleet.models import ChassisMaster
+
+    chassis = (
+        ChassisMaster.objects.select_related("manufacturer")
+        .filter(pk=_id(payload, "chassis"))
+        .first()
+    )
+    if chassis is None:
+        return None
+    maker = chassis.manufacturer
+    parts = [_PART_NAMES[p] for p in payload.get("parts", []) if p in _PART_NAMES]
+    pair = _FREEZE_REASONS.get(str(payload.get("reason", "")))
+    if parts:
+        pair = (", ".join(p[0] for p in parts), ", ".join(p[1] for p in parts))
+    return EventContext(
+        values={
+            "chassis_no": chassis.chassis_no,
+            "manufacturer": {"bn": maker.name_bn, "en": maker.name_en or maker.name_bn},
+            "reason": {"bn": pair[0], "en": pair[1]} if pair else "",
+            "inspection_no": str(payload.get("inspection_no", "")),
+        },
+        officer_path=f"/settings/chassis/{chassis.pk}",
+    )
+
+
+event("chassis.suspicious_attempt", CHASSIS_ALERT_VARS)(_chassis_alert_context)
+event("chassis.mismatch", CHASSIS_ALERT_VARS)(_chassis_alert_context)
+
+
 APPOINTMENT_VARS = {
     "application_no": ("Application number", "আবেদন নম্বর"),
     "purpose": ("Kind of appointment", "অ্যাপয়েন্টমেন্টের ধরন"),

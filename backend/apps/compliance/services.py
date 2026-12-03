@@ -31,7 +31,7 @@ from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration, Vehicle
 from apps.iam.selectors import effective_access, has_permission
 
-from . import documents, selectors
+from . import documents, selectors, serials
 from .enums import CertStatus, CycleStatus, InspectionKind, InspectionResultCode
 from .models import (
     AnnualCycle,
@@ -274,9 +274,11 @@ def record_verification(
     actor: Any,
     inspection: Inspection,
     verification: Mapping[str, Any] | None = None,
+    serial_matches: Mapping[str, Any] | None = None,
     notes: str | None = None,
 ) -> Inspection:
-    """The inspector's three ticks (documents, NID, chassis match) and notes, until completion."""
+    """The inspector's three ticks (documents, NID, chassis match), whether each part number
+    matches (X5.4) and notes, until completion."""
     with transaction.atomic():
         insp = Inspection.objects.select_for_update().get(pk=inspection.pk)
         _is_open(insp)
@@ -289,6 +291,13 @@ def record_verification(
                 **insp.verification,
                 **{k: bool(v) for k, v in verification.items()},
             }
+        if serial_matches is not None:
+            expected = {row["key"] for row in serials.checks(insp)}
+            if set(serial_matches) - expected:
+                raise BusinessRuleError.from_code("validation")
+            answers = dict(insp.verification.get(serials.VERIFICATION_KEY) or {})
+            answers.update({k: bool(v) for k, v in serial_matches.items()})
+            insp.verification = {**insp.verification, serials.VERIFICATION_KEY: answers}
         if notes is not None:
             insp.notes = notes.strip()[:2000]
         insp.stamp(actor)
@@ -416,8 +425,19 @@ def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
                 res.save(update_fields=["passed", "limit_value", "updated_by", "updated_at"])
             if (res is not None and not passed) or (not passed and item.is_mandatory):
                 failed.append(item.name_en)
+        parts = serials.checks(insp)  # X5.4: a part that does not match fails the inspection
+        mismatched = [row for row in parts if row["matches"] is False]
+        failed += [f"{row['label_en']} does not match the record" for row in mismatched]
         if not failed and insp.application_id is not None and not verification_complete(insp):
             raise BusinessRuleError.from_code("INSPECTION_VERIFICATION_REQUIRED")
+        # a pass needs every recorded part number answered; a failure needs none (as the ticks)
+        unanswered = [row for row in parts if row["matches"] is None]
+        if not failed and unanswered:
+            raise BusinessRuleError.from_code(
+                "INSPECTION_SERIALS_REQUIRED",
+                missing_bn=", ".join(row["label_bn"] for row in unanswered),
+                missing_en=", ".join(row["label_en"] for row in unanswered),
+            )
         insp.result = InspectionResultCode.FAIL if failed else InspectionResultCode.PASS
         insp.completed_at = timezone.now()
         insp.defects_summary = ", ".join(failed)
@@ -425,6 +445,18 @@ def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
         insp.stamp(actor)
         insp.save()
         events.emit("fitness.inspected", payload=_snapshot(insp), actor=actor)
+        if mismatched:
+            chassis = serials.chassis_of(insp)
+            events.emit(
+                "chassis.mismatch",
+                payload={
+                    "chassis": str(chassis.pk) if chassis else "",
+                    "inspection": str(insp.pk),
+                    "inspection_no": insp.inspection_no,
+                    "parts": [row["key"] for row in mismatched],
+                },
+                actor=actor,
+            )
         if failed:
             insp.defect_file = documents.render_defect_notice(insp, actor=actor)
             insp.save(update_fields=["defect_file", "updated_at"])

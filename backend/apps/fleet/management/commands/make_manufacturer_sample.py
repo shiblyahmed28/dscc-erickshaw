@@ -69,6 +69,7 @@ class Command(BaseCommand):
                     battery_type="LITHIUM_ION", battery_capacity_ah=100, battery_voltage_v=48,
                     battery_brand="Sample Battery", battery_serial=f"{tag}-B-{i:04d}",
                     battery_count=1, battery_weight_kg=24, remarks="sample",
+                    speedometer_serial=f"{tag}-S-{i:04d}",
                 )  # fmt: skip
                 ws.append([row.get(c, "") for c in TEMPLATE_COLUMNS])
                 for view in VIEWS:

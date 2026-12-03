@@ -63,7 +63,11 @@
     "missing": "Still missing",
     "uploadPhoto": "Upload photo",
     "photoSaved": "Photo saved",
-    "reviewNote": "Reviewer's reason"
+    "reviewNote": "Reviewer's reason",
+    "speedometerNo": "Speedometer number",
+    "platePhoto": "Chassis plate photo",
+    "componentsHint": "The motor, controller, battery and speedometer numbers and this photo are required",
+    "frozen": "Frozen: {{cityShort}} has to unfreeze this chassis before anything can be done with it."
   },
   "import": {
     "title": "Import a chassis list",
@@ -264,5 +268,26 @@
     },
     "back": "Back to licence and models",
     "payWith": "Pay with {{channel}}"
+  },
+  "sale": {
+    "record": "Record sale",
+    "recordAgain": "Record a new sale",
+    "newCode": "New sale code",
+    "newCodeHint": "The old code stops working at once.",
+    "makeCode": "Make a new code",
+    "hint": "The buyer registers with a one-time sale code printed on the invoice, or by their NID.",
+    "method": "The buyer is named by",
+    "byCode": "Sale code",
+    "byNid": "Buyer's NID",
+    "buyerNid": "Buyer's NID",
+    "dealer": "Dealer",
+    "date": "Sale date",
+    "invoiceNo": "Invoice number",
+    "codeOnce": "Give this code to the buyer. It is shown only now: download the invoice before closing.",
+    "recordedByNid": "Sale recorded. The buyer registers from their own account.",
+    "download": "Download the invoice",
+    "reprint": "Print invoice again (no code)",
+    "recorded": "Sold: invoice {{invoice}}, {{dealer}}",
+    "close": "Close"
   }
 }

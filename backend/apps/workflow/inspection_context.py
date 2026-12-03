@@ -6,6 +6,7 @@ side (mismatches marked), the documents, the NID check, and the vehicle's cases 
 from collections.abc import Callable
 from typing import Any
 
+from apps.compliance import serials
 from apps.compliance.models import Inspection
 from apps.core import pii
 from apps.fleet.models import ChassisMaster, Vehicle
@@ -196,6 +197,8 @@ def build(inspection: Inspection) -> dict[str, Any]:
         "application": None,
         "comparison": comparison(vehicle) if vehicle is not None else None,
         "documents": [],
+        # X5.4: the stamped plate the manufacturer photographed
+        "plate_photo": None,
         "nid": None,
         "booking": None,
         "violations": violation_history(vehicle) if vehicle is not None else None,
@@ -204,6 +207,8 @@ def build(inspection: Inspection) -> dict[str, Any]:
         },
         "notes": inspection.notes,
     }
+    if vehicle is not None and vehicle.chassis_master is not None:
+        out["plate_photo"] = serials.plate_photo_id(vehicle.chassis_master)
     if app is not None:
         person = app.applicant_person
         out["application"] = {

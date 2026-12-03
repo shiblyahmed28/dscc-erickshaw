@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}
+.code { font-size: 20pt; font-weight: 700; letter-spacing: 2px; text-align: center; border: 2px solid #222; padding: 6mm; margin: 4mm 0; }
+</style></head>
+<body>
+<div class="head">
+  <div class="org">{{ city.name_bn }} · {{ city.name_en }}</div>
+  <h1>চেসিস বিক্রয় চালান · Chassis Sale Invoice</h1>
+  <div class="muted">{{ maker_name_bn }} · {{ maker_name_en }}{% if licence_no %} · {{ licence_no }}{% endif %}</div>
+</div>
+<table class="kv">
+  <tr><td class="k">চালান নম্বর / Invoice No.</td><td>{{ invoice_no }}</td><td class="k">বিক্রয়ের তারিখ / Sale date</td><td>{{ sold_on_bn }} · {{ sold_on_en }}</td></tr>
+  <tr><td class="k">ডিলার / Dealer</td><td colspan="3">{{ dealer_name }}</td></tr>
+  <tr><td class="k">চেসিস নম্বর / Chassis No.</td><td>{{ chassis_no }}</td><td class="k">মডেল / Model</td><td>{{ model }}</td></tr>
+  <tr><td class="k">মোটর নম্বর / Motor No.</td><td>{{ motor_no }}</td><td class="k">কন্ট্রোলার / Controller</td><td>{{ controller_no }}</td></tr>
+  <tr><td class="k">ব্যাটারি / Battery</td><td>{{ battery_serial }}</td><td class="k">স্পিডোমিটার / Speedometer</td><td>{{ speedometer_no }}</td></tr>
+{% if buyer_nid %}  <tr><td class="k">ক্রেতার এনআইডি / Buyer NID</td><td colspan="3">{{ buyer_nid }}</td></tr>
+{% endif %}</table>
+{% if sale_code %}
+<div class="code">{{ sale_code }}</div>
+<p><b>বিক্রয় কোডটি গোপন রাখুন।</b> অনলাইনে নিবন্ধন আবেদনে চেসিস নম্বরের সাথে এই কোড দিতে হবে। কোডটি আর কোথাও দেখা যাবে না; হারালে প্রস্তুতকারকের কাছ থেকে নতুন কোড নিন (পুরোনোটি তখন বাতিল হবে)।</p>
+<p class="muted">Keep the sale code private. You will need it, with the chassis number, in the online registration application. It is shown nowhere else; if it is lost, ask the manufacturer for a new code (the old one then stops working).</p>
+{% elif method == "CODE" %}
+<p>এই অনুলিপিতে বিক্রয় কোড নেই; কোডটি শুধু মূল চালানে ছাপা হয়েছিল।</p>
+<p class="muted">This copy has no sale code; the code was printed on the original invoice only.</p>
+{% else %}
+<p>অনলাইনে নিবন্ধন আবেদনে ক্রেতা নিজের অ্যাকাউন্ট থেকে চেসিস নম্বর দেবেন।</p>
+<p class="muted">The buyer gives the chassis number from their own account in the online registration application.</p>
+{% endif %}
+<div class="sig">
+  <div class="box">ডিলার / Dealer</div>
+  <div class="box">ক্রেতা / Buyer</div>
+</div>
+<div class="foot">{{ invoice_no }} · {{ chassis_no }}</div>
+</body>
+</html>

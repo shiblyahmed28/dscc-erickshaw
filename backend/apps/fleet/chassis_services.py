@@ -23,7 +23,7 @@ from apps.core.messages import message_pair
 from apps.core.models import File
 from apps.person.models import Person
 
-from . import manufacturers
+from . import manufacturers, protection, quota
 from .enums import (
     BatteryType,
     ChassisApproval,
@@ -37,6 +37,7 @@ from .models import (
     Battery,
     ChassisMaster,
     ChassisPhoto,
+    ChassisSale,
     Manufacturer,
     Vehicle,
     VehicleBattery,
@@ -56,6 +57,7 @@ CHASSIS_FIELDS = (
     "speed_limiter_kmh",
     "horn_db",
     "speedometer_fitted",
+    "speedometer_no",
     "approved_model",
     "remarks",
 )
@@ -255,6 +257,15 @@ def update_chassis(
         if locked.status in LOCKED and (set(fields) - {"remarks"} or battery):
             raise _err("CHASSIS_LOCKED")
         before = audit.snapshot(locked, _SNAPSHOT)
+        # X5.4: a record that took a place of a model's quota stays with that model and maker
+        if locked.quota_licence_id is not None and (
+            ("model" in fields and fields["model"].lower() != locked.model.lower())
+            or (
+                "manufacturer_id" in fields
+                and str(fields["manufacturer_id"]) != str(locked.manufacturer_id)
+            )
+        ):
+            raise _err("CHASSIS_QUOTA_MODEL_FIXED")
         if (
             "manufacturer_id" in fields
             and not Manufacturer.objects.filter(
@@ -299,9 +310,14 @@ def delete_chassis(*, actor: Any, chassis: ChassisMaster, request: Any = None) -
     """Remove a record nobody has used. Anything else is blocked instead (history is kept)."""
     with transaction.atomic():
         locked = ChassisMaster.objects.select_for_update().get(pk=chassis.pk)
-        if locked.status != ChassisStatus.AVAILABLE:
+        if (
+            locked.status != ChassisStatus.AVAILABLE
+            or locked.frozen_at is not None
+            or locked.sales.exists()
+        ):
             raise _err("CHASSIS_DELETE_BLOCKED")
         before = audit.snapshot(locked, _SNAPSHOT)
+        quota.give_back(actor=actor, chassis=locked)
         locked.photos.all().delete()
         Battery.objects.filter(chassis=locked).delete()
         pk = locked.pk
@@ -434,6 +450,8 @@ def mark_chassis_used(
         locked = ChassisMaster.objects.select_for_update().get(pk=chassis.pk)
         if locked.status == ChassisStatus.USED and locked.used_by_vehicle_id == vehicle.pk:
             return locked
+        if locked.frozen_at is not None:
+            raise _err("CHASSIS_FROZEN")
         if (
             application_id is not None
             and locked.status == ChassisStatus.RESERVED
@@ -506,7 +524,10 @@ def passenger_capacity_of(chassis: ChassisMaster) -> int:
 
 def _not_pickable(chassis: ChassisMaster) -> str:
     """The W4.1/W4.2 rule for any pick, however the chassis was found (not only by the search): DSCC
-    must have approved it, and a new pick needs its manufacturer active with a valid licence."""
+    must have approved it, and a new pick needs its manufacturer active with a valid licence.
+    A frozen chassis is never picked (X5.4)."""
+    if chassis.frozen_at is not None:
+        return "CHASSIS_FROZEN"
     if chassis.approval_status != ChassisApproval.APPROVED:
         return "CHASSIS_NOT_APPROVED"
     if chassis.status == ChassisStatus.AVAILABLE and not manufacturers.licence_valid(
@@ -591,14 +612,18 @@ def set_sale(
     sale_code: str | None = None,
     buyer_nid: str | None = None,
     request: Any = None,
+    from_sale: bool = False,
 ) -> ChassisMaster:
     """Record who may register a chassis: a sale code (shown once on the sale invoice, kept only
     as a keyed hash) and/or the buyer's NID (kept as its hash). An empty string clears a value;
-    ``None`` leaves it. X5.4 calls this from the manufacturer's sale screen."""
+    ``None`` leaves it. The manufacturer's sale screen passes ``from_sale``; any other change
+    closes the current sale record, whose code or buyer no longer holds."""
     with transaction.atomic():
         locked = ChassisMaster.objects.select_for_update().get(pk=chassis.pk)
         if locked.status in LOCKED:
             raise _err("CHASSIS_LOCKED")
+        if locked.frozen_at is not None:
+            raise _err("CHASSIS_FROZEN")
         before = {"sold": bool(locked.claim_code_hash or locked.sold_to_nid_hash)}
         if sale_code is not None:
             code = str(sale_code).strip()
@@ -610,6 +635,8 @@ def set_sale(
             locked.sold_to_nid_hash = pii.nid_hash(pii.validate_nid(nid)) if nid else None
         locked.stamp(actor)
         locked.save()
+        if not from_sale and (sale_code is not None or buyer_nid is not None):
+            close_sales(actor=actor, chassis=locked, request=request)
         # the code and the NID are never written to the audit log, only that a sale was recorded
         audit.record(
             actor=actor,
@@ -627,18 +654,36 @@ def set_sale(
     return locked
 
 
+def close_sales(*, actor: Any, chassis: ChassisMaster, request: Any = None) -> None:
+    """Mark the current sale record as replaced (it stays as history)."""
+    for sale in ChassisSale.objects.filter(chassis=chassis, is_current=True):
+        sale.is_current = False
+        sale.stamp(actor)
+        sale.save(update_fields=["is_current", "updated_at", "updated_by"])
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="fleet.chassis_sale",
+            entity_id=sale.pk,
+            before={"is_current": True},
+            after={"is_current": False},
+            request=request,
+        )
+
+
 def _same(stored: str | None, given: str) -> bool:
     return hmac.compare_digest((stored or _NO_HASH).encode(), given.encode()) and bool(stored)
 
 
 def claim(
-    *, chassis_no: str, sale_code: str, citizen_nid_hash: str | None = None
+    *, chassis_no: str, sale_code: str, citizen_nid_hash: str | None = None, user: Any = None
 ) -> ChassisMaster | None:
     """The citizen's silent check (X2.2). Accepts only an approved, available chassis whose sale
     record names this citizen: the sale code matches, or the citizen's NID is the recorded buyer.
     Every other case (unknown number, wrong code, not sold yet, already registered, blocked, not
-    approved) returns ``None`` alike. The same hashing and comparisons run in every case, so the
-    answer and its time do not tell which one it was."""
+    approved, frozen) returns ``None`` alike. The same hashing, comparisons and writes run in
+    every case, so the answer and its time do not tell which one it was. A wrong code on a free,
+    approved chassis counts towards its freeze (X5.4)."""
     norm = normalise_serial(chassis_no)
     row = (
         ChassisMaster.objects.select_related("manufacturer").filter(chassis_no=norm).first()
@@ -648,6 +693,14 @@ def claim(
     code_ok = _same(row.claim_code_hash if row else None, pii.code_hash(sale_code or ""))
     buyer_ok = _same(row.sold_to_nid_hash if row else None, citizen_nid_hash or "")
     if row is None or not (code_ok or buyer_ok) or unselectable_reason(row):
+        # only a free, approved chassis can be attacked. Officers never see a draft to unfreeze
+        # it, and freezing a reserved one would let a stranger stall someone's application.
+        guessed = not (code_ok or buyer_ok) and (
+            row is not None
+            and row.approval_status == ChassisApproval.APPROVED
+            and row.status == ChassisStatus.AVAILABLE
+        )
+        protection.record_failed_check(chassis=row, user=user, counted=guessed)
         return None
     return row
 
@@ -682,7 +735,7 @@ def officer_status(chassis: ChassisMaster) -> dict[str, Any]:
         "buyer": buyer,
         "registered": chassis.status == ChassisStatus.USED,
         "vehicle_id": str(vehicle.pk) if vehicle is not None else None,
-        "frozen": chassis.status == ChassisStatus.BLOCKED,
+        "frozen": chassis.frozen_at is not None or chassis.status == ChassisStatus.BLOCKED,
     }
 
 

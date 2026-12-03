@@ -556,6 +556,52 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "বিক্রয় কোডে কমপক্ষে ৬টি অক্ষর বা অঙ্ক লাগবে।",
         "The sale code needs at least 6 letters or digits.",
     ),
+    "CHASSIS_COMPONENTS_REQUIRED": (
+        "এগুলো দিতে হবে: {missing_bn}।",
+        "These are required: {missing_en}.",
+    ),
+    "CHASSIS_QUOTA_MODEL_FIXED": (
+        "কোটা থেকে নেওয়া চেসিসের মডেল বা প্রস্তুতকারক বদলানো যায় না।",
+        "The model or maker of a chassis taken from a quota cannot be changed.",
+    ),
+    "CHASSIS_MODEL_REQUIRED": (
+        "মডেল বাছাই করুন; কোটা মডেল লাইসেন্স থেকে কাটা হয়।",
+        "Choose the model; the quota comes from its model licence.",
+    ),
+    "CHASSIS_NO_MODEL_LICENCE": (
+        "{model} মডেলের কোনো বৈধ মডেল লাইসেন্স নেই; চেসিস যোগ করা যায় না।",
+        "The model {model} has no valid model licence; chassis cannot be added.",
+    ),
+    "CHASSIS_QUOTA_FULL": (
+        "{model} মডেলের কোটায় আর {left}টি জায়গা আছে, চাওয়া হয়েছে {wanted}টি।",
+        "The model {model} has {left} places of its quota left; {wanted} were asked for.",
+    ),
+    "CHASSIS_FROZEN": (
+        "চেসিসটি স্থগিত আছে; কর্মকর্তা স্থগিতাদেশ না তোলা পর্যন্ত কিছু করা যাবে না।",
+        "The chassis is frozen until an officer unfreezes it.",
+    ),
+    "CHASSIS_NOT_FROZEN": ("চেসিসটি স্থগিত নেই।", "The chassis is not frozen."),
+    "CHASSIS_UNFREEZE_REASON_REQUIRED": (
+        "স্থগিতাদেশ তোলার কারণ লিখুন।",
+        "Write why the chassis is being unfrozen.",
+    ),
+    "CHASSIS_SALE_NOT_ALLOWED": (
+        "শুধু অনুমোদিত ও খালি চেসিসের বিক্রয় লেখা যায়।",
+        "A sale can only be recorded for an approved chassis that is not yet taken.",
+    ),
+    "CHASSIS_SALE_FIELDS": (
+        "ডিলারের নাম, চালান নম্বর ও আজ বা আগের বিক্রয়ের তারিখ দিন।",
+        "Give the dealer's name, the invoice number and a sale date that is not in the future.",
+    ),
+    "CHASSIS_NO_SALE": ("এই চেসিসের কোনো বিক্রয় লেখা নেই।", "No sale is recorded for this chassis."),
+    "CHASSIS_SALE_NO_CODE": (
+        "এই বিক্রয় ক্রেতার এনআইডিতে; কোনো বিক্রয় কোড নেই।",
+        "This sale is by the buyer's NID; it has no sale code.",
+    ),
+    "INSPECTION_SERIALS_REQUIRED": (
+        "প্রতিটি যন্ত্রাংশের নম্বর মিলেছে কিনা জানান: {missing_bn}।",
+        "Answer whether each serial matches: {missing_en}.",
+    ),
     "CHASSIS_BLOCK_REASON_REQUIRED": (
         "ব্লক করার কারণ লিখুন।",
         "Give a reason for blocking.",

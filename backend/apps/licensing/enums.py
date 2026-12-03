@@ -42,6 +42,7 @@ class LicenceEventType(models.TextChoices):
     CLOSED = "CLOSED", _("Closed")
     QUOTA_USED = "QUOTA_USED", _("Quota used")
     QUOTA_RAISED = "QUOTA_RAISED", _("Quota increased")
+    QUOTA_FREED = "QUOTA_FREED", _("Quota given back")
     REMINDED = "REMINDED", _("Expiry reminder sent")
     PDF_MADE = "PDF_MADE", _("PDF made")
 

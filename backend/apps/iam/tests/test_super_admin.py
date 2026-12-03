@@ -11,6 +11,7 @@ from rest_framework.test import APIClient
 from apps.core.exceptions import ConflictError
 from apps.core.models import AuditLog
 from apps.fleet import services as fleet_services
+from apps.fleet.tests.chassis_helpers import components, licence_model
 from apps.iam import selectors, super_admin
 from apps.iam.models import Permission, Role, User, UserRole
 from apps.iam.services import users as user_services
@@ -169,14 +170,24 @@ def test_the_super_admin_acts_as_a_manufacturer_they_name_and_nobody_else_can(
     assert bad.status_code == 422
     c = api(root, HTTP_X_ACT_AS_MANUFACTURER=str(maker.pk))
     assert c.get(portal + "me/").json()["code"] == "ACME"
-    fleet_services.create_model(
+    model = fleet_services.create_model(
         actor=root, manufacturer_id=maker.pk, passenger_capacity=4, model_name="Z1"
     )
+    licence_model(root, maker, model)  # X5.4: a chassis counts against a model licence
     assert [m["model_name"] for m in c.get(portal + "models/").json()] == ["Z1"]
     # a write through the portal (X5.3: models are applied for, so a chassis is added)
+    parts = components(root, "SA", model="Z1")
     added = c.post(
         portal + "chassis/",
-        {"chassis_no": "SA-0001", "motor_no": "SA-M001", "model": "Z1"},
+        {
+            "chassis_no": "SA-0001",
+            "motor_no": "SA-M001",
+            "model": "Z1",
+            "controller_no": parts["controller_no"],
+            "speedometer_no": parts["speedometer_no"],
+            "battery": parts["battery"],
+            "plate_photo": str(parts["plate_photo"]),
+        },
         format="json",
     )
     assert added.status_code == 201, added.content

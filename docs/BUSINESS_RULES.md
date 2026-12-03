@@ -358,7 +358,7 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Company names | at most 150 characters (they name the organisation and the manufacturer) |
 | Fee stands | nothing is issued while the `MFR_LIC` invoice is reversed or refunded |
 | No committee quota | an application decided without one (X5.1 chain, officer chain): the issuer enters it |
-| Quota enforcement | at chassis batches: X5.4 (not yet) |
+| Quota enforcement | at chassis entry (X5.4, §6d-4) |
 
 ## 6d-3. Company renewal, further models, larger quota (X5.3, ADR-X43)
 
@@ -371,8 +371,23 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | New model | only while the company licence is valid; the model form, seats the company may build, a name not already licensed; document check → committee round → issue. Needs a passed model test; the factory visit and factory checklist only when `MODEL_APPROVAL_REQUIRES_VISIT` is on |
 | Larger quota | for a model licence that is active, or closed because its quota was used; the chair's number is **added**; a model test only if the committee starts one |
 | Result | the chair sets the quota; new MODEL licence under the company licence, or a larger quota on the existing one |
-| Quota used | a model licence whose quota is used up is `CLOSED`; the company sees the remaining quota (chassis batches use it from X5.4) |
+| Quota used | a model licence whose quota is used up is `CLOSED`; the company sees the remaining quota (chassis entry uses it, §6d-4) |
 | Retired | the portal's direct model creation and DSCC's approve/reject (X1.1 S3) |
+
+## 6d-4. Chassis protection (X5.4, ADR-X44)
+
+| Rule | Detail |
+| --- | --- |
+| Quota | each chassis a manufacturer enters (typed or imported) takes one place on the model licence under its lock; no valid model licence (or a full one) refuses the entry (`CHASSIS_NO_MODEL_LICENCE`, `CHASSIS_QUOTA_FULL`). Given back on draft delete, draft model change and final rejection. DSCC staff records take none |
+| Submit | the model licence and the company licence must still be valid |
+| Part numbers | motor, controller, battery and speedometer serial and the chassis plate photo, all at entry; an import needs the columns and `<chassis_no>_plate.jpg`. They can be corrected on a draft, not removed (`CHASSIS_COMPONENTS_REQUIRED`) |
+| Sale | an APPROVED, AVAILABLE, not frozen chassis; dealer, date (not in the future), invoice number, and either a generated one-time code (`CHASSIS_SALE_CODE_LENGTH`, 10) or the buyer's NID. One current sale; earlier ones stay |
+| Sale code | shown once and printed on the invoice PDF of that answer; only its keyed hash is stored; a reprint has no code; a new code stops the old one |
+| Failed checks | `CHASSIS_FAILED_ATTEMPTS_FREEZE` (5) refusals with wrong credentials on a free, approved chassis within `CHASSIS_FAILED_WINDOW_HOURS` (24) freeze the chassis; the citizen's answer never changes |
+| Frozen | not claimed, picked, reserved, sold, deleted or issued. `chassis.unfreeze` with a reason lifts it and the count starts again; event `chassis.suspicious_attempt` tells DSCC chassis officers and the Police |
+| Duplicate number | an application whose chassis or motor number already belongs to another vehicle freezes the chassis |
+| Never reused | a registered (USED) chassis is never released, blocked, deleted or claimed again |
+| Inspection | the first-registration inspection of an application asks match / differs for each recorded part number; a pass needs all answered (`INSPECTION_SERIALS_REQUIRED`), a failure none; a mismatch fails it and emits `chassis.mismatch` |
 
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 

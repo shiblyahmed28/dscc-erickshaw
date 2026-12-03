@@ -87,6 +87,8 @@ TRANSACTIONAL_MODELS = (
     fleet.DocumentPrint,
     fleet.DocumentHandover,  # W7.2: the handover log points at registrations
     fleet.ChassisPhoto,
+    fleet.ChassisSale,  # X5.4: buyers' NIDs and the citizen check attempts
+    fleet.ChassisClaimAttempt,
     compliance.Inspection,
     compliance.InspectionResult,
     compliance.FitnessCertificate,
@@ -164,6 +166,16 @@ class Command(BaseCommand):
         # applications: those records go back to AVAILABLE (R3.1).
         fleet.ChassisMaster.objects.filter(status__in=["USED", "RESERVED"]).update(
             status="AVAILABLE", used_by_vehicle=None, reserved_by_application_id=None
+        )
+        # X5.4: the kept chassis lose their sale, freeze and quota place: the buyers, the sale
+        # records and the licences they point at are all purged (adopted licences are new rows)
+        fleet.ChassisMaster.objects.update(
+            sold_to_nid_hash=None,
+            claim_code_hash=None,
+            quota_licence_id=None,
+            frozen_at=None,
+            freeze_reason="",
+            unfrozen_at=None,
         )
         # Postgres refuses TRUNCATE on a table that a master points at (people: users, garages),
         # even with null links, so people and files go with DELETE, after everything that points

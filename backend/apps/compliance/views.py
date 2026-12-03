@@ -190,6 +190,7 @@ class InspectionViewSet(
             actor=_user(request),
             inspection=inspection,
             verification=body.validated_data.get("verification"),
+            serial_matches=body.validated_data.get("serial_matches"),
             notes=body.validated_data.get("notes"),
         )
         return self._out(request, inspection)

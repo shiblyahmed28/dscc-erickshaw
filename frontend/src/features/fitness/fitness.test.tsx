@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import fitnessBn from '@/locales/bn/fitness.json'
 import { renderWithProviders } from '@/test/utils'
 import type { ApprovalTaskDetail } from '@/features/approvals/types'
 import { FitnessPanel } from './components/FitnessPanel'
@@ -268,6 +269,58 @@ describe('Inspection form', () => {
     await user.click(nid as HTMLElement)
     const call = mocks.apiFetch.mock.calls.find((c) => String(c[0]).endsWith('/verification/'))
     expect(call?.[1]).toMatchObject({ method: 'PUT', body: { verification: { nid: true } } })
+  })
+
+  it('X5.4: a pass waits for every part number; one that differs fails the inspection', async () => {
+    const user = userEvent.setup()
+    const part = (key: string, matches: boolean | null) => ({
+      key,
+      label_bn: key,
+      label_en: key,
+      recorded: `${key.toUpperCase()}-1`,
+      matches,
+    })
+    openForm(
+      inspection({
+        items: [BRAKES],
+        serial_checks: [part('motor', true), part('battery', null)],
+      }),
+    )
+    await user.click(
+      within(await screen.findByTestId('item-BRAKES')).getByRole('button', { name: 'উত্তীর্ণ' }),
+    )
+    expect(screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).toBeDisabled()
+    const battery = await screen.findByTestId('part-battery')
+    expect(battery).toHaveTextContent('BATTERY-1')
+    await user.click(within(battery).getByRole('button', { name: fitnessBn.parts.same }))
+    const call = mocks.apiFetch.mock.calls.find((c) => String(c[0]).endsWith('/verification/'))
+    expect(call?.[1]).toMatchObject({
+      method: 'PUT',
+      body: { serial_matches: { battery: true } },
+    })
+  })
+
+  it('X5.4: a part that differs previews a failure that can be completed', async () => {
+    const user = userEvent.setup()
+    openForm(
+      inspection({
+        items: [BRAKES],
+        serial_checks: [
+          {
+            key: 'motor',
+            label_bn: 'motor',
+            label_en: 'motor',
+            recorded: 'MOTOR-1',
+            matches: false,
+          },
+        ],
+      }),
+    )
+    await user.click(
+      within(await screen.findByTestId('item-BRAKES')).getByRole('button', { name: 'উত্তীর্ণ' }),
+    )
+    expect(screen.getByText('অনুত্তীর্ণ হবে')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).toBeEnabled()
   })
 
   it('a failure can be recorded without the ticks (a chassis that does not match cannot be ticked)', async () => {

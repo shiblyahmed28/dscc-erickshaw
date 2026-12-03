@@ -72,6 +72,11 @@ export function useChassisActions(id: string) {
       mutationFn: () => apiFetch<Chassis>(`${ROOT}/${id}/unblock/`, { method: 'POST' }),
       ...done,
     }),
+    unfreeze: useMutation({
+      mutationFn: (reason: string) =>
+        apiFetch<Chassis>(`${ROOT}/${id}/unfreeze/`, { method: 'POST', body: { reason } }),
+      ...done,
+    }),
     remove: useMutation({
       mutationFn: () => apiFetch<void>(`${ROOT}/${id}/`, { method: 'DELETE' }),
       ...done,

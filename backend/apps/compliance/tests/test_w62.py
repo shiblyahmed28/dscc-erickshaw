@@ -9,7 +9,7 @@ import pytest
 
 from apps.compliance import services
 from apps.compliance.models import Checklist
-from apps.compliance.tests.helpers import complete, form4_items, police_setting
+from apps.compliance.tests.helpers import all_parts_match, complete, form4_items, police_setting
 from apps.compliance.tests.test_fitness import (  # noqa: F401  (fixtures and helpers)
     _text,
     api,
@@ -63,6 +63,7 @@ def test_a_pass_of_an_application_needs_every_tick(case, missing):
         actor=case["police_inspector"],
         inspection=insp,
         verification={**TICKS, missing: False},
+        serial_matches=all_parts_match(insp),
     )
     with pytest.raises(BusinessRuleError) as e:
         services.complete_inspection(actor=case["police_inspector"], inspection=insp)
@@ -107,6 +108,9 @@ def test_ticks_and_notes_are_audited_validated_and_locked_after_completion(case)
     assert insp.verification == TICKS and insp.notes == "looks fine"
     assert AuditLog.objects.filter(entity="compliance.inspection", entity_id=insp.pk).exists()
     _fill(case, insp)
+    services.record_verification(
+        actor=case["police_inspector"], inspection=insp, serial_matches=all_parts_match(insp)
+    )
     services.complete_inspection(actor=case["police_inspector"], inspection=insp)
     with pytest.raises(BusinessRuleError) as e:
         services.record_verification(actor=case["police_inspector"], inspection=insp, notes="x")

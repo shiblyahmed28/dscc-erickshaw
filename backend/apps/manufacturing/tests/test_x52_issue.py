@@ -18,6 +18,7 @@ from apps.finance import invoices, payments
 from apps.finance.models import Payment
 from apps.fleet import manufacturers, submissions
 from apps.fleet.models import ApprovedModel, Manufacturer
+from apps.fleet.tests.chassis_helpers import components
 from apps.iam.exceptions import ServiceUnavailable
 from apps.iam.models import Organisation, Role, User, UserRole
 from apps.iam.testing import organisation_of_kind
@@ -523,11 +524,9 @@ def test_the_issuer_makes_the_company_both_licences_the_model_and_the_login_once
 
     # the new login can add a chassis of its approved model
     chassis = submissions.add_chassis(
-        actor=user,
         maker=maker,
         chassis_no="PDM-2026-000184",
-        motor_no="MT-88421",
-        model=approved.model_name,
+        **components(user, "88421", model=approved.model_name),
     )
     assert chassis.manufacturer == maker and chassis.approved_model == approved
 

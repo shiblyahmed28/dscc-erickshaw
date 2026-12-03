@@ -18,6 +18,8 @@ from apps.fleet import manufacturers, submissions
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import ManufacturerStatus
 from apps.fleet.models import ApprovedModel, Manufacturer
+from apps.fleet.tests.chassis_helpers import add as add_chassis
+from apps.fleet.tests.chassis_helpers import components
 from apps.iam.models import Permission, Role, User, UserRole
 from apps.iam.services import organisations
 from apps.iam.testing import organisation_of_kind
@@ -298,9 +300,7 @@ def test_a_company_gets_a_second_model_approved(
         "manufacturer.model_licensed"
     ]
     # the new model is usable for chassis at once
-    submissions.add_chassis(
-        actor=boss, maker=maker, chassis_no="PDM-0001", motor_no="MT-0001", model=MODEL
-    )
+    add_chassis(boss, maker, "0001", model=MODEL)
 
 
 def test_a_new_model_needs_a_passed_model_test(admin, boss, maker, speedometer, officer, trio):
@@ -493,14 +493,14 @@ def test_an_expired_licence_blocks_chassis_and_models_until_it_is_renewed(
 ):
     approved(admin, boss, maker, speedometer, officer, trio)
     last = last_day(maker)
+    # uploaded now: the file store refuses a request signed on a travelled clock
+    parts = components(boss, "0009", model=MODEL)
     with time_machine.travel(last + timedelta(days=3)):
         licensing_jobs.expire_due()
         manufacturers.expire_licences()
         maker.refresh_from_db()
         assert maker.status == ManufacturerStatus.SUSPENDED and maker.suspended_for_expiry
-        add = lambda: submissions.add_chassis(  # noqa: E731
-            actor=boss, maker=maker, chassis_no="PDM-0009", motor_no="MT-0009", model=MODEL
-        )
+        add = lambda: submissions.add_chassis(maker=maker, chassis_no="CH-0009", **parts)  # noqa: E731
         assert code_of(add) == "MANUFACTURER_LICENCE_INVALID"
         assert (
             code_of(lambda: company_apps.start(actor=boss, maker=maker, kind="NEW_MODEL"))

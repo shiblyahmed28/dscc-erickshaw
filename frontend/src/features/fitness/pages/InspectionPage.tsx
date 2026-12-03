@@ -65,7 +65,13 @@ function InspectionForm({ data }: { data: Inspection }) {
   const [rows, setRows] = useState<Record<string, Row>>(() =>
     Object.fromEntries(data.items.map((i) => [i.code, initial(i)])),
   )
-  const preview = useMemo(() => previewResult(data.items, rows), [data, rows])
+  // X5.4: a part that does not match fails the inspection; a pass needs every part answered
+  const parts = data.serial_checks ?? []
+  const partDiffers = parts.some((p) => p.matches === false)
+  const partsOpen = data.completed_at === null && parts.some((p) => p.matches === null)
+  const items = useMemo(() => previewResult(data.items, rows), [data, rows])
+  const preview = partDiffers ? { ...items, result: 'FAIL' as const } : items
+  const partsUnanswered = partsOpen && preview.result !== 'FAIL'
 
   const open = data.completed_at === null
   const name = (o: { name_bn: string; name_en: string }) =>
@@ -244,11 +250,14 @@ function InspectionForm({ data }: { data: Inspection }) {
           </Button>
           <Button
             className="min-h-11"
-            disabled={busy || preview?.result === 'INCOMPLETE' || ticksMissing}
+            disabled={busy || preview?.result === 'INCOMPLETE' || ticksMissing || partsUnanswered}
             onClick={() => run(true)}
           >
             {t('inspection.complete')}
           </Button>
+          {partsUnanswered ? (
+            <span className="self-center text-sm text-muted">{t('parts.needed')}</span>
+          ) : null}
           {ticksMissing ? (
             <span className="self-center text-sm text-muted">
               {t('inspection.verificationNeeded')}

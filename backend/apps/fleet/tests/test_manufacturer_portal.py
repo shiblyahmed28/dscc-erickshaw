@@ -20,6 +20,8 @@ from apps.fleet import manufacturers, services, submissions
 from apps.fleet.enums import ChassisApproval, ManufacturerStatus, SubmissionStatus
 from apps.fleet.models import ChassisMaster, Manufacturer
 
+from .chassis_helpers import add, components, licence_model
+
 pytestmark = pytest.mark.django_db
 
 PORTAL = "/api/v1/fleet/portal/"
@@ -105,6 +107,7 @@ def row(n, model="Rider", **over):
         controller_no=f"CT-{n}", speed_limiter_kmh=20, horn_db=35, speedometer_fitted="yes",
         battery_type="LITHIUM_ION", battery_capacity_ah=100, battery_voltage_v=48,
         battery_brand="Brand", battery_serial=f"B-{n}", battery_count=1, battery_weight_kg=24,
+        speedometer_serial=f"SP-{n}",
     )  # fmt: skip
     base.update(over)
     return base
@@ -127,11 +130,14 @@ def do_import(u, content, images=None, dry_run=False, name="list.xlsx"):
 
 
 def approved_model(admin, maker, name, seats=4):
-    """An approved model of the maker. (A company gets one by a model-approval application since
-    X5.3, ``manufacturing/tests/test_x53_company.py``.)"""
-    return services.create_model(
+    """An approved model of the maker with its model licence. (A company gets both by a
+    model-approval application since X5.3, ``manufacturing/tests/test_x53_company.py``; X5.4
+    adds chassis only within that licence's quota.)"""
+    model = services.create_model(
         actor=admin, manufacturer_id=maker.pk, passenger_capacity=seats, model_name=name
     )
+    licence_model(admin, maker, model)
+    return model
 
 
 @pytest.fixture
@@ -189,19 +195,15 @@ def test_a_capacity_in_use_cannot_be_taken_away_and_models_must_use_an_allowed_o
 def test_an_expired_licence_blocks_adding_and_submitting_and_the_job_suspends_it(
     admin, user, acme, rider
 ):
-    draft = submissions.add_chassis(
-        actor=user, maker=acme, chassis_no="CH-0001", motor_no="MT-0001", model="Rider"
-    )
+    draft = add(user, acme, "0001")
     Manufacturer.objects.filter(pk=acme.pk).update(
         licence_valid_to=timezone.localdate() - timedelta(days=1)
     )
     acme.refresh_from_db()
     assert not manufacturers.licence_valid(acme)
-    with pytest.raises(BusinessRuleError) as add:
-        submissions.add_chassis(
-            actor=user, maker=acme, chassis_no="CH-0002", motor_no="MT-0002", model="Rider"
-        )
-    assert add.value.code == "MANUFACTURER_LICENCE_INVALID"
+    with pytest.raises(BusinessRuleError) as refused:
+        submissions.add_chassis(maker=acme, chassis_no="CH-0002", **components(user, "0002"))
+    assert refused.value.code == "MANUFACTURER_LICENCE_INVALID"
     with pytest.raises(BusinessRuleError) as sub:
         submissions.submit(actor=user, maker=acme, chassis_ids=[draft.pk])
     assert sub.value.code == "MANUFACTURER_LICENCE_INVALID"
@@ -213,7 +215,8 @@ def test_an_expired_licence_blocks_adding_and_submitting_and_the_job_suspends_it
     from apps.licensing import jobs
     from apps.licensing.models import Licence
 
-    Licence.objects.filter(organisation=acme.organisation).update(
+    # the company licence; a model licence has no end date of its own (it follows this one)
+    Licence.objects.filter(organisation=acme.organisation, kind="MANUFACTURER").update(
         valid_from=timezone.localdate() - timedelta(days=30),
         valid_until=timezone.localdate() - timedelta(days=1),
     )
@@ -237,14 +240,14 @@ def test_an_expired_licence_blocks_adding_and_submitting_and_the_job_suspends_it
 
 
 def test_a_chassis_takes_its_seats_from_the_model_and_obeys_the_limits(user, acme, rider):
-    c = submissions.add_chassis(
-        actor=user, maker=acme, chassis_no="CH-0001", motor_no="MT-0001", model="rider"
-    )
+    c = add(user, acme, "0001", model="rider")
     assert c.approval_status == ChassisApproval.DRAFT
     assert c.seat_capacity == 4 and c.model == "Rider" and c.approved_model_id == rider.pk
-    base = dict(actor=user, maker=acme, chassis_no="CH-0002", motor_no="MT-0002")
+    base = dict(maker=acme, chassis_no="CH-0002", **components(user, "0002"))
+    del base["model"]
     for bad, code in (
         ({"model": "Unknown"}, "CHASSIS_MODEL_UNKNOWN"),
+        ({}, "CHASSIS_MODEL_REQUIRED"),
         ({"model": "Rider", "seat_capacity": 2}, "CHASSIS_SEATS_MISMATCH"),
         ({"model": "Rider", "speed_limiter_kmh": "25.1"}, "CHASSIS_RATING_TOO_HIGH"),
         ({"model": "Rider", "horn_db": "41"}, "CHASSIS_RATING_TOO_HIGH"),
@@ -287,9 +290,7 @@ def test_a_chassis_seat_count_is_two_or_four_everywhere(acme):
 def test_staff_chassis_selection_only_sees_approved_chassis(user, acme, rider):
     from apps.fleet import chassis_services
 
-    c = submissions.add_chassis(
-        actor=user, maker=acme, chassis_no="CH-7777", motor_no="MT-7777", model="Rider"
-    )
+    c = add(user, acme, "7777")
     assert chassis_services.lookup_for_application("CH7777") == []
     ChassisMaster.objects.filter(pk=c.pk).update(approval_status=ChassisApproval.APPROVED)
     assert len(chassis_services.lookup_for_application("CH7777")) == 1
@@ -370,9 +371,7 @@ def test_the_zip_is_matched_by_name_and_oversized_ones_are_refused(user, acme, r
 
 
 def test_a_draft_can_be_fixed_and_removed_but_needs_everything_to_be_submitted(user, acme, rider):
-    c = submissions.add_chassis(
-        actor=user, maker=acme, chassis_no="CH-0100", motor_no="MT-0100", model="Rider"
-    )
+    c = add(user, acme, "0100")
     api = client(user)
     row_ = api.get(PORTAL + f"chassis/{c.pk}/").json()
     assert "photo front" in row_["missing"] and "colour" in row_["missing"]
@@ -405,9 +404,7 @@ def test_one_manufacturer_never_sees_or_touches_another(
     other = make_maker(admin, "OMEGA")
     stranger = maker_user(django_user_model, grant, other)
     approved_model(admin, other, "Rider")  # same name
-    mine = submissions.add_chassis(
-        actor=user, maker=acme, chassis_no="CH-0500", motor_no="MT-0500", model="Rider"
-    )
+    mine = add(user, acme, "0500")
     theirs = client(stranger)
     assert theirs.get(PORTAL + "chassis/").json()["count"] == 0
     assert theirs.get(PORTAL + f"chassis/{mine.pk}/").status_code == 404
@@ -426,7 +423,7 @@ def test_one_manufacturer_never_sees_or_touches_another(
     other_model = approved_model(admin, other, "Only")
     with pytest.raises(BusinessRuleError) as e:
         submissions.add_chassis(
-            actor=user, maker=acme, chassis_no="CH-0501", motor_no="MT-0501", model="Only"
+            maker=acme, chassis_no="CH-0501", **components(user, "0501", model="Only")
         )
     assert e.value.code == "CHASSIS_MODEL_UNKNOWN" and other_model
 
@@ -439,9 +436,7 @@ def test_staff_and_other_organisations_have_no_portal(admin, django_user_model, 
 
 
 def test_the_dscc_staff_list_hides_manufacturer_drafts(admin, user, acme, rider):
-    submissions.add_chassis(
-        actor=user, maker=acme, chassis_no="CH-0800", motor_no="MT-0800", model="Rider"
-    )
+    add(user, acme, "0800")
     res = client(admin).get("/api/v1/fleet/chassis/")
     assert res.status_code == 200 and res.json()["count"] == 0
 
@@ -496,9 +491,7 @@ def test_a_manufacturer_user_with_the_staff_page_still_sees_only_their_own_chass
 
     other = make_maker(admin, "OMEGA")
     approved_model(admin, acme, "Own", seats=2)
-    mine = submissions.add_chassis(
-        actor=user, maker=acme, chassis_no="CH-0900", motor_no="MT-0900", model="Own"
-    )
+    mine = add(user, acme, "0900", model="Own")
     ChassisMaster.objects.filter(pk=mine.pk).update(approval_status=ChassisApproval.SUBMITTED)
     from apps.fleet import chassis_services
 
@@ -541,9 +534,7 @@ def test_a_manufacturer_cannot_attach_a_picture_another_organisation_uploaded(
         purpose=FilePurpose.VEHICLE_PHOTO,
         app="fleet",
     )
-    c = submissions.add_chassis(
-        actor=user, maker=acme, chassis_no="CH-0200", motor_no="MT-0200", model="Rider"
-    )
+    c = add(user, acme, "0200")
     with pytest.raises(BusinessRuleError) as e:
         submissions.set_photo(actor=user, chassis=c, view="FRONT", file_id=foreign.pk)
     assert e.value.code == "PHOTO_FILE_INVALID"
@@ -581,9 +572,7 @@ def test_a_colleague_sees_the_pictures_of_their_organisations_chassis_and_no_one
     colleague = maker_user(django_user_model, grant, acme, n=2)
     other = make_maker(admin, code="OTHR")
     stranger = maker_user(django_user_model, grant, other)
-    c = submissions.add_chassis(
-        actor=user, maker=acme, chassis_no="CH-0300", motor_no="MT-0300", model="Rider"
-    )
+    c = add(user, acme, "0300")
     stored = core_files.upload(
         actor=user,
         uploaded_file=SimpleUploadedFile("p.jpg", jpeg()),

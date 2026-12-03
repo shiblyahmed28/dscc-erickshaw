@@ -52,6 +52,14 @@ export interface InspectionItem extends ChecklistItem {
   photo_file_id: string | null
 }
 
+export interface SerialCheck {
+  key: string
+  label_bn: string
+  label_en: string
+  recorded: string
+  matches: boolean | null
+}
+
 export interface Inspection {
   id: string
   inspection_no: string
@@ -75,6 +83,8 @@ export interface Inspection {
   items: InspectionItem[]
   /** W6.2: the inspector's three ticks and free notes. */
   verification: Partial<Record<VerificationKey, boolean>>
+  /** X5.4: the part numbers to match (the first inspection of a new vehicle). */
+  serial_checks?: SerialCheck[]
   notes: string
   fee: {
     invoice_id: string
@@ -138,6 +148,8 @@ export type VerificationKey = 'documents' | 'nid' | 'chassis'
 
 /** What the inspector compares before and while inspecting (W6.2, `GET …/inspections/{id}/context/`). */
 export interface InspectionContext {
+  /** X5.4: the manufacturer's picture of the stamped chassis plate. */
+  plate_photo?: string | null
   application: {
     id: string
     application_no: string

@@ -9,7 +9,7 @@ from apps.core import rules
 from apps.finance import selectors as finance_selectors
 from apps.finance.models import Invoice
 
-from . import services
+from . import serials, services
 from .enums import InspectionKind
 from .models import (
     AnnualCycle,
@@ -133,6 +133,16 @@ class CertificateSerializer(serializers.ModelSerializer[FitnessCertificate]):
         return {"bn": user.designation_bn, "en": user.designation_en}
 
 
+class SerialCheckSerializer(serializers.Serializer[Any]):
+    """X5.4: one recorded part number and the inspector's answer."""
+
+    key = serializers.CharField()
+    label_bn = serializers.CharField()
+    label_en = serializers.CharField()
+    recorded = serializers.CharField()
+    matches = serializers.BooleanField(allow_null=True)
+
+
 class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     vehicle_id = serializers.UUIDField(read_only=True)
     chassis_no = serializers.CharField(source="vehicle.chassis_no", read_only=True)
@@ -146,6 +156,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     items = serializers.SerializerMethodField()
     fee = serializers.SerializerMethodField()
     reinspection_block = serializers.SerializerMethodField()
+    serial_checks = serializers.SerializerMethodField()
 
     class Meta:
         model = Inspection
@@ -172,8 +183,15 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
             "items",
             "fee",
             "verification",
+            "serial_checks",
             "notes",
         ]
+
+    @extend_schema_field(SerialCheckSerializer(many=True))
+    def get_serial_checks(self, obj: Inspection) -> list[dict[str, Any]]:
+        if getattr(self.context.get("view"), "action", "") == "list":
+            return []  # the inspection page asks for one
+        return serials.checks(obj)
 
     def get_inspector_name(self, obj: Inspection) -> dict[str, str]:
         return {"bn": obj.inspector.full_name_bn, "en": obj.inspector.full_name_en}
@@ -333,4 +351,6 @@ class VerificationSerializer(serializers.Serializer[Any]):
     """The inspector's ticks (documents, NID, chassis) and notes (W6.2)."""
 
     verification = serializers.DictField(child=serializers.BooleanField(), required=False)
+    # X5.4: {"motor": true, "battery": false, …} for the recorded part numbers
+    serial_matches = serializers.DictField(child=serializers.BooleanField(), required=False)
     notes = serializers.CharField(max_length=2000, allow_blank=True, required=False)

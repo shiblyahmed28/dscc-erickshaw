@@ -27,12 +27,14 @@ from .enums import (
     ChassisSource,
     ChassisStatus,
     DocumentPrintType,
+    FreezeReason,
     HandoverStatus,
     ManufacturerStatus,
     ModelStatus,
     PhotoView,
     QrTargetType,
     RegistrationStatus,
+    SaleMethod,
     Shift,
     SubmissionStatus,
     VehicleStatus,
@@ -530,7 +532,15 @@ class ChassisMaster(BaseModel):
     speed_limiter_kmh = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     horn_db = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
     speedometer_fitted = models.BooleanField(null=True, blank=True)
-    # chassis-misuse protection (REVISION_W §3) is not built yet; the columns are ready and unused
+    speedometer_no = models.CharField(max_length=60, blank=True)
+    # X5.4: the MODEL licence (a plain id: fleet sits below licensing in migrations) whose quota
+    # this chassis took a place of; empty for records DSCC staff added
+    quota_licence_id = models.UUIDField(null=True, blank=True, db_index=True)
+    # X5.4: a frozen chassis cannot be sold, claimed, picked or registered until unfrozen
+    frozen_at = models.DateTimeField(null=True, blank=True)
+    freeze_reason = models.CharField(max_length=20, choices=FreezeReason.choices, blank=True)
+    unfrozen_at = models.DateTimeField(null=True, blank=True)
+    # who may register it: only keyed hashes are kept (X2.2 lookup, X5.4 sale record)
     sold_to_nid_hash = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
     claim_code_hash = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
 
@@ -563,6 +573,64 @@ class ChassisMaster(BaseModel):
 
     def __str__(self) -> str:
         return self.chassis_no
+
+
+class ChassisSale(BaseModel):
+    """X5.4: a manufacturer's sale of one chassis. Append-only: a later record closes the earlier
+    one. The sale code is never stored here (the chassis keeps its keyed hash); a buyer's NID is
+    kept encrypted, with its hash."""
+
+    chassis = models.ForeignKey(ChassisMaster, on_delete=models.PROTECT, related_name="sales")
+    method = models.CharField(max_length=4, choices=SaleMethod.choices)
+    dealer_name = models.CharField(max_length=150)
+    sold_on = models.DateField()
+    invoice_no = models.CharField(max_length=60)
+    buyer_nid_encrypted = models.BinaryField(null=True, blank=True)
+    buyer_nid_hash = models.CharField(max_length=64, blank=True)
+    buyer_nid_last4 = models.CharField(max_length=4, blank=True)
+    code_issued_at = models.DateTimeField(null=True, blank=True)
+    code_count = models.PositiveSmallIntegerField(default=0)  # codes made for this sale
+    is_current = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "fleet_chassis_sale"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["chassis"],
+                condition=Q(is_current=True),
+                name="fleet_chassis_one_current_sale",
+            )
+        ]
+
+    @property
+    def nid_encrypted(self) -> Any:
+        """So ``pii.plain_nid`` reads the buyer's NID like any other holder."""
+        return self.buyer_nid_encrypted
+
+
+class ChassisClaimAttempt(BaseModel):
+    """X5.4: a refused citizen chassis check. A row is written for every refusal (also for a
+    number that does not exist, so both take the same time); only ``counted`` rows (a known
+    chassis with the wrong sale code and not the buyer) lead to a freeze."""
+
+    chassis = models.ForeignKey(
+        ChassisMaster,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="claim_attempts",
+    )
+    user = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    counted = models.BooleanField(default=False)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "fleet_chassis_claim_attempt"
+        ordering = ["-at"]
+        indexes = [models.Index(fields=["chassis", "at"], name="fleet_claim_chassis_at")]
 
 
 class ChassisPhoto(BaseModel):

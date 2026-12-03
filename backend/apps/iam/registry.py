@@ -987,6 +987,22 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Approve or disapprove verified chassis (final step); approved ones show in Form-1",
     ),
     _p(
+        "chassis.unfreeze",
+        "manufacturer",
+        ACTION,
+        "স্থগিত চেসিস চালু করা",
+        "Unfreeze a chassis",
+        "Lift the freeze of a chassis after repeated failed checks or a duplicate number",
+    ),
+    _p(
+        "manufacturer.sales",
+        "manufacturer",
+        ACTION,
+        "চেসিস বিক্রয় লেখা",
+        "Record chassis sales",
+        "Record a sale, make a new sale code and reprint the sale invoice",
+    ),
+    _p(
         "chassis.import",
         "manufacturer",
         ACTION,
@@ -1157,6 +1173,7 @@ _ADMIN = (
         "chassis.view",
         "chassis.manage",
         "chassis.import",
+        "chassis.unfreeze",
         "audit.view",
         "data.import",
         "intercc.manage",
@@ -1233,6 +1250,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "chassis.view",
             "page.chassis_review",
             "chassis.approve",
+            "chassis.unfreeze",
             "finance.mushak_view",
             "finance.mushak_cancel",
             "person.nid_verify",
@@ -1300,6 +1318,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "chassis.view",
             "page.chassis_review",
             "chassis.verify",
+            "chassis.unfreeze",
             "person.nid_verify",
             "page.map",
             "page.applications",
@@ -1566,7 +1585,9 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
 _POLICE_OPERATIONAL = frozenset().union(
     *(r.permissions for r in DEFAULT_ROLES if r.kind == "POLICE")
 )
-_MANUFACTURER = frozenset({"page.manufacturer", "manufacturer.chassis_manage"})
+_MANUFACTURER = frozenset(
+    {"page.manufacturer", "manufacturer.chassis_manage", "manufacturer.sales"}
+)
 _ORG_USER_ADMIN = frozenset(
     {
         "page.users",

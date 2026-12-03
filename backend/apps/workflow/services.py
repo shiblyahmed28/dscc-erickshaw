@@ -21,7 +21,7 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
 from apps.finance.enums import InvoiceStatus
 from apps.finance.models import Invoice
-from apps.fleet import chassis_services
+from apps.fleet import chassis_services, protection
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import AcquiredBy, ChassisSource
@@ -402,7 +402,17 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
             if vehicle_data["mode"] == "existing":
                 vehicle = fleet_selectors.get_vehicle(vehicle_data["vehicle_id"])
                 _check_vehicle_belongs(app, vehicle, owner)
-            elif not vehicle_data.get("duplicate_vehicle_ids"):
+            elif vehicle_data.get("duplicate_vehicle_ids"):
+                # X5.4: another vehicle carries these numbers: the chassis is frozen and DSCC
+                # and Police are told; the application goes on, flagged, with no vehicle
+                chassis = ChassisMaster.objects.filter(pk=vehicle_data["chassis_master_id"]).first()
+                if chassis is not None:
+                    protection.freeze_for_duplicate(
+                        chassis=chassis,
+                        duplicate_vehicle_ids=vehicle_data["duplicate_vehicle_ids"],
+                        actor=actor,
+                    )
+            else:
                 # reserved first, under a row lock: of two applications that picked the same
                 # chassis the second fails here and its whole submission rolls back (R3.2)
                 chassis = ChassisMaster.objects.filter(pk=vehicle_data["chassis_master_id"]).first()

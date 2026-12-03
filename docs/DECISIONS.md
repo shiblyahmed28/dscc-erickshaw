@@ -1038,3 +1038,23 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 8. **Closing on a used quota** is the licensing core (X3.1); chassis batches start consuming it in X5.4, which must also decide about models that have no model licence.
 
 **Consequences.** Servers run `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_policies`, `seed_templates` and restart the worker. The X1.1 S3 tests are removed with the rule (`fleet/tests/test_x11_models.py`); what still holds is checked in `manufacturing/tests/test_x53_company.py` and the manufacturer portal tests.
+
+### ADR-X44 Chassis protection: quota, part numbers, sale code, silent check, freeze (X5.4, 2026-12-03)
+
+**Context.** `REVISION_X.md` §8.2 and the X5.4 prompt. The documents did not say when a chassis takes a quota place or gives it back, what happens to a model without a model licence, what "frozen" blocks, which failed checks count, or when a duplicate number is detected. All points are the builder's judgement; the human may change them.
+
+**Decision.**
+1. **Quota:** a manufacturer's chassis takes one place on the model licence when it is entered (typed or imported), under the licence lock. The place is given back when a draft is deleted, a draft moves to another model, or the chassis is finally rejected; a returned chassis keeps it. A draft made before X5.4 takes its place when submitted. Records DSCC staff create or import take none.
+2. **No valid model licence, no chassis** (`REVISION_X.md` §8.2.1), also for models an administrator made without one. Submitting needs the model licence and the company licence still valid.
+3. **Part numbers** (motor, controller, battery, speedometer) and the chassis plate photo are required for manufacturer entry only; they can be corrected on a draft but not removed.
+4. **One sale at a time**, by a one-time code or by the buyer's NID. Recording again closes the earlier sale (history stays). The code is returned once with the invoice PDF; only its keyed hash is stored, the PDF is never stored, and a reprint has no code. A new code stops the old one.
+5. **Frozen** is a flag beside the status (`frozen_at`): a frozen chassis cannot be claimed, picked, reserved, sold, deleted or issued. Only `chassis.unfreeze` (never a manufacturer user) lifts it, with a reason; failures before the unfreeze are not counted again.
+6. **Failed checks:** every refused citizen check writes one attempt row, also for numbers that do not exist or are already frozen, so they run the same queries (the one check that freezes writes more and may answer a little later). It counts only against a **free** (AVAILABLE) approved chassis whose code and buyer NID both did not match: a right code on a chassis that is otherwise unavailable is not an attack, and a stranger must not be able to stall a reserved application. `CHASSIS_FAILED_ATTEMPTS_FREEZE` failures within `CHASSIS_FAILED_WINDOW_HOURS` freeze it and emit `chassis.suspicious_attempt`.
+7. **Duplicate number:** detected when an application is submitted (the point where another vehicle with the same chassis or motor number is found); the chosen chassis is frozen. The draft vehicle an earlier application left for the same chassis record does not count.
+8. **Parts match** is asked at the inspection of a new vehicle's application, for the numbers on record only. A pass needs every one answered "matches"; a failure needs no answers, as with the W6.2 ticks; a mismatch fails the inspection and emits `chassis.mismatch`.
+
+9. **Staff records are outside the manufacturer rules** (points 1 and 3): the chassis DSCC staff create or import takes no quota and needs no part numbers. A staff change of `sale_code` or `buyer_nid` closes the manufacturer's sale record. *For the human to confirm:* `REVISION_X.md` §8.2 does not name this exemption.
+10. **Defect notice:** it names a part that did not match, never the recorded number (the owner reads it).
+11. **Locks:** chassis row, then company licence, then model licence. The duplicate freeze is part of the submit transaction: a submit that fails later rolls it back and the next try freezes again.
+
+**Consequences.** Servers run `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_templates` and restart the worker. Existing tests that pass an application's inspection now answer the part numbers; tests that added manufacturer chassis now give a model licence and the part numbers. Known cost: anyone who knows an approved chassis number can freeze it with wrong codes (`REVISION_X.md` §8.2.3 asks for exactly this); the citizen check stays rate limited.

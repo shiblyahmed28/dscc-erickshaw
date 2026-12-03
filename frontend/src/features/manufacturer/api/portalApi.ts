@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { actAsHeaders } from '@/shared/api/actAs'
 import { apiFetch, apiUrl, getAuthToken } from '@/shared/api/client'
 import type { BatteryForm } from '@/features/chassis/types'
 import { batteryBody } from '@/features/chassis/types'
@@ -52,6 +53,41 @@ export interface PortalChassis {
   battery: Record<string, unknown> | null
   photos: { id: string; view: string; file: string }[]
   missing: string[]
+  speedometer_no: string
+  /** AVAILABLE, RESERVED, USED or BLOCKED. */
+  status: string
+  /** X5.4: frozen by repeated failed checks or a duplicate number; DSCC unfreezes it. */
+  frozen: boolean
+  sales: PortalSale[]
+}
+
+export type SaleMethod = 'CODE' | 'NID'
+
+export interface PortalSale {
+  id: string
+  method: SaleMethod
+  dealer_name: string
+  sold_on: string
+  invoice_no: string
+  buyer_nid: string
+  code_count: number
+  is_current: boolean
+}
+
+export interface SaleInput {
+  method: SaleMethod
+  dealer_name: string
+  sold_on: string
+  invoice_no: string
+  buyer_nid?: string
+}
+
+/** The one answer that carries the sale code: it cannot be asked for again. */
+export interface SaleResult {
+  chassis: PortalChassis
+  sale_code: string
+  file_name: string
+  invoice_pdf: string
 }
 
 export interface PortalBatch {
@@ -87,6 +123,7 @@ export interface ChassisInput {
   speed_limiter_kmh: string
   horn_db: string
   speedometer_fitted: boolean
+  speedometer_no: string
 }
 
 interface Page<T> {
@@ -138,6 +175,7 @@ function body(f: ChassisInput, battery: BatteryForm | null): Record<string, unkn
     speed_limiter_kmh: f.speed_limiter_kmh.trim() === '' ? null : f.speed_limiter_kmh,
     horn_db: f.horn_db.trim() === '' ? null : f.horn_db,
     speedometer_fitted: f.speedometer_fitted,
+    speedometer_no: f.speedometer_no,
     ...(battery ? { battery: batteryBody(battery) } : {}),
   }
 }
@@ -145,10 +183,14 @@ function body(f: ChassisInput, battery: BatteryForm | null): Record<string, unkn
 export function useSaveChassis(id?: string) {
   const done = useRefresh()
   return useMutation({
-    mutationFn: (v: { form: ChassisInput; battery: BatteryForm | null }) =>
+    mutationFn: (v: { form: ChassisInput; battery: BatteryForm | null; platePhoto?: string }) =>
       apiFetch<PortalChassis>(id ? `${ROOT}/chassis/${id}/` : `${ROOT}/chassis/`, {
         method: id ? 'PATCH' : 'POST',
-        body: body(v.form, v.battery),
+        // the plate photo comes with a new chassis; later ones use the photo upload
+        body: {
+          ...body(v.form, v.battery),
+          ...(v.platePhoto ? { plate_photo: v.platePhoto } : {}),
+        },
       }),
     onSuccess: done,
   })
@@ -172,6 +214,52 @@ export function useAddPhoto() {
       }),
     onSuccess: done,
   })
+}
+
+export function useRecordSale(id: string) {
+  const done = useRefresh()
+  return useMutation({
+    mutationFn: (v: SaleInput) =>
+      apiFetch<SaleResult>(`${ROOT}/chassis/${id}/sale/`, { method: 'POST', body: v }),
+    onSuccess: done,
+    // the answer holds the sale code: never keep it in the query cache
+    gcTime: 0,
+  })
+}
+
+export function useNewSaleCode(id: string) {
+  const done = useRefresh()
+  return useMutation({
+    mutationFn: () => apiFetch<SaleResult>(`${ROOT}/chassis/${id}/sale-code/`, { method: 'POST' }),
+    onSuccess: done,
+    gcTime: 0,
+  })
+}
+
+/** Saves a base64 PDF the server made for this answer only. */
+export function savePdf(base64: string, name: string): void {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+  saveBlob(new Blob([bytes], { type: 'application/pdf' }), name)
+}
+
+function saveBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+/** The current sale invoice again (without the code). */
+export async function downloadInvoice(id: string, name: string): Promise<void> {
+  const token = await getAuthToken()
+  const path = `${ROOT}/chassis/${id}/sale-invoice/`
+  const res = await fetch(apiUrl(path), {
+    headers: { ...actAsHeaders(path), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  })
+  if (!res.ok) throw new Error(String(res.status))
+  saveBlob(await res.blob(), name)
 }
 
 export function useSubmit() {

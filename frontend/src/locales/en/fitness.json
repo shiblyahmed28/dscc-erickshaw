@@ -178,5 +178,13 @@
     "inForce": "In force",
     "endedOn": "Ended {{date}}",
     "from": "from {{date}}"
+  },
+  "parts": {
+    "title": "Parts match",
+    "hint": "Compare each number with the part on the vehicle. One that differs fails the inspection.",
+    "platePhoto": "Chassis plate photo from the manufacturer",
+    "same": "Matches",
+    "differs": "Differs",
+    "needed": "Answer every part number first"
   }
 }

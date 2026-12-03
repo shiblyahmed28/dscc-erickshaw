@@ -952,6 +952,7 @@ class ChassisLookupView(_CitizenView):
             chassis_no=body.validated_data["chassis_no"],
             sale_code=body.validated_data.get("sale_code", ""),
             citizen_nid_hash=person.nid_hash if person is not None else None,
+            user=user,
         )
         if chassis is None:
             refusal = steps.neutral_issue()

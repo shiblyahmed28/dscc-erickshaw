@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X5.4 — Chassis protection: quota, components, sale code, silent check, freeze (`docs/prompts/X5.4-chassis-protection.md`, Opus, ★).** X5.3 is built (2026-12-03); the independent reviews of X5.1, X5.2 and X5.4 come with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.3 are pending.
+**Current sub-phase: X5.5 — Manufacturer reports (`docs/prompts/X5.5-manufacturer-reports.md`, Sonnet).** X5.4 is built (2026-12-03); the independent reviews of X5.1, X5.2 and X5.4 come with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.4 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -67,7 +67,11 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
   - **Gaps:** quota not consumed at chassis entry and administrator-made models have no model licence (X5.4); the lows under "New from X5.3".
   - **Bugs:** found and fixed before the commit: see CHANGELOG `[X5.3]`. Open: none known.
   - **Manual tests** (pending): as the demo manufacturer, apply for a second model and get it approved; then ask for a larger quota.
-- [ ] **X5.4** Chassis protection: quota, components, sale code, silent check, freeze ★ (Opus) — `docs/prompts/X5.4-chassis-protection.md`
+- [x] **X5.4** Chassis protection: quota, components, sale code, silent check, freeze ★ (Opus) — `docs/prompts/X5.4-chassis-protection.md`
+  - Built 2026-12-03 (ADR-X44), on Sonnet. In-session `phase-reviewer`: pass with fixes (0 high; M1–M4, M6 and lows 1, 4, 7, 9, 10 fixed; M5 partly fixed, the exemption left to the human).
+  - **Gaps:** part numbers are not checked for being unique; the chassis dialog does not show the quota left; whoever knows a free approved chassis number can freeze it with wrong codes (by design); a staff vehicle record with a duplicate number is refused without freezing; no browser spec for sale and freeze (backend and screen tests only); the lows under "New from X5.4".
+  - **Bugs:** found and fixed before the commit: see CHANGELOG `[X5.4]`. Open: no known high.
+  - **Manual tests** (pending): record a sale, use the code as a citizen, try wrong codes on another chassis until it freezes, check the alert as DSCC.
 - [ ] **X5.5** Manufacturer reports (Sonnet) — `docs/prompts/X5.5-manufacturer-reports.md`
 
 ### X6 Driving licence
@@ -451,6 +455,20 @@ Lows left open, with where they belong:
 - The citizen case list shows the newest 100 (filed first) with no paging; no browser spec for filing or the citizen page; no seeded dev user with the `case_officer` role (the inspector can file).
 - Police review wanted: the notification texts and SMS wording of the case events.
 - Latent (X3.4): `iam/0019`'s reverse deletes the Committee organisation through historical models, so it fails when the migration plan puts `licensing` before it (an app that sorts before `iam` must not depend on `licensing`; X4.1 hit this). `core/tests/test_migrations_reverse.py` catches it only on a fresh test database (`--create-db`); a reused one may have lost the organisation. Fixing `iam/0019` means editing a committed migration: ask first.
+
+### New from X5.4 (2026-12-03)
+
+Decide (human):
+- ADR-X44 point 9: the chassis DSCC staff create or import takes no quota and needs no part numbers or photo (`REVISION_X.md` §8.2 does not say). Keep it, or apply the manufacturer rules to staff too.
+
+Follow-ups (review lows):
+- (L2) an appeal overturned while the chassis is frozen cannot reserve it again, and unfreezing does not: the application stays stuck.
+- (L3) a duplicate freeze is rolled back when a later step of the same submit fails (ADR-X44 point 11).
+- (L5) police inspectors get the freeze alert but lack `chassis.view`, so its link is refused; auditors get it too.
+- (L6) the freeze audit row names no actor, and no screen shows the check attempts before an unfreeze.
+- (L8) a large rejection or submit gives back or takes quota one chassis at a time (one event and PDF rebuild each).
+- Flake seen once: `e2e/approvals.spec.ts` hit its 7-minute limit while opening the next task from the inbox (`page.goto` after the task poll; every API call had answered 200). Passed on retry (30 s) and 2 of 2 with retries off. Cause not found.
+- The dev `worker` and `beat` containers still run the old code (not restarted by the session): restart them before the manual test, or the new alerts are not delivered.
 
 ### New from X5.3 (2026-12-03)
 

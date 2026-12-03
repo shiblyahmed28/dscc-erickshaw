@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { StatusChip } from '@/shared/components/StatusChip'
+import { Button } from '@/shared/components/ui/button'
+import { PhotoThumb } from '@/features/chassis/components/PhotoThumb'
 import { DocumentGallery } from '@/shared/files/DocumentGallery'
 import { formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -35,6 +37,10 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
   const tick = (key: VerificationKey, value: boolean) =>
     save
       .mutateAsync({ verification: { [key]: value } })
+      .catch((e: unknown) => toast.error(apiError(e)))
+  const match = (key: string, value: boolean) =>
+    void save
+      .mutateAsync({ serial_matches: { [key]: value } })
       .catch((e: unknown) => toast.error(apiError(e)))
   const saveNotes = () => {
     if (notes.trim() === (data.notes ?? '').trim()) return
@@ -123,6 +129,54 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
           <p className="m-0 text-sm text-muted">{t('context.noMaster')}</p>
         )}
       </div>
+
+      {data.serial_checks && data.serial_checks.length > 0 ? (
+        <div className="grid gap-2" data-testid="parts-match">
+          <h4 className="m-0 text-sm font-semibold">{t('parts.title')}</h4>
+          <p className="m-0 text-sm text-muted">{t('parts.hint')}</p>
+          {ctx.plate_photo ? (
+            <PhotoThumb
+              fileId={ctx.plate_photo}
+              alt={t('parts.platePhoto')}
+              className="max-h-64 w-full max-w-md rounded-md object-contain"
+            />
+          ) : null}
+          <ul className="m-0 grid list-none gap-2 p-0 text-sm">
+            {data.serial_checks.map((c) => {
+              const label = pick(c.label_bn, c.label_en)
+              return (
+                <li
+                  key={c.key}
+                  data-testid={`part-${c.key}`}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 ${c.matches === false ? 'border-bad bg-bad/5' : 'border-line'}`}
+                >
+                  <span>
+                    {label}:{' '}
+                    <strong className="font-mono" dir="ltr">
+                      {c.recorded}
+                    </strong>
+                  </span>
+                  <span role="group" aria-label={label} className="flex gap-2">
+                    {([true, false] as const).map((v) => (
+                      <Button
+                        key={String(v)}
+                        type="button"
+                        variant={c.matches === v ? 'default' : 'outline'}
+                        aria-pressed={c.matches === v}
+                        disabled={!open || save.isPending}
+                        className="min-h-11"
+                        onClick={() => match(c.key, v)}
+                      >
+                        {v ? t('parts.same') : t('parts.differs')}
+                      </Button>
+                    ))}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="grid gap-2">
         <h4 className="m-0 text-sm font-semibold">{t('context.documents')}</h4>

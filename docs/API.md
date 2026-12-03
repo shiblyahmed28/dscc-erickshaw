@@ -149,6 +149,12 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/portal/batches/`, `/{id}/` | GET | own batches with `counts` by approval status | W4.1 |
 | `/fleet/portal/batches/import/` | POST | multipart `{file (.xlsx/.csv ≤ 5 MB, ≤ 5000 rows), images (.zip ≤ 200 MB, names `<chassis_no>_<view>.jpg`), dry_run=true (default)}`. Returns `{rows, create, images, errors[{row, problems[]}], unmatched_images[], batch_id}`; applying with errors answers 422 `CHASSIS_IMPORT_ERRORS` (`data.report`) and saves nothing | W4.1 |
 | `/fleet/chassis-review/?stage=verify\|approve&batch=` | GET | rows waiting at the step (`chassis.verify` for verify, `chassis.approve` for approve; page `page.chassis_review`), up to 300, with photos | W4.2 |
+| `/fleet/portal/chassis/` (X5.4 additions) | POST PATCH | POST needs `model`, `motor_no`, `controller_no`, `speedometer_no`, `battery.serial_no` and `plate_photo` (own `VEHICLE_PHOTO` file); 422 `CHASSIS_MODEL_REQUIRED`, `CHASSIS_COMPONENTS_REQUIRED` (`data.missing`), `CHASSIS_NO_MODEL_LICENCE`, `CHASSIS_QUOTA_FULL`. PATCH cannot blank a part number. Rows carry `speedometer_no`, `frozen`, `sales[]`. The import needs the `speedometer_serial` column and `<chassis_no>_plate.jpg` | X5.4 |
+| `/fleet/portal/chassis/{id}/sale/` | POST | `manufacturer.sales`. `{method: CODE\|NID, dealer_name, sold_on, invoice_no, buyer_nid?}` → `{chassis, sale_code, file_name, invoice_pdf (base64)}`, `Cache-Control: no-store`; the code is never returned again. 422 `CHASSIS_SALE_NOT_ALLOWED`, `CHASSIS_SALE_FIELDS`, `CHASSIS_FROZEN` | X5.4 |
+| `/fleet/portal/chassis/{id}/sale-code/` | POST | `manufacturer.sales`: a new code and invoice for the current sale; the old code stops. 422 `CHASSIS_NO_SALE`, `CHASSIS_SALE_NO_CODE` (a sale by NID) | X5.4 |
+| `/fleet/portal/chassis/{id}/sale-invoice/` | GET | the current sale invoice PDF without the code | X5.4 |
+| `/fleet/chassis/{id}/unfreeze/` | POST | `chassis.unfreeze`, `{reason}` (422 `CHASSIS_UNFREEZE_REASON_REQUIRED`, `CHASSIS_NOT_FROZEN`). Chassis rows carry `speedometer_no`, `frozen`, `frozen_at`, `freeze_reason`, `sales[]` (never a code); `?status=FROZEN` filters | X5.4 |
+| `/compliance/inspections/{id}/verification/` (X5.4) | PUT | also `{serial_matches: {motor\|controller\|battery\|speedometer: bool}}`; the inspection shows `serial_checks[]`; completing a would-be pass with one unanswered is 422 `INSPECTION_SERIALS_REQUIRED` | X5.4 |
 | `/fleet/portal/me/` | GET | the manufacturer, licence, `licence_valid`, `licence_days_left` (the portal warns at 30 days), allowed `seats` | W4.1 |
 | `/fleet/chassis-review/batches/?stage=` | GET | batches with rows waiting: `batch_no`, manufacturer, `waiting` | W4.2 |
 | `/fleet/chassis-review/verify/` | POST | `chassis.verify`. `{decision: VERIFIED\|RETURNED\|REJECTED, chassis[] or batch, note}`; a return or rejection needs `note` (400 `REVIEW_NOTE_REQUIRED`); named rows must all be SUBMITTED (`REVIEW_WRONG_STATE`), a batch takes its SUBMITTED rows (`REVIEW_NOTHING` if none) | W4.2 |
@@ -587,7 +593,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-637 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+641 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -835,6 +841,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/chassis/{pk}/block/` | POST | `chassis.manage` |
 | `/api/v1/fleet/chassis/{pk}/photos/` | POST | `chassis.manage` |
 | `/api/v1/fleet/chassis/{pk}/unblock/` | POST | `chassis.manage` |
+| `/api/v1/fleet/chassis/{pk}/unfreeze/` | POST | `chassis.unfreeze` |
 | `/api/v1/fleet/manufacturers/` | GET | `page.settings` |
 | `/api/v1/fleet/manufacturers/` | POST | `settings.fleet_masters_manage` |
 | `/api/v1/fleet/manufacturers/{pk}/` | PATCH | `settings.fleet_masters_manage` |
@@ -857,6 +864,9 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/portal/chassis/{pk}/` | PATCH | `manufacturer.chassis_manage` |
 | `/api/v1/fleet/portal/chassis/{pk}/` | DELETE | `manufacturer.chassis_manage` |
 | `/api/v1/fleet/portal/chassis/{pk}/photos/` | POST | `manufacturer.chassis_manage` |
+| `/api/v1/fleet/portal/chassis/{pk}/sale-code/` | POST | `manufacturer.sales` |
+| `/api/v1/fleet/portal/chassis/{pk}/sale-invoice/` | GET | `manufacturer.sales` |
+| `/api/v1/fleet/portal/chassis/{pk}/sale/` | POST | `manufacturer.sales` |
 | `/api/v1/fleet/portal/me/` | GET | `page.manufacturer` |
 | `/api/v1/fleet/portal/models/` | GET | `page.manufacturer` |
 | `/api/v1/fleet/portal/template/` | GET | `page.manufacturer` |

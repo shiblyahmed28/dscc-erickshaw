@@ -158,3 +158,44 @@ def test_purge_handles_nid_checks_and_staff_signature_files(staff):
         _run("--yes")
     assert NidCheck.objects.count() == 0 and core.File.objects.count() == 0
     assert StaffProfile.objects.get(user=staff).signature_file_id is None
+
+
+def test_purge_removes_chassis_sales_and_what_pointed_at_them(staff):
+    """X5.4: a sale on a sample chassis must not block the purge; a kept chassis forgets the
+    buyer, the freeze and the licence that is purged."""
+    import uuid
+
+    from django.utils import timezone
+
+    from apps.fleet.models import ChassisClaimAttempt, ChassisMaster, ChassisSale, Manufacturer
+
+    def chassis(maker, no):
+        return ChassisMaster.objects.create(
+            manufacturer=maker,
+            chassis_no=no,
+            motor_no=f"M{no}",
+            seat_capacity=4,
+            claim_code_hash="a" * 64,
+            quota_licence_id=uuid.uuid4(),
+            frozen_at=timezone.now(),
+            freeze_reason="FAILED_ATTEMPTS",
+        )
+
+    sample = Manufacturer.objects.create(name_bn="নমুনা", name_en="Sample Motors", is_sample=True)
+    real = Manufacturer.objects.create(name_bn="আসল", name_en="Real Motors")
+    for row in (chassis(sample, "SMP1001"), chassis(real, "REAL1001")):
+        ChassisSale.objects.create(
+            chassis=row,
+            method="CODE",
+            dealer_name="Dealer",
+            sold_on=timezone.localdate(),
+            invoice_no="INV-1",
+        )
+        ChassisClaimAttempt.objects.create(chassis=row, counted=True)
+    with override_settings(**DEV):
+        _run("--yes")
+    assert ChassisSale.objects.count() == 0 and ChassisClaimAttempt.objects.count() == 0
+    kept = ChassisMaster.objects.get()
+    assert kept.chassis_no == "REAL1001"
+    assert kept.claim_code_hash is None and kept.quota_licence_id is None
+    assert kept.frozen_at is None and kept.freeze_reason == ""

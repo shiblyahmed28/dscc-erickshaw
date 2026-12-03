@@ -11,7 +11,7 @@ from .services import normalise_serial
 
 def chassis_queryset() -> QuerySet[ChassisMaster]:
     return ChassisMaster.objects.select_related("manufacturer", "battery").prefetch_related(
-        "photos"
+        "photos", "sales"
     )
 
 
@@ -39,7 +39,9 @@ def chassis_search(
         qs = qs.filter(cond)
     if manufacturer:
         qs = qs.filter(manufacturer_id=manufacturer)
-    if status:
+    if status == "FROZEN":  # X5.4: a flag beside the status
+        qs = qs.filter(frozen_at__isnull=False)
+    elif status:
         qs = qs.filter(status=status)
     if year.isdigit():
         qs = qs.filter(manufacture_year=int(year))

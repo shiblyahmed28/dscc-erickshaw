@@ -71,7 +71,11 @@ export function useInspectionContext(id: string | undefined, enabled: boolean) {
 export function useSaveVerification(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (b: { verification?: Partial<Record<VerificationKey, boolean>>; notes?: string }) =>
+    mutationFn: (b: {
+      verification?: Partial<Record<VerificationKey, boolean>>
+      serial_matches?: Record<string, boolean>
+      notes?: string
+    }) =>
       apiFetch<Inspection>(`${ROOT}/inspections/${id}/verification/`, { method: 'PUT', body: b }),
     onSuccess: async (data) => {
       qc.setQueryData(['fitness', 'inspection', id], data)

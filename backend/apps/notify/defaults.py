@@ -662,6 +662,46 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "chassis.suspicious_attempt": (
+        [
+            ("PERMISSION:chassis.unfreeze", ["EMAIL", "IN_APP"]),
+            ("PERMISSION:page.police_dashboard", ["EMAIL", "IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "চেসিস স্থগিত: {{ chassis_no }}",
+                "Chassis frozen: {{ chassis_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }}-এর চেসিস {{ chassis_no }} স্থগিত করা হয়েছে। কারণ: {{ reason }}। যাচাই করে ব্যবস্থা নিন।",
+                "Dear {{ recipient_name }},\n\nChassis {{ chassis_no }} of {{ manufacturer }} was frozen: {{ reason }}. Please check it.",
+            ),
+            "IN_APP": Text(
+                "চেসিস স্থগিত: {{ chassis_no }}",
+                "Chassis frozen: {{ chassis_no }}",
+                "{{ manufacturer }} · {{ reason }}",
+                "{{ manufacturer }} · {{ reason }}",
+            ),
+        },
+    ),
+    "chassis.mismatch": (
+        [
+            ("PERMISSION:chassis.unfreeze", ["EMAIL", "IN_APP"]),
+            ("PERMISSION:page.police_dashboard", ["EMAIL", "IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "যন্ত্রাংশ মেলেনি: {{ chassis_no }}",
+                "Parts mismatch: {{ chassis_no }}",
+                "প্রিয় {{ recipient_name }},\n\nপরিদর্শন {{ inspection_no }}-এ চেসিস {{ chassis_no }} ({{ manufacturer }})-এর যন্ত্রাংশ নথির সাথে মেলেনি: {{ reason }}।",
+                "Dear {{ recipient_name }},\n\nAt inspection {{ inspection_no }} these parts of chassis {{ chassis_no }} ({{ manufacturer }}) did not match the record: {{ reason }}.",
+            ),
+            "IN_APP": Text(
+                "যন্ত্রাংশ মেলেনি: {{ chassis_no }}",
+                "Parts mismatch: {{ chassis_no }}",
+                "{{ inspection_no }} · {{ reason }}",
+                "{{ inspection_no }} · {{ reason }}",
+            ),
+        },
+    ),
     "payment.reversed": (
         [("OWNER", ["EMAIL", "IN_APP"])],
         {

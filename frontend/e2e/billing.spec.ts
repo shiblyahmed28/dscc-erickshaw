@@ -7,6 +7,7 @@ import {
   issueViaApi,
   revokeRoles,
   submitCounterApplication,
+  partsMatch,
 } from './workflow-helpers'
 
 // E10 (P4.1, moved to the W5.2 billing rules): a counter application has three separate bills.
@@ -93,6 +94,7 @@ test('the form fee is paid by the receipt and an unpaid fitness fee blocks the i
     await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/results/`, { results })
     await apiJson(page, 'PUT', `/compliance/inspections/${started.id}/verification/`, {
       verification: { documents: true, nid: true, chassis: true },
+      serial_matches: partsMatch(started),
     })
     const refused = await apiJson(page, 'POST', `/compliance/inspections/${started.id}/complete/`)
     expect(refused.status).toBe(422)
