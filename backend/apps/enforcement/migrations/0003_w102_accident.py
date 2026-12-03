@@ -7,296 +7,170 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+
     dependencies = [
-        ("enforcement", "0002_seed_offence_types"),
-        ("finance", "0016_w102_accident"),
-        ("fleet", "0016_w72_handover"),
-        ("person", "0008_w92_driver_licence"),
-        ("police", "0002_w63_place_location"),
+        ('enforcement', '0002_seed_offence_types'),
+        ('finance', '0016_w102_accident'),
+        ('fleet', '0016_w72_handover'),
+        ('person', '0008_w92_driver_licence'),
+        ('police', '0002_w63_place_location'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name="EnfAccident",
+            name='EnfAccident',
             fields=[
-                (
-                    "id",
-                    models.UUIDField(
-                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
-                    ),
-                ),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
-                ("accident_no", models.CharField(max_length=30, unique=True)),
-                ("accident_date", models.DateField()),
-                ("location_bn", models.CharField(max_length=200)),
-                ("location_en", models.CharField(max_length=200)),
-                ("description_bn", models.CharField(blank=True, max_length=500)),
-                ("description_en", models.CharField(blank=True, max_length=500)),
-                (
-                    "status",
-                    models.CharField(
-                        choices=[
-                            ("FILED", "Filed"),
-                            ("SETTLED", "Settled"),
-                            ("FORWARDED_TO_COURT", "Forwarded to court"),
-                            ("WITHDRAWN", "Withdrawn"),
-                        ],
-                        default="FILED",
-                        max_length=20,
-                    ),
-                ),
-                ("reported_at", models.DateTimeField(auto_now_add=True)),
-                ("resolved_at", models.DateTimeField(blank=True, null=True)),
-                ("resolution_note", models.CharField(blank=True, max_length=300)),
+                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('accident_no', models.CharField(max_length=30, unique=True)),
+                ('accident_date', models.DateField()),
+                ('location_bn', models.CharField(max_length=200)),
+                ('location_en', models.CharField(max_length=200)),
+                ('description_bn', models.CharField(blank=True, max_length=500)),
+                ('description_en', models.CharField(blank=True, max_length=500)),
+                ('status', models.CharField(choices=[('FILED', 'Filed'), ('SETTLED', 'Settled'), ('FORWARDED_TO_COURT', 'Forwarded to court'), ('WITHDRAWN', 'Withdrawn')], default='FILED', max_length=20)),
+                ('reported_at', models.DateTimeField(auto_now_add=True)),
+                ('resolved_at', models.DateTimeField(blank=True, null=True)),
+                ('resolution_note', models.CharField(blank=True, max_length=300)),
             ],
             options={
-                "db_table": "enf_accident",
-                "ordering": ["-accident_date", "-reported_at"],
+                'db_table': 'enf_accident',
+                'ordering': ['-accident_date', '-reported_at'],
             },
         ),
         migrations.RemoveConstraint(
-            model_name="enfcase",
-            name="enf_case_fine_nonneg",
+            model_name='enfcase',
+            name='enf_case_fine_nonneg',
         ),
         migrations.AlterField(
-            model_name="enfcase",
-            name="created_at",
+            model_name='enfcase',
+            name='created_at',
             field=models.DateTimeField(auto_now_add=True),
         ),
         migrations.AlterField(
-            model_name="enfcase",
-            name="created_by",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfcase',
+            name='created_by',
+            field=models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AlterField(
-            model_name="enfcase",
-            name="id",
-            field=models.UUIDField(
-                default=uuid.uuid4, editable=False, primary_key=True, serialize=False
-            ),
+            model_name='enfcase',
+            name='id',
+            field=models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
         ),
         migrations.AlterField(
-            model_name="enfcase",
-            name="updated_by",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfcase',
+            name='updated_by',
+            field=models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AlterField(
-            model_name="enfevidence",
-            name="created_at",
+            model_name='enfevidence',
+            name='created_at',
             field=models.DateTimeField(auto_now_add=True),
         ),
         migrations.AlterField(
-            model_name="enfevidence",
-            name="created_by",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfevidence',
+            name='created_by',
+            field=models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AlterField(
-            model_name="enfevidence",
-            name="id",
-            field=models.UUIDField(
-                default=uuid.uuid4, editable=False, primary_key=True, serialize=False
-            ),
+            model_name='enfevidence',
+            name='id',
+            field=models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
         ),
         migrations.AlterField(
-            model_name="enfevidence",
-            name="updated_by",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfevidence',
+            name='updated_by',
+            field=models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AlterField(
-            model_name="enfoffencetype",
-            name="created_at",
+            model_name='enfoffencetype',
+            name='created_at',
             field=models.DateTimeField(auto_now_add=True),
         ),
         migrations.AlterField(
-            model_name="enfoffencetype",
-            name="created_by",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfoffencetype',
+            name='created_by',
+            field=models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AlterField(
-            model_name="enfoffencetype",
-            name="id",
-            field=models.UUIDField(
-                default=uuid.uuid4, editable=False, primary_key=True, serialize=False
-            ),
+            model_name='enfoffencetype',
+            name='id',
+            field=models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False),
         ),
         migrations.AlterField(
-            model_name="enfoffencetype",
-            name="updated_by",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfoffencetype',
+            name='updated_by',
+            field=models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddConstraint(
-            model_name="enfcase",
-            constraint=models.CheckConstraint(
-                condition=models.Q(("fine_amount__gte", 0)), name="enf_case_fine_nonneg"
-            ),
+            model_name='enfcase',
+            constraint=models.CheckConstraint(condition=models.Q(('fine_amount__gte', 0)), name='enf_case_fine_nonneg'),
         ),
         migrations.AddField(
-            model_name="enfaccident",
-            name="created_by",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfaccident',
+            name='created_by',
+            field=models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name="enfaccident",
-            name="driver_profile",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="accidents",
-                to="person.driverprofile",
-            ),
+            model_name='enfaccident',
+            name='driver_profile',
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='accidents', to='person.driverprofile'),
         ),
         migrations.AddField(
-            model_name="enfaccident",
-            name="owner_person",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="accidents",
-                to="person.person",
-            ),
+            model_name='enfaccident',
+            name='owner_person',
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='accidents', to='person.person'),
         ),
         migrations.AddField(
-            model_name="enfaccident",
-            name="police_division",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="enf_accidents",
-                to="police.policedivision",
-            ),
+            model_name='enfaccident',
+            name='police_division',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='enf_accidents', to='police.policedivision'),
         ),
         migrations.AddField(
-            model_name="enfaccident",
-            name="related_case",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="accidents",
-                to="enforcement.enfcase",
-            ),
+            model_name='enfaccident',
+            name='related_case',
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='accidents', to='enforcement.enfcase'),
         ),
         migrations.AddField(
-            model_name="enfaccident",
-            name="reported_by",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="enf_accidents_filed",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfaccident',
+            name='reported_by',
+            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='enf_accidents_filed', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name="enfaccident",
-            name="resolved_by",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfaccident',
+            name='resolved_by',
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name="enfaccident",
-            name="updated_by",
-            field=models.ForeignKey(
-                blank=True,
-                editable=False,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-            ),
+            model_name='enfaccident',
+            name='updated_by',
+            field=models.ForeignKey(blank=True, editable=False, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name="enfaccident",
-            name="vehicle",
-            field=models.ForeignKey(
-                blank=True,
-                null=True,
-                on_delete=django.db.models.deletion.PROTECT,
-                related_name="accidents",
-                to="fleet.vehicle",
-            ),
+            model_name='enfaccident',
+            name='vehicle',
+            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='accidents', to='fleet.vehicle'),
         ),
         migrations.AddIndex(
-            model_name="enfaccident",
-            index=models.Index(
-                fields=["status", "police_division"], name="enf_accident_status_div"
-            ),
+            model_name='enfaccident',
+            index=models.Index(fields=['status', 'police_division'], name='enf_accident_status_div'),
         ),
         migrations.AddIndex(
-            model_name="enfaccident",
-            index=models.Index(
-                fields=["vehicle", "accident_date"], name="enf_accident_vehicle_date"
-            ),
+            model_name='enfaccident',
+            index=models.Index(fields=['vehicle', 'accident_date'], name='enf_accident_vehicle_date'),
         ),
         migrations.AddIndex(
-            model_name="enfaccident",
-            index=models.Index(
-                fields=["driver_profile", "accident_date"], name="enf_accident_driver_date"
-            ),
+            model_name='enfaccident',
+            index=models.Index(fields=['driver_profile', 'accident_date'], name='enf_accident_driver_date'),
         ),
         migrations.AddIndex(
-            model_name="enfaccident",
-            index=models.Index(
-                fields=["owner_person", "accident_date"], name="enf_accident_owner_date"
-            ),
+            model_name='enfaccident',
+            index=models.Index(fields=['owner_person', 'accident_date'], name='enf_accident_owner_date'),
         ),
         migrations.AddIndex(
-            model_name="enfaccident",
-            index=models.Index(fields=["reported_by", "reported_at"], name="enf_accident_filer"),
+            model_name='enfaccident',
+            index=models.Index(fields=['reported_by', 'reported_at'], name='enf_accident_filer'),
         ),
     ]
