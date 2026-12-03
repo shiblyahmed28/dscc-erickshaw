@@ -128,6 +128,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X45 | The single working branch is `puku`, not `master` | Accepted (the human, 2026-12-03) |
 | ADR-X46 | The manufacturer's production against quota, and the chassis ↔ registration list | Accepted (X5.5) |
 | ADR-X47 | Every test run uses the whole machine (CPU, RAM and shared memory) | Accepted (the human, 2026-12-04) |
+| ADR-X48 | The app containers stay without a CPU or memory limit (AGENTS.md §10a) | Accepted (the X5 audit, 2026-12-04) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1100,7 +1101,7 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 
 **Decision.**
 1. **Vitest takes every core.** Vitest 5 sets `maxWorkers` to `availableParallelism() - 1`, leaving one of the eight threads idle on purpose. `frontend/vitest.config.ts` sets `maxWorkers` to the full count. Measured: 7 workers before, 8 after (counted through `VITEST_POOL_ID`), 121 files and 765 tests green, duration unchanged (about 77 s).
-2. **The app containers are not throttled.** `docker-compose.yml` gains an `x-app` anchor (`cpus: 8`, `mem_limit: 8g`, `shm_size: 2g`) for backend, worker, beat, frontend and e2e. The CPU number matters for the worker pools: xdist reads it through `psutil.cpu_count(logical=True)` and vitest through `os.availableParallelism()`, and both respect a container's quota, so a smaller quota would mean fewer workers than the machine has cores. The shared memory was raised because Docker's 64 MB default is too small for PostgreSQL and for Chromium in the e2e container. The production compose file is left alone: it runs the app, not the tests, and capping it there would slow the app down.
+2. **The app containers stay without a CPU or memory limit.** AGENTS.md §10a says it in one line: "no container has a CPU or memory limit, so do not add one". A limit is also the wrong tool: xdist reads the CPU count through `psutil.cpu_count(logical=True)` and vitest through `os.availableParallelism()`, and both respect a container's quota, so any quota below the machine's core count would mean fewer workers than the machine has cores. The one thing that is added is `shm_size: 2g` for backend, worker, beat, frontend and e2e — that is the size of `/dev/shm`, not a limit, and Docker's 64 MB default is too small for PostgreSQL and for Chromium in the e2e container. The production compose file is left alone: it runs the app, not the tests.
 3. **The independent lint checks run side by side.** `ruff check`, `ruff format --check` and `mypy` are three separate commands, as are `eslint`, `prettier --check` and `tsc`. `infra/scripts/parallel-lint.sh` runs them together and fails if any one of them fails. The script waits for every job and collects every exit code: the shell's own `wait` returns only the status of the last job, which would let a failing first check pass the gate.
 4. **`make ci` and the other gates run in performance mode for their whole run.** `test-be-ci`, `test-fe-ci` and `build-fe` now go through `full-speed.sh` themselves, so they are also in performance mode when they are run on their own and not through `make ci`. `full-speed.sh` prints the CPU threads and the RAM it may use.
 
@@ -1108,4 +1109,12 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 
 **A flake that the extra worker exposed.** `OfficerLayout.test.tsx` failed once in the first run with all eight workers: Testing Library waits 1 s for `findBy*`, and the jsdom setup of eight files at once can pass that. `src/test/setup.ts` now sets `asyncUtilTimeout` to 5 s. A broken element still never appears, so a real failure is still a failure; only the wait grows.
 
-**Consequences.** `make lint` is faster: the slow `mypy` and `tsc` no longer wait for the fast linters. `make ci` keeps its meaning — the same gates, the same order, the same failure. Three consecutive full frontend runs are green. `APP_CPUS`, `APP_MEM_LIMIT` and `APP_SHM_SIZE` in `.env` override the container limits for a smaller machine.
+**Consequences.** `make lint` is faster: the slow `mypy` and `tsc` no longer wait for the fast linters. `make ci` keeps its meaning — the same gates, the same order, the same failure. Three consecutive full frontend runs are green. `APP_SHM_SIZE` in `.env` changes the shared memory; the CPU and the memory of the containers are not capped.
+
+### ADR-X48 The app containers stay without a CPU or memory limit (2026-12-04)
+
+**Context.** ADR-X47 set `cpus: 8` and `mem_limit: 8g` on the app containers, with the reasoning that the numbers equal the host's own limits and therefore throttle nothing. The X5 audit found that AGENTS.md §10a already said the opposite in one line: "no container has a CPU or memory limit, so do not add one". The reasoning was sound but the rule is the rule, and a limit is the wrong tool anyway: xdist reads the CPU count through `psutil.cpu_count(logical=True)` and vitest through `os.availableParallelism()`, and both respect a container's quota, so any quota below the machine's core count means fewer workers than the machine has cores — the opposite of what ADR-X47 wanted.
+
+**Decision.** The CPU and the memory limits are removed. The app containers have none, as before. `shm_size: 2g` stays: that is the size of `/dev/shm`, not a limit on what a container may use, and Docker's 64 MB default is too small for PostgreSQL and for Chromium in the e2e container.
+
+**Consequences.** ADR-X47 stands in every other part: vitest still takes every core, the lint checks still run side by side, and the CI targets still run in performance mode. Only the two limit lines are gone.
