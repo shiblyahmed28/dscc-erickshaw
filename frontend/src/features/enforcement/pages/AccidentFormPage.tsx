@@ -147,6 +147,8 @@ export default function AccidentFormPage() {
   const [vehicles, setVehicles] = useState<VehicleRow[]>([])
   const [people, setPeople] = useState<PersonRow[]>([])
   const [other, setOther] = useState('')
+  // drivers found by number: they can be named as the driver of any vehicle below
+  const [found, setFound] = useState<{ id: string; label: string }[]>([])
   const [form, setForm] = useState({
     accident_date: localToday(),
     accident_time: '',
@@ -170,14 +172,17 @@ export default function AccidentFormPage() {
 
   const addVehicle = (hit: SubjectHit) => {
     if (vehicles.some((v) => v.info?.vehicle_id === hit.subject_id)) return
-    vehicleInfo.mutate(hit.subject_id, {
-      onSuccess: (info) =>
-        setVehicles((rows) => [
-          ...rows,
-          { key: info.vehicle_id, info, description: '', driver: '' },
-        ]),
-      onError: failed,
-    })
+    vehicleInfo.mutate(
+      { vehicleId: hit.subject_id, on: form.accident_date },
+      {
+        onSuccess: (info) =>
+          setVehicles((rows) => [
+            ...rows,
+            { key: info.vehicle_id, info, description: '', driver: '' },
+          ]),
+        onError: failed,
+      },
+    )
   }
   const addPerson = (person: Partial<PersonRow>) =>
     setPeople((rows) => [
@@ -257,14 +262,19 @@ export default function AccidentFormPage() {
         <h3 className="m-0 text-base font-semibold">{t('enforcement.accident.involved')}</h3>
         <Finder
           onVehicle={addVehicle}
-          onPerson={(hit) =>
+          onPerson={(hit) => {
+            if (hit.subject_type === 'DRIVER')
+              setFound((now) => [
+                ...now.filter((d) => d.id !== hit.subject_id),
+                { id: hit.subject_id, label: `${hit.label[lang]} · ${hit.detail}` },
+              ])
             addPerson({
               person_id: hit.subject_type === 'OWNER' ? hit.subject_id : null,
               driver_profile_id: hit.subject_type === 'DRIVER' ? hit.subject_id : null,
               name: hit.label[lang],
               role: hit.subject_type === 'DRIVER' ? 'DRIVER' : 'OTHER',
             })
-          }
+          }}
         />
         <ul
           className="m-0 grid list-none gap-2 p-0"
@@ -304,6 +314,13 @@ export default function AccidentFormPage() {
                       }
                     >
                       <option value="">{t('enforcement.file.noDriver')}</option>
+                      {found
+                        .filter((f) => !v.info!.drivers.some((d) => d.driver_profile_id === f.id))
+                        .map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.label}
+                          </option>
+                        ))}
                       {v.info!.drivers.map((d) => (
                         <option key={d.driver_profile_id} value={d.driver_profile_id}>
                           {(lang === 'bn' ? d.name_bn : d.name_en || d.name_bn) +

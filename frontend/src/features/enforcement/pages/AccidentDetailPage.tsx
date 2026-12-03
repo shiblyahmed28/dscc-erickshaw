@@ -49,7 +49,8 @@ export default function AccidentDetailPage() {
   if (a.accident_time) facts.push([t('enforcement.accident.time'), a.accident_time.slice(0, 5)])
   if (a.ward_number != null) facts.push([t('enforcement.ward'), formatNumber(a.ward_number, lang)])
   if (a.police_station) facts.push([t('enforcement.accident.station'), a.police_station])
-  const description = lang === 'bn' ? a.description_bn || a.description_en : a.description_en
+  const description =
+    lang === 'bn' ? a.description_bn || a.description_en : a.description_en || a.description_bn
   if (description) facts.push([t('enforcement.accident.description'), description])
   facts.push([
     t('enforcement.accident.reported'),

@@ -58,6 +58,9 @@ def remind_fines(today: date | None = None) -> int:
 
 
 def _remind_one(pk: Any, today: date) -> bool:
+    pending = EnfCase.objects.select_related("fine_invoice").get(pk=pk).fine_invoice
+    if pending is None or invoices.payment_on_its_way(pending):
+        return False  # the money is on its way: nothing to ask for, and the day is not used up
     with transaction.atomic():
         claimed = (
             EnfCase.objects.filter(pk=pk, status=CaseStatus.FILED)
@@ -68,8 +71,8 @@ def _remind_one(pk: Any, today: date) -> bool:
             return False
         case = EnfCase.objects.select_related("fine_invoice").get(pk=pk)
         invoice = case.fine_invoice
-        if invoice is None or invoices.payment_on_its_way(invoice):
-            return False  # the money is on its way: nothing to ask for
+        if invoice is None:
+            return False
         audit.record(
             actor=None,
             action=AuditAction.UPDATE,

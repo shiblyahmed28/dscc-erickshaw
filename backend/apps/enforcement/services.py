@@ -18,14 +18,14 @@ from apps.finance import invoices
 from apps.finance.enums import FeeCode, InvoiceKind, InvoiceStatus
 from apps.finance.models import Invoice
 from apps.fleet import selectors as fleet_selectors
-from apps.fleet.models import Vehicle
+from apps.fleet.models import Registration, Vehicle
 from apps.geo.models import Ward
 from apps.iam import selectors as iam_selectors
 from apps.iam.enums import ScopeType
 from apps.person.models import DriverProfile, Person
 from apps.police.models import PoliceDivision
 
-from . import offences, payers
+from . import filing, offences, payers
 from .enums import (
     ACCIDENT_MOVES,
     CLOSED_ACCIDENT_STATUSES,
@@ -164,14 +164,22 @@ def file_cases(
     ward = _ward(ward_id)
 
     with transaction.atomic():
-        # the vehicle is held while its owner is read, so a transfer cannot slip between the
-        # answer and the case (vehicle before the offences and the numbers, as elsewhere)
+        # the registration is held while its owner is read: transfers and service requests take
+        # that lock first, so a transfer cannot slip between the answer and the case. The vehicle
+        # row is not locked (the case has no key to it): holding it here, with the registration
+        # key checked only at commit, deadlocked with a request that holds the registration.
         if subject_type == SubjectType.VEHICLE:
-            list(Vehicle.objects.select_for_update().filter(pk=subject_id).values_list("pk"))
+            list(
+                Registration.objects.select_for_update()
+                .filter(vehicle_id=subject_id)
+                .order_by("pk")
+                .values_list("pk", flat=True)
+            )
         subject = payers.resolve(
             subject_type=subject_type, subject_id=subject_id, driver_profile_id=driver_profile_id
         )
         require_area(actor, RECORD_VIOLATION, police_division_id, subject.zone_id)
+        filing.require_assigned_driver(actor, subject)
         # one filing of an offence at a time: two cases filed together against the same subject
         # must not both count as the first (repeat amount). Locked in one order for every filing.
         locked = set(
@@ -215,6 +223,7 @@ def _file_one(
         subject_type=subject.subject_type,
         subject_id=subject.subject_id,
         person_id=subject.payer.pk if subject.payer else None,
+        payer_role=subject.payer_role,
     )
     today = timezone.localdate()
     case_no = numbering.case_no(today.year)
@@ -605,9 +614,9 @@ def _involved_vehicle(entry: dict[str, Any], on: date) -> dict[str, Any]:
     description = str(entry.get("description") or "").strip()[:150]
     if vehicle is None and driver is None and owner is None and not description:
         raise BusinessRuleError.from_code("ACCIDENT_SUBJECT_REQUIRED")
-    if owner is None and vehicle is not None:
+    if vehicle is not None:  # the register's owner on that day wins over a named one
         held = fleet_selectors.current_owner(vehicle, on)
-        owner = held.person if held else None
+        owner = held.person if held else owner
     return {
         "vehicle": vehicle,
         "driver_profile": driver,
@@ -753,6 +762,14 @@ def record_accident(
             after={
                 "accident_no": accident.accident_no,
                 "accident_date": str(accident_date),
+                "accident_time": str(accident_time) if accident_time else None,
+                "police_division_id": str(police_division_id),
+                "police_station": accident.police_station,
+                "ward_id": str(ward.pk) if ward else None,
+                "location_bn": accident.location_bn,
+                "location_en": accident.location_en,
+                "description_bn": accident.description_bn,
+                "description_en": accident.description_en,
                 "vehicles": [
                     {
                         "vehicle_id": str(r.vehicle_id) if r.vehicle_id else None,
@@ -768,6 +785,7 @@ def record_accident(
                     {
                         "person_id": str(p["person"].pk) if p["person"] else None,
                         "name": p["name"],
+                        "mobile": p["mobile"],
                         "role": p["role"],
                         "injury": p["injury"],
                     }

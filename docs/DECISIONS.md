@@ -120,6 +120,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X37 | Cases and fines: one case per offence; the payer is fixed at filing; what an unpaid fine blocks; refunded fines are not billed again; case officers open driving licences | Accepted (X4.1) |
 | ADR-X38 | The independent reviews of ★ sub-phases are done at the end of their phase, with the phase audit | Accepted (the human, 2026-12-03) |
 | ADR-X39 | Accidents: vehicles, people and photos in their own rows; one chain of statuses; history follows the reader's rights; the inspector sees the vehicle without names | Accepted (X4.2) |
+| ADR-X40 | Phase X4 audit: the paying driver's history makes the repeat fine; a fine stops printing only with the block on; narrower zone-officer rights | Accepted (the human and X4 audit) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -950,7 +951,7 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 11. **A scanned plate** opens the vehicle profile for whoever can see it; a `violation.record` holder who cannot (a police division scope reaches no vehicle) is sent to the filing form instead. Profile access is not widened.
 12. **Zone-scoped filing officers** are offered vehicles of their zones only: no licences or persons in the search, since filing about them needs a division or ALL scope.
 13. **No foreign key from a case to its licence:** `subject_id` holds it, as for a vehicle, and `licence_no` stores the number. (A dependency of `enforcement` on `licensing` also breaks reversing `iam` past 0019.)
-14. **Repeat fine:** a driver filed from their profile and from their driving licence is the same driver.
+14. **Repeat fine:** a driver filed from their profile and from their driving licence is the same driver. _Extended by ADR-X40 (1)._
 
 **Consequences.** Existing servers run `migrate`, `seed_settings` and `seed_templates`; a notification data migration adds push and the SMS to the payer's rules and updates unedited filed-case texts. X6 builds the driving licences these cases point at.
 
@@ -979,3 +980,15 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 7. **Datasets:** CASES adds offence, payer, payer type, payment status, ward and zone; its ward filter is where the offence happened, else (older cases) the registration's ward. ACCIDENTS follows the list's reading rights and lists every plate.
 
 **Consequences.** The accident API no longer has `vehicle`, `driver_profile` or `owner_person` on the accident; it has `vehicles`, `people` and `files`. Existing servers run `migrate`, `seed_permissions`, `seed_roles --add-missing` and `seed_templates`.
+
+### ADR-X40 Decisions of the Phase X4 audit (2026-12-03)
+
+**Context.** The audit of X4 and the independent review of X4.1 (`docs/reports/audit-phase-X4.md`) found behaviour the documents did not settle.
+
+**Decision.**
+1. **Repeat fine (the human's choice).** When a driver pays, only that driver's earlier cases of the offence count, from any vehicle, profile or licence; another driver's never do. When the owner (or nobody in particular) is the subject, the vehicle's or owner's history counts as before.
+2. **Printing.** Traffic fines are not counted among the invoices that stop a plate or card from being printed; with `ENF_UNPAID_FINE_BLOCKS_SERVICES` on, an unpaid fine about the vehicle stops it.
+3. **Zone-scoped officers** name only a vehicle's own driver in a case and do not open driving licences.
+4. **A person's "unpaid" figure** on a history panel is what that person is to pay; a vehicle's is all its cases'.
+5. **Accidents:** the register's owner on the day wins over one named in the request; the drivers offered are those assigned on the day of the accident.
+6. **Locks:** filing a case holds the vehicle's registration (not the vehicle), the order requests and transfers use.

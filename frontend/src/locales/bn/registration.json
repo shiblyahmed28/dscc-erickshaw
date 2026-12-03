@@ -97,7 +97,8 @@
     "reason": {
       "PLATE_NOT_ACTIVE": "নিবন্ধন সক্রিয় নয়।",
       "PLATE_UNPAID_INVOICES": "এই বছরের অপরিশোধিত বিল: {{invoices}}।",
-      "PLATE_FEE_REQUIRED": "প্লেট ছাপার ফি এখনও পরিশোধ হয়নি।"
+      "PLATE_FEE_REQUIRED": "প্লেট ছাপার ফি এখনও পরিশোধ হয়নি।",
+      "PLATE_UNPAID_FINE": "যানবাহনটির ট্রাফিক জরিমানা অপরিশোধিত, তাই ছাপা যাবে না।"
     },
     "download": "প্লেটের পিডিএফ"
   },
@@ -111,7 +112,8 @@
     "reason": {
       "CARD_NOT_ACTIVE": "নিবন্ধন সক্রিয় নয়।",
       "CARD_UNPAID_INVOICES": "এই বছরের অপরিশোধিত বিল: {{invoices}}।",
-      "CARD_FEE_REQUIRED": "কার্ড ছাপার ফি এখনও পরিশোধ হয়নি।"
+      "CARD_FEE_REQUIRED": "কার্ড ছাপার ফি এখনও পরিশোধ হয়নি।",
+      "CARD_UNPAID_FINE": "যানবাহনটির ট্রাফিক জরিমানা অপরিশোধিত, তাই ছাপা যাবে না।"
     }
   },
   "standing": {

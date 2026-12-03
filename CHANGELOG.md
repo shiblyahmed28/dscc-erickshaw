@@ -13,6 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X4 audit] — 2026-12-03 — audit of X4.1 and X4.2, independent review of X4.1 (`docs/reports/audit-phase-X4.md`, ADR-X40)
+### Changed
+- The repeat fine follows the driver who pays (the human's decision). Fines no longer count among the invoices that stop plate and card printing; with the block setting on they stop it. Zone-scoped officers name only a vehicle's own driver and open no driving licence. The accident form offers the drivers of the accident's day and any driver found by number; the list is paged.
+### Fixed
+- High: an unpaid fine (even somebody else's) blocked plate and card printing whatever the setting.
+- Medium: filing could deadlock with a service request, transfer or renewal; the repeat fine was charged for another driver's offence; an accident description typed in one language was hidden in the other; a driver found by number could not be named for a vehicle; the accidents list showed only 25; a person's "unpaid fines" included other people's.
+- Low: notices state what is to be paid (VAT, balance); a reminder skipped for a pending payment is not used up; a transfer no longer moves the violation count; the register's owner wins over a named one; fuller accident audit row; report shows a vehicle without a plate; stale API, UI guide, security and inventory text.
+- The four enforcement migrations that X4.1 reformatted are restored byte for byte.
+### Database
+- No migration.
+### Verify
+- `make ci`: backend 2857 passed / 4 skipped, coverage 94.10 %, frontend 736, build green; `make e2e` 45 of 45.
+### Gaps / Bugs / Manual tests
+- Gaps: `TODO.md` "New from the X4 audit" (lows left open). Bugs open: no known high or medium. Manual tests: all pending (human).
+
 ## [Phase X4] — 2026-12-03 — Traffic enforcement: closed (tag `phase-X4`)
 ### Delivered
 - X4.1 file-case screen (QR, profile, search), payer rules fixed at filing, the citizen's cases and fines page, case notices and fine reminders, the unpaid-fine block; X4.2 accidents with vehicles, people and statuses, cases and accidents on profiles, the inspector's panel, the police dashboard, the Blue Book and the datasets.
@@ -37,6 +52,8 @@ Entry template:
 - Accident screens (list, record, detail): several vehicles and people with injuries, place, ward, police station, photos; statuses REPORTED → UNDER_INVESTIGATION → CLOSED / FORWARDED (`accident.manage`).
 - Cases, fines and accidents on the vehicle, owner, driver and driving-licence profiles; the inspector's panel (was a stub); police dashboard figures; CASES dataset columns offence, payer, payer type, payment status, ward, zone.
 - The involved driver is told of an accident; each involved vehicle's owner and zone officers too.
+### Removed
+- The accident API's single `vehicle`, `driver_profile`, `owner_person` and `vehicle_chassis`, and the statuses FILED, SETTLED, WITHDRAWN, FORWARDED_TO_COURT.
 ### Changed
 - The accident API has `vehicles`, `people`, `files` instead of one vehicle, driver and owner. The ACCIDENTS report follows the list's reading rights (`case.view` too) and lists every plate; `case.view` reads accidents.
 ### Fixed

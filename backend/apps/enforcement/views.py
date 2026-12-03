@@ -466,11 +466,11 @@ class AccidentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
     def vehicle_info(self, request: Request) -> Response:
         ser = AccidentVehicleInfoInput(data=request.data)
         ser.is_valid(raise_exception=True)
-        return Response(
-            filing.vehicle_info(
-                request.user, ser.validated_data["vehicle_id"], code="accident.record"
-            )
+        d = ser.validated_data
+        info = filing.vehicle_info(
+            request.user, d["vehicle_id"], code="accident.record", on=d["on"]
         )
+        return Response(info)
 
     @extend_schema(request=AccidentStatusInput, responses={200: AccidentSerializer})
     @action(detail=True, methods=["post"], url_path="status")

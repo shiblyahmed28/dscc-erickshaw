@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
@@ -18,7 +19,8 @@ export default function AccidentsPage() {
   const { t } = useTranslation('common')
   const lang = useLang()
   const apiError = useApiError()
-  const q = useAccidents()
+  const [page, setPage] = useState(1)
+  const q = useAccidents(page)
   if (q.isLoading) return <LoadingState />
   if (q.isError || !q.data)
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
@@ -68,6 +70,29 @@ export default function AccidentsPage() {
           ))}
         </ul>
       )}
+      {page > 1 || q.data.next ? (
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={page === 1}
+            onClick={() => setPage((n) => n - 1)}
+          >
+            {t('table.previous')}
+          </Button>
+          <span className="text-sm text-muted">
+            {t('table.total', { count: formatNumber(q.data.count, lang) })}
+          </span>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={!q.data.next}
+            onClick={() => setPage((n) => n + 1)}
+          >
+            {t('table.next')}
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

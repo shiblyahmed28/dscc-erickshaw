@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 import time_machine
-from django.db import connection
+from django.db import connection, transaction
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -25,7 +25,7 @@ from apps.finance import selectors as finance_selectors
 from apps.finance.enums import FeeCode, InvoiceStatus, PayChannel, PaymentStatus, RefundMethod
 from apps.finance.models import FeeType, Invoice, Payment
 from apps.fleet.enums import RegistrationStatus
-from apps.fleet.models import Registration, RegistrationStatusHistory, VehicleOwnership
+from apps.fleet.models import Registration, RegistrationStatusHistory, Vehicle, VehicleOwnership
 from apps.fleet.tests.factories import make_person, make_row_vehicle, make_zone
 from apps.iam import access
 from apps.iam.enums import ScopeType
@@ -836,3 +836,45 @@ def test_suspension_refuses_a_settled_case(django_user_model, case_officer, divi
         format="json",
     )
     assert res.status_code == 422 and res.json()["code"] == "CASE_NOT_FOR_REGISTRATION"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_filing_does_not_deadlock_with_a_request_holding_the_registration(
+    case_officer, boss, division, zone_a
+):
+    """X4 audit: a service request locks the registration and later the vehicle. Filing used to
+    hold the vehicle while its registration key waited for commit, and one of the two was killed."""
+    reg = registered(boss, zone_a)
+    held, filing_started = threading.Event(), threading.Event()
+    errors: list[BaseException] = []
+
+    def request():
+        try:
+            with transaction.atomic():
+                Registration.objects.select_for_update().get(pk=reg.pk)
+                held.set()
+                filing_started.wait(timeout=10)
+                threading.Event().wait(1.5)  # let the filing reach its own locks
+                Vehicle.objects.select_for_update().get(pk=reg.vehicle_id)
+        except BaseException as exc:
+            errors.append(exc)
+        finally:
+            connection.close()
+
+    def filing():
+        try:
+            held.wait(timeout=10)
+            filing_started.set()
+            file(case_officer, division, reg.vehicle_id)
+        except BaseException as exc:
+            errors.append(exc)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=t) for t in (request, filing)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    assert errors == []
+    assert EnfCase.objects.filter(registration=reg).count() == 1

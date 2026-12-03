@@ -206,6 +206,18 @@ def _require_visible(user: Any, subject: payers.Subject, code: str = FILE) -> No
     raise BusinessRuleError("OUTSIDE_YOUR_AREA", bn, en, status=403)
 
 
+def require_assigned_driver(user: Any, subject: payers.Subject) -> None:
+    """A zone officer may identify only a driver assigned to the vehicle: naming any driver
+    would show that person's data, or bill them, from outside the officer's area."""
+    everything, divisions, _ = _area(user)
+    if everything or divisions or subject.vehicle is None or subject.driver_profile is None:
+        return
+    assigned = {a.driver_person_id for a in fleet_selectors.current_drivers(subject.vehicle)}
+    if subject.driver_profile.person_id not in assigned:
+        bn, en = message_pair("OUTSIDE_YOUR_AREA")
+        raise BusinessRuleError("OUTSIDE_YOUR_AREA", bn, en, status=403)
+
+
 def _label(subject: payers.Subject) -> dict[str, str]:
     if subject.vehicle is not None:
         return _plate(subject.vehicle)
@@ -235,6 +247,7 @@ def preview(
         subject_type=subject_type, subject_id=subject_id, driver_profile_id=driver_profile_id
     )
     _require_visible(user, subject)
+    require_assigned_driver(user, subject)
     drivers = []
     if subject.vehicle is not None:
         for assignment in fleet_selectors.current_drivers(subject.vehicle):
@@ -253,6 +266,7 @@ def preview(
             subject_type=subject.subject_type,
             subject_id=subject.subject_id,
             person_id=subject.payer.pk if subject.payer else None,
+            payer_role=subject.payer_role,
         )
         bill = tax.quote_lines(
             [(FeeCode.FINE, 1)],
@@ -293,12 +307,12 @@ def preview(
     }
 
 
-def vehicle_info(user: Any, vehicle_id: Any, *, code: str) -> dict[str, Any]:
+def vehicle_info(user: Any, vehicle_id: Any, *, code: str, on: Any = None) -> dict[str, Any]:
     """A vehicle's plate, owner and assigned drivers, for adding it to an accident (X4.2)."""
     subject = payers.resolve(subject_type=SubjectType.VEHICLE, subject_id=vehicle_id)
     _require_visible(user, subject, code)
     drivers = []
-    assigned = fleet_selectors.current_drivers(subject.vehicle) if subject.vehicle else []
+    assigned = fleet_selectors.current_drivers(subject.vehicle, on) if subject.vehicle else []
     for assignment in assigned:
         profile = getattr(assignment.driver_person, "driver_profile", None)
         if profile is not None:

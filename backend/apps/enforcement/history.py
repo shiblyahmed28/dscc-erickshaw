@@ -69,14 +69,18 @@ def accident_row(accident: EnfAccident) -> dict[str, Any]:
     }
 
 
-def _unpaid(cases: Any) -> str:
-    owed = EnfCase.objects.filter(
+def _unpaid(cases: Any, payer: Person | None) -> str:
+    """What is still owed on these cases; for a person's panel only what they are to pay."""
+    rows = EnfCase.objects.filter(
         pk__in=cases.values("pk"), fine_invoice__status__in=OPEN_INVOICE_STATUSES
-    ).aggregate(t=Sum(F("fine_invoice__total") - F("fine_invoice__paid_total")))["t"]
+    )
+    if payer is not None:
+        rows = rows.filter(fine_invoice__payer_person=payer)
+    owed = rows.aggregate(t=Sum(F("fine_invoice__total") - F("fine_invoice__paid_total")))["t"]
     return f"{Decimal(owed or 0):.2f}"
 
 
-def _result(cases: Any, accidents: Any) -> dict[str, Any]:
+def _result(cases: Any, accidents: Any, payer: Person | None = None) -> dict[str, Any]:
     return {
         "cases": [case_row(c) for c in cases.order_by("-filed_at", "-case_no")[:LIMIT]],
         "accidents": [
@@ -84,7 +88,7 @@ def _result(cases: Any, accidents: Any) -> dict[str, Any]:
         ],
         "case_count": cases.count(),
         "accident_count": accidents.count(),
-        "unpaid_total": _unpaid(cases),
+        "unpaid_total": _unpaid(cases, payer),
     }
 
 
@@ -115,7 +119,7 @@ def of_person(user: Any, person: Person) -> dict[str, Any]:
     accidents = selectors.readable_accidents(user).filter(
         pk__in=EnfAccident.objects.filter(selectors.person_accidents(person)).values("pk")
     )
-    return _result(cases, accidents)
+    return _result(cases, accidents, payer=person)
 
 
 def for_inspection(vehicle: Any) -> list[dict[str, Any]]:

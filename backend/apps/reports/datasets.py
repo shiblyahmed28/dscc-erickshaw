@@ -891,15 +891,14 @@ def rows_accidents(user: User, definition: Mapping[str, Any]) -> list[dict[str, 
     plates = _plate_numbers([r.vehicle_id for a in rows for r in a.vehicles.all() if r.vehicle_id])
     out = []
     for a in rows:
-        involved = a.vehicles.all()
+        names = [
+            plates.get(r.vehicle_id) or (r.vehicle.chassis_no if r.vehicle else r.description)
+            for r in a.vehicles.all()
+        ]
         out.append(
             {
                 "accident_no": a.accident_no,
-                "vehicle_plate": ", ".join(
-                    plates.get(r.vehicle_id, "") or r.description
-                    for r in involved
-                    if plates.get(r.vehicle_id) or r.description
-                ),
+                "vehicle_plate": ", ".join(n for n in names if n),
                 "accident_date": a.accident_date.isoformat(),
                 "location": a.location_en,
                 "status": a.status,

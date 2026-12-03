@@ -628,6 +628,8 @@ class AccidentStatusInput(serializers.Serializer[Any]):
 
 class AccidentVehicleInfoInput(serializers.Serializer[Any]):
     vehicle_id = serializers.UUIDField()
+    # the day of the accident: its drivers are offered, not today's
+    on = serializers.DateField(required=False, allow_null=True, default=None)
 
 
 class AccidentVehicleInfoSerializer(serializers.Serializer[Any]):

@@ -13,7 +13,9 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from apps.core.permissions import user_has_permission
+from apps.iam.enums import ScopeType
 from apps.iam.scoping import organisation_queryset, scope_queryset
+from apps.iam.selectors import effective_access
 from apps.workflow.models import ApplicationDocument
 
 from .enums import AppointmentStatus, LicenceKind, LicenceStatus
@@ -72,9 +74,13 @@ def staff_licences(user: Any, permission: str = PAGE) -> QuerySet[Licence]:
 
 def readable_licences(user: Any) -> QuerySet[Licence]:
     """What the user may open one by one: their own scope of ``page.licences``, and for whoever
-    files cases every driving licence."""
+    files cases with a city-wide or police-division scope every driving licence (a zone officer
+    files only about their zones' vehicles)."""
     scoped = staff_licences(user)
-    if not user_has_permission(user, FILE_CASE):
+    wide = (ScopeType.ALL, ScopeType.POLICE_DIVISION)
+    if not user_has_permission(user, FILE_CASE) or not any(
+        s.type in wide for s in effective_access(user).scopes_for(FILE_CASE)
+    ):
         return scoped
     return _base().filter(Q(pk__in=scoped.values("pk")) | Q(kind=LicenceKind.DRIVING))
 

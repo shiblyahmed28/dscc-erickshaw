@@ -100,7 +100,8 @@ def _person_filter(person: Any, owned: Q) -> Q:
 
 
 def person_violation_count(person: Any) -> int:
-    mine = _person_filter(person, Q(registration__owner_person=person))
+    # the owner of the day of filing, never whoever owns the registration now
+    mine = _person_filter(person, Q(vehicle_owner_person=person))
     return EnfCase.objects.filter(mine).distinct().count()
 
 

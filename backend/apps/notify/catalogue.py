@@ -521,7 +521,12 @@ def _enforcement_case(payload: dict[str, Any]) -> EventContext | None:
             "case_no": case.case_no,
             "offence_code": case.offence_type.offence_code,
             "offence_name": {"bn": case.offence_type.title_bn, "en": case.offence_type.title_en},
-            "fine_amount": _money(case.fine_amount),
+            # what is to be paid: the invoice's balance (VAT included), else the fine
+            "fine_amount": _money(
+                invoice.total - invoice.paid_total
+                if invoice and invoice.status in ("UNPAID", "PARTIAL")
+                else (invoice.total if invoice else case.fine_amount)
+            ),
             "payer_name": {"bn": who.name_bn, "en": who.name_en or who.name_bn} if who else "—",
             "due_date": invoice.due_date if invoice else None,
             "zone_name": _zone_name(zone),

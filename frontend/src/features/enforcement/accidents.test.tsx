@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import common from '@/locales/bn/common.json'
+import i18n from '@/shared/i18n'
 import { renderWithProviders } from '@/test/utils'
 import { EnforcementHistory } from './components/EnforcementHistory'
 import AccidentDetailPage from './pages/AccidentDetailPage'
 import AccidentFormPage from './pages/AccidentFormPage'
+import AccidentsPage from './pages/AccidentsPage'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -125,6 +127,37 @@ describe('recording an accident', () => {
         body: { status: 'UNDER_INVESTIGATION', note: 'তদন্ত' },
       }),
     )
+  })
+})
+
+describe('the accident list and detail (X4 audit)', () => {
+  it('pages through more accidents than one page holds', async () => {
+    mocks.apiFetch.mockImplementation((path: string) =>
+      Promise.resolve({
+        results: [{ ...ACCIDENT, accident_no: path.endsWith('=2') ? 'ACC-PAGE-2' : 'ACC-PAGE-1' }],
+        count: 26,
+        next: path.endsWith('=2') ? null : 'next',
+      }),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<AccidentsPage />, { route: '/enforcement/accidents' })
+    expect(await screen.findByRole('link', { name: 'ACC-PAGE-1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: common.table.next }))
+    expect(await screen.findByRole('link', { name: 'ACC-PAGE-2' })).toBeInTheDocument()
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/enforcement/accidents/?page=2')
+  })
+
+  it('shows a description typed in the other language rather than nothing', async () => {
+    await i18n.changeLanguage('en')
+    mocks.apiFetch.mockResolvedValue({ ...ACCIDENT, description_bn: 'ধাক্কা লেগেছে' })
+    renderWithProviders(
+      <Routes>
+        <Route path="/enforcement/accidents/:id" element={<AccidentDetailPage />} />
+      </Routes>,
+      { route: '/enforcement/accidents/a1' },
+    )
+    expect(await screen.findByText('ধাক্কা লেগেছে')).toBeInTheDocument()
+    await i18n.changeLanguage('bn')
   })
 })
 

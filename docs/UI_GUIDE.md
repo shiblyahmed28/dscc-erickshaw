@@ -80,7 +80,7 @@ The menu is grouped by **module** (X3.5, `apps/officer/menu.ts`). On wide screen
 | — | Dashboard · Zone dashboard · Map view | `page.dashboard`, `page.zone_dashboard`, `page.map` |
 | Registration | Applications · My approvals · Appeals · E-rickshaw profiles · Registrations · Owner and driver profiles | `page.applications`, `page.approvals`, `appeal.decide`, `page.vehicles`, `page.owners`, `page.drivers` |
 | Police fitness | Fitness inspection · Police dashboard and map · Bookings · Slots · Divisions · Checklist | `page.fitness`, `page.police_dashboard`, `page.police_bookings`, `slot.manage`, `division.manage`, `settings.police.fitness` |
-| Traffic enforcement | Field & enforcement | `case.manage` or `case.view` |
+| Traffic enforcement | File a case (`/enforcement/new`) · Accidents (`/enforcement/accidents`) · Field & enforcement (cases). Citizens: "মামলা ও জরিমানা" (`/citizen/cases`) | `violation.record`; `accident.record`, `accident.manage` or `case.view`; `case.manage` or `case.view` |
 | Manufacturer | Chassis review · my models, chassis, import (manufacturer accounts) · Chassis master | `page.chassis_review`, `page.manufacturer`, `chassis.view` |
 | Garage and charging | Garages & charging | `page.garages` |
 | Licensing | Licences · Appointments · Places · Checklists · Templates · Committee work | `page.licences`, `page.appointments`, `appointment.manage_places`, `page.checklists`, `checklist.manage_templates`, `page.committee` |
@@ -179,6 +179,6 @@ A **bell** with an unread badge sits in the top bar of both portals (polls every
 
 - **Garages (W9.1):** the list shows capacity, charging and solar, but not occupancy or the full-garage warning; no photo upload and no approval-number field.
 - **Driver licence (W9.2):** no screen at all (apply, PDF, history). The driver profile has the identity-card section, which is not the licence.
-- **Enforcement (W10):** the case list and the case page (settle, forward to court, withdraw, evidence) exist; there is no form to file a case and no accident screen; profiles do not list violations or accidents.
+- **Enforcement (X4.1, X4.2):** filing from a QR scan, profile or search with the payer shown first; case list and page; accident list, form and detail; cases, fines and accidents panels on vehicle, owner, driver and driving-licence profiles. A recorded accident's details cannot be edited.
 
 **Counter payments (X2.3).** The officer application screen and the approval task screen show a "Payments of this application" panel (`page.revenue`): every invoice of the application with its status (unpaid, part paid, paid), the payee and the amount, and, for an operator (`payment.record_counter`, and only for a payee they may record), "Record payment": cash with a receipt, a pay order, a bank slip, or the test mobile-banking payment in mock mode. Receipts print from the panel. The Revenue menu has "Counter payment": search the invoices still open (unpaid or part paid) by invoice number, application number, name or mobile, or by NID with the "Search by NID" button (a POST).

@@ -9076,6 +9076,8 @@ export interface components {
         AccidentVehicleInfoInput: {
             /** Format: uuid */
             vehicle_id: string;
+            /** Format: date */
+            on?: string | null;
         };
         /**
          * @description * `NEW` - NEW
@@ -16109,6 +16111,8 @@ export interface components {
         _InvolvedPersonInput: {
             /** Format: uuid */
             person_id?: string | null;
+            /** Format: uuid */
+            driver_profile_id?: string | null;
             /** @default  */
             name: string;
             /** @default  */

@@ -157,7 +157,7 @@ Evidence = commit hashes and paths. Where TODO.md/STATUS.md and the code disagre
 | W9.1 | Garage management | **PARTIAL** | `eed387b` | §1A: photo, approval number, occupancy on screen, freeing places, capacity race |
 | W9.2 | Driver licence management | **PARTIAL (server only)** | `0d3c076`, `1e3b22e`; `person/licences.py` | §1A: no screen, no fee, no expiry or renewal |
 | W10.1 | Enforcement: Rule 19 cases ★ | **PARTIAL** | `94b2748`, `1bb16d1`; security holes closed 2026-11-30 (FX3-SEC) | case list and case page (settle, forward, withdraw, evidence); **no form to file a case**; fine amounts still in a migration; no case locking; ★ review not done |
-| W10.2 | Accidents, violation history | **PARTIAL (server only)** | `4b7fb0c`, `02c7058` | no accident screen; profiles show no lists; no status life cycle |
+| W10.2 | Accidents, violation history | **DONE (X4.2)** | `4b7fb0c`, `02c7058`, `2c4ecaa` | screens, statuses and history panels built in X4.2 (ADR-X39) |
 | W11.1 | Reports and report builder | **PARTIAL** | committed; export defects fixed 2026-11-30 (`510ccdf`) | human checks pending |
 | W12.1 | New demo data and demo script | NOT STARTED | – | – |
 | W12.2 | Full end-to-end check and audit | NOT STARTED | – | – |
@@ -541,7 +541,8 @@ erDiagram
   fleet_registration ||--o{ fleet_registrationstatushistory : history
   fleet_registration ||--o{ enf_case : "cases"
   enf_offence_type ||--o{ enf_case : "offence"
-  fleet_vehicle ||--o{ enf_accident : accidents
+  fleet_vehicle ||--o{ enf_accident_vehicle : accidents
+  enf_accident ||--o{ enf_accident_vehicle : vehicles
 ```
 
 ### 5.6 Differences from `DATABASE.md`
@@ -940,6 +941,11 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 | Key | Type | Value |
 | --- | --- | --- |
 | ENF_REPEAT_WINDOW_DAYS | int | 365 (X1.3; replaced the unused `ENFORCEMENT_DEFAULT_FINE`) |
+| ENF_DRIVER_PAYS_WHEN_IDENTIFIED | bool | false (X4.1) |
+| ENF_UNPAID_FINE_BLOCKS_SERVICES | bool | false (X4.1) |
+| ENF_FINE_DUE_DAYS | int | 7 (X4.1) |
+| ENF_FINE_REMINDER_DAYS | list | 3, 0 (X4.1) |
+| ENF_FINE_OVERDUE_REMINDER_DAYS | list | 1, 7 (X4.1) |
 
 **System** (`settings.system`)
 
@@ -1104,7 +1110,7 @@ Judged from the code, including uncommitted changes. Notation: **EXISTS** / **PA
 | i | Manufacturer portal, licence, chassis batch upload with images, review → CRO approval, row-level rejection | **EXISTS** | `fleet/manufacturers.py`, `fleet/portal_views.py` (Excel + ZIP of images), `fleet/chassis_import.py`, `fleet/chassis_approval.py` (verify → approve; per-row return/reject) · `features/manufacturer/*`, `ChassisReviewPage.tsx` | no SLA for chassis review; manufacturer admin user is not created with the manufacturer (open decision) |
 | j | Notification matrix (event × recipient × channel: email/SMS/in-app/push) with editable bn/en templates | **EXISTS** (push placeholder) | `notify/matrix.py`, `notify_eventrule`, `notify_template` · `NotificationMatrixPage.tsx`, `NotificationSettingsPage.tsx` | no push provider (messages stay PENDING_DEVICE); no default rule uses SMS; 1 emitted event not catalogued, 11 catalogued without rules (§6.4) |
 | k | Garage and charging-point management; operating zone from garage | **PARTIAL** (corrected: earlier "EXISTS") | `geo/models.py`, `geo/place_views.py`, `GARAGE_BLOCK_AT_CAPACITY`, `ZONE_SOURCE` · `features/garages/*` | §1A |
-| l | Enforcement: Rule 19 cases, violation history, accidents | **PARTIAL** | `apps/enforcement/*` · case list and case page | filing a case, accidents, history lists; §1A does not cover these: see `TODO.md` G5, G6 |
+| l | Enforcement: Rule 19 cases, violation history, accidents | **EXISTS** (X4) | `apps/enforcement/*` · filing, cases, accidents, history panels, citizen page | a recorded accident cannot be edited; fines report (X8.1) |
 | m | Dynamic report builder; separate police dashboard and map | **PARTIAL** | `reports/{datasets,services,views}.py` (11 datasets, saved/shared definitions, XLSX/CSV/PDF exports), `police/dashboard.py` · **untracked** `ReportBuilderPage.tsx`, `RevenueByPayeePage.tsx`; committed `police/pages/DashboardPage.tsx`, `FleetMapPage.tsx` | the builder is **uncommitted**; OpenAPI lacks bodies for the builder views; police dashboard and map exist |
 | n | Citizen and officer portals on two ports | **EXISTS** | `infra/nginx/dev.conf.template` (8080 citizen, 8090 officer), `nginx.prod.conf.template` (80/443 + 8090/8453), `core/links.py`, Keycloak client per origin | production two-origin setup not tried on a server; the first prod server block still serves every app (single-origin installs) |
 | o | Police branding (logo + "Bangladesh Police (Traffic)") and header user box (name, role, designation, zone, organisation) | **EXISTS** | `shared/layout/OrgBrand.tsx` (police logo), `shared/auth/headerDetails.ts`, `OfficerLayout.tsx`, `/iam/me/` header fields | – |

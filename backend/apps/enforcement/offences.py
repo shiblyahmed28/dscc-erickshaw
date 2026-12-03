@@ -28,7 +28,7 @@ from apps.core.rule_services import check_back_dating, require_text
 from apps.finance.services import parse_amount
 from apps.iam import selectors as iam_selectors
 
-from .enums import CaseStatus, SubjectType
+from .enums import CaseStatus, PayerRole, SubjectType
 from .models import EnfCase, EnfOffenceFine, EnfOffenceType
 
 MANAGE = "settings.police.enforcement"
@@ -92,14 +92,21 @@ def is_repeat(
     subject_id: Any,
     at: Any,
     person_id: Any = None,
+    payer_role: str = "",
 ) -> bool:
-    """Was the same offence filed against the same subject within the repeat window before
-    ``at``? For a driver or a driving-licence case, ``person_id`` is the driver and the cases of
-    either kind count. Withdrawn cases do not."""
+    """Was the same offence filed within the repeat window before ``at``? When a driver pays
+    (``person_id``), that driver's own history counts, from any vehicle, profile or licence, and
+    another driver's never does. Otherwise the history of the subject (the vehicle, or the owner).
+    Withdrawn cases do not count."""
     days = int(settings_store.get_value(REPEAT_WINDOW))
-    same = Q(subject_type=subject_type, subject_id=subject_id)
-    if person_id is not None and subject_type in DRIVER_SUBJECTS:
-        same |= Q(subject_type__in=DRIVER_SUBJECTS, owner_person_id=person_id)
+    if person_id is not None and (
+        payer_role == PayerRole.DRIVER or subject_type in DRIVER_SUBJECTS
+    ):
+        same = Q(payer_role=PayerRole.DRIVER, owner_person_id=person_id) | Q(
+            subject_type__in=DRIVER_SUBJECTS, owner_person_id=person_id
+        )
+    else:
+        same = Q(subject_type=subject_type, subject_id=subject_id)
     return (
         EnfCase.objects.filter(
             same,
@@ -119,6 +126,7 @@ def fine_for(
     subject_id: Any,
     at: Any = None,
     person_id: Any = None,
+    payer_role: str = "",
 ) -> FineQuote:
     """The fine of a case filed at ``at`` (default now). No version in effect: refused."""
     when = at or timezone.now()
@@ -131,6 +139,7 @@ def fine_for(
         subject_id=subject_id,
         at=when,
         person_id=person_id,
+        payer_role=payer_role,
     )
     amount = Decimal(version.repeat_amount if repeat else version.fine_amount)
     return FineQuote(version=version, amount=amount, is_repeat=repeat)

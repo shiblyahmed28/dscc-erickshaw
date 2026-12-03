@@ -97,7 +97,8 @@
     "reason": {
       "PLATE_NOT_ACTIVE": "The registration is not active.",
       "PLATE_UNPAID_INVOICES": "Unpaid invoices of this year: {{invoices}}.",
-      "PLATE_FEE_REQUIRED": "The plate print fee is not paid yet."
+      "PLATE_FEE_REQUIRED": "The plate print fee is not paid yet.",
+      "PLATE_UNPAID_FINE": "A traffic fine of the vehicle is unpaid, so it cannot be printed."
     },
     "download": "Plate PDF"
   },
@@ -111,7 +112,8 @@
     "reason": {
       "CARD_NOT_ACTIVE": "The registration is not active.",
       "CARD_UNPAID_INVOICES": "Unpaid invoices of this year: {{invoices}}.",
-      "CARD_FEE_REQUIRED": "The card print fee is not paid yet."
+      "CARD_FEE_REQUIRED": "The card print fee is not paid yet.",
+      "CARD_UNPAID_FINE": "A traffic fine of the vehicle is unpaid, so it cannot be printed."
     }
   },
   "standing": {

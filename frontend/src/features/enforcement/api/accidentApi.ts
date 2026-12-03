@@ -85,10 +85,14 @@ export interface VehicleInfo {
   drivers: CaseDriver[]
 }
 
-export function useAccidents() {
+export function useAccidents(page = 1) {
   return useQuery({
-    queryKey: ['enforcement', 'accidents'],
-    queryFn: () => apiFetch<{ results: Accident[]; count: number }>('/enforcement/accidents/'),
+    queryKey: ['enforcement', 'accidents', page],
+    queryFn: () =>
+      apiFetch<{ results: Accident[]; count: number; next: string | null }>(
+        `/enforcement/accidents/?page=${page}`,
+      ),
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -120,10 +124,10 @@ export function useAccidentSearch() {
 
 export function useVehicleInfo() {
   return useMutation({
-    mutationFn: (vehicleId: string) =>
+    mutationFn: ({ vehicleId, on }: { vehicleId: string; on: string }) =>
       apiFetch<VehicleInfo>('/enforcement/accidents/vehicle-info/', {
         method: 'POST',
-        body: { vehicle_id: vehicleId },
+        body: { vehicle_id: vehicleId, on },
       }),
   })
 }

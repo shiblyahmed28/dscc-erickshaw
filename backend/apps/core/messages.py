@@ -447,6 +447,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "চলতি বছরের বিল পরিশোধ করা হয়নি ({invoices}), তাই প্লেট ছাপা যাবে না।",
         "Invoices of the current cycle are unpaid ({invoices}); the plate cannot be printed yet.",
     ),
+    "PLATE_UNPAID_FINE": (
+        "যানবাহনটির ট্রাফিক জরিমানা অপরিশোধিত, তাই প্লেট ছাপা যাবে না।",
+        "A traffic fine of the vehicle is unpaid, so the plate cannot be printed.",
+    ),
     "PLATE_FEE_REQUIRED": (
         "প্লেট ছাপার ফি পরিশোধ করা হয়নি। ফির বিল তৈরি করে পরিশোধ করুন।",
         "The plate print fee is not paid. Create the print fee invoice and pay it.",
@@ -470,6 +474,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "CARD_UNPAID_INVOICES": (
         "চলতি বছরের বিল পরিশোধ করা হয়নি ({invoices}), তাই কার্ড ছাপা যাবে না।",
         "Invoices of the current cycle are unpaid ({invoices}); the card cannot be printed yet.",
+    ),
+    "CARD_UNPAID_FINE": (
+        "যানবাহনটির ট্রাফিক জরিমানা অপরিশোধিত, তাই কার্ড ছাপা যাবে না।",
+        "A traffic fine of the vehicle is unpaid, so the card cannot be printed.",
     ),
     "CARD_FEE_REQUIRED": (
         "কার্ড ছাপার ফি পরিশোধ করা হয়নি। ফির বিল তৈরি করে পরিশোধ করুন।",

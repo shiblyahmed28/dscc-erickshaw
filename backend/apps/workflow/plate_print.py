@@ -36,6 +36,7 @@ from apps.fleet.models import DocumentPrint, Registration
 from apps.geo.models import OpZone
 from apps.iam import signatory
 
+from . import blocks
 from .enums import ApplicationType, Decision
 
 MAX_SIGNATURE_BYTES = 2_000_000
@@ -66,12 +67,16 @@ def current_cycle(registration: Registration, today: date) -> AnnualCycle | None
 
 def _cycle_invoices(registration: Registration, cycle: AnnualCycle | None) -> QuerySet[Invoice]:
     """Invoices that belong to the cycle: the registration's own invoices issued in its period,
-    the cycle's renewal invoice, and (cycle 1) the application's invoices from before issue."""
+    the cycle's renewal invoice, and (cycle 1) the application's invoices from before issue.
+    Traffic fines are not among them: whether an unpaid fine stops anything is the police
+    setting's decision (``_fine_blocks``), and it may be somebody else's fine."""
     scope = Q(registration=registration)
     if registration.application_id:
         scope |= Q(application_id=registration.application_id)
-    qs = Invoice.objects.filter(scope).exclude(
-        status__in=[InvoiceStatus.CANCELLED, InvoiceStatus.REFUNDED]
+    qs = (
+        Invoice.objects.filter(scope)
+        .exclude(status__in=[InvoiceStatus.CANCELLED, InvoiceStatus.REFUNDED])
+        .exclude(kind=InvoiceKind.FINE)
     )
     if cycle is None:
         return qs
@@ -80,6 +85,16 @@ def _cycle_invoices(registration: Registration, cycle: AnnualCycle | None) -> Qu
     if cycle.cycle_no == 1:
         in_period |= Q(issue_date__lt=cycle.period_start)
     return qs.filter(in_period | owned)
+
+
+def _fine_blocks(registration: Registration) -> bool:
+    """An unpaid fine on the vehicle stops printing, when ``ENF_UNPAID_FINE_BLOCKS_SERVICES``
+    is on (X4.1; the check is registered by enforcement)."""
+    try:
+        blocks.require_clear(actor=None, vehicle=registration.vehicle)
+    except BusinessRuleError:
+        return True
+    return False
 
 
 def _fee_invoices(registration: Registration, kind: PrintKind) -> QuerySet[Invoice]:
@@ -160,6 +175,8 @@ def status(
     unpaid = list(_cycle_invoices(registration, cycle).filter(status__in=OPEN_INVOICE_STATUSES))
     if unpaid:
         reasons.append(f"{kind.prefix}_UNPAID_INVOICES")
+    if _fine_blocks(registration):
+        reasons.append(f"{kind.prefix}_UNPAID_FINE")
     fee_required = _fee_required(registration, day, kind)
     open_fee = _open_fee_invoice(registration, kind)
     paid_fee = _unused_paid_fee(registration, kind)

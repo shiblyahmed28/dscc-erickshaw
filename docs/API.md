@@ -433,12 +433,12 @@ The shared licence record (ADR-X31). Staff lists are scoped by `page.licences` (
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
 | `/licensing/licences/` | GET | `page.licences`; filters `kind`, `status`, `ward` (uuid; another value is 400), `expiring` (days: ACTIVE licences ending within them), `q` (number or holder name); paginated; rows `{id, kind, kind_label{bn,en}, licence_no, status, valid_from, valid_until, holder{bn,en}, subject{bn,en}, ward_name, valid_now, has_pdf, quota_total, quota_used, …}` | X3.1 |
-| `/licensing/licences/{id}/` | GET | `page.licences`; adds `person{name_*, mobile, email, nid}` (in full for staff, ADR-X01), `parent_no`, `issued_by_name`, `source_application_no`, `events[]`, `qr` (SVG data URI) | X3.1 |
+| `/licensing/licences/{id}/` | GET | `page.licences`, or for a `DRIVING` licence `violation.record` with a city-wide or police-division scope (X4.1); adds `person{name_*, mobile, email, nid}` (in full for staff, ADR-X01), `parent_no`, `issued_by_name`, `source_application_no`, `events[]`, `qr` (SVG data URI) | X3.1 |
 | `/licensing/licences/{id}/pdf/` | GET | `page.licences`; `{url, expires_at}` (5-minute link; the PDF is made now if missing); audited EXPORT | X3.1 |
 | `/licensing/licences/{id}/suspend/` · `/reinstate/` · `/cancel/` | POST | `licence.suspend` / `licence.reinstate` / `licence.cancel`; `{reason}` (422 `LICENCE_REASON_REQUIRED`); ACTIVE → SUSPENDED, SUSPENDED → ACTIVE (422 `LICENCE_NOT_VALID` after the last day), ACTIVE/SUSPENDED/EXPIRED → CANCELLED; another state 422 `LICENCE_STATUS_INVALID`; returns the detail; the PDF is remade after commit | X3.1 |
 | `/citizen/licences/` | GET | citizen: the licences they hold (`id, kind, licence_no, status, dates, holder, subject, valid_now, has_pdf, quota`); no person data or history | X3.1 |
 | `/citizen/licences/{id}/pdf/` | GET | citizen: `{url, expires_at}` for their own licence; anything else the same neutral 404 | X3.1 |
-| `/qr/{token}/resolve/` | GET | target type `LICENCE` → path `/licences/{id}` for staff with `profile.view_via_qr`; citizens `{result: CITIZEN}` | X3.1 |
+| `/qr/{token}/resolve/` | GET | target type `LICENCE` → path `/licences/{id}` for staff with `profile.view_via_qr`; citizens `{result: CITIZEN}`. A plate scanned by a `violation.record` holder who cannot open the vehicle goes to `/enforcement/new?subject=VEHICLE&id=…` (X4.1) | X3.1 |
 
 ### licence applications (X3.2, ADR-X32)
 Fee first: an application is created in `APP_FEE_DUE` with only its fee invoice (pay it with the normal invoice endpoints); paying opens the form (`FORM_OPEN`). Citizens see only their own (any other id is the same neutral 404).
@@ -547,9 +547,9 @@ All under `/api/v1`. "Screen" says whether a page uses it.
 | `/person/drivers/{id}/licence-pdf/` | GET | `page.drivers` | **no** |
 | `/person/drivers/{id}/issue-card/`, `/card-pdf/` (identity card, not a licence) | POST; GET | `driver.issue_card`; `page.drivers` | yes |
 | `/enforcement/offence-types/` (GET active offences with today's fine; `?all=1` and POST for `settings.police.enforcement`), `/offence-types/{id}/` (GET, PATCH names/rule/active), `/offence-types/{id}/versions/`, `/change-fine/` (POST, `dry_run`), `/delete-fine/` (POST, a future version) | GET POST PATCH | `page.enforcement` to read; `settings.police.enforcement` to change (X1.3) | Police settings "Offences and fines" |
-| `/enforcement/cases/`, `/cases/{id}/` + `settle/`, `forward-to-court/`, `withdraw/`, `attach-evidence/`, `/evidence/` | GET POST | read: `case.manage` or `case.view` (X1.3); moves: `case.manage`; police-division or zone scope | list and case page; **no form to file a case** |
+| `/enforcement/cases/`, `/cases/{id}/` + `settle/`, `forward-to-court/`, `withdraw/`, `attach-evidence/`, `/evidence/` | GET POST | read: `case.manage` or `case.view` (X1.3); moves: `case.manage`; police-division or zone scope | list, case page and filing form (X4.1) |
 | `/fleet/registrations/{id}/suspend/` body `{reason, case_id?}` | POST | `registration.suspend`; with `case_id` `registration.suspend_for_case` and the case must be about this vehicle (X1.3) | case page "Suspend registration for this case" |
-| `/enforcement/accidents/`, `/{id}/` | GET POST | enforcement permissions | **no** |
+| `/enforcement/accidents/`, `/{id}/` | GET POST | accident permissions (X4.2) | list, record and detail pages |
 
 ## Every endpoint (generated)
 
