@@ -80,6 +80,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 - `EMAIL_MODE=gmail` sends real mail; use `mailpit` for tests. The daily e-mail cap (`EMAIL_MAX_PER_DAY`, 400) applies to Mailpit too: after many test runs in a day, mail stays queued until 00:01 and `notifications.spec.ts` fails.
 - `.tools/`, the git hook and running containers keep absolute paths (this bit us after a folder rename; fixed 30 Nov). If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
 - Never edit a committed migration without asking (hard rule 12).
+- Do not pass a `migrations/` folder to `ruff format`: the exclude does not apply to explicit paths.
 - An app that sorts before `iam` must not depend on a `licensing` migration: reversing `iam` past 0019 then fails (X4.1). Only a fresh test database shows it (`--create-db`); a reused one may have lost the Committee organisation. A migration changed before its commit also leaves reused test databases stale: run once with `--create-db`.
 - Older documents can claim more than the code does: check `docs/reports/DISCOVERY-1-state.md` and `DISCOVERY-2-code.md` (30 Nov 2026), then the code.
 - `stash@{0}` is local only and holds work not in `master` (`TODO.md`, X0.1). Never `git stash clear`.
@@ -99,6 +100,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-03 10:45 — account unknown (env unset) — phase X4 audited
+- State: audit done (pass with deferred items), tag `phase-X4-audited`; nothing half built or uncommitted; `Revision X: 21/36`. `make ci` 2857 / 736, coverage 94.10 %; e2e 45/45. Session not cleared; the two auditors and the X4.1 reviewer started fresh.
+- Last commit: `80e0aa3` docs: Phase X4 audit report
+- Changed: ADR-X40 (repeat fine follows the paying driver, the human's choice; fines stop printing only with the block on; narrower zone rights); filing locks the registration, not the vehicle; fixes listed in `docs/reports/audit-phase-X4.md`.
+- Next: `/clear`, `/catchup`, then `/model opus`, `/subphase X5.1` (★, plan first). X5's reviews and audit come after the phase (ADR-X38).
+- Open questions: ADR-X37 and ADR-X39 choices; lows in TODO "New from the X4 audit". All X4 manual tests pending.
+- Traps: do not run `ruff format` on a migrations folder by path (it reformats committed migrations although the config excludes them).
 
 ### 2026-12-03 09:40 — account unknown (env unset) — phase X4 closed
 - State: phase X4 closed and tagged `phase-X4`; nothing half built or uncommitted; `Revision X: 21/36`. Run now: 266 enforcement, report and record tests, `check-migrations`, `check-docs`, `hygiene`. Reused from `2c4ecaa`: `make ci` 2843 / 734, coverage 94.07 %; e2e 45/45.
@@ -332,11 +341,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, `/phase-done X1`; then `/subphase X2.1` (★, Opus).
 - Open questions: should a staff user need counter-payment + payee permission to file a request with a receipt number? (recommended yes; TODO "New from the X1 audit"). DSCC: REGULARISE papers. Police: fine amounts.
 - Traps: never edit files while `make ci` runs (hygiene fails). A browser step that assigns a garage from the vehicle page must approve it first.
-
-### 2026-12-01 15:03 — account unknown (env unset) — X1.5 done
-- State: X1.5 built, checked, committed and pushed. Nothing half built. All five X1 sub-phases are done; the phase is not yet closed. Not ★; `subphase-auditor` ×3 (W8.1, W8.2, W11.1) + self-review.
-- Last commit: `356574c` fix: X1.5
-- Changed: portal-transfer NID leak fixed; eight other audit bugs; RBAC/API/DATABASE sections generated (`make docs-gen`, `check-docs` in `make ci`); case/accident reports follow their APIs (ADR-X22); stale docs corrected; W8/W11 manual-test lists and audit follow-ups in TODO. `make ci` green (2354 / 656), `make e2e` 44/44.
-- Next: `/clear`, `/catchup`, then `/phase-done X1` (tags `phase-X1`, `phase-W-closed`); after it X2.1 (★, Opus).
-- Open questions: DSCC to confirm the REGULARISE papers; Police to confirm fine amounts.
-- Traps: after changing a permission, role, route, model or choice run `make docs-gen`, or `make ci` fails at `check-docs`.
