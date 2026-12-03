@@ -10,7 +10,7 @@ Digital registration, revenue and zone-wise monitoring of battery-operated ricks
 | --- | --- |
 | Registration | Citizen account (email or mobile + code), buy the form, Form-1 in Bangla, fitness fee and police inspection booking, registration fee, DSCC verification, CRO decision, then issuance (number, plate in the DSCC or Gazette Form-3 design, card, Blue Book, QR) and a handover to the owner with a one-time code; online and counter applications follow the same flow |
 | Police | Divisions routed by the garage's ward, inspection places and slots, bookings, inspection with a comparison against the manufacturer's data, countersign, Form-4, fitness renewal with reminders, dashboard and map |
-| Manufacturers | Licensed manufacturers add models and chassis (by hand, Excel or ZIP); DSCC verifies and the CRO approves them before a citizen can pick the chassis |
+| Manufacturers | Licensed manufacturers apply for models and quota and add chassis (by hand, Excel or ZIP); DSCC verifies and the CRO approves them before a citizen can pick the chassis |
 | After registration | Owner data, vehicle (battery) and driver changes and ownership transfer (fee, then DSCC verification); yearly renewal from the second year; suspend, reinstate and cancel |
 | Garages and charging stations | Garage, charging-point and parking registers on a map, capacity, solar and charging licence fields, optional block of a full garage (partly built: no photo upload, approval number or occupancy on screen) |
 | Driver licence | Counter application, one officer approval, licence number and PDF. **Server only: no screen yet, no licence fee** (a driver identity card, with its screen, is separate) |

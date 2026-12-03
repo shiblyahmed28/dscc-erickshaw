@@ -1455,4 +1455,38 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "manufacturer.model_decided": (  # X5.3
+        [("EVENT_ORGANISATION", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "মডেল আবেদনের সিদ্ধান্ত: {{ application_no }}",
+                "Model application decided: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ company }}-এর মডেল আবেদন {{ application_no }} ({{ model_name }}): কমিটির সিদ্ধান্ত {{ decision }}। বিস্তারিত প্রস্তুতকারক পোর্টালে দেখুন।",
+                "Dear {{ recipient_name }},\n\nModel application {{ application_no }} ({{ model_name }}) of {{ company }}: the committee {{ decision }} it. See the manufacturer portal for details.",
+            ),
+            "IN_APP": Text(
+                "মডেল আবেদনের সিদ্ধান্ত: {{ application_no }}",
+                "Model application decided: {{ application_no }}",
+                "{{ model_name }}: {{ decision }}",
+                "{{ model_name }}: {{ decision }}",
+            ),
+        },
+    ),
+    "manufacturer.model_licensed": (
+        [("EVENT_ORGANISATION", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "মডেল অনুমোদিত: {{ model_name }}",
+                "Model approved: {{ model_name }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ company }}-এর আবেদন {{ application_no }} অনুমোদিত হয়েছে। মডেল {{ model_name }}-এর জন্য {{ quota }}টি যানবাহনের অনুমোদন যোগ হয়েছে (লাইসেন্স {{ licence_no }})।",
+                "Dear {{ recipient_name }},\n\nApplication {{ application_no }} of {{ company }} is approved. {{ quota }} vehicles of the model {{ model_name }} are now allowed (licence {{ licence_no }}).",
+            ),
+            "IN_APP": Text(
+                "মডেল অনুমোদিত: {{ model_name }}",
+                "Model approved: {{ model_name }}",
+                "অনুমোদিত সংখ্যা: {{ quota }}",
+                "Number approved: {{ quota }}",
+            ),
+        },
+    ),
 }

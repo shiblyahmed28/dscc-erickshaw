@@ -129,6 +129,8 @@ NAMES: dict[str, tuple[str, str]] = {
         "Manufacturer licence waiting for issue",
     ),
     "manufacturer.licence_issued": ("প্রস্তুতকারক লাইসেন্স ইস্যু", "Manufacturer licence issued"),
+    "manufacturer.model_decided": ("মডেল আবেদনের সিদ্ধান্ত", "Model application decided"),  # X5.3
+    "manufacturer.model_licensed": ("মডেল ও কোটা অনুমোদিত", "Model and quota approved"),
     "licence.expiring": ("লাইসেন্সের মেয়াদ শেষ হচ্ছে", "Licence ending soon"),  # X3.1
     "licence.expired": ("লাইসেন্সের মেয়াদ শেষ", "Licence expired"),
     # ---------------------------------------------------------------- Reports (W11.1)

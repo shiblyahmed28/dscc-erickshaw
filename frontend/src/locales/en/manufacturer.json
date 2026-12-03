@@ -24,20 +24,10 @@
     "CHASSIS_PLATE": "Chassis plate"
   },
   "models": {
-    "title": "My models",
-    "subtitle": "The models you build; each has 2 or 4 seats",
-    "name": "Model name",
-    "seats": "Seats",
-    "add": "Add model",
-    "saved": "Model added",
-    "empty": "No models yet. Add the first one.",
-    "seatsOf": "{{seats}} seats",
-    "modelStatus": {
-      "PENDING": "Waiting for {{cityShort}}",
-      "APPROVED": "Approved",
-      "REJECTED": "Rejected",
-      "WITHDRAWN": "Withdrawn"
-    }
+    "title": "Licence and models",
+    "subtitle": "Your company licence, your models and the quota left, and your applications",
+    "empty": "No model yet. Apply for the first one.",
+    "seatsOf": "{{seats}} seats"
   },
   "chassis": {
     "title": "My chassis",
@@ -57,7 +47,7 @@
     "chassisNo": "Chassis number",
     "motorNo": "Motor number",
     "model": "Model",
-    "modelHint": "Add the model first; the seats come from it",
+    "modelHint": "Only approved models are listed; the seats come from the model",
     "year": "Year",
     "colour": "Colour",
     "bodyType": "Body type",
@@ -104,8 +94,7 @@
     "subtitle": "Manufacturers' submitted chassis: verify first, then approval by the CRO",
     "stage": {
       "verify": "Verification",
-      "approve": "Approval",
-      "models": "Models"
+      "approve": "Approval"
     },
     "batch": "Batch",
     "allBatches": "All batches",
@@ -131,14 +120,7 @@
       "REJECTED": "Rejected",
       "APPROVED": "Approved",
       "DISAPPROVED": "Disapproved"
-    },
-    "modelsEmpty": "No model is waiting for a decision",
-    "modelSeats": "{{count}} seats",
-    "modelNote": "Reason (required to reject)",
-    "modelApprove": "Approve model",
-    "modelReject": "Reject model",
-    "modelApproved": "Model approved",
-    "modelRejected": "Model rejected"
+    }
   },
   "notManufacturer": {
     "title": "This page is for manufacturer accounts",
@@ -163,7 +145,8 @@
     "section": {
       "company": "Company",
       "owners": "Owners and directors",
-      "model": "First model"
+      "model": "First model",
+      "quota": "Larger quota"
     },
     "field": {
       "name_bn": "Company name (Bangla)",
@@ -203,7 +186,9 @@
       "lights": "Lights",
       "horn_db": "Horn (dB)",
       "speed_limiter_kmh": "Speed limiter (km/h)",
-      "speedometer_id": "Speedometer"
+      "speedometer_id": "Speedometer",
+      "requested": "Number of vehicles asked for",
+      "reason": "Reason"
     },
     "battery": {
       "LEAD_ACID": "Lead acid",
@@ -214,7 +199,8 @@
     "unsaved": "not saved",
     "saveFirst": "Save these parts before you submit",
     "notListed": "no longer listed",
-    "companyLogin": "The link to set up the company login was sent to {{email}}."
+    "companyLogin": "The link to set up the company login was sent to {{email}}.",
+    "inPortal": "This application is filled in and sent from the manufacturer portal."
   },
   "speedometers": {
     "title": "BUET-approved speedometers",
@@ -249,5 +235,34 @@
     "confirm": "A company login is created for {{email}}. Issuing cannot be undone.",
     "done": "The licence has been issued",
     "emailFixed": "The company login link goes to {{email}}"
+  },
+  "apply": {
+    "licence": "Company licence",
+    "validUntil": "Valid until {{date}}",
+    "valid": "Valid",
+    "invalid": "Not valid",
+    "noLicence": "No company licence is recorded for your company.",
+    "renew": "Renew the licence",
+    "newModel": "Apply for a new model",
+    "increase": "Ask for a larger quota",
+    "openApplication": "Open the application in progress",
+    "quota": "Quota {{total}} · used {{used}} · {{remaining}} left",
+    "quotaNow": "Quota {{total}}, used {{used}}",
+    "noQuota": "No model licence with a quota yet.",
+    "modelStatus": {
+      "CLOSED": "Quota used up",
+      "EXPIRED": "Expired",
+      "SUSPENDED": "Suspended",
+      "REVOKED": "Revoked"
+    },
+    "applications": "Applications",
+    "noApplications": "No application yet.",
+    "kind": {
+      "NEW_MODEL": "New model",
+      "QUOTA_INCREASE": "Larger quota",
+      "RENEWAL": "Licence renewal"
+    },
+    "back": "Back to licence and models",
+    "payWith": "Pay with {{channel}}"
   }
 }

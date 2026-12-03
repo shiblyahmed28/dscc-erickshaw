@@ -805,6 +805,18 @@ _DEFS: list[SettingDef] = [
         maximum=100,
     ),
     _d(
+        "MODEL_APPROVAL_REQUIRES_VISIT",
+        "DSCC",
+        _DSCC_LIC,
+        BOOL,
+        False,
+        "নতুন মডেল অনুমোদনে কারখানা পরিদর্শন লাগবে",
+        "A new model approval needs a factory visit",
+        "চালু থাকলে অতিরিক্ত মডেল অনুমোদনের আগে কারখানা পরিদর্শন ও তার চেকলিস্ট লাগে; সংখ্যা বাড়াতে লাগে না।",
+        "On: an additional model needs a factory visit and its checklist before approval. A quota "
+        "increase never does.",
+    ),
+    _d(
         "MFR_ISSUE_STEP_ENABLED",
         "DSCC",
         _DSCC_LIC,

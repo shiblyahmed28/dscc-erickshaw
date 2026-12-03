@@ -39,7 +39,7 @@ def _user(request: Request) -> User:
     return cast(User, request.user)
 
 
-def _maker(request: Request) -> Manufacturer:
+def maker_of(request: Request) -> Manufacturer:
     """The signed-in user's manufacturer; the super admin acts as the one named in the header
     ``X-Act-As-Manufacturer`` (ADR-W-025, audited)."""
     from apps.iam import selectors as iam_selectors
@@ -99,11 +99,6 @@ class PortalModelSerializer(s.ModelSerializer[ApprovedModel]):
         model = ApprovedModel
         fields = ["id", "model_name", "seats", "status", "created_at"]
         read_only_fields = fields
-
-
-class PortalModelWriteSerializer(s.Serializer[None]):
-    model_name = s.CharField(max_length=100)
-    seats = s.IntegerField()
 
 
 class PortalChassisWriteSerializer(s.Serializer[None]):
@@ -188,40 +183,30 @@ class PortalViewSet(viewsets.GenericViewSet):
     @extend_schema(responses={200: dict})
     @action(detail=False, methods=["get"])
     def me(self, request: Request) -> Response:
-        return Response(_licence(_maker(request)))
+        return Response(_licence(maker_of(request)))
 
     @extend_schema(responses={(200, XLSX): bytes})
     @action(detail=False, methods=["get"])
     def template(self, request: Request) -> HttpResponse:
-        resp = HttpResponse(submissions.template_xlsx(_maker(request)), content_type=XLSX)
+        resp = HttpResponse(submissions.template_xlsx(maker_of(request)), content_type=XLSX)
         resp["Content-Disposition"] = 'attachment; filename="chassis_list_template.xlsx"'
         return resp
 
 
-class PortalModelViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
+class PortalModelViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """The company's models (read only). A new one comes from a model-approval application
+    (``/manufacturing/portal/applications/``, X5.3)."""
+
     permission_classes = [HasPermission]
-    permission_map = {"list": PAGE, "create": MANAGE}
+    permission_map = {"list": PAGE}
     serializer_class = PortalModelSerializer
     queryset = ApprovedModel.objects.none()
     pagination_class = None
 
     def get_queryset(self) -> QuerySet[ApprovedModel]:
-        return ApprovedModel.objects.filter(manufacturer=_maker(self.request)).order_by(
+        return ApprovedModel.objects.filter(manufacturer=maker_of(self.request)).order_by(
             "model_name"
         )
-
-    @extend_schema(request=PortalModelWriteSerializer, responses={201: PortalModelSerializer})
-    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        ser = PortalModelWriteSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        obj = submissions.add_model(
-            actor=_user(request),
-            maker=_maker(request),
-            model_name=ser.validated_data["model_name"],
-            seats=ser.validated_data["seats"],
-            request=request,
-        )
-        return Response(PortalModelSerializer(obj).data, status=status.HTTP_201_CREATED)
 
 
 class PortalChassisViewSet(
@@ -246,7 +231,7 @@ class PortalChassisViewSet(
     queryset = ChassisMaster.objects.none()
 
     def get_queryset(self) -> QuerySet[ChassisMaster]:
-        qs = chassis_selectors.chassis_queryset().filter(manufacturer=_maker(self.request))
+        qs = chassis_selectors.chassis_queryset().filter(manufacturer=maker_of(self.request))
         if self.action == "list":
             p = self.request.query_params
             if p.get("approval_status"):
@@ -278,7 +263,7 @@ class PortalChassisViewSet(
         data = dict(ser.validated_data)
         obj = submissions.add_chassis(
             actor=_user(request),
-            maker=_maker(request),
+            maker=maker_of(request),
             chassis_no=data.pop("chassis_no"),
             motor_no=data.pop("motor_no"),
             battery=data.pop("battery", None),
@@ -295,7 +280,7 @@ class PortalChassisViewSet(
         battery = data.pop("battery", None) if "battery" in data else None
         obj = submissions.update_chassis(
             actor=_user(request),
-            maker=_maker(request),
+            maker=maker_of(request),
             chassis=self.get_object(),
             battery=battery,
             request=request,
@@ -336,7 +321,7 @@ class PortalChassisViewSet(
             raise BusinessRuleError.from_code("SUBMIT_NOTHING")
         done = submissions.submit(
             actor=_user(request),
-            maker=_maker(request),
+            maker=maker_of(request),
             chassis_ids=[str(i) for i in chassis_ids] if chassis_ids else None,
             batch_id=batch_id,
             request=request,
@@ -351,7 +336,7 @@ class PortalBatchViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     queryset = ChassisBatch.objects.none()
 
     def get_queryset(self) -> QuerySet[ChassisBatch]:
-        return ChassisBatch.objects.filter(manufacturer=_maker(self.request))
+        return ChassisBatch.objects.filter(manufacturer=maker_of(self.request))
 
     @extend_schema(request={"multipart/form-data": PortalImportSerializer}, responses={200: dict})
     @action(
@@ -370,7 +355,7 @@ class PortalBatchViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             raise BusinessRuleError.from_code("CHASSIS_FILE_INVALID")
         report = submissions.import_file(
             actor=_user(request),
-            maker=_maker(request),
+            maker=maker_of(request),
             file_name=upload.name or "chassis.xlsx",
             content=upload.read(),
             images_content=images.read() if images is not None else None,

@@ -38,8 +38,8 @@ from .enums import (
 )
 from .models import Appointment, AppointmentChange, AppointmentPlace, AppointmentSlot
 
-# the committee stage a factory visit prepares (``ROUND_OF_STEP``)
-VISIT_STEP = "COMMITTEE_POST_VISIT"
+# the committee stages a factory visit prepares (``ROUND_OF_STEP``)
+VISIT_STEPS = ("COMMITTEE_POST_VISIT", "COMMITTEE_MODEL")
 PLACE_FIELDS = ("name_bn", "name_en", "address_bn", "address_en", "ward", "purposes", "is_active")
 # a request-size guard of one bulk publish, not a rule of the city
 MAX_BULK_SLOTS = 500
@@ -417,7 +417,7 @@ def sync_visit_state(application: Application, *, actor: Any) -> None:
 
     app = Application.objects.get(pk=application.pk)
     states = (ApplicationState.UNDER_COMMITTEE_REVIEW, ApplicationState.VISIT_SCHEDULED)
-    step = app.workflow_steps.filter(code=VISIT_STEP, status=StepStatus.ACTIVE).first()
+    step = app.workflow_steps.filter(code__in=VISIT_STEPS, status=StepStatus.ACTIVE).first()
     if step is None or app.state not in states:
         return
     booked = Appointment.objects.filter(

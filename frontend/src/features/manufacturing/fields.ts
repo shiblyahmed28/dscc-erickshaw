@@ -43,6 +43,12 @@ export const MODEL_FIELDS: FieldDef[] = [
   { name: 'speed_limiter_kmh', kind: 'number' },
 ]
 
+/** A company's request for a larger quota (X5.3). */
+export const QUOTA_FIELDS: FieldDef[] = [
+  { name: 'requested', kind: 'number' },
+  { name: 'reason', kind: 'long', optional: true },
+]
+
 export type Values = Record<string, string>
 
 export function asText(section: Record<string, unknown> | undefined): Values {

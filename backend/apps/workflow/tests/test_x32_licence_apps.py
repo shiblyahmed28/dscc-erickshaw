@@ -116,7 +116,18 @@ def test_a_garage_licence_application_runs_to_issued(officer, person):
 
 def test_a_model_approval_runs_to_issued_without_a_licence_fee(officer, person):
     from apps.licensing import services as licensing
+    from apps.workflow.management.commands import seed_policies
 
+    # X5.3 seeds a committee chain for model approvals (tested in manufacturing); this one keeps
+    # checking the generic engine, so it puts the officer chain back, bypassing the admin rules
+    seed_policies._seed_chain(
+        T.MODEL_APPROVAL,
+        "কর্মকর্তা",
+        "Officer chain",
+        seed_policies._licence_steps(""),
+        None,
+        replace=True,
+    )
     org = company(officer)
     parent = licensing.issue(
         actor=officer, kind="MANUFACTURER", holder_person=person, organisation=org

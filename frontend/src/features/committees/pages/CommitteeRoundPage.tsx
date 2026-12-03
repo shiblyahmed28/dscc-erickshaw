@@ -10,6 +10,7 @@ import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
+import type { LicenceApp } from '@/features/licenceApps/api/licenceAppApi'
 import { QuotaField } from '@/features/manufacturing/components/QuotaField'
 import { parseQuota } from '@/features/manufacturing/quota'
 import { LoadingState } from '@/shared/components/LoadingState'
@@ -155,7 +156,13 @@ function DecisionForm({ round }: { round: CommitteeRoundDetail }) {
         onChange={setDecision}
       />
       {wantsQuota ? (
-        <QuotaField label={t('decide.quota')} value={quota} onChange={setQuota} />
+        <QuotaField
+          label={t(
+            round.review.model_change === 'QUOTA_INCREASE' ? 'decide.quotaAdd' : 'decide.quota',
+          )}
+          value={quota}
+          onChange={setQuota}
+        />
       ) : null}
       {round.blockers.length > 0 ? (
         <div role="status" className="grid gap-1 text-sm text-warn">
@@ -351,6 +358,9 @@ export default function CommitteeRoundPage() {
   }[]
   const sections = Object.entries(app.sections as Record<string, Record<string, unknown>>)
   const quorum = round.quorum
+  // X5.3: what a larger quota is asked for
+  const company = app.company as LicenceApp['company']
+  const target = company?.target
   const decided = round.status === 'DECIDED' || round.status === 'CLOSED'
 
   return (
@@ -449,9 +459,24 @@ export default function CommitteeRoundPage() {
 
       <section className={box}>
         <h2 className="m-0 text-base font-semibold">{tl('apps.review.form')}</h2>
+        {company ? (
+          <p className="m-0">
+            {name(company.name_bn, company.name_en)} ·{' '}
+            <span className="font-mono">{company.licence_no}</span>
+          </p>
+        ) : null}
+        {target ? (
+          <p className="m-0">
+            {t('round.quotaIncrease', {
+              model: pick(target.model),
+              total: formatNumber(target.quota_total, lang),
+              used: formatNumber(target.quota_used, lang),
+            })}
+          </p>
+        ) : null}
         {sections.length === 0 ? (
           <p className="m-0 text-sm text-muted">{tl('apps.review.noForm')}</p>
-        ) : app.type === 'MANUFACTURER_LICENCE' ? (
+        ) : app.type === 'MANUFACTURER_LICENCE' || app.model_change ? (
           <ManufacturerSections
             sections={app.sections as Record<string, Record<string, unknown>>}
           />

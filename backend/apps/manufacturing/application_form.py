@@ -183,7 +183,8 @@ def _limit(value: Decimal | None, key: str, code: str) -> None:
         raise BusinessRuleError.from_code(code, limit=str(most), data={"limit": str(most)})
 
 
-def _model(data: dict[str, Any], *, complete: bool) -> dict[str, Any]:
+def clean_model(data: dict[str, Any], *, complete: bool) -> dict[str, Any]:
+    """The model section: used here and by a company's model approval (X5.3)."""
     out = dict(_validated(ModelSection(data=data, partial=not complete), "model"))
     seats = out.get("seats")
     if seats is not None and seats not in SEATS:
@@ -205,10 +206,10 @@ def _model(data: dict[str, Any], *, complete: bool) -> dict[str, Any]:
     return _plain(out)
 
 
-_CLEANERS = {"company": _company, "owners": _owners, "model": _model}
+_CLEANERS = {"company": _company, "owners": _owners, "model": clean_model}
 
 
-def clean_sections(sections: dict[str, Any]) -> dict[str, Any]:
+def clean_sections(sections: dict[str, Any], application: Any = None) -> dict[str, Any]:
     """The sections of one save, checked and ready to store (each replaces its stored one)."""
     unknown = sorted(set(sections) - set(SECTIONS))
     if unknown:
@@ -216,7 +217,7 @@ def clean_sections(sections: dict[str, Any]) -> dict[str, Any]:
     return {name: _CLEANERS[name](data, complete=False) for name, data in sections.items()}
 
 
-def check_complete(sections: dict[str, Any]) -> None:
+def check_complete(sections: dict[str, Any], application: Any = None) -> None:
     """Refuse a submit unless the stored form is whole and still allowed."""
     missing = [name for name in SECTIONS if not sections.get(name)]
     if missing:
@@ -224,4 +225,4 @@ def check_complete(sections: dict[str, Any]) -> None:
     owners = [{**row, "nid": pii.unseal(row["nid_sealed"])} for row in sections["owners"]["people"]]
     _company(sections["company"], complete=True)
     _owners({"people": owners}, complete=True)
-    _model(sections["model"], complete=True)
+    clean_model(sections["model"], complete=True)

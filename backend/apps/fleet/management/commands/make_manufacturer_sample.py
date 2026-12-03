@@ -46,7 +46,7 @@ class Command(BaseCommand):
             raise CommandError(f"no manufacturer {key!r}")
         models = list(ApprovedModel.objects.filter(manufacturer=maker, status="APPROVED"))
         if not models:
-            raise CommandError("add a model first (portal: My models)")
+            raise CommandError("the manufacturer has no approved model yet")
         tag = (maker.code or maker.name_en[:4]).upper().replace(" ", "")
         out = Path(options["out"])
         out.mkdir(parents=True, exist_ok=True)

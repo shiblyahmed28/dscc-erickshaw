@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X5.3 — Manufacturer renewal, more models, quota (`docs/prompts/X5.3-renewal-models-quota.md`, Sonnet).** X5.2 is built (2026-12-03); the independent reviews of X5.1 and X5.2 come with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.2 are pending.
+**Current sub-phase: X5.4 — Chassis protection: quota, components, sale code, silent check, freeze (`docs/prompts/X5.4-chassis-protection.md`, Opus, ★).** X5.3 is built (2026-12-03); the independent reviews of X5.1, X5.2 and X5.4 come with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.3 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -62,7 +62,11 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
   - **Gaps:** quota not enforced at chassis entry (X5.4); no renewal or further models (X5.3); the lows under "New from X5.2".
   - **Bugs:** found and fixed before the commit: see CHANGELOG `[X5.2]`. Open: no known high; M1 (below).
   - **Manual tests** (pending): walk one application through with three committee users and the chair; log in as the new manufacturer and add a chassis.
-- [ ] **X5.3** Manufacturer renewal, more models, quota (Sonnet) — `docs/prompts/X5.3-renewal-models-quota.md`
+- [x] **X5.3** Manufacturer renewal, more models, quota (Sonnet) — `docs/prompts/X5.3-renewal-models-quota.md`
+  - **Done:** company applications from the portal (renewal, new model, larger quota), model approval chain, `manufacturer.apply`, setting `MODEL_APPROVAL_REQUIRES_VISIT`, interim review retired (ADR-X43).
+  - **Gaps:** quota not consumed at chassis entry and administrator-made models have no model licence (X5.4); the lows under "New from X5.3".
+  - **Bugs:** found and fixed before the commit: see CHANGELOG `[X5.3]`. Open: none known.
+  - **Manual tests** (pending): as the demo manufacturer, apply for a second model and get it approved; then ask for a larger quota.
 - [ ] **X5.4** Chassis protection: quota, components, sale code, silent check, freeze ★ (Opus) — `docs/prompts/X5.4-chassis-protection.md`
 - [ ] **X5.5** Manufacturer reports (Sonnet) — `docs/prompts/X5.5-manufacturer-reports.md`
 
@@ -448,6 +452,15 @@ Lows left open, with where they belong:
 - Police review wanted: the notification texts and SMS wording of the case events.
 - Latent (X3.4): `iam/0019`'s reverse deletes the Committee organisation through historical models, so it fails when the migration plan puts `licensing` before it (an app that sorts before `iam` must not depend on `licensing`; X4.1 hit this). `core/tests/test_migrations_reverse.py` catches it only on a fresh test database (`--create-db`); a reused one may have lost the organisation. Fixing `iam/0019` means editing a committed migration: ask first.
 
+### New from X5.3 (2026-12-03)
+
+- For X5.4: consume the model licence's quota at chassis batches, and decide what happens to approved models that have no model licence (administrator-made).
+- A return or rejection of a model application at the officer's document check notifies the licence holder, not the company's users (only the committee's decision and the issue reach them).
+- No PUSH text on `manufacturer.model_decided` / `.model_licensed`.
+- The portal pays online only and sends no `Idempotency-Key` (a stale attempt is superseded by the next).
+- The portal overview reads each model and application on its own (many queries for a company with many models; the list of applications is capped at 50).
+- A `manufacturer_user` cannot apply; if a company wants that, an administrator grants `manufacturer.apply` through a custom role.
+
 ### New from X5.2 (2026-12-03)
 
 Decide (human):
@@ -463,7 +476,7 @@ Review lows and follow-ups:
 - A commit failure after the Keycloak account was made leaves the account (retry needs another address).
 - Missing tests: two issues at once; an issuer out of scope; the task's retry and last-retry notice.
 - `e2e/manufacturer.spec.ts` skips itself while a manufacturer committee is active on the database it runs against (one committee per purpose): retire a hand-made one before `make e2e`, or the path is not checked.
-- For X5.3/X5.4: the model specification and speedometer stay only in `form_data` (`ApprovedModel.buet_ref` empty); manufacturers an administrator already made are not matched; a `MODEL_APPROVAL` gets no quota and has no issuer yet.
+- For X5.4: the model specification and speedometer stay only in `form_data` (`ApprovedModel.buet_ref` empty); manufacturers an administrator already made are not matched. (`MODEL_APPROVAL` quota and issue: done in X5.3.)
 
 ### New from X5.1 (2026-12-03)
 - ~~X5.2 must: register the issue step and finish the waiting applications; decide on papers added after a return~~ done in X5.2 (ADR-X42: the committee checks the added papers; any waiting application can be issued). Still open: an applicant cannot leave `AWAITING_ISSUE`, so an unissued application holds its per-NID place.
@@ -579,7 +592,7 @@ Each is also in the sub-phase record above; this list is the one to work from.
 - (X1.1 review) `test_two_parallel_new_submits…` would also pass on the old code (the person lock existed) and depends on timing: force the overlap at the lock.
 - (X1.1 review) No test shows the default user/anon throttles firing; a rejected model's note is not shown to the manufacturer; malformed `drivers`/`person` bodies answer 500; `SYSTEM_INVENTORY.md` not refreshed for X1.1.
 - (X1.1) A NID that becomes known between step check and submit returns 409 `PERSON_EXISTS` with person data to a citizen (`person/services.py`): turn it neutral for ONLINE.
-- (X1.1, X5.3) A REJECTED model's name cannot be used again (unique per maker).
+- (X1.1) A model an administrator rejected before X5.3: a company application of the same name now reuses the row.
 
 ### New from the X0 audit
 - (audit X0) The e-mail cap applies to Mailpit too, so a day of test runs makes `notifications.spec.ts` fail until 00:01: exempt non-Gmail mode or raise the dev cap (P3.6 code).

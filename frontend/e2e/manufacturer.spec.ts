@@ -374,6 +374,41 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
       model: modelName,
     })
     expect(chassis.id).toBeTruthy()
+
+    // ---- X5.3: the company asks for a larger quota from its portal, pays, fills, submits
+    await portal.goto('/officer/manufacturer/models')
+    const card = portal.getByTestId('model').filter({ hasText: modelName })
+    await card.getByRole('button', { name: 'কোটা বাড়ানোর আবেদন' }).click()
+    await portal.waitForURL(/\/officer\/manufacturer\/applications\//)
+    const increase = portal.url().split('/').pop() ?? ''
+    const own = `/manufacturing/portal/applications/${increase}/`
+    type Own = {
+      state: string
+      invoices: { id: string; status: string }[]
+      required_documents: { key: string; required: boolean }[]
+    }
+    await expect(portal.getByRole('button', { name: /দিয়ে পরিশোধ করুন/ }).first()).toBeVisible()
+    const fee = (await call<Own>(portal, 'GET', own)).invoices.find((i) => i.status === 'UNPAID')
+    await call(page, 'POST', `/finance/invoices/${fee?.id}/mock-pay/`)
+    await portal.reload()
+    await portal.getByLabel('যতগুলো যানের কোটা চাওয়া হচ্ছে').fill('10')
+    await portal.getByRole('button', { name: 'এই অংশ সংরক্ষণ করুন' }).click()
+    await expect
+      .poll(async () => Object.keys((await call<{ sections: Row }>(portal, 'GET', own)).sections))
+      .toContain('quota')
+    for (const doc of (await call<Own>(portal, 'GET', own)).required_documents.filter(
+      (d) => d.required,
+    ))
+      await call(portal, 'POST', `${own}documents/`, {
+        documents: { [doc.key]: [await upload(portal, '/core/files/', 'APPLICATION_DOC')] },
+      })
+    await portal.reload()
+    await portal.getByRole('button', { name: 'আবেদন জমা দিন' }).click()
+    await expect
+      .poll(async () => (await call<Own>(portal, 'GET', own)).state)
+      .toBe('UNDER_VERIFICATION')
+    // nothing is left open on the development database
+    await call(portal, 'POST', `${own}withdraw/`, { reason: 'ব্রাউজার পরীক্ষা শেষ' })
     await maker.close()
   } finally {
     await citizenContext.close()

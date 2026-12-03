@@ -8,7 +8,8 @@
   },
   "roundPurpose": {
     "DOCUMENTS": "Document review",
-    "POST_VISIT": "After the factory visit"
+    "POST_VISIT": "After the factory visit",
+    "MODEL": "Model approval"
   },
   "seat": {
     "CHAIR": "Chair",
@@ -72,7 +73,8 @@
     "visits": "Factory visit",
     "noVisit": "No visit set yet.",
     "attachments": "Papers of the minutes",
-    "quota": "Approved number: {{quota}}"
+    "quota": "Approved number: {{quota}}",
+    "quotaIncrease": "{{model}}: quota {{total}} now, {{used}} used. The number the chair sets is added."
   },
   "vote": {
     "title": "My vote",
@@ -93,7 +95,8 @@
     "confirm": "The decision “{{decision}}” takes effect at once and cannot be changed.",
     "quota": "Number of vehicles allowed (quota)",
     "blocked": "Still needed before an approval:",
-    "quotaConfirm": "Quota: {{quota}}."
+    "quotaConfirm": "Quota: {{quota}}.",
+    "quotaAdd": "Quota to add"
   },
   "secretary": {
     "title": "Member-secretary",

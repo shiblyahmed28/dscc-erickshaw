@@ -408,9 +408,31 @@ LICENCE_CHAINS: tuple[tuple[str, str, str, str], ...] = (
 )  # fmt: skip
 
 
+def _model_chain() -> list[dict]:
+    """X5.3: submit → verification → one committee round (the model test; a factory visit only
+    when ``MODEL_APPROVAL_REQUIRES_VISIT``) → issue. No licence fee."""
+    steps = _licence_steps("", verifier="licence_verification_officer")
+    steps[2:3] = [
+        dict(
+            code="COMMITTEE_MODEL",
+            name_bn="কমিটির মডেল পর্যালোচনা ও সিদ্ধান্ত",
+            name_en="Committee model review and decision",
+            stage_kind=StageKind.COMMITTEE,
+            organisation_kind="COMMITTEE",
+            allow_reject=True,
+            gates=["VISIT_DONE", "CHECKLISTS_PASSED"],
+            entry_state=S.UNDER_COMMITTEE_REVIEW,
+            done_state=S.AWAITING_ISSUE,
+        )
+    ]
+    return steps
+
+
 def _licence_chain(app_type: str, fee: str) -> list[dict]:
     if app_type == ApplicationType.MANUFACTURER_LICENCE:
         return _licence_steps(fee, verifier="licence_verification_officer", committee=True)
+    if app_type == ApplicationType.MODEL_APPROVAL:
+        return _model_chain()
     return _licence_steps(fee)
 
 
@@ -433,13 +455,23 @@ _OLD_MANUFACTURER_CHAINS = (
 )
 
 
-def _is_old_manufacturer_chain(policy: ApprovalPolicy) -> bool:
+# X3.2's generic model approval chain (an officer decided; X5.3 replaced it)
+_OLD_MODEL_CHAINS = (
+    [("SUBMIT", ""), ("VERIFICATION", "verification_officer"), ("DECISION", "cro"), ("ISSUE", "")],
+)
+_OLD_CHAINS: dict[str, tuple] = {
+    ApplicationType.MANUFACTURER_LICENCE: _OLD_MANUFACTURER_CHAINS,
+    ApplicationType.MODEL_APPROVAL: _OLD_MODEL_CHAINS,
+}
+
+
+def _is_old_chain(policy: ApprovalPolicy) -> bool:
     """A chain seeded by an earlier sub-phase and never edited. It is replaced (as a new version);
     an administrator's own chain is left alone."""
     steps = list(policy.steps.select_related("role").order_by("step_no"))
     shape = [(s.code, s.role.code if s.role else "") for s in steps]
     # an edit in place stamps ``updated_by``
-    return policy.updated_by_id is None and shape in _OLD_MANUFACTURER_CHAINS
+    return policy.updated_by_id is None and shape in _OLD_CHAINS.get(policy.application_type, ())
 
 
 def seed_licence_policies(stdout: Any = None) -> int:
@@ -450,11 +482,7 @@ def seed_licence_policies(stdout: Any = None) -> int:
         current = ApprovalPolicy.objects.filter(
             application_type=app_type, op_zone__isnull=True, is_active=True
         ).first()
-        replace = (
-            current is not None
-            and app_type == ApplicationType.MANUFACTURER_LICENCE
-            and _is_old_manufacturer_chain(current)
-        )
+        replace = current is not None and _is_old_chain(current)
         if current is not None and not replace:
             continue
         steps = _licence_chain(app_type, fee)

@@ -6,6 +6,7 @@ the settings (``numbers``); nothing here is hard-coded. Module flows (X5 to X7) 
 licence applications of X3.2 pass ``source_application``.
 """
 
+from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
 
@@ -116,9 +117,14 @@ def _save_new(licence: Licence) -> None:
         raise
 
 
-def _check_holder(kind: str, holder_person: Any, organisation: Any) -> None:
-    """A person always holds a new licence; the company too for the manufacturer kinds."""
-    if holder_person is None or (kind in ORGANISATION_KINDS and organisation is None):
+def _check_holder(kind: str, holder_person: Any, organisation: Any, parent: Any = None) -> None:
+    """A person always holds a new licence; the company too for the manufacturer kinds. One
+    exception (X5.3, ADR-X43): the model licence of a company whose own licence was recorded from
+    the administrator's data and names no person."""
+    unnamed = kind == LicenceKind.MODEL and parent is not None and parent.holder_person_id is None
+    if (holder_person is None and not unnamed) or (
+        kind in ORGANISATION_KINDS and organisation is None
+    ):
         raise _err("LICENCE_HOLDER_REQUIRED")
 
 
@@ -153,7 +159,7 @@ def issue(
     (organisation). A MODEL licence needs a valid parent MANUFACTURER licence of the same
     organisation and a quota of at least 1; its validity follows the parent's."""
     kind = LicenceKind(kind)
-    _check_holder(kind, holder_person, organisation)
+    _check_holder(kind, holder_person, organisation, parent)
     start = valid_from or _today()
     until: date | None
     if kind == LicenceKind.MODEL:
@@ -347,6 +353,67 @@ def use_quota(
     return locked
 
 
+def raise_quota(
+    *, actor: Any, licence: Licence | Any, count: int, application: Any, request: Any = None
+) -> Licence:
+    """Add ``count`` places to a MODEL licence (a quota-increase application, X5.3) under its row
+    lock. A licence that closed because its quota was used opens again. Once per application. The
+    company licence must be valid."""
+    if count < 1:
+        raise BusinessRuleError("VALIDATION", "সংখ্যা ১ বা বেশি।", "The count must be 1 or more.")
+    with transaction.atomic():
+        pk: Any = getattr(licence, "pk", licence)
+        parent_id = Licence.objects.filter(pk=pk).values_list("parent_id", flat=True).first()
+        parent = (
+            Licence.objects.select_for_update().filter(pk=parent_id).first() if parent_id else None
+        )
+        locked = _locked(licence)
+        if locked.kind != LicenceKind.MODEL or locked.quota_total is None:
+            raise _err("LICENCE_KIND_INVALID")
+        key = str(application.pk)
+        if locked.events.filter(type=LicenceEventType.QUOTA_RAISED, data__application=key).exists():
+            return locked
+        if parent is None or not selectors.is_valid(parent):
+            raise _err("LICENCE_NOT_VALID")
+        full = locked.status == LicenceStatus.CLOSED and locked.quota_used >= locked.quota_total
+        if locked.status in FINAL_STATUSES and not full:
+            raise _err("LICENCE_STATUS_INVALID")
+        before = audit.snapshot(locked, SNAPSHOT)
+        locked.quota_total += count
+        if full:
+            locked.status = LicenceStatus.ACTIVE
+            locked.status_reason = ""
+            locked.status_changed_at = timezone.now()
+        locked.stamp(actor)
+        locked.save()
+        _event(
+            locked,
+            LicenceEventType.QUOTA_RAISED,
+            actor=actor,
+            data={"count": count, "total": locked.quota_total, "application": key},
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity=ENTITY,
+            entity_id=locked.pk,
+            before=before,
+            after=audit.snapshot(locked, SNAPSHOT),
+            request=request,
+        )
+        _pdf_after_commit(locked.pk)
+    return locked
+
+
+# X5.3: what else follows a renewal of a kind (the manufacturer row mirrors its licence)
+RenewHook = Callable[[Licence, Any], None]
+_renew_hooks: dict[str, RenewHook] = {}
+
+
+def register_renew_hook(kind: str, hook: RenewHook) -> None:
+    _renew_hooks[str(kind)] = hook
+
+
 def renew(
     *, actor: Any, licence: Licence | Any, application: Any = None, request: Any = None
 ) -> Licence:
@@ -392,6 +459,9 @@ def renew(
             after=audit.snapshot(locked, SNAPSHOT),
             request=request,
         )
+        hook = _renew_hooks.get(locked.kind)
+        if hook is not None:
+            hook(locked, actor)
         _pdf_after_commit(locked.pk)
     return locked
 

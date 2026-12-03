@@ -81,10 +81,11 @@ MAX_FORM_BYTES = 64 * 1024  # a module form is data, not files
 
 @dataclass(frozen=True)
 class ModuleForm:
-    """What the module that owns a type's form does with it (X5.1)."""
+    """What the module that owns a type's form does with it (X5.1). Both get the application."""
 
-    clean: Callable[[dict[str, Any]], dict[str, Any]]  # the sections of one save, ready to store
-    check: Callable[[dict[str, Any]], None]  # all stored sections, at submit and resubmit
+    # the sections of one save, ready to store
+    clean: Callable[[dict[str, Any], Any], dict[str, Any]]
+    check: Callable[[dict[str, Any], Any], None]  # all stored sections, at submit and resubmit
 
 
 _forms: dict[str, ModuleForm] = {}
@@ -93,8 +94,8 @@ _forms: dict[str, ModuleForm] = {}
 def register_form(
     application_type: str,
     *,
-    clean: Callable[[dict[str, Any]], dict[str, Any]],
-    check: Callable[[dict[str, Any]], None],
+    clean: Callable[[dict[str, Any], Any], dict[str, Any]],
+    check: Callable[[dict[str, Any], Any], None],
 ) -> None:
     """A module higher up says how its form is checked (in its ``AppConfig.ready``)."""
     _forms[str(application_type)] = ModuleForm(clean, check)
@@ -103,7 +104,7 @@ def register_form(
 def _check_form(app: Application) -> None:
     form = _forms.get(app.type)
     if form is not None:
-        form.check((app.form_data or {}).get("sections") or {})
+        form.check((app.form_data or {}).get("sections") or {}, app)
 
 
 def _err(code: str, **fmt: Any) -> BusinessRuleError:
@@ -112,6 +113,12 @@ def _err(code: str, **fmt: Any) -> BusinessRuleError:
 
 def _is_citizen(actor: Any) -> bool:
     return getattr(actor, "user_type", "") == "CITIZEN"
+
+
+def _own_files_only(actor: Any) -> bool:
+    """A citizen and a company user may attach only what they uploaded themselves."""
+    organisation = getattr(actor, "organisation", None)
+    return _is_citizen(actor) or getattr(organisation, "kind", None) == "MANUFACTURER"
 
 
 def _lapsed(licence: Any) -> bool:
@@ -141,7 +148,7 @@ def _reserve(kind: str | None, person: Any, *, actor: Any, exclude: Any = None) 
     """The per-NID limit of the licence kind (inside the caller's transaction; the person row is
     locked first, AGENTS.md rule 16). A citizen gets the neutral refusal. Returns the warnings
     to keep on the application (a WARN limit, an unreachable hub)."""
-    if kind is None:
+    if kind is None or person is None:  # a company whose licence names no person (X5.3)
         return []
     from apps.person.nid_limits import NidLimitService
 
@@ -163,17 +170,19 @@ def _with_flags(app: Application, raised: list[str]) -> None:
     app.flags = [*app.flags, *[f for f in raised if f not in app.flags]]
 
 
-def _renewed_licence(actor: Any, person: Any, licence_id: Any) -> Any:
-    """The licence a renewal is for: held by the applicant, renewable kind, not cancelled or
-    closed, no other renewal open for it. A citizen gets one neutral answer for all of these."""
+def _renewed_licence(person: Any, licence_id: Any, organisation: Any = None) -> Any:
+    """The licence a renewal is for: held by the applicant (or, from the manufacturer portal, by
+    the user's company), renewable kind, not cancelled or closed, no other renewal open for it. A
+    citizen gets one neutral answer for all of these."""
     from apps.licensing.models import Licence
 
+    held = {"organisation": organisation} if organisation is not None else {"holder_person": person}
     licence = (
         Licence.objects.select_for_update()
-        .filter(pk=licence_id, holder_person=person)
+        .filter(pk=licence_id, **held)
         .exclude(status__in=("CANCELLED", "CLOSED"))
         .first()
-        if licence_id
+        if licence_id and (organisation is not None or person is not None)
         else None
     )
     if licence is None or licence.kind not in RENEW_FEE:
@@ -205,12 +214,6 @@ def create(
 ) -> Application:
     """A licence application in APP_FEE_DUE with only its fee invoice. No fee active: the form
     opens at once."""
-    from apps.finance import invoices
-    from apps.finance.enums import InvoiceKind
-
-    from .forms import _kind_of
-    from .services import record_event
-
     if type not in LICENCE_TYPES:
         raise _err("APPLICATION_TYPE_INVALID")
     if applicant is None:
@@ -221,48 +224,125 @@ def create(
         Person.objects.select_for_update().get(pk=applicant.pk)  # first (AGENTS.md rule 16)
         licence_part: dict[str, Any] = {}
         if type == T.LICENCE_RENEWAL:
-            licence = _renewed_licence(actor, applicant, renews)
+            licence = _renewed_licence(applicant, renews)
             if licence.kind == "DRIVING":  # X4.1: an unpaid fine may block the renewal
                 blocks.require_clear(actor=actor, channel=channel, licence=licence)
-            licence_part = {"renews": str(licence.pk), "kind": licence.kind}
+            licence_part = _renewal_part(licence)
         else:
             licence_part = {"kind": LICENCE_KIND[type]}
         raised = _reserve(limit_kind(type, {"licence": licence_part}), applicant, actor=actor)
-        app = Application(
-            application_no="",
-            type=type,
-            kind=_kind_of(type),
-            channel=Channel(channel),
-            state=S.APP_FEE_DUE,
-            applicant_person=applicant,
-            assisted_by=actor
-            if getattr(actor, "pk", None) and channel == Channel.COUNTER
-            else None,
-            form_data={"schema_version": 1, "licence": licence_part, "sections": {}},
-            flags=raised,
-        )
-        app.stamp(actor)
-        app.save()
-        record_event(application=app, event=EventType.CREATED, actor=actor, data={"type": type})
-        audit.record(
+        return _start(
             actor=actor,
-            action=AuditAction.CREATE,
-            entity="workflow.application",
-            entity_id=app.pk,
-            after={"type": type, "channel": channel, "state": app.state},
+            type=type,
+            applicant=applicant,
+            channel=channel,
+            licence_part=licence_part,
+            flags=raised,
             request=request,
         )
-        code = app_fee_code(app)
-        if code and invoices.billable(code):
-            invoices.create_invoice(
-                actor=actor,
-                kind=InvoiceKind.APPLICATION,
-                lines=[(code, 1)],
-                payer_person=applicant,
-                application=app,
-            )
-        else:  # no fee is active: nothing to wait for
-            open_form(app, actor=actor, note="no application fee is due")
+
+
+def _renewal_part(licence: Any) -> dict[str, Any]:
+    part = {"renews": str(licence.pk), "kind": licence.kind}
+    if licence.organisation_id:  # the manufacturer portal finds it by the company (X5.3)
+        part["organisation_id"] = str(licence.organisation_id)
+    return part
+
+
+def create_company_renewal(
+    *, actor: Any, organisation: Any, licence_id: Any, request: Any = None
+) -> Application:
+    """The renewal of a company's own licence, started in the manufacturer portal (X5.3). The
+    applicant is the person who holds the licence (none for an adopted one)."""
+    from apps.licensing.models import Licence
+    from apps.person.models import Person
+
+    held = Licence.objects.filter(pk=licence_id, organisation=organisation)
+    holder = held.values_list("holder_person_id", flat=True).first()
+    with transaction.atomic():
+        person = Person.objects.select_for_update().get(pk=holder) if holder else None
+        licence = _renewed_licence(person, licence_id, organisation=organisation)
+        licence_part = _renewal_part(licence)
+        raised = _reserve(
+            limit_kind(T.LICENCE_RENEWAL, {"licence": licence_part}), person, actor=actor
+        )
+        return _start(
+            actor=actor,
+            type=T.LICENCE_RENEWAL,
+            applicant=person,
+            channel=Channel.ONLINE,
+            licence_part=licence_part,
+            flags=raised,
+            request=request,
+        )
+
+
+def create_for_company(
+    *, actor: Any, type: str, applicant: Any, licence_part: dict[str, Any], request: Any = None
+) -> Application:
+    """A licence application a company starts for itself (X5.3: a model approval). The caller
+    has checked the company and holds the lock on its licence; no per-NID limit counts it."""
+    return _start(
+        actor=actor,
+        type=type,
+        applicant=applicant,
+        channel=Channel.ONLINE,
+        licence_part=licence_part,
+        flags=[],
+        request=request,
+    )
+
+
+def _start(
+    *,
+    actor: Any,
+    type: str,
+    applicant: Any,
+    channel: str,
+    licence_part: dict[str, Any],
+    flags: list[str],
+    request: Any,
+) -> Application:
+    """Save the application and its fee invoice (inside the caller's transaction)."""
+    from apps.finance import invoices
+    from apps.finance.enums import InvoiceKind
+
+    from .forms import _kind_of
+    from .services import record_event
+
+    app = Application(
+        application_no="",
+        type=type,
+        kind=_kind_of(type),
+        channel=Channel(channel),
+        state=S.APP_FEE_DUE,
+        applicant_person=applicant,
+        assisted_by=actor if getattr(actor, "pk", None) and channel == Channel.COUNTER else None,
+        form_data={"schema_version": 1, "licence": licence_part, "sections": {}},
+        flags=flags,
+    )
+    app.stamp(actor)
+    app.save()
+    record_event(application=app, event=EventType.CREATED, actor=actor, data={"type": type})
+    audit.record(
+        actor=actor,
+        action=AuditAction.CREATE,
+        entity="workflow.application",
+        entity_id=app.pk,
+        after={"type": type, "channel": channel, "state": app.state},
+        request=request,
+    )
+    code = app_fee_code(app)
+    if code and invoices.billable(code):
+        invoices.create_invoice(
+            actor=actor,
+            kind=InvoiceKind.APPLICATION,
+            lines=[(code, 1)],
+            payer_person=applicant,
+            application=app,
+        )
+    else:  # no fee is active: nothing to wait for
+        open_form(app, actor=actor, note="no application fee is due")
     return app
 
 
@@ -370,7 +450,7 @@ def save_form(
         _editable(app)
         module = _forms.get(app.type)
         if module is not None:
-            sections = module.clean(sections)
+            sections = module.clean(sections, app)
         form = dict(app.form_data or {})
         before = dict(form.get("sections") or {})
         form["sections"] = {**before, **sections}
@@ -392,8 +472,9 @@ def save_form(
 def attach_documents(
     *, actor: Any, application: Application, documents: dict[str, list[Any]], request: Any = None
 ) -> list[ApplicationDocument]:
-    """Add files for the required-document keys of the type. A citizen may attach only files
-    they uploaded. A new file for a key does not delete the old one (history is kept)."""
+    """Add files for the required-document keys of the type. A citizen and a company user may
+    attach only files they uploaded. A new file for a key does not delete the old one (history is
+    kept)."""
     from apps.core.models import File
 
     made: list[ApplicationDocument] = []
@@ -406,7 +487,7 @@ def attach_documents(
                 raise _err("DOCUMENT_KEY_INVALID", key=key)
             for file_id in file_ids or []:
                 files = File.objects.filter(pk=file_id)
-                if _is_citizen(actor):
+                if _own_files_only(actor):
                     files = files.filter(uploaded_by=actor)
                 file = files.first()
                 if file is None:

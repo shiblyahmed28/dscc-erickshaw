@@ -3358,40 +3358,6 @@ export interface paths {
         patch: operations["fleet_manufacturers_partial_update"];
         trace?: never;
     };
-    "/api/v1/fleet/model-review/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description ``/api/v1/fleet/model-review/``: models a manufacturer added and that wait for DSCC. */
-        get: operations["fleet_model_review_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/fleet/model-review/{id}/decide/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description ``/api/v1/fleet/model-review/``: models a manufacturer added and that wait for DSCC. */
-        post: operations["fleet_model_review_decide_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/fleet/models/": {
         parameters: {
             query?: never;
@@ -3641,9 +3607,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description The company's models (read only). A new one comes from a model-approval application
+         *     (``/manufacturing/portal/applications/``, X5.3).
+         */
         get: operations["fleet_portal_models_list"];
         put?: never;
-        post: operations["fleet_portal_models_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6444,6 +6414,167 @@ export interface paths {
          *     quota?}``: issue it (X5.2). Scoped like every application; out of reach is a 404.
          */
         post: operations["manufacturing_applications_issue_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["manufacturing_portal_applications_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["manufacturing_portal_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/{id}/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["manufacturing_portal_applications_documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/{id}/form/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["manufacturing_portal_applications_form_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/{id}/pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Start paying the open fee online; the browser goes to ``redirect_url``. */
+        post: operations["manufacturing_portal_applications_pay_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/{id}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["manufacturing_portal_applications_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/{id}/withdraw/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["manufacturing_portal_applications_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["manufacturing_portal_applications_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["manufacturing_portal_applications_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/portal/applications/pay-channels/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["manufacturing_portal_applications_pay_channels_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10959,7 +11090,7 @@ export interface components {
             readonly id: string;
             readonly application: components["schemas"]["_RoundApplication"];
             readonly committee: components["schemas"]["_RoundCommittee"] | null;
-            readonly purpose: components["schemas"]["Purpose8cfEnum"];
+            readonly purpose: components["schemas"]["PurposeE11Enum"];
             readonly number: number;
             readonly status: components["schemas"]["Status127Enum"];
             readonly decision: components["schemas"]["Decision328Enum"];
@@ -10974,7 +11105,7 @@ export interface components {
             readonly id: string;
             readonly application: components["schemas"]["_RoundApplication"];
             readonly committee: components["schemas"]["_RoundCommittee"] | null;
-            readonly purpose: components["schemas"]["Purpose8cfEnum"];
+            readonly purpose: components["schemas"]["PurposeE11Enum"];
             readonly number: number;
             readonly status: components["schemas"]["Status127Enum"];
             readonly decision: components["schemas"]["Decision328Enum"];
@@ -12215,6 +12346,10 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             company_login: string;
+            model_change: string;
+            company: {
+                [key: string]: unknown;
+            } | null;
         };
         LicenceDetail: {
             /** Format: uuid */
@@ -12278,11 +12413,12 @@ export interface components {
          *     * `EXPIRED` - Expired
          *     * `CLOSED` - Closed
          *     * `QUOTA_USED` - Quota used
+         *     * `QUOTA_RAISED` - Quota increased
          *     * `REMINDED` - Expiry reminder sent
          *     * `PDF_MADE` - PDF made
          * @enum {string}
          */
-        LicenceEventTypeEnum: "ISSUED" | "ADOPTED" | "RENEWED" | "SUSPENDED" | "REINSTATED" | "CANCELLED" | "EXPIRED" | "CLOSED" | "QUOTA_USED" | "REMINDED" | "PDF_MADE";
+        LicenceEventTypeEnum: "ISSUED" | "ADOPTED" | "RENEWED" | "SUSPENDED" | "REINSTATED" | "CANCELLED" | "EXPIRED" | "CLOSED" | "QUOTA_USED" | "QUOTA_RAISED" | "REMINDED" | "PDF_MADE";
         /**
          * @description * `MANUFACTURER` - Manufacturer licence
          *     * `MODEL` - Model approval
@@ -12545,11 +12681,6 @@ export interface components {
          * @enum {string}
          */
         ModeC52Enum: "ANY_ONE" | "ALL" | "MIN_N";
-        ModelDecide: {
-            approve: boolean;
-            /** @default  */
-            note: string;
-        };
         ModelWrite: {
             /** Format: uuid */
             manufacturer: string;
@@ -14218,6 +14349,20 @@ export interface components {
         PolicyValidateInput: {
             steps: components["schemas"]["PolicyStepInput"][];
         };
+        PortalApplicationRow: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            model_change: string;
+            model_name: string;
+            application_no: string;
+            state: string;
+            state_label: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
         PortalBatch: {
             /** Format: uuid */
             readonly id: string;
@@ -14238,6 +14383,11 @@ export interface components {
          * @enum {string}
          */
         PortalBatchStatusEnum: "DRAFT" | "SUBMITTED";
+        PortalChannels: {
+            channels: {
+                [key: string]: unknown;
+            }[];
+        };
         /**
          * @description The chassis as the manufacturer sees it: also what is still missing before it can be
          *     submitted.
@@ -14316,6 +14466,16 @@ export interface components {
             remarks?: string;
             battery?: components["schemas"]["BatteryWrite"] | null;
         };
+        PortalCompanyLicence: {
+            /** Format: uuid */
+            id: string;
+            licence_no: string;
+            status: string;
+            /** Format: date */
+            valid_until: string | null;
+            days_left: number | null;
+            valid: boolean;
+        };
         PortalImport: {
             /** Format: uri */
             file: string;
@@ -14333,10 +14493,49 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
-        PortalModelWrite: {
+        PortalModelLicence: {
+            /** Format: uuid */
+            id: string;
+            licence_no: string;
+            status: string;
+            quota_total: number;
+            quota_used: number;
+            remaining: number;
+            can_increase: boolean;
+        };
+        PortalModelRow: {
+            /** Format: uuid */
+            id: string;
             model_name: string;
             seats: number;
+            licence: components["schemas"]["PortalModelLicence"] | null;
+            /** Format: uuid */
+            open_application: string | null;
         };
+        PortalOverview: {
+            licence: components["schemas"]["PortalCompanyLicence"] | null;
+            /** Format: uuid */
+            open_renewal: string | null;
+            models: components["schemas"]["PortalModelRow"][];
+            applications: components["schemas"]["PortalApplicationRow"][];
+        };
+        PortalPaymentStarted: {
+            payment_no: string;
+            redirect_url: string;
+            instructions: string;
+        };
+        PortalStartInput: {
+            kind: components["schemas"]["PortalStartInputKindEnum"];
+            /** Format: uuid */
+            model_licence?: string | null;
+        };
+        /**
+         * @description * `RENEWAL` - RENEWAL
+         *     * `NEW_MODEL` - NEW_MODEL
+         *     * `QUOTA_INCREASE` - QUOTA_INCREASE
+         * @enum {string}
+         */
+        PortalStartInputKindEnum: "RENEWAL" | "NEW_MODEL" | "QUOTA_INCREASE";
         PortalSubmit: {
             chassis?: string[];
             /** Format: uuid */
@@ -14647,12 +14846,6 @@ export interface components {
             capacity: number;
         };
         /**
-         * @description * `DOCUMENTS` - Documents
-         *     * `POST_VISIT` - After the factory visit
-         * @enum {string}
-         */
-        Purpose8cfEnum: "DOCUMENTS" | "POST_VISIT";
-        /**
          * @description * `PERSON_DOC` - Person document
          *     * `APPLICATION_DOC` - Application document
          *     * `VEHICLE_PHOTO` - Vehicle photo
@@ -14670,6 +14863,13 @@ export interface components {
          * @enum {string}
          */
         PurposeBd9Enum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "GARAGE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "CHECKLIST_PHOTO" | "COMMITTEE_FILE" | "SPEEDOMETER_CERT" | "OTHER";
+        /**
+         * @description * `DOCUMENTS` - Documents
+         *     * `POST_VISIT` - After the factory visit
+         *     * `MODEL` - Model approval
+         * @enum {string}
+         */
+        PurposeE11Enum: "DOCUMENTS" | "POST_VISIT" | "MODEL";
         Question: {
             question: string;
         };
@@ -15000,18 +15200,6 @@ export interface components {
         };
         Results: {
             results: components["schemas"]["ResultInput"][];
-        };
-        ReviewModel: {
-            /** Format: uuid */
-            id: string;
-            model_name: string;
-            seats: number;
-            status: string;
-            manufacturer_code: string;
-            manufacturer_name_bn: string;
-            manufacturer_name_en: string;
-            /** Format: date-time */
-            created_at: string;
         };
         Role: {
             /** Format: uuid */
@@ -15364,6 +15552,10 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             company_login: string;
+            model_change: string;
+            company: {
+                [key: string]: unknown;
+            } | null;
             applicant: {
                 [key: string]: unknown;
             } | null;
@@ -21884,57 +22076,6 @@ export interface operations {
             };
         };
     };
-    fleet_model_review_list: {
-        parameters: {
-            query?: {
-                /** @description Which field to use when ordering the results. */
-                ordering?: string;
-                /** @description A search term. */
-                search?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewModel"][];
-                };
-            };
-        };
-    };
-    fleet_model_review_decide_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ModelDecide"];
-                "application/x-www-form-urlencoded": components["schemas"]["ModelDecide"];
-                "multipart/form-data": components["schemas"]["ModelDecide"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewModel"];
-                };
-            };
-        };
-    };
     fleet_models_list: {
         parameters: {
             query?: {
@@ -22488,31 +22629,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalModel"][];
-                };
-            };
-        };
-    };
-    fleet_portal_models_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PortalModelWrite"];
-                "application/x-www-form-urlencoded": components["schemas"]["PortalModelWrite"];
-                "multipart/form-data": components["schemas"]["PortalModelWrite"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PortalModel"];
                 };
             };
         };
@@ -27737,6 +27853,238 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ManufacturerIssue"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalStartInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PortalStartInput"];
+                "multipart/form-data": components["schemas"]["PortalStartInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceAppDocumentsInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["LicenceAppDocumentsInput"];
+                "multipart/form-data": components["schemas"]["LicenceAppDocumentsInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_form_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceAppFormInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["LicenceAppFormInput"];
+                "multipart/form-data": components["schemas"]["LicenceAppFormInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_pay_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PayRequest"];
+                "multipart/form-data": components["schemas"]["PayRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPaymentStarted"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_withdraw_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenceAppReasonInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["LicenceAppReasonInput"];
+                "multipart/form-data": components["schemas"]["LicenceAppReasonInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceApplication"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManufacturerFormOptions"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_overview_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalOverview"];
+                };
+            };
+        };
+    };
+    manufacturing_portal_applications_pay_channels_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalChannels"];
                 };
             };
         };

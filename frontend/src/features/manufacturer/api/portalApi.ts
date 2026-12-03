@@ -112,15 +112,6 @@ export function usePortalModels() {
   })
 }
 
-export function useAddModel() {
-  const done = useRefresh()
-  return useMutation({
-    mutationFn: (b: { model_name: string; seats: number }) =>
-      apiFetch<PortalModel>(`${ROOT}/models/`, { method: 'POST', body: b }),
-    onSuccess: done,
-  })
-}
-
 export function usePortalChassis(approval: string, batch = '') {
   const qs = new URLSearchParams()
   if (approval) qs.set('approval_status', approval)

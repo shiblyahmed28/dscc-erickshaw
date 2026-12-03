@@ -41,6 +41,7 @@ class LicenceEventType(models.TextChoices):
     EXPIRED = "EXPIRED", _("Expired")
     CLOSED = "CLOSED", _("Closed")
     QUOTA_USED = "QUOTA_USED", _("Quota used")
+    QUOTA_RAISED = "QUOTA_RAISED", _("Quota increased")
     REMINDED = "REMINDED", _("Expiry reminder sent")
     PDF_MADE = "PDF_MADE", _("PDF made")
 
@@ -145,12 +146,14 @@ PERMISSION_OF_SEAT: dict[str, str] = {
 class RoundPurpose(models.TextChoices):
     DOCUMENTS = "DOCUMENTS", _("Documents")
     POST_VISIT = "POST_VISIT", _("After the factory visit")
+    MODEL = "MODEL", _("Model approval")
 
 
 # the workflow step codes of a COMMITTEE stage, and the round each opens
 ROUND_OF_STEP: dict[str, str] = {
     "COMMITTEE_DOCUMENTS": RoundPurpose.DOCUMENTS,
     "COMMITTEE_POST_VISIT": RoundPurpose.POST_VISIT,
+    "COMMITTEE_MODEL": RoundPurpose.MODEL,  # X5.3: the one round of a model approval
 }
 
 

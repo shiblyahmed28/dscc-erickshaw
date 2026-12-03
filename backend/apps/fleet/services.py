@@ -241,6 +241,8 @@ def update_manufacturer(
         before = audit.snapshot(locked, wanted)
         for name, value in fields.items():
             setattr(locked, name, value)
+        if "status" in fields:  # an administrator's word: a renewal does not undo it (X5.3)
+            locked.suspended_for_expiry = False
         locked.stamp(actor)
         locked.save()
         licensing.sync_manufacturer_licence(actor=actor, manufacturer=locked, request=request)

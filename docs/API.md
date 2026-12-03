@@ -141,7 +141,7 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/manufacturers/` | GET POST PATCH | list (`page.settings`); create/update (`settings.fleet_masters_manage`), audited `CONFIG_CHANGE` | P2.2 |
 | `/fleet/manufacturers/` (R3.1) | | manufacturers carry `code`, `phone`, `email`, `contact_person` (licence fields stay in the payload, hidden in the UI); 422 `MANUFACTURER_CODE_TAKEN` | R3.1 |
 | `/fleet/portal/me/` | GET | **Manufacturer portal (W4.1)**: the signed-in manufacturer, its licence (`licence_valid`) and `seats` (`page.manufacturer`; 403 for anyone whose organisation is not a manufacturer's) | W4.1 |
-| `/fleet/portal/models/` | GET POST | own models; POST `{model_name, seats}` (`manufacturer.chassis_manage`); 422 `SEATS_NOT_ALLOWED` | W4.1 |
+| `/fleet/portal/models/` | GET | own models (`page.manufacturer`). A new model is applied for under `/manufacturing/portal/applications/` (X5.3 removed the POST) | W4.1, X5.3 |
 | `/fleet/portal/chassis/` | GET POST | own chassis, paginated, `?approval_status=&batch=&q=`; each row has `missing[]` (what blocks a submit). POST adds a DRAFT `{chassis_no, motor_no, model, manufacture_year, colour, body_type, length_mm, width_mm, height_mm, controller_no, speed_limiter_kmh, horn_db, speedometer_fitted, battery{…}}`; the seats come from the model; 422 `MANUFACTURER_LICENCE_INVALID`, `CHASSIS_MODEL_UNKNOWN`, `CHASSIS_SEATS_MISMATCH`, `CHASSIS_RATING_TOO_HIGH`; 409 `CHASSIS_DUPLICATE` | W4.1 |
 | `/fleet/portal/chassis/{id}/` | GET PATCH DELETE | another manufacturer's record is 404; PATCH while DRAFT or RETURNED (422 `CHASSIS_NOT_EDITABLE`), DELETE only a DRAFT | W4.1 |
 | `/fleet/portal/chassis/{id}/photos/` | POST | `{view, file}` (FRONT, BACK, LEFT, RIGHT, CHASSIS_PLATE) | W4.1 |
@@ -150,8 +150,6 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/portal/batches/import/` | POST | multipart `{file (.xlsx/.csv ≤ 5 MB, ≤ 5000 rows), images (.zip ≤ 200 MB, names `<chassis_no>_<view>.jpg`), dry_run=true (default)}`. Returns `{rows, create, images, errors[{row, problems[]}], unmatched_images[], batch_id}`; applying with errors answers 422 `CHASSIS_IMPORT_ERRORS` (`data.report`) and saves nothing | W4.1 |
 | `/fleet/chassis-review/?stage=verify\|approve&batch=` | GET | rows waiting at the step (`chassis.verify` for verify, `chassis.approve` for approve; page `page.chassis_review`), up to 300, with photos | W4.2 |
 | `/fleet/portal/me/` | GET | the manufacturer, licence, `licence_valid`, `licence_days_left` (the portal warns at 30 days), allowed `seats` | W4.1 |
-| `/fleet/model-review/` | GET | X1.1: models manufacturers added that wait for DSCC (`PENDING`): `id, model_name, seats, status, manufacturer_code/name_bn/name_en, created_at`; `model.review` | X1.1 |
-| `/fleet/model-review/{id}/decide/` | POST | `model.review`. `{approve, note}`; a rejection needs `note` (422 `REASON_REQUIRED`); only a PENDING model (`MODEL_NOT_PENDING`); approving needs the maker's valid licence (`MANUFACTURER_LICENCE_INVALID`); audited | X1.1 |
 | `/fleet/chassis-review/batches/?stage=` | GET | batches with rows waiting: `batch_no`, manufacturer, `waiting` | W4.2 |
 | `/fleet/chassis-review/verify/` | POST | `chassis.verify`. `{decision: VERIFIED\|RETURNED\|REJECTED, chassis[] or batch, note}`; a return or rejection needs `note` (400 `REVIEW_NOTE_REQUIRED`); named rows must all be SUBMITTED (`REVIEW_WRONG_STATE`), a batch takes its SUBMITTED rows (`REVIEW_NOTHING` if none) | W4.2 |
 | `/fleet/chassis-review/decide/` | POST | `chassis.approve`. `{approve: bool, chassis[] or batch, note}` on VERIFIED rows; disapproving needs `note` and rejects for good | W4.2 |
@@ -471,6 +469,19 @@ Refusals: 422 `MFR_COMPANY_EMAIL_UNUSABLE` (X5.2, `data.fields: ["company.contac
 | `/manufacturing/speedometers/{id}/` | GET PATCH | as above; `is_active` switches a row off; no DELETE | X5.1 |
 | `/manufacturing/applications/{id}/issue/` | GET POST | `manufacturer.issue_licence`, the application in scope (else 404). GET: `{waiting, issued, company_bn, company_en, model_name, seats, quota, login_email, email_usable}`. POST `{login_email?, quota?}` makes the company, licences, model and login once; 409 `MFR_ISSUE_NOT_WAITING` / `MFR_FEE_NOT_PAID` / `MFR_LOGIN_EMAIL_TAKEN` / `USER_EMAIL_EXISTS`, 422 `MFR_QUOTA_REQUIRED` / `MFR_QUOTA_FIXED` / `MFR_LOGIN_EMAIL_FIXED` (another address while the company one is usable) | X5.2 |
 
+### manufacturer portal applications (X5.3, ADR-X43; `/api/v1/manufacturing/portal/applications/…`)
+For users of a manufacturer organisation only; another company's application is a 404. Reads need `page.manufacturer`, the rest `manufacturer.apply`.
+
+| Endpoint | Methods | Notes |
+| --- | --- | --- |
+| `overview/` | GET | `{licence{id, licence_no, status, valid_until, days_left, valid}, open_renewal, models[{id, model_name, seats, licence{id, licence_no, status, quota_total, quota_used, remaining, can_increase}, open_application}], applications[]}` |
+| `options/` · `pay-channels/` | GET | form choices (the company's allowed seats, speedometers, limits) · the online checkout channels |
+| (list root) | POST | `{kind: RENEWAL\|NEW_MODEL\|QUOTA_INCREASE, model_licence?}`; 422 `MFR_COMPANY_LICENCE_INVALID` (not for a renewal), `MFR_NO_COMPANY_LICENCE`, `MFR_MODEL_LICENCE_INVALID`, 409 `MFR_APPLICATION_OPEN` |
+| `{id}/` | GET | the application, with `model_change` and `company{name_*, licence_no, target}` |
+| `{id}/form/` · `documents/` | PUT · POST | `{sections}`: `model` (as the licence application) or `quota {requested, reason}`; 422 `MFR_MODEL_NAME_TAKEN`, `SEATS_NOT_ALLOWED`, `MFR_FORM_INVALID` · `{documents}` (own uploads only) |
+| `{id}/submit/` · `withdraw/` | POST | as for any licence application |
+| `{id}/pay/` | POST | `{channel}` (`Idempotency-Key`); answers `{payment_no, redirect_url, instructions}`; the browser returns to the portal application |
+
 ### appointments and checklists (X3.3, ADR-X33; `/api/v1/licensing/…`, staff only)
 Appointments and runs are reached through their application (all-zones holders; DSCC and Police) or by being assigned; anything else is a 404. Places, slots and templates are city-wide (changes need the permission with ALL scope).
 
@@ -576,7 +587,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-630 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+637 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -827,8 +838,6 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/manufacturers/` | GET | `page.settings` |
 | `/api/v1/fleet/manufacturers/` | POST | `settings.fleet_masters_manage` |
 | `/api/v1/fleet/manufacturers/{pk}/` | PATCH | `settings.fleet_masters_manage` |
-| `/api/v1/fleet/model-review/` | GET | `model.review` |
-| `/api/v1/fleet/model-review/{pk}/decide/` | POST | `model.review` |
 | `/api/v1/fleet/models/` | GET | `page.settings` or `page.vehicles` |
 | `/api/v1/fleet/models/` | POST | `settings.fleet_masters_manage` |
 | `/api/v1/fleet/models/{pk}/withdraw/` | POST | `settings.fleet_masters_manage` |
@@ -850,7 +859,6 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/portal/chassis/{pk}/photos/` | POST | `manufacturer.chassis_manage` |
 | `/api/v1/fleet/portal/me/` | GET | `page.manufacturer` |
 | `/api/v1/fleet/portal/models/` | GET | `page.manufacturer` |
-| `/api/v1/fleet/portal/models/` | POST | `manufacturer.chassis_manage` |
 | `/api/v1/fleet/portal/template/` | GET | `page.manufacturer` |
 | `/api/v1/fleet/registrations/` | GET | `page.vehicles` |
 | `/api/v1/fleet/registrations/{pk}/` | GET | `page.vehicles` |
@@ -1087,6 +1095,16 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | --- | --- | --- |
 | `/api/v1/manufacturing/applications/{pk}/issue/` | GET | `manufacturer.issue_licence` |
 | `/api/v1/manufacturing/applications/{pk}/issue/` | POST | `manufacturer.issue_licence` |
+| `/api/v1/manufacturing/portal/applications/` | POST | `manufacturer.apply` |
+| `/api/v1/manufacturing/portal/applications/options/` | GET | `page.manufacturer` |
+| `/api/v1/manufacturing/portal/applications/overview/` | GET | `page.manufacturer` |
+| `/api/v1/manufacturing/portal/applications/pay-channels/` | GET | `page.manufacturer` |
+| `/api/v1/manufacturing/portal/applications/{pk}/` | GET | `page.manufacturer` |
+| `/api/v1/manufacturing/portal/applications/{pk}/documents/` | POST | `manufacturer.apply` |
+| `/api/v1/manufacturing/portal/applications/{pk}/form/` | PUT | `manufacturer.apply` |
+| `/api/v1/manufacturing/portal/applications/{pk}/pay/` | POST | `manufacturer.apply` |
+| `/api/v1/manufacturing/portal/applications/{pk}/submit/` | POST | `manufacturer.apply` |
+| `/api/v1/manufacturing/portal/applications/{pk}/withdraw/` | POST | `manufacturer.apply` |
 | `/api/v1/manufacturing/speedometers/` | GET | `page.speedometers` |
 | `/api/v1/manufacturing/speedometers/` | POST | `speedometer.manage` |
 | `/api/v1/manufacturing/speedometers/{pk}/` | GET | `page.speedometers` |

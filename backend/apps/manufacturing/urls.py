@@ -3,10 +3,15 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from . import views
+from . import portal_views, views
 
 router = SimpleRouter()
 router.register("speedometers", views.SpeedometerViewSet, basename="speedometer")
+router.register(
+    "portal/applications",
+    portal_views.PortalApplicationViewSet,
+    basename="manufacturer-application",
+)
 
 urlpatterns = [
     path(

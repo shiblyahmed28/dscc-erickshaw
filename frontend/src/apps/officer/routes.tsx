@@ -14,6 +14,9 @@ const ChassisReviewPage = lazy(() => import('@/features/chassis/pages/ChassisRev
 const ManufacturerModelsPage = lazy(
   () => import('@/features/manufacturer/pages/ManufacturerModelsPage'),
 )
+const ManufacturerApplicationPage = lazy(
+  () => import('@/features/manufacturer/pages/ManufacturerApplicationPage'),
+)
 const ManufacturerChassisPage = lazy(
   () => import('@/features/manufacturer/pages/ManufacturerChassisPage'),
 )
@@ -215,6 +218,14 @@ export const routes: RouteObject[] = [
         'page.manufacturer',
         <PortalGate>
           <ManufacturerModelsPage />
+        </PortalGate>,
+        'manufacturer:models.title',
+      ),
+      guarded(
+        'manufacturer/applications/:id',
+        'page.manufacturer',
+        <PortalGate>
+          <ManufacturerApplicationPage />
         </PortalGate>,
         'manufacturer:models.title',
       ),

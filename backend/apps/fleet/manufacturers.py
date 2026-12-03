@@ -118,7 +118,8 @@ def expire_licences(today: date | None = None) -> int:
             if locked.status != ManufacturerStatus.ACTIVE:
                 continue
             locked.status = ManufacturerStatus.SUSPENDED
-            locked.save(update_fields=["status", "updated_at"])
+            locked.suspended_for_expiry = True
+            locked.save(update_fields=["status", "suspended_for_expiry", "updated_at"])
             audit.record(
                 actor=None,
                 action=AuditAction.CONFIG_CHANGE,
@@ -128,3 +129,42 @@ def expire_licences(today: date | None = None) -> int:
                 after={"status": locked.status, "reason": "licence expired"},
             )
     return len(expired)
+
+
+def on_licence_renewed(licence: Any, actor: Any) -> None:
+    """X5.3: the company's licence was renewed (the renewal application). The manufacturer row
+    mirrors the new last day, and a company that was suspended only because its licence ran out
+    works again; one an administrator suspended stays suspended. Inside the renewal's
+    transaction."""
+    from apps.licensing.enums import LicenceStatus
+
+    maker = (
+        Manufacturer.objects.select_for_update()
+        .filter(organisation_id=licence.organisation_id, licence_no=licence.licence_no)
+        .first()
+    )
+    if maker is None:
+        return
+    before = {"licence_valid_to": str(maker.licence_valid_to), "status": maker.status}
+    maker.licence_valid_to = licence.valid_until
+    if maker.suspended_for_expiry and licence.status == LicenceStatus.ACTIVE:
+        maker.status = ManufacturerStatus.ACTIVE
+        maker.suspended_for_expiry = False
+    maker.stamp(actor if getattr(actor, "pk", None) else None)
+    maker.save(
+        update_fields=[
+            "licence_valid_to",
+            "status",
+            "suspended_for_expiry",
+            "updated_at",
+            "updated_by",
+        ]
+    )
+    audit.record(
+        actor=actor if getattr(actor, "pk", None) else None,
+        action=AuditAction.CONFIG_CHANGE,
+        entity="fleet.manufacturer",
+        entity_id=maker.pk,
+        before=before,
+        after={"licence_valid_to": str(maker.licence_valid_to), "status": maker.status},
+    )

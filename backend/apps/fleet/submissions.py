@@ -1,9 +1,10 @@
 """The manufacturer's side of the chassis master (W4.1).
 
-A manufacturer's users add models and chassis (by hand, or by Excel/CSV with the images in a ZIP
+A manufacturer's users add chassis (by hand, or by Excel/CSV with the images in a ZIP
 named ``<chassis_no>_<view>.jpg``), keep them as DRAFT, and submit them. Everything here is for
 one manufacturer, found from the user's organisation; nothing of another manufacturer is ever
 read or written. Review and approval of a submission is W4.2.
+A new model is asked for with a model-approval application (``manufacturing``, X5.3).
 """
 
 import io
@@ -92,36 +93,6 @@ def maker_for_user(user: Any) -> Manufacturer | None:
 
 def _limit(key: str) -> Decimal:
     return Decimal(str(settings_store.get_value(key)))
-
-
-# ------------------------------------------------------------------ models
-
-
-def add_model(
-    *, actor: Any, maker: Manufacturer, model_name: str, seats: Any, request: Any = None
-) -> ApprovedModel:
-    """A manufacturer adds a model it builds; the seats must be one the admin allowed. It needs a
-    valid licence and stays PENDING until DSCC approves it (X1.1 S3, ``model_review``)."""
-    from . import services
-
-    manufacturers.assert_licence_valid(maker)
-    try:
-        count = int(seats)
-    except TypeError, ValueError:
-        raise _err("CAPACITY_INVALID") from None
-    if count not in manufacturers.allowed_seats(maker):
-        raise _err("SEATS_NOT_ALLOWED", seats=count)
-    name = (model_name or "").strip()
-    if not name:
-        raise _err("CAPACITY_INVALID")
-    return services.create_model(
-        actor=actor,
-        manufacturer_id=maker.pk,
-        passenger_capacity=count,
-        model_name=name[:100],
-        status=ModelStatus.PENDING,
-        request=request,
-    )
 
 
 # ------------------------------------------------------------------ one chassis

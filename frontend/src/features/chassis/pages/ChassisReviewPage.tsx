@@ -14,8 +14,6 @@ import {
   type Stage,
   type VerifyDecision,
   useDecide,
-  useDecideModel,
-  usePendingModels,
   useReviewBatches,
   useReviewRows,
   useVerify,
@@ -204,65 +202,6 @@ function Panel({ stage }: { stage: Stage }) {
   )
 }
 
-/** Models a manufacturer added wait here until DSCC approves or rejects them (X1.1). */
-function ModelsPanel() {
-  const { t, i18n } = useTranslation('manufacturer')
-  const apiError = useApiError()
-  const models = usePendingModels()
-  const decide = useDecideModel()
-  const [notes, setNotes] = useState<Record<string, string>>({})
-  if (models.isPending) return <LoadingState />
-  if (models.isError) return <ErrorState onRetry={() => void models.refetch()} />
-  const list = models.data.results
-  if (list.length === 0) return <EmptyState title={t('review.modelsEmpty')} />
-  const bn = i18n.language === 'bn'
-  const act = (id: string, approve: boolean) =>
-    void decide
-      .mutateAsync({ id, approve, note: notes[id] ?? '' })
-      .then(() => toast.success(t(approve ? 'review.modelApproved' : 'review.modelRejected')))
-      .catch((e: unknown) => toast.error(apiError(e)))
-  return (
-    <ul className="m-0 grid list-none gap-3 p-0">
-      {list.map((m) => {
-        const note = notes[m.id] ?? ''
-        return (
-          <li key={m.id} className="grid gap-2 rounded-2xl border border-line bg-surface p-3">
-            <p className="m-0 font-semibold">
-              {m.model_name} · {bn ? m.manufacturer_name_bn : m.manufacturer_name_en} (
-              {t('review.modelSeats', { count: m.seats })})
-            </p>
-            <label className="grid gap-1 text-sm">
-              {t('review.modelNote')}
-              <input
-                className={selectClass}
-                value={note}
-                onChange={(e) => setNotes((n) => ({ ...n, [m.id]: e.target.value }))}
-              />
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                className="min-h-11"
-                disabled={decide.isPending}
-                onClick={() => act(m.id, true)}
-              >
-                {t('review.modelApprove')}
-              </Button>
-              <Button
-                variant="outline"
-                className="min-h-11"
-                disabled={decide.isPending || note.trim() === ''}
-                onClick={() => act(m.id, false)}
-              >
-                {t('review.modelReject')}
-              </Button>
-            </div>
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
 /** DSCC's review of the manufacturers' submitted chassis: verification officers first, then the CRO. */
 export default function ChassisReviewPage() {
   const { t } = useTranslation('manufacturer')
@@ -270,7 +209,6 @@ export default function ChassisReviewPage() {
   const stages: Stage[] = []
   if (access.has('chassis.verify')) stages.push('verify')
   if (access.has('chassis.approve')) stages.push('approve')
-  if (access.has('model.review')) stages.push('models')
   const [stage, setStage] = useState<Stage | null>(null)
   const current = stage && stages.includes(stage) ? stage : stages[0]
   return (
@@ -294,7 +232,7 @@ export default function ChassisReviewPage() {
               ))}
             </div>
           ) : null}
-          {current === 'models' ? <ModelsPanel /> : <Panel key={current} stage={current} />}
+          <Panel key={current} stage={current} />
         </>
       ) : (
         <EmptyState title={t('review.noAccess')} />

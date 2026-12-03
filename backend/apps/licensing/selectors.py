@@ -18,7 +18,7 @@ from apps.iam.scoping import organisation_queryset, scope_queryset
 from apps.iam.selectors import effective_access
 from apps.workflow.models import ApplicationDocument
 
-from .enums import AppointmentStatus, LicenceKind, LicenceStatus
+from .enums import AppointmentStatus, LicenceKind, LicenceStatus, RoundStatus
 from .models import Appointment, ChecklistRun, CommitteeMembership, CommitteeRound, Licence
 
 PAGE = "page.licences"
@@ -233,6 +233,19 @@ def _applications_of_left_committees(user: Any) -> QuerySet[Any, Any]:
     )
 
 
+CHECKLIST_CODES = ("checklist.fill", "page.checklists")
+
+
+def committee_application_ids(user: Any) -> QuerySet[Any, Any]:
+    """Applications that came to a committee the user sits on today (X5.3): its members fill the
+    model test even when no visit put them on an appointment."""
+    return (
+        CommitteeRound.objects.filter(committee_id__in=my_committee_ids(user))
+        .exclude(status=RoundStatus.CANCELLED)
+        .values("application_id")
+    )
+
+
 def reaches_application(user: Any, permissions: tuple[str, ...], pk: Any) -> bool:
     """May the user act on this licence application's appointments and checklists through one of
     ``permissions``: in scope like every application (staff-side users only), or assigned."""
@@ -246,6 +259,10 @@ def reaches_application(user: Any, permissions: tuple[str, ...], pk: Any) -> boo
                 workflow_selectors.scope_applications(user, code).filter(pk=pk).exists()
             ):
                 return True
+    if any(code in CHECKLIST_CODES for code in permissions) and (
+        committee_application_ids(user).filter(application_id=pk).exists()
+    ):
+        return True
     return assigned_application_ids(user).filter(application_id=pk).exists()
 
 
@@ -257,6 +274,8 @@ def _reachable_applications(user: Any, permission: str) -> Q:
     from apps.workflow import selectors as workflow_selectors
 
     assigned = Q(application_id__in=assigned_application_ids(user))
+    if permission in CHECKLIST_CODES:
+        assigned |= Q(application_id__in=committee_application_ids(user))
     if not is_staff_side(user) or not effective_access(user).scopes_for(permission):
         return assigned
     in_scope = workflow_selectors.scope_applications(user, permission)

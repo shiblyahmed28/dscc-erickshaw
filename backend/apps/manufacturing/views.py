@@ -89,6 +89,19 @@ class SpeedometerViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
         return Response(SpeedometerSerializer(row).data)
 
 
+def form_options(*, seats: list[int]) -> Any:
+    """What a model form offers: the listed speedometers, the limits and the seat counts."""
+    data = {
+        "speedometers": list(selectors.listed_speedometers()),
+        "max_speed_limiter_kmh": str(settings_store.get_value("CHASSIS_MAX_SPEED_LIMITER_KMH")),
+        "max_horn_db": str(settings_store.get_value("CHASSIS_MAX_HORN_DB")),
+        "seats": seats,
+        "battery_types": list(BatteryType.values),
+        "max_owners": application_form.MAX_OWNERS,
+    }
+    return ManufacturerFormOptionsSerializer(cast(Any, data)).data
+
+
 class CitizenManufacturerOptionsView(APIView):
     """``GET``: what the manufacturer application form offers: the BUET-approved speedometers in
     force and the limits from the settings. Nothing about any person or company."""
@@ -97,15 +110,7 @@ class CitizenManufacturerOptionsView(APIView):
 
     @extend_schema(responses={200: ManufacturerFormOptionsSerializer})
     def get(self, request: Request) -> Response:
-        data = {
-            "speedometers": list(selectors.listed_speedometers()),
-            "max_speed_limiter_kmh": str(settings_store.get_value("CHASSIS_MAX_SPEED_LIMITER_KMH")),
-            "max_horn_db": str(settings_store.get_value("CHASSIS_MAX_HORN_DB")),
-            "seats": list(SEATS),
-            "battery_types": list(BatteryType.values),
-            "max_owners": application_form.MAX_OWNERS,
-        }
-        return Response(ManufacturerFormOptionsSerializer(cast(Any, data)).data)
+        return Response(form_options(seats=list(SEATS)))
 
 
 class ManufacturerIssueView(APIView):

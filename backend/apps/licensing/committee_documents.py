@@ -32,6 +32,7 @@ ROLES: dict[str, tuple[str, str]] = {
 PURPOSES: dict[str, tuple[str, str]] = {
     RoundPurpose.DOCUMENTS: ("নথি পর্যালোচনা", "Document review"),
     RoundPurpose.POST_VISIT: ("পরিদর্শন-পরবর্তী পর্যালোচনা", "Review after the factory visit"),
+    RoundPurpose.MODEL: ("মডেল অনুমোদন পর্যালোচনা", "Model approval review"),
 }
 
 

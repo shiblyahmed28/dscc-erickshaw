@@ -55,6 +55,21 @@ export interface LicenceApp {
   licence: { id: string; licence_no: string; status: string } | null
   /** The e-mail the company's portal login was sent to (a manufacturer, once issued). */
   company_login?: string
+  /** X5.3: what a company's model approval asks for (empty otherwise). */
+  model_change?: '' | 'NEW_MODEL' | 'QUOTA_INCREASE'
+  /** X5.3: the company of a manufacturer-portal application, and the model licence a larger
+   * quota is asked for. */
+  company?: {
+    name_bn: string
+    name_en: string
+    licence_no: string
+    target: {
+      licence_no: string
+      model: Bilingual
+      quota_total: number
+      quota_used: number
+    } | null
+  } | null
 }
 export interface StaffLicenceApp extends LicenceApp {
   /** Warnings kept on the application: a WARN limit, an unreachable hub. */

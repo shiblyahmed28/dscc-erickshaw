@@ -1070,6 +1070,12 @@ def _check_licence_chain(steps: list[dict[str, Any]], application_type: str, add
     ):
         add("POLICY_LICENCE_ISSUE", None)
 
+    # X5.3: a company's model approval takes its quota from the committee's chair
+    if application_type == ApplicationType.MODEL_APPROVAL and not any(
+        kind(s) == StageKind.COMMITTEE for s in ordered
+    ):
+        add("POLICY_MODEL_COMMITTEE", None)
+
     fee = LICENCE_FEE.get(application_type)
     if fee and deciding:
         paid = [

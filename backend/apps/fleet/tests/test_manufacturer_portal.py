@@ -126,18 +126,17 @@ def do_import(u, content, images=None, dry_run=False, name="list.xlsx"):
     return client(u).post(PORTAL + "batches/import/", data, format="multipart")
 
 
-def approved_model(admin, user, maker, name, seats=4):
-    """A model the manufacturer adds and DSCC approves (since X1.1 S3 a portal model starts
-    PENDING and cannot be used for chassis until then)."""
-    from apps.fleet import model_review
-
-    pending = submissions.add_model(actor=user, maker=maker, model_name=name, seats=seats)
-    return model_review.decide(actor=admin, model=pending, approve=True)
+def approved_model(admin, maker, name, seats=4):
+    """An approved model of the maker. (A company gets one by a model-approval application since
+    X5.3, ``manufacturing/tests/test_x53_company.py``.)"""
+    return services.create_model(
+        actor=admin, manufacturer_id=maker.pk, passenger_capacity=seats, model_name=name
+    )
 
 
 @pytest.fixture
 def rider(admin, user):
-    return approved_model(admin, user, submissions.maker_for_user(user), "Rider")
+    return approved_model(admin, submissions.maker_for_user(user), "Rider")
 
 
 # ------------------------------------------------------------------ licence and capacities
@@ -181,7 +180,7 @@ def test_a_capacity_in_use_cannot_be_taken_away_and_models_must_use_an_allowed_o
     assert e.value.code == "CAPACITY_IN_USE"
     manufacturers.set_capacities(actor=admin, manufacturer=acme, seats=[4])
     with pytest.raises(BusinessRuleError) as no:
-        submissions.add_model(actor=user, maker=acme, model_name="Mini", seats=2)
+        submissions.check_values(acme, {"seat_capacity": 2})
     assert no.value.code == "SEATS_NOT_ALLOWED"
     with pytest.raises(BusinessRuleError):
         manufacturers.set_capacities(actor=admin, manufacturer=acme, seats=[3])
@@ -405,7 +404,7 @@ def test_one_manufacturer_never_sees_or_touches_another(
 ):
     other = make_maker(admin, "OMEGA")
     stranger = maker_user(django_user_model, grant, other)
-    submissions.add_model(actor=stranger, maker=other, model_name="Rider", seats=4)  # same name
+    approved_model(admin, other, "Rider")  # same name
     mine = submissions.add_chassis(
         actor=user, maker=acme, chassis_no="CH-0500", motor_no="MT-0500", model="Rider"
     )
@@ -424,7 +423,7 @@ def test_one_manufacturer_never_sees_or_touches_another(
     mine.refresh_from_db()
     assert mine.approval_status == ChassisApproval.DRAFT
     # a model of the other manufacturer cannot be used for a chassis
-    other_model = approved_model(admin, stranger, other, "Only")
+    other_model = approved_model(admin, other, "Only")
     with pytest.raises(BusinessRuleError) as e:
         submissions.add_chassis(
             actor=user, maker=acme, chassis_no="CH-0501", motor_no="MT-0501", model="Only"
@@ -496,7 +495,7 @@ def test_a_manufacturer_user_with_the_staff_page_still_sees_only_their_own_chass
     from apps.iam.models import Permission, Role, RolePermission
 
     other = make_maker(admin, "OMEGA")
-    approved_model(admin, user, acme, "Own", seats=2)
+    approved_model(admin, acme, "Own", seats=2)
     mine = submissions.add_chassis(
         actor=user, maker=acme, chassis_no="CH-0900", motor_no="MT-0900", model="Own"
     )

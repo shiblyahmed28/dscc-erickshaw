@@ -6,23 +6,23 @@
 
 | | |
 | --- | --- |
-| Current phase | **X5 Manufacturer licence and model approval**, 2/5 · progress **`Revision X: 23/36`** · X4 closed and audited |
-| Last completed sub-phase | **X5.2** — Manufacturer: committee, factory visit, licence and account ★ (2026-12-03; in-session review; independent review with the X5 audit) |
+| Current phase | **X5 Manufacturer licence and model approval**, 3/5 · progress **`Revision X: 24/36`** · X4 closed and audited |
+| Last completed sub-phase | **X5.3** — Manufacturer renewal, more models, quota (2026-12-03; self-review) |
 | In progress | Nothing is half built. Development is **localhost only**. |
-| **Next sub-phase** | **X5.3 — Manufacturer renewal, more models, quota** (`docs/prompts/X5.3-renewal-models-quota.md`, Sonnet) |
+| **Next sub-phase** | **X5.4 — Chassis protection: quota, components, sale code, silent check, freeze** ★ (`docs/prompts/X5.4-chassis-protection.md`, Opus) |
 | Git | **one branch, `master`** (tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-03 (X5.2): all gates green — backend 2902 passed / 4 skipped, coverage 94.13 %, frontend 749, build green.** `make e2e`: **46 of 46** · `make nidmock-test`: 29 OK (last run X2.6) |
+| `make ci` on last commit | **2026-12-03 (X5.3): all gates green — backend 2922 passed / 4 skipped, coverage 94.13 %, frontend 752, build green.** `make e2e`: 40 passed, 6 failed on a bug fixed in X5.3; those five spec files rerun 7 of 7 (suite not repeated) · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X5.3** (Sonnet): renewal, more models, quota; the model specification is still only in `form_data` (TODO "New from X5.2"). X5's reviews and audit come after the phase (ADR-X38).
+- 1. **X5.4** ★ (Opus): chassis quota against the model licence, components, sale code, silent check, freeze; models without a model licence must be decided (TODO "New from X5.3"). X5's reviews and audit come after the phase (ADR-X38).
 - 2. **The human decides M1** (TODO "New from X5.2"): the company-e-mail refusal tells a paying applicant which addresses have an account.
-- 3. The human's manual tests: X5.2 (one manufacturer application with three committee users and the chair, then the company login), X5.1 (speedometer, a manufacturer application end to the committee), X3.4 (a committee of three, `make simulate-committee`, votes, decision, minutes), X3.3 (exam centre slots; a garage checklist with a photo; its PDF; close and reopen a slot; edit a place), X3.2 (chooser, fee screen first), X3.1 (licence list, PDF, QR), the vehicle page (ADR-X30), W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
+- 3. The human's manual tests: X5.3 (a second model approved and a larger quota as the demo manufacturer), X5.2 (one manufacturer application with three committee users and the chair, then the company login), X5.1 (speedometer, a manufacturer application end to the committee), X3.4 (a committee of three, `make simulate-committee`, votes, decision, minutes), X3.3 (exam centre slots; a garage checklist with a photo; its PDF; close and reopen a slot; edit a place), X3.2 (chooser, fee screen first), X3.1 (licence list, PDF, QR), the vehicle page (ADR-X30), W8 and W11 lists, X1.1–X1.5, X2.1–X2.6, the audit's three, X0.1–X0.3.
 
 ## In progress
 
-Nothing in progress.
+Nothing is half built.
 
 Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`). The e2e sign-up limit is 60 an hour per address and one full run uses about 20: never repeat runs. Docker may need `sg docker -c '…'` in a session started before the group change.
 
@@ -30,6 +30,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X5.3 | Manufacturer renewal, more models, quota | 2026-12-03 | see `git log` (Refs: X5.3) | self-review | manual test pending; ADR-X43; migrations `fleet/0022`, `0023` (data), `iam/0021` (data), `licensing/0006`; setting `MODEL_APPROVAL_REQUIRES_VISIT`; permission `manufacturer.apply` replaces `model.review` |
 | X5.2 | Manufacturer: committee, factory visit, licence and account ★ | 2026-12-03 | see `git log` (Refs: X5.2) | in-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium, 9 low; high, M2–M5 and 3 lows fixed, M1 to the human); independent review due with the X5 audit | manual test pending; ADR-X42; migration `licensing/0005`; browser spec `manufacturer.spec.ts` |
 | X5.1 | Manufacturer licence application ★ | 2026-12-03 | see `git log` (Refs: X5.1) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium and 6 lows fixed); independent review due with the X5 audit | manual test pending; ADR-X41; migrations `core/0016`, `manufacturing/0001`, `0002` (data) |
 | X4.2 | Accidents and enforcement records on profiles and reports | 2026-12-03 | see `git log` (Refs: X4.2) | self-review | manual test pending; ADR-X39; migrations `enforcement/0008`–`0010` |
@@ -63,7 +64,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 | X2 Agreed changes and foundations | **done, audited** (pass with deferred items; 6/6; manual tests pending) | `phase-X2`, `phase-X2-audited` |
 | X3 Shared licensing engine | **done, audited** (pass with deferred items; 5/5; manual tests pending) | `phase-X3`, `phase-X3-audited` |
 | X4 Traffic enforcement | **done, audited** (pass with deferred items; 2/2; manual tests pending) | `phase-X4`, `phase-X4-audited` |
-| X5 Manufacturer licence and model approval | in progress (2/5: X5.1, X5.2) | — |
+| X5 Manufacturer licence and model approval | in progress (3/5: X5.1, X5.2, X5.3) | — |
 | X6 Driving licence | not started (0/3) | — |
 | X7 Garage and charging licence | not started (0/3) | — |
 | X8 Reports and notifications | not started (0/2) | — |
@@ -73,6 +74,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Decisions
 
+- X5.3: ADR-X43 (builder's judgement): the company is the applicant; the chair's number is added to a quota; a model test for a larger quota only if the committee starts one; the portal's direct model creation and `model.review` are retired.
 - X5.2: ADR-X42. **The human:** the company login uses the company contact e-mail. Builder's judgement: gates on approval, committee-signed checklists, secretary records the visit, quota, no payment-transaction issue. Open for the human: M1.
 - X5.1: ADR-X41 (builder's judgement): the form stays on the application until X5.2; a manufacturer chain with a committee round; issue waits for the company.
 - **2026-12-03, the human (X4 audit, ADR-X40):** when a driver pays, the repeat fine follows that driver's own history.
@@ -95,6 +97,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-03 | X5.3 | Company renewal, more models, larger quota from the portal; interim model review retired (ADR-X43). `make ci` 2922/752 green; e2e 40/46 then the 6 fixed and rerun. Next: X5.4. |
 | 2026-12-03 | X5.2 ★ | Committee, visit and test, quota, issue and company login (ADR-X42); review 1 high / 4 medium fixed, M1 to the human. `make ci` 2902/749 green; e2e 46/46. Next: X5.3. |
 | 2026-12-03 | X5.1 ★ | Manufacturer licence application and BUET speedometer master (ADR-X41); review 5 mediums fixed. `make ci` 2875/743 green; e2e 45/45; `caf0190` pushed. Next: X5.2. |
 | 2026-12-03 | X4 audit | Pass with deferred items (`phase-X4-audited`): 1 high, 6 mediums and 8 lows fixed; X4.1 independently reviewed; ADR-X40. `make ci` 2857/736 green; e2e 45/45. Next: X5.1. |
@@ -104,4 +107,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-03 | X3 audit | Pass with deferred items (`phase-X3-audited`): 2 high and the mediums fixed, 2 mediums deferred; ADR-X36. `make ci` 2795/724 green; e2e 45/45. Next: X4.1. |
 | 2026-12-03 | phase X3 | Closed and tagged `phase-X3`. 269 licensing and module tests, docs, migrations and hygiene run now; `make ci` and e2e reused from `a828683`. |
 | 2026-12-03 | handoff | Retiring a committee ends its seats (`a828683`); PDF owner right kept; zone officers for licence applications to build later. Next: `/phase-done X3`. |
-| 2026-12-02 | handoff | X3.5 pushed (`e3484ce`); all X3 sub-phases built. Next: `/phase-done X3`, `/audit-phase X3`, then X4.1 ★. |

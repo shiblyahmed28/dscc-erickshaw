@@ -292,6 +292,13 @@ TERMINAL_STATES = (S.REJECTED, S.COLLECTED, S.CANCELLED, S.WITHDRAWN, S.ISSUED)
 ISSUED_STATES = (S.READY_FOR_COLLECTION, S.COLLECTED)
 
 
+class ModelChange(models.TextChoices):
+    """What a manufacturer's MODEL_APPROVAL application asks for (X5.3)."""
+
+    NEW_MODEL = "NEW_MODEL", _("A new model")
+    QUOTA_INCREASE = "QUOTA_INCREASE", _("A larger quota for an approved model")
+
+
 class ApplicationKind(models.TextChoices):
     """What the application is for (W5.1). Every later request gets its own number, linked to
     the original application through ``root_application``."""

@@ -13,6 +13,26 @@ Entry template:
 ### Known gaps
 ```
 
+## [X5.3] — 2026-12-03 — Manufacturer: renewal, more models, quota
+### Added
+- Manufacturer portal applications (`/api/v1/manufacturing/portal/applications/`): licence renewal (`MFR_RENEW`), a new model and a larger quota (`MODEL_APP`), paid online; permission `manufacturer.apply` (`manufacturer_admin`).
+- Model approval chain: submit → document check → committee round (`COMMITTEE_MODEL`) → issue; the chair sets the quota (added to the quota for a larger-quota request); a model licence closed because its quota was used opens again. Setting `MODEL_APPROVAL_REQUIRES_VISIT` (off).
+- Portal screens "Licence and models" (licence, quota left per model, applications) and the application page; notifications `manufacturer.model_decided`, `.model_licensed`.
+### Changed
+- A renewal updates the manufacturer record and reactivates a company suspended only for expiry. Committee members reach the checklists of their committee's applications. A company user attaches only own uploads.
+- The seeded model-approval chain replaces the unedited X3.2 officer chain; a model chain without a committee step is refused.
+- Tests moved to the new rules (ADR-X43): `fleet/tests/test_x11_models.py` (interim review) removed, its still-valid checks are in `manufacturing/tests/test_x53_company.py`; the manufacturer portal tests make models directly; the X3.2 model-approval test puts an officer chain back.
+### Removed
+- The portal's direct model creation (`POST /fleet/portal/models/`), `/fleet/model-review/`, the Models tab of Chassis review and the permission `model.review`.
+### Database
+- `fleet/0022_manufacturer_suspended_for_expiry`, `fleet/0023_retire_interim_model_review` (pending models → `WITHDRAWN`), `iam/0021_x53_retire_model_review` (removes the role grants of `model.review`), `licensing/0006`. Servers: `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_policies`, `seed_templates`, restart worker and beat.
+### Verify
+- `make ci`: backend 2922 passed / 4 skipped, coverage 94.13 %, frontend 752, build green. Migrations `fleet/0022`–`0023`, `licensing/0006` and `iam/0021` applied, reversed and applied again on the development database. `make e2e`: 40 passed and 6 failed on the retired-permission bug below; after the fix the five spec files holding them were rerun, 7 of 7 passed (the whole suite was not repeated).
+### Gaps / Bugs / Manual tests
+- Gaps: chassis batches do not consume the quota yet, and administrator-made models have no model licence (X5.4 decides); a return or rejection of a model application at the officer stage does not notify the company's users (only committee decisions and the issue do); the licence holder also sees the company's model application in the citizen portal (changes are refused there); online payment only.
+- Bugs: found and fixed before the commit: the citizen application page answered 500 after a helper was renamed; the portal's form-options action replaced the view's HTTP `OPTIONS` handler; the licence holder could change a company's model application from the citizen portal; a larger quota could be approved for a suspended company; roles kept the retired `model.review` grant, so a DSCC administrator could no longer give `cro` or `verification_officer` (found by the browser suite). Open: none known; lows in `TODO.md` "New from X5.3".
+- Manual tests (pending, human): as the demo manufacturer, apply for a second model and get it approved; then ask for a larger quota.
+
 ## [X5.2] — 2026-12-03 — Manufacturer: committee, factory visit, licence and account
 ### Added
 - Post-visit committee round in the manufacturer chain, with the gates `VISIT_DONE` and `CHECKLISTS_PASSED` on approval; state `VISIT_SCHEDULED` while a visit is booked.

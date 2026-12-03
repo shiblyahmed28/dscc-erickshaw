@@ -1305,3 +1305,53 @@ for _code in (
     "manufacturer.licence_issued",
 ):
     event(_code, MFR_APPLICATION_VARS)(_manufacturer_application_context)
+
+
+# X5.3: a company's model approval (a new model, or a larger quota). Told to the company's users.
+MFR_MODEL_VARS = {
+    "application_no": ("Application number", "আবেদন নম্বর"),
+    "company": ("Company", "প্রতিষ্ঠান"),
+    "model_name": ("Model", "মডেল"),
+    "decision": ("Decision", "সিদ্ধান্ত"),
+    "quota": ("Number approved", "অনুমোদিত সংখ্যা"),
+    "licence_no": ("Licence number", "লাইসেন্স নম্বর"),
+}
+
+
+def _company_model_context(payload: dict[str, Any]) -> EventContext | None:
+    from apps.licensing import selectors as licensing_selectors
+    from apps.licensing.models import Licence
+
+    app = _application(payload)
+    if app is None:
+        return None
+    form = app.form_data or {}
+    part = form.get("licence") or {}
+    company = licensing_selectors.manufacturer_licence(part.get("organisation_id"))
+    organisation = company.organisation if company else None
+    if organisation is None:
+        return None
+    licence_id = payload.get("licence") and _id(payload, "licence")
+    pk = licence_id or part.get("target")
+    licence = Licence.objects.filter(pk=pk).first() if pk else None
+    model_name = ((form.get("sections") or {}).get("model") or {}).get("model_name", "")
+    if not model_name and licence is not None:
+        model_name = licensing_selectors.subject_label(licence)["en"]
+    bn, en = _DECISIONS.get(str(payload.get("decision", "")), ("", ""))
+    return EventContext(
+        values={
+            "application_no": app.application_no,
+            "company": {"bn": organisation.name_bn, "en": organisation.name_en},
+            "model_name": model_name,
+            "decision": {"bn": bn, "en": en},
+            "quota": str(payload.get("count", "")),
+            "licence_no": licence.licence_no if licence else "",
+            "organisation_code": organisation.code,
+        },
+        application=app,
+        officer_path=f"/officer/manufacturer/applications/{app.pk}",
+    )
+
+
+event("manufacturer.model_decided", MFR_MODEL_VARS)(_company_model_context)
+event("manufacturer.model_licensed", MFR_MODEL_VARS)(_company_model_context)

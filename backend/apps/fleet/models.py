@@ -61,6 +61,8 @@ class Manufacturer(MasterModel):
     status = models.CharField(
         max_length=10, choices=ManufacturerStatus.choices, default=ManufacturerStatus.ACTIVE
     )
+    # X5.3: suspended by the expiry job, not by an administrator; a renewal lifts only this
+    suspended_for_expiry = models.BooleanField(default=False)
     is_sample = models.BooleanField(default=False)
     # W4.1: one organisation per manufacturer; its users (manufacturer admin/user) belong to it
     organisation = models.OneToOneField(

@@ -63,35 +63,95 @@ const CHASSIS = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-describe('Models page', () => {
-  it('offers only the seats DSCC allowed and posts the new model', async () => {
+const OVERVIEW = (over: Record<string, unknown> = {}) => ({
+  licence: {
+    id: 'co',
+    licence_no: 'MFL-1',
+    status: 'ACTIVE',
+    valid_until: '2027-06-30',
+    days_left: 200,
+    valid: true,
+  },
+  open_renewal: null,
+  models: [
+    {
+      id: 'x',
+      model_name: 'Rider',
+      seats: 4,
+      licence: {
+        id: 'ml1',
+        licence_no: 'MDL-1',
+        status: 'CLOSED',
+        quota_total: 20,
+        quota_used: 20,
+        remaining: 0,
+        can_increase: true,
+      },
+      open_application: null,
+    },
+  ],
+  applications: [],
+  ...over,
+})
+
+describe('Models page (X5.3)', () => {
+  const mayApply = () => {
+    const all = [...PERMS, 'manufacturer.apply']
+    mocks.me = {
+      data: { permissions: all, scopes: {}, all_scope_codes: all, is_super_admin: false },
+      isError: false,
+    }
+  }
+
+  it('shows the quota and asks for more through an application', async () => {
+    mayApply()
     route({
-      '/fleet/portal/me/': { ...ME, seats: [4] },
-      '/fleet/portal/models/': [{ id: 'x', model_name: 'Rider', seats: 4, status: 'APPROVED' }],
+      '/fleet/portal/me/': ME,
+      '/manufacturing/portal/applications/overview/': OVERVIEW(),
+      '/manufacturing/portal/applications/': { id: 'a1' },
     })
     renderWithProviders(<ManufacturerModelsPage />)
     expect(await screen.findByText('Rider')).toBeInTheDocument()
-    const seats = (await screen.findByRole('combobox')) as HTMLSelectElement
-    expect(Array.from(seats.options).map((o) => o.value)).toEqual(['4'])
-    await userEvent.type(screen.getByLabelText(manufacturer.models.name), 'City 4')
-    await userEvent.click(screen.getByRole('button', { name: manufacturer.models.add }))
+    expect(screen.getByText(manufacturer.apply.modelStatus.CLOSED)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: manufacturer.apply.increase }))
     await waitFor(() =>
-      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/portal/models/', {
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/manufacturing/portal/applications/', {
         method: 'POST',
-        body: { model_name: 'City 4', seats: 4 },
+        body: { kind: 'QUOTA_INCREASE', model_licence: 'ml1' },
       }),
     )
   })
 
-  it('says so when the licence has expired', async () => {
+  it('an expired licence offers the renewal but no new model', async () => {
+    mayApply()
+    const expired = OVERVIEW({
+      licence: { ...OVERVIEW().licence, status: 'EXPIRED', valid: false },
+    })
     route({
       '/fleet/portal/me/': { ...ME, licence_valid: false, status: 'SUSPENDED' },
-      '/fleet/portal/models/': [],
+      '/manufacturing/portal/applications/overview/': expired,
     })
     renderWithProviders(<ManufacturerModelsPage />)
+    expect(await screen.findByRole('button', { name: manufacturer.apply.renew })).toBeEnabled()
+    expect(screen.getByRole('button', { name: manufacturer.apply.newModel })).toBeDisabled()
     expect(
       await screen.findByText(new RegExp(manufacturer.licence.invalid.slice(0, 12))),
     ).toBeInTheDocument()
+  })
+
+  it('a company user without the right to apply sees no apply button', async () => {
+    route({
+      '/fleet/portal/me/': ME,
+      '/manufacturing/portal/applications/overview/': OVERVIEW(),
+    })
+    renderWithProviders(<ManufacturerModelsPage />)
+    await screen.findByText('Rider')
+    expect(
+      screen.queryByRole('button', { name: manufacturer.apply.newModel }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: manufacturer.apply.increase }),
+    ).not.toBeInTheDocument()
   })
 })
 

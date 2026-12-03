@@ -107,9 +107,18 @@ export default function LicenceAppReviewPage() {
 
       <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
         <h2 className="m-0 text-base font-semibold">{t('apps.review.form')}</h2>
+        {app.company ? (
+          <p className="m-0">
+            {pick({ bn: app.company.name_bn, en: app.company.name_en })} ·{' '}
+            <span className="font-mono">{app.company.licence_no}</span>
+            {app.company.target
+              ? ` · ${pick(app.company.target.model)} · ${app.company.target.licence_no}`
+              : ''}
+          </p>
+        ) : null}
         {sections.length === 0 ? (
           <p className="m-0 text-sm text-muted">{t('apps.review.noForm')}</p>
-        ) : app.type === 'MANUFACTURER_LICENCE' ? (
+        ) : app.type === 'MANUFACTURER_LICENCE' || app.model_change ? (
           <ManufacturerSections sections={app.sections} />
         ) : (
           sections.map(([name, fields]) => (

@@ -765,9 +765,30 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই যানবাহনটি আবেদনকারী মালিকের নামে নেই। নতুন যানবাহন হিসেবে লিখুন।",
         "This vehicle is not held by the applicant owner. Enter it as a new vehicle.",
     ),
-    "MODEL_NOT_PENDING": (
-        "এই মডেলের সিদ্ধান্ত আগেই নেওয়া হয়েছে।",
-        "A decision on this model has already been taken.",
+    # X5.3: applications from the manufacturer portal
+    "MFR_COMPANY_LICENCE_INVALID": (
+        "প্রতিষ্ঠানের প্রস্তুতকারক লাইসেন্স বৈধ নয়; আগে লাইসেন্স নবায়ন করুন।",
+        "The company's manufacturer licence is not valid; renew it first.",
+    ),
+    "MFR_NO_COMPANY_LICENCE": (
+        "আপনার প্রতিষ্ঠানের কোনো প্রস্তুতকারক লাইসেন্স নেই।",
+        "Your company has no manufacturer licence.",
+    ),
+    "MFR_MODEL_NAME_TAKEN": (
+        "এই নামে একটি অনুমোদিত মডেল বা চলমান আবেদন আগেই আছে।",
+        "A model or an open application with this name already exists.",
+    ),
+    "MFR_MODEL_LICENCE_INVALID": (
+        "এই মডেল লাইসেন্সের সংখ্যা বাড়ানোর আবেদন করা যাবে না।",
+        "No larger quota can be asked for on this model licence.",
+    ),
+    "MFR_APPLICATION_IN_PORTAL": (
+        "এই আবেদনটি প্রস্তুতকারক পোর্টাল থেকে পরিচালনা করা হয়।",
+        "This application is managed in the manufacturer portal.",
+    ),
+    "MFR_APPLICATION_OPEN": (
+        "এই মডেলের জন্য একটি আবেদন আগেই চলছে।",
+        "An application for this model is already open.",
     ),
     "CITIZEN_NEUTRAL_REFUSAL": (
         "এই তথ্য দিয়ে আবেদন এগোনো যাচ্ছে না। সাহায্যের জন্য {city_short_bn} অফিসে যোগাযোগ করুন।",
@@ -846,8 +867,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "This manufacturer is not allowed to build {seats}-seat vehicles.",
     ),
     "CHASSIS_MODEL_UNKNOWN": (
-        "মডেলটি আপনার প্রতিষ্ঠানের মডেল তালিকায় নেই; আগে মডেল যোগ করুন।",
-        "This model is not in your model list; add the model first.",
+        "মডেলটি আপনার প্রতিষ্ঠানের অনুমোদিত মডেল তালিকায় নেই; আগে মডেল অনুমোদনের আবেদন করুন।",
+        "This model is not among your approved models; apply for the model first.",
     ),
     "CHASSIS_SEATS_MISMATCH": (
         "চেসিসের আসন সংখ্যা মডেলের আসন সংখ্যার সমান হতে হবে।",
@@ -2126,8 +2147,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "A licence stage takes only the statuses of a licence application.",
     ),
     "POLICY_COMMITTEE_STEP": (
-        "কমিটির ধাপে কোনো রোল থাকে না এবং কোড হবে COMMITTEE_DOCUMENTS বা COMMITTEE_POST_VISIT।",
-        "A committee step has no role and its code is COMMITTEE_DOCUMENTS or COMMITTEE_POST_VISIT.",
+        "কমিটির ধাপে কোনো রোল থাকে না এবং কোড হবে COMMITTEE_DOCUMENTS, COMMITTEE_POST_VISIT বা "
+        "COMMITTEE_MODEL।",
+        "A committee step has no role and its code is COMMITTEE_DOCUMENTS, COMMITTEE_POST_VISIT "
+        "or COMMITTEE_MODEL.",
+    ),
+    "POLICY_MODEL_COMMITTEE": (
+        "মডেল অনুমোদনের চেইনে একটি কমিটির ধাপ থাকতে হবে (কোটা সভাপতি নির্ধারণ করেন)।",
+        "A model approval chain needs a committee step (the chair sets the quota).",
     ),
     "POLICY_COMMITTEE_TYPE": (
         "কমিটির ধাপ শুধু প্রস্তুতকারক লাইসেন্স ও মডেল অনুমোদনে থাকে।",

@@ -11,17 +11,17 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework import serializers as s
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.core.permissions import HasPermission, user_has_permission
 from apps.iam.models import User
 
-from . import chassis_approval, model_review
+from . import chassis_approval
 from . import chassis_serializers as cs
 from .enums import ChassisApproval
-from .models import ApprovedModel, ChassisMaster
+from .models import ChassisMaster
 
 PAGE = "page.chassis_review"
 VERIFY = "chassis.verify"
@@ -168,59 +168,3 @@ class ChassisReviewViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             request=request,
         )
         return Response({"count": len(rows), "approved": v["approve"]})
-
-
-# ------------------------------------------------------------------ models (X1.1 S3)
-
-MODEL_REVIEW = "model.review"
-
-
-class ReviewModelSerializer(s.Serializer[ApprovedModel]):
-    id = s.UUIDField()
-    model_name = s.CharField()
-    seats = s.IntegerField(source="passenger_capacity")
-    status = s.CharField()
-    manufacturer_code = s.CharField(source="manufacturer.code")
-    manufacturer_name_bn = s.CharField(source="manufacturer.name_bn")
-    manufacturer_name_en = s.CharField(source="manufacturer.name_en")
-    created_at = s.DateTimeField()
-
-
-class ModelDecideSerializer(s.Serializer[None]):
-    approve = s.BooleanField()
-    note = s.CharField(max_length=500, required=False, allow_blank=True, default="")
-
-
-class ModelReviewViewSet(viewsets.GenericViewSet):
-    """``/api/v1/fleet/model-review/``: models a manufacturer added and that wait for DSCC."""
-
-    permission_classes = [HasPermission]
-    permission_map = {"list": MODEL_REVIEW, "decide": MODEL_REVIEW}
-    lookup_value_regex = "[0-9a-f-]{36}"
-    serializer_class = ReviewModelSerializer
-    pagination_class = None
-
-    def get_queryset(self) -> QuerySet[Any]:
-        return model_review.pending()
-
-    @extend_schema(responses={200: ReviewModelSerializer(many=True)})
-    def list(self, request: Request) -> Response:
-        rows = self.get_queryset()[:MAX_ROWS]
-        return Response({"results": self.get_serializer(rows, many=True).data})
-
-    @extend_schema(request=ModelDecideSerializer, responses={200: ReviewModelSerializer})
-    @action(detail=True, methods=["post"])
-    def decide(self, request: Request, pk: str | None = None) -> Response:
-        ser = ModelDecideSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        model = ApprovedModel.objects.filter(pk=str(pk)).first()
-        if model is None:
-            raise NotFound()
-        done = model_review.decide(
-            actor=_user(request),
-            model=model,
-            approve=ser.validated_data["approve"],
-            note=ser.validated_data["note"],
-            request=request,
-        )
-        return Response(ReviewModelSerializer(done).data)

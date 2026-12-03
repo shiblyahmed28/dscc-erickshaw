@@ -25,7 +25,7 @@ from apps.core.permissions import HasPermission, IsCitizenUser
 from apps.iam.models import User
 
 from . import approval_selectors, licence_apps, required_documents, selectors
-from .enums import LICENCE_TYPES, STATE_INFO
+from .enums import LICENCE_TYPES, STATE_INFO, ApplicationType
 from .models import Application
 from .serializers import clean_form_data
 
@@ -103,14 +103,45 @@ def _licence(app: Application) -> dict[str, Any] | None:
         .first()
     )
     if licence is None:
-        renews = ((app.form_data or {}).get("licence") or {}).get("renews")
-        licence = Licence.objects.filter(pk=renews).first() if renews else None
+        part = (app.form_data or {}).get("licence") or {}
+        about = part.get("renews") or part.get("target")  # a renewal, or a larger quota (X5.3)
+        licence = Licence.objects.filter(pk=about).first() if about else None
     if licence is None:
         return None
     return {"id": str(licence.pk), "licence_no": licence.licence_no, "status": licence.status}
 
 
-def _common(app: Application) -> dict[str, Any]:
+def _company(app: Application) -> dict[str, Any] | None:
+    """X5.3: the company an application of the manufacturer portal is about, and for a larger
+    quota the model licence it is asked for."""
+    from apps.licensing import selectors as licensing_selectors
+    from apps.licensing.models import Licence
+
+    part = (app.form_data or {}).get("licence") or {}
+    organisation_id = part.get("organisation_id")
+    if not organisation_id:
+        return None
+    company = licensing_selectors.manufacturer_licence(organisation_id)
+    target = Licence.objects.filter(pk=part["target"]).first() if part.get("target") else None
+    organisation = company.organisation if company else None
+    return {
+        "name_bn": organisation.name_bn if organisation else "",
+        "name_en": organisation.name_en if organisation else "",
+        "licence_no": company.licence_no if company else "",
+        "target": (
+            {
+                "licence_no": target.licence_no,
+                "model": licensing_selectors.subject_label(target),
+                "quota_total": target.quota_total,
+                "quota_used": target.quota_used,
+            }
+            if target
+            else None
+        ),
+    }
+
+
+def common_payload(app: Application) -> dict[str, Any]:
     form = app.form_data or {}
     return {
         "id": str(app.pk),
@@ -127,6 +158,8 @@ def _common(app: Application) -> dict[str, Any]:
         # gets it in full (ADR-X01, ADR-X12)
         "sections": clean_form_data(form.get("sections") or {}),
         "licence_kind": (form.get("licence") or {}).get("kind", ""),
+        "model_change": (form.get("licence") or {}).get("change", ""),
+        "company": _company(app),
         "invoices": _invoices(app),
         "required_documents": _required(app),
         "documents": _documents(app),
@@ -141,7 +174,7 @@ def review_payload(app: Application) -> dict[str, Any]:
     """What a reviewer reads of a licence application: the officer page and, read-only, the
     committee round page (X3.4). Staff only; the caller has checked the reach."""
     person = app.applicant_person
-    data = _common(app)
+    data = common_payload(app)
     data["flags"] = list(app.flags)  # staff only: a WARN limit, an unreachable hub (audit X3)
     data["applicant"] = (
         {
@@ -180,6 +213,8 @@ class LicenceApplicationSerializer(s.Serializer):
     history = s.ListField(child=s.DictField())
     licence = s.DictField(allow_null=True)
     company_login = s.CharField(allow_blank=True)
+    model_change = s.CharField(allow_blank=True)
+    company = s.DictField(allow_null=True)
 
 
 class StaffLicenceApplicationSerializer(LicenceApplicationSerializer):
@@ -234,6 +269,16 @@ def _own(request: Request, pk: str) -> Application:
     return app
 
 
+def _own_writable(request: Request, pk: str) -> Application:
+    """The licence holder sees the company's model application (X5.3) but does not change it:
+    the company's users do, in the manufacturer portal."""
+    app = _own(request, pk)
+    part = (app.form_data or {}).get("licence") or {}
+    if app.type == ApplicationType.MODEL_APPROVAL and part.get("change"):
+        raise BusinessRuleError.from_code("MFR_APPLICATION_IN_PORTAL")
+    return app
+
+
 class CitizenLicenceApplicationsView(APIView):
     """``GET``: the citizen's licence applications; ``POST {type, renews?}``: a new one, in
     APP_FEE_DUE with its fee invoice (pay it on the payment page)."""
@@ -249,7 +294,7 @@ class CitizenLicenceApplicationsView(APIView):
 
     @extend_schema(responses={200: LicenceApplicationSerializer(many=True)})
     def get(self, request: Request) -> Response:
-        return Response([_common(a) for a in _mine(request).order_by("-created_at")])
+        return Response([common_payload(a) for a in _mine(request).order_by("-created_at")])
 
     @extend_schema(request=LicenceAppCreateInput, responses={201: LicenceApplicationSerializer})
     def post(self, request: Request) -> Response:
@@ -270,7 +315,7 @@ class CitizenLicenceApplicationsView(APIView):
             renews=body.validated_data.get("renews"),
             request=request,
         )
-        return Response(_common(app), status=status.HTTP_201_CREATED)
+        return Response(common_payload(app), status=status.HTTP_201_CREATED)
 
 
 class CitizenLicenceApplicationView(APIView):
@@ -278,7 +323,7 @@ class CitizenLicenceApplicationView(APIView):
 
     @extend_schema(responses={200: LicenceApplicationSerializer})
     def get(self, request: Request, pk: str) -> Response:
-        return Response(_common(_own(request, pk)))
+        return Response(common_payload(_own(request, pk)))
 
 
 class CitizenLicenceFormView(APIView):
@@ -290,7 +335,7 @@ class CitizenLicenceFormView(APIView):
 
     @extend_schema(request=LicenceAppFormInput, responses={200: LicenceApplicationSerializer})
     def put(self, request: Request, pk: str) -> Response:
-        app = _own(request, pk)
+        app = _own_writable(request, pk)
         body = LicenceAppFormInput(data=request.data)
         body.is_valid(raise_exception=True)
         app = licence_apps.save_form(
@@ -299,7 +344,7 @@ class CitizenLicenceFormView(APIView):
             sections=body.validated_data["sections"],
             request=request,
         )
-        return Response(_common(app))
+        return Response(common_payload(app))
 
 
 class CitizenLicenceDocumentsView(APIView):
@@ -307,7 +352,7 @@ class CitizenLicenceDocumentsView(APIView):
 
     @extend_schema(request=LicenceAppDocumentsInput, responses={200: LicenceApplicationSerializer})
     def post(self, request: Request, pk: str) -> Response:
-        app = _own(request, pk)
+        app = _own_writable(request, pk)
         body = LicenceAppDocumentsInput(data=request.data)
         body.is_valid(raise_exception=True)
         licence_apps.attach_documents(
@@ -317,7 +362,7 @@ class CitizenLicenceDocumentsView(APIView):
             request=request,
         )
         app.refresh_from_db()
-        return Response(_common(app))
+        return Response(common_payload(app))
 
 
 class CitizenLicenceSubmitView(APIView):
@@ -326,10 +371,10 @@ class CitizenLicenceSubmitView(APIView):
     @extend_schema(request=None, responses={200: LicenceApplicationSerializer})
     def post(self, request: Request, pk: str) -> Response:
         app = licence_apps.submit(
-            actor=_user(request), application=_own(request, pk), request=request
+            actor=_user(request), application=_own_writable(request, pk), request=request
         )
         app.refresh_from_db()
-        return Response(_common(app))
+        return Response(common_payload(app))
 
 
 class CitizenLicenceWithdrawView(APIView):
@@ -341,11 +386,11 @@ class CitizenLicenceWithdrawView(APIView):
         body.is_valid(raise_exception=True)
         app = licence_apps.withdraw(
             actor=_user(request),
-            application=_own(request, pk),
+            application=_own_writable(request, pk),
             reason=body.validated_data["reason"],
             request=request,
         )
-        return Response(_common(app))
+        return Response(common_payload(app))
 
 
 # ------------------------------------------------------------------ staff

@@ -322,7 +322,8 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Types | MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, GARAGE_LICENCE (garage and/or charging point), LICENCE_RENEWAL (subject: a licence of the applicant) |
 | Fee first | the application fee (MFR_APP, MODEL_APP, DL_LEARNER, GAR_APP; a renewal: MFR_RENEW, DL_RENEW, GAR_RENEW or CHG_RENEW by the licence's kind) is paid before the form opens; no active fee: the form opens at once |
 | Licence fee | after the decision: MFR_LIC, DL_LIC, GAR_LIC (none for a model or a renewal) |
-| Chain (default) | submit → verification (documents) → decision (CRO) → licence fee → issue; an administrator may edit it. **Manufacturer (X5.1, X5.2):** submit → document check (licence verification officer) → committee documents round → committee post-visit round → licence fee → issue (6d-2) |
+| Model approval | from the manufacturer portal only; chain in 6d-3 |
+| Chain (default) | submit → verification (documents) → decision (CRO) → licence fee → issue; an administrator may edit it. **Model approval (X5.3):** submit → document check → committee round → issue (6d-3). **Manufacturer (X5.1, X5.2):** submit → document check (licence verification officer) → committee documents round → committee post-visit round → licence fee → issue (6d-2) |
 | Issue | the SYSTEM stage `ISSUE_LICENCE` makes the licence (or extends the renewed one by one validity of its kind), once per application. A new manufacturer's application waits in `AWAITING_ISSUE` for the issuer, or is issued after the payment when `MFR_ISSUE_STEP_ENABLED` is off (6d-2) |
 | Per-NID limit | checked at create and at submit for MANUFACTURER, DRIVING and GARAGE (`NID_LIMIT_<KIND>`), for the renewal of a lapsed licence, and again when an appeal reopens a refused application; open applications and active licences both count. A WARN limit or an unreachable hub stays on the application as a flag |
 | Documents | required keys per type: setting `LICENCE_DOCS_<TYPE>`; a citizen attaches only files they uploaded; a rejected file must be replaced, and once a newer file replaces it, it no longer blocks the verification |
@@ -358,6 +359,20 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Fee stands | nothing is issued while the `MFR_LIC` invoice is reversed or refunded |
 | No committee quota | an application decided without one (X5.1 chain, officer chain): the issuer enters it |
 | Quota enforcement | at chassis batches: X5.4 (not yet) |
+
+## 6d-3. Company renewal, further models, larger quota (X5.3, ADR-X43)
+
+| Rule | Detail |
+| --- | --- |
+| Who | a user of the company with `manufacturer.apply` (`manufacturer_admin`); online; one open application per renewal, per new model name and per quota increase of a model licence |
+| Fee | `MFR_RENEW` or `MODEL_APP`, first, online channels only |
+| Renewal | document check and decision (the generic renewal chain); extends the company licence by one validity from the day after its old last day (from today when it has lapsed, X3.1); the manufacturer record takes the new date; a company suspended **because of expiry** becomes active again |
+| Expiry | a company whose licence is not valid cannot add or submit chassis and cannot apply for a model or more quota; reminders go to its users (`licence.expiring`) |
+| New model | only while the company licence is valid; the model form, seats the company may build, a name not already licensed; document check → committee round → issue. Needs a passed model test; the factory visit and factory checklist only when `MODEL_APPROVAL_REQUIRES_VISIT` is on |
+| Larger quota | for a model licence that is active, or closed because its quota was used; the chair's number is **added**; a model test only if the committee starts one |
+| Result | the chair sets the quota; new MODEL licence under the company licence, or a larger quota on the existing one |
+| Quota used | a model licence whose quota is used up is `CLOSED`; the company sees the remaining quota (chassis batches use it from X5.4) |
+| Retired | the portal's direct model creation and DSCC's approve/reject (X1.1 S3) |
 
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 

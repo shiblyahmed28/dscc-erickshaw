@@ -416,6 +416,7 @@ As built on 2026-11-30 (checked against the models). W9–W11 are **partly built
 | Committees (X3.4, ADR-X34) | `licensing_committee` (one active per purpose), `_membership` (chair/secretary/member from–to; one open seat per user, one chair, one secretary), `_round` (application, step, purpose, number, status, decision, `summary` of members and votes at the decision, minutes file; one OPEN per step), `_vote` (one per member and round), `_attachment`. `workflow` stage kind and organisation `COMMITTEE`; `iam` organisation and role kind `COMMITTEE` |
 | Manufacturer application (X5.1, ADR-X41) | `manufacturing_speedometer` (BUET-approved speedometers: maker, model, approval number unique ignoring case, approval date, `valid_until` not before it, certificate file, active; never deleted). The application form itself is `workflow_application.form_data["sections"]` (company, owners with sealed NIDs, model) until X5.2 makes records of it at issue |
 | Manufacturer issue (X5.2, ADR-X42) | `licensing_committee_round.quota` (set by the final approval of a manufacturer application). Issue makes `iam_organisation` (MANUFACTURER), `fleet_manufacturer`, `fleet_approvedmodel`, two `licensing_licence` rows (MANUFACTURER; MODEL with `parent` and `quota_total`) and the company user; `form_data["issue"]` = `{login_email, manufacturer_id}`. Migration `licensing/0005_committeeround_quota` |
+| Company applications (X5.3, ADR-X43) | `fleet_manufacturer.suspended_for_expiry` (`fleet/0022`; set by the expiry job, cleared by a renewal or an administrator's status change). `fleet/0023` makes pending models `WITHDRAWN`; `iam/0021` removes the role grants of `model.review`. `licensing/0006`: round purpose `MODEL`, licence event `QUOTA_RAISED`. A company application keeps `{kind, organisation_id, parent_id, change, target}` in `workflow_application.form_data["licence"]` |
 | Reports (W11.1) | `reports_report_definition`, `reports_report_export` (exports are links with an expiry, never attachments); KPI views `rpt_vehicle_status`, `rpt_kpi_daily` (P5.1) |
 
 ## 5. Retired in W0.2
@@ -502,7 +503,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `fleet_document_handover` | DocumentHandover | registration_id → fleet_registration, application_id, status, channel, target_hint, otp_id → iam_otp, started_by_id → iam_user, started_at, resend_count, wrong_tries, items, other_items, delivered_by_id → iam_user, delivered_at, cancel_reason | fleet_handover_one_started, fleet_handover_one_delivered |
 | `fleet_document_print` | DocumentPrint | registration_id → fleet_registration, doc_type, cycle_no, invoice_id → finance_invoice, file_id → core_file, settings_snapshot, printed_at | fleet_document_print_invoice_once |
 | `fleet_driverassignment` | DriverAssignment | vehicle_id → fleet_vehicle, driver_person_id → person_person, shift, period, assigned_by_id → iam_user, ended_reason | — |
-| `fleet_manufacturer` | Manufacturer | is_active, code, name_bn, name_en, phone, email, contact_person, licence_no, licence_valid_to, address, status, is_sample, organisation_id → iam_organisation | fleet_manufacturer_code_uniq |
+| `fleet_manufacturer` | Manufacturer | is_active, code, name_bn, name_en, phone, email, contact_person, licence_no, licence_valid_to, address, status, suspended_for_expiry, is_sample, organisation_id → iam_organisation | fleet_manufacturer_code_uniq |
 | `fleet_manufacturer_capacity` | ManufacturerCapacity | manufacturer_id → fleet_manufacturer, seats | fleet_mfr_capacity_2_or_4, fleet_mfr_capacity_unique |
 | `fleet_qrtoken` | QrToken | registration_id → fleet_registration, target_type, target_id, token, issued_at, revoked_at, revoke_reason | fleet_qr_one_live_per_registration, fleet_qr_one_live_per_target |
 | `fleet_registration` | Registration | registration_no, vehicle_id → fleet_vehicle, owner_person_id → person_person, op_zone_id → geo_opzone, application_id, area_code_bn, area_code_en, plate_serial, plate_no_bn, plate_no_en, first_registered_on, valid_from, valid_until, economic_life_end, status, status_reason | fleet_registration_plate_unique, fleet_registration_one_live_per_vehicle, fleet_registration_valid_range |
@@ -722,10 +723,10 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | licensing | ChecklistRunStatus | DRAFT, SIGNED |
 | licensing | CommitteePurpose | MANUFACTURER, MODEL |
 | licensing | CommitteeRole | CHAIR, SECRETARY, MEMBER |
-| licensing | LicenceEventType | ISSUED, ADOPTED, RENEWED, SUSPENDED, REINSTATED, CANCELLED, EXPIRED, CLOSED, QUOTA_USED, REMINDED, PDF_MADE |
+| licensing | LicenceEventType | ISSUED, ADOPTED, RENEWED, SUSPENDED, REINSTATED, CANCELLED, EXPIRED, CLOSED, QUOTA_USED, QUOTA_RAISED, REMINDED, PDF_MADE |
 | licensing | LicenceKind | MANUFACTURER, MODEL, LEARNER, DRIVING, GARAGE, CHARGING |
 | licensing | LicenceStatus | ACTIVE, EXPIRED, SUSPENDED, CANCELLED, CLOSED |
-| licensing | RoundPurpose | DOCUMENTS, POST_VISIT |
+| licensing | RoundPurpose | DOCUMENTS, POST_VISIT, MODEL |
 | licensing | RoundStatus | OPEN, DECIDED, CLOSED, CANCELLED |
 | licensing | VoteChoice | APPROVE, REJECT, RETURN |
 | notify | Channel | EMAIL, SMS, IN_APP, PUSH |
@@ -766,6 +767,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | workflow | EventType | CREATED, STEP_SKIPPED, SUBMITTED, STEP_APPROVED, RETURNED, CLARIFICATION_REQUESTED, CLARIFIED, ESCALATED, APPROVED, REJECTED, ISSUED, APPEALED, APPEAL_DECIDED, WITHDRAWN, FORM_BOUGHT, COMMENT |
 | workflow | Flag | DUPLICATE_CHASSIS, DUPLICATE_MOTOR, OVER_NID_LIMIT, NID_UNVERIFIED, NID_MISSING, AGE_CHECK, QUOTA_FULL, MISSING_FITNESS, CITIZEN_LINK_UNVERIFIED, FEE_PENDING_DSCC, CHASSIS_NOT_IN_MASTER, CHASSIS_UNAVAILABLE, DOCUMENT_BLURRY, FORM_FEE_OUTSIDE_SYSTEM, FORM_FEE_REVERSED, HUB_UNAVAILABLE |
 | workflow | FormSource | ONLINE, COUNTER, PAY_ORDER, LEGACY |
+| workflow | ModelChange | NEW_MODEL, QUOTA_INCREASE |
 | workflow | S | DRAFT, FORM_BOUGHT, FITNESS_FEE_DUE, FITNESS_FEE_PAID, INSPECTION_SCHEDULED, FITNESS_FAILED, AWAITING_COUNTERSIGN, FITNESS_COMPLETED, REGISTRATION_FEE_DUE, REGISTRATION_FEE_PAID, UNDER_DSCC_VERIFICATION, RETURNED, AWAITING_FINAL_APPROVAL, REJECTED, APPEALED, REGISTERED, READY_FOR_COLLECTION, COLLECTED, CANCELLED, WITHDRAWN, APP_FEE_DUE, FORM_OPEN, SUBMITTED, UNDER_VERIFICATION, UNDER_COMMITTEE_REVIEW, VISIT_SCHEDULED, EXAM_SCHEDULED, EXAM_PASSED, EXAM_FAILED, AWAITING_DECISION, LICENCE_FEE_DUE, AWAITING_ISSUE, ISSUED |
 | workflow | SlaState | GREEN, AMBER, RED |
 | workflow | StageKind | TASK, PAYMENT, BOOKING, SYSTEM, COMMITTEE |

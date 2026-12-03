@@ -76,8 +76,15 @@ def register_decision_hook(application_type: str, hook: DecisionHook) -> None:
 
 
 def needs_quota(round_: CommitteeRound) -> bool:
-    """The final approval of a manufacturer application carries the model quota (X5.2)."""
-    return round_.application.type == ApplicationType.MANUFACTURER_LICENCE and round_.step.is_final
+    """The final approval of a manufacturer application carries the model quota (X5.2), and so
+    does that of a company's model approval (X5.3: the quota, or the number added to it)."""
+    app = round_.application
+    company_model = app.type == ApplicationType.MODEL_APPROVAL and bool(
+        ((app.form_data or {}).get("licence") or {}).get("change")
+    )
+    return (
+        app.type == ApplicationType.MANUFACTURER_LICENCE or company_model
+    ) and round_.step.is_final
 
 
 PAGE = "page.committee"

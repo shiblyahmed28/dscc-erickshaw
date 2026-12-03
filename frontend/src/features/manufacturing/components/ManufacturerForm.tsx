@@ -12,7 +12,15 @@ import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { LocationPicker } from '@/shared/map/LocationPicker'
 import { type SectionName, useManufacturerOptions, useSaveSection } from '../api/manufacturingApi'
-import { asText, COMPANY_FIELDS, type FieldDef, filled, MODEL_FIELDS, type Values } from '../fields'
+import {
+  asText,
+  COMPANY_FIELDS,
+  type FieldDef,
+  filled,
+  MODEL_FIELDS,
+  QUOTA_FIELDS,
+  type Values,
+} from '../fields'
 import { useFieldLabel } from '../useFieldLabel'
 
 type Sections = Record<string, Record<string, unknown>>
@@ -266,7 +274,8 @@ function Owners({
   )
 }
 
-function Model({
+/** The model part of the form: also a company's own new-model application (X5.3). */
+export function ModelPart({
   applicationId,
   section,
   onDirty,
@@ -377,11 +386,38 @@ export function ManufacturerForm({
         most={options.data?.max_owners ?? 20}
         {...(sections.owners ? { section: sections.owners as { people?: Owner[] } } : {})}
       />
-      <Model
+      <ModelPart
         onDirty={onDirty}
         applicationId={applicationId}
         {...(sections.model ? { section: sections.model } : {})}
       />
     </div>
+  )
+}
+
+/** How many more vehicles of an approved model the company asks for, and why (X5.3). */
+export function QuotaPart({
+  applicationId,
+  section,
+  onDirty,
+}: {
+  applicationId: string
+  section?: object
+  onDirty: OnDirty
+}) {
+  const [values, setValues] = useState(() => asText(section as Record<string, unknown>))
+  const set = (name: string, value: string) => setValues((v) => ({ ...v, [name]: value }))
+  return (
+    <SectionCard
+      applicationId={applicationId}
+      name="quota"
+      onDirty={onDirty}
+      saved={Boolean(section)}
+      values={() => filled(values)}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Inputs fields={QUOTA_FIELDS} values={values} set={set} />
+      </div>
+    </SectionCard>
   )
 }
