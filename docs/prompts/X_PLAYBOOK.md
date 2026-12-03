@@ -895,7 +895,7 @@ In Messages 1–5 use `X9.2`. Commit footer `Refs: X9.2`.
 
 ### X0 Housekeeping and shared memory
 
-- [ ] Only `master` exists locally and on GitHub; tag `pre-X` pushed.
+- [ ] Only `puku` exists as the working branch locally and on GitHub; tag `pre-X` pushed.
 - [ ] `CONTEXT_CLAUDE.md`, `/handoff`, `/catchup` work from both accounts.
 - [ ] Old prompts removed with reasons; AGENTS rules match REVISION_X §3.
 - [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.

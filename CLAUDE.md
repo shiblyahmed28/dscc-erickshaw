@@ -18,7 +18,7 @@ The rules above (AGENTS.md) apply in full. This file adds what is specific to Cl
 | `/catchup` | Start of a session: `git pull --ff-only`, read the shared memory, name the next command (not `/resume`, which is built into Claude Code) |
 | `/handoff` | End of a session: handoff entry, STATUS and TODO, commit and push |
 | `/where` | Where the build stands (last done, in progress, next) |
-| `/subphase <ID>` | Build one sub-phase end to end on `master` (plan, build, verify, review, track, commit); ★ sub-phases get the `phase-reviewer` agent |
+| `/subphase <ID>` | Build one sub-phase end to end on `puku` (plan, build, verify, review, track, commit); ★ sub-phases get the `phase-reviewer` agent |
 | `/phase-done <phase>` | Exit check, `STATUS.md`, CHANGELOG, commit and tag `phase-<phase>` |
 | `/audit-phase <phase>` | Audit a closed phase against its prompts with `subphase-auditor` agents; fixes, `docs/reports/audit-phase-<phase>.md`, tag `phase-<phase>-audited` |
 

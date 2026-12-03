@@ -7,7 +7,7 @@ argument-hint: [sub-phase, optional]
 
 The repository is the only memory both accounts share (either one may run the next session, ADR-X20). Do every step in order.
 
-1. `git branch --show-current` must be `master`. `git status --short` and `git log --oneline -5`.
+1. `git branch --show-current` must be `puku`. `git status --short` and `git log --oneline -5`.
 2. **Refuse to hand off with unexplained changes.** Every modified or untracked file must be either finished work that belongs in a commit, or half-built work you can describe. If you cannot say where a change came from (it may be the other account's or the human's), show it, ask, and stop.
    - Finished and checked work: commit it first with its own message and `Refs:` footer.
    - Half-built work with red or unrun tests: **do not commit it** (AGENTS.md §10b). Describe it in the entry and in STATUS "In progress", list the files, and say that they exist only on this laptop.
@@ -19,5 +19,5 @@ The repository is the only memory both accounts share (either one may run the ne
    - Keep the newest 30 entries; move older ones, unchanged, to the top of `docs/archive/handoff-log.md` (create it if needed).
 5. `STATUS.md`: the "Now" table, "Next to-do" and "In progress" must match reality, plus one session-log line (keep 10). `TODO.md`: tick or `[~]` what changed; "Current sub-phase" matches STATUS.
 6. Commit only these tracking files: `chore(handoff): <sub-phase> <state>`, with the attribution lines of this session. If a sub-phase is half built and its tests are red or were not run, **commit nothing** (AGENTS.md §10b): leave the tracking edits uncommitted too, say so, and skip step 7. When the session was an independent review of a ★ sub-phase, add the footer `Refs: <ID> review`, also when the review found nothing (`/catchup` looks for it).
-7. `git push origin master`. Never force. If the push is rejected, `git pull --ff-only`; if that fails, stop and tell the human (no rebase, no merge, no force).
+7. `git push origin puku`. Never force. If the push is rejected, `git pull --ff-only`; if that fails, stop and tell the human (no rebase, no merge, no force).
 8. Reply with: the commit hash, pushed or not, any uncommitted files, and the exact first command of the next session (`/catchup`, then …).

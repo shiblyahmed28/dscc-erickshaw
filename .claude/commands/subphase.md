@@ -1,5 +1,5 @@
 ---
-description: Build one DSCC sub-phase end to end on master (plan, build, verify, review, track, commit)
+description: Build one DSCC sub-phase end to end on the puku branch (plan, build, verify, review, track, commit)
 argument-hint: <sub-phase, e.g. X1.1 | next (older: W1.1 | P7.1 | R1.1)>
 ---
 
@@ -23,7 +23,7 @@ Read in this order: `CONTEXT_CLAUDE.md` (system map, newest 3 handoff entries), 
 
 ## 2. Pre-flight checks — stop and ask only if one fails
 
-- On branch `master` (`git branch --show-current`). Never create or switch branches.
+- On branch `puku` (`git branch --show-current`). Never create or switch branches.
 - `git status` clean. If not: show the changes and ask whether they belong to an unfinished sub-phase (`STATUS.md` "In progress") — continue it — or should be discarded.
 - Every "Needs done" sub-phase is ticked in `TODO.md` and listed as completed in `STATUS.md`. If not, say which is missing and stop.
 - If this sub-phase is already marked done, say so and stop.
@@ -56,7 +56,7 @@ Run the commands in the prompt's **Verify** section and the automatable **Done w
 - `TODO.md`: tick items, sub-phase `[x]`, "Current sub-phase" → next one.
 - `STATUS.md` per `AGENTS.md` §10b: Now table, Next to-do (top 3), Completed row (date, commit, review: self / reviewer), Phases table, blockers, decisions, gaps, clear "In progress", one session-log line.
 - For a code change `make ci` must be green: run it once, at the end, after targeted tests are green. For documents only, follow `AGENTS.md` §10a "Which checks to run".
-- One commit on `master` (a few if very large), conventional message, footer `Refs: <ID>`. Push if a remote exists. Never force-push, never tag here (tags happen in `/phase-done`).
+- One commit on `puku` (a few if very large), conventional message, footer `Refs: <ID>`. Push if a remote exists. Never force-push, never tag here (tags happen in `/phase-done`).
 - Finish by doing the `/handoff` steps (`.claude/commands/handoff.md`).
 
 ## 8. Report

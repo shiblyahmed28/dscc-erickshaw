@@ -18,7 +18,7 @@ Everything is a demonstration. All transactional data is demo data.
 
 ## 2. Ways of working
 
-- **One branch, `master`.** `kilocode` is merged and deleted in X0.1. Push `master` and tags to GitHub after every sub-phase.
+- **One branch, `puku`.** (The human's decision of 2026-12-03, ADR-X45: `puku` replaces `master` as the single working branch; the rule of one branch is unchanged.) `kilocode` is merged and deleted in X0.1. Push `puku` and tags to GitHub after every sub-phase.
 - **Two Claude accounts, one repository, never at the same time.** The repository is the only shared memory:
   - `CONTEXT_CLAUDE.md` (root): a short **system map** kept current, and a **handoff log** (newest first, one entry per session).
   - `/handoff` at the end of every session (writes the entry, updates STATUS and TODO, commits, pushes). `/catchup` at the start of a session.

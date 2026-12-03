@@ -1,11 +1,11 @@
 ---
-description: Audit a finished DSCC phase against its prompts, sub-phase by sub-phase; build missing parts and fix bugs on master
+description: Audit a finished DSCC phase against its prompts, sub-phase by sub-phase; build missing parts and fix bugs on the puku branch
 argument-hint: <phase: X0-X9 (older: W0-W12, R0-R6 or 0-9)>
 ---
 
 # Audit Phase $ARGUMENTS
 
-Goal: prove that everything the Phase $ARGUMENTS prompts asked for exists and works. Where something is missing, build it; where something is broken, fix it. Work only on `master`; never create branches. Stop and ask the human only for the cases in "When to ask" at the end.
+Goal: prove that everything the Phase $ARGUMENTS prompts asked for exists and works. Where something is missing, build it; where something is broken, fix it. Work only on `puku`; never create branches. Stop and ask the human only for the cases in "When to ask" at the end.
 
 ## Revision X phases (`X0`…`X9`)
 
@@ -15,7 +15,7 @@ Start with `git pull --ff-only` (if it fails, stop). Write the phase in capitals
 
 1. Read `STATUS.md`, `TODO.md`, `CLAUDE.md`, `AGENTS.md`, `docs/WORKPLAN.md` (Phase $ARGUMENTS), and the Phase $ARGUMENTS exit check and "Extra review points" in `docs/archive/HOW_TO_USE.md`.
 2. List the sub-phase prompts: for a number `n` → `ls docs/prompts/P$ARGUMENTS.*.md`; for a revision phase like `R1` or `W1` → `ls docs/prompts/$ARGUMENTS.*.md`; in numeric order. Read `docs/REVISION_W.md` (and `docs/REVISION_R.md` for R phases) and apply each original prompt's section 0 "Amendments from Revision R" when judging it (the amended behaviour is the requirement). Skip a sub-phase only if `TODO.md`/`STATUS.md` mark it "skipped" with a reason (e.g. P9.1/P9.2 when GPS is not adopted) — list it as skipped in the report.
-3. Pre-flight: on `master`, `git status` clean (if not, show the changes and ask). Start the stack (`make up`, `make migrate`, seeds as the prompts require) and get a **baseline** under `AGENTS.md` §10a "Which checks to run": reuse the last green `make ci` / `make e2e` when only documents changed since the tested commit, otherwise run what it requires. Note every failing test.
+3. Pre-flight: on `puku`, `git status` clean (if not, show the changes and ask). Start the stack (`make up`, `make migrate`, seeds as the prompts require) and get a **baseline** under `AGENTS.md` §10a "Which checks to run": reuse the last green `make ci` / `make e2e` when only documents changed since the tested commit, otherwise run what it requires. Note every failing test.
 4. Create `docs/reports/audit-phase-$ARGUMENTS.md` with a table: Sub-phase | Items checked | Gaps | Bugs | Fixed | Deferred (waiting on DSCC/human) | Result. Update it as you go — it is also your resume point if the session runs out of context.
 
 ## 1. Audit each sub-phase, in order
@@ -29,7 +29,7 @@ Then, yourself, for that sub-phase:
 4. **DEFERRED** items (things the docs say wait for DSCC: `TODO(PAYMENT-DOCS)`, SAMPLE geography, pending fees/fines, official holidays, server details) → do not invent them; list them under "Deferred" and in `STATUS.md` blockers.
 5. **DEVIATION-RECORDED** (an ADR or CHANGELOG note explains the difference) → accept; note it.
 6. Re-run that sub-phase's Verify until green. Update the audit report row.
-7. Commit on `master` once the sub-phase is clean: `fix(<area>): audit Phase $ARGUMENTS — <ID> gaps and bugs` with footer `Refs: <ID>, audit`. If nothing changed, no commit.
+7. Commit on `puku` once the sub-phase is clean: `fix(<area>): audit Phase $ARGUMENTS — <ID> gaps and bugs` with footer `Refs: <ID>, audit`. If nothing changed, no commit.
 
 Keep each fix inside the sub-phase it belongs to. If a fix needs something a **later** phase builds, do not build it — record it as a follow-up in `TODO.md`.
 
@@ -44,7 +44,7 @@ Keep each fix inside the sub-phase it belongs to. If a fix needs something a **l
 
 1. Finish `docs/reports/audit-phase-$ARGUMENTS.md`: summary, table, fixed list (with commits), deferred list, remaining risks, test counts before/after, coverage.
 2. Update `STATUS.md` (Phases table: "done, audited"; blockers; gaps; session-log line) and `TODO.md` follow-ups.
-3. Commit on `master`: `docs: Phase $ARGUMENTS audit report` with footer `Refs: Phase $ARGUMENTS, audit`. Then `git tag -a phase-$ARGUMENTS-audited -m "Phase $ARGUMENTS audited"`. Push master and tags if a remote exists.
+3. Commit on `puku`: `docs: Phase $ARGUMENTS audit report` with footer `Refs: Phase $ARGUMENTS, audit`. Then `git tag -a phase-$ARGUMENTS-audited -m "Phase $ARGUMENTS audited"`. Push puku and tags if a remote exists.
 4. Report to the human:
 ```
 🔎 Audit Phase $ARGUMENTS: PASS | PASS WITH DEFERRED ITEMS | FAIL

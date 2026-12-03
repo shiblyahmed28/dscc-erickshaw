@@ -121,6 +121,11 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X38 | The independent reviews of ★ sub-phases are done at the end of their phase, with the phase audit | Accepted (the human, 2026-12-03) |
 | ADR-X39 | Accidents: vehicles, people and photos in their own rows; one chain of statuses; history follows the reader's rights; the inspector sees the vehicle without names | Accepted (X4.2) |
 | ADR-X40 | Phase X4 audit: the paying driver's history makes the repeat fine; a fine stops printing only with the block on; narrower zone-officer rights | Accepted (the human and X4 audit) |
+| ADR-X41 | The manufacturer licence application | Accepted (X5.1) |
+| ADR-X42 | The manufacturer committee, the licence and the company login | Accepted (X5.2) |
+| ADR-X43 | Company renewal, further models and larger quotas | Accepted (X5.3) |
+| ADR-X44 | Chassis protection: quota, part numbers, sale code, silent check, freeze | Accepted (X5.4) |
+| ADR-X45 | The single working branch is `puku`, not `master` | Accepted (the human, 2026-12-03) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1058,3 +1063,15 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 11. **Locks:** chassis row, then company licence, then model licence. The duplicate freeze is part of the submit transaction: a submit that fails later rolls it back and the next try freezes again.
 
 **Consequences.** Servers run `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_templates` and restart the worker. Existing tests that pass an application's inspection now answer the part numbers; tests that added manufacturer chassis now give a model licence and the part numbers. Known cost: anyone who knows an approved chassis number can freeze it with wrong codes (`REVISION_X.md` §8.2.3 asks for exactly this); the citizen check stays rate limited.
+
+### ADR-X45 The single working branch is `puku`, not `master` (2026-12-03)
+
+**Context.** `AGENTS.md` §8 has said since the start that all work happens directly on `master`, and every command in `.claude/commands/` checks the branch name and pushes to `origin master`. The human now works on the branch `puku` and uses it for the whole session and afterwards. At the time of the decision `puku`, `master`, `origin/master` and `origin/puku` all pointed at the same commit (`0d1a2ce`), so nothing was lost by the change.
+
+**Decision.**
+1. **`puku` is the single working branch.** `master` stays as it is and is not used for new work. The rule of one branch (no feature branches, no merge, no pull request) is unchanged; only the name changes.
+2. **The commands follow the branch.** `.claude/commands/{catchup,subphase,handoff,audit-phase,phase-done}.md` check `git branch --show-current` against `puku` and push to `origin puku`; `.claude/settings.json` allows `git push origin puku` and keeps the force-push denials for it.
+3. **The documents state the branch.** `AGENTS.md` §8 and §10 and `CLAUDE.md` name `puku`; older text about `master` in other documents is history, not the rule.
+4. **Remote default branch is untouched.** `origin/master` still points at the same commit; this decision changes only which branch the project works on. Renaming the remote's default branch was considered and rejected as a larger change to a shared remote.
+
+**Consequences.** A session that finds itself on `master` is on the wrong branch: stop and tell the human rather than switching branches. Phase tags (`phase-X<n>`, `phase-X<n>-audited`) are unchanged and still carry the `puku` commits. No code, migration or data changes.

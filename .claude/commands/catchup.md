@@ -6,7 +6,7 @@ description: Start a session - pull, read the shared memory, say where we are an
 
 Apart from `git pull --ff-only`, change nothing: no edits, commits, tests, builds or stack commands.
 
-1. `git branch --show-current` (must be `master`), `git status --short`, then `git pull --ff-only`. If the tree is dirty or the pull fails, show why; do not stash, reset, merge or rebase.
+1. `git branch --show-current` (must be `puku`), `git status --short`, then `git pull --ff-only`. If the tree is dirty or the pull fails, show why; do not stash, reset, merge or rebase.
 2. Read `CONTEXT_CLAUDE.md` (the system map and the newest 3 handoff entries), `STATUS.md`, and the current part of `TODO.md` ("Current sub-phase" and the Revision X checklist).
 3. `git log --oneline -5`; `echo "${DSCC_AGENT_ACCOUNT:-unknown}"`. For the next sub-phase, read its row in `docs/prompts/X_PLAYBOOK.md` Part C.
 4. Reply in at most 10 lines:
