@@ -2,13 +2,17 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X4.2 — Accidents and enforcement records (`docs/prompts/X4.2-accidents-and-records.md`, Sonnet), after the independent review of X4.1 ★ in a fresh session.** X4.1 is built (2026-12-03). Phase X3 is closed and audited (`phase-X3`, `phase-X3-audited`). The human's manual tests of X2, X3 and X4.1 are pending.
+**Current sub-phase: X4.2 — Accidents and enforcement records (`docs/prompts/X4.2-accidents-and-records.md`, Sonnet).** X4.1 is built (2026-12-03); its independent review is done after X4.2, with the X4 audit (ADR-X38). Phase X3 is closed and audited (`phase-X3`, `phase-X3-audited`). The human's manual tests of X2, X3 and X4.1 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
 Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, manual-test steps and logs) is unchanged in [`docs/archive/TODO-before-X.md`](docs/archive/TODO-before-X.md). This file holds only the X plan and what is still open.
 
 ---
+
+## Reviews due at the end of the current phase (ADR-X38)
+
+- [ ] After X4.2 and `/phase-done X4`, in a fresh session: `/audit-phase X4` and the independent review of **X4.1** ★ (`git log --grep "Refs: X4.1"`). Before X5.1.
 
 ## Revision X checklist
 
@@ -82,7 +86,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ### [x] X4.1 — Traffic cases and fines: filing, payer rules, citizen page ★ (2026-12-03)
 - Built: file-case screen with QR, profile and search entry; payer rules fixed at filing; several offences as one case each; citizen "মামলা ও জরিমানা"; case notices and fine reminders; the unpaid-fine block; five Police settings (ADR-X37). Migrations `enforcement/0007`, `iam/0020`, `notify/0004`.
-- Review: in-session `phase-reviewer` PASS WITH FIXES (2 high, 3 medium, 7 low); all fixed. **Independent review in a fresh session still due** (ADR-X20). Built on Sonnet 5.5, not Opus.
+- Review: in-session `phase-reviewer` PASS WITH FIXES (2 high, 3 medium, 7 low); all fixed. **Independent review due after X4.2, with the X4 audit** (ADR-X38). Built on Sonnet 5.5, not Opus.
 - **Gaps:** CHANGELOG `[X4.1]` and "New from X4.1" under Follow-ups (accidents and history are X4.2; no browser spec; not checked by hand in a browser).
 - **Bugs:** found and fixed: the "mark settled" help text; the review findings; the licence foreign key that broke reversing `iam` (caught by `make ci`). Open: none known.
 - **Manual tests (result: pending):** (1) open a demo plate's QR as the police administrator (or the inspector for a Z3 plate), file a case, log in as the owner, pay, see it settled; (2) turn on "the identified driver pays", file with a driver, check both portals; (3) turn on the unpaid-fine block and try a duplicate plate.

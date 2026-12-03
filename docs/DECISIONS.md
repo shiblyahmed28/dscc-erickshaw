@@ -118,6 +118,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X35 | Modules: ten module codes on every permission, settings group and menu item; the shared licensing engine has its own menu group; the settings hub is for those who may change a setting | Accepted (X3.5) |
 | ADR-X36 | Phase X3 audit: a licence signatory setting; withdraw instead of paying the licence fee; the auditor's read-only settings hub; "select all" leaves out master-settings rights | Accepted (X3 audit) |
 | ADR-X37 | Cases and fines: one case per offence; the payer is fixed at filing; what an unpaid fine blocks; refunded fines are not billed again; case officers open driving licences | Accepted (X4.1) |
+| ADR-X38 | The independent reviews of ★ sub-phases are done at the end of their phase, with the phase audit | Accepted (the human, 2026-12-03) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -951,3 +952,14 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 14. **Repeat fine:** a driver filed from their profile and from their driving licence is the same driver.
 
 **Consequences.** Existing servers run `migrate`, `seed_settings` and `seed_templates`; a notification data migration adds push and the SMS to the payer's rules and updates unedited filed-case texts. X6 builds the driving licences these cases point at.
+
+### ADR-X38 Independent reviews at the end of each phase (2026-12-03)
+
+**Context.** ADR-X20 required each ★ sub-phase to have an independent review in a fresh session before the next one started. After X4.1 the human asked to build further before reviewing.
+
+**Decision** (the human's, 2026-12-03).
+1. A phase is built completely first. Then, in a fresh session, `/audit-phase` runs **and** the independent review of each ★ sub-phase of that phase (`phase-reviewer`). Both are done before the next phase starts. No session asks for a review between two sub-phases of one phase.
+2. This includes X4.1: X4.2 is built next, then X4 is closed and audited and X4.1 reviewed.
+3. Unchanged for every sub-phase: its Verify section, `make ci`, and for ★ sub-phases the in-session `phase-reviewer`, with its high and medium findings fixed before the commit.
+
+**Consequences.** A flaw found at the audit may mean reworking later sub-phases of the same phase. This wins over ADR-X20 and over any older text in the playbook, the prompts or `.claude/commands` that asks for a review before the next sub-phase.

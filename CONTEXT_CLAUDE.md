@@ -100,6 +100,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 — account unknown (env unset) — reviews move to the end of each phase (ADR-X38)
+- State: documents only; nothing half built.
+- Last commit: `d94816b` chore(handoff): X4.1 done, independent review due
+- Changed: the human decided that ★ independent reviews happen at the end of their phase, with the phase audit (ADR-X38; `AGENTS.md` §10; `TODO.md` "Reviews due at the end of the current phase").
+- Next: `/clear`, `/catchup`, `/subphase X4.2` (Sonnet); then `/phase-done X4`; then fresh session: `/audit-phase X4` plus the independent review of X4.1; then X5.1. Do not ask for the X4.1 review before X4.2, although `/catchup` and `/subphase` text still mentions it.
+- Open questions: the ADR-X37 choices for the human.
+- Traps: as in the X4.1 entry below.
+
 ### 2026-12-03 04:55 — account unknown (env unset) — X4.1 done (★ review due)
 - State: X4.1 built, committed and pushed; nothing half built; `Revision X: 20/36`. `make ci` 2829 / 729, coverage 94.01 %; e2e 45/45. In-session `phase-reviewer`: 2 high, 3 medium, 7 low, all fixed.
 - Last commit: `f812d79` feat(enforcement): file traffic cases, payer rules and the citizen's cases page
@@ -332,11 +340,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/model sonnet`, `/catchup`, then `/subphase X1.4`.
 - Open questions: Police to confirm the seeded fine amounts.
 - Traps: an OVERPAYMENT payment is SUCCESS but not in `paid_total`; anything summing refunds against `paid_total` must exclude its refunds.
-
-### 2026-12-01 12:21 — account A — X1.3 done
-- State: X1.3 (enforcement money, ★) built, checked, committed and pushed. Nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium fixed or recorded). The independent ★ review in a fresh session is still due before X1.4 (ADR-X14).
-- Last commit: `ac48a57` feat(enforcement): X1.3
-- Changed: `enf_offence_fine` versions (Police settings page `/settings/offences`), repeat fine (`ENF_REPEAT_WINDOW_DAYS`), invoice built once (`create_invoice(unit_amounts, vat_off)`), invoice→case locks, reversal and new refunded hook re-open a case (`enforcement.case_reopened`), manual-cancel guard on fine invoices, `case.view` + `registration.suspend_for_case` (130 permissions), case_officer lost `settings.police.enforcement`. Migrations enforcement 0004–0006, finance 0017, iam 0013 applied to the dev DB; seed_offences/permissions/roles run. `make ci` green (2303 / 655), `make e2e` 44/44. ADR-X19.
-- Next: `/clear`, `/catchup`, then review X1.3: `phase-reviewer` on `git log --grep "Refs: X1.3"`, fix high/medium, commit with footer `Refs: X1.3 review`. Then `/subphase X1.4` (Sonnet).
-- Open questions: Police to confirm fine amounts (seeded defaults are not from the Gazette). Gaps under X1.3 in `TODO.md`.
-- Traps: business-rule errors are HTTP 422, not 400. A fine invoice must never carry the application (application flows would cancel it). `make_driver` returns the person (`.driver_profile` for the profile). Test functions with annotations are type-checked: narrow `fine_invoice` before use.

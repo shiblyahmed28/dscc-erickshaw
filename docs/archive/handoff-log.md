@@ -1,5 +1,13 @@
 # Older handoff entries (moved unchanged from CONTEXT_CLAUDE.md)
 
+### 2026-12-01 12:21 — account A — X1.3 done
+- State: X1.3 (enforcement money, ★) built, checked, committed and pushed. Nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium fixed or recorded). The independent ★ review in a fresh session is still due before X1.4 (ADR-X14).
+- Last commit: `ac48a57` feat(enforcement): X1.3
+- Changed: `enf_offence_fine` versions (Police settings page `/settings/offences`), repeat fine (`ENF_REPEAT_WINDOW_DAYS`), invoice built once (`create_invoice(unit_amounts, vat_off)`), invoice→case locks, reversal and new refunded hook re-open a case (`enforcement.case_reopened`), manual-cancel guard on fine invoices, `case.view` + `registration.suspend_for_case` (130 permissions), case_officer lost `settings.police.enforcement`. Migrations enforcement 0004–0006, finance 0017, iam 0013 applied to the dev DB; seed_offences/permissions/roles run. `make ci` green (2303 / 655), `make e2e` 44/44. ADR-X19.
+- Next: `/clear`, `/catchup`, then review X1.3: `phase-reviewer` on `git log --grep "Refs: X1.3"`, fix high/medium, commit with footer `Refs: X1.3 review`. Then `/subphase X1.4` (Sonnet).
+- Open questions: Police to confirm fine amounts (seeded defaults are not from the Gazette). Gaps under X1.3 in `TODO.md`.
+- Traps: business-rule errors are HTTP 422, not 400. A fine invoice must never carry the application (application flows would cancel it). `make_driver` returns the person (`.driver_profile` for the profile). Test functions with annotations are type-checked: narrow `fine_invoice` before use.
+
 ### 2026-12-01 11:01 — account A — X1.2 done
 - State: X1.2 (garage integrity) built, checked, committed and pushed. Nothing half built. Not ★; self-reviewed.
 - Last commit: `df2026f` fix(garage): X1.2
