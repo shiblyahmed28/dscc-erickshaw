@@ -462,6 +462,7 @@ Review lows and follow-ups:
 - A reversed licence fee stops the issue but does not put the application back to `LICENCE_FEE_DUE`; no sweep picks up applications left in `AWAITING_ISSUE` by a lost task.
 - A commit failure after the Keycloak account was made leaves the account (retry needs another address).
 - Missing tests: two issues at once; an issuer out of scope; the task's retry and last-retry notice.
+- `e2e/manufacturer.spec.ts` skips itself while a manufacturer committee is active on the database it runs against (one committee per purpose): retire a hand-made one before `make e2e`, or the path is not checked.
 - For X5.3/X5.4: the model specification and speedometer stay only in `form_data` (`ApprovedModel.buet_ref` empty); manufacturers an administrator already made are not matched; a `MODEL_APPROVAL` gets no quota and has no issuer yet.
 
 ### New from X5.1 (2026-12-03)
