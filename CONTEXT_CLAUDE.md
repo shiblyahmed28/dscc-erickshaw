@@ -102,6 +102,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 18:07 — account unknown (env unset) — X5.4 done
+- State: X5.4 built, committed and pushed; nothing half built; `Revision X: 25/36`. `make ci` 2967 / 760, coverage 94.14 %. e2e 45 passed, 1 flaky (`approvals.spec.ts`, then 2/2 without retries). In-session `phase-reviewer`: 0 high, 6 medium, 10 low; mediums fixed except the staff exemption (the human decides).
+- Last commit: `901926b` feat(fleet): chassis quota, part numbers, sale code and freeze protection
+- Changed: model-licence quota per manufacturer chassis, required part numbers and plate photo, sale with one-time code or buyer NID, freeze and unfreeze, parts match at inspection (ADR-X44); permissions `manufacturer.sales`, `chassis.unfreeze`; built on Sonnet.
+- Next: `/clear`, `/catchup`, then `/subphase X5.5` (Sonnet); then `/phase-done X5`; then in a fresh session `/audit-phase X5` with the reviews of X5.1, X5.2 and X5.4 (ADR-X38).
+- Open questions: ADR-X44 point 9 (staff chassis records skip quota and part numbers) and the other ADR-X44 choices; M1 from X5.2.
+- Traps: restart `worker` and `beat` on the dev stack (not done: the new alerts are not delivered until then); a chassis added by a manufacturer in a test needs a model licence and the part numbers (`fleet/tests/chassis_helpers.py`); passing an application's inspection needs `serial_matches` (`all_parts_match`); notification subscribers are off in tests (call `notify.services.handle_event`).
+
 ### 2026-12-03 15:49 — account unknown (env unset) — X5.3 done
 - State: X5.3 built, committed and pushed; nothing half built; `Revision X: 24/36`. `make ci` 2922 / 752, coverage 94.13 %. e2e: 40 passed, 6 failed on a bug then fixed (`iam/0021`); those five spec files rerun 7/7. Self-review only.
 - Last commit: `a2c8a89` feat(manufacturing): company renewal, more models and larger quota
@@ -334,11 +342,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, decide the staff-receipt permission (TODO "New from the X1 audit"), then `/subphase X2.3` (Sonnet).
 - Open questions: staff-receipt permission (X2.3); `stash@{0}` before X2.4; manual tests pending (X2.2: online without a driver, Blue Book "চালক নেই"; wrong sale code three times, same message).
 - Traps: in a session started before the docker group change use `sg docker -c '…'` for docker and make. A citizen can claim only a chassis with a sale record: set it with `sale_code` / `buyer_nid` on the chassis API (X5.4 builds the manufacturer screen). Tests: `vehicle_new(model, claim_user=user)` for an online pick; `zone_garage(zone, garage=…)` picks an approved garage. A typed (legacy) vehicle is built in tests with `make_legacy_manual`.
-
-### 2026-12-01 19:09 — account unknown (env unset) — X2.1 independent review done
-- State: independent ★ review of X2.1 done (fresh session, `phase-reviewer`, no tests run): PASS WITH FIXES, 0 high, 2 medium, 8 low. The human said **no fixing now**: every finding is in TODO.md Follow-ups → "New in Revision X". Nothing half built.
-- Last commit: `89c9738` chore(handoff): X2.1 done
-- Changed: TODO.md (review findings, current-sub-phase line), STATUS.md, this entry. No code.
-- Next: `/clear`, `/catchup`, then ask the human the rule-19 question below, then `/subphase X2.2`.
-- Open questions: **rule 19 / ADR-X24 (8)**: may a citizen see the full NID of a driver staff entered on their counter application? Recommended: no (open sealed NIDs only in blocks the citizen typed). Staff-receipt permission (X2.3). Manual tests pending.
-- Traps: `/person/persons|owners|drivers/?q=` still accepts a full NID (lands in access logs and the TanStack cache key) and `test_x21_urls.py`'s docstring claims a refusal no test checks. X2.2 touches `WizardVehiclesView` and the driver steps: settle the low `owner_nid` item and the rule-19 item there.

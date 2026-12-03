@@ -1,5 +1,13 @@
 # Older handoff entries (moved unchanged from CONTEXT_CLAUDE.md)
 
+### 2026-12-01 19:09 — account unknown (env unset) — X2.1 independent review done
+- State: independent ★ review of X2.1 done (fresh session, `phase-reviewer`, no tests run): PASS WITH FIXES, 0 high, 2 medium, 8 low. The human said **no fixing now**: every finding is in TODO.md Follow-ups → "New in Revision X". Nothing half built.
+- Last commit: `89c9738` chore(handoff): X2.1 done
+- Changed: TODO.md (review findings, current-sub-phase line), STATUS.md, this entry. No code.
+- Next: `/clear`, `/catchup`, then ask the human the rule-19 question below, then `/subphase X2.2`.
+- Open questions: **rule 19 / ADR-X24 (8)**: may a citizen see the full NID of a driver staff entered on their counter application? Recommended: no (open sealed NIDs only in blocks the citizen typed). Staff-receipt permission (X2.3). Manual tests pending.
+- Traps: `/person/persons|owners|drivers/?q=` still accepts a full NID (lands in access logs and the TanStack cache key) and `test_x21_urls.py`'s docstring claims a refusal no test checks. X2.2 touches `WizardVehiclesView` and the driver steps: settle the low `owner_nid` item and the rule-19 item there.
+
 ### 2026-12-01 18:55 — account unknown (env unset) — X2.1 done (★ review due)
 - State: X2.1 built, committed and pushed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (4 medium), all fixed. The **independent review in a fresh session is still due** (ADR-X20) before X2.2.
 - Last commit: `dbc9da8` feat(security): no masking anywhere for staff; NIDs sealed at rest
