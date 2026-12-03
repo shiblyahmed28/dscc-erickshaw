@@ -102,6 +102,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 13:40 — account unknown (env unset) — X5.2 done
+- State: X5.2 built, committed and pushed; nothing half built; `Revision X: 23/36`. `make ci` 2902 / 749, coverage 94.13 %; e2e 46/46. In-session `phase-reviewer`: 1 high, 5 medium, 9 low; high, four mediums and three lows fixed. Independent review comes with the X5 audit (ADR-X38).
+- Last commit: `f6f58ae` feat(manufacturing): manufacturer committee, factory visit, licence and account
+- Changed: post-visit committee round with gates and quota, `manufacturing/issue.py`, `licensing/gates.py`, company login on the company e-mail (ADR-X42, the human's choice), spec `e2e/manufacturer.spec.ts`; built on Sonnet, not Opus.
+- Next: `/clear`, `/catchup`, then `/subphase X5.3` (Sonnet).
+- Open questions: M1 (TODO "New from X5.2"): the company-e-mail refusal lets a paying applicant learn which addresses have an account; keep it or check only at issue.
+- Traps: restart `worker` and `beat` on the dev stack (not done in this session); a targeted pytest run without `infra/scripts/full-speed.sh` took 20 minutes instead of about 2; the X5.2 manual test is pending.
+
 ### 2026-12-03 12:00 — account unknown (env unset) — X5.1 done
 - State: X5.1 built, committed and pushed; nothing half built; `Revision X: 22/36`. `make ci` 2875 / 743, coverage 94.12 %; e2e 45/45. In-session `phase-reviewer`: 0 high, 5 medium and 6 lows fixed. Independent review comes with the X5 audit (ADR-X38).
 - Last commit: `caf0190` feat(manufacturing): manufacturer licence application
@@ -334,11 +342,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/model opus`, `/catchup`, then run the independent `phase-reviewer` on the X2.1 commit (Refs: X2.1); then `/subphase X2.2`.
 - Open questions: staff-receipt permission (X2.3); manual tests all pending (X2.1: profile/Blue Book/export full NID; audit after a password reset shows no secret).
 - Traps: never put a plain NID in stored JSON: seal it. Persons are city-wide, so every `page.owners`/`page.drivers` holder (police too) now sees every full NID. Old Blue Book snapshots and audit rows keep their masked values.
-
-### 2026-12-01 17:48 — account unknown (env unset) — phase X1 closed
-- State: X1 closed and audited; tags `phase-X1`, `phase-W-closed`, `phase-X1-audited` pushed. Nothing half built.
-- Last commit: `75737b7` chore: close phase X1
-- Changed: trackers only (phase entry in CHANGELOG, STATUS, TODO; permission count 130 in the map). Test results reused from `cc5d144` (backend 2373 / frontend 657 / e2e 44/44).
-- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X2.1` (★: independent review before X2.2).
-- Open questions: the staff-receipt permission (TODO "New from the X1 audit"); DSCC REGULARISE papers; Police fine amounts. Manual tests all pending. Before X2.4: decide `stash@{0}` (TODO, X0.1).
-- Traps: X2.1 removes masking: rules 2 and 17 change then; read `AGENTS.md` §5 and ADR-X01/X12 first.
