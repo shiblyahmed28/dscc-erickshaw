@@ -36,7 +36,7 @@ def may_read_certificate(user: Any, file: Any) -> bool:
 # ------------------------------------------------------------------ X5.5: production reports
 
 
-def _chassis_counts(makers: QuerySet[Manufacturer]) -> dict[Any, dict[str, int]]:
+def _chassis_counts(makers: QuerySet[Manufacturer]) -> dict[Any, dict[str, Any]]:
     """Chassis counts per approved model: created, approved, sold, registered and frozen.
 
     The counts come from the chassis rows themselves, not from the licence's ``quota_used``: a
@@ -58,7 +58,7 @@ def _chassis_counts(makers: QuerySet[Manufacturer]) -> dict[Any, dict[str, int]]
             chassis_frozen=Count("pk", filter=Q(frozen_at__isnull=False), distinct=True),
         )
     )
-    return {row["approved_model_id"]: row for row in rows}
+    return {row["approved_model_id"]: dict(row) for row in rows}
 
 
 def _licences_by_model(organisation_ids: list[Any]) -> dict[Any, Any]:
@@ -133,23 +133,25 @@ def model_production(makers: QuerySet[Manufacturer]) -> list[dict[str, Any]]:
 
 
 def _current_sales(chassis_ids: list[Any]) -> dict[Any, Any]:
-    """The current sale of each chassis (the newest row; a later row closes the earlier one)."""
+    """The current sale of each chassis.
+
+    Only a sale with ``is_current`` counts (ADR-X46 point 4): a closed sale is history and its
+    buyer no longer holds the chassis. Clearing the sale code closes the sale without a
+    successor, so a chassis may have no current sale at all - and then it has no sale date and
+    no buyer NID, in this list and in the CHASSIS dataset alike."""
     from apps.fleet.models import ChassisSale
 
     sales: dict[Any, Any] = {}
     for sale in (
-        ChassisSale.objects.filter(chassis_id__in=chassis_ids)
+        ChassisSale.objects.filter(chassis_id__in=chassis_ids, is_current=True)
         .select_related("chassis")
         .order_by("-created_at")
     ):
-        if sale.is_current or sale.chassis_id not in sales:
-            sales.setdefault(sale.chassis_id, sale)
+        sales.setdefault(sale.chassis_id, sale)
     return sales
 
 
-def chassis_registrations(
-    makers: QuerySet[Manufacturer], *, limit: int | None = None
-) -> list[dict[str, Any]]:
+def chassis_registrations(makers: QuerySet[Manufacturer]) -> list[dict[str, Any]]:
     """X5.5: which registration number went to which chassis.
 
     One row per chassis: the model, the manufacturer, the sale (date, buyer), the registration
@@ -162,8 +164,6 @@ def chassis_registrations(
         .prefetch_related("used_by_vehicle__registrations", "used_by_vehicle__garage_links")
         .order_by("chassis_no")
     )
-    if limit is not None:
-        qs = qs[:limit]
     chassis_list = list(qs)
     sales = _current_sales([c.pk for c in chassis_list])
     rows: list[dict[str, Any]] = []
@@ -177,7 +177,7 @@ def chassis_registrations(
                 None,
             )
         owner = registration.owner_person if registration else None
-        ward = ""
+        ward: Any = ""
         if vehicle is not None:
             link = next((g for g in vehicle.garage_links.all() if g.is_primary), None)
             if link is not None and link.garage is not None:

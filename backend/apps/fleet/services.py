@@ -267,7 +267,8 @@ def create_model(
     request: Any = None,
     **fields: Any,
 ) -> ApprovedModel:
-    """DSCC adds an approved model; a manufacturer's own model is created PENDING (X1.1 S3)."""
+    """DSCC adds an approved model. A manufacturer's own model comes through the X5.2 committee
+    and is created approved with it (X5.3); there is no pending state to wait in."""
     unknown = set(fields) - set(MODEL_FIELDS)
     if unknown:
         raise TypeError(f"unknown model fields: {sorted(unknown)}")
@@ -334,7 +335,7 @@ def _resolve_model(model_id: Any) -> ApprovedModel:
     model = ApprovedModel.objects.select_related("manufacturer").filter(pk=model_id).first()
     if model is None:
         raise _err("MODEL_NOT_FOUND")
-    if model.status != ModelStatus.APPROVED:  # a pending or rejected model is not offered (X1.1)
+    if model.status != ModelStatus.APPROVED:  # a withdrawn or rejected model is not offered (X5.2)
         raise _err(
             "MODEL_WITHDRAWN" if model.status == ModelStatus.WITHDRAWN else "MODEL_NOT_FOUND"
         )

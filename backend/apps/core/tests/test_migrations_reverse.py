@@ -48,6 +48,10 @@ def _latest(app: str) -> str:
         ("compliance", "0004"),  # W6.2 inspection ticks and notes
         ("fleet", "0015"),  # W7.2 document handover
         ("iam", "0011"),  # W7.2 the HANDOVER code purpose
+        ("fleet", "0021"),  # X5.3 the manufacturer expiry suspension
+        ("fleet", "0022"),  # X5.3 retiring the interim model review
+        ("fleet", "0023"),  # X5.4 the chassis protection fields
+        ("iam", "0020"),  # X5.3 model.review leaves the registry
     ],
 )
 def test_the_migration_runs_backwards_and_forwards(app, back_to):

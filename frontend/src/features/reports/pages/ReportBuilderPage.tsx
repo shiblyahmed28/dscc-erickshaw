@@ -40,6 +40,7 @@ type EditorState = {
   ward: string
   capacity: string
   status: string
+  model_status: string
 }
 
 const EMPTY_EDITOR: EditorState = {
@@ -54,9 +55,12 @@ const EMPTY_EDITOR: EditorState = {
   ward: '',
   capacity: '',
   status: '',
+  model_status: '',
 }
 
 const PERIODS = ['all', 'today', '7d', '30d', 'month', 'fy', 'custom'] as const
+/** The approved model's own statuses (fleet.enums.ModelStatus). */
+const MODEL_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'] as const
 const MONEY_COLUMNS = new Set([
   'amount',
   'total',
@@ -86,6 +90,7 @@ function fromDefinition(definition: ReportDefinition): EditorState {
     // saved as text by this page, as a number by an API client: keep both
     capacity: ['2', '4'].includes(String(filters.capacity)) ? String(filters.capacity) : '',
     status: typeof filters.status === 'string' ? filters.status : '',
+    model_status: typeof filters.model_status === 'string' ? filters.model_status : '',
   }
 }
 
@@ -95,6 +100,7 @@ function definitionInput(editor: EditorState): ReportDefinitionInput {
   if (editor.ward.trim()) filters.ward = editor.ward.trim()
   if (editor.capacity) filters.capacity = editor.capacity
   if (editor.status.trim()) filters.status = editor.status.trim()
+  if (editor.model_status.trim()) filters.model_status = editor.model_status.trim()
   const period: Record<string, unknown> = { period: editor.period }
   if (editor.period === 'custom') {
     period.from = editor.from
@@ -460,6 +466,21 @@ export default function ReportBuilderPage({ newReport = false }: Props) {
               value={editor.status}
               onChange={(event) => updateEditor({ status: event.target.value })}
             />
+          </label>
+          <label className="grid gap-1 text-sm">
+            {t('reports.modelStatus')}
+            <select
+              className="min-h-11 rounded-md border border-line bg-canvas px-3"
+              value={editor.model_status}
+              onChange={(event) => updateEditor({ model_status: event.target.value })}
+            >
+              <option value="">{t('reports.all')}</option>
+              {MODEL_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`reports.modelStatusValues.${value}`)}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
         {(newReport || canManage) && (

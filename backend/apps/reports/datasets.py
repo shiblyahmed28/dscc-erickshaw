@@ -29,7 +29,7 @@ from apps.geo.models import Ward
 from apps.iam.enums import ScopeType
 from apps.iam.models import User, organisation_kind_of
 from apps.iam.scoping import scope_queryset
-from apps.iam.selectors import effective_access
+from apps.iam.selectors import effective_access, is_super_admin
 from apps.person.models import DriverProfile, Person
 from apps.police.models import InspectionBooking
 from apps.workflow.enums import LICENCE_TYPES
@@ -141,6 +141,7 @@ _COLUMNS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("manufacturer_name_bn", "প্রস্তুতকারক (বাংলা)", "Manufacturer (bn)"),
         ("manufacturer_name_en", "প্রস্তুতকারক (ইংরেজি)", "Manufacturer (en)"),
         ("model_name", "মডেল", "Model"),
+        ("model_status", "মডেলের অবস্থা", "Model status"),
         ("licence_no", "লাইসেন্স নম্বর", "Licence no."),
         ("licence_status", "লাইসেন্সের অবস্থা", "Licence status"),
         ("valid_until", "মেয়াদ শেষ", "Valid until"),
@@ -259,12 +260,13 @@ SUPPORTED_FILTERS: dict[str, frozenset[str]] = {
     "DRIVERS": frozenset({"op_zone", "ward", "capacity", "status"}),
     "CHASSIS": frozenset({"op_zone", "ward", "capacity", "status"}),
     # a production row is a model, not a place: it has a capacity and a status, but no zone
-    # and no ward, so those filters are not offered (ADR-X46)
-    "MODEL_LICENCES": frozenset({"capacity", "status"}),
+    # and no ward, so those filters are not offered (ADR-X46). The model's own status is a
+    # separate thing from the licence's status, so it has its own filter.
+    "MODEL_LICENCES": frozenset({"capacity", "status", "model_status"}),
     "CASES": frozenset({"op_zone", "ward", "capacity", "status"}),
     "ACCIDENTS": frozenset({"op_zone", "ward", "capacity", "status"}),
 }
-NARROWING_FILTERS = ("op_zone", "ward", "capacity", "status")
+NARROWING_FILTERS = ("op_zone", "ward", "capacity", "status", "model_status")
 
 # technical limits (not regulated values): what one preview shows and one export file holds
 RUN_MAX_ROWS = 1000
@@ -829,7 +831,8 @@ def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
             zone="used_by_vehicle__op_zone_id",
             ward="used_by_vehicle__applications__registration_ward_id",
             division="used_by_vehicle__applications__police_division_id",
-            manufacturer="manufacturer_id",
+            # a MANUFACTURER scope holds organisation ids, not manufacturer ids (iam/apps.py)
+            manufacturer="manufacturer__organisation_id",
             permission=_scope_permission(
                 user, "chassis.view", "page.chassis_review", "page.manufacturer"
             ),
@@ -842,6 +845,11 @@ def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
         qs = qs.filter(seat_capacity=f.capacity)
     qs = _apply_period(qs, "created_at", f, datetime_field=True)
     qs = _status_filter(qs, params)
+    # The X5.5 columns carry the owner's and the buyer's NID in full. They are shown to the two
+    # audiences of the X5.5 reports (the DSCC and the manufacturer); a caller outside them -
+    # a Police user with `chassis.view`, say - keeps the four columns the dataset had before
+    # X5.5 and gets the NID columns empty. The audience is a scope question, not a menu one.
+    extended = _may_see_x55_columns(user)
     out = []
     for c in qs.distinct().order_by("chassis_no"):
         out.append(
@@ -850,17 +858,26 @@ def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
                 "make": c.manufacturer.name_en,
                 "model": c.model,
                 "status": c.status,
-                **_chassis_extra(c),
+                **_chassis_extra(c, extended=extended),
             }
         )
     return out
 
 
-def _chassis_extra(c: ChassisMaster) -> dict[str, Any]:
+def _may_see_x55_columns(user: User) -> bool:
+    """True for the two audiences of the X5.5 reports: the DSCC (every manufacturer) and the
+    manufacturer (its own rows). A caller outside them - a Police user holding `chassis.view`,
+    for instance - does not read the NID-bearing X5.5 columns."""
+    kind = organisation_kind_of(user)
+    return kind in {"DSCC", "MANUFACTURER"} or is_super_admin(user)
+
+
+def _chassis_extra(c: ChassisMaster, *, extended: bool = True) -> dict[str, Any]:
     """The X5.5 columns of one chassis: the model, the sale, the registration and its owner.
 
     The buyer's and the owner's NID are shown in full (Revision X §3: no masking) and never go
-    into a URL, a cache key or a log line."""
+    into a URL, a cache key or a log line. ``extended=False`` leaves the NID columns empty for a
+    caller outside the two audiences of the X5.5 reports."""
     vehicle = c.used_by_vehicle
     registration = None
     if vehicle is not None:
@@ -870,7 +887,7 @@ def _chassis_extra(c: ChassisMaster) -> dict[str, Any]:
         )
     owner = registration.owner_person if registration else None
     sale = next((s for s in c.sales.all() if s.is_current), None)
-    ward = ""
+    ward: Any = ""
     if vehicle is not None:
         link = next((g for g in vehicle.garage_links.all() if g.is_primary), None)
         if link is not None and link.garage is not None and link.garage.ward is not None:
@@ -880,10 +897,10 @@ def _chassis_extra(c: ChassisMaster) -> dict[str, Any]:
         "model_name": c.approved_model.model_name if c.approved_model else c.model,
         "approval_status": c.approval_status,
         "sale_date": sale.sold_on.isoformat() if sale else None,
-        "buyer_nid": pii.plain_nid(sale) if sale else "",
+        "buyer_nid": pii.plain_nid(sale) if sale and extended else "",
         "registration_no": registration.registration_no if registration else "",
         "owner_name": owner.name_en if owner else "",
-        "owner_nid": pii.plain_nid(owner) if owner else "",
+        "owner_nid": pii.plain_nid(owner) if owner and extended else "",
         "zone": vehicle.op_zone.code if vehicle and vehicle.op_zone else "",
         "ward": ward,
         "frozen": c.frozen_at is not None,
@@ -892,17 +909,26 @@ def _chassis_extra(c: ChassisMaster) -> dict[str, Any]:
 
 def _makers_of(user: User, definition: Mapping[str, Any]) -> QuerySet[Manufacturer]:
     """The manufacturers a caller may see: their own company for a manufacturer user, the ones
-    inside their scope for DSCC staff."""
+    inside their scope for DSCC staff.
+
+    A caller outside the DSCC and MANUFACTURER organisations gets no row at all.
+    ``report.operations`` is a generic "run fleet and zone reports" permission that the Police
+    roles also hold, so holding it is not enough: these rows carry the owner's and the buyer's
+    NID in full, and the X5.5 prompt asks for the DSCC and the manufacturers only."""
     from apps.fleet.models import Manufacturer
 
-    if organisation_kind_of(user) == "MANUFACTURER":
+    kind = organisation_kind_of(user)
+    if kind == "MANUFACTURER":
         if user.organisation_id is None:
             return Manufacturer.objects.none()
         return Manufacturer.objects.filter(organisation_id=user.organisation_id)
+    if kind != "DSCC" and not is_super_admin(user):
+        return Manufacturer.objects.none()
     return _scope(
         Manufacturer.objects.all(),
         user,
-        manufacturer="pk",
+        # a MANUFACTURER scope holds organisation ids, not manufacturer ids (iam/apps.py)
+        manufacturer="organisation_id",
         permission=_scope_permission(user, "page.manufacturer", "report.operations"),
     )
 
@@ -914,11 +940,18 @@ def _narrow_model_licences(
 
     A production row is a model, not a place: it has a capacity and a status, but no zone and no
     ward. A filter on a field the row does not carry would silently widen the result, so such a
-    filter is refused earlier (``unsupported_filters``) and this keeps the two in step."""
+    filter is refused earlier (``unsupported_filters``) and this keeps the two in step.
+
+    Two statuses live on a production row and they are not the same thing: the licence's own
+    status and the approved model's status. A model may be withdrawn while its licence is still
+    active, so each has its own filter."""
     f, params = _definition_filters(definition)
     status = str(params.get("status") or "").strip()
     if status:
         rows = [row for row in rows if row["licence_status"] == status]
+    model_status = str(params.get("model_status") or "").strip()
+    if model_status:
+        rows = [row for row in rows if row["model_status"] == model_status]
     if f.capacity:
         rows = [row for row in rows if row["passenger_capacity"] == f.capacity]
     return rows
@@ -938,6 +971,7 @@ def rows_model_licences(user: User, definition: Mapping[str, Any]) -> list[dict[
             "manufacturer_name_bn": row["manufacturer_name_bn"],
             "manufacturer_name_en": row["manufacturer_name_en"],
             "model_name": row["model_name"],
+            "model_status": row["model_status"],
             "licence_no": row["licence_no"],
             "licence_status": row["licence_status"],
             "valid_until": row["valid_until"],

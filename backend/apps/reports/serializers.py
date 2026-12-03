@@ -56,6 +56,7 @@ class ReportDefinitionInputSerializer(s.Serializer[Any]):
             "start",
             "end",
             "status",
+            "model_status",
         }
         invalid_filters = sorted(set(attrs.get("filters", {})) - allowed_filters)
         if invalid_filters:

@@ -344,6 +344,13 @@
     "chassisRegistrations": "চেসিস ও নিবন্ধনের সম্পর্ক",
     "manufacturer": "প্রস্তুতকারক",
     "model": "মডেল",
+    "modelStatus": "মডেলের অবস্থা",
+    "modelStatusValues": {
+      "PENDING": "অনুমোদনের অপেক্ষায়",
+      "APPROVED": "অনুমোদিত",
+      "REJECTED": "প্রত্যাখ্যাত",
+      "WITHDRAWN": "প্রত্যাহৃত"
+    },
     "licenceNo": "লাইসেন্স নম্বর",
     "validUntil": "মেয়াদ শেষ",
     "chassisNo": "চেসিস নম্বর",

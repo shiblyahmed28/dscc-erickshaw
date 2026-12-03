@@ -79,6 +79,9 @@ export default function ManufacturerProductionPage() {
                   {t('reports.model')}
                 </th>
                 <th scope="col" className="p-2 text-start">
+                  {t('reports.modelStatus')}
+                </th>
+                <th scope="col" className="p-2 text-start">
                   {t('reports.licenceNo')}
                 </th>
                 <th scope="col" className="p-2 text-start">
@@ -109,12 +112,12 @@ export default function ManufacturerProductionPage() {
             </thead>
             <tbody>
               {production.data.rows.map((row) => (
-                <tr
-                  key={`${row.manufacturer_id}-${row.model_id}`}
-                  className="border-t border-line"
-                >
-                  <td className="p-2">{lang === 'en' ? row.manufacturer_name_en : row.manufacturer_name_bn}</td>
+                <tr key={`${row.manufacturer_id}-${row.model_id}`} className="border-t border-line">
+                  <td className="p-2">
+                    {lang === 'en' ? row.manufacturer_name_en : row.manufacturer_name_bn}
+                  </td>
                   <td className="p-2">{row.model_name}</td>
+                  <td className="p-2">{row.model_status || '—'}</td>
                   <td className="p-2">{row.licence_no || '—'}</td>
                   <td className="p-2">{row.licence_status || '—'}</td>
                   <td className="p-2">{row.valid_until ?? '—'}</td>
@@ -128,7 +131,7 @@ export default function ManufacturerProductionPage() {
               ))}
               {production.data.rows.length === 0 ? (
                 <tr>
-                  <td className="p-3 text-muted" colSpan={11}>
+                  <td className="p-3 text-muted" colSpan={12}>
                     {t('reports.noRows')}
                   </td>
                 </tr>

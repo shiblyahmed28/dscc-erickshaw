@@ -107,6 +107,7 @@ def other_model(other_maker):
 def issue_model_licence(
     admin: Any, maker: Manufacturer, model: ApprovedModel, quota: int
 ) -> Licence:
+    assert maker.organisation_id is not None  # a manufacturer always has its organisation
     parent = Licence.objects.get(kind="MANUFACTURER", organisation_id=maker.organisation_id)
     return licensing.issue(
         actor=admin,

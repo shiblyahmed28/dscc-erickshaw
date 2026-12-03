@@ -300,7 +300,8 @@ class ManufacturerProductionReport(APIView):
     The quota numbers come from the MODEL licence; the chassis counts come from the chassis rows
     (ADR-X46). A model without a licence still appears, with an empty quota.
 
-    DSCC staff see every manufacturer; a manufacturer sees only its own rows."""
+    The DSCC sees every manufacturer and a manufacturer sees only its own rows; nobody else sees
+    this report at all, because the rows carry the NIDs (ADR-X49)."""
 
     permission_classes = [HasPermission]
     permission_map = {"get": ("report.operations", "page.manufacturer")}
@@ -322,13 +323,21 @@ class ManufacturerProductionReport(APIView):
             "chassis_registered": sum(row["chassis_registered"] for row in rows),
             "chassis_frozen": sum(row["chassis_frozen"] for row in rows),
         }
-        return Response({"rows": rows, "totals": totals})
+        # the same bound the builder's run has: the totals count every row, the list is cut
+        return Response(
+            {
+                "rows": rows[: datasets.RUN_MAX_ROWS],
+                "totals": totals,
+                "truncated": len(rows) > datasets.RUN_MAX_ROWS,
+            }
+        )
 
 
 class ChassisRegistrationsReport(APIView):
     """X5.5: which registration number went to which chassis.
 
-    DSCC staff see every chassis; a manufacturer sees only its own."""
+    The same audience as the production report (ADR-X49): the rows carry the owner's and the
+    buyer's NID in full."""
 
     permission_classes = [HasPermission]
     permission_map = {"get": ("report.operations", "page.manufacturer")}
@@ -339,16 +348,31 @@ class ChassisRegistrationsReport(APIView):
 
         user = _user(request)
         rows = manufacturing.chassis_registrations(manufacturing_makers(user))
-        return Response({"rows": rows, "totals": {"row_count": len(rows)}})
+        return Response(
+            {
+                "rows": rows[: datasets.RUN_MAX_ROWS],
+                "totals": {"row_count": len(rows)},
+                "truncated": len(rows) > datasets.RUN_MAX_ROWS,
+            }
+        )
 
 
 def manufacturing_makers(user: User) -> QuerySet[Manufacturer]:
     """The manufacturers a caller may see in the X5.5 reports: DSCC staff see every manufacturer
-    (scoped by their manufacturer scope), a manufacturer only its own."""
-    if organisation_kind_of(user) == "MANUFACTURER":
+    (scoped by their manufacturer scope), a manufacturer only its own.
+
+    Only these two audiences may read the reports (the X5.5 prompt: "DSCC, all manufacturers;
+    manufacturer, own only"). ``report.operations`` is a generic "run fleet and zone reports"
+    permission that the Police roles also hold, so holding it is not enough: a caller outside the
+    DSCC and MANUFACTURER organisations gets no row at all. The rows carry the owner's and the
+    buyer's NID in full, so the audience is a scope question, not a menu question."""
+    kind = organisation_kind_of(user)
+    if kind == "MANUFACTURER":
         if user.organisation_id is None:
             return Manufacturer.objects.none()
         return Manufacturer.objects.filter(organisation_id=user.organisation_id)
+    if kind != "DSCC" and not is_super_admin(user):
+        return Manufacturer.objects.none()
     return datasets._makers_of(user, {})
 
 

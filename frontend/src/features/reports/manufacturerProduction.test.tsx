@@ -29,6 +29,7 @@ const production = {
       manufacturer_name_en: 'Padma Limited',
       model_id: 'mod-1',
       model_name: 'পদ্মা বাহন ২',
+      model_status: 'APPROVED',
       licence_no: 'LIC-2026-0001',
       licence_status: 'ACTIVE',
       valid_until: '2027-01-31',
@@ -103,6 +104,14 @@ describe('ManufacturerProductionPage', () => {
     // the totals tiles carry the same numbers as the row
     expect(screen.getAllByText('38').length).toBeGreaterThan(0)
     expect(screen.getAllByText('14').length).toBeGreaterThan(0)
+  })
+
+  it('shows the model status apart from the licence status', async () => {
+    renderWithProviders(<ManufacturerProductionPage />)
+
+    // a withdrawn model and an active licence are two different things
+    expect(await screen.findByText('APPROVED')).toBeInTheDocument()
+    expect(screen.getByText('ACTIVE')).toBeInTheDocument()
   })
 
   it('shows which registration number went to which chassis', async () => {

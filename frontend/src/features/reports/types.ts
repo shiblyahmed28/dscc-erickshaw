@@ -80,6 +80,7 @@ export type ManufacturerProductionRow = {
   manufacturer_name_en: string
   model_id: string
   model_name: string
+  model_status: string
   licence_no: string
   licence_status: string
   valid_until: string | null

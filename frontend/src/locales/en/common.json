@@ -344,6 +344,13 @@
     "chassisRegistrations": "Chassis and registration",
     "manufacturer": "Manufacturer",
     "model": "Model",
+    "modelStatus": "Model status",
+    "modelStatusValues": {
+      "PENDING": "Pending approval",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn"
+    },
     "licenceNo": "Licence no.",
     "validUntil": "Valid until",
     "chassisNo": "Chassis no.",
