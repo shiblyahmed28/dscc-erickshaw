@@ -13,6 +13,27 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X5 audit] — 2026-12-04 — Phase X5 audited: 4 bugs and 1 gap fixed
+The phase audit proved that everything the X5 prompts asked for exists and works. Every sub-phase is PASS; the report is [`docs/reports/audit-phase-X5.md`](docs/reports/audit-phase-X5.md). Tag `phase-X5-audited`.
+
+### Fixed
+- **The Police read every manufacturer's NIDs (ADR-X49).** `report.operations` is a generic "run fleet and zone reports" permission that the Police roles hold too, so holding it was enough and the scope fell back to "everything": the X5.5 fixed reports answered 200 with every manufacturer's rows, including the owner's and the buyer's NID in full. The audience is now the organisation — the DSCC sees every manufacturer, a manufacturer its own rows, everybody else none. The `MODEL_LICENCES` dataset follows the same rule, and the `CHASSIS` dataset's NID columns are empty for everyone else while its four earlier columns stay readable.
+- **A closed sale was still a sale.** `manufacturing.selectors._current_sales` kept a closed sale as a fallback while the `CHASSIS` dataset took only the current one, so the chassis ↔ registration list showed a sale date and a buyer NID for an unsold chassis. Both take the current sale now.
+- **A MANUFACTURER scope filtered the wrong column.** The scope holds organisation ids (the validator in `iam/apps.py` checks them against `Organisation`) but the reports filtered `Manufacturer.pk__in`, so a scoped officer saw nothing at all.
+- **The two X5.5 endpoints were unbounded.** They now cap at `RUN_MAX_ROWS` (1000) and report `truncated`, like the builder's run; the totals still count every row.
+- **The model's own status reached nobody (ADR-X50).** `model_status` was in the production row but in no column and no filter, so a withdrawn model looked exactly like an approved one. It is now a column of the `MODEL_LICENCES` dataset and of the fixed report's table, shown beside the licence's status, and each status has its own filter.
+- **Four `mypy` errors in the X5.5 code** and two stale docstrings in `fleet/services.py`. `mypy apps config` is clean over 768 files.
+- **The X5 migrations were not reverse-tested.** `fleet/0021`, `fleet/0022`, `fleet/0023` and `iam/0020` now run backwards and forwards again.
+
+### Docs
+- `docs/API.md`, `docs/BUSINESS_RULES.md` §6d-5, `docs/UI_GUIDE.md` and `docs/DECISIONS.md` (ADR-X46 amended, ADR-X49 and ADR-X50 added) match the code.
+
+### Known gaps
+- Nothing new. The deferred items are the ones the phase already had: M1 of X5.2, ADR-X44 point 9, ADR-X46's and ADR-X50's judgement calls, the manual tests of every sub-phase, no demo speedometer seeded, no browser spec for the X5.5 page, and `e2e/manufacturer.spec.ts` skipping itself while a committee is active.
+
+### Tests
+- `apps/reports` + `apps/manufacturing` 203 passed (16 new audit regressions), the migration reversibility 20 passed (+4 X5 cases), the frontend 121 files / 766 tests passed, `ruff` and `mypy` clean. The whole backend suite and `make e2e` are the human's gate.
+
 ## [Phase X5] — 2026-12-04 — Manufacturer licence and model approval closed
 The phase is closed with all five sub-phases built: X5.1 (company application, documents, first model), X5.2 (committee, factory visit, licence and the company login), X5.3 (renewal, more models, a larger quota), X5.4 (chassis quota, part numbers, sale code, silent check, freeze) and X5.5 (production against quota, chassis ↔ registration). Tag `phase-X5`.
 

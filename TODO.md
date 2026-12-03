@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X6.1 — Driving licence: application, verification, learner permit ★ (`docs/prompts/X6.1-driving-application-learner.md`, Opus).** X5 is built and closed (2026-12-04, tag `phase-X5`); the independent reviews of X5.1, X5.2 and X5.4 and the X5 audit come in a fresh session (ADR-X38). The human's manual tests of X2 to X5.5 are pending, and the human's `make ci` is the gate for the phase (X5.5 was verified without Docker).
+**Current sub-phase: X6.1 — Driving licence: application, verification, learner permit ★ (`docs/prompts/X6.1-driving-application-learner.md`, Opus).** X5 is built, closed (2026-12-04, tag `phase-X5`) and **audited** (tag `phase-X5-audited`; the report is `docs/reports/audit-phase-X5.md`): 4 bugs and 1 gap fixed, pass with deferred items. The human's manual tests of X2 to X5.5 are pending, and the human's `make ci` is the gate for the phase (the X5 audit re-ran the X5.5 apps in Docker, not the whole suite).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -13,7 +13,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ## Reviews due at the end of the current phase (ADR-X38)
 
 - X4: done 2026-12-03 (audit and the independent review of X4.1; `docs/reports/audit-phase-X4.md`).
-- [ ] After X5 is built and closed, in a fresh session: `/audit-phase X5` and the independent reviews of **X5.1**, **X5.2** and **X5.4** ★. Before X6.1.
+- X5: done 2026-12-04 (the audit and the independent reviews of X5.1, X5.2 and X5.4 ★; `docs/reports/audit-phase-X5.md`; tag `phase-X5-audited`). Pass with deferred items: 4 bugs and 1 gap fixed.
 
 ## Revision X checklist
 
@@ -75,8 +75,9 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X5.5** Manufacturer reports (Sonnet) — `docs/prompts/X5.5-manufacturer-reports.md`
   - Built 2026-12-03 (ADR-X46). Two fixed reports (production against quota, chassis ↔ registration), the `MODEL_LICENCES` dataset, the officer page and the CHASSIS dataset's new columns. No new permission (the count stays 149).
   - **Verified without Docker** (a local venv + uv + a local PostGIS): `apps/reports` 113 passed, the X5.5 file 16 passed, the frontend 765 passed, lint and build green, the migration applied → reversed → applied again, and the three generated doc sections up to date. The failures that remain (12 in `apps/manufacturing`, `apps/iam` and `apps/licensing`, and 5 in `apps/citizen/tests/test_clarification.py`) are the object-storage and host ones: the PDF renderers need the `minio` host and those tests need the `db` host, neither of which runs outside Docker. Each one fails the same way on the parent commit `8333a0b`, so there is no regression. The whole backend suite was not run to the end here (it is slow without Docker) — the human's `make ci` remains the gate.
+  - **Audited 2026-12-04** (the X5 audit, `docs/reports/audit-phase-X5.md`): re-run in Docker — `apps/reports` + `apps/manufacturing` 203 passed, the frontend 766, `ruff` and `mypy` clean. The X5 migrations now run backwards and forwards again (`test_migrations_reverse.py`).
   - **Gaps:** the two new reports have no filters and no export of their own (the builder's saved reports do that); the totals count the rows shown, not the whole table; no browser spec for the new page (backend and screen tests only); the lows under "New from X5.5".
-  - **Bugs:** found and fixed before the commit: the dataset was visible to nearly every staff role (`chassis.view` is held widely) and is now visible only with `page.manufacturer` or `report.operations`; the saved filters were advertised but not applied, so a filtered report returned more rows than it should (now narrowed, and a zone filter is refused). Open: no known high.
+  - **Bugs:** found and fixed before the commit: the dataset was visible to nearly every staff role (`chassis.view` is held widely) and is now visible only with `page.manufacturer` or `report.operations`; the saved filters were advertised but not applied, so a filtered report returned more rows than it should (now narrowed, and a zone filter is refused). Found and fixed by the **X5 audit**: the Police read every manufacturer's NIDs (ADR-X49); a closed sale was still shown as a sale; a MANUFACTURER scope filtered the manufacturer id while the scope holds the organisation id; the two endpoints were unbounded; the model's own status reached nobody (ADR-X50); four `mypy` errors in the X5.5 code. Open: no known high.
   - **Manual tests** (pending): open both reports as DSCC and as the demo manufacturer, then export the MODEL_LICENCES dataset to Excel.
 
 ### X6 Driving licence
