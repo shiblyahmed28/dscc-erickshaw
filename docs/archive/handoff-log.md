@@ -126,3 +126,11 @@
 - Next: `/catchup`, then `/subphase X0.3`
 - Open questions: the two `stash@{0}` items with no X prompt (payment revenue cards, missing-photo guard on the card): decide before X2.4. Open FX lines are not yet assigned to X sub-phases.
 - Traps: the containers were last seen started from the old folder `dscc-erickshaw-kilocode` (run `make up` here before a reboot or Docker restart). `DSCC_AGENT_ACCOUNT` was not set in this session (`~/.claude-acc2`). `stash@{0}` exists only on this laptop. During X0.1 a commit made outside the session picked up temporary test files: do not commit while tests run.
+
+### 2026-12-01 20:55 — account unknown (env unset) — X2.2 done
+- State: X2.2 built, checked, committed. Nothing half built. Not ★ (self-review). The human decided rule 19: ADR-X24 (8) stands (citizens may see the NID of staff-entered drivers).
+- Last commit: `d029ad0` feat(registration): driver optional, chassis and garage only picked, silent chassis claim
+- Changed: no typed chassis or garage (counter and online), driver optional, `POST /citizen/chassis/` (number + sale code or buyer NID, one neutral answer, claim token, `CHASSIS_LOOKUP_RATE`), officer chassis status, pickers show free places, Blue Book "চালক নেই", `owner_nid` needs `page.owners`/`page.drivers`. ADR-X25. No migration. `make ci` (2402 / 660) and e2e 44/44 green.
+- Next: `/clear`, `/catchup`, decide the staff-receipt permission (TODO "New from the X1 audit"), then `/subphase X2.3` (Sonnet).
+- Open questions: staff-receipt permission (X2.3); `stash@{0}` before X2.4; manual tests pending (X2.2: online without a driver, Blue Book "চালক নেই"; wrong sale code three times, same message).
+- Traps: in a session started before the docker group change use `sg docker -c '…'` for docker and make. A citizen can claim only a chassis with a sale record: set it with `sale_code` / `buyer_nid` on the chassis API (X5.4 builds the manufacturer screen). Tests: `vehicle_new(model, claim_user=user)` for an online pick; `zone_garage(zone, garage=…)` picks an approved garage. A typed (legacy) vehicle is built in tests with `make_legacy_manual`.
