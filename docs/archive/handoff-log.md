@@ -1,5 +1,13 @@
 # Older handoff entries (moved unchanged from CONTEXT_CLAUDE.md)
 
+### 2026-12-01 14:21 — account unknown (env unset) — X1.4 done
+- State: X1.4 (loose ends) built, checked, committed and pushed. Nothing half built. Not ★; self-reviewed.
+- Last commit: `f5d6384` fix: X1.4
+- Changed: `OWNER_INFO_CHANGE` fee retired; REGULARISE on the NEW chain with required `vehicle_proof`; rules for six failure events; `zone_clerk_*` removed (`iam 0014`, users → `data_entry_operator`; `counter_operator` does not exist); inspection photo 500; refund VAT rounding and Mushak `refund_vat`; Form-3 Latin subset font; e2e fails fast on any sign-up refusal; dead code and `TODO(P3)` removed. ADR-X21. Dev DB migrated, `seed_policies` and `seed_templates` run. `make ci` green (2334 / 656), `make e2e` 44/44.
+- Next: `/clear`, `/catchup`, then `/subphase X1.5` (Sonnet); after it `/phase-done X1`.
+- Open questions: DSCC to confirm the REGULARISE papers; Police to confirm fine amounts.
+- Traps: a browser step that expects a refusal must use a plain click, not `clickSignupButton`. Workflow tests only bill payment stages after `seed_fees` (else they are SKIPPED, NEW too).
+
 ### 2026-12-01 12:55 — account unknown (env unset) — X1.3 review done
 - State: independent review of X1.3 done, findings fixed, committed and pushed. Nothing half built. Run from the session that built X1.3 (not cleared); the reviewer agent started without that history.
 - Last commit: `0fe952c` fix(enforcement): X1.3 review findings

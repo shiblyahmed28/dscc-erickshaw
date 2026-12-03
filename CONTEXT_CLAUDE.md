@@ -100,6 +100,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 09:40 — account unknown (env unset) — phase X4 closed
+- State: phase X4 closed and tagged `phase-X4`; nothing half built or uncommitted; `Revision X: 21/36`. Run now: 266 enforcement, report and record tests, `check-migrations`, `check-docs`, `hygiene`. Reused from `2c4ecaa`: `make ci` 2843 / 734, coverage 94.07 %; e2e 45/45.
+- Last commit: `9defe1b` chore: close phase X4
+- Changed: phase records only (CHANGELOG `[Phase X4]`, STATUS, TODO).
+- Next: `/clear`, `/catchup`, then `/audit-phase X4` **and** the independent review of X4.1 (`phase-reviewer`, `Refs: X4.1`, commit `f812d79`; ADR-X38); then `/model opus`, `/subphase X5.1` (★, plan first).
+- Open questions: the ADR-X37 and ADR-X39 choices for the human.
+- Traps: all X4 manual tests are pending; no browser spec for the enforcement screens.
+
 ### 2026-12-03 09:25 — account unknown (env unset) — X4.2 done (phase X4 all built)
 - State: X4.2 built, committed and pushed; nothing half built; `Revision X: 21/36`; phase X4 2/2 built, **not closed**. Self-review. `make ci` 2843 / 734, coverage 94.07 %; e2e 45/45.
 - Last commit: `2c4ecaa` feat(enforcement): accidents and enforcement records on profiles and reports
@@ -332,11 +340,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, then `/phase-done X1` (tags `phase-X1`, `phase-W-closed`); after it X2.1 (★, Opus).
 - Open questions: DSCC to confirm the REGULARISE papers; Police to confirm fine amounts.
 - Traps: after changing a permission, role, route, model or choice run `make docs-gen`, or `make ci` fails at `check-docs`.
-
-### 2026-12-01 14:21 — account unknown (env unset) — X1.4 done
-- State: X1.4 (loose ends) built, checked, committed and pushed. Nothing half built. Not ★; self-reviewed.
-- Last commit: `f5d6384` fix: X1.4
-- Changed: `OWNER_INFO_CHANGE` fee retired; REGULARISE on the NEW chain with required `vehicle_proof`; rules for six failure events; `zone_clerk_*` removed (`iam 0014`, users → `data_entry_operator`; `counter_operator` does not exist); inspection photo 500; refund VAT rounding and Mushak `refund_vat`; Form-3 Latin subset font; e2e fails fast on any sign-up refusal; dead code and `TODO(P3)` removed. ADR-X21. Dev DB migrated, `seed_policies` and `seed_templates` run. `make ci` green (2334 / 656), `make e2e` 44/44.
-- Next: `/clear`, `/catchup`, then `/subphase X1.5` (Sonnet); after it `/phase-done X1`.
-- Open questions: DSCC to confirm the REGULARISE papers; Police to confirm fine amounts.
-- Traps: a browser step that expects a refusal must use a plain click, not `clickSignupButton`. Workflow tests only bill payment stages after `seed_fees` (else they are SKIPPED, NEW too).
