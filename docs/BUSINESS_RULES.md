@@ -322,8 +322,8 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Types | MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, GARAGE_LICENCE (garage and/or charging point), LICENCE_RENEWAL (subject: a licence of the applicant) |
 | Fee first | the application fee (MFR_APP, MODEL_APP, DL_LEARNER, GAR_APP; a renewal: MFR_RENEW, DL_RENEW, GAR_RENEW or CHG_RENEW by the licence's kind) is paid before the form opens; no active fee: the form opens at once |
 | Licence fee | after the decision: MFR_LIC, DL_LIC, GAR_LIC (none for a model or a renewal) |
-| Chain (default) | submit → verification (documents) → decision (CRO) → licence fee → issue; an administrator may edit it. **Manufacturer (X5.1):** submit → document check (licence verification officer) → committee documents round → licence fee → issue |
-| Issue | the SYSTEM stage `ISSUE_LICENCE` makes the licence (or extends the renewed one by one validity of its kind), once per application. A new manufacturer's application waits in `AWAITING_ISSUE` until its company is made (X5.2) |
+| Chain (default) | submit → verification (documents) → decision (CRO) → licence fee → issue; an administrator may edit it. **Manufacturer (X5.1, X5.2):** submit → document check (licence verification officer) → committee documents round → committee post-visit round → licence fee → issue (6d-2) |
+| Issue | the SYSTEM stage `ISSUE_LICENCE` makes the licence (or extends the renewed one by one validity of its kind), once per application. A new manufacturer's application waits in `AWAITING_ISSUE` for the issuer, or is issued after the payment when `MFR_ISSUE_STEP_ENABLED` is off (6d-2) |
 | Per-NID limit | checked at create and at submit for MANUFACTURER, DRIVING and GARAGE (`NID_LIMIT_<KIND>`), for the renewal of a lapsed licence, and again when an appeal reopens a refused application; open applications and active licences both count. A WARN limit or an unreachable hub stays on the application as a flag |
 | Documents | required keys per type: setting `LICENCE_DOCS_<TYPE>`; a citizen attaches only files they uploaded; a rejected file must be replaced, and once a newer file replaces it, it no longer blocks the verification |
 | Withdraw | while the application fee is due, the form is open, it is returned, submitted or under verification, and while the licence fee is unpaid (other later stages: an officer rejects it); an unpaid fee is cancelled |
@@ -339,7 +339,25 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Model limits | speed limiter ≤ `CHASSIS_MAX_SPEED_LIMITER_KMH`, horn ≤ `CHASSIS_MAX_HORN_DB`, seats 2 or 4; checked on save and again at submit |
 | Speedometer | only one on the administrator's list that is active and not past `valid_until`, checked on save and again at submit |
 | Papers | setting `LICENCE_DOCS_MANUFACTURER_LICENCE`: NID, trade licence, TIN, BIN, company registration (RJSC), factory deed or rent, fire licence, environment clearance, brochure, quality control plan, battery take-back, photos of the four sides |
-| After submit | the verification officer returns it for correction, rejects it or sends it to the committee; visit and issue are X5.2 |
+| After submit | the verification officer returns it for correction, rejects it or sends it to the committee (6d-2) |
+
+## 6d-2. Manufacturer: committee, visit and issue (X5.2, ADR-X42)
+
+| Rule | Detail |
+| --- | --- |
+| Documents round | the committee reviews the papers, votes; the chair approves, returns or rejects. No quota yet |
+| Factory visit | the member-secretary sets it and records from its day whether it took place; the application is `VISIT_SCHEDULED` while it is booked |
+| Post-visit approval | needs a visit marked done and passing, signed factory and model-test checklists, signed by members of the deciding committee, on or after that visit and after the last return, with no visit still booked; a return or a rejection needs neither |
+| Model test | speedometer readings at 15 and 25 km/h within `SPEEDOMETER_TOLERANCE_PERCENT`; horn and speed limits from settings (6e) |
+| Quota | the chair sets the model's chassis quota (1 to 1,000,000) with the final approval |
+| Licence fee | `MFR_LIC`; the application is `LICENCE_FEE_DUE` |
+| Issue | `manufacturer.issue_licence` (role `licence_issuer`); setting `MFR_ISSUE_STEP_ENABLED` (on). Off: a paid application is issued by the system. Only a paid, waiting application, once |
+| What issue makes | the manufacturer organisation and record (seats of the model), the MANUFACTURER licence (person and company), the approved model (APPROVED), the MODEL licence (quota), the `manufacturer_admin` login (set-password e-mail, authenticator at first sign-in). All or nothing |
+| Login e-mail | the company contact e-mail of the form; it must not belong to any account (neutral refusal on the form, citizen step rate limit); the issuer may give another only when that address cannot be used |
+| Company names | at most 150 characters (they name the organisation and the manufacturer) |
+| Fee stands | nothing is issued while the `MFR_LIC` invoice is reversed or refunded |
+| No committee quota | an application decided without one (X5.1 chain, officer chain): the issuer enters it |
+| Quota enforcement | at chassis batches: X5.4 (not yet) |
 
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 

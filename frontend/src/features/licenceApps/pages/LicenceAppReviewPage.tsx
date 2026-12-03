@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AppointmentPanel } from '@/features/appointments/components/AppointmentPanel'
 import { ChecklistPanel } from '@/features/checklists/components/ChecklistPanel'
 import { CommitteePanel } from '@/features/committees/components/CommitteePanel'
+import { IssuePanel } from '@/features/manufacturing/components/IssuePanel'
 import { ManufacturerSections } from '@/features/manufacturing/components/ManufacturerSections'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -69,6 +70,12 @@ export default function LicenceAppReviewPage() {
             </StatusChip>
           ))}
         </div>
+      ) : null}
+
+      {app.type === 'MANUFACTURER_LICENCE' && app.state === 'AWAITING_ISSUE' ? (
+        <Can perm="manufacturer.issue_licence">
+          <IssuePanel applicationId={app.id} />
+        </Can>
       ) : null}
 
       {app.applicant ? (

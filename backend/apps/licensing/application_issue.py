@@ -4,10 +4,11 @@ It creates the licence of the application's kind (``services.issue``) or, for a 
 the licence it renews (``services.renew``). It is idempotent: an application that already has its
 licence (``Licence.source_application``) or its renewal event returns at once.
 
-What goes on the licence besides the applicant comes from a *data provider* per application type:
-the module that owns the form registers one (X5 manufacturer, X6 driving, X7 garage); until then
-the default reads ``form_data["licence"]`` (``organisation_id``, ``ward_id``, ``subject`` as
-``{"app": …, "model": …, "id": …}``, ``parent_id``, ``quota_total``).
+A manufacturer licence makes a company, two licences and a login, so its module registers an
+*issuer* (X5.2, ``manufacturing.issue``). For the other types, what goes on the licence besides
+the applicant comes from a *data provider*: the module that owns the form registers one (X6
+driving, X7 garage); until then the default reads ``form_data["licence"]`` (``organisation_id``,
+``ward_id``, ``subject`` as ``{"app": …, "model": …, "id": …}``, ``parent_id``, ``quota_total``).
 """
 
 from collections.abc import Callable
@@ -20,6 +21,14 @@ from .models import Licence
 
 Provider = Callable[[Any], dict[str, Any]]
 _providers: dict[str, Provider] = {}
+# X5.2: a module that issues itself (more than one record, an account, an officer's own step).
+# ``issuer(app, step, actor)`` returns True when the licence exists and the stage is done.
+Issuer = Callable[[Any, Any, Any], bool]
+_issuers: dict[str, Issuer] = {}
+
+
+def register_issuer(application_type: str, issuer: Issuer) -> None:
+    _issuers[application_type] = issuer
 
 
 def register_provider(application_type: str, provider: Provider) -> None:
@@ -35,14 +44,6 @@ NEEDS_MODULE = ("MODEL_APPROVAL",)
 def ready_for(application_type: str) -> bool:
     """May an application of this type be started?"""
     return application_type in _providers or application_type not in NEEDS_MODULE
-
-
-def can_issue(app: Any) -> bool:
-    """A manufacturer licence needs a company. Until the module that makes one registers its
-    provider (X5.2) the approved application waits in AWAITING_ISSUE."""
-    if app.type != "MANUFACTURER_LICENCE" or app.type in _providers:
-        return True
-    return bool(((app.form_data or {}).get("licence") or {}).get("organisation_id"))
 
 
 def default_provider(app: Any) -> dict[str, Any]:
@@ -92,7 +93,8 @@ def register() -> None:
 
     @engine.system_action("ISSUE_LICENCE")
     def _issue_licence(app: Any, step: Any, actor: Any) -> bool:
-        if not can_issue(app):
-            return False
+        issuer = _issuers.get(app.type)
+        if issuer is not None:
+            return issuer(app, step, actor)
         issue_for_application(app, actor)
         return True

@@ -136,6 +136,8 @@ Every change opens the same dialog: **effective date + Gazette/approval referenc
 ## 11j. Manufacturer application and speedometers (X5.1)
 The citizen's manufacturer application shows, once the form is open, three cards (company with a map pin and latitude/longitude fields, owners and directors, first model), each with its own Save; refused fields are named under the card. Documents and submit follow. After the submit, the applicant, the officer's review page and the committee round show the same labelled read-only view (`features/manufacturing/components`). The menu's Manufacturer group has **BUET-approved speedometers** (`/speedometers`, `page.speedometers`): add, edit, switch off, open the certificate.
 
+On the committee round page (X5.2) the final approval asks for the model quota and lists what still blocks it (visit, checklists); Approve stays off while blocked. The member-secretary marks the visit done or not held from its day. A paid application shows an **Issue** panel on the officer's review page (`manufacturer.issue_licence`): company, model, quota (typed when the committee set none) and login e-mail. The applicant sees which e-mail the company login was sent to.
+
 ## 11a. Manufacturer portal (W4.1)
 A "Manufacturer" menu group (shown only with `page.manufacturer`): **My models** (add a model with 2 or 4 seats from the allowed ones), **My chassis** (drafts with what is still missing, edit, delete, five photo slots, submit one) and **Import chassis list** (template, check, import as drafts, submit a batch). A licence banner on each page turns red when the licence is expired or suspended. Settings → Manufacturers & models (DSCC) takes the licence, its date and the allowed seats.
 

@@ -14,9 +14,9 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.models import AuditLog, File
 from apps.finance import invoices
 from apps.iam.models import Role, UserRole
-from apps.iam.testing import organisation_for_role, organisation_of_kind
+from apps.iam.testing import organisation_of_kind
 from apps.licensing import committees
-from apps.licensing.models import CommitteeRound, Licence
+from apps.licensing.models import CommitteeRound
 from apps.manufacturing import services
 from apps.person.tests.factories import make_person
 from apps.workflow import approvals, licence_apps, required_documents
@@ -338,10 +338,8 @@ def test_verification_may_return_it_and_the_resubmission_is_checked_again(
     assert app.state == S.UNDER_VERIFICATION
 
 
-@pytest.mark.parametrize("company_made", [False, True])
-def test_forwarding_opens_the_committee_round_and_issue_waits_for_the_company(
-    admin, citizen, person, speedometer, staff, company_made
-):
+def test_forwarding_opens_the_committee_round(admin, citizen, person, speedometer, staff):
+    """X5.2 moved the rest of this path (visit, fee, issue) to ``test_x52_issue``."""
     officer = staff("verifier@dscc.local", "licence_verification_officer")
     chair = staff("chair@committee.local", "committee_chair", "COMMITTEE")
     committee = committees.save_committee(
@@ -349,7 +347,6 @@ def test_forwarding_opens_the_committee_round_and_issue_waits_for_the_company(
         purpose="MANUFACTURER",
     )  # fmt: skip
     committees.add_member(actor=admin, committee=committee, user_id=chair.pk, role="CHAIR")
-    setting.change_setting(actor=admin, key="COMMITTEE_QUORUM_PERCENT", value=1)
     app = submitted(admin, citizen, person, speedometer)
     verify_documents(officer, app)
     approvals.approve(actor=officer, task=pending_task(app), comment="ok")
@@ -357,25 +354,6 @@ def test_forwarding_opens_the_committee_round_and_issue_waits_for_the_company(
     assert app.state == S.UNDER_COMMITTEE_REVIEW
     round_ = CommitteeRound.objects.get(application=app)
     assert round_.committee == committee and round_.purpose == "DOCUMENTS"
-
-    committees.vote(actor=chair, round=round_, choice="APPROVE", remarks="")
-    committees.decide(actor=chair, round=round_, decision="APPROVE")
-    app.refresh_from_db()
-    assert app.state == S.LICENCE_FEE_DUE
-    if company_made:  # what X5.2 will put on the application
-        company = organisation_for_role("manufacturer_admin")  # a sample maker
-        app.form_data = {**app.form_data, "licence": {"organisation_id": str(company.pk)}}
-        app.save(update_fields=["form_data"])
-    invoices.mock_pay(actor=admin, invoice_id=app.invoices.get(status="UNPAID").pk)
-    app.refresh_from_db()
-    if company_made:
-        assert app.state == S.ISSUED
-        licence = Licence.objects.get(source_application=app)
-        assert licence.organisation == company and licence.holder_person == person
-        return
-    # X5.2 makes the company; until then nothing is issued without one
-    assert app.state == S.AWAITING_ISSUE
-    assert not Licence.objects.filter(source_application=app).exists()
 
 
 # ------------------------------------------------------------------ the seeded chain

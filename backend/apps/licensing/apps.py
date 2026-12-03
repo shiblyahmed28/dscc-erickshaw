@@ -12,9 +12,10 @@ class LicensingConfig(AppConfig):
     def ready(self) -> None:
         from apps.person import nid_limits
 
-        from . import application_issue, selectors
+        from . import application_issue, gates, selectors
 
         application_issue.register()  # X3.2: the SYSTEM stage action ISSUE_LICENCE
+        gates.register()  # X5.2: the gates of a chain with a visit
         # X3.3: a refused or withdrawn application frees its appointments' slots; who may read
         # the pictures of a checklist
         from apps.core import files

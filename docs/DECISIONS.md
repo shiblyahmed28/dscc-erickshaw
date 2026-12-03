@@ -1007,3 +1007,18 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 7. **Open online now.** The citizen's manufacturer card starts an application.
 
 **Consequences.** Existing servers run `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_policies`. X5.2 must register the issue provider and finish the applications that wait. The X3.2 test that ran a manufacturer application to `ISSUED` is replaced by one that stops at `AWAITING_ISSUE`.
+
+### ADR-X42 The manufacturer committee, the licence and the company login (X5.2, 2026-12-03)
+
+**Context.** `REVISION_X.md` §8.1 and the X5.2 prompt: committee review, factory visit, model test, vote, the chair's quota, the licence fee, then the manufacturer organisation, licences, approved model and portal login. The documents did not say which address the company login uses, who records that a visit took place, or what happens to the applications X5.1 left waiting.
+
+**Decision.** Point 1 is the human's; the rest is the builder's judgement and the human may change it.
+1. **The company login uses the company contact e-mail** of the application form. It must not belong to any account: the form refuses a used one with a neutral message, and the DSCC officer can correct it at the issue step. The citizen account and the company account stay separate. *Known cost (review of X5.2):* although the text is neutral, an applicant who paid the fee can try addresses and learn which have an account; the form has the citizen step rate limit. The human may instead have the address checked only at issue. *Builder's reading:* the officer may give another address only when the company one cannot be used.
+2. **Chain:** submit → document check → committee documents round → committee post-visit round (state `UNDER_COMMITTEE_REVIEW`; `VISIT_SCHEDULED` while a factory visit is booked) → licence fee → issue. `seed_policies` replaces the X3.2 and X5.1 chains nobody edited.
+3. **Gates on approval only** (`VISIT_DONE`, `CHECKLISTS_PASSED`): a factory visit is done, and the newest signed factory and model-test checklists pass, signed by members of the deciding committee, on or after that visit and after the last return; no visit may be left booked. The chair may reject or return at any time.
+4. **The member-secretary records the visit** (done or not held, from its day) on the round page: committee seats hold no `appointment.schedule`, and the gate needs the visit marked done.
+5. **Quota** is set with the final approval and kept on the round. An application whose chain never asks for it (already past an X5.1 chain's committee, or decided by an officer) gets it from the issuer; one still in an X5.1 documents round gets it from the chair, because that round is its final step.
+6. **Papers added after a committee return** are checked by the same committee; there is no second officer verification.
+7. **Issue** is one transaction (organisation, manufacturer, company licence, approved model, model licence, login), with the Keycloak account made last and removed if making the login fails. It refuses while the licence fee is reversed or refunded. It never runs inside the payment transaction: an officer with `manufacturer.issue_licence` issues, or, with `MFR_ISSUE_STEP_ENABLED` off, a task queued after the payment commits. If the task cannot issue (a used e-mail), the application waits and the issuers are told.
+
+**Consequences.** Existing servers run `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_policies`, `seed_templates` and restart the worker. Two X5.1/X3.4 test expectations move to the new rules (CHANGELOG `[X5.2]`). The quota is stored on the model licence; the chassis batch does not enforce it until X5.4.

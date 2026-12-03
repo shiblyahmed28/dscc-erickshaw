@@ -53,6 +53,8 @@ export interface LicenceApp {
   documents: LicenceAppDocument[]
   history: { state: string; label: Bilingual; at: string; note: string }[]
   licence: { id: string; licence_no: string; status: string } | null
+  /** The e-mail the company's portal login was sent to (a manufacturer, once issued). */
+  company_login?: string
 }
 export interface StaffLicenceApp extends LicenceApp {
   /** Warnings kept on the application: a WARN limit, an unreachable hub. */

@@ -13,6 +13,28 @@ Entry template:
 ### Known gaps
 ```
 
+## [X5.2] — 2026-12-03 — Manufacturer: committee, factory visit, licence and account
+### Added
+- Post-visit committee round in the manufacturer chain, with the gates `VISIT_DONE` and `CHECKLISTS_PASSED` on approval; state `VISIT_SCHEDULED` while a visit is booked.
+- The chair's model quota (kept on the round, printed in the minutes); the member-secretary records the visit (done or not held) on the round page.
+- Issue of a manufacturer licence: organisation, manufacturer, MANUFACTURER and MODEL licences with PDF and QR, approved model, `manufacturer_admin` login with set-password e-mail. Permission `manufacturer.issue_licence` (role `licence_issuer`), setting `MFR_ISSUE_STEP_ENABLED` (on), task `manufacturing.issue_licence`, officer Issue panel.
+- Notifications `manufacturer.decided`, `.fee_due`, `.awaiting_issue`, `.licence_issued` (the visit date uses `appointment.scheduled`).
+- Browser spec `e2e/manufacturer.spec.ts`: application to the company login adding a chassis.
+### Changed
+- The seeded manufacturer chain gains the post-visit round; unedited X3.2 and X5.1 chains are replaced. The licence application page shows the company login e-mail.
+- The application form refuses a company contact e-mail that already signs in (neutral text).
+- Tests moved to the new rules (ADR-X42): the X5.1 test that ran an officer-registered organisation to `ISSUED` now stops at the committee round (X5.2 tests cover the rest); the committee decide call carries `quota`; the permission count is 147.
+### Removed
+- `application_issue.can_issue` (a module now takes over the issue stage with `register_issuer`).
+### Database
+- `licensing/0005_committeeround_quota`. Servers: `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_policies`, `seed_templates`, restart worker and beat.
+### Verify
+- `make ci`: backend 2902 passed / 4 skipped, coverage 94.13 %, frontend 749, build green; migration `licensing/0005` applied, reversed and applied again; `make e2e` 46 of 46 (one new spec).
+### Gaps / Bugs / Manual tests
+- Gaps: the quota is not enforced when chassis are added (X5.4); no renewal or further models (X5.3); the set-password e-mail can be sent again only from the user's admin page; the form's e-mail check reads this system's users (Keycloak is checked at issue); manufacturers an administrator already created are not matched with applications; a lost automatic issue task leaves the application waiting without a notice (the issuer can still issue); the applicant cannot withdraw while under committee review (older).
+- Bugs: found by the in-session review before the commit and fixed: a company name over 150 characters stranded a paid application; a licence could be issued after the fee payment was reversed; the issuer could send the company login to any unused address; officers outside the committee could answer its checklist gates; a broker outage failed the payment request when automatic issue was on; the notification context of the new events reused the names of the W4.1 one (found by the type check). Open: the applicant can probe which e-mails have an account through the company-email refusal (ADR-X42, rate limited, for the human to decide); lows in `TODO.md` "New from X5.2".
+- Manual tests (pending, human): walk one application through with three committee users and the chair, then log in as the new manufacturer and add a chassis.
+
 ## [X5.1] — 2026-12-03 — Manufacturer licence application
 ### Added
 - Master list of BUET-approved speedometers (maker, model, approval number and date, valid until, certificate, active): officer page `/speedometers`, permissions `page.speedometers`, `speedometer.manage`.

@@ -39,6 +39,11 @@ const EN_MONTHS = [
 const LAKH = 100_000
 const CRORE = 10_000_000
 
+/** A typed number with Bangla digits as ASCII digits (for what is sent to the server). */
+export function toAsciiDigits(s: string): string {
+  return s.replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - '০'.charCodeAt(0)))
+}
+
 export function toBnDigits(s: string | number): string {
   return String(s).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d)
 }

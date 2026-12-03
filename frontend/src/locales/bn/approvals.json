@@ -143,7 +143,9 @@
       "INSPECTION_PASSED": "ফিটনেস পরিদর্শনে উত্তীর্ণ",
       "FITNESS_COUNTERSIGNED": "ফিটনেস সনদ প্রতিস্বাক্ষরিত",
       "NID_LIMIT_OK": "এনআইডি-প্রতি সীমা পূর্ণ হয়নি",
-      "QUOTA_AVAILABLE": "অঞ্চলের কোটা বাকি আছে"
+      "QUOTA_AVAILABLE": "অঞ্চলের কোটা বাকি আছে",
+      "VISIT_DONE": "পরিদর্শন সম্পন্ন",
+      "CHECKLISTS_PASSED": "পরিদর্শনের চেকলিস্ট উত্তীর্ণ"
     },
     "allowReject": "এই ধাপে প্রত্যাখ্যান করা যাবে",
     "addStep": "ধাপ যোগ করুন",

@@ -9,6 +9,7 @@ task the officer may act on); actions go through the existing task and document 
 import uuid
 from typing import Any, cast
 
+from django.db.models import F
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers as s
 from rest_framework import status
@@ -17,6 +18,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.citizen.throttles import CitizenStepThrottle
 from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission, IsCitizenUser
@@ -94,7 +96,12 @@ def _history(app: Application) -> list[dict[str, Any]]:
 def _licence(app: Application) -> dict[str, Any] | None:
     from apps.licensing.models import Licence
 
-    licence = Licence.objects.filter(source_application=app).first()
+    # a manufacturer application issues two (X5.2): the company's, which has no parent, first
+    licence = (
+        Licence.objects.filter(source_application=app)
+        .order_by(F("parent_id").asc(nulls_first=True))
+        .first()
+    )
     if licence is None:
         renews = ((app.form_data or {}).get("licence") or {}).get("renews")
         licence = Licence.objects.filter(pk=renews).first() if renews else None
@@ -125,6 +132,8 @@ def _common(app: Application) -> dict[str, Any]:
         "documents": _documents(app),
         "history": _history(app),
         "licence": _licence(app),
+        # X5.2: where the company login of an issued manufacturer licence was sent
+        "company_login": (form.get("issue") or {}).get("login_email", ""),
     }
 
 
@@ -170,6 +179,7 @@ class LicenceApplicationSerializer(s.Serializer):
     documents = s.ListField(child=s.DictField())
     history = s.ListField(child=s.DictField())
     licence = s.DictField(allow_null=True)
+    company_login = s.CharField(allow_blank=True)
 
 
 class StaffLicenceApplicationSerializer(LicenceApplicationSerializer):
@@ -178,7 +188,7 @@ class StaffLicenceApplicationSerializer(LicenceApplicationSerializer):
 
 
 # what a citizen may start here (REVISION_X §8): a model approval comes from the manufacturer
-# portal (X5.3); an approved manufacturer application waits for its company (X5.2)
+# portal (X5.3)
 CITIZEN_TYPES = ("DRIVING_LICENCE", "GARAGE_LICENCE", "MANUFACTURER_LICENCE", "LICENCE_RENEWAL")
 
 
@@ -273,6 +283,10 @@ class CitizenLicenceApplicationView(APIView):
 
 class CitizenLicenceFormView(APIView):
     permission_classes = [IsCitizenUser]
+
+    def get_throttles(self) -> list[Any]:
+        # a refusal can say something (a company address already in use, X5.2): limit the tries
+        return [CitizenStepThrottle(), *super().get_throttles()]
 
     @extend_schema(request=LicenceAppFormInput, responses={200: LicenceApplicationSerializer})
     def put(self, request: Request, pk: str) -> Response:

@@ -1247,3 +1247,61 @@ def _life_ending(payload: dict[str, Any]) -> EventContext | None:
     ctx.values["life_end"] = date_cls.fromisoformat(str(payload["life_end"]))
     ctx.values["days_left"] = int(payload.get("threshold", 0))
     return ctx
+
+
+# ------------------------------------------------------------------ manufacturer (X5.2)
+
+MFR_APPLICATION_VARS = {
+    "application_no": ("Application number", "আবেদন নম্বর"),
+    "company": ("Company", "প্রতিষ্ঠান"),
+    "decision": ("Decision", "সিদ্ধান্ত"),
+    "amount": ("Amount due", "বকেয়া অর্থ"),
+    "licence_no": ("Licence number", "লাইসেন্স নম্বর"),
+    "login_email": ("Company login email", "প্রতিষ্ঠানের লগইন ইমেইল"),
+}
+
+
+def _manufacturer_application_context(payload: dict[str, Any]) -> EventContext | None:
+    """A manufacturer application: the applicant, and (once issued) the company's users."""
+    from apps.finance.enums import InvoiceStatus
+    from apps.licensing.models import Licence
+
+    app = _application(payload)
+    if app is None:
+        return None
+    form = app.form_data or {}
+    company = (form.get("sections") or {}).get("company") or {}
+    licence = (
+        Licence.objects.select_related("organisation").filter(pk=_id(payload, "licence")).first()
+    )
+    invoice = app.invoices.filter(status__in=(InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL))
+    due = invoice.order_by("-created_at").first()
+    bn, en = _DECISIONS.get(str(payload.get("decision", "")), ("", ""))
+    organisation = licence.organisation if licence else None
+    return EventContext(
+        values={
+            "application_no": app.application_no,
+            "company": {
+                "bn": company.get("name_bn", ""),
+                "en": company.get("name_en", "") or company.get("name_bn", ""),
+            },
+            "decision": {"bn": bn, "en": en},
+            "amount": _money(due.balance) if due else {"bn": "", "en": ""},
+            "licence_no": licence.licence_no if licence else "",
+            "login_email": (form.get("issue") or {}).get("login_email", ""),
+            "organisation_code": organisation.code if organisation else "",
+        },
+        application=app,
+        applicant=app.applicant_person,
+        officer_path=f"/officer/licence-applications/{app.pk}",
+        citizen_path=f"/citizen/licence-applications/{app.pk}",
+    )
+
+
+for _code in (
+    "manufacturer.decided",
+    "manufacturer.fee_due",
+    "manufacturer.awaiting_issue",
+    "manufacturer.licence_issued",
+):
+    event(_code, MFR_APPLICATION_VARS)(_manufacturer_application_context)

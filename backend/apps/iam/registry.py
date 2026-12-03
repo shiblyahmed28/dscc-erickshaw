@@ -516,6 +516,15 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Add, change and switch off BUET-approved speedometers",
         "বুয়েট অনুমোদিত স্পিডোমিটার যোগ, পরিবর্তন ও বন্ধ করা",
     ),
+    _p(  # X5.2
+        "manufacturer.issue_licence",
+        "manufacturer",
+        ACTION,
+        "প্রস্তুতকারক লাইসেন্স ইস্যু",
+        "Issue a manufacturer licence",
+        "Issue an approved, paid manufacturer licence and the company login",
+        "অনুমোদিত ও ফি পরিশোধিত প্রস্তুতকারক লাইসেন্স ও প্রতিষ্ঠানের লগইন ইস্যু",
+    ),
     # X3.3: appointments (exams and visits) and scored checklists
     _p(
         "page.appointments",
@@ -1667,7 +1676,7 @@ DEFAULT_ROLES = (
         30,
         "অনুমোদিত লাইসেন্স ইস্যু",
         "Issues approved licences",
-        _LICENCE_STAFF | _DECIDER,
+        _LICENCE_STAFF | _DECIDER | {"manufacturer.issue_licence"},
     ),
 )
 

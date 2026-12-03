@@ -62,7 +62,7 @@ The default roles, with their organisation, rank and permissions, are in the [ge
 
 Admins create **custom roles** by copying a default role or starting empty, then ticking permissions in the matrix (rows = modules, columns = PAGE/ACTION/FIELD/REPORT, cells = checkboxes per code; a button selects a whole module).
 
-**Modules (X3.5, ADR-X35):** every permission and settings group names one of `registration`, `police_fitness`, `enforcement`, `manufacturer`, `driving`, `garage`, `licensing` (the shared engine), `finance`, `reports`, `administration` (`apps/core/modules.py`). **Licensing roles (X3.5, DSCC):** `licence_verification_officer`, `dl_examiner`, `dl_issuing_officer`, `garage_inspector`, `licence_issuer` hold the licensing engine and the application pages; the module features add their own rights (X4–X7). Since X5.1 the manufacturer chain names `licence_verification_officer` for its document check. **Speedometers (X5.1):** `page.speedometers` (that role, `dscc_admin`, `super_admin`) and `speedometer.manage` (`dscc_admin`, `super_admin`; only when held for all zones). The settings tabs show only what the signed-in user may change; who only reads the settings pages (`page.settings`, the auditor) opens the hub and finds those pages' cards, read-only (audit X3). "Select all" on the Roles page leaves out the rights that change master settings. A module landing page has no permission of its own (each figure and link has).
+**Modules (X3.5, ADR-X35):** every permission and settings group names one of `registration`, `police_fitness`, `enforcement`, `manufacturer`, `driving`, `garage`, `licensing` (the shared engine), `finance`, `reports`, `administration` (`apps/core/modules.py`). **Licensing roles (X3.5, DSCC):** `licence_verification_officer`, `dl_examiner`, `dl_issuing_officer`, `garage_inspector`, `licence_issuer` hold the licensing engine and the application pages; the module features add their own rights (X4–X7). Since X5.1 the manufacturer chain names `licence_verification_officer` for its document check. **Speedometers (X5.1):** `page.speedometers` (that role, `dscc_admin`, `super_admin`) and `speedometer.manage` (`dscc_admin`, `super_admin`; only when held for all zones). The settings tabs show only what the signed-in user may change; who only reads the settings pages (`page.settings`, the auditor) opens the hub and finds those pages' cards, read-only (audit X3). "Select all" on the Roles page leaves out the rights that change master settings. A module landing page has no permission of its own (each figure and link has). **Manufacturer issue (X5.2):** `manufacturer.issue_licence` (`licence_issuer`, `dscc_admin`, `super_admin`). The company login made at issue gets the role `manufacturer_admin` of its own organisation. The committee member-secretary records the factory visit with `committee.secretary` (no `appointment.schedule`).
 
 ## 5. Approval chains (data, editable in Settings → Policies)
 
@@ -219,13 +219,13 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 141 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 142 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 12 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `garage_inspector` | Garage inspector | DSCC | 30 | 13 |
-| `licence_issuer` | Licence issuer | DSCC | 30 | 10 |
+| `licence_issuer` | Licence issuer | DSCC | 30 | 11 |
 | `licence_verification_officer` | Licence verification officer | DSCC | 30 | 14 |
 | `verification_officer` | Verification officer | DSCC | 30 | 28 |
 | `officer` | Officer | DSCC | 20 | 40 |
@@ -241,9 +241,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 146 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 147 |
 
-### Permissions (146) and the default roles that hold them
+### Permissions (147) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -329,6 +329,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `chassis.verify` | manufacturer | ACTION | Verify submitted chassis | dscc_admin, verification_officer |
 | `chassis.view` | manufacturer | ACTION | View chassis information | auditor, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_operator, police_viewer, verification_officer |
 | `manufacturer.chassis_manage` | manufacturer | ACTION | Prepare and submit chassis | dscc_admin, manufacturer_admin, manufacturer_user |
+| `manufacturer.issue_licence` | manufacturer | ACTION | Issue a manufacturer licence | dscc_admin, licence_issuer |
 | `model.review` | manufacturer | ACTION | Review manufacturer models | cro, dscc_admin, verification_officer |
 | `page.chassis_review` | manufacturer | PAGE | Chassis review | auditor, cro, dscc_admin, verification_officer |
 | `page.manufacturer` | manufacturer | PAGE | Manufacturer portal | auditor, dscc_admin, manufacturer_admin, manufacturer_user |

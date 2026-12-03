@@ -454,6 +454,7 @@ def test_the_organisation_filter_of_scoped_querysets(world):
 WRITE_SERVICES = {
     user_svc: {
         "create_staff_user",
+        "create_company_admin",  # X5.2: the first login of a licensed company
         "update_user",
         "set_active",
         "reset_password",
@@ -568,6 +569,11 @@ def test_every_admin_write_leaves_an_audit_row(world, django_user_model, kc):
     steps.append(
         lambda: office_svc.update_office(
             actor=sup, office=made["off"], changes={"name_en": "Walked office"}
+        )
+    )
+    steps.append(
+        lambda: user_svc.create_company_admin(
+            actor=sup, organisation=made["o"], email="walk.co@example.com", full_name="Walk Co"
         )
     )
     for step in steps:

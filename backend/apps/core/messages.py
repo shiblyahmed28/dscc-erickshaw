@@ -802,6 +802,28 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "গতি সীমাবদ্ধক {limit} কিমি/ঘণ্টার বেশি হতে পারবে না।",
         "The speed limiter cannot be rated above {limit} km/h.",
     ),
+    "MFR_COMPANY_EMAIL_UNUSABLE": (
+        "এই ইমেইলটি প্রতিষ্ঠানের লগইনের জন্য ব্যবহার করা যাবে না। প্রতিষ্ঠানের এমন একটি ইমেইল দিন যা "
+        "দিয়ে সাইন ইন করেন না।",
+        "This email cannot be used for the company login. Give a company email that you do not "
+        "use to sign in.",
+    ),
+    "MFR_ISSUE_NOT_WAITING": (
+        "এই আবেদন এখন লাইসেন্স ইস্যুর অপেক্ষায় নেই।",
+        "This application is not waiting for its licence.",
+    ),
+    "MFR_QUOTA_REQUIRED": (
+        "অনুমোদিত যানবাহনের সংখ্যা (কোটা) দিন।",
+        "Give the number of vehicles allowed (the quota).",
+    ),
+    "MFR_QUOTA_FIXED": (
+        "কমিটি কোটা {quota} নির্ধারণ করেছে; ইস্যুর সময় বদলানো যাবে না।",
+        "The committee set the quota to {quota}; it cannot be changed at issue.",
+    ),
+    "MFR_LOGIN_EMAIL_TAKEN": (
+        "প্রতিষ্ঠানের লগইনের ইমেইলটি আগে থেকেই কোনো অ্যাকাউন্টে আছে। অন্য ইমেইল দিন।",
+        "The company login email already belongs to an account. Give another one.",
+    ),
     "MFR_HORN_HIGH": (
         "হর্ন {limit} ডেসিবেলের বেশি হতে পারবে না।",
         "The horn cannot be rated above {limit} dB.",
@@ -1409,6 +1431,26 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "GATE_QUOTA_AVAILABLE": (
         "অঞ্চলের কোটা পূর্ণ।",
         "The zone quota is full.",
+    ),
+    "GATE_VISIT_DONE": (
+        "একটি পরিদর্শন সম্পন্ন হিসেবে লেখা থাকতে হবে এবং কোনো পরিদর্শন বাকি থাকা চলবে না।",
+        "A visit must be recorded as done, with none still booked.",
+    ),
+    "GATE_CHECKLISTS_PASSED": (
+        "পরিদর্শনের সব চেকলিস্ট কমিটির সদস্যের স্বাক্ষরিত ও উত্তীর্ণ হতে হবে।",
+        "Every checklist of the visit must be signed by a committee member and passed.",
+    ),
+    "MFR_LOGIN_EMAIL_FIXED": (
+        "প্রতিষ্ঠানের যোগাযোগের ইমেইলটি ব্যবহারযোগ্য; অন্য ইমেইল দেওয়া যাবে না।",
+        "The company contact email can be used, so no other address can be given.",
+    ),
+    "MFR_FEE_NOT_PAID": (
+        "লাইসেন্স ফি পরিশোধিত অবস্থায় নেই (ফেরত বা বাতিল হয়েছে)। ফি পরিশোধের পর ইস্যু করুন।",
+        "The licence fee is no longer paid (reversed or refunded). Issue after it is paid.",
+    ),
+    "COMMITTEE_QUOTA_REQUIRED": (
+        "অনুমোদনের সাথে অনুমোদিত যানবাহনের সংখ্যা (কোটা) দিন।",
+        "Give the number of vehicles allowed (the quota) with the approval.",
     ),
     "APPEAL_GROUNDS_REQUIRED": ("আপিলের কারণ লিখুন।", "State the grounds of the appeal."),
     "APPEAL_EXISTS": (

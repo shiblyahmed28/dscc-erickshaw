@@ -348,17 +348,29 @@ def _licence_steps(
             done_state=after_decision,
         ),
     ]
-    if committee:  # X5.1: the committee's chair decides, not an officer (REVISION_X §8.1)
-        steps[-1] = dict(
-            code="COMMITTEE_DOCUMENTS",
-            name_bn="কমিটির নথি পর্যালোচনা",
-            name_en="Committee document review",
-            stage_kind=StageKind.COMMITTEE,
-            organisation_kind="COMMITTEE",
-            allow_reject=True,
-            entry_state=S.UNDER_COMMITTEE_REVIEW,
-            done_state=after_decision,
-        )
+    if committee:  # the committee's chair decides, not an officer (REVISION_X §8.1)
+        steps[-1:] = [
+            dict(
+                code="COMMITTEE_DOCUMENTS",
+                name_bn="কমিটির নথি পর্যালোচনা",
+                name_en="Committee document review",
+                stage_kind=StageKind.COMMITTEE,
+                organisation_kind="COMMITTEE",
+                allow_reject=True,
+                entry_state=S.UNDER_COMMITTEE_REVIEW,
+            ),
+            dict(  # X5.2: after the factory visit and the model test
+                code="COMMITTEE_POST_VISIT",
+                name_bn="পরিদর্শন-পরবর্তী কমিটির সিদ্ধান্ত",
+                name_en="Committee decision after the visit",
+                stage_kind=StageKind.COMMITTEE,
+                organisation_kind="COMMITTEE",
+                allow_reject=True,
+                gates=["VISIT_DONE", "CHECKLISTS_PASSED"],
+                entry_state=S.UNDER_COMMITTEE_REVIEW,
+                done_state=after_decision,
+            ),
+        ]
     if licence_fee:
         steps.append(
             dict(
@@ -402,19 +414,32 @@ def _licence_chain(app_type: str, fee: str) -> list[dict]:
     return _licence_steps(fee)
 
 
-def _is_x32_manufacturer_chain(policy: ApprovalPolicy) -> bool:
-    """The generic chain X3.2 seeded for manufacturers, never edited: an officer verifies, the CRO
-    decides. X5.1 replaces it (as a new version); an administrator's own chain is left alone."""
-    steps = list(policy.steps.select_related("role").order_by("step_no"))
-    shape = [(s.code, s.role.code if s.role else "") for s in steps]
-    untouched = policy.version == 1 and policy.updated_by_id is None  # an edit in place stamps it
-    return untouched and shape == [
+# manufacturer chains seeded earlier, as (step code, role): X3.2's generic one and X5.1's
+_OLD_MANUFACTURER_CHAINS = (
+    [
         ("SUBMIT", ""),
         ("VERIFICATION", "verification_officer"),
         ("DECISION", "cro"),
         ("LICENCE_FEE", ""),
         ("ISSUE", ""),
-    ]
+    ],
+    [
+        ("SUBMIT", ""),
+        ("VERIFICATION", "licence_verification_officer"),
+        ("COMMITTEE_DOCUMENTS", ""),
+        ("LICENCE_FEE", ""),
+        ("ISSUE", ""),
+    ],
+)
+
+
+def _is_old_manufacturer_chain(policy: ApprovalPolicy) -> bool:
+    """A chain seeded by an earlier sub-phase and never edited. It is replaced (as a new version);
+    an administrator's own chain is left alone."""
+    steps = list(policy.steps.select_related("role").order_by("step_no"))
+    shape = [(s.code, s.role.code if s.role else "") for s in steps]
+    # an edit in place stamps ``updated_by``
+    return policy.updated_by_id is None and shape in _OLD_MANUFACTURER_CHAINS
 
 
 def seed_licence_policies(stdout: Any = None) -> int:
@@ -428,7 +453,7 @@ def seed_licence_policies(stdout: Any = None) -> int:
         replace = (
             current is not None
             and app_type == ApplicationType.MANUFACTURER_LICENCE
-            and _is_x32_manufacturer_chain(current)
+            and _is_old_manufacturer_chain(current)
         )
         if current is not None and not replace:
             continue

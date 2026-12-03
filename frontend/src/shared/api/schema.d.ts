@@ -6227,6 +6227,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/licensing/committee-rounds/{id}/visit-outcome/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``GET ?status=&application=``: the rounds the user may read. */
+        post: operations["licensing_committee_rounds_visit_outcome_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/licensing/committee-rounds/{id}/vote/": {
         parameters: {
             query?: never;
@@ -6403,6 +6420,30 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["licensing_licences_suspend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/applications/{id}/issue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: what an approved, paid manufacturer application will become. ``POST {login_email?,
+         *     quota?}``: issue it (X5.2). Scoped like every application; out of reach is a 404.
+         */
+        get: operations["manufacturing_applications_issue_retrieve"];
+        put?: never;
+        /**
+         * @description ``GET``: what an approved, paid manufacturer application will become. ``POST {login_email?,
+         *     quota?}``: issue it (X5.2). Scoped like every application; out of reach is a 404.
+         */
+        post: operations["manufacturing_applications_issue_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9544,14 +9585,8 @@ export interface components {
             name: string;
         };
         AppointmentOutcomeInput: {
-            status: components["schemas"]["AppointmentOutcomeInputStatusEnum"];
+            status: components["schemas"]["Status478Enum"];
         };
-        /**
-         * @description * `DONE` - DONE
-         *     * `MISSED` - MISSED
-         * @enum {string}
-         */
-        AppointmentOutcomeInputStatusEnum: "DONE" | "MISSED";
         AppointmentPlace: {
             /** Format: uuid */
             readonly id: string;
@@ -10911,6 +10946,7 @@ export interface components {
             decision: components["schemas"]["Decision328Enum"];
             /** @default  */
             remarks: string;
+            quota?: number | null;
         };
         /**
          * @description * `MANUFACTURER` - Manufacturer licences
@@ -10947,6 +10983,9 @@ export interface components {
             /** Format: date-time */
             readonly decided_at: string | null;
             readonly my_vote: string;
+            readonly needs_quota: boolean;
+            readonly quota: number | null;
+            readonly blockers: components["schemas"]["_RoundBlocker"][];
             readonly my_remarks: string;
             readonly decision_remarks: string;
             readonly members: components["schemas"]["_RoundMember"][];
@@ -10987,6 +11026,9 @@ export interface components {
             location: string;
             /** @default  */
             reason: string;
+        };
+        CommitteeVisitOutcomeInput: {
+            status: components["schemas"]["Status478Enum"];
         };
         CommitteeVoteInput: {
             choice: components["schemas"]["ChoiceEnum"];
@@ -12172,6 +12214,7 @@ export interface components {
             licence: {
                 [key: string]: unknown;
             } | null;
+            company_login: string;
         };
         LicenceDetail: {
             /** Format: uuid */
@@ -12379,6 +12422,21 @@ export interface components {
             seats: number[];
             battery_types: string[];
             max_owners: number;
+        };
+        ManufacturerIssue: {
+            waiting: boolean;
+            issued: boolean;
+            company_bn: string;
+            company_en: string;
+            model_name: string;
+            seats: number | null;
+            quota: number | null;
+            login_email: string;
+            email_usable: boolean;
+        };
+        ManufacturerIssueInput: {
+            login_email?: string;
+            quota?: number | null;
         };
         ManufacturerWrite: {
             code?: string;
@@ -15305,6 +15363,7 @@ export interface components {
             licence: {
                 [key: string]: unknown;
             } | null;
+            company_login: string;
             applicant: {
                 [key: string]: unknown;
             } | null;
@@ -15418,6 +15477,12 @@ export interface components {
          * @enum {string}
          */
         Status366Enum: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+        /**
+         * @description * `DONE` - DONE
+         *     * `MISSED` - MISSED
+         * @enum {string}
+         */
+        Status478Enum: "DONE" | "MISSED";
         /**
          * @description * `DRAFT` - Draft
          *     * `REGISTERED` - Registered
@@ -16319,6 +16384,11 @@ export interface components {
             state: string;
             applicant_bn: string;
             applicant_en: string;
+        };
+        _RoundBlocker: {
+            gate: string;
+            message_bn: string;
+            message_en: string;
         };
         _RoundChecklist: {
             /** Format: uuid */
@@ -27289,6 +27359,33 @@ export interface operations {
             };
         };
     };
+    licensing_committee_rounds_visit_outcome_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitteeVisitOutcomeInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CommitteeVisitOutcomeInput"];
+                "multipart/form-data": components["schemas"]["CommitteeVisitOutcomeInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeRoundDetail"];
+                };
+            };
+        };
+    };
     licensing_committee_rounds_vote_create: {
         parameters: {
             query?: never;
@@ -27592,6 +27689,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LicenceDetail"];
+                };
+            };
+        };
+    };
+    manufacturing_applications_issue_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManufacturerIssue"];
+                };
+            };
+        };
+    };
+    manufacturing_applications_issue_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ManufacturerIssueInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ManufacturerIssueInput"];
+                "multipart/form-data": components["schemas"]["ManufacturerIssueInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManufacturerIssue"];
                 };
             };
         };

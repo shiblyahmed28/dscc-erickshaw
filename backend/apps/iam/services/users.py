@@ -19,8 +19,8 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 
 from .. import keycloak_admin, selectors, super_admin
-from ..enums import UserType
-from ..models import Office, User, UserRole
+from ..enums import OrganisationKind, UserType
+from ..models import Office, Role, User, UserRole
 from . import _common as c
 from ._common import AssignmentInput
 
@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 SETUP_ACTIONS = ["UPDATE_PASSWORD", "CONFIGURE_TOTP"]
 MODE_TEMPORARY = "temporary"
 MODE_EMAIL_LINK = "email_link"
+COMPANY_ADMIN_ROLE = "manufacturer_admin"
 PROFILE_FIELDS = (
     "full_name_bn",
     "full_name_en",
@@ -198,6 +199,76 @@ def create_staff_user(
     return UserResult(user, password if password_mode == MODE_TEMPORARY else None)
 
 
+def login_exists(email: str) -> bool:
+    """Whether the address already signs in, here or at Keycloak."""
+    email = email.strip().lower()
+    if User.objects.filter(email__iexact=email).exists():
+        return True
+    return c.keycloak(keycloak_admin.find_user_by_email, email) is not None
+
+
+def create_company_admin(
+    *, actor: User | None, organisation: Any, email: str, full_name: str, phone: str = ""
+) -> User:
+    """X5.2: the first login of a company that has just been licensed.
+
+    Whoever issues the licence holds no ``user.manage`` over manufacturer organisations (and the
+    automatic issue has no actor), so this narrow path stands in for ``check_can_grant``: only the
+    ``manufacturer_admin`` role, only for a manufacturer organisation that has no user yet. The
+    account sets its password and TOTP from the e-mailed link; no password exists here. Call it
+    last in the caller's transaction: a failure after it would leave the Keycloak account behind.
+    """
+    email = email.strip().lower()
+    if organisation.kind != OrganisationKind.MANUFACTURER or organisation.users.exists():
+        raise c.org_forbidden()
+    role = Role.objects.filter(code=COMPANY_ADMIN_ROLE, is_active=True).first()
+    if role is None:
+        raise BusinessRuleError.from_code("ROLE_NOT_FOUND")
+    if User.objects.filter(email__iexact=email).exists():
+        raise ConflictError.from_code("USER_EMAIL_EXISTS")
+    if c.keycloak(keycloak_admin.find_user_by_email, email) is not None:
+        raise ConflictError.from_code("USER_EMAIL_EXISTS")
+    kc_id = c.keycloak(
+        keycloak_admin.create_user,
+        email=email,
+        first_name=full_name,
+        enabled=True,
+        email_verified=True,
+        required_actions=SETUP_ACTIONS,
+        temporary_password=None,
+    )
+    try:
+        with transaction.atomic():
+            user = User(
+                email=email,
+                keycloak_sub=kc_id,
+                user_type=UserType.STAFF,
+                full_name_bn=full_name,
+                full_name_en=full_name,
+                phone=phone,
+                organisation=organisation,
+            )
+            user.set_unusable_password()
+            user.save()
+            assignment = _add_assignment(actor, user, role, AssignmentInput(role_id=role.pk))
+            audit.record(
+                actor=actor,
+                action=AuditAction.CREATE,
+                entity="iam.user",
+                entity_id=user.pk,
+                after={
+                    **_snapshot_user(user),
+                    "roles": [_snapshot_assignment(assignment)],
+                    "password_mode": MODE_EMAIL_LINK,
+                },
+            )
+            _send_setup_email(kc_id, SETUP_ACTIONS)
+    except Exception:
+        _undo_keycloak_create(kc_id)
+        raise
+    return user
+
+
 _UNSET: Any = object()
 
 
@@ -330,7 +401,7 @@ def resend_setup(*, actor: User, user: User) -> None:
 # ------------------------------------------------------------------ role assignments
 
 
-def _add_assignment(actor: User, user: User, role: Any, item: AssignmentInput) -> UserRole:
+def _add_assignment(actor: User | None, user: User, role: Any, item: AssignmentInput) -> UserRole:
     assignment = UserRole(
         user=user,
         role=role,

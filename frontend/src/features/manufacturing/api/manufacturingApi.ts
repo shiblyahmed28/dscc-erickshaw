@@ -54,3 +54,24 @@ export function useSpeedometerActions() {
   })
   return { create, update }
 }
+
+export type IssuePreview = S['ManufacturerIssue']
+
+const issueUrl = (applicationId: string) => `/manufacturing/applications/${applicationId}/issue/`
+
+/** X5.2: what an approved, paid application will become (``manufacturer.issue_licence``). */
+export function useIssuePreview(applicationId: string) {
+  return useQuery({
+    queryKey: ['manufacturer-issue', applicationId],
+    queryFn: () => apiFetch<IssuePreview>(issueUrl(applicationId)),
+  })
+}
+
+export function useIssue(applicationId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { login_email: string; quota: number | null }) =>
+      apiFetch<IssuePreview>(issueUrl(applicationId), { method: 'POST', body }),
+    onSuccess: () => qc.invalidateQueries(),
+  })
+}

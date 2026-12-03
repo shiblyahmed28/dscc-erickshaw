@@ -1,9 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import common from '@/locales/bn/common.json'
 import man from '@/locales/bn/manufacturer.json'
 import { ApiError } from '@/shared/api/errors'
 import { renderWithProviders } from '@/test/utils'
+import { IssuePanel } from './components/IssuePanel'
 import { ManufacturerForm } from './components/ManufacturerForm'
 import { ManufacturerSections } from './components/ManufacturerSections'
 import SpeedometersPage from './pages/SpeedometersPage'
@@ -151,5 +153,55 @@ describe('manufacturer application form (X5.1)', () => {
     as(['page.speedometers', 'speedometer.manage'])
     renderWithProviders(<SpeedometersPage />)
     expect(await screen.findByRole('button', { name: man.speedometers.add })).toBeInTheDocument()
+  })
+})
+
+describe('issuing the licence (X5.2)', () => {
+  const PREVIEW = {
+    waiting: true,
+    issued: false,
+    company_bn: 'পদ্মা ই-ভেহিকল লিমিটেড',
+    company_en: 'Padma E-Vehicle Limited',
+    model_name: 'Padma Rider',
+    seats: 2,
+    quota: 40,
+    login_email: 'info@padma-ev.example',
+    email_usable: true,
+  }
+
+  it('issues with the committee quota and the login email the officer corrected', async () => {
+    mocks.apiFetch.mockResolvedValue({ ...PREVIEW, email_usable: false })
+    const user = userEvent.setup()
+    renderWithProviders(<IssuePanel applicationId="a1" />)
+    expect(await screen.findByRole('alert')).toHaveTextContent(man.issue.emailTaken)
+    const email = screen.getByLabelText(man.issue.email)
+    await user.clear(email)
+    await user.type(email, 'office@padma-ev.example')
+    await user.click(screen.getByRole('button', { name: man.issue.do }))
+    await user.click(await screen.findByRole('button', { name: common.action.confirm }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/manufacturing/applications/a1/issue/', {
+        method: 'POST',
+        body: { login_email: 'office@padma-ev.example', quota: 40 },
+      }),
+    )
+  })
+
+  it('offers no other address when the company one can be used', async () => {
+    mocks.apiFetch.mockResolvedValue(PREVIEW)
+    renderWithProviders(<IssuePanel applicationId="a1" />)
+    expect(await screen.findByRole('button', { name: man.issue.do })).toBeEnabled()
+    expect(screen.queryByLabelText(man.issue.email)).not.toBeInTheDocument()
+    expect(screen.getByText(/info@padma-ev\.example/)).toBeInTheDocument()
+  })
+
+  it('asks for the quota when no committee set one', async () => {
+    mocks.apiFetch.mockResolvedValue({ ...PREVIEW, quota: null })
+    const user = userEvent.setup()
+    renderWithProviders(<IssuePanel applicationId="a1" />)
+    const button = await screen.findByRole('button', { name: man.issue.do })
+    expect(button).toBeDisabled()
+    await user.type(screen.getByLabelText(man.issue.quota), '12')
+    expect(button).toBeEnabled()
   })
 })

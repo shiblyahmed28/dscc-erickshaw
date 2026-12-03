@@ -10,13 +10,15 @@ Rules (ADR-X34):
   decide against the majority; a rejection, a return or such a decision needs remarks.
 * The decision acts at once on the application: approve finishes the stage, reject refuses the
   application, return sends it to the applicant (a new round opens after the resubmission).
-* The member-secretary sets the factory visit, attaches papers and closes the decided round.
+* The member-secretary sets the factory visit and records whether it took place, attaches
+  papers and closes the decided round.
+* X5.2: with the final approval of a manufacturer application the chair sets the model quota.
 
 Lock order: application → round (→ appointment → slots, ``appointments``). Committee and seat
 changes lock the committee row.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, time
 from typing import Any
 
@@ -31,7 +33,12 @@ from apps.core.messages import message_pair
 from apps.core.models import File
 from apps.core.permissions import user_has_permission
 from apps.iam.models import COMMITTEE_SEAT_KINDS, Role, User, organisation_kind_of
-from apps.workflow.enums import LICENCE_IN_PROGRESS_STATES, EventType, StepStatus
+from apps.workflow.enums import (
+    LICENCE_IN_PROGRESS_STATES,
+    ApplicationType,
+    EventType,
+    StepStatus,
+)
 from apps.workflow.models import Application, ApplicationStep
 
 from . import appointments
@@ -54,6 +61,24 @@ from .models import (
     CommitteeRound,
     CommitteeVote,
 )
+
+# technical bound of a quota (a column limit, not a rule)
+MAX_QUOTA = 1_000_000
+
+DecisionHook = Callable[[Application, CommitteeRound, Any], None]
+_decision_hooks: dict[str, DecisionHook] = {}
+
+
+def register_decision_hook(application_type: str, hook: DecisionHook) -> None:
+    """``hook(app, round, actor)`` runs inside the decision's transaction, after it has acted on
+    the application (X5.2: the module tells its applicant)."""
+    _decision_hooks[application_type] = hook
+
+
+def needs_quota(round_: CommitteeRound) -> bool:
+    """The final approval of a manufacturer application carries the model quota (X5.2)."""
+    return round_.application.type == ApplicationType.MANUFACTURER_LICENCE and round_.step.is_final
+
 
 PAGE = "page.committee"
 VOTE = "committee.vote"
@@ -272,6 +297,7 @@ def open_round(app: Application, step: ApplicationStep, *, actor: Any) -> Commit
     )
     round_.stamp(_actor(actor))
     round_.save()
+    appointments.sync_visit_state(app, actor=actor)  # a visit may have been set already (X5.2)
     audit.record(
         actor=_actor(actor),
         action=AuditAction.CREATE,
@@ -483,7 +509,13 @@ def snapshot(round_: CommitteeRound, numbers: dict[str, Any]) -> dict[str, Any]:
 
 @transaction.atomic
 def decide(
-    *, actor: Any, round: CommitteeRound, decision: str, remarks: str = "", request: Any = None
+    *,
+    actor: Any,
+    round: CommitteeRound,
+    decision: str,
+    remarks: str = "",
+    quota: int | None = None,
+    request: Any = None,
 ) -> CommitteeRound:
     """The chair's decision, once the quorum is met; it acts on the application at once."""
     from apps.workflow import approvals, engine
@@ -519,7 +551,15 @@ def decide(
                 failed[0]["gate"], failed[0]["message_bn"], failed[0]["message_en"]
             )
 
+    # the quota goes with the approval that needs one, and with nothing else
+    allowed_number = None
+    if decision == VoteChoice.APPROVE and needs_quota(locked):
+        if quota is None or not 1 <= quota <= MAX_QUOTA:
+            raise _err("COMMITTEE_QUOTA_REQUIRED")
+        allowed_number = quota
+
     locked.status = RoundStatus.DECIDED
+    locked.quota = allowed_number
     locked.decision = decision
     locked.decision_remarks = remarks
     locked.decided_by = actor
@@ -537,6 +577,7 @@ def decide(
             "application": str(app.pk),
             "decision": decision,
             "remarks": remarks,
+            "quota": allowed_number,
             "counts": numbers["counts"],
             "voted": numbers["voted"],
             "members": numbers["members"],
@@ -554,6 +595,9 @@ def decide(
     else:
         approvals.return_by_committee(actor=actor, application=app, step=step, reason=remarks)
     _tell("committee.decided", locked, actor)
+    hook = _decision_hooks.get(app.type)
+    if hook is not None:
+        hook(app, locked, actor)
     _minutes_after_commit(locked)
     return locked
 
@@ -633,6 +677,24 @@ def schedule_visit(
     return appointments.schedule(
         actor=actor, application=app, purpose=AppointmentPurpose.FACTORY_VISIT, **when
     )
+
+
+@transaction.atomic
+def record_visit(*, actor: Any, round: CommitteeRound, status: str) -> Appointment:
+    """The member-secretary says whether the factory visit took place, from its day on: the
+    post-visit approval needs a visit marked done (X5.2). Same round rule as setting it."""
+    app, locked = _locked(round)
+    _require_seat(actor, locked, SECRETARY, CommitteeRole.SECRETARY)
+    if not may_set_visit(locked):
+        raise _conflict("ROUND_NOT_CURRENT")
+    current = Appointment.objects.filter(
+        application=app,
+        purpose=AppointmentPurpose.FACTORY_VISIT,
+        status=AppointmentStatus.SCHEDULED,
+    ).first()
+    if current is None:
+        raise _conflict("APPOINTMENT_NOT_OPEN")
+    return appointments.record_outcome(actor=actor, appointment=current, status=status)
 
 
 @transaction.atomic

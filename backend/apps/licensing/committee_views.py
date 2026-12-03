@@ -30,6 +30,7 @@ from .appointment_serializers import person_name
 from .appointment_views import _uuid
 from .enums import (
     AppointmentPurpose,
+    AppointmentStatus,
     CommitteeRole,
     RoundStatus,
     VoteChoice,
@@ -209,7 +210,16 @@ class _RoundChecklist(s.Serializer):
     result = s.CharField(allow_blank=True)
 
 
+class _RoundBlocker(s.Serializer):
+    gate = s.CharField()
+    message_bn = s.CharField()
+    message_en = s.CharField()
+
+
 class CommitteeRoundDetailSerializer(CommitteeRoundSerializer):
+    needs_quota = s.SerializerMethodField()
+    quota = s.IntegerField(read_only=True, allow_null=True)
+    blockers = s.SerializerMethodField()
     my_remarks = s.SerializerMethodField()
     decision_remarks = s.CharField(read_only=True)
     members = s.SerializerMethodField()
@@ -223,6 +233,9 @@ class CommitteeRoundDetailSerializer(CommitteeRoundSerializer):
     class Meta(CommitteeRoundSerializer.Meta):
         fields = [
             *CommitteeRoundSerializer.Meta.fields,
+            "needs_quota",
+            "quota",
+            "blockers",
             "my_remarks",
             "decision_remarks",
             "members",
@@ -234,6 +247,18 @@ class CommitteeRoundDetailSerializer(CommitteeRoundSerializer):
             "review",
         ]
         read_only_fields = fields
+
+    def get_needs_quota(self, obj: CommitteeRound) -> bool:
+        return committees.needs_quota(obj)
+
+    @extend_schema_field(_RoundBlocker(many=True))
+    def get_blockers(self, obj: CommitteeRound) -> list[dict[str, Any]]:
+        """What still stops an approval of this round (the stage's gates)."""
+        from apps.workflow import approvals
+
+        if obj.status != RoundStatus.OPEN or obj.step.status != "ACTIVE":
+            return []
+        return approvals.gate_failures(obj.application, obj.step)
 
     def get_my_remarks(self, obj: CommitteeRound) -> str:
         user = self.context["request"].user
@@ -335,6 +360,14 @@ class CommitteeVoteInput(s.Serializer):
 class CommitteeDecisionInput(s.Serializer):
     decision = s.ChoiceField(choices=VoteChoice.choices)
     remarks = s.CharField(required=False, allow_blank=True, max_length=1000, default="")
+    # X5.2: the model quota, with the approval that needs one (``needs_quota`` of the round)
+    quota = s.IntegerField(
+        required=False,
+        allow_null=True,
+        default=None,
+        min_value=1,
+        max_value=committees.MAX_QUOTA,
+    )
 
 
 class CommitteeVisitInput(s.Serializer):
@@ -343,6 +376,10 @@ class CommitteeVisitInput(s.Serializer):
     end_time = s.TimeField(required=False, allow_null=True, default=None)
     location = s.CharField(required=False, allow_blank=True, max_length=255, default="")
     reason = s.CharField(required=False, allow_blank=True, max_length=300, default="")
+
+
+class CommitteeVisitOutcomeInput(s.Serializer):
+    status = s.ChoiceField(choices=[AppointmentStatus.DONE, AppointmentStatus.MISSED])
 
 
 class CommitteeAttachInput(s.Serializer):
@@ -464,6 +501,7 @@ class CommitteeRoundViewSet(
         "vote": committees.VOTE,
         "decide": committees.DECIDE,
         "visit": committees.SECRETARY,
+        "visit_outcome": committees.SECRETARY,
         "attachments": committees.SECRETARY,
         "close": committees.SECRETARY,
     }
@@ -538,6 +576,17 @@ class CommitteeRoundViewSet(
             reason=d["reason"],
             request=request,
         )
+        return self._out(round_)
+
+    @extend_schema(
+        request=CommitteeVisitOutcomeInput, responses={200: CommitteeRoundDetailSerializer}
+    )
+    @action(detail=True, methods=["post"])
+    def visit_outcome(self, request: Request, pk: Any = None) -> Response:
+        round_ = self.get_object()
+        body = CommitteeVisitOutcomeInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        committees.record_visit(actor=request.user, round=round_, **body.validated_data)
         return self._out(round_)
 
     @extend_schema(request=CommitteeAttachInput, responses={201: CommitteeRoundDetailSerializer})

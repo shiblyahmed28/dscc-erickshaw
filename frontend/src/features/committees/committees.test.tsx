@@ -52,6 +52,9 @@ function detail(over: Record<string, unknown> = {}) {
     ...ROUND,
     decision_remarks: '',
     my_remarks: '',
+    needs_quota: false,
+    quota: null,
+    blockers: [],
     members: [
       {
         user: 'u1',
@@ -149,7 +152,73 @@ describe('committees (X3.4)', () => {
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/committee-rounds/r1/decide/', {
         method: 'POST',
-        body: { decision: 'APPROVE', remarks: '' },
+        body: { decision: 'APPROVE', remarks: '', quota: null },
+      }),
+    )
+  })
+
+  it('asks the chair for the model quota with a final approval (X5.2)', async () => {
+    as(['page.committee', 'committee.decide'])
+    mocks.apiFetch.mockResolvedValue(
+      detail({
+        can: { vote: false, decide: true, secretary: false, visit: false },
+        quorum: { percent: 50, members: 3, needed: 2, voted: 2, met: true, counts: {} },
+        needs_quota: true,
+      }),
+    )
+    const user = userEvent.setup()
+    page()
+    const section = within(await screen.findByRole('region', { name: loc.decide.title }))
+    await user.click(section.getByRole('radio', { name: loc.choice.APPROVE }))
+    const record = section.getByRole('button', { name: loc.decide.record })
+    expect(record).toBeDisabled()
+    await user.type(section.getByLabelText(loc.decide.quota), '৪০')
+    await user.click(record)
+    await user.click(await screen.findByRole('button', { name: common.action.confirm }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/committee-rounds/r1/decide/', {
+        method: 'POST',
+        body: { decision: 'APPROVE', remarks: '', quota: 40 },
+      }),
+    )
+  })
+
+  it('shows what blocks an approval and still lets the chair return (X5.2)', async () => {
+    as(['page.committee', 'committee.decide'])
+    mocks.apiFetch.mockResolvedValue(
+      detail({
+        can: { vote: false, decide: true, secretary: false, visit: false },
+        quorum: { percent: 50, members: 3, needed: 2, voted: 2, met: true, counts: {} },
+        blockers: [{ gate: 'VISIT_DONE', message_bn: 'পরিদর্শন বাকি', message_en: 'No visit' }],
+      }),
+    )
+    const user = userEvent.setup()
+    page()
+    const section = within(await screen.findByRole('region', { name: loc.decide.title }))
+    expect(section.getByText('পরিদর্শন বাকি')).toBeInTheDocument()
+    await user.click(section.getByRole('radio', { name: loc.choice.APPROVE }))
+    expect(section.getByRole('button', { name: loc.decide.record })).toBeDisabled()
+    await user.click(section.getByRole('radio', { name: loc.choice.RETURN }))
+    expect(section.getByRole('button', { name: loc.decide.record })).toBeEnabled()
+  })
+
+  it('lets the member-secretary record the visit from its day (X5.2)', async () => {
+    as(['page.committee', 'committee.secretary'])
+    mocks.apiFetch.mockResolvedValue(
+      detail({
+        can: { vote: false, decide: false, secretary: true, visit: true },
+        visits: [
+          { id: 'v1', status: 'SCHEDULED', date: '2020-01-05', start_time: null, location: 'x' },
+        ],
+      }),
+    )
+    const user = userEvent.setup()
+    page()
+    await user.click(await screen.findByRole('button', { name: loc.secretary.outcome.DONE }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/committee-rounds/r1/visit-outcome/', {
+        method: 'POST',
+        body: { status: 'DONE' },
       }),
     )
   })

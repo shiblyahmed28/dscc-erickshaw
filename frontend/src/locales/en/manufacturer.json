@@ -213,7 +213,8 @@
     },
     "unsaved": "not saved",
     "saveFirst": "Save these parts before you submit",
-    "notListed": "no longer listed"
+    "notListed": "no longer listed",
+    "companyLogin": "The link to set up the company login was sent to {{email}}."
   },
   "speedometers": {
     "title": "BUET-approved speedometers",
@@ -236,5 +237,17 @@
     "expired": "Expired",
     "switchOff": "Switch off",
     "switchOn": "Switch on"
+  },
+  "issue": {
+    "title": "Issue the licence",
+    "help": "Issuing makes the company, its manufacturer and model licences, the approved model and the company login. The login link goes by email.",
+    "quota": "Number of vehicles allowed (quota)",
+    "quotaSet": "Quota set by the committee: {{quota}}",
+    "email": "Company login email",
+    "emailTaken": "This email already has an account. Give another one.",
+    "do": "Issue the licence",
+    "confirm": "A company login is created for {{email}}. Issuing cannot be undone.",
+    "done": "The licence has been issued",
+    "emailFixed": "The company login link goes to {{email}}"
   }
 }

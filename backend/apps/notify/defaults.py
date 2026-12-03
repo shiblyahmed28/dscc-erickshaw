@@ -1381,4 +1381,78 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "manufacturer.decided": (  # X5.2: by SMS; the e-mail is the application's own message
+        [("APPLICANT", ["SMS"])],
+        {
+            "SMS": Text(
+                "কমিটির সিদ্ধান্ত",
+                "Committee decision",
+                "আবেদন {{ application_no }}: কমিটির সিদ্ধান্ত {{ decision }}।",
+                "App {{ application_no }}: the committee {{ decision }} it.",
+            ),
+        },
+    ),
+    "manufacturer.fee_due": (
+        [("APPLICANT", ["EMAIL", "SMS", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "লাইসেন্স ফি পরিশোধ করুন: {{ application_no }}",
+                "Pay the licence fee: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ company }}-এর আবেদন {{ application_no }} অনুমোদিত হয়েছে। লাইসেন্স ফি {{ amount }} পরিশোধ করুন।",
+                "Dear {{ recipient_name }},\n\nApplication {{ application_no }} of {{ company }} is approved. Pay the licence fee of {{ amount }}.",
+            ),
+            "SMS": Text(
+                "লাইসেন্স ফি বাকি",
+                "Licence fee due",
+                "আবেদন {{ application_no }} অনুমোদিত। লাইসেন্স ফি {{ amount }} দিন।",
+                "App {{ application_no }} approved. Pay the licence fee {{ amount }}.",
+            ),
+            "IN_APP": Text(
+                "লাইসেন্স ফি বাকি: {{ application_no }}",
+                "Licence fee due: {{ application_no }}",
+                "{{ amount }}",
+                "{{ amount }}",
+            ),
+        },
+    ),
+    "manufacturer.awaiting_issue": (
+        [("PERMISSION:manufacturer.issue_licence", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "লাইসেন্স ইস্যুর অপেক্ষায়: {{ application_no }}",
+                "Waiting for issue: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ company }}-এর আবেদন {{ application_no }}-এর লাইসেন্স ফি পরিশোধিত। লাইসেন্স ইস্যু করুন।",
+                "Dear {{ recipient_name }},\n\nThe licence fee of application {{ application_no }} ({{ company }}) is paid. Issue the licence.",
+            ),
+            "IN_APP": Text(
+                "ইস্যুর অপেক্ষায়: {{ application_no }}",
+                "Waiting for issue: {{ application_no }}",
+                "{{ company }}",
+                "{{ company }}",
+            ),
+        },
+    ),
+    "manufacturer.licence_issued": (
+        [("APPLICANT", ["EMAIL", "SMS", "IN_APP"]), ("EVENT_ORGANISATION", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "প্রস্তুতকারক লাইসেন্স ইস্যু হয়েছে: {{ licence_no }}",
+                "Manufacturer licence issued: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ company }}-এর প্রস্তুতকারক লাইসেন্স {{ licence_no }} ইস্যু হয়েছে। প্রতিষ্ঠানের পোর্টাল লগইনের লিংক {{ login_email }} ঠিকানায় পাঠানো হয়েছে।",
+                "Dear {{ recipient_name }},\n\nManufacturer licence {{ licence_no }} of {{ company }} has been issued. The link to set up the company's portal login was sent to {{ login_email }}.",
+            ),
+            "SMS": Text(
+                "লাইসেন্স ইস্যু",
+                "Licence issued",
+                "প্রস্তুতকারক লাইসেন্স {{ licence_no }} ইস্যু হয়েছে।",
+                "Manufacturer licence {{ licence_no }} has been issued.",
+            ),
+            "IN_APP": Text(
+                "লাইসেন্স ইস্যু: {{ licence_no }}",
+                "Licence issued: {{ licence_no }}",
+                "{{ company }}",
+                "{{ company }}",
+            ),
+        },
+    ),
 }

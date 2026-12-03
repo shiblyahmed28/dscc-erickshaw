@@ -49,8 +49,9 @@ def _finite(value: float) -> float:
 
 
 class CompanySection(s.Serializer[Any]):
-    name_bn = _Text()
-    name_en = _Text()
+    # no longer than the organisation and manufacturer names made at issue (X5.2)
+    name_bn = _Text(150)
+    name_en = _Text(150)
     trade_licence_no = _Text(60)
     tin_no = _Text(30)
     bin_no = _Text(30)
@@ -61,7 +62,7 @@ class CompanySection(s.Serializer[Any]):
     factory_lon = s.FloatField(min_value=-180, max_value=180)
     contact_name = _Text(150)
     contact_mobile = _Text(20)
-    contact_email = s.EmailField()
+    contact_email = s.EmailField(max_length=254)
     website = _Text(200, required=False, allow_blank=True)
 
     def validate_contact_mobile(self, value: str) -> str:
@@ -143,6 +144,15 @@ def _plain(data: dict[str, Any]) -> dict[str, Any]:
 
 def _company(data: dict[str, Any], *, complete: bool) -> dict[str, Any]:
     out = _validated(CompanySection(data=data, partial=not complete), "company")
+    email = out.get("contact_email")
+    if email:
+        # X5.2 (ADR-X42): it becomes the company's own login. The refusal does not say why.
+        from .issue import email_in_use
+
+        if email_in_use(email):
+            raise BusinessRuleError.from_code(
+                "MFR_COMPANY_EMAIL_UNUSABLE", data={"fields": ["company.contact_email"]}
+            )
     return _plain(dict(out))
 
 

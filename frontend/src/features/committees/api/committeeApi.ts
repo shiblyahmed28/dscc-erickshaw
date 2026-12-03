@@ -92,7 +92,12 @@ export function useRoundActions(id: string) {
       onSuccess: done,
     }),
     decide: useMutation({
-      mutationFn: (body: { decision: VoteChoice; remarks: string }) => post('decide', body),
+      mutationFn: (body: { decision: VoteChoice; remarks: string; quota: number | null }) =>
+        post('decide', body),
+      onSuccess: done,
+    }),
+    outcome: useMutation({
+      mutationFn: (status: 'DONE' | 'MISSED') => post('visit-outcome', { status }),
       onSuccess: done,
     }),
     visit: useMutation({

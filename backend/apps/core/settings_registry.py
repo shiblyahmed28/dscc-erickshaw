@@ -805,6 +805,17 @@ _DEFS: list[SettingDef] = [
         maximum=100,
     ),
     _d(
+        "MFR_ISSUE_STEP_ENABLED",
+        "DSCC",
+        _DSCC_LIC,
+        BOOL,
+        True,
+        "প্রস্তুতকারক লাইসেন্স কর্মকর্তা ইস্যু করবেন",
+        "An officer issues a manufacturer licence",
+        "চালু থাকলে ফি পরিশোধের পর ক্ষমতাপ্রাপ্ত কর্মকর্তা ইস্যু করেন; বন্ধ থাকলে পরিশোধেই ইস্যু হয়।",
+        "On: after the fee an authorised officer issues it. Off: the payment issues it.",
+    ),
+    _d(
         "SPEEDOMETER_TOLERANCE_PERCENT",
         "DSCC",
         _DSCC_LIC,

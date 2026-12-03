@@ -1,6 +1,7 @@
 from rest_framework import serializers as s
 
 from apps.core.models import File
+from apps.licensing import committees
 
 from .models import Speedometer
 
@@ -41,3 +42,26 @@ class ManufacturerFormOptionsSerializer(s.Serializer[None]):
     seats = s.ListField(child=s.IntegerField())
     battery_types = s.ListField(child=s.CharField())
     max_owners = s.IntegerField()
+
+
+class ManufacturerIssueSerializer(s.Serializer):
+    waiting = s.BooleanField()
+    issued = s.BooleanField()
+    company_bn = s.CharField(allow_blank=True)
+    company_en = s.CharField(allow_blank=True)
+    model_name = s.CharField(allow_blank=True)
+    seats = s.IntegerField(allow_null=True)
+    quota = s.IntegerField(allow_null=True)
+    login_email = s.CharField(allow_blank=True)
+    email_usable = s.BooleanField()
+
+
+class ManufacturerIssueInput(s.Serializer):
+    login_email = s.EmailField(required=False, allow_blank=True, default="")
+    quota = s.IntegerField(
+        required=False,
+        allow_null=True,
+        default=None,
+        min_value=1,
+        max_value=committees.MAX_QUOTA,
+    )

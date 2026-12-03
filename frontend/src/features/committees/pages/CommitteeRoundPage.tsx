@@ -10,6 +10,8 @@ import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
+import { QuotaField } from '@/features/manufacturing/components/QuotaField'
+import { parseQuota } from '@/features/manufacturing/quota'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
@@ -125,8 +127,14 @@ function DecisionForm({ round }: { round: CommitteeRoundDetail }) {
   const { decide } = useRoundActions(round.id)
   const [decision, setDecision] = useState<VoteChoice | ''>('')
   const [remarks, setRemarks] = useState('')
+  const [quota, setQuota] = useState('')
   const [asking, setAsking] = useState(false)
   const { met, needed, voted } = round.quorum
+  // X5.2: the final approval of a manufacturer carries the model quota, and waits for the gates
+  const approving = decision === 'APPROVE'
+  const wantsQuota = round.needs_quota && approving
+  const number = parseQuota(quota)
+  const blocked = approving && round.blockers.length > 0
   return (
     <section className={box} aria-labelledby="committee-decision">
       <h2 id="committee-decision" className="m-0 text-base font-semibold">
@@ -146,11 +154,26 @@ function DecisionForm({ round }: { round: CommitteeRoundDetail }) {
         value={decision}
         onChange={setDecision}
       />
+      {wantsQuota ? (
+        <QuotaField label={t('decide.quota')} value={quota} onChange={setQuota} />
+      ) : null}
+      {round.blockers.length > 0 ? (
+        <div role="status" className="grid gap-1 text-sm text-warn">
+          <span>{t('decide.blocked')}</span>
+          <ul className="m-0 pl-4">
+            {round.blockers.map((b) => (
+              <li key={b.gate}>{lang === 'bn' ? b.message_bn : b.message_en}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <Remarks label={t('decide.remarks')} value={remarks} onChange={setRemarks} />
       <p className="m-0 text-sm text-muted">{t('decide.help')}</p>
       <Button
         className="min-h-11 justify-self-start"
-        disabled={!met || !decision || decide.isPending}
+        disabled={
+          !met || !decision || blocked || (wantsQuota && number === null) || decide.isPending
+        }
         onClick={() => setAsking(true)}
       >
         {t('decide.record')}
@@ -158,13 +181,22 @@ function DecisionForm({ round }: { round: CommitteeRoundDetail }) {
       <ConfirmDialog
         open={asking}
         title={t('decide.record')}
-        description={decision ? t('decide.confirm', { decision: t(`choice.${decision}`) }) : ''}
+        description={
+          decision
+            ? [
+                t('decide.confirm', { decision: t(`choice.${decision}`) }),
+                wantsQuota && number !== null
+                  ? t('decide.quotaConfirm', { quota: formatNumber(number, lang) })
+                  : '',
+              ].join(' ')
+            : ''
+        }
         onCancel={() => setAsking(false)}
         onConfirm={() => {
           setAsking(false)
           if (!decision) return
           decide.mutate(
-            { decision, remarks },
+            { decision, remarks, quota: wantsQuota ? number : null },
             {
               onSuccess: () => toast.success(t('saved')),
               onError: (err) => toast.error(apiError(err)),
@@ -179,14 +211,17 @@ function DecisionForm({ round }: { round: CommitteeRoundDetail }) {
 function Secretary({ round }: { round: CommitteeRoundDetail }) {
   const { t } = useTranslation('committees')
   const apiError = useApiError()
-  const { visit, attach, close } = useRoundActions(round.id)
+  const { visit, outcome, attach, close } = useRoundActions(round.id)
   const [date, setDate] = useState('')
   const [start, setStart] = useState('')
   const [location, setLocation] = useState('')
   const [reason, setReason] = useState('')
   const failed = (e: unknown) => toast.error(apiError(e))
   const ok = () => toast.success(t('saved'))
-  const moving = round.visits.some((v) => v.status === 'SCHEDULED')
+  const scheduled = round.visits.find((v) => v.status === 'SCHEDULED')
+  const moving = scheduled !== undefined
+  // from its day on, the member-secretary says whether the visit took place (X5.2)
+  const due = scheduled !== undefined && scheduled.date <= todayIso()
   return (
     <section className={box} aria-labelledby="committee-secretary">
       <h2 id="committee-secretary" className="m-0 text-base font-semibold">
@@ -245,6 +280,21 @@ function Secretary({ round }: { round: CommitteeRoundDetail }) {
             {moving ? t('secretary.moveVisit') : t('secretary.visit')}
           </Button>
         </form>
+      ) : null}
+      {round.can.visit && due ? (
+        <div className="flex flex-wrap gap-2">
+          {(['DONE', 'MISSED'] as const).map((status) => (
+            <Button
+              key={status}
+              variant="outline"
+              className="min-h-11"
+              disabled={outcome.isPending}
+              onClick={() => outcome.mutate(status, { onSuccess: ok, onError: failed })}
+            >
+              {t(`secretary.outcome.${status}`)}
+            </Button>
+          ))}
+        </div>
       ) : null}
       {round.status !== 'CLOSED' ? (
         <div className="grid gap-2">
@@ -339,6 +389,9 @@ export default function CommitteeRoundPage() {
             <strong>{t('inbox.decided', { decision: t(`choice.${round.decision}`) })}</strong>
             {round.decision_remarks ? ` · ${round.decision_remarks}` : ''}
           </p>
+        ) : null}
+        {round.quota ? (
+          <p className="m-0">{t('round.quota', { quota: formatNumber(round.quota, lang) })}</p>
         ) : null}
         {decided ? (
           <Button

@@ -69,6 +69,11 @@ export default function LicenceApplicationPage() {
           <span className="text-sm text-muted">{t('apps.app.next')}: </span>
           {pick(app.next_action)}
         </p>
+        {app.company_login ? (
+          <p className="m-0 text-sm">
+            {tm('application.companyLogin', { email: app.company_login })}
+          </p>
+        ) : null}
         {app.licence ? (
           <p className="m-0">
             {t('apps.app.licence')}: <span className="font-mono">{app.licence.licence_no}</span>{' '}

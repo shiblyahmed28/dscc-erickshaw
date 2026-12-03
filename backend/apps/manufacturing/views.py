@@ -6,7 +6,7 @@ from typing import Any, cast
 from django.db.models import Q
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,10 +16,16 @@ from apps.core.permissions import HasPermission, IsCitizenUser
 from apps.fleet.enums import BatteryType
 from apps.fleet.manufacturers import SEATS
 from apps.iam.selectors import effective_access
+from apps.workflow import selectors as workflow_selectors
 
-from . import application_form, selectors, services
+from . import application_form, issue, selectors, services
 from .models import Speedometer
-from .serializers import ManufacturerFormOptionsSerializer, SpeedometerSerializer
+from .serializers import (
+    ManufacturerFormOptionsSerializer,
+    ManufacturerIssueInput,
+    ManufacturerIssueSerializer,
+    SpeedometerSerializer,
+)
 
 PAGE = selectors.PAGE
 MANAGE = "speedometer.manage"
@@ -100,3 +106,39 @@ class CitizenManufacturerOptionsView(APIView):
             "max_owners": application_form.MAX_OWNERS,
         }
         return Response(ManufacturerFormOptionsSerializer(cast(Any, data)).data)
+
+
+class ManufacturerIssueView(APIView):
+    """``GET``: what an approved, paid manufacturer application will become. ``POST {login_email?,
+    quota?}``: issue it (X5.2). Scoped like every application; out of reach is a 404."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": issue.ISSUE, "post": issue.ISSUE}
+
+    def _app(self, request: Request, pk: Any) -> Any:
+        app = (
+            workflow_selectors.scope_applications(cast(Any, request.user), issue.ISSUE)
+            .filter(pk=pk, type=issue.TYPE)
+            .first()
+        )
+        if app is None:
+            raise NotFound()
+        return app
+
+    def _out(self, app: Any) -> Response:
+        app.refresh_from_db()
+        return Response(ManufacturerIssueSerializer(cast(Any, issue.preview(app))).data)
+
+    @extend_schema(responses={200: ManufacturerIssueSerializer})
+    def get(self, request: Request, pk: Any) -> Response:
+        return self._out(self._app(request, pk))
+
+    @extend_schema(request=ManufacturerIssueInput, responses={200: ManufacturerIssueSerializer})
+    def post(self, request: Request, pk: Any) -> Response:
+        app = self._app(request, pk)
+        body = ManufacturerIssueInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        issue.issue_licence(
+            actor=request.user, application=app, request=request, **body.validated_data
+        )
+        return self._out(app)

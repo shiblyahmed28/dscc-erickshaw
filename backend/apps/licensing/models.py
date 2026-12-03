@@ -507,6 +507,8 @@ class CommitteeRound(BaseModel):
     opened_at = models.DateTimeField(default=timezone.now)
     decision = models.CharField(max_length=7, choices=VoteChoice.choices, blank=True)
     decision_remarks = models.CharField(max_length=1000, blank=True)
+    # X5.2: the number of vehicles the chair allows the model, set with the final approval
+    quota = models.PositiveIntegerField(null=True, blank=True)
     decided_by = models.ForeignKey(
         "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

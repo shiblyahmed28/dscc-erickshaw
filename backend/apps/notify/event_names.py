@@ -119,6 +119,16 @@ NAMES: dict[str, tuple[str, str]] = {
     "appointment.cancelled": ("অ্যাপয়েন্টমেন্ট বাতিল", "Appointment cancelled"),
     "committee.round_opened": ("কমিটির পর্যায় খোলা হয়েছে", "Committee round opened"),  # X3.4
     "committee.decided": ("কমিটির সিদ্ধান্ত", "Committee decision"),
+    "manufacturer.decided": (  # X5.2
+        "প্রস্তুতকারক আবেদনের সিদ্ধান্ত",
+        "Manufacturer application decided",
+    ),
+    "manufacturer.fee_due": ("প্রস্তুতকারক লাইসেন্স ফি বাকি", "Manufacturer licence fee due"),
+    "manufacturer.awaiting_issue": (
+        "প্রস্তুতকারক লাইসেন্স ইস্যুর অপেক্ষায়",
+        "Manufacturer licence waiting for issue",
+    ),
+    "manufacturer.licence_issued": ("প্রস্তুতকারক লাইসেন্স ইস্যু", "Manufacturer licence issued"),
     "licence.expiring": ("লাইসেন্সের মেয়াদ শেষ হচ্ছে", "Licence ending soon"),  # X3.1
     "licence.expired": ("লাইসেন্সের মেয়াদ শেষ", "Licence expired"),
     # ---------------------------------------------------------------- Reports (W11.1)

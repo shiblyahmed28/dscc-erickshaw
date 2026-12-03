@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X5.2 — Manufacturer: committee, factory visit, licence and account ★ (`docs/prompts/X5.2-manufacturer-committee-licence.md`, Opus, plan first).** X5.1 is built (2026-12-03); its independent review comes with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.1 are pending.
+**Current sub-phase: X5.3 — Manufacturer renewal, more models, quota (`docs/prompts/X5.3-renewal-models-quota.md`, Sonnet).** X5.2 is built (2026-12-03); the independent reviews of X5.1 and X5.2 come with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.2 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -57,7 +57,11 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
   - **Gaps:** no visit, post-visit round or issue (X5.2); licence applications have no zone; no browser spec; no demo speedometer seeded.
   - **Bugs:** found and fixed before the commit: see CHANGELOG `[X5.1]`. Open: the lows below.
   - **Manual tests** (pending): add a speedometer with its certificate; as a new citizen apply with a demo company, pay `MFR_APP`, save the three parts, upload sample PDFs and photos, submit; as the verification officer return it, resubmit, forward it to the committee.
-- [ ] **X5.2** Manufacturer: committee, factory visit, licence and account ★ (Opus) — `docs/prompts/X5.2-manufacturer-committee-licence.md`
+- [x] **X5.2** Manufacturer: committee, factory visit, licence and account ★ (Opus) — `docs/prompts/X5.2-manufacturer-committee-licence.md`
+  - Built 2026-12-03 (ADR-X42), on Sonnet. In-session `phase-reviewer`: pass with fixes (1 high, M2–M5 and lows 1, 6, 8 fixed; M1 left to the human).
+  - **Gaps:** quota not enforced at chassis entry (X5.4); no renewal or further models (X5.3); the lows under "New from X5.2".
+  - **Bugs:** found and fixed before the commit: see CHANGELOG `[X5.2]`. Open: no known high; M1 (below).
+  - **Manual tests** (pending): walk one application through with three committee users and the chair; log in as the new manufacturer and add a chassis.
 - [ ] **X5.3** Manufacturer renewal, more models, quota (Sonnet) — `docs/prompts/X5.3-renewal-models-quota.md`
 - [ ] **X5.4** Chassis protection: quota, components, sale code, silent check, freeze ★ (Opus) — `docs/prompts/X5.4-chassis-protection.md`
 - [ ] **X5.5** Manufacturer reports (Sonnet) — `docs/prompts/X5.5-manufacturer-reports.md`
@@ -120,7 +124,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - **Decided by the human (2026-12-02):** the super admin and the DSCC admin both create Committee accounts and grant committee roles (built); officers seeing votes before the decision is intended.
 - **Gaps:** no seeded chain has a committee stage and manufacturer applications are not open (X5.2); the chair sets no quota (X5.2); the policy editor has no committee-stage control; no reminder, deadline or escalation for a committee stage (X8.2).
 - **Bugs:** found and fixed: the demo purge missed the new tables; the review's findings (CHANGELOG `[X3.4]`). Open: none known.
-- **Follow-ups:** (X5.2) the post-visit round opens as soon as the documents round is approved: gate it on the visit and the signed checklists; the applicant cannot withdraw while under committee review; two committees formed at the same instant as a round opens could leave it waiting; reversing `workflow/0019` fails once a row holds `COMMITTEE`; the applicant is not checked against the members; no tests for parallel decide or vote against decide; the policy editor's live validation does not know the application type (licence chains show `POLICY_NO_DECISION`); the e-mail links of appointment and licence messages open the public origin, not the officer portal (older, X3.1/X3.3).
+- **Follow-ups:** ~~(X5.2) gate the post-visit round on the visit and the signed checklists~~ (done: gates on its approval); the applicant cannot withdraw while under committee review; two committees formed at the same instant as a round opens could leave it waiting; reversing `workflow/0019` fails once a row holds `COMMITTEE`; the applicant is not checked against the members; no tests for parallel decide or vote against decide; the policy editor's live validation does not know the application type (licence chains show `POLICY_NO_DECISION`); the e-mail links of appointment and licence messages open the public origin, not the officer portal (older, X3.1/X3.3).
 - **Manual tests (result: pending):** as super admin or DSCC admin, create three users (chair with `committee_chair`, two with `committee_member`), form a Model approval committee; `make simulate-committee`; vote as each; decide as chair; open the minutes.
 
 ### [x] X3.3 — Appointments and scored checklists ★ (2026-12-02)
@@ -444,8 +448,24 @@ Lows left open, with where they belong:
 - Police review wanted: the notification texts and SMS wording of the case events.
 - Latent (X3.4): `iam/0019`'s reverse deletes the Committee organisation through historical models, so it fails when the migration plan puts `licensing` before it (an app that sorts before `iam` must not depend on `licensing`; X4.1 hit this). `core/tests/test_migrations_reverse.py` catches it only on a fresh test database (`--create-db`); a reused one may have lost the organisation. Fixing `iam/0019` means editing a committed migration: ask first.
 
+### New from X5.2 (2026-12-03)
+
+Decide (human):
+- [ ] **M1:** the company-email refusal on the application form lets an applicant who paid `MFR_APP` learn which e-mails have an account (neutral text, citizen step rate limit). Keep it, or accept any address on the form and check only at issue (ADR-X42).
+
+Review lows and follow-ups:
+- The issue holds the number-sequence locks while it calls Keycloak and sends the set-up e-mail: a slow mail server delays other issues.
+- No PUSH text on the four new manufacturer events (`REVISION_X.md` §9: in-app, e-mail and push).
+- The company user's notification link is the officer's application page, which a manufacturer cannot open.
+- Applications on older chains skip the visit and model test; X5.1 applications already in `AWAITING_ISSUE` get no `manufacturer.awaiting_issue` notice, so with the setting off an officer must issue them.
+- Only an account administrator (check: perhaps only the super admin) can send the set-up link again.
+- A reversed licence fee stops the issue but does not put the application back to `LICENCE_FEE_DUE`; no sweep picks up applications left in `AWAITING_ISSUE` by a lost task.
+- A commit failure after the Keycloak account was made leaves the account (retry needs another address).
+- Missing tests: two issues at once; an issuer out of scope; the task's retry and last-retry notice.
+- For X5.3/X5.4: the model specification and speedometer stay only in `form_data` (`ApprovedModel.buet_ref` empty); manufacturers an administrator already made are not matched; a `MODEL_APPROVAL` gets no quota and has no issuer yet.
+
 ### New from X5.1 (2026-12-03)
-- **X5.2 must:** register the issue provider (`application_issue.register_provider`) **and** resume applications already waiting (their ISSUE step is active: registering a provider does not run it again); let a paid applicant leave `AWAITING_ISSUE` or not hold the per-NID place for ever; decide whether papers added after a committee return are verified again.
+- ~~X5.2 must: register the issue step and finish the waiting applications; decide on papers added after a return~~ done in X5.2 (ADR-X42: the committee checks the added papers; any waiting application can be issued). Still open: an applicant cannot leave `AWAITING_ISSUE`, so an unissued application holds its per-NID place.
 - Review lows left open: a client can send `nid_sealed` / `nid_encrypted` keys in another licence type's free sections and have them opened (needs a ciphertext clients never get; strip them in `save_form`); `LICENCE_DOCS_*` settings offer every key to every type (a key that does not fit is ignored); the reviewers' view shows model figures in Latin digits in Bangla; a model photo may be a PDF; no test for migration `manufacturing/0002`, for the refusal of a zone-scoped `speedometer.manage` holder, or for the read-only page after a submit.
 - A staff user may still add documents to a licence application through `/workflow/applications/{id}/documents/` (the resubmit itself is checked now).
 

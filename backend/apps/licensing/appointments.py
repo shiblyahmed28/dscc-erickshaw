@@ -6,8 +6,9 @@ it within the capacity, so a slot cannot be overbooked. Lock order: application 
 slots (two slots in primary-key order). Every change adds a history row and an audit row;
 ``appointment.scheduled`` / ``.changed`` / ``.cancelled`` tell the applicant and the officers.
 
-An appointment does not move the application's state: the module chains (X5 to X7) decide what an
-exam or a visit means for them.
+An appointment moves the application's state in one place only (X5.2): while the post-visit
+committee stage is open, a booked factory visit shows VISIT_SCHEDULED. The other module chains
+(X6, X7) decide what their exams and visits mean for them.
 """
 
 from collections.abc import Iterable
@@ -20,7 +21,12 @@ from django.utils import timezone
 from apps.core import audit, calendar, events
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
-from apps.workflow.enums import LICENCE_IN_PROGRESS_STATES, LICENCE_TYPES
+from apps.workflow.enums import (
+    LICENCE_IN_PROGRESS_STATES,
+    LICENCE_TYPES,
+    ApplicationState,
+    StepStatus,
+)
 from apps.workflow.models import Application
 
 from .enums import (
@@ -32,6 +38,8 @@ from .enums import (
 )
 from .models import Appointment, AppointmentChange, AppointmentPlace, AppointmentSlot
 
+# the committee stage a factory visit prepares (``ROUND_OF_STEP``)
+VISIT_STEP = "COMMITTEE_POST_VISIT"
 PLACE_FIELDS = ("name_bn", "name_en", "address_bn", "address_en", "ward", "purposes", "is_active")
 # a request-size guard of one bulk publish, not a rule of the city
 MAX_BULK_SLOTS = 500
@@ -402,6 +410,29 @@ def _tell(
     events.emit(code, payload=payload, actor=actor if getattr(actor, "pk", None) else None)
 
 
+def sync_visit_state(application: Application, *, actor: Any) -> None:
+    """While the post-visit committee stage is open: VISIT_SCHEDULED as long as a factory visit
+    is booked, UNDER_COMMITTEE_REVIEW otherwise. The caller holds the application row lock."""
+    from apps.workflow import transitions
+
+    app = Application.objects.get(pk=application.pk)
+    states = (ApplicationState.UNDER_COMMITTEE_REVIEW, ApplicationState.VISIT_SCHEDULED)
+    step = app.workflow_steps.filter(code=VISIT_STEP, status=StepStatus.ACTIVE).first()
+    if step is None or app.state not in states:
+        return
+    booked = Appointment.objects.filter(
+        application=app,
+        purpose=AppointmentPurpose.FACTORY_VISIT,
+        status=AppointmentStatus.SCHEDULED,
+    ).exists()
+    wanted = states[1] if booked else states[0]
+    if app.state != wanted:
+        transitions.set_state(
+            app, wanted, actor=actor if getattr(actor, "pk", None) else None, step=step
+        )
+        application.state = app.state
+
+
 @transaction.atomic
 def schedule(
     *,
@@ -443,6 +474,7 @@ def schedule(
         appt, AppointmentAction.SCHEDULED, actor=actor, data={"to": _when(appt), "note": appt.note}
     )
     _tell("appointment.scheduled", appt, actor)
+    sync_visit_state(app, actor=actor)
     return appt
 
 
@@ -558,6 +590,7 @@ def _end(appt: Appointment, status: str, *, actor: Any, reason: str) -> Appointm
     appt.stamp(actor if getattr(actor, "pk", None) else None)
     appt.save()
     _log(appt, AppointmentAction(status), actor=actor, reason=reason)
+    sync_visit_state(appt.application, actor=actor)
     return appt
 
 

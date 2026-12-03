@@ -451,7 +451,7 @@ Fee first: an application is created in `APP_FEE_DUE` with only its fee invoice 
 | `/citizen/licence-applications/{id}/documents/` | POST | `{documents: {key: [file_id…]}}`; keys from `LICENCE_DOCUMENTS`; only the citizen's own uploads (422 `FILE_NOT_FOUND`, `DOCUMENT_KEY_INVALID`) | X3.2 |
 | `/citizen/licence-applications/{id}/submit/` | POST | per-NID limit again, required documents (422 `DOCUMENTS_MISSING`), then the policy; a RETURNED one is resubmitted | X3.2 |
 | `/citizen/licence-applications/{id}/withdraw/` | POST | `{reason}`; while APP_FEE_DUE, FORM_OPEN, RETURNED, SUBMITTED, UNDER_VERIFICATION or LICENCE_FEE_DUE; an unpaid fee is cancelled | X3.2 |
-| `/workflow/licence-applications/{id}/` | GET | `page.applications` or `page.approvals`, scoped like every application; adds `applicant{name_*, nid, mobile, email, address}` (in full) and `task{id, step_*, allow_reject}`; moves go through `/workflow/approval-tasks/{id}/approve\|return\|reject/` and `/workflow/applications/{id}/documents/{doc}/verify/` | X3.2 |
+| `/workflow/licence-applications/{id}/` | GET | `company_login` (X5.2) once issued; `page.applications` or `page.approvals`, scoped like every application; adds `applicant{name_*, nid, mobile, email, address}` (in full) and `task{id, step_*, allow_reject}`; moves go through `/workflow/approval-tasks/{id}/approve\|return\|reject/` and `/workflow/applications/{id}/documents/{doc}/verify/` | X3.2 |
 
 ### manufacturer application (X5.1, ADR-X41)
 A `MANUFACTURER_LICENCE` application takes three sections. Each may be saved alone and half filled (leave an empty field out); `owners` rows are always whole. Submit and every resubmit (also `/workflow/applications/{id}/resubmit/`) check all three and the required papers again.
@@ -462,13 +462,14 @@ A `MANUFACTURER_LICENCE` application takes three sections. Each may be saved alo
 | `owners` | `{people: [{name, nid, mobile}]}` (1–20, no NID twice; stored sealed, read back in full by the applicant and by staff) |
 | `model` | `model_name, length_mm, width_mm, height_mm, wheelbase_mm, weight_kg, seats (2\|4), motor_make, motor_model, motor_power_w, controller, battery_type, battery_voltage_v, battery_capacity_ah, charger, brakes, lights, horn_db, speed_limiter_kmh, speedometer_id` |
 
-Refusals: 422 `MFR_FORM_INVALID` (`data.fields`, for example `owners.0.nid`), `MFR_FORM_INCOMPLETE` (`data.sections`), `MFR_SPEED_LIMITER_HIGH` / `MFR_HORN_HIGH` (`data.limit`, from the settings), `SPEEDOMETER_NOT_LISTED`.
+Refusals: 422 `MFR_COMPANY_EMAIL_UNUSABLE` (X5.2, `data.fields: ["company.contact_email"]`), `MFR_FORM_INVALID` (`data.fields`, for example `owners.0.nid`), `MFR_FORM_INCOMPLETE` (`data.sections`), `MFR_SPEED_LIMITER_HIGH` / `MFR_HORN_HIGH` (`data.limit`, from the settings), `SPEEDOMETER_NOT_LISTED`.
 
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
 | `/citizen/manufacturer-options/` | GET | citizen: `{speedometers[{id, maker, model_name, buet_approval_no}], max_speed_limiter_kmh, max_horn_db, seats, battery_types, max_owners}`; only active speedometers still in date | X5.1 |
 | `/manufacturing/speedometers/` | GET POST | `page.speedometers` (`?q=`, `?active=1`, paginated) / `speedometer.manage` held for all zones; `{maker, model_name, buet_approval_no, buet_approved_on, valid_until, certificate}` (a file uploaded with purpose `SPEEDOMETER_CERT`); 409 `SPEEDOMETER_APPROVAL_TAKEN`, 422 `SPEEDOMETER_DATES_INVALID` | X5.1 |
 | `/manufacturing/speedometers/{id}/` | GET PATCH | as above; `is_active` switches a row off; no DELETE | X5.1 |
+| `/manufacturing/applications/{id}/issue/` | GET POST | `manufacturer.issue_licence`, the application in scope (else 404). GET: `{waiting, issued, company_bn, company_en, model_name, seats, quota, login_email, email_usable}`. POST `{login_email?, quota?}` makes the company, licences, model and login once; 409 `MFR_ISSUE_NOT_WAITING` / `MFR_FEE_NOT_PAID` / `MFR_LOGIN_EMAIL_TAKEN` / `USER_EMAIL_EXISTS`, 422 `MFR_QUOTA_REQUIRED` / `MFR_QUOTA_FIXED` / `MFR_LOGIN_EMAIL_FIXED` (another address while the company one is usable) | X5.2 |
 
 ### appointments and checklists (X3.3, ADR-X33; `/api/v1/licensing/…`, staff only)
 Appointments and runs are reached through their application (all-zones holders; DSCC and Police) or by being assigned; anything else is a 404. Places, slots and templates are city-wide (changes need the permission with ALL scope).
@@ -489,8 +490,9 @@ Appointments and runs are reached through their application (all-zones holders; 
 | `committees/` (+ `{id}/`) | GET POST PATCH | `committee.manage` (writes: all of the city); a second active committee of a purpose is 409 `COMMITTEE_PURPOSE_TAKEN` |
 | `committees/{id}/members/` · `members/{seat}/end/` · `committee-candidates/` | POST · POST · GET | `{user, role: CHAIR\|SECRETARY\|MEMBER}`; seats are ended, never deleted |
 | `committee-rounds/` (+ `{id}/`) | GET | members of the round's committee (`page.committee`) or officers whose application scope holds it; `?status=&application=`. The detail carries the application read-only, members and votes, quorum and what the caller may do |
-| `committee-rounds/{id}/vote/` · `decide/` | POST | `{choice, remarks}` / `{decision, remarks}`; 403 `ROUND_NOT_MEMBER`, 409 `ROUND_NOT_OPEN`, 422 `QUORUM_NOT_MET`, `VOTE_REMARKS_REQUIRED`, `DECISION_REMARKS_REQUIRED` |
+| `committee-rounds/{id}/vote/` · `decide/` | POST | `{choice, remarks}` / `{decision, remarks, quota?}` (X5.2: the final approval of a manufacturer application needs `quota` 1–1,000,000, 422 `COMMITTEE_QUOTA_REQUIRED`, and passes the gates `VISIT_DONE`, `CHECKLISTS_PASSED`; the detail has `needs_quota`, `quota`, `blockers[]`); 403 `ROUND_NOT_MEMBER`, 409 `ROUND_NOT_OPEN`, 422 `QUORUM_NOT_MET`, `VOTE_REMARKS_REQUIRED`, `DECISION_REMARKS_REQUIRED` |
 | `committee-rounds/{id}/visit/` · `attachments/` · `close/` · `minutes/` | POST · POST · POST · GET | member-secretary: `{date, start_time?, location?, reason?}` sets or moves the factory visit; `{file}` (purpose `COMMITTEE_FILE`); close after the decision; the visit only from the latest round (409 `ROUND_NOT_CURRENT`). Minutes: 5-minute link, audited |
+| `committee-rounds/{id}/visit-outcome/` | POST | X5.2, member-secretary: `{status: DONE\|MISSED}` for the scheduled factory visit, from its day (`APPOINTMENT_TOO_EARLY`, 409 `APPOINTMENT_NOT_OPEN`, `ROUND_NOT_CURRENT`) |
 
 ### public (`/api/v1/public/…`, no auth, throttled)
 | Endpoint | Methods | Notes | Phase |
@@ -574,7 +576,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-627 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+630 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1064,6 +1066,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/licensing/committee-rounds/{pk}/close/` | POST | `committee.secretary` |
 | `/api/v1/licensing/committee-rounds/{pk}/decide/` | POST | `committee.decide` |
 | `/api/v1/licensing/committee-rounds/{pk}/minutes/` | GET | `page.committee` or `page.applications` |
+| `/api/v1/licensing/committee-rounds/{pk}/visit-outcome/` | POST | `committee.secretary` |
 | `/api/v1/licensing/committee-rounds/{pk}/visit/` | POST | `committee.secretary` |
 | `/api/v1/licensing/committee-rounds/{pk}/vote/` | POST | `committee.vote` |
 | `/api/v1/licensing/committees/` | GET | `committee.manage` |
@@ -1082,6 +1085,8 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 | Path | Method | Access |
 | --- | --- | --- |
+| `/api/v1/manufacturing/applications/{pk}/issue/` | GET | `manufacturer.issue_licence` |
+| `/api/v1/manufacturing/applications/{pk}/issue/` | POST | `manufacturer.issue_licence` |
 | `/api/v1/manufacturing/speedometers/` | GET | `page.speedometers` |
 | `/api/v1/manufacturing/speedometers/` | POST | `speedometer.manage` |
 | `/api/v1/manufacturing/speedometers/{pk}/` | GET | `page.speedometers` |

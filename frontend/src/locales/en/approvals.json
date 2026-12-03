@@ -143,7 +143,9 @@
       "INSPECTION_PASSED": "Fitness inspection passed",
       "FITNESS_COUNTERSIGNED": "Fitness certificate countersigned",
       "NID_LIMIT_OK": "Per-NID limit not reached",
-      "QUOTA_AVAILABLE": "Zone quota available"
+      "QUOTA_AVAILABLE": "Zone quota available",
+      "VISIT_DONE": "Visit done",
+      "CHECKLISTS_PASSED": "Visit checklists passed"
     },
     "allowReject": "May reject at this step",
     "addStep": "Add a step",

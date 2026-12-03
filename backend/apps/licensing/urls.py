@@ -160,6 +160,11 @@ urlpatterns = [
         committee_views.CommitteeRoundViewSet.as_view({"get": "minutes"}),
         name="committee-round-minutes",
     ),
+    path(
+        "committee-rounds/<uuid:pk>/visit-outcome/",
+        committee_views.CommitteeRoundViewSet.as_view({"post": "visit_outcome"}),
+        name="committee-round-visit-outcome",
+    ),
     *(
         path(
             f"committee-rounds/<uuid:pk>/{name}/",

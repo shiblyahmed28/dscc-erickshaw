@@ -55,6 +55,7 @@
 
 <div class="result">
   সিদ্ধান্ত / Decision: {{ decision_bn }} · {{ decision_en }}
+  {% if quota_en %}<p>অনুমোদিত সংখ্যা / Approved number: {{ quota_bn }} · {{ quota_en }}</p>{% endif %}
   {% if decision_remarks %}<p>{{ decision_remarks }}</p>{% endif %}
 </div>
 

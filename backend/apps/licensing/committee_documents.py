@@ -80,6 +80,8 @@ def context(round_: CommitteeRound) -> dict[str, Any]:
         "decision_bn": decision[0],
         "decision_en": decision[1],
         "decision_remarks": round_.decision_remarks,
+        "quota_bn": bn_digits(round_.quota) if round_.quota else "",
+        "quota_en": str(round_.quota or ""),
         "attachments": [a.file.original_name for a in round_.attachments.select_related("file")],
         "chair": (chair.full_name_bn or chair.full_name_en or chair.email) if chair else "",
         "chair_designation": (chair.designation_bn or chair.designation_en) if chair else "",
