@@ -127,6 +127,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X44 | Chassis protection: quota, part numbers, sale code, silent check, freeze | Accepted (X5.4) |
 | ADR-X45 | The single working branch is `puku`, not `master` | Accepted (the human, 2026-12-03) |
 | ADR-X46 | The manufacturer's production against quota, and the chassis ↔ registration list | Accepted (X5.5) |
+| ADR-X47 | Every test run uses the whole machine (CPU, RAM and shared memory) | Accepted (the human, 2026-12-04) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1092,3 +1093,19 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 8. **The NIDs are shown in full** to the staff who may read the report (`pii.plain_nid`): the owner NID and the buyer NID are never masked and never go into a URL, a log line or a cache key (Revision X §3).
 
 **Consequences.** The report builder needs no new permission, so the permission count stays 149 and no role changes. A model licence that is renewed keeps the same row (the newest licence wins). A model with no licence shows `—` in the quota columns. The chassis ↔ registration list is the same scoping: a manufacturer sees its own chassis only.
+
+### ADR-X47 Every test run uses the whole machine (2026-12-04)
+
+**Context.** The human asked that `make ci`, `make e2e`, the test targets and the reruns use the full CPU and RAM of the machine. The laptop has 8 CPU threads and 30 GB of RAM, with no cgroup quota of its own. ADR-W-036 and ADR-X13 had already put the backend suite on one xdist worker per thread, and `full-speed.sh` already switched the CPU into performance mode. Three gaps were left.
+
+**Decision.**
+1. **Vitest takes every core.** Vitest 5 sets `maxWorkers` to `availableParallelism() - 1`, leaving one of the eight threads idle on purpose. `frontend/vitest.config.ts` sets `maxWorkers` to the full count. Measured: 7 workers before, 8 after (counted through `VITEST_POOL_ID`), 121 files and 765 tests green, duration unchanged (about 77 s).
+2. **The app containers are not throttled.** `docker-compose.yml` gains an `x-app` anchor (`cpus: 8`, `mem_limit: 8g`, `shm_size: 2g`) for backend, worker, beat, frontend and e2e. The CPU number matters for the worker pools: xdist reads it through `psutil.cpu_count(logical=True)` and vitest through `os.availableParallelism()`, and both respect a container's quota, so a smaller quota would mean fewer workers than the machine has cores. The shared memory was raised because Docker's 64 MB default is too small for PostgreSQL and for Chromium in the e2e container. The production compose file is left alone: it runs the app, not the tests, and capping it there would slow the app down.
+3. **The independent lint checks run side by side.** `ruff check`, `ruff format --check` and `mypy` are three separate commands, as are `eslint`, `prettier --check` and `tsc`. `infra/scripts/parallel-lint.sh` runs them together and fails if any one of them fails. The script waits for every job and collects every exit code: the shell's own `wait` returns only the status of the last job, which would let a failing first check pass the gate.
+4. **`make ci` and the other gates run in performance mode for their whole run.** `test-be-ci`, `test-fe-ci` and `build-fe` now go through `full-speed.sh` themselves, so they are also in performance mode when they are run on their own and not through `make ci`. `full-speed.sh` prints the CPU threads and the RAM it may use.
+
+**The browser tests stay at one worker.** Every spec signs in as the same e2e officer and shares one inbox, one mailbox, one Keycloak session and one database (ADR-W-036). Running them side by side would make them trip over each other, so `workers: 1` in `frontend/playwright.config.ts` is left as it is. This is a correctness limit, not a resource limit.
+
+**A flake that the extra worker exposed.** `OfficerLayout.test.tsx` failed once in the first run with all eight workers: Testing Library waits 1 s for `findBy*`, and the jsdom setup of eight files at once can pass that. `src/test/setup.ts` now sets `asyncUtilTimeout` to 5 s. A broken element still never appears, so a real failure is still a failure; only the wait grows.
+
+**Consequences.** `make lint` is faster: the slow `mypy` and `tsc` no longer wait for the fast linters. `make ci` keeps its meaning — the same gates, the same order, the same failure. Three consecutive full frontend runs are green. `APP_CPUS`, `APP_MEM_LIMIT` and `APP_SHM_SIZE` in `.env` override the container limits for a smaller machine.

@@ -1,6 +1,11 @@
 import path from 'node:path'
+import os from 'node:os'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+
+// Vitest 5 defaults to `availableParallelism() - 1` workers, deliberately leaving one core idle.
+// The unit suite is short and memory-light, so it takes every core instead (ADR-X47).
+const ALL_CORES = Math.max(os.availableParallelism?.() ?? os.cpus().length, 1)
 
 export default defineConfig({
   plugins: [react()],
@@ -10,6 +15,10 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // Use every CPU thread: the default is cores - 1. `fileParallelism` keeps the files of one
+    // suite together; the workers split the files between them.
+    maxWorkers: ALL_CORES,
+    fileParallelism: true,
     coverage: {
       provider: 'v8',
       include: ['src/**'],

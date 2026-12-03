@@ -132,19 +132,19 @@ fmt: ## Auto-format
 # ---- Quality gates: `make ci` runs exactly these, in the running containers ----
 wait-healthy: ## Wait until all services are healthy (WAIT_TIMEOUT seconds, default 300)
 	@bash infra/scripts/wait-healthy.sh
-lint-be: ## ruff check, ruff format --check, mypy
-	$(BEX) sh -c 'ruff check . && ruff format --check . && mypy apps config'
-lint-fe: ## eslint, prettier --check, tsc
-	$(FEX) sh -c 'npm run lint && npm run format:check && npm run typecheck'
+lint-be: ## ruff check, ruff format --check, mypy (the three run side by side)
+	$(BEX) sh /usr/local/bin/parallel-lint.sh "ruff check ." "ruff format --check ." "mypy apps config"
+lint-fe: ## eslint, prettier --check, tsc (the three run side by side)
+	$(FEX) sh /usr/local/bin/parallel-lint.sh "npm run lint" "npm run format:check" "npm run typecheck"
 check-migrations: ## No missing migrations; Django system check
 	$(BEX) python manage.py makemigrations --check --dry-run
 	$(BEX) python manage.py check
 test-be-ci: ## Backend tests with the coverage gate (pyproject [tool.coverage.report] fail_under); writes backend/coverage.xml + htmlcov/
-	$(BEX) pytest -q $(PYTEST_PARALLEL) --cov --cov-report=term-missing:skip-covered --cov-report=xml --cov-report=html
+	$(FULL_SPEED_RUN) $(BEX) pytest -q $(PYTEST_PARALLEL) --cov --cov-report=term-missing:skip-covered --cov-report=xml --cov-report=html
 test-fe-ci: ## Frontend tests with the coverage thresholds (vitest.config.ts)
-	$(FEX) npm run coverage
+	$(FULL_SPEED_RUN) $(FEX) npm run coverage
 build-fe: ## Production build of the four frontend apps
-	$(FEX) npm run build
+	$(FULL_SPEED_RUN) $(FEX) npm run build
 compose-check: ## Validate docker-compose.yml (every profile) and docker-compose.prod.yml
 	$(DC) config -q
 	$(DC) --profile app config -q

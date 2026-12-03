@@ -82,8 +82,10 @@ Nightly jobs (`apps/compliance/jobs.py`) and cycle functions take an explicit `t
 
 **Deployment (compose-only):** `make prod-config` validates `docker-compose.prod.yml`; `infra/scripts/smoke-prod.sh <env-file>` checks a running prod stack (health, four apps and deep links, Keycloak issuer under `/auth`, static files, bucket path, only `web` published, all services healthy, one-shots exited 0); `apps/iam/tests/test_bootstrap_admin.py` covers the first-admin command (one user, temporary password, idempotent, password never printed).
 
-## How the suites are run (30 Nov 2026)
+## How the suites are run (4 Dec 2026)
 
-- `make ci`, `make test-be`, `make test-fe` and `make e2e` run through `infra/scripts/full-speed.sh` (performance mode on mains power). Backend tests run in parallel, one test database per worker (ADR-W-036). One test session at a time.
-- Browser tests run one spec at a time. They need one development-only setting and have a sign-up limit of 60 requests an hour: `frontend/e2e/README.md`. `playwright.config.ts` retries a failed test once; use `--retries=0` when you want to see flakiness.
+- `make ci`, `make test-be`, `make test-fe`, `make e2e`, `make test-be-ci`, `make test-fe-ci` and `make build-fe` run through `infra/scripts/full-speed.sh` (performance mode on mains power). Backend tests run in parallel, one test database per worker (ADR-W-036). One test session at a time.
+- **Every run uses the whole machine** (ADR-X47). The backend suite starts one xdist worker per CPU thread (`PYTEST_WORKERS ?= logical`); vitest starts one worker per thread as well (`maxWorkers` in `vitest.config.ts` — its default would leave one of the eight threads idle). The app containers are not throttled: the `x-app` anchor in `docker-compose.yml` gives backend, worker, beat, frontend and e2e all 8 CPUs, 8 GB of RAM and 2 GB of shared memory. `APP_CPUS`, `APP_MEM_LIMIT` and `APP_SHM_SIZE` in `.env` lower these for a smaller machine.
+- The lint checks run side by side: `infra/scripts/parallel-lint.sh` runs `ruff check`, `ruff format --check` and `mypy` together (the same for `eslint`, `prettier --check` and `tsc`) and fails if any one of them fails.
+- Browser tests run one spec at a time. They need one development-only setting and have a sign-up limit of 60 requests an hour: `frontend/e2e/README.md`. `playwright.config.ts` retries a failed test once; use `--retries=0` when you want to see flakiness. One worker is a correctness limit, not a speed one: every spec shares the officer, the inbox, the Keycloak session and the database.
 - There are no browser specs yet for the services after registration, renewals, the manufacturer portal, garages' new rules, driver licences or enforcement.
