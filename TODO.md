@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: close phase X4 (`/phase-done X4`), then in a fresh session `/audit-phase X4` and the independent review of X4.1 ★ (ADR-X38); then X5.1.** X4.1 and X4.2 are built (2026-12-03). Phase X3 is closed and audited (`phase-X3`, `phase-X3-audited`). The human's manual tests of X2, X3 and X4 are pending.
+**Current sub-phase: X4 audit and the independent review of X4.1 ★, in a fresh session (`/audit-phase X4`, ADR-X38); then X5.1.** Phase X4 is built and closed (2026-12-03, `phase-X4`). The human's manual tests of X2, X3 and X4 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -12,7 +12,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ## Reviews due at the end of the current phase (ADR-X38)
 
-- [ ] X4.2 is built. After `/phase-done X4`, in a fresh session: `/audit-phase X4` and the independent review of **X4.1** ★ (`git log --grep "Refs: X4.1"`). Before X5.1.
+- [ ] X4 is closed (`phase-X4`). In a fresh session: `/audit-phase X4` and the independent review of **X4.1** ★ (`git log --grep "Refs: X4.1"`). Before X5.1.
 
 ## Revision X checklist
 
@@ -45,7 +45,8 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X3.4** Committees: members, votes, chair decision, minutes ★ (Opus) — `docs/prompts/X3.4-committees.md`
 - [x] **X3.5** Modules in the menu, settings and roles (Sonnet) — `docs/prompts/X3.5-modules-menu-settings.md`
 
-### X4 Traffic enforcement
+### X4 Traffic enforcement — **closed 2026-12-03** (`phase-X4`; audit and X4.1 review due, ADR-X38)
+- Phase gaps, bugs and manual tests: CHANGELOG `[Phase X4]`. Gaps: no browser check or browser spec; accident details not editable; the block leaves annual renewal payments and requests under way alone; no fines report yet (X8.1). Bugs open: no known high or medium. Manual tests: all pending.
 - [x] **X4.1** Traffic cases and fines: filing, payer rules, citizen page ★ (Opus) — `docs/prompts/X4.1-cases-and-fines.md`
 - [x] **X4.2** Accidents and enforcement records on profiles and reports (Sonnet) — `docs/prompts/X4.2-accidents-and-records.md`
 

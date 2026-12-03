@@ -13,6 +13,25 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X4] — 2026-12-03 — Traffic enforcement: closed (tag `phase-X4`)
+### Delivered
+- X4.1 file-case screen (QR, profile, search), payer rules fixed at filing, the citizen's cases and fines page, case notices and fine reminders, the unpaid-fine block; X4.2 accidents with vehicles, people and statuses, cases and accidents on profiles, the inspector's panel, the police dashboard, the Blue Book and the datasets.
+### Exit check (playbook Part D)
+- Right payer, citizens pay, history on profiles and the Blue Book: proven by automated tests, not a hand run (`test_x41.py`: payer rules, the citizen pays and the case settles; `test_x42.py`: profile history and Blue Book records).
+- Run now: `apps/enforcement`, `apps/reports`, the Blue Book, inspection-context and police-dashboard tests: 266 passed. `make check-migrations` (no changes, system check clean), `make check-docs` (sections up to date), `make hygiene` (clean). The system map's counts match the code (144 permissions, 25 default roles, 117 settings, 21 scheduled jobs).
+- Test results reused (AGENTS.md §10a rule 2): tested tree = commit `2c4ecaa`; only documents changed since. `make ci`: backend 2843 passed / 4 skipped, coverage 94.07 %; frontend 734; build green. `make e2e` 45 of 45.
+### Gaps
+- Not checked by hand in a browser, and no browser spec covers the filing, citizen or accident screens.
+- A recorded accident's details cannot be edited; no "record accident" button on a vehicle profile; no screen links an accident to a case.
+- The unpaid-fine block does not stop annual renewal payments, requests already under way or a fresh driving-licence application (X6); a new owner is not told why they are refused.
+- Case officers and inspectors do not reach the owner and driver profile buttons (no `page.owners` / `page.drivers`); the citizen case list shows 100 without paging.
+- No fines report yet (X8.1); push and SMS defaults of the accident notice are X8.2.
+### Bugs
+- Fixed: the X4.1 review findings (2 high, 3 medium, 7 low); the licence foreign key that broke reversing `iam`; the upload "Remove" button submitting the surrounding form.
+- Open: no known high or medium bug. X4.1's independent review and the phase audit are still to run (ADR-X38).
+### Manual tests
+- **All pending** (not run by the human): X4.1 (file and pay a fine, identified driver pays, the block) and X4.2 (an accident with two vehicles, both profiles and Blue Books, the statuses).
+
 ## [X4.2] — 2026-12-03 — Accidents and enforcement records on profiles and reports (ADR-X39)
 ### Added
 - Accident screens (list, record, detail): several vehicles and people with injuries, place, ward, police station, photos; statuses REPORTED → UNDER_INVESTIGATION → CLOSED / FORWARDED (`accident.manage`).
