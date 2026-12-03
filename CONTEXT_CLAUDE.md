@@ -102,6 +102,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-03 15:49 — account unknown (env unset) — X5.3 done
+- State: X5.3 built, committed and pushed; nothing half built; `Revision X: 24/36`. `make ci` 2922 / 752, coverage 94.13 %. e2e: 40 passed, 6 failed on a bug then fixed (`iam/0021`); those five spec files rerun 7/7. Self-review only.
+- Last commit: `a2c8a89` feat(manufacturing): company renewal, more models and larger quota
+- Changed: company applications in the manufacturer portal (renewal, new model, larger quota), model chain with one committee round, `manufacturer.apply`, interim model review and `model.review` retired (ADR-X43); built on Sonnet.
+- Next: `/clear`, `/catchup`, then `/model opus`, `/subphase X5.4` (★, plan first). X5's reviews and audit come after the phase (ADR-X38).
+- Open questions: the ADR-X43 choices (builder's judgement) and M1 from X5.2. X5.4 must consume the model licence quota and decide about approved models without a model licence.
+- Traps: a retired permission needs a migration that removes its role grants (`seed_roles` never does; otherwise DSCC admins cannot give the role); restart `worker` and `beat` on the dev stack; the X5.3 manual test needs an active committee with purpose "Model approvals".
+
 ### 2026-12-03 13:40 — account unknown (env unset) — X5.2 done
 - State: X5.2 built, committed and pushed; nothing half built; `Revision X: 23/36`. `make ci` 2902 / 749, coverage 94.13 %; e2e 46/46. In-session `phase-reviewer`: 1 high, 5 medium, 9 low; high, four mediums and three lows fixed. Independent review comes with the X5 audit (ADR-X38).
 - Last commit: `f6f58ae` feat(manufacturing): manufacturer committee, factory visit, licence and account
@@ -334,11 +342,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, then ask the human the rule-19 question below, then `/subphase X2.2`.
 - Open questions: **rule 19 / ADR-X24 (8)**: may a citizen see the full NID of a driver staff entered on their counter application? Recommended: no (open sealed NIDs only in blocks the citizen typed). Staff-receipt permission (X2.3). Manual tests pending.
 - Traps: `/person/persons|owners|drivers/?q=` still accepts a full NID (lands in access logs and the TanStack cache key) and `test_x21_urls.py`'s docstring claims a refusal no test checks. X2.2 touches `WizardVehiclesView` and the driver steps: settle the low `owner_nid` item and the rule-19 item there.
-
-### 2026-12-01 18:55 — account unknown (env unset) — X2.1 done (★ review due)
-- State: X2.1 built, committed and pushed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (4 medium), all fixed. The **independent review in a fresh session is still due** (ADR-X20) before X2.2.
-- Last commit: `dbc9da8` feat(security): no masking anywhere for staff; NIDs sealed at rest
-- Changed: full NID/mobile/email/address for staff everywhere; `pii.plain_nid`, `pii.seal`/`unseal` (`nid_sealed` in audit rows, form_data summaries, Blue Book snapshots); `audit.SECRET_KEYS` (secrets-only audit); reveal endpoint and `person.view_full_nid`/`view_mobile` gone (128 permissions); `NidValue` replaces `MaskedNid`; migrations iam 0015/0016, fleet 0020. ADR-X24. `make ci` (2385 / 656) and e2e 44/44 green.
-- Next: `/clear`, `/model opus`, `/catchup`, then run the independent `phase-reviewer` on the X2.1 commit (Refs: X2.1); then `/subphase X2.2`.
-- Open questions: staff-receipt permission (X2.3); manual tests all pending (X2.1: profile/Blue Book/export full NID; audit after a password reset shows no secret).
-- Traps: never put a plain NID in stored JSON: seal it. Persons are city-wide, so every `page.owners`/`page.drivers` holder (police too) now sees every full NID. Old Blue Book snapshots and audit rows keep their masked values.
