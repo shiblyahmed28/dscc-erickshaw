@@ -18,7 +18,9 @@ from .enums import (
     CLOSED_CASE_STATUSES,
     AccidentStatus,
     CaseStatus,
+    Injury,
     PayerRole,
+    PersonRole,
     SubjectType,
 )
 
@@ -198,33 +200,26 @@ class EnfEvidence(BaseModel):
 
 
 class EnfAccident(BaseModel):
-    """One traffic accident recorded by police (Rule 18). DSCC is notified automatically and the
-    accident appears on the vehicle, owner and driver profiles."""
+    """One traffic accident recorded by police (Rule 18). Who and what was involved is in
+    ``EnfAccidentVehicle`` and ``EnfAccidentPerson``; photos in ``EnfAccidentFile``. DSCC is
+    notified automatically and the accident appears on the vehicle, owner and driver profiles."""
 
     accident_no = models.CharField(max_length=30, unique=True)
-    vehicle = models.ForeignKey(
-        "fleet.Vehicle", null=True, blank=True, on_delete=models.PROTECT, related_name="accidents"
-    )
-    driver_profile = models.ForeignKey(
-        "person.DriverProfile",
-        null=True,
-        blank=True,
-        on_delete=models.PROTECT,
-        related_name="accidents",
-    )
-    owner_person = models.ForeignKey(
-        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="accidents"
-    )
     police_division = models.ForeignKey(
         "police.PoliceDivision", on_delete=models.PROTECT, related_name="enf_accidents"
     )
+    police_station = models.CharField(max_length=150, blank=True)
     accident_date = models.DateField()
+    accident_time = models.TimeField(null=True, blank=True)
+    ward = models.ForeignKey(
+        "geo.Ward", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     location_bn = models.CharField(max_length=200)
     location_en = models.CharField(max_length=200)
     description_bn = models.CharField(max_length=500, blank=True)
     description_en = models.CharField(max_length=500, blank=True)
     status = models.CharField(
-        max_length=20, choices=AccidentStatus.choices, default=AccidentStatus.FILED
+        max_length=20, choices=AccidentStatus.choices, default=AccidentStatus.REPORTED
     )
     related_case = models.ForeignKey(
         "enforcement.EnfCase",
@@ -248,11 +243,6 @@ class EnfAccident(BaseModel):
         ordering = ["-accident_date", "-reported_at"]
         indexes = [
             models.Index(fields=["status", "police_division"], name="enf_accident_status_div"),
-            models.Index(fields=["vehicle", "accident_date"], name="enf_accident_vehicle_date"),
-            models.Index(
-                fields=["driver_profile", "accident_date"], name="enf_accident_driver_date"
-            ),
-            models.Index(fields=["owner_person", "accident_date"], name="enf_accident_owner_date"),
             models.Index(fields=["reported_by", "reported_at"], name="enf_accident_filer"),
         ]
 
@@ -262,3 +252,82 @@ class EnfAccident(BaseModel):
     @property
     def is_closed(self) -> bool:
         return self.status in CLOSED_ACCIDENT_STATUSES
+
+
+class EnfAccidentVehicle(BaseModel):
+    """A vehicle in an accident: a registered e-rickshaw with its owner on that day and the driver
+    if identified, or another vehicle described in words."""
+
+    accident = models.ForeignKey(EnfAccident, on_delete=models.PROTECT, related_name="vehicles")
+    vehicle = models.ForeignKey(
+        "fleet.Vehicle", null=True, blank=True, on_delete=models.PROTECT, related_name="accidents"
+    )
+    description = models.CharField(max_length=150, blank=True)
+    driver_profile = models.ForeignKey(
+        "person.DriverProfile",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="accidents",
+    )
+    owner_person = models.ForeignKey(
+        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="accidents"
+    )
+
+    class Meta:
+        db_table = "enf_accident_vehicle"
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(vehicle__isnull=False)
+                | ~Q(description="")
+                | Q(driver_profile__isnull=False)
+                | Q(owner_person__isnull=False),
+                name="enf_accident_vehicle_named",
+            ),
+            models.UniqueConstraint(
+                fields=["accident", "vehicle"],
+                condition=Q(vehicle__isnull=False),
+                name="enf_accident_vehicle_once",
+            ),
+        ]
+
+
+class EnfAccidentPerson(BaseModel):
+    """Somebody involved or hurt: a person of the register, or a name typed by the officer. No NID
+    is ever typed here."""
+
+    accident = models.ForeignKey(EnfAccident, on_delete=models.PROTECT, related_name="people")
+    person = models.ForeignKey(
+        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    name = models.CharField(max_length=150, blank=True)
+    mobile = models.CharField(max_length=20, blank=True)
+    role = models.CharField(max_length=12, choices=PersonRole.choices)
+    injury = models.CharField(max_length=10, choices=Injury.choices, default=Injury.NONE)
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        db_table = "enf_accident_person"
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(person__isnull=False) | ~Q(name=""),
+                name="enf_accident_person_named",
+            ),
+        ]
+
+
+class EnfAccidentFile(BaseModel):
+    """A photo or paper of an accident. Append-only, like case evidence."""
+
+    accident = models.ForeignKey(EnfAccident, on_delete=models.PROTECT, related_name="files")
+    file = models.ForeignKey("core.File", on_delete=models.PROTECT, related_name="+")
+    sha256 = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "enf_accident_file"
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["accident", "file"], name="enf_accident_file_once"),
+        ]

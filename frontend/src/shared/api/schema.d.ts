@@ -1740,7 +1740,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Traffic accidents recorded by police (Rule 18), scoped to the officer's police division. */
+        /**
+         * @description Traffic accidents recorded by police (Rule 18). Reading follows ``READ_ACCIDENTS`` with
+         *     each permission's scope; recording and the status moves have their own.
+         */
         get: operations["enforcement_accidents_list"];
         put?: never;
         /** @description Record a new traffic accident (mobile-friendly: idempotency key in header). */
@@ -1758,10 +1761,110 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Traffic accidents recorded by police (Rule 18), scoped to the officer's police division. */
+        /**
+         * @description Traffic accidents recorded by police (Rule 18). Reading follows ``READ_ACCIDENTS`` with
+         *     each permission's scope; recording and the status moves have their own.
+         */
         get: operations["enforcement_accidents_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/accidents/{id}/attach-files/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Traffic accidents recorded by police (Rule 18). Reading follows ``READ_ACCIDENTS`` with
+         *     each permission's scope; recording and the status moves have their own.
+         */
+        post: operations["enforcement_accidents_attach_files_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/accidents/{id}/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Traffic accidents recorded by police (Rule 18). Reading follows ``READ_ACCIDENTS`` with
+         *     each permission's scope; recording and the status moves have their own.
+         */
+        post: operations["enforcement_accidents_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/accidents/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Traffic accidents recorded by police (Rule 18). Reading follows ``READ_ACCIDENTS`` with
+         *     each permission's scope; recording and the status moves have their own.
+         */
+        get: operations["enforcement_accidents_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/accidents/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A POST because the term may be a NID, which never goes into a URL. */
+        post: operations["enforcement_accidents_search_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/accidents/vehicle-info/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Traffic accidents recorded by police (Rule 18). Reading follows ``READ_ACCIDENTS`` with
+         *     each permission's scope; recording and the status moves have their own.
+         */
+        post: operations["enforcement_accidents_vehicle_info_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1965,6 +2068,26 @@ export interface paths {
         };
         /** @description Evidence items (append-only: no create/update/delete here — use case.attach_evidence). */
         get: operations["enforcement_evidence_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enforcement/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /enforcement/history/?vehicle=|person=|licence=`` (X4.2): the cases, fines and
+         *     accidents of one vehicle or person, as far as the reader may read them.
+         */
+        get: operations["enforcement_history_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8845,22 +8968,26 @@ export interface components {
             readonly id: string;
             readonly accident_no: string;
             /** Format: uuid */
-            readonly vehicle: string | null;
-            readonly vehicle_chassis: string;
-            /** Format: uuid */
-            readonly driver_profile: string | null;
-            /** Format: uuid */
-            readonly owner_person: string | null;
-            /** Format: uuid */
             readonly police_division: string;
+            readonly police_station: string;
             /** Format: date */
             readonly accident_date: string;
+            /** Format: time */
+            readonly accident_time: string | null;
+            /** Format: uuid */
+            readonly ward: string | null;
+            readonly ward_number: number | null;
             readonly location_bn: string;
             readonly location_en: string;
             readonly description_bn: string;
             readonly description_en: string;
-            readonly status: components["schemas"]["StatusF8eEnum"];
+            readonly status: components["schemas"]["StatusD6bEnum"];
             readonly status_display: string;
+            readonly vehicles: components["schemas"]["AccidentVehicle"][];
+            readonly people: components["schemas"]["AccidentPerson"][];
+            readonly files: components["schemas"]["AccidentFile"][];
+            readonly injured_count: number;
+            readonly moves: string[];
             /** Format: uuid */
             readonly related_case: string | null;
             /** Format: uuid */
@@ -8870,28 +8997,85 @@ export interface components {
             readonly reported_at: string;
             /** Format: uuid */
             readonly resolved_by: string | null;
+            readonly resolved_by_name: string;
             /** Format: date-time */
             readonly resolved_at: string | null;
             readonly resolution_note: string;
             readonly is_closed: boolean;
         };
+        AccidentFile: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            file_id: string;
+            file_name: string;
+            sha256: string;
+        };
         AccidentInput: {
-            /** Format: uuid */
-            vehicle_id?: string | null;
-            /** Format: uuid */
-            driver_profile_id?: string | null;
-            /** Format: uuid */
-            owner_person_id?: string | null;
             /** Format: uuid */
             police_division_id: string;
             /** Format: date */
             accident_date: string;
+            /** Format: time */
+            accident_time?: string | null;
             location_bn: string;
             location_en: string;
             /** @default  */
             description_bn: string;
             /** @default  */
             description_en: string;
+            /** @default  */
+            police_station: string;
+            /** Format: uuid */
+            ward_id?: string | null;
+            vehicles?: components["schemas"]["_InvolvedVehicleInput"][];
+            people?: components["schemas"]["_InvolvedPersonInput"][];
+            file_ids?: string[];
+            /** Format: uuid */
+            vehicle_id?: string | null;
+            /** Format: uuid */
+            driver_profile_id?: string | null;
+            /** Format: uuid */
+            owner_person_id?: string | null;
+        };
+        AccidentPerson: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            person_id: string | null;
+            name_bn: string;
+            name_en: string;
+            mobile: string;
+            nid: string;
+            role: components["schemas"]["Role5c0Enum"];
+            injury: components["schemas"]["InjuryEnum"];
+            note: string;
+        };
+        AccidentStatusInput: {
+            status: components["schemas"]["StatusD6bEnum"];
+            /** @default  */
+            note: string;
+        };
+        AccidentVehicle: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vehicle_id: string | null;
+            label: components["schemas"]["CaseLabel"];
+            description: string;
+            owner: components["schemas"]["CasePerson"] | null;
+            driver: components["schemas"]["CasePerson"] | null;
+        };
+        AccidentVehicleInfo: {
+            /** Format: uuid */
+            vehicle_id: string;
+            label: components["schemas"]["CaseLabel"];
+            owner: components["schemas"]["CasePerson"] | null;
+            drivers: components["schemas"]["_DriverRow"][];
+        };
+        AccidentVehicleInfoInput: {
+            /** Format: uuid */
+            vehicle_id: string;
         };
         /**
          * @description * `NEW` - NEW
@@ -10711,7 +10895,7 @@ export interface components {
             readonly name: string;
             readonly email: string;
             readonly organisation_kind: string;
-            readonly role: components["schemas"]["RoleEnum"];
+            readonly role: components["schemas"]["Role651Enum"];
             /** Format: date-time */
             readonly from_at: string;
             /** Format: date-time */
@@ -10720,7 +10904,7 @@ export interface components {
         CommitteeSeatInput: {
             /** Format: uuid */
             user: string;
-            role: components["schemas"]["RoleEnum"];
+            role: components["schemas"]["Role651Enum"];
         };
         CommitteeVisitInput: {
             /** Format: date */
@@ -11576,6 +11760,21 @@ export interface components {
             /** @default  */
             other_items: string;
         };
+        History: {
+            cases: components["schemas"]["_HistoryCase"][];
+            accidents: components["schemas"]["_HistoryAccident"][];
+            case_count: number;
+            accident_count: number;
+            unpaid_total: string;
+        };
+        /**
+         * @description * `NONE` - Not injured
+         *     * `MINOR` - Minor injury
+         *     * `SERIOUS` - Serious injury
+         *     * `DEATH` - Death
+         * @enum {string}
+         */
+        InjuryEnum: "NONE" | "MINOR" | "SERIOUS" | "DEATH";
         Inspection: {
             /** Format: uuid */
             readonly id: string;
@@ -14665,6 +14864,21 @@ export interface components {
             /** @default 0 */
             readonly permission_count: number;
         };
+        /**
+         * @description * `DRIVER` - Driver
+         *     * `PASSENGER` - Passenger
+         *     * `PEDESTRIAN` - Pedestrian
+         *     * `OTHER` - Other
+         * @enum {string}
+         */
+        Role5c0Enum: "DRIVER" | "PASSENGER" | "PEDESTRIAN" | "OTHER";
+        /**
+         * @description * `CHAIR` - Chair
+         *     * `SECRETARY` - Member-secretary
+         *     * `MEMBER` - Member
+         * @enum {string}
+         */
+        Role651Enum: "CHAIR" | "SECRETARY" | "MEMBER";
         RoleBrief: {
             /** Format: uuid */
             readonly id: string;
@@ -14697,13 +14911,6 @@ export interface components {
          * @enum {string}
          */
         RoleCreateOrganisationKindEnum: "DSCC" | "POLICE" | "MANUFACTURER" | "COMMITTEE" | "SYSTEM";
-        /**
-         * @description * `CHAIR` - Chair
-         *     * `SECRETARY` - Member-secretary
-         *     * `MEMBER` - Member
-         * @enum {string}
-         */
-        RoleEnum: "CHAIR" | "SECRETARY" | "MEMBER";
         /**
          * @description * `DSCC` - DSCC
          *     * `POLICE` - Police
@@ -15113,6 +15320,14 @@ export interface components {
          * @enum {string}
          */
         StatusD37Enum: "INITIATED" | "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED" | "REVERSED";
+        /**
+         * @description * `REPORTED` - Reported
+         *     * `UNDER_INVESTIGATION` - Under investigation
+         *     * `CLOSED` - Closed
+         *     * `FORWARDED` - Forwarded to court
+         * @enum {string}
+         */
+        StatusD6bEnum: "REPORTED" | "UNDER_INVESTIGATION" | "CLOSED" | "FORWARDED";
         /**
          * @description * `NOT_ISSUED` - Not issued
          *     * `ACTIVE` - Active
@@ -15867,6 +16082,50 @@ export interface components {
             name_bn: string;
             name_en: string;
             driver_no: string;
+        };
+        _HistoryAccident: {
+            /** Format: uuid */
+            id: string;
+            accident_no: string;
+            /** Format: date */
+            on: string;
+            place_bn: string;
+            place_en: string;
+            status: components["schemas"]["StatusD6bEnum"];
+        };
+        _HistoryCase: {
+            /** Format: uuid */
+            id: string;
+            case_no: string;
+            /** Format: date */
+            on: string;
+            offence_bn: string;
+            offence_en: string;
+            amount: string;
+            status: string;
+            invoice_status: string;
+            balance: string;
+        };
+        _InvolvedPersonInput: {
+            /** Format: uuid */
+            person_id?: string | null;
+            /** @default  */
+            name: string;
+            /** @default  */
+            mobile: string;
+            role: components["schemas"]["Role5c0Enum"];
+            /** @default NONE */
+            injury: components["schemas"]["InjuryEnum"];
+            /** @default  */
+            note: string;
+        };
+        _InvolvedVehicleInput: {
+            /** Format: uuid */
+            vehicle_id?: string | null;
+            /** Format: uuid */
+            driver_profile_id?: string | null;
+            /** @default  */
+            description: string;
         };
         _ModuleCount: {
             key: string;
@@ -18757,6 +19016,129 @@ export interface operations {
             };
         };
     };
+    enforcement_accidents_attach_files_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachEvidenceInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AttachEvidenceInput"];
+                "multipart/form-data": components["schemas"]["AttachEvidenceInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accident"];
+                };
+            };
+        };
+    };
+    enforcement_accidents_status_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccidentStatusInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccidentStatusInput"];
+                "multipart/form-data": components["schemas"]["AccidentStatusInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accident"];
+                };
+            };
+        };
+    };
+    enforcement_accidents_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOptions"];
+                };
+            };
+        };
+    };
+    enforcement_accidents_search_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectSearchInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["SubjectSearchInput"];
+                "multipart/form-data": components["schemas"]["SubjectSearchInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectSearchResult"];
+                };
+            };
+        };
+    };
+    enforcement_accidents_vehicle_info_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccidentVehicleInfoInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccidentVehicleInfoInput"];
+                "multipart/form-data": components["schemas"]["AccidentVehicleInfoInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccidentVehicleInfo"];
+                };
+            };
+        };
+    };
     enforcement_cases_list: {
         parameters: {
             query?: {
@@ -19078,6 +19460,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnfEvidence"];
+                };
+            };
+        };
+    };
+    enforcement_history_retrieve: {
+        parameters: {
+            query?: {
+                licence?: string;
+                person?: string;
+                vehicle?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["History"];
                 };
             };
         };

@@ -995,6 +995,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "accident.recorded": (
         [
             ("OWNER", ["EMAIL", "IN_APP"]),
+            ("INVOLVED_DRIVER", ["EMAIL", "IN_APP"]),  # X4.2
             ("ZONE_ROLE:officer", ["EMAIL", "IN_APP"]),
             ("ZONE_ROLE:cro", ["IN_APP"]),
         ],

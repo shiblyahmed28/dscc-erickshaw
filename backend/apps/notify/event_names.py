@@ -91,6 +91,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "fine.due_reminder": ("জরিমানার অনুস্মারক", "Fine due reminder"),  # X4.1
     # ---------------------------------------------------------------- Accidents (W10.2)
     "accident.recorded": ("দুর্ঘটনা নথিভুক্ত", "Accident recorded"),
+    "accident.status_changed": ("দুর্ঘটনার অবস্থা বদল", "Accident status changed"),  # X4.2
     "invoice.paid": ("চালান পরিশোধিত", "Invoice paid"),
     "application.stage_resume_failed": (
         "পেমেন্টের পর পরের ধাপ খোলা ব্যর্থ",
@@ -127,6 +128,7 @@ NAMES: dict[str, tuple[str, str]] = {
 # emitted for the audit trail and for other code; no message text is built from them
 INTERNAL = frozenset(
     {
+        "accident.status_changed",  # X4.2: refreshes the Blue Books
         "fitness.refused",
         "invoice.cancelled",
         "invoice.paid",

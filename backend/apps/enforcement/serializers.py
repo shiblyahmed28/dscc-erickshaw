@@ -10,7 +10,15 @@ from apps.core.permissions import user_has_permission
 from apps.finance.serializers import InvoiceSerializer
 
 from . import offences
-from .enums import CLOSED_CASE_STATUSES, PayerRole, SubjectType
+from .enums import (
+    ACCIDENT_MOVES,
+    CLOSED_CASE_STATUSES,
+    AccidentStatus,
+    Injury,
+    PayerRole,
+    PersonRole,
+    SubjectType,
+)
 from .models import EnfAccident, EnfCase, EnfEvidence, EnfOffenceFine, EnfOffenceType
 
 
@@ -415,52 +423,183 @@ class AttachEvidenceInput(serializers.Serializer[Any]):
     file_ids = serializers.ListField(child=serializers.UUIDField())
 
 
+class AccidentVehicleSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    vehicle_id = serializers.UUIDField(allow_null=True)
+    label = CaseLabelSerializer()  # type: ignore[assignment]  # the API field is "label"
+    description = serializers.CharField(allow_blank=True)
+    owner = CasePersonSerializer(allow_null=True)
+    driver = CasePersonSerializer(allow_null=True)
+
+
+class AccidentPersonSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    person_id = serializers.UUIDField(allow_null=True)
+    name_bn = serializers.CharField(allow_blank=True)
+    name_en = serializers.CharField(allow_blank=True)
+    mobile = serializers.CharField(allow_blank=True)
+    nid = serializers.CharField(allow_blank=True)
+    role = serializers.ChoiceField(choices=PersonRole.choices)
+    injury = serializers.ChoiceField(choices=Injury.choices)
+    note = serializers.CharField(allow_blank=True)
+
+
+class AccidentFileSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    file_id = serializers.UUIDField()
+    file_name = serializers.CharField()
+    sha256 = serializers.CharField()
+
+
+def _vehicle_label(row: Any) -> dict[str, str]:
+    """The plate (else the chassis) of a registered vehicle; nothing for another vehicle."""
+    vehicle = row.vehicle
+    if vehicle is None:
+        return {"bn": "", "en": ""}
+    registration = vehicle.registrations.order_by("-created_at").first()
+    if registration is None:
+        return {"bn": vehicle.chassis_no, "en": vehicle.chassis_no}
+    return {"bn": registration.plate_no_bn, "en": registration.plate_no_en}
+
+
 class AccidentSerializer(serializers.ModelSerializer[EnfAccident]):
-    vehicle_chassis = serializers.CharField(source="vehicle.chassis_no", read_only=True)
-    reported_by_name = serializers.SerializerMethodField()
     status_display = serializers.CharField(source="get_status_display", read_only=True)
+    ward_number = serializers.IntegerField(source="ward.number", read_only=True, allow_null=True)
+    reported_by_name = serializers.SerializerMethodField()
+    resolved_by_name = serializers.SerializerMethodField()
+    vehicles = serializers.SerializerMethodField()
+    people = serializers.SerializerMethodField()
+    files = serializers.SerializerMethodField()
+    injured_count = serializers.SerializerMethodField()
+    moves = serializers.SerializerMethodField()
 
     class Meta:
         model = EnfAccident
         fields = [
             "id",
             "accident_no",
-            "vehicle",
-            "vehicle_chassis",
-            "driver_profile",
-            "owner_person",
             "police_division",
+            "police_station",
             "accident_date",
+            "accident_time",
+            "ward",
+            "ward_number",
             "location_bn",
             "location_en",
             "description_bn",
             "description_en",
             "status",
             "status_display",
+            "vehicles",
+            "people",
+            "files",
+            "injured_count",
+            "moves",
             "related_case",
             "reported_by",
             "reported_by_name",
             "reported_at",
             "resolved_by",
+            "resolved_by_name",
             "resolved_at",
             "resolution_note",
             "is_closed",
         ]
         read_only_fields = fields
 
-    def get_reported_by_name(self, obj: EnfAccident) -> str:
-        user = obj.reported_by
+    @staticmethod
+    def _name(user: Any) -> str:
         if user is None:
             return ""
         return user.full_name_en or user.full_name_bn  # never the email address
 
+    def get_reported_by_name(self, obj: EnfAccident) -> str:
+        return self._name(obj.reported_by)
+
+    def get_resolved_by_name(self, obj: EnfAccident) -> str:
+        return self._name(obj.resolved_by)
+
+    @extend_schema_field(AccidentVehicleSerializer(many=True))
+    def get_vehicles(self, obj: EnfAccident) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": str(row.pk),
+                "vehicle_id": str(row.vehicle_id) if row.vehicle_id else None,
+                "label": _vehicle_label(row),
+                "description": row.description,
+                "owner": _person(row.owner_person),
+                "driver": _person(row.driver_profile.person) if row.driver_profile else None,
+            }
+            for row in obj.vehicles.all()
+        ]
+
+    @extend_schema_field(AccidentPersonSerializer(many=True))
+    def get_people(self, obj: EnfAccident) -> list[dict[str, Any]]:
+        rows = []
+        for row in obj.people.all():
+            person = row.person
+            rows.append(
+                {
+                    "id": str(row.pk),
+                    "person_id": str(person.pk) if person else None,
+                    "name_bn": person.name_bn if person else row.name,
+                    "name_en": person.name_en if person else row.name,
+                    "mobile": person.mobile if person else row.mobile,
+                    "nid": pii.plain_nid(person) if person else "",
+                    "role": row.role,
+                    "injury": row.injury,
+                    "note": row.note,
+                }
+            )
+        return rows
+
+    @extend_schema_field(AccidentFileSerializer(many=True))
+    def get_files(self, obj: EnfAccident) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": str(row.pk),
+                "file_id": str(row.file_id),
+                "file_name": row.file.original_name,
+                "sha256": row.sha256,
+            }
+            for row in obj.files.all()
+        ]
+
+    def get_injured_count(self, obj: EnfAccident) -> int:
+        return sum(1 for p in obj.people.all() if p.injury != Injury.NONE)
+
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
+    def get_moves(self, obj: EnfAccident) -> list[str]:
+        """The statuses the reader may move it to (the API checks again)."""
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user is None or not user_has_permission(user, "accident.manage"):
+            return []
+        return [str(s) for s in ACCIDENT_MOVES.get(obj.status, ())]
+
+
+class _InvolvedVehicleInput(serializers.Serializer[Any]):
+    vehicle_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    driver_profile_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    description = serializers.CharField(
+        max_length=150, required=False, allow_blank=True, default=""
+    )
+
+
+class _InvolvedPersonInput(serializers.Serializer[Any]):
+    person_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    driver_profile_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    mobile = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
+    role = serializers.ChoiceField(choices=PersonRole.choices)
+    injury = serializers.ChoiceField(choices=Injury.choices, required=False, default=Injury.NONE)
+    note = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+
 
 class AccidentInput(serializers.Serializer[Any]):
-    vehicle_id = serializers.UUIDField(required=False, allow_null=True)
-    driver_profile_id = serializers.UUIDField(required=False, allow_null=True)
-    owner_person_id = serializers.UUIDField(required=False, allow_null=True)
     police_division_id = serializers.UUIDField()
     accident_date = serializers.DateField()
+    accident_time = serializers.TimeField(required=False, allow_null=True, default=None)
     location_bn = serializers.CharField(max_length=200)
     location_en = serializers.CharField(max_length=200)
     description_bn = serializers.CharField(
@@ -469,3 +608,72 @@ class AccidentInput(serializers.Serializer[Any]):
     description_en = serializers.CharField(
         max_length=500, required=False, allow_blank=True, default=""
     )
+    police_station = serializers.CharField(
+        max_length=150, required=False, allow_blank=True, default=""
+    )
+    ward_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    vehicles = serializers.ListField(child=_InvolvedVehicleInput(), required=False, max_length=20)
+    people = serializers.ListField(child=_InvolvedPersonInput(), required=False, max_length=50)
+    file_ids = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=30)
+    # the short form for one vehicle
+    vehicle_id = serializers.UUIDField(required=False, allow_null=True)
+    driver_profile_id = serializers.UUIDField(required=False, allow_null=True)
+    owner_person_id = serializers.UUIDField(required=False, allow_null=True)
+
+
+class AccidentStatusInput(serializers.Serializer[Any]):
+    status = serializers.ChoiceField(choices=AccidentStatus.choices)
+    note = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+
+class AccidentVehicleInfoInput(serializers.Serializer[Any]):
+    vehicle_id = serializers.UUIDField()
+
+
+class AccidentVehicleInfoSerializer(serializers.Serializer[Any]):
+    vehicle_id = serializers.UUIDField()
+    label = CaseLabelSerializer()  # type: ignore[assignment]  # the API field is "label"
+    owner = CasePersonSerializer(allow_null=True)
+    drivers = _DriverRow(many=True)
+
+
+class HistoryQuery(serializers.Serializer[Any]):
+    """Exactly one of the three."""
+
+    vehicle = serializers.UUIDField(required=False)
+    person = serializers.UUIDField(required=False)
+    licence = serializers.UUIDField(required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if len(attrs) != 1:
+            raise serializers.ValidationError("Give one of vehicle, person or licence.")
+        return attrs
+
+
+class _HistoryCase(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    case_no = serializers.CharField()
+    on = serializers.DateField()
+    offence_bn = serializers.CharField()
+    offence_en = serializers.CharField()
+    amount = serializers.CharField()
+    status = serializers.CharField()
+    invoice_status = serializers.CharField(allow_blank=True)
+    balance = serializers.CharField()
+
+
+class _HistoryAccident(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    accident_no = serializers.CharField()
+    on = serializers.DateField()
+    place_bn = serializers.CharField()
+    place_en = serializers.CharField()
+    status = serializers.ChoiceField(choices=AccidentStatus.choices)
+
+
+class HistorySerializer(serializers.Serializer[Any]):
+    cases = _HistoryCase(many=True)
+    accidents = _HistoryAccident(many=True)
+    case_count = serializers.IntegerField()
+    accident_count = serializers.IntegerField()
+    unpaid_total = serializers.CharField()

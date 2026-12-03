@@ -138,7 +138,13 @@
     "byDivision": "By division",
     "division": "Division",
     "cases": "Violation cases",
-    "casesLater": "Violation cases and fines will appear here when the enforcement module is added."
+    "casesToday": "Cases today",
+    "casesMonth": "Cases this month",
+    "unpaidFines": "Unpaid fines",
+    "accidentsMonth": "Accidents this month",
+    "accidentsOpen": "{{n}} still open",
+    "topOffences": "Most frequent offences this month",
+    "noOffences": "No case this month."
   },
   "map": {
     "title": "Police map",

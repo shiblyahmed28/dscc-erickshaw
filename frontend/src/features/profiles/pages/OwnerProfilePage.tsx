@@ -1,3 +1,4 @@
+import { EnforcementHistory } from '@/features/enforcement/components/EnforcementHistory'
 import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -206,6 +207,7 @@ function Profile({ s }: { s: OwnerSummary }) {
         </Section>
         <History id={p.person_id} />
       </Can>
+      <EnforcementHistory subject={{ person: p.person_id }} />
     </div>
   )
 }

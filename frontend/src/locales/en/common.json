@@ -205,6 +205,66 @@
       "submit": "File the case",
       "done": "Filed",
       "openCase": "Open case"
+    },
+    "history": {
+      "title": "Cases, fines and accidents",
+      "none": "No case or accident on record.",
+      "unpaid": "Unpaid fines: {{amount}}"
+    },
+    "accident": {
+      "title": "Accidents",
+      "record": "Record accident",
+      "none": "No accident recorded.",
+      "injured": "{{n}} injured",
+      "back": "Back to accidents",
+      "date": "Date",
+      "time": "Time",
+      "station": "Police station",
+      "description": "What happened",
+      "reported": "Recorded",
+      "vehicles": "Vehicles",
+      "noVehicle": "No vehicle was involved.",
+      "owner": "Owner",
+      "driver": "Driver",
+      "people": "People involved",
+      "moveHelp": "The record moves to the next status. Write why.",
+      "search": "Plate, chassis or driver number",
+      "involved": "Vehicles and people",
+      "otherVehicle": "Another vehicle (describe it)",
+      "addVehicle": "Add vehicle",
+      "person": "Person {{n}}",
+      "name": "Name",
+      "role": "Role",
+      "injury": "Injury",
+      "addPerson": "Add a person",
+      "placeBn": "Place (Bangla)",
+      "placeEn": "Place (English)",
+      "needOne": "Add at least one vehicle or person.",
+      "save": "Record the accident",
+      "recorded": "Accident recorded.",
+      "statuses": {
+        "REPORTED": "Reported",
+        "UNDER_INVESTIGATION": "Under investigation",
+        "CLOSED": "Closed",
+        "FORWARDED": "Sent to court"
+      },
+      "move": {
+        "UNDER_INVESTIGATION": "Start investigation",
+        "CLOSED": "Close",
+        "FORWARDED": "Send to court"
+      },
+      "roles": {
+        "DRIVER": "Driver",
+        "PASSENGER": "Passenger",
+        "PEDESTRIAN": "Pedestrian",
+        "OTHER": "Other"
+      },
+      "injuries": {
+        "NONE": "Not injured",
+        "MINOR": "Minor injury",
+        "SERIOUS": "Serious injury",
+        "DEATH": "Death"
+      }
     }
   },
   "reports": {

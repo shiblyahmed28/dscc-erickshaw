@@ -138,7 +138,14 @@ export interface Dashboard {
   fitness: FitnessCounts & { window_days: number }
   renewals: { open: number }
   by_division: DivisionRow[]
-  cases: { available: boolean }
+  cases: {
+    today: number
+    this_month: number
+    unpaid_fines: string
+    top_offences: { offence_code: string; title_bn: string; title_en: string; count: number }[]
+  }
+  accidents: Record<'REPORTED' | 'UNDER_INVESTIGATION' | 'CLOSED' | 'FORWARDED', number>
+  accidents_this_month: number
 }
 
 export interface FleetMap {

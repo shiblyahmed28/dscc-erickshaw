@@ -119,6 +119,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X36 | Phase X3 audit: a licence signatory setting; withdraw instead of paying the licence fee; the auditor's read-only settings hub; "select all" leaves out master-settings rights | Accepted (X3 audit) |
 | ADR-X37 | Cases and fines: one case per offence; the payer is fixed at filing; what an unpaid fine blocks; refunded fines are not billed again; case officers open driving licences | Accepted (X4.1) |
 | ADR-X38 | The independent reviews of ★ sub-phases are done at the end of their phase, with the phase audit | Accepted (the human, 2026-12-03) |
+| ADR-X39 | Accidents: vehicles, people and photos in their own rows; one chain of statuses; history follows the reader's rights; the inspector sees the vehicle without names | Accepted (X4.2) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -963,3 +964,18 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 3. Unchanged for every sub-phase: its Verify section, `make ci`, and for ★ sub-phases the in-session `phase-reviewer`, with its high and medium findings fixed before the commit.
 
 **Consequences.** A flaw found at the audit may mean reworking later sub-phases of the same phase. This wins over ADR-X20 and over any older text in the playbook, the prompts or `.claude/commands` that asks for a review before the next sub-phase.
+
+### ADR-X39 Accidents and enforcement records (X4.2, 2026-12-03)
+
+**Context.** W10.2 stored one vehicle, driver and owner on the accident, with the case statuses. X4.2 asks for several vehicles, people, injuries, photos, a police station, its own statuses and history wherever people look.
+
+**Decision** (builder's judgement; the human may change any of them).
+1. **Rows, not columns:** `EnfAccidentVehicle` (a registered vehicle with that day's owner and the identified driver, or another vehicle in words), `EnfAccidentPerson` (a person of the register or a typed name; role, injury) and `EnfAccidentFile`. Existing rows were copied over; no NID is typed.
+2. **Statuses** move only REPORTED → UNDER_INVESTIGATION → CLOSED or FORWARDED, with the new permission `accident.manage` (case officer, police and DSCC administrators). Old FILED, SETTLED, WITHDRAWN and FORWARDED_TO_COURT became REPORTED, CLOSED, CLOSED and FORWARDED.
+3. **Who reads accidents:** `accident.record`, `accident.manage` or `case.view`, each in its scope (division, or a zone officer by any involved vehicle).
+4. **Notices:** `accident.recorded` is raised once per registered vehicle (its owner, the identified driver and its zone), so a zone officer hears once per vehicle. A status change tells nobody; it refreshes the Blue Books.
+5. **History panels** show what the reader may read anywhere else. A person's panel counts the cases they pay, owned the vehicle of or drove in, so one driver is one across profile, licence and vehicle. **The inspector's panel** shows the inspected vehicle's records whatever their case rights, without any name.
+6. **Dashboard:** "this month" is the calendar month; unpaid fines are the open invoices of the division's cases; the five most frequent offences.
+7. **Datasets:** CASES adds offence, payer, payer type, payment status, ward and zone; its ward filter is where the offence happened, else (older cases) the registration's ward. ACCIDENTS follows the list's reading rights and lists every plate.
+
+**Consequences.** The accident API no longer has `vehicle`, `driver_profile` or `owner_person` on the accident; it has `vehicles`, `people` and `files`. Existing servers run `migrate`, `seed_permissions`, `seed_roles --add-missing` and `seed_templates`.

@@ -32,11 +32,11 @@ MIN_CHARS = 3
 GROUP = 5
 
 
-def _area(user: Any) -> tuple[bool, list[Any], list[Any]]:
-    """(everything, police divisions, operating zones) of the officer's filing scope."""
+def _area(user: Any, code: str = FILE) -> tuple[bool, list[Any], list[Any]]:
+    """(everything, police divisions, operating zones) of the officer's scope for ``code``."""
     if iam_selectors.is_super_admin(user):
         return True, [], []
-    scopes = iam_selectors.effective_access(user).scopes_for(FILE)
+    scopes = iam_selectors.effective_access(user).scopes_for(code)
     return (
         any(s.type == ScopeType.ALL for s in scopes),
         [i for s in scopes if s.type == ScopeType.POLICE_DIVISION for i in s.ids],
@@ -44,9 +44,9 @@ def _area(user: Any) -> tuple[bool, list[Any], list[Any]]:
     )
 
 
-def options(user: Any) -> dict[str, Any]:
+def options(user: Any, code: str = FILE) -> dict[str, Any]:
     """Offences with today's fine, the divisions the officer may file for, and the wards."""
-    everything, divisions, zones = _area(user)
+    everything, divisions, zones = _area(user, code)
     qs = PoliceDivision.objects.filter(is_active=True)
     if not everything and not zones:  # a zone officer may name any division for a zone vehicle
         qs = qs.filter(pk__in=divisions)
@@ -87,8 +87,8 @@ def options(user: Any) -> dict[str, Any]:
 # ------------------------------------------------------------------ search
 
 
-def _vehicles_in_area(user: Any) -> Any:
-    everything, divisions, zones = _area(user)
+def _vehicles_in_area(user: Any, code: str = FILE) -> Any:
+    everything, divisions, zones = _area(user, code)
     qs = Vehicle.objects.all()
     if everything or divisions:
         return qs
@@ -122,15 +122,15 @@ def _driving_licences() -> Any:
     )
 
 
-def search(user: Any, term: str, *, by_nid: bool = False) -> list[dict[str, Any]]:
+def search(user: Any, term: str, *, by_nid: bool = False, code: str = FILE) -> list[dict[str, Any]]:
     """Vehicles (plate, registration or chassis number), driving licences and drivers (number);
     with ``by_nid`` the one person with that NID and what can be filed against them. The term
     comes in a POST body: a NID never travels in a URL."""
     term = term.strip()
-    in_area = _vehicles_in_area(user)
+    in_area = _vehicles_in_area(user, code)
     # a zone officer can only file about a vehicle of their zones: people and licences from
     # anywhere are not offered to them
-    everything, divisions, _ = _area(user)
+    everything, divisions, _ = _area(user, code)
     people = everything or bool(divisions)
     if by_nid:
         person = person_selectors.lookup_by_nid(term)
@@ -194,10 +194,10 @@ def _person(person: Person | None) -> dict[str, Any] | None:
     }
 
 
-def _require_visible(user: Any, subject: payers.Subject) -> None:
+def _require_visible(user: Any, subject: payers.Subject, code: str = FILE) -> None:
     """The preview shows personal data, so it is refused where filing would be: a zone officer
     only sees vehicles of their zones."""
-    everything, divisions, zones = _area(user)
+    everything, divisions, zones = _area(user, code)
     if everything or divisions:
         return
     if subject.zone_id is not None and str(subject.zone_id) in {str(z) for z in zones}:
@@ -290,4 +290,22 @@ def preview(
         "driver_pays_when_identified": bool(settings_store.get_value(payers.DRIVER_PAYS)),
         "fines": fines,
         "total": f"{total:.2f}",
+    }
+
+
+def vehicle_info(user: Any, vehicle_id: Any, *, code: str) -> dict[str, Any]:
+    """A vehicle's plate, owner and assigned drivers, for adding it to an accident (X4.2)."""
+    subject = payers.resolve(subject_type=SubjectType.VEHICLE, subject_id=vehicle_id)
+    _require_visible(user, subject, code)
+    drivers = []
+    assigned = fleet_selectors.current_drivers(subject.vehicle) if subject.vehicle else []
+    for assignment in assigned:
+        profile = getattr(assignment.driver_person, "driver_profile", None)
+        if profile is not None:
+            drivers.append(_driver_row(profile))
+    return {
+        "vehicle_id": str(subject.subject_id),
+        "label": _label(subject),
+        "owner": _person(subject.vehicle_owner),
+        "drivers": drivers,
     }

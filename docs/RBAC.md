@@ -38,7 +38,7 @@ User ──< UserRole (scope_type, scope_ids, valid_from/to) >── Role ──
 | Garage | `page.garages`, `garage.manage` |
 | Fitness | `page.fitness`, `inspection.record`, `fitness.countersign` |
 | Finance | `page.revenue`, `invoice.create`, `invoice.cancel`, `payment.record_counter`, `payment.record_dscc`, `payment.record_police`, `payment.reverse`, `reconciliation.manage`, `finance.refund_decide`, `cycle.waive` |
-| Enforcement | `page.enforcement`, `scan.perform`, `violation.record`, `case.manage`, `case.view` (read-only cases and evidence, X1.3: `officer`, `cro`), `appeal.decide`. X4.1: `violation.record` also opens the profile of any driving licence (not the list or PDF); `case.action_suspend` and `case.action_fine` are removed (never enforced) |
+| Enforcement | `page.enforcement`, `scan.perform`, `violation.record`, `case.manage`, `case.view` (read-only cases and evidence, X1.3: `officer`, `cro`), `appeal.decide`. X4.1: `violation.record` also opens the profile of any driving licence (not the list or PDF); `case.action_suspend` and `case.action_fine` are removed (never enforced). X4.2: `accident.manage` (case officer, police and DSCC administrators) moves an accident record; accidents are read with `accident.record`, `accident.manage` or `case.view` |
 | Reports | `page.reports`, `report.operations`, `report.revenue`, `report.export`, `report.schedule` |
 | Notifications | `notification.templates_manage`, `notification.log_view` |
 | Admin | `page.users`, `user.manage`, `user.reset_password`, `page.roles`, `role.manage`, `page.settings`, `settings.rules_manage`, `settings.fees_manage`, `settings.geo_manage`, `geo.area_manage` (R1.2), `geo.area_add_unlisted` (R1.2), `settings.policies_manage`, `page.audit`, `audit.view` |
@@ -219,7 +219,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 138 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 139 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 12 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
@@ -235,15 +235,15 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `auditor` | Auditor | DSCC | 0 | 35 |
 | `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 11 |
 | `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 5 |
-| `police_admin` | Police administrator | POLICE | 70 | 44 |
+| `police_admin` | Police administrator | POLICE | 70 | 45 |
 | `police_countersigner` | Police countersigner | POLICE | 40 | 16 |
-| `case_officer` | Case officer | POLICE | 30 | 19 |
+| `case_officer` | Case officer | POLICE | 30 | 20 |
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 143 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 144 |
 
-### Permissions (143) and the default roles that hold them
+### Permissions (144) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -279,6 +279,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `user.reset_password` | administration | ACTION | Reset password | dscc_admin, manufacturer_admin, police_admin |
 | `driver.apply_licence` | driving | ACTION | Apply for a driver licence | data_entry_operator, dscc_admin, officer |
 | `driver.issue_card` | driving | ACTION | Issue driver card | dscc_admin, officer |
+| `accident.manage` | enforcement | ACTION | Manage accidents | case_officer, dscc_admin, police_admin |
 | `accident.record` | enforcement | ACTION | Record accident | case_officer, dscc_admin, officer, police_admin |
 | `case.manage` | enforcement | ACTION | Manage cases | case_officer, dscc_admin, police_admin |
 | `case.view` | enforcement | ACTION | View cases | cro, dscc_admin, officer |

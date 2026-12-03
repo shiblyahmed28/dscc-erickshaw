@@ -126,9 +126,8 @@
     "noNid": "No NID",
     "nidCheck": "NID check: {{status}}",
     "nidNotChecked": "NID not checked yet",
-    "violations": "Past violations",
-    "noViolations": "No violations on record.",
-    "violationCount": "{{n}} violation(s) on record.",
+    "violations": "Cases and accidents of this vehicle",
+    "noViolations": "No case or accident on record.",
     "violationsLater": "Violation records are not available yet.",
     "ticks": "Before you pass the vehicle, confirm",
     "tick": {
@@ -142,6 +141,17 @@
       "WARN": "needs a look",
       "FAIL": "failed",
       "SKIPPED": "not applicable"
+    },
+    "unpaid": "Fine unpaid",
+    "recordStatus": {
+      "FILED": "Filed",
+      "SETTLED": "Settled",
+      "FORWARDED_TO_COURT": "Sent to court",
+      "WITHDRAWN": "Withdrawn",
+      "REPORTED": "Reported",
+      "UNDER_INVESTIGATION": "Under investigation",
+      "CLOSED": "Closed",
+      "FORWARDED": "Sent to court"
     }
   },
   "checklist": {

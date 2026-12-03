@@ -232,6 +232,9 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/enforcement/cases/search/` | POST | X4.1: `{q, by_nid}` in the body (a NID is never in a URL; GET is 405): vehicles, driving licences, drivers inside the officer's area | X4.1 |
 | `/enforcement/cases/preview/` | POST | X4.1: `{subject_type, subject_id, driver_profile_id?, offence_codes?}` → payer (in full), informed owner, assigned drivers, fines and the total; 403 outside the officer's area; writes nothing | X4.1 |
 | `/enforcement/cases/file/` | POST | X4.1: one case per `offence_codes` entry, all or none; `driver_profile_id`, `occurred_at`, `place`, `ward_id`, `notes`, `evidence_file_ids`; `Idempotency-Key`. `POST /enforcement/cases/` still files one and takes the same fields (`notes`; the old name `resolution_note` is still read) | X4.1 |
+| `/enforcement/accidents/` `{id}/` | GET POST | X4.2: read with `accident.record`, `accident.manage` or `case.view` (scoped); record with `accident.record`: `vehicles[{vehicle_id\|description, driver_profile_id}]`, `people[{person_id\|driver_profile_id\|name, role, injury}]`, `file_ids`; `Idempotency-Key`. Also `options/`, `search/` (POST), `vehicle-info/` (POST) | X4.2 |
+| `/enforcement/accidents/{id}/status/` `attach-files/` | POST | X4.2: `{status, note}` (`accident.manage`; only the next status of the chain, else 409); `{file_ids}` while open | X4.2 |
+| `/enforcement/history/?vehicle=\|person=\|licence=` | GET | X4.2: exactly one of them: cases, accidents, counts and unpaid total, as far as the reader may read them | X4.2 |
 | `/citizen/cases/` | GET | X4.1: the citizen's own cases (payer, vehicle owner or identified driver); invoice and receipts only for the payer | X4.1 |
 | `/citizen/pay/channels/` | GET | enabled online channels, bank deposit, mock flag | P4.2 |
 | `/citizen/invoices/{id}/pay/` | POST | own invoice, `{channel}` → payment + `redirect_url`; `Idempotency-Key` | P4.2 |
@@ -554,7 +557,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-616 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+622 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -687,9 +690,14 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 | Path | Method | Access |
 | --- | --- | --- |
-| `/api/v1/enforcement/accidents/` | GET | `accident.record` |
+| `/api/v1/enforcement/accidents/` | GET | `accident.manage` or `accident.record` or `case.view` |
 | `/api/v1/enforcement/accidents/` | POST | `accident.record` |
-| `/api/v1/enforcement/accidents/{pk}/` | GET | `accident.record` |
+| `/api/v1/enforcement/accidents/options/` | GET | `accident.record` |
+| `/api/v1/enforcement/accidents/search/` | POST | `accident.record` |
+| `/api/v1/enforcement/accidents/vehicle-info/` | POST | `accident.record` |
+| `/api/v1/enforcement/accidents/{pk}/` | GET | `accident.manage` or `accident.record` or `case.view` |
+| `/api/v1/enforcement/accidents/{pk}/attach-files/` | POST | `accident.record` |
+| `/api/v1/enforcement/accidents/{pk}/status/` | POST | `accident.manage` |
 | `/api/v1/enforcement/cases/` | GET | `case.manage` or `case.view` |
 | `/api/v1/enforcement/cases/` | POST | `violation.record` |
 | `/api/v1/enforcement/cases/file/` | POST | `violation.record` |
@@ -703,6 +711,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/enforcement/cases/{pk}/withdraw/` | POST | `case.manage` |
 | `/api/v1/enforcement/evidence/` | GET | `case.manage` or `case.view` |
 | `/api/v1/enforcement/evidence/{pk}/` | GET | `case.manage` or `case.view` |
+| `/api/v1/enforcement/history/` | GET | `case.manage` or `case.view` or `accident.manage` or `accident.record` |
 | `/api/v1/enforcement/offence-types/` | GET | `page.enforcement` or `settings.police.enforcement` |
 | `/api/v1/enforcement/offence-types/` | POST | `settings.police.enforcement` |
 | `/api/v1/enforcement/offence-types/{pk}/` | GET | `page.enforcement` or `settings.police.enforcement` |

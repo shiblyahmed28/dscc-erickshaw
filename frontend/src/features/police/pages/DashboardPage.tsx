@@ -5,7 +5,7 @@ import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { KpiTile } from '@/shared/components/KpiTile'
-import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { formatDate, formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useDashboard } from '../api/policeApi'
 import { FITNESS_STATES, type FitnessCounts } from '../types'
@@ -188,9 +188,33 @@ export default function DashboardPage() {
       </Section>
 
       <Section title={t('dashboard.cases')}>
-        <p className="m-0 text-sm text-muted">
-          {d.cases.available ? '' : t('dashboard.casesLater')}
-        </p>
+        <div className={GRID}>
+          <KpiTile label={t('dashboard.casesToday')} value={n(d.cases.today)} />
+          <KpiTile label={t('dashboard.casesMonth')} value={n(d.cases.this_month)} />
+          <KpiTile
+            label={t('dashboard.unpaidFines')}
+            value={formatMoney(d.cases.unpaid_fines, lang)}
+          />
+          <KpiTile
+            label={t('dashboard.accidentsMonth')}
+            value={n(d.accidents_this_month)}
+            delta={t('dashboard.accidentsOpen', {
+              n: n(d.accidents.REPORTED + d.accidents.UNDER_INVESTIGATION),
+            })}
+          />
+        </div>
+        <h3 className="m-0 text-sm font-semibold">{t('dashboard.topOffences')}</h3>
+        {d.cases.top_offences.length === 0 ? (
+          <p className="m-0 text-sm text-muted">{t('dashboard.noOffences')}</p>
+        ) : (
+          <ol className="m-0 grid gap-1 ps-5 text-sm">
+            {d.cases.top_offences.map((o) => (
+              <li key={o.offence_code}>
+                {lang === 'bn' ? o.title_bn : o.title_en}: <strong>{n(o.count)}</strong>
+              </li>
+            ))}
+          </ol>
+        )}
       </Section>
     </div>
   )

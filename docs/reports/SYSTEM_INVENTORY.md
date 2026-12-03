@@ -212,7 +212,7 @@ As of X1.5 (2026-12-01):
 - **W8.1:** services after registration, TRANSFER included, follow fee → DSCC verification, with counter and portal screens.
 - **W8.2:** renewal years get `REN-` numbers; suspend and reinstate exist (a suspension because of a case needs `registration.suspend_for_case`, X1.3).
 - **W9.1:** no garage photo upload screen. **W9.2:** the code reuses `ApplicationType.DRIVER_CARD`; the BRTA item is a fixed choice list; no UI. Both are rebuilt by X6 and X7.
-- **W10.1/W10.2:** tables are `enf_*` in the `enforcement` app (DATABASE.md planned `ops_*`); case list and case page; no screen files a case; accident statuses reuse the case statuses. Money fixed in X1.3; filing screen, QR entry and the citizen page built in X4.1 (ADR-X37); accident screens come in X4.2.
+- **W10.1/W10.2:** tables are `enf_*` in the `enforcement` app (DATABASE.md planned `ops_*`); case list and case page; no screen files a case; accident statuses reuse the case statuses. Money fixed in X1.3; filing screen, QR entry and the citizen page built in X4.1 (ADR-X37); accident screens, history panels and figures built in X4.2 (ADR-X39).
 - **W11.1:** committed, with serializers; audit fixes in X1.5.
 - **W6.2:** Form-4 is bilingual (the prompt and Schedule IV are Bangla). **W6.1:** ward → division map seeded by ward-number bands, all `needs_review`.
 - **Number series:** new requests use `FTR`, `OWC`, `VEH`, `DRC` (older ones shared counters).

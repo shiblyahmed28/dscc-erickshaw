@@ -60,7 +60,8 @@ Citizen account → buy the form → Form-1 → fitness fee and police inspectio
 - **Filing:** a case officer or police inspector files from a scanned QR (vehicle or driving licence), a profile or a search (plate, chassis, licence or driver number, NID). The payer and the amounts are shown first; several offences make one case each; place, time, ward, notes and photos are stored.
 - **Who pays:** a vehicle case the owner (or the identified driver, by a Police setting); a driving-licence case the driver. The payer is told by every channel; the owner is only informed when the driver pays.
 - **Citizen:** "মামলা ও জরিমানা" shows their own cases; the payer pays (test payment) and gets the receipt; a paid fine settles the case.
-- **Not built:** accident screens and enforcement history on profiles (X4.2).
+- **Accidents (X4.2):** police record the vehicles and people involved, injuries, place, station and photos; the record moves from reported to under investigation to closed or sent to court.
+- **History:** cases, fines and accidents show on vehicle, owner, driver and driving-licence profiles, to the fitness inspector, on the police dashboard and in the Blue Book; the CASES and ACCIDENTS reports can be built.
 
 ### Driver licence
 

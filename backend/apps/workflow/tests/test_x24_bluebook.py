@@ -12,6 +12,7 @@ import re
 import pytest
 from django.core.management import call_command
 from django.template.loader import render_to_string
+from django.utils import timezone
 from pypdf import PdfReader
 
 from apps.core import pii
@@ -257,7 +258,7 @@ def test_a_book_printed_before_x24_still_prints_and_gets_its_records_on_the_next
     assert "records" in current(issued).snapshot
 
 
-def _payloads(reg, case, cert):
+def _payloads(reg, case, cert, accident):
     vehicle = str(reg.vehicle_id)
     return {
         "registration.suspended": {"registration_id": reg.pk},
@@ -270,6 +271,7 @@ def _payloads(reg, case, cert):
         "fitness.expired": {"vehicle_id": reg.vehicle_id},
         "fitness.revoked": {"certificate": str(cert.pk)},
         "accident.recorded": {"vehicle_id": reg.vehicle_id},
+        "accident.status_changed": {"accident_id": accident.pk},  # X4.2
         "enforcement.case_filed": {"case_id": case.pk},
         "enforcement.case_settled": {"case_id": case.pk},
         "enforcement.case_reopened": {"case_id": case.pk},
@@ -284,14 +286,23 @@ def test_every_listed_event_refreshes_the_blue_book_of_its_vehicle(
     issued, django_user_model, monkeypatch
 ):
     reg = issued
+    officer = case_officer(django_user_model)
+    accident = enforcement.record_accident(
+        actor=officer,
+        vehicle_id=reg.vehicle_id,
+        police_division_id=PoliceDivision.objects.get(code="WARI").pk,
+        accident_date=timezone.localdate(),
+        location_bn="গুলিস্তান",
+        location_en="Gulistan",
+    )
     case = enforcement.file_case(
-        actor=case_officer(django_user_model),
+        actor=officer,
         offence_code="R19-OVERSPEED",
         subject_type=SubjectType.VEHICLE,
         subject_id=reg.vehicle_id,
         police_division_id=PoliceDivision.objects.get(code="WARI").pk,
     )
-    payloads = _payloads(reg, case, reg.test_cert)
+    payloads = _payloads(reg, case, reg.test_cert, accident)
     assert set(payloads) == set(bluebook_events.CODES)  # a new code needs a payload here
     refreshed: list = []
     monkeypatch.setattr(

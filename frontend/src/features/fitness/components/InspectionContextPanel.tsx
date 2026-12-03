@@ -5,7 +5,7 @@ import { useApiError } from '@/shared/api/useApiError'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { DocumentGallery } from '@/shared/files/DocumentGallery'
-import { formatDate } from '@/shared/i18n/format'
+import { formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useInspectionContext, useSaveVerification } from '../api/fitnessApi'
 import { VERIFICATION_KEYS as KEYS } from '../lib/verification'
@@ -145,13 +145,24 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
 
       <div className="grid gap-1">
         <h4 className="m-0 text-sm font-semibold">{t('context.violations')}</h4>
-        <p className="m-0 text-sm text-muted">
-          {ctx.violations?.available && ctx.violations.items.length === 0
-            ? t('context.noViolations')
-            : ctx.violations?.available
-              ? t('context.violationCount', { n: ctx.violations.items.length })
-              : t('context.violationsLater')}
-        </p>
+        {ctx.violations?.available && ctx.violations.items.length > 0 ? (
+          <ul className="m-0 grid list-none gap-1 p-0 text-sm" aria-label={t('context.violations')}>
+            {ctx.violations.items.map((r) => (
+              <li key={r.number} className="flex flex-wrap gap-2">
+                <span className="font-mono">{r.number}</span>
+                <span>{formatDate(r.on, lang)}</span>
+                <span>{pick(r.title_bn, r.title_en)}</span>
+                {r.amount ? <span>{formatMoney(r.amount, lang)}</span> : null}
+                <span>{t(`context.recordStatus.${r.status}`, { defaultValue: r.status })}</span>
+                {r.unpaid ? <strong className="text-bad">{t('context.unpaid')}</strong> : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-sm text-muted">
+            {ctx.violations?.available ? t('context.noViolations') : t('context.violationsLater')}
+          </p>
+        )}
       </div>
 
       <fieldset className="m-0 grid gap-2 border-0 p-0">

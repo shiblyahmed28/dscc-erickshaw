@@ -7,7 +7,7 @@ from django.db.models import Case, Q, When
 from apps.iam.scoping import scope_queryset
 
 from .enums import CLOSED_CASE_STATUSES, CaseStatus, SubjectType
-from .models import EnfAccident, EnfCase, EnfEvidence
+from .models import EnfAccident, EnfAccidentFile, EnfCase, EnfEvidence
 
 
 def case_queryset() -> Any:
@@ -28,8 +28,13 @@ def case_queryset() -> Any:
 # a vehicle case is in a zone through its registration, or (no registration yet) its application
 CASE_SCOPE = {"POLICE_DIVISION": "police_division_id", "OP_ZONE": "registration__op_zone_id"}
 CASE_SCOPE_APP = {"POLICE_DIVISION": "police_division_id", "OP_ZONE": "application__op_zone_id"}
-ACCIDENT_SCOPE = {"POLICE_DIVISION": "police_division_id", "OP_ZONE": "vehicle__op_zone_id"}
+ACCIDENT_SCOPE = {
+    "POLICE_DIVISION": "police_division_id",
+    "OP_ZONE": "vehicles__vehicle__op_zone_id",
+}
 READ_CASES = ("case.manage", "case.view")
+# who reads accidents: police who investigate or record them, and case readers (X4.2)
+READ_ACCIDENTS = ("accident.manage", "accident.record", "case.view")
 
 
 def scoped_cases(user: Any, permission: str = "case.manage") -> Any:
@@ -48,16 +53,40 @@ def readable_cases(user: Any) -> Any:
     return case_queryset().filter(ids)
 
 
-def scoped_accidents(user: Any, permission: str = "accident.record") -> Any:
-    qs = EnfAccident.objects.select_related(
-        "vehicle", "driver_profile", "owner_person", "police_division", "reported_by"
+def accident_queryset() -> Any:
+    return EnfAccident.objects.select_related(
+        "police_division", "ward", "reported_by", "resolved_by"
+    ).prefetch_related(
+        "vehicles__vehicle",
+        "vehicles__owner_person",
+        "vehicles__driver_profile__person",
+        "people__person",
+        "files__file",
     )
-    return scope_queryset(qs, user, permission, scope_paths=ACCIDENT_SCOPE)
+
+
+def scoped_accidents(user: Any, permission: str = "accident.record") -> Any:
+    """Accidents the user may reach through ``permission``: their police divisions, or (a zone
+    officer) those with a vehicle of their zones. Filtered through ids, so never twice."""
+    scoped = scope_queryset(EnfAccident.objects.all(), user, permission, scope_paths=ACCIDENT_SCOPE)
+    return accident_queryset().filter(pk__in=scoped.values("pk"))
+
+
+def readable_accidents(user: Any) -> Any:
+    ids = Q(pk__in=[])
+    for code in READ_ACCIDENTS:
+        ids |= Q(pk__in=scoped_accidents(user, code).values("pk"))
+    return accident_queryset().filter(ids)
 
 
 def may_read_evidence(user: Any, file: Any) -> bool:
-    cases = readable_cases(user)
-    return bool(EnfEvidence.objects.filter(file_id=file.pk, case__in=cases).exists())
+    """Evidence of a case, or a photo of an accident, the user may read."""
+    return bool(
+        EnfEvidence.objects.filter(file_id=file.pk, case__in=readable_cases(user)).exists()
+        or EnfAccidentFile.objects.filter(
+            file_id=file.pk, accident__in=readable_accidents(user)
+        ).exists()
+    )
 
 
 def _person_filter(person: Any, owned: Q) -> Q:
@@ -75,9 +104,17 @@ def person_violation_count(person: Any) -> int:
     return EnfCase.objects.filter(mine).distinct().count()
 
 
+def person_accidents(person: Any) -> Q:
+    """Accidents a person is in: as a vehicle's owner that day, as its driver, or named."""
+    mine = Q(vehicles__owner_person=person) | Q(people__person=person)
+    driver = getattr(person, "driver_profile", None)
+    if driver is not None:  # never ``driver_profile=None``: it would match every row without one
+        mine |= Q(vehicles__driver_profile=driver)
+    return mine
+
+
 def person_accident_count(person: Any) -> int:
-    mine = _person_filter(person, Q(pk__in=[]))  # the accident keeps that day's owner
-    return EnfAccident.objects.filter(mine).distinct().count()
+    return EnfAccident.objects.filter(person_accidents(person)).distinct().count()
 
 
 def vehicle_violation_count(vehicle: Any) -> int:
@@ -88,7 +125,7 @@ def vehicle_violation_count(vehicle: Any) -> int:
 
 
 def vehicle_accident_count(vehicle: Any) -> int:
-    return EnfAccident.objects.filter(vehicle=vehicle).count()
+    return EnfAccident.objects.filter(vehicles__vehicle=vehicle).distinct().count()
 
 
 def case_is_about(case_id: Any, registration: Any, user: Any) -> bool:

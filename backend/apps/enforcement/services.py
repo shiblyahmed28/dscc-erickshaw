@@ -1,7 +1,7 @@
 """Enforcement services (W10.1, X1.3): file cases, attach evidence, impose and settle fines, and
 follow the fine's money (paid, reversed, refunded)."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from apps.core import audit, events, numbering, settings_store
 from apps.core.enums import AuditAction, FilePurpose
-from apps.core.exceptions import BusinessRuleError
+from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 from apps.core.models import File
 from apps.finance import invoices
@@ -26,11 +26,28 @@ from apps.person.models import DriverProfile, Person
 from apps.police.models import PoliceDivision
 
 from . import offences, payers
-from .enums import AccidentStatus, CaseStatus, SubjectType
-from .models import EnfAccident, EnfCase, EnfEvidence, EnfOffenceType
+from .enums import (
+    ACCIDENT_MOVES,
+    CLOSED_ACCIDENT_STATUSES,
+    AccidentStatus,
+    CaseStatus,
+    Injury,
+    PersonRole,
+    SubjectType,
+)
+from .models import (
+    EnfAccident,
+    EnfAccidentFile,
+    EnfAccidentPerson,
+    EnfAccidentVehicle,
+    EnfCase,
+    EnfEvidence,
+    EnfOffenceType,
+)
 
 RECORD_VIOLATION = "violation.record"
 RECORD_ACCIDENT = "accident.record"
+MANAGE_ACCIDENT = "accident.manage"
 FINE_DUE_DAYS = "ENF_FINE_DUE_DAYS"
 
 
@@ -555,72 +572,178 @@ def invoice_refunded_hook(invoice: Any) -> None:
     _reopen(invoice, "payment_refunded")
 
 
+def _require_any_area(actor: Any, code: str, division_id: Any, zone_ids: list[Any]) -> None:
+    """The division in the actor's scope, or (a zone officer) one of the vehicles' zones."""
+    error: BusinessRuleError | None = None
+    for zone_id in zone_ids or [None]:
+        try:
+            require_area(actor, code, division_id, zone_id)
+            return
+        except BusinessRuleError as exc:
+            if exc.code != "OUTSIDE_YOUR_AREA":
+                raise
+            error = exc
+    if error is not None:
+        raise error
+
+
+def _involved_vehicle(entry: dict[str, Any], on: date) -> dict[str, Any]:
+    """One involved vehicle: its records, and the owner on the day when it is registered here."""
+    vehicle = driver = owner = None
+    if entry.get("vehicle_id"):
+        vehicle = Vehicle.objects.filter(pk=entry["vehicle_id"]).first()
+        if vehicle is None:
+            raise BusinessRuleError.from_code("VEHICLE_NOT_FOUND")
+    if entry.get("driver_profile_id"):
+        driver = DriverProfile.objects.filter(pk=entry["driver_profile_id"]).first()
+        if driver is None:
+            raise BusinessRuleError.from_code("DRIVER_NOT_FOUND")
+    if entry.get("owner_person_id"):
+        owner = Person.objects.filter(pk=entry["owner_person_id"]).first()
+        if owner is None:
+            raise BusinessRuleError.from_code("OWNER_NOT_FOUND")
+    description = str(entry.get("description") or "").strip()[:150]
+    if vehicle is None and driver is None and owner is None and not description:
+        raise BusinessRuleError.from_code("ACCIDENT_SUBJECT_REQUIRED")
+    if owner is None and vehicle is not None:
+        held = fleet_selectors.current_owner(vehicle, on)
+        owner = held.person if held else None
+    return {
+        "vehicle": vehicle,
+        "driver_profile": driver,
+        "owner_person": owner,
+        "description": description,
+    }
+
+
+def _involved_person(entry: dict[str, Any]) -> dict[str, Any]:
+    """A person of the register (by person or driver profile), else the typed name."""
+    person = None
+    if entry.get("driver_profile_id"):
+        profile = DriverProfile.objects.filter(pk=entry["driver_profile_id"]).first()
+        if profile is None:
+            raise BusinessRuleError.from_code("DRIVER_NOT_FOUND")
+        person = profile.person
+    elif entry.get("person_id"):
+        person = Person.objects.filter(pk=entry["person_id"]).first()
+        if person is None:
+            raise BusinessRuleError.from_code("PERSON_NOT_FOUND")
+    name = str(entry.get("name") or "").strip()[:150]
+    if person is None and not name:
+        raise BusinessRuleError.from_code("ACCIDENT_PERSON_NAME_REQUIRED")
+    role = str(entry.get("role") or "")
+    injury = str(entry.get("injury") or Injury.NONE)
+    if role not in PersonRole.values or injury not in Injury.values:
+        raise BusinessRuleError.from_code("ACCIDENT_PERSON_INVALID")
+    return {
+        "person": person,
+        "name": "" if person else name,
+        "mobile": "" if person else str(entry.get("mobile") or "").strip()[:20],
+        "role": role,
+        "injury": injury,
+        "note": str(entry.get("note") or "").strip()[:200],
+    }
+
+
+def _add_accident_file(actor: Any, accident: EnfAccident, file_id: Any, request: Any) -> None:
+    f = File.objects.filter(pk=file_id, uploaded_by=actor, purpose=FilePurpose.EVIDENCE).first()
+    if f is None:
+        raise BusinessRuleError.from_code("EVIDENCE_FILE_NOT_FOUND")
+    if EnfAccidentFile.objects.filter(accident=accident, file=f).exists():
+        raise BusinessRuleError.from_code("EVIDENCE_ALREADY_ATTACHED")
+    row = EnfAccidentFile(accident=accident, file=f, sha256=f.sha256 or "")
+    row.stamp(actor)
+    row.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.CREATE,
+        entity="enforcement.accident_file",
+        entity_id=row.pk,
+        after={"accident_no": accident.accident_no, "file_id": str(f.pk), "sha256": row.sha256},
+        request=request,
+    )
+
+
 def record_accident(
     *,
     actor: Any,
+    police_division_id: Any,
+    accident_date: date,
+    location_bn: str,
+    location_en: str,
+    vehicles: list[dict[str, Any]] | None = None,
+    people: list[dict[str, Any]] | None = None,
     vehicle_id: Any | None = None,
     driver_profile_id: Any | None = None,
     owner_person_id: Any | None = None,
-    police_division_id: Any,
-    accident_date,
-    location_bn: str,
-    location_en: str,
+    accident_time: time | None = None,
+    ward_id: Any = None,
+    police_station: str = "",
     description_bn: str = "",
     description_en: str = "",
+    file_ids: list[Any] | None = None,
     request: Any = None,
 ) -> EnfAccident:
-    """Record a traffic accident (Rule 18): create the accident, audit, and notify DSCC."""
+    """Record a traffic accident (Rule 18) with the vehicles and people in it, all or nothing, and
+    tell DSCC, the owners and the identified drivers. ``vehicle_id``, ``driver_profile_id`` and
+    ``owner_person_id`` are the short form for one vehicle."""
     _require_permission(actor, RECORD_ACCIDENT)
-
-    # resolve subject to concrete FKs
-    vehicle = None
-    driver_profile = None
-    owner_person = None
-    if vehicle_id:
-        try:
-            vehicle = Vehicle.objects.get(pk=vehicle_id)
-        except Vehicle.DoesNotExist as exc:
-            raise BusinessRuleError.from_code("VEHICLE_NOT_FOUND") from exc
-    if driver_profile_id:
-        try:
-            driver_profile = DriverProfile.objects.get(pk=driver_profile_id)
-        except DriverProfile.DoesNotExist as exc:
-            raise BusinessRuleError.from_code("DRIVER_NOT_FOUND") from exc
-    if owner_person_id:
-        try:
-            owner_person = Person.objects.get(pk=owner_person_id)
-        except Person.DoesNotExist as exc:
-            raise BusinessRuleError.from_code("OWNER_NOT_FOUND") from exc
-
-    require_area(
-        actor, RECORD_ACCIDENT, police_division_id, vehicle.op_zone_id if vehicle else None
-    )
-    if vehicle is None and driver_profile is None and owner_person is None:
+    entries = list(vehicles or [])
+    if vehicle_id or driver_profile_id or owner_person_id:
+        entries.insert(
+            0,
+            {
+                "vehicle_id": vehicle_id,
+                "driver_profile_id": driver_profile_id,
+                "owner_person_id": owner_person_id,
+            },
+        )
+    today = timezone.localdate()
+    involved = [_involved_vehicle(e, accident_date) for e in entries]
+    persons = [_involved_person(e) for e in people or []]
+    seen = [str(i["vehicle"].pk) for i in involved if i["vehicle"] is not None]
+    if len(seen) != len(set(seen)):
+        raise BusinessRuleError.from_code("ACCIDENT_VEHICLE_TWICE")
+    zones = [i["vehicle"].op_zone_id for i in involved if i["vehicle"] is not None]
+    _require_any_area(actor, RECORD_ACCIDENT, police_division_id, zones)
+    if not involved and not persons:
         raise BusinessRuleError.from_code("ACCIDENT_SUBJECT_REQUIRED")
-    if accident_date > timezone.localdate():
+    now = timezone.localtime()
+    if accident_date > today or (
+        accident_date == today and accident_time is not None and accident_time > now.time()
+    ):
         raise BusinessRuleError.from_code("ACCIDENT_DATE_IN_FUTURE")
-    if owner_person is None and vehicle is not None:
-        held = fleet_selectors.current_owner(vehicle, accident_date)
-        owner_person = held.person if held else None
+    ward = _ward(ward_id)
 
     with transaction.atomic():
-        accident_no = numbering.accident_no(timezone.localdate().year)
         accident = EnfAccident(
-            accident_no=accident_no,
-            vehicle=vehicle,
-            driver_profile=driver_profile,
-            owner_person=owner_person,
+            accident_no=numbering.accident_no(today.year),
             police_division_id=police_division_id,
+            police_station=police_station.strip()[:150],
             accident_date=accident_date,
+            accident_time=accident_time,
+            ward=ward,
             location_bn=location_bn,
             location_en=location_en,
             description_bn=description_bn[:500],
             description_en=description_en[:500],
-            status=AccidentStatus.FILED,
+            status=AccidentStatus.REPORTED,
             reported_by=actor,
         )
         accident.stamp(actor)
         accident.save()
+        rows = []
+        for data in involved:
+            row = EnfAccidentVehicle(accident=accident, **data)
+            row.stamp(actor)
+            row.save()
+            rows.append(row)
+        for data in persons:
+            person_row = EnfAccidentPerson(accident=accident, **data)
+            person_row.stamp(actor)
+            person_row.save()
+        for file_id in dict.fromkeys(file_ids or []):
+            _add_accident_file(actor, accident, file_id, request)
 
         audit.record(
             actor=actor,
@@ -628,22 +751,99 @@ def record_accident(
             entity="enforcement.accident",
             entity_id=accident.pk,
             after={
-                "accident_no": accident_no,
-                "vehicle_id": str(vehicle_id) if vehicle_id else None,
-                "driver_profile_id": str(driver_profile_id) if driver_profile_id else None,
-                "owner_person_id": str(owner_person_id) if owner_person_id else None,
+                "accident_no": accident.accident_no,
                 "accident_date": str(accident_date),
+                "vehicles": [
+                    {
+                        "vehicle_id": str(r.vehicle_id) if r.vehicle_id else None,
+                        "driver_profile_id": str(r.driver_profile_id)
+                        if r.driver_profile_id
+                        else None,
+                        "owner_person_id": str(r.owner_person_id) if r.owner_person_id else None,
+                        "description": r.description,
+                    }
+                    for r in rows
+                ],
+                "people": [
+                    {
+                        "person_id": str(p["person"].pk) if p["person"] else None,
+                        "name": p["name"],
+                        "role": p["role"],
+                        "injury": p["injury"],
+                    }
+                    for p in persons
+                ],
             },
             request=request,
         )
+        # one event per registered vehicle (its owner, driver, zone and Blue Book), or one for
+        # an accident with none
+        registered: list[EnfAccidentVehicle | None] = [r for r in rows if r.vehicle_id]
+        if not registered:
+            registered = [rows[0] if rows else None]
+        for entry in registered:
+            events.emit(
+                "accident.recorded",
+                payload={
+                    "accident_id": accident.pk,
+                    "accident_no": accident.accident_no,
+                    "vehicle_id": str(entry.vehicle_id) if entry and entry.vehicle_id else None,
+                    "involvement_id": str(entry.pk) if entry else None,
+                    "accident_date": str(accident_date),
+                },
+                actor=actor,
+            )
+    return accident
+
+
+def move_accident(
+    *, actor: Any, accident: EnfAccident, to: str, note: str = "", request: Any = None
+) -> EnfAccident:
+    """REPORTED → UNDER_INVESTIGATION → CLOSED or FORWARDED, nothing else."""
+    _require_permission(actor, MANAGE_ACCIDENT)
+    with transaction.atomic():
+        locked = EnfAccident.objects.select_for_update().get(pk=accident.pk)
+        zones = list(
+            locked.vehicles.filter(vehicle__isnull=False).values_list(
+                "vehicle__op_zone_id", flat=True
+            )
+        )
+        _require_any_area(actor, MANAGE_ACCIDENT, locked.police_division_id, zones)
+        if to not in ACCIDENT_MOVES.get(locked.status, ()):
+            raise ConflictError.from_code("ACCIDENT_MOVE_NOT_ALLOWED")
+        before = locked.status
+        locked.status = to
+        locked.resolution_note = note.strip()[:300]
+        if to in CLOSED_ACCIDENT_STATUSES:
+            locked.resolved_by = actor
+            locked.resolved_at = timezone.now()
+        locked.stamp(actor)
+        locked.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="enforcement.accident",
+            entity_id=locked.pk,
+            before={"status": before},
+            after={"status": to, "note": locked.resolution_note},
+            request=request,
+        )
         events.emit(
-            "accident.recorded",
-            payload={
-                "accident_id": accident.pk,
-                "accident_no": accident_no,
-                "vehicle_id": str(vehicle_id) if vehicle_id else None,
-                "accident_date": str(accident_date),
-            },
+            "accident.status_changed",
+            payload={"accident_id": locked.pk, "accident_no": locked.accident_no, "status": to},
             actor=actor,
         )
-    return accident
+    return locked
+
+
+def attach_accident_files(
+    *, actor: Any, accident: EnfAccident, file_ids: list[Any], request: Any = None
+) -> None:
+    """Add photos or papers while the accident is still open. Append-only."""
+    _require_permission(actor, RECORD_ACCIDENT)
+    with transaction.atomic():
+        locked = EnfAccident.objects.select_for_update().get(pk=accident.pk)
+        if locked.is_closed:
+            raise BusinessRuleError.from_code("ACCIDENT_CLOSED")
+        for file_id in dict.fromkeys(file_ids):
+            _add_accident_file(actor, locked, file_id, request)

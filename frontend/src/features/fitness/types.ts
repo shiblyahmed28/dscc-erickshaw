@@ -187,9 +187,21 @@ export interface InspectionContext {
     division_bn: string
     division_en: string
   } | null
-  violations: { available: boolean; items: unknown[] } | null
+  violations: { available: boolean; items: VehicleRecord[] } | null
   verification: Record<VerificationKey, boolean>
   notes: string
+}
+
+/** A case or accident of the inspected vehicle (X4.2): no names. */
+export interface VehicleRecord {
+  kind: 'CASE' | 'ACCIDENT'
+  number: string
+  on: string
+  title_bn: string
+  title_en: string
+  amount: string
+  status: string
+  unpaid: boolean
 }
 
 export interface Checklist {

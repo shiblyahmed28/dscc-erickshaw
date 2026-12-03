@@ -632,7 +632,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         ACTION,
         "মামলা দেখা",
         "View cases",
-        "Read cases and their evidence without changing them (X1.3)",
+        "Read cases, accidents and their evidence without changing them (X1.3, X4.2)",
     ),
     _p(
         "appeal.decide",
@@ -974,6 +974,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "দুর্ঘটনা নথিভুক্তি",
         "Record accident",
         "Record an accident",
+    ),
+    _p(
+        "accident.manage",
+        "enforcement",
+        ACTION,
+        "দুর্ঘটনার তদন্ত ও নিষ্পত্তি",
+        "Manage accidents",
+        "Move an accident record: under investigation, then closed or forwarded to court",
     ),
     # Data import
     _p("data.import", "administration", ACTION, "ডেটা আমদানি", "Import data", "Bulk-import records"),
@@ -1333,6 +1341,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "violation.record",
             "scan.perform",
             "accident.record",
+            "accident.manage",
             "gps.view_live",
             "gps.view_tracks",
             "page.reports",

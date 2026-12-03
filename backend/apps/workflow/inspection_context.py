@@ -1,8 +1,9 @@
 """What the police inspector sees about the application before and while inspecting (W6.2):
 the application and its booking, the manufacturer's data against the applicant's entries side by
-side (mismatches marked), the documents, the NID check, and the violation history (empty until
-the enforcement work of W10). The NID is shown in full (ADR-X01)."""
+side (mismatches marked), the documents, the NID check, and the vehicle's cases and accidents
+(X4.2). The NID is shown in full (ADR-X01)."""
 
+from collections.abc import Callable
 from typing import Any
 
 from apps.compliance.models import Inspection
@@ -159,10 +160,23 @@ def _booking(app: Application) -> dict[str, Any] | None:
     }
 
 
+# enforcement sits above workflow, so it registers its reader here (X4.2)
+HistoryProvider = Callable[[Vehicle], list[dict[str, Any]]]
+_history_providers: list[HistoryProvider] = []
+
+
+def register_history_provider(provider: HistoryProvider) -> None:
+    if provider not in _history_providers:
+        _history_providers.append(provider)
+
+
 def violation_history(vehicle: Vehicle) -> dict[str, Any]:
-    """Past violations of the vehicle: the enforcement records arrive with W10, so the panel is
-    empty until then (``available`` tells the screen not to claim there is a clean record)."""
-    return {"available": False, "items": []}
+    """The vehicle's cases and accidents (``available`` is false when no reader is registered, so
+    the screen never claims a clean record it did not look up)."""
+    return {
+        "available": bool(_history_providers),
+        "items": [row for provider in _history_providers for row in provider(vehicle)],
+    }
 
 
 def build(inspection: Inspection) -> dict[str, Any]:

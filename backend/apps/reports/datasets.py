@@ -20,7 +20,6 @@ from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import user_has_permission
 from apps.enforcement import selectors as enforcement_selectors
-from apps.enforcement.models import EnfAccident
 from apps.finance import selectors as finance_selectors
 from apps.finance.enums import OPEN_INVOICE_STATUSES, InvoiceStatus, PaymentStatus
 from apps.finance.models import Invoice, Payment
@@ -128,7 +127,13 @@ _COLUMNS: dict[str, tuple[tuple[str, str, str], ...]] = {
     "CASES": (
         ("case_no", "মামলা নম্বর", "Case no."),
         ("offence_code", "অপরাধ কোড", "Offence code"),
+        ("offence", "অপরাধ", "Offence"),
         ("subject_type", "বিষয়", "Subject type"),
+        ("payer_name", "জরিমানা পরিশোধকারী", "Fine payer"),
+        ("payer_type", "পরিশোধকারীর ধরন", "Payer type"),
+        ("payment_status", "পরিশোধের অবস্থা", "Payment status"),
+        ("ward", "ওয়ার্ড", "Ward"),
+        ("zone", "অঞ্চল", "Zone"),
         ("status", "অবস্থা", "Status"),
         ("fine_amount", "জরিমানার পরিমাণ", "Fine amount"),
         ("filed_at", "দাখিল করা হয়েছে", "Filed at"),
@@ -820,23 +825,40 @@ def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]
     if f.op_zones:
         ids = _uuid_ids(f.op_zones)
         qs = qs.filter(Q(registration__op_zone_id__in=ids) | Q(application__op_zone_id__in=ids))
-    if f.wards:
+    if f.wards:  # where the offence happened, else (an older case) the registration's ward
+        ids = _uuid_ids(f.wards)
         qs = qs.filter(
-            registration__vehicle__applications__registration_ward_id__in=_uuid_ids(f.wards)
+            Q(ward_id__in=ids)
+            | Q(
+                ward__isnull=True, registration__vehicle__applications__registration_ward_id__in=ids
+            )
         )
     if f.capacity:
         qs = qs.filter(registration__vehicle__passenger_capacity=f.capacity)
     qs = _apply_period(qs, "filed_at", f, datetime_field=True)
     qs = _status_filter(qs, params)
     # filtered through ids: a join must never list (and add up) a case twice
-    rows = enforcement_selectors.case_queryset().filter(pk__in=qs.values("pk"))
+    rows = (
+        enforcement_selectors.case_queryset()
+        .select_related("registration__op_zone", "application__op_zone")
+        .filter(pk__in=qs.values("pk"))
+    )
     out = []
     for c in rows.order_by("-filed_at"):
+        payer = c.owner_person
+        place = c.registration or c.application  # the zone of the vehicle, as the filter
+        zone = place.op_zone if place else None
         out.append(
             {
                 "case_no": c.case_no,
                 "offence_code": c.offence_type.offence_code,
+                "offence": c.offence_type.title_en,
                 "subject_type": c.subject_type,
+                "payer_name": (payer.name_en or payer.name_bn) if payer else "",
+                "payer_type": c.payer_role,
+                "payment_status": c.fine_invoice.status if c.fine_invoice else "",
+                "ward": c.ward.number if c.ward else None,
+                "zone": zone.code if zone else "",
                 "status": c.status,
                 "fine_amount": str(c.fine_amount),
                 "filed_at": c.filed_at.isoformat() if c.filed_at else None,
@@ -847,25 +869,38 @@ def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]
 
 def rows_accidents(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
     f, params = _definition_filters(definition)
-    qs = enforcement_selectors.scoped_accidents(user, "accident.record")  # as the API (X1.5)
+    qs = enforcement_selectors.readable_accidents(user)  # exactly what the list shows (X4.2)
     if f.op_zones:
-        qs = qs.filter(vehicle__op_zone_id__in=_uuid_ids(f.op_zones))
+        qs = qs.filter(vehicles__vehicle__op_zone_id__in=_uuid_ids(f.op_zones))
     if f.wards:
-        qs = qs.filter(vehicle__applications__registration_ward_id__in=_uuid_ids(f.wards))
+        ids = _uuid_ids(f.wards)
+        qs = qs.filter(
+            Q(ward_id__in=ids)
+            | Q(ward__isnull=True, vehicles__vehicle__applications__registration_ward_id__in=ids)
+        )
     if f.capacity:
-        qs = qs.filter(vehicle__passenger_capacity=f.capacity)
+        qs = qs.filter(vehicles__vehicle__passenger_capacity=f.capacity)
     qs = _apply_period(qs, "accident_date", f)
     qs = _status_filter(qs, params)
-    rows = EnfAccident.objects.select_related("vehicle").filter(pk__in=qs.values("pk"))
-    plates = _plate_numbers(list(rows.values_list("vehicle_id", flat=True)))
+    # filtered through ids: a join must never list an accident twice
+    rows = list(
+        enforcement_selectors.accident_queryset()
+        .filter(pk__in=qs.values("pk"))
+        .order_by("-reported_at")
+    )
+    plates = _plate_numbers([r.vehicle_id for a in rows for r in a.vehicles.all() if r.vehicle_id])
     out = []
-    for a in rows.order_by("-reported_at"):
-        v = a.vehicle
+    for a in rows:
+        involved = a.vehicles.all()
         out.append(
             {
                 "accident_no": a.accident_no,
-                "vehicle_plate": plates.get(v.pk, "") if v else "",
-                "accident_date": a.accident_date.isoformat() if a.accident_date else None,
+                "vehicle_plate": ", ".join(
+                    plates.get(r.vehicle_id, "") or r.description
+                    for r in involved
+                    if plates.get(r.vehicle_id) or r.description
+                ),
+                "accident_date": a.accident_date.isoformat(),
                 "location": a.location_en,
                 "status": a.status,
             }
@@ -934,7 +969,7 @@ def can_access_dataset(user: User, dataset: str) -> bool:
         "DRIVERS": ("page.drivers",),
         "CHASSIS": ("chassis.view", "page.chassis_review", "page.manufacturer"),
         "CASES": enforcement_selectors.READ_CASES,
-        "ACCIDENTS": ("accident.record",),
+        "ACCIDENTS": enforcement_selectors.READ_ACCIDENTS,
     }
     return any(user_has_permission(user, permission) for permission in permissions.get(dataset, ()))
 

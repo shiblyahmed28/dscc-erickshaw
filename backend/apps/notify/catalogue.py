@@ -41,6 +41,7 @@ class EventContext:
     owner: Person | None = None
     new_owner: Person | None = None
     vehicle_owner: Person | None = None  # X4.1: only when somebody else pays their case
+    driver: Person | None = None  # X4.2: the driver identified in the event
     from_user: User | None = None
     to_user: User | None = None
     # path of the page the message links to, per portal (joined with PUBLIC_BASE_URL)
@@ -556,23 +557,24 @@ ACCIDENT_VARS = {
 
 @event("accident.recorded", {**APP_VARS, **ACCIDENT_VARS})
 def _accident_recorded(payload: dict[str, Any]) -> EventContext | None:
-    from apps.enforcement.models import EnfAccident
+    """One event per involved vehicle (X4.2): its owner on that day, its identified driver and
+    its zone's officers."""
+    from apps.enforcement.models import EnfAccident, EnfAccidentVehicle
 
-    accident = (
-        EnfAccident.objects.select_related(
-            "vehicle__op_zone", "owner_person", "driver_profile__person"
-        )
-        .filter(pk=_id(payload, "accident_id"))
-        .first()
-    )
+    accident = EnfAccident.objects.filter(pk=_id(payload, "accident_id")).first()
     if accident is None:
         return None
-    vehicle = accident.vehicle
+    row = (
+        EnfAccidentVehicle.objects.select_related(
+            "vehicle__op_zone", "owner_person", "driver_profile__person"
+        )
+        .filter(accident=accident, pk=_id(payload, "involvement_id"))
+        .first()
+    )
+    vehicle = row.vehicle if row else None
     zone = vehicle.op_zone if vehicle else None
-    owner = accident.owner_person
-    if owner is None and vehicle is not None:
-        held = fleet_selectors.current_owner(vehicle, accident.accident_date)
-        owner = held.person if held else None
+    owner = row.owner_person if row else None
+    driver = row.driver_profile.person if row and row.driver_profile else None
     return EventContext(
         values={
             "accident_no": accident.accident_no,
@@ -584,7 +586,8 @@ def _accident_recorded(payload: dict[str, Any]) -> EventContext | None:
         vehicle=vehicle,
         applicant=owner,
         owner=owner,
-        officer_path="/officer/enforcement",
+        driver=driver,
+        officer_path=f"/officer/enforcement/accidents/{accident.pk}",
     )
 
 

@@ -9,14 +9,19 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.core.permissions import HasPermission, user_has_permission
+from apps.person.models import Person
 
-from . import filing, idempotency, offences, selectors, services
+from . import filing, history, idempotency, offences, selectors, services
 from .models import EnfEvidence, EnfOffenceFine, EnfOffenceType
 from .serializers import (
     AccidentInput,
     AccidentSerializer,
+    AccidentStatusInput,
+    AccidentVehicleInfoInput,
+    AccidentVehicleInfoSerializer,
     AttachEvidenceInput,
     CaseActionInput,
     CaseOptionsSerializer,
@@ -32,6 +37,8 @@ from .serializers import (
     FineChangeInput,
     FineChangeResult,
     FineDeleteInput,
+    HistoryQuery,
+    HistorySerializer,
     OffenceCreateInput,
     OffenceUpdateInput,
     SubjectSearchInput,
@@ -383,18 +390,29 @@ class EvidenceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
 
 
 class AccidentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    """Traffic accidents recorded by police (Rule 18), scoped to the officer's police division."""
+    """Traffic accidents recorded by police (Rule 18). Reading follows ``READ_ACCIDENTS`` with
+    each permission's scope; recording and the status moves have their own."""
 
     permission_classes = [HasPermission]
     permission_map = {
-        "list": "accident.record",
-        "retrieve": "accident.record",
+        "list": selectors.READ_ACCIDENTS,
+        "retrieve": selectors.READ_ACCIDENTS,
         "create": "accident.record",
+        "filing_options": "accident.record",
+        "search": "accident.record",
+        "vehicle_info": "accident.record",
+        "attach_files": "accident.record",
+        "move": "accident.manage",
     }
     serializer_class = AccidentSerializer
 
     def get_queryset(self):
-        return selectors.scoped_accidents(self.request.user).order_by("-reported_at", "pk")
+        code = self.permission_map.get(str(self.action), selectors.READ_ACCIDENTS)
+        if code == selectors.READ_ACCIDENTS:
+            qs = selectors.readable_accidents(self.request.user)
+        else:
+            qs = selectors.scoped_accidents(self.request.user, str(code))
+        return qs.order_by("-reported_at", "pk")
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         qs = self.filter_queryset(self.get_queryset())
@@ -404,6 +422,10 @@ class AccidentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
             return self.get_paginated_response(ser.data)
         ser = self.get_serializer(qs, many=True)
         return Response(ser.data)
+
+    def _shown(self, request: Request, accident: Any, code: int = 200) -> Response:
+        fresh = selectors.accident_queryset().get(pk=accident.pk)
+        return Response(AccidentSerializer(fresh, context={"request": request}).data, status=code)
 
     @extend_schema(request=AccidentInput, responses={201: AccidentSerializer})
     def create(self, request: Request) -> Response:
@@ -417,22 +439,87 @@ class AccidentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
             request,
             "accident",
             d,
-            lambda: services.record_accident(
-                actor=user,
-                vehicle_id=d.get("vehicle_id"),
-                driver_profile_id=d.get("driver_profile_id"),
-                owner_person_id=d.get("owner_person_id"),
-                police_division_id=d["police_division_id"],
-                accident_date=d["accident_date"],
-                location_bn=d["location_bn"],
-                location_en=d["location_en"],
-                description_bn=d.get("description_bn", ""),
-                description_en=d.get("description_en", ""),
-                request=request,
-            ),
+            lambda: services.record_accident(actor=user, request=request, **d),
             lambda pk: selectors.scoped_accidents(user).filter(pk=pk).first(),
         )
-        return Response(
-            AccidentSerializer(accident, context={"request": request}).data,
-            status=status.HTTP_200_OK if replayed else status.HTTP_201_CREATED,
+        return self._shown(
+            request, accident, status.HTTP_200_OK if replayed else status.HTTP_201_CREATED
         )
+
+    @extend_schema(responses={200: CaseOptionsSerializer})
+    @action(detail=False, methods=["get"], url_path="options")
+    def filing_options(self, request: Request) -> Response:
+        return Response(filing.options(request.user, code="accident.record"))
+
+    @extend_schema(request=SubjectSearchInput, responses={200: SubjectSearchResult})
+    @action(detail=False, methods=["post"])
+    def search(self, request: Request) -> Response:
+        """A POST because the term may be a NID, which never goes into a URL."""
+        ser = SubjectSearchInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        found = filing.search(request.user, d["q"], by_nid=d["by_nid"], code="accident.record")
+        return Response({"results": found})
+
+    @extend_schema(request=AccidentVehicleInfoInput, responses={200: AccidentVehicleInfoSerializer})
+    @action(detail=False, methods=["post"], url_path="vehicle-info")
+    def vehicle_info(self, request: Request) -> Response:
+        ser = AccidentVehicleInfoInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        return Response(
+            filing.vehicle_info(
+                request.user, ser.validated_data["vehicle_id"], code="accident.record"
+            )
+        )
+
+    @extend_schema(request=AccidentStatusInput, responses={200: AccidentSerializer})
+    @action(detail=True, methods=["post"], url_path="status")
+    def move(self, request: Request, pk: str) -> Response:
+        accident = self.get_object()
+        ser = AccidentStatusInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        services.move_accident(
+            actor=request.user,
+            accident=accident,
+            to=ser.validated_data["status"],
+            note=ser.validated_data.get("note", ""),
+            request=request,
+        )
+        return self._shown(request, accident)
+
+    @extend_schema(request=AttachEvidenceInput, responses={200: AccidentSerializer})
+    @action(detail=True, methods=["post"], url_path="attach-files")
+    def attach_files(self, request: Request, pk: str) -> Response:
+        accident = self.get_object()
+        ser = AttachEvidenceInput(data=request.data)
+        ser.is_valid(raise_exception=True)
+        services.attach_accident_files(
+            actor=request.user,
+            accident=accident,
+            file_ids=ser.validated_data["file_ids"],
+            request=request,
+        )
+        return self._shown(request, accident)
+
+
+class HistoryView(APIView):
+    """``GET /enforcement/history/?vehicle=|person=|licence=`` (X4.2): the cases, fines and
+    accidents of one vehicle or person, as far as the reader may read them."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": tuple(dict.fromkeys(selectors.READ_CASES + selectors.READ_ACCIDENTS))}
+
+    @extend_schema(parameters=[HistoryQuery], responses={200: HistorySerializer})
+    def get(self, request: Request) -> Response:
+        ser = HistoryQuery(data=request.query_params)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        if "vehicle" in d:
+            return Response(history.of_vehicle(request.user, d["vehicle"]))
+        if "person" in d:
+            person = Person.objects.filter(pk=d["person"]).first()
+        else:
+            person = history.holder_of(request.user, d["licence"])
+        if person is None:
+            raise NotFound()
+        return Response(history.of_person(request.user, person))

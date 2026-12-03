@@ -623,6 +623,27 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "অপরাধের সময় ভবিষ্যতের হতে পারে না।",
         "The time of the offence cannot be in the future.",
     ),
+    # ---------------------------------------------------------------- Accidents (X4.2)
+    "ACCIDENT_VEHICLE_TWICE": (
+        "একই যানবাহন দুবার যোগ করা হয়েছে।",
+        "The same vehicle was added twice.",
+    ),
+    "ACCIDENT_PERSON_NAME_REQUIRED": (
+        "জড়িত ব্যক্তির নাম লিখুন।",
+        "Enter the name of the person involved.",
+    ),
+    "ACCIDENT_PERSON_INVALID": (
+        "জড়িত ব্যক্তির ভূমিকা বা আঘাতের ধরন সঠিক নয়।",
+        "The role or the injury of the person involved is not valid.",
+    ),
+    "ACCIDENT_MOVE_NOT_ALLOWED": (
+        "দুর্ঘটনার বর্তমান অবস্থা থেকে এই পরিবর্তন করা যায় না।",
+        "The accident cannot move to that status from its current one.",
+    ),
+    "ACCIDENT_CLOSED": (
+        "দুর্ঘটনার নথিটি বন্ধ হয়ে গেছে।",
+        "The accident record is closed.",
+    ),
     "FINE_UNPAID_BLOCKS": (
         "অপরিশোধিত জরিমানা আছে (মামলা: {cases})। জরিমানা পরিশোধ না হওয়া পর্যন্ত এই সেবা দেওয়া যাবে না।",
         "There is an unpaid fine (case: {cases}). This service cannot be given until it is paid.",
@@ -687,8 +708,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "Only an active registration can be suspended.",
     ),
     "ACCIDENT_SUBJECT_REQUIRED": (
-        "যানবাহন, চালক বা মালিকের অন্তত একটি দিন।",
-        "Name at least a vehicle, a driver or an owner.",
+        "অন্তত একটি যানবাহন বা জড়িত ব্যক্তি দিন।",
+        "Name at least a vehicle or a person involved.",
     ),
     "ACCIDENT_DATE_IN_FUTURE": (
         "দুর্ঘটনার তারিখ ভবিষ্যতের হতে পারে না।",

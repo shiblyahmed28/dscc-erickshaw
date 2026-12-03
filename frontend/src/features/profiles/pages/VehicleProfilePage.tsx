@@ -1,3 +1,4 @@
+import { EnforcementHistory } from '@/features/enforcement/components/EnforcementHistory'
 import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -323,6 +324,7 @@ function Profile({ profile }: { profile: VehicleProfile }) {
           }}
         />
       ) : null}
+      <EnforcementHistory subject={{ vehicle: v.id }} />
     </div>
   )
 }

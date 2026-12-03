@@ -120,7 +120,8 @@ def test_the_context_api_shows_the_comparison_and_the_full_nid(case):
     body = got.json()
     assert body["application"]["application_no"] == case["app"].application_no
     assert {r["key"] for r in body["comparison"]["rows"]} >= {"chassis_no", "motor_no", "seats"}
-    assert body["violations"] == {"available": False, "items": []}
+    # X4.2: the stub became the vehicle's cases and accidents; this one has none
+    assert body["violations"] == {"available": True, "items": []}
     assert body["verification"] == {"documents": False, "nid": False, "chassis": False}
     text = got.content.decode()
     nid = case["app"].applicant_person

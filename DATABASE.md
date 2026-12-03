@@ -429,7 +429,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-129 managed tables in 14 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+132 managed tables in 14 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### compliance
 
@@ -459,7 +459,10 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 | Table | Model | Columns | Constraints |
 | --- | --- | --- | --- |
-| `enf_accident` | EnfAccident | accident_no, vehicle_id → fleet_vehicle, driver_profile_id → person_driverprofile, owner_person_id → person_person, police_division_id → police_policedivision, accident_date, location_bn, location_en, description_bn, description_en, status, related_case_id → enf_case, reported_by_id → iam_user, reported_at, resolved_by_id → iam_user, resolved_at, resolution_note | — |
+| `enf_accident` | EnfAccident | accident_no, police_division_id → police_policedivision, police_station, accident_date, accident_time, ward_id → geo_ward, location_bn, location_en, description_bn, description_en, status, related_case_id → enf_case, reported_by_id → iam_user, reported_at, resolved_by_id → iam_user, resolved_at, resolution_note | — |
+| `enf_accident_file` | EnfAccidentFile | accident_id → enf_accident, file_id → core_file, sha256 | enf_accident_file_once |
+| `enf_accident_person` | EnfAccidentPerson | accident_id → enf_accident, person_id → person_person, name, mobile, role, injury, note | enf_accident_person_named |
+| `enf_accident_vehicle` | EnfAccidentVehicle | accident_id → enf_accident, vehicle_id → fleet_vehicle, description, driver_profile_id → person_driverprofile, owner_person_id → person_person | enf_accident_vehicle_named, enf_accident_vehicle_once |
 | `enf_case` | EnfCase | case_no, offence_type_id → enf_offence_type, offence_fine_id → enf_offence_fine, is_repeat, subject_type, subject_id, registration_id → fleet_registration, application_id → workflow_application, driver_profile_id → person_driverprofile, owner_person_id → person_person, payer_role, vehicle_owner_person_id → person_person, licence_no, occurred_at, place, ward_id → geo_ward, notes, reminded_on, police_division_id → police_policedivision, status, fine_amount, fine_invoice_id → finance_invoice, filed_by_id → iam_user, filed_at, resolved_by_id → iam_user, resolved_at, resolution_note | enf_case_fine_nonneg |
 | `enf_evidence` | EnfEvidence | case_id → enf_case, file_id → core_file, sha256, captured_at, captured_by_id → iam_user, description_bn, description_en | — |
 | `enf_offence_fine` | EnfOffenceFine | code, offence_type_id → enf_offence_type, fine_amount, repeat_amount, vat_applicable, effective_from, effective_to | enf_offence_fine_nonneg, enf_offence_fine_period_valid |
@@ -642,9 +645,11 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | core | ActorType | USER, CITIZEN, SYSTEM |
 | core | AuditAction | CREATE, UPDATE, DELETE, APPROVE, REJECT, RETURN, ESCALATE, SUBMIT, ISSUE, CANCEL, SUSPEND, REINSTATE, PAYMENT, REFUND, VIEW_SENSITIVE, EXPORT, LOGIN, LOGOUT, CONFIG_CHANGE, IMPORT |
 | core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, CHECKLIST_PHOTO, COMMITTEE_FILE, OTHER |
-| enforcement | AccidentStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
+| enforcement | AccidentStatus | REPORTED, UNDER_INVESTIGATION, CLOSED, FORWARDED |
 | enforcement | CaseStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
+| enforcement | Injury | NONE, MINOR, SERIOUS, DEATH |
 | enforcement | PayerRole | OWNER, DRIVER |
+| enforcement | PersonRole | DRIVER, PASSENGER, PEDESTRIAN, OTHER |
 | enforcement | SubjectType | VEHICLE, DRIVER, OWNER, DRIVING_LICENCE |
 | finance | ChannelKind | WALLET, BANK, CARD, COUNTER, PAY_ORDER |
 | finance | DayStatus | OPEN, CLOSED, VERIFIED |

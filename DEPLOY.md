@@ -561,3 +561,15 @@ python manage.py seed_templates   # the vehicle-owner notice, the fine reminder,
 ```
 
 Restart `worker` and `beat` (a daily fine-reminder job at 08:00). Notification texts an administrator edited keep their words; `seed_templates --reset` restores every default.
+
+## 18. Upgrading to the X4.2 code (accidents and enforcement records)
+
+After the normal upgrade steps of §12 (`migrate` applies `enforcement/0008`–`0010`: accident vehicles and people move into their own tables):
+
+```bash
+python manage.py seed_permissions         # accident.manage
+python manage.py seed_roles --add-missing # case officer and police administrator get it
+python manage.py seed_templates           # the notice to the driver involved
+```
+
+Restart `worker` and `beat`.

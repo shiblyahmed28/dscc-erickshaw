@@ -24,6 +24,7 @@ AUDIENCES = (
     "OWNER",
     "NEW_OWNER",
     "VEHICLE_OWNER",  # X4.1: told about a case of their vehicle that somebody else pays
+    "INVOLVED_DRIVER",  # X4.2: the driver identified in an accident
     "DRIVERS",
     "TASK_ASSIGNEES",
     "TASK_CLAIMANT",

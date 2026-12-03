@@ -1,22 +1,34 @@
 """The police dashboard and map (W6.3): what the police divisions have to do and where the fleet
-stands on fitness. Everything is cut by the caller's ``POLICE_DIVISION`` scope on
-``page.police_dashboard`` (an ``ALL`` scope sees every division; any other scope type sees
-nothing here). Numbers only: no person data. Enforcement figures arrive with W10 (``cases``).
+stands on fitness, with the enforcement figures (X4.2). Everything is cut by the caller's
+``POLICE_DIVISION`` scope on ``page.police_dashboard`` (an ``ALL`` scope sees every division; any
+other scope type sees nothing here). Numbers only: no person data.
 """
 
 from collections import defaultdict
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 from django.contrib.gis.db.models import Union
-from django.db.models import Case, Count, OuterRef, QuerySet, Subquery, Value, When
+from django.db.models import (
+    Case,
+    Count,
+    F,
+    OuterRef,
+    QuerySet,
+    Subquery,
+    Sum,
+    Value,
+    When,
+)
 from django.utils import timezone
 
 from apps.compliance import renewals
 from apps.compliance.enums import CertStatus, InspectionResultCode
 from apps.compliance.models import FitnessCertificate, Inspection
-from apps.enforcement.enums import AccidentStatus
-from apps.enforcement.models import EnfAccident
+from apps.enforcement.enums import AccidentStatus, CaseStatus
+from apps.enforcement.models import EnfAccident, EnfCase
+from apps.finance.enums import OPEN_INVOICE_STATUSES
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import VehicleGarage
 from apps.geo.models import Garage, Ward
@@ -165,17 +177,61 @@ def dashboard(user: Any, today: date | None = None) -> dict[str, Any]:
         "fitness": _fitness_counts(user, day) | {"window_days": renewals.window_days(day)},
         "renewals": {"open": open_renewals.count()},
         "by_division": _by_division(user, day),
-        "cases": {"available": False},  # violation cases and fines arrive with W10
+        "cases": _cases(user, day),
         "accidents": _accidents(user),
+        "accidents_this_month": _accident_rows(user)
+        .filter(accident_date__gte=day.replace(day=1), accident_date__lte=day)
+        .count(),
     }
 
 
-def _accidents(user: Any) -> dict[str, int]:
-    """Accident counts cut by the caller's division scope (W10.2)."""
-    qs = EnfAccident.objects.all()
+TOP_OFFENCES = 5  # rows on the dashboard, a display limit
+
+
+def _cases(user: Any, day: date) -> dict[str, Any]:
+    """Cases filed today and this calendar month, the fines still unpaid and the month's most
+    frequent offences, cut by the caller's division scope (X4.2). Numbers only."""
+    qs = EnfCase.objects.all()
     ids = division_scope(user)
     if ids is not None:
         qs = qs.filter(police_division_id__in=ids)
+    month = qs.filter(filed_at__date__gte=day.replace(day=1), filed_at__date__lte=day).exclude(
+        status=CaseStatus.WITHDRAWN
+    )
+    unpaid = qs.filter(fine_invoice__status__in=OPEN_INVOICE_STATUSES).aggregate(
+        t=Sum(F("fine_invoice__total") - F("fine_invoice__paid_total"))
+    )["t"]
+    top = (
+        month.order_by()
+        .values("offence_type__offence_code", "offence_type__title_bn", "offence_type__title_en")
+        .annotate(n=Count("id"))
+        .order_by("-n", "offence_type__offence_code")[:TOP_OFFENCES]
+    )
+    return {
+        "today": month.filter(filed_at__date=day).count(),
+        "this_month": month.count(),
+        "unpaid_fines": f"{Decimal(unpaid or 0):.2f}",
+        "top_offences": [
+            {
+                "offence_code": row["offence_type__offence_code"],
+                "title_bn": row["offence_type__title_bn"],
+                "title_en": row["offence_type__title_en"],
+                "count": row["n"],
+            }
+            for row in top
+        ],
+    }
+
+
+def _accident_rows(user: Any) -> QuerySet[EnfAccident]:
+    qs = EnfAccident.objects.all()
+    ids = division_scope(user)
+    return qs if ids is None else qs.filter(police_division_id__in=ids)
+
+
+def _accidents(user: Any) -> dict[str, int]:
+    """Accident counts by status, cut by the caller's division scope (W10.2)."""
+    qs = _accident_rows(user)
     counts: dict[str, int] = dict.fromkeys([s.value for s in AccidentStatus], 0)
     for row in qs.order_by().values("status").annotate(n=Count("id")):
         counts[row["status"]] = row["n"]

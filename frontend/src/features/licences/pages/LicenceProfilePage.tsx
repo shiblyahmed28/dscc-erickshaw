@@ -1,3 +1,4 @@
+import { EnforcementHistory } from '@/features/enforcement/components/EnforcementHistory'
 import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -172,6 +173,10 @@ export default function LicenceProfilePage() {
             </div>
           </dl>
         </section>
+      ) : null}
+
+      {l.kind === 'DRIVING' || l.kind === 'LEARNER' ? (
+        <EnforcementHistory subject={{ licence: l.id }} />
       ) : null}
 
       <section className="grid gap-2" aria-labelledby="licence-documents">

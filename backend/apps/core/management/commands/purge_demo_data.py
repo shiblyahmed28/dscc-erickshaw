@@ -68,6 +68,9 @@ TRANSACTIONAL_MODELS = (
     licensing.AppointmentSlot,
     enforcement.EnfCase,  # W10: cases, evidence and accidents; offence types are a master
     enforcement.EnfEvidence,
+    enforcement.EnfAccidentVehicle,
+    enforcement.EnfAccidentPerson,
+    enforcement.EnfAccidentFile,
     enforcement.EnfAccident,
     reports.ReportExport,  # W11.1: generated files; saved definitions stay
     fleet.Vehicle,

@@ -35,7 +35,17 @@ CASE_STATUS = {
     "FORWARDED_TO_COURT": "আদালতে প্রেরিত",
     "WITHDRAWN": "প্রত্যাহারকৃত",
 }
-ACCIDENT_STATUS = dict(CASE_STATUS)
+ACCIDENT_STATUS = {
+    "REPORTED": "অবহিত",
+    "UNDER_INVESTIGATION": "তদন্তাধীন",
+    "CLOSED": "নিষ্পত্তি",
+    "FORWARDED": "আদালতে প্রেরিত",
+    # a Blue Book printed before X4.2 keeps the old codes until its next refresh
+    "FILED": "দায়েরকৃত",
+    "SETTLED": "নিষ্পত্তি",
+    "FORWARDED_TO_COURT": "আদালতে প্রেরিত",
+    "WITHDRAWN": "প্রত্যাহারকৃত",
+}
 INVOICE_KIND = {
     "APPLICATION": "আবেদন ও নিবন্ধন ফি",
     "FITNESS": "ফিটনেস পরিদর্শন ফি",

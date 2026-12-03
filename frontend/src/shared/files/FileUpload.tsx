@@ -147,7 +147,7 @@ export function FileUpload({ purpose, onUploaded, disabled, className, endpoint 
           <span className="text-muted">
             {t('upload.hash', { hash: shortHash(state.file.sha256) })}
           </span>
-          <Button variant="ghost" size="sm" onClick={reset}>
+          <Button type="button" variant="ghost" size="sm" onClick={reset}>
             {t('upload.remove')}
           </Button>
         </div>
@@ -158,7 +158,7 @@ export function FileUpload({ purpose, onUploaded, disabled, className, endpoint 
           <span>
             {t('upload.failed')}: {state.message}
           </span>
-          <Button variant="ghost" size="sm" onClick={reset}>
+          <Button type="button" variant="ghost" size="sm" onClick={reset}>
             {t('upload.remove')}
           </Button>
         </div>

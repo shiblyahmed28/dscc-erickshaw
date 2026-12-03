@@ -27,3 +27,8 @@ class EnforcementConfig(AppConfig):
         from . import blocks
 
         service_blocks.register(blocks.check)  # X4.1: an unpaid fine may block services
+        from apps.workflow import inspection_context
+
+        from . import history
+
+        inspection_context.register_history_provider(history.for_inspection)  # X4.2

@@ -116,6 +116,9 @@ const LoginEventsPage = lazy(() => import('@/features/users/pages/LoginEventsPag
 const DevUploadPage = lazy(() => import('@/features/files/pages/DevUploadPage'))
 const EnforcementPage = lazy(() => import('@/features/enforcement/pages/EnforcementPage'))
 const CaseDetailPage = lazy(() => import('@/features/enforcement/pages/CaseDetailPage'))
+const AccidentsPage = lazy(() => import('@/features/enforcement/pages/AccidentsPage'))
+const AccidentFormPage = lazy(() => import('@/features/enforcement/pages/AccidentFormPage'))
+const AccidentDetailPage = lazy(() => import('@/features/enforcement/pages/AccidentDetailPage'))
 const FileCasePage = lazy(() => import('@/features/enforcement/pages/FileCasePage'))
 const LicencesPage = lazy(() => import('@/features/licences/pages/LicencesPage'))
 const LicenceProfilePage = lazy(() => import('@/features/licences/pages/LicenceProfilePage'))
@@ -423,6 +426,24 @@ export const routes: RouteObject[] = [
         'nav:item.enforcement',
       ),
       guarded('enforcement/new', 'violation.record', <FileCasePage />, 'nav:item.fileCase'),
+      guarded(
+        'enforcement/accidents',
+        ['accident.record', 'accident.manage', 'case.view'],
+        <AccidentsPage />,
+        'nav:item.accidents',
+      ),
+      guarded(
+        'enforcement/accidents/new',
+        'accident.record',
+        <AccidentFormPage />,
+        'nav:item.accidents',
+      ),
+      guarded(
+        'enforcement/accidents/:id',
+        ['accident.record', 'accident.manage', 'case.view'],
+        <AccidentDetailPage />,
+        'nav:item.accidents',
+      ),
       guarded(
         'enforcement/:id',
         ['case.manage', 'case.view'],

@@ -36,6 +36,7 @@ BY_VEHICLE = {
     "fitness.expired": "vehicle_id",
     "accident.recorded": "vehicle_id",
 }
+BY_ACCIDENT = ("accident.status_changed",)  # X4.2: every vehicle in it
 BY_CASE = (
     "enforcement.case_filed",
     "enforcement.case_settled",
@@ -46,7 +47,7 @@ BY_CASE = (
 )
 BY_INVOICE = ("invoice.paid", "invoice.cancelled")
 OTHER = ("fitness.revoked",)
-CODES = (*BY_REGISTRATION, *BY_VEHICLE, *BY_CASE, *BY_INVOICE, *OTHER)
+CODES = (*BY_REGISTRATION, *BY_VEHICLE, *BY_ACCIDENT, *BY_CASE, *BY_INVOICE, *OTHER)
 
 
 def registration_ids(code: str, payload: dict[str, Any]) -> list[Any]:
@@ -56,6 +57,18 @@ def registration_ids(code: str, payload: dict[str, Any]) -> list[Any]:
         return [rid] if rid else []  # the licence service has none
     if code in BY_VEHICLE:
         return _of_vehicle(payload.get(BY_VEHICLE[code]))
+    if code in BY_ACCIDENT:
+        from apps.enforcement.models import EnfAccidentVehicle
+
+        accident_id = payload.get("accident_id")
+        vehicles = (
+            EnfAccidentVehicle.objects.filter(
+                accident_id=accident_id, vehicle__isnull=False
+            ).values_list("vehicle_id", flat=True)
+            if accident_id
+            else []
+        )
+        return [rid for vehicle_id in vehicles for rid in _of_vehicle(vehicle_id)]
     if code in BY_CASE:
         from apps.enforcement.models import EnfCase
 

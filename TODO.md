@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X4.2 — Accidents and enforcement records (`docs/prompts/X4.2-accidents-and-records.md`, Sonnet).** X4.1 is built (2026-12-03); its independent review is done after X4.2, with the X4 audit (ADR-X38). Phase X3 is closed and audited (`phase-X3`, `phase-X3-audited`). The human's manual tests of X2, X3 and X4.1 are pending.
+**Current sub-phase: close phase X4 (`/phase-done X4`), then in a fresh session `/audit-phase X4` and the independent review of X4.1 ★ (ADR-X38); then X5.1.** X4.1 and X4.2 are built (2026-12-03). Phase X3 is closed and audited (`phase-X3`, `phase-X3-audited`). The human's manual tests of X2, X3 and X4 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -12,7 +12,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ## Reviews due at the end of the current phase (ADR-X38)
 
-- [ ] After X4.2 and `/phase-done X4`, in a fresh session: `/audit-phase X4` and the independent review of **X4.1** ★ (`git log --grep "Refs: X4.1"`). Before X5.1.
+- [ ] X4.2 is built. After `/phase-done X4`, in a fresh session: `/audit-phase X4` and the independent review of **X4.1** ★ (`git log --grep "Refs: X4.1"`). Before X5.1.
 
 ## Revision X checklist
 
@@ -47,7 +47,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ### X4 Traffic enforcement
 - [x] **X4.1** Traffic cases and fines: filing, payer rules, citizen page ★ (Opus) — `docs/prompts/X4.1-cases-and-fines.md`
-- [ ] **X4.2** Accidents and enforcement records on profiles and reports (Sonnet) — `docs/prompts/X4.2-accidents-and-records.md`
+- [x] **X4.2** Accidents and enforcement records on profiles and reports (Sonnet) — `docs/prompts/X4.2-accidents-and-records.md`
 
 ### X5 Manufacturer licence and model approval
 - [ ] **X5.1** Manufacturer licence application (company, documents, first model) ★ (Opus) — `docs/prompts/X5.1-manufacturer-application.md`
@@ -83,6 +83,13 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [ ] **Build later:** zone- and ward-scoped officers handle licence applications. A licence application has no operating zone today (X3.2 M1): set one (a garage's from its ward, X7) and decide how driving and manufacturer applications get one, then scope tasks, review page, appointments and checklists by it. Decide the sub-phase when X7 is planned.
 
 ## Records of finished X sub-phases
+
+### [x] X4.2 — Accidents and enforcement records (2026-12-03)
+- Built: accident screens with several vehicles, people, injuries, place, station and photos; the new statuses and `accident.manage`; history panels on four profiles; the inspector's panel; police dashboard figures; Blue Book; CASES and ACCIDENTS datasets (ADR-X39). Migrations `enforcement/0008`–`0010`.
+- Review: self-review (not ★).
+- **Gaps:** no editing of a recorded accident's details; no "record accident" button on a vehicle profile; no screen links an accident to a case; zone-scoped recording officers type other people by name; no browser spec; not checked by hand in a browser.
+- **Bugs:** found and fixed: the upload's "Remove" button submitted the surrounding form (also the X4.1 filing screen). Open: none known.
+- **Manual tests (result: pending):** record an accident with two vehicles as the police administrator; open both vehicle profiles and the Blue Book; move it to under investigation, then closed.
 
 ### [x] X4.1 — Traffic cases and fines: filing, payer rules, citizen page ★ (2026-12-03)
 - Built: file-case screen with QR, profile and search entry; payer rules fixed at filing; several offences as one case each; citizen "মামলা ও জরিমানা"; case notices and fine reminders; the unpaid-fine block; five Police settings (ADR-X37). Migrations `enforcement/0007`, `iam/0020`, `notify/0004`.
@@ -413,7 +420,7 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 
 ### New from X4.1 (2026-12-03)
 - **Choices for the human to confirm (ADR-X37):** one case per offence; the block does not stop annual renewal payments or a request already under way; a refunded fine is not billed again.
-- X4.2: history panels must count one driver across `DRIVER`, `DRIVING_LICENCE` and identified-driver cases.
+- ~~X4.2: history panels must count one driver~~ done in X4.2.
 - X6: the unpaid-fine block covers the licence renewal only, not a fresh `DRIVING_LICENCE` application.
 - With the block on, the new owner of a transferred vehicle is refused (neutral text) because of the previous owner's fine; give officers or the owner a way to see why.
 - Case officers and inspectors hold no `page.owners` / `page.drivers`: the "File case" buttons of those profiles do not reach them (search and QR do).

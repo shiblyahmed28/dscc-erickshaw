@@ -168,7 +168,7 @@ def _accidents(registration: Registration) -> list[dict[str, Any]]:
             "location": a.location_bn,
             "status": a.status,
         }
-        for a in EnfAccident.objects.filter(vehicle_id=registration.vehicle_id).order_by(
-            "accident_date", "accident_no"
-        )
+        for a in EnfAccident.objects.filter(vehicles__vehicle_id=registration.vehicle_id)
+        .distinct()
+        .order_by("accident_date", "accident_no")
     ]

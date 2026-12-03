@@ -74,8 +74,34 @@ urlpatterns = [
         name="accidents",
     ),
     path(
+        "accidents/options/",
+        views.AccidentViewSet.as_view({"get": "filing_options"}),
+        name="accidents-options",
+    ),
+    path(
+        "accidents/search/",
+        views.AccidentViewSet.as_view({"post": "search"}),
+        name="accidents-search",
+    ),
+    path(
+        "accidents/vehicle-info/",
+        views.AccidentViewSet.as_view({"post": "vehicle_info"}),
+        name="accidents-vehicle-info",
+    ),
+    path(
         "accidents/<uuid:pk>/",
         views.AccidentViewSet.as_view({"get": "retrieve"}),
         name="accident-detail",
     ),
+    path(
+        "accidents/<uuid:pk>/status/",
+        views.AccidentViewSet.as_view({"post": "move"}),
+        name="accident-status",
+    ),
+    path(
+        "accidents/<uuid:pk>/attach-files/",
+        views.AccidentViewSet.as_view({"post": "attach_files"}),
+        name="accident-attach-files",
+    ),
+    path("history/", views.HistoryView.as_view(), name="history"),
 ]

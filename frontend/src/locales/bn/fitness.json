@@ -126,9 +126,8 @@
     "noNid": "এনআইডি নেই",
     "nidCheck": "এনআইডি যাচাই: {{status}}",
     "nidNotChecked": "এনআইডি এখনো যাচাই হয়নি",
-    "violations": "পূর্বের লঙ্ঘন",
-    "noViolations": "কোনো লঙ্ঘনের রেকর্ড নেই।",
-    "violationCount": "{{n}}টি লঙ্ঘনের রেকর্ড আছে।",
+    "violations": "এই যানবাহনের মামলা ও দুর্ঘটনা",
+    "noViolations": "কোনো মামলা বা দুর্ঘটনার নথি নেই।",
     "violationsLater": "লঙ্ঘনের রেকর্ড এখনো পাওয়া যায় না।",
     "ticks": "যান পাস করার আগে নিশ্চিত করুন",
     "tick": {
@@ -142,6 +141,17 @@
       "WARN": "দেখা প্রয়োজন",
       "FAIL": "ব্যর্থ",
       "SKIPPED": "প্রযোজ্য নয়"
+    },
+    "unpaid": "জরিমানা অপরিশোধিত",
+    "recordStatus": {
+      "FILED": "দায়ের করা",
+      "SETTLED": "নিষ্পত্তি হয়েছে",
+      "FORWARDED_TO_COURT": "আদালতে পাঠানো",
+      "WITHDRAWN": "প্রত্যাহার করা",
+      "REPORTED": "অবহিত",
+      "UNDER_INVESTIGATION": "তদন্তাধীন",
+      "CLOSED": "নিষ্পত্তি",
+      "FORWARDED": "আদালতে প্রেরিত"
     }
   },
   "checklist": {

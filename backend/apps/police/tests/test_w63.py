@@ -110,9 +110,16 @@ def test_bookings_inspections_countersign_queue_and_pass_rate(
     assert fitness_services  # the import documents what the helper drives
 
 
-def test_cases_are_not_available_until_w10(django_user_model, division):
+def test_cases_are_counted_on_the_dashboard(django_user_model, division):
+    # X4.2: the W10 placeholder ``{"available": False}`` became the figures
     body = client(officer(django_user_model, "police_inspector", division)).get(DASH).json()
-    assert body["cases"] == {"available": False}
+    assert body["cases"] == {
+        "today": 0,
+        "this_month": 0,
+        "unpaid_fines": "0.00",
+        "top_offences": [],
+    }
+    assert body["accidents_this_month"] == 0
 
 
 # ------------------------------------------------------------------ fitness counts and map

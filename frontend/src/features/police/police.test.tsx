@@ -168,11 +168,26 @@ const dashboard = {
       fitness: counts(10, 2, 1, 0),
     },
   ],
-  cases: { available: false },
+  // X4.2: the W10 placeholder became the enforcement figures
+  cases: {
+    today: 1,
+    this_month: 7,
+    unpaid_fines: '1500.00',
+    top_offences: [
+      {
+        offence_code: 'R19-OVERSPEED',
+        title_bn: 'অতিরিক্ত গতি',
+        title_en: 'Over speeding',
+        count: 4,
+      },
+    ],
+  },
+  accidents: { REPORTED: 2, UNDER_INVESTIGATION: 1, CLOSED: 3, FORWARDED: 0 },
+  accidents_this_month: 2,
 }
 
 describe('Police dashboard', () => {
-  it('shows the division numbers, the scope and that cases come later', async () => {
+  it('shows the division numbers, the scope and the enforcement figures', async () => {
     mocks.apiFetch.mockResolvedValue(dashboard)
     renderWithProviders(<DashboardPage />)
     expect(await screen.findByTestId('scope-line')).toHaveTextContent('ওয়ারী বিভাগ')
@@ -180,7 +195,8 @@ describe('Police dashboard', () => {
     const waiting = screen.getAllByText(bn.dashboard.waiting)[0] as HTMLElement
     expect(waiting.closest('a')).toHaveAttribute('href', '/police/bookings?status=REQUESTED')
     expect(screen.getByText(bn.dashboard.passRate.replace('{{pct}}', '৮০'))).toBeInTheDocument()
-    expect(screen.getByText(bn.dashboard.casesLater)).toBeInTheDocument()
+    expect(screen.getByText(bn.dashboard.unpaidFines)).toBeInTheDocument()
+    expect(screen.getByText(/অতিরিক্ত গতি/)).toBeInTheDocument()
     const table = screen.getByRole('table')
     expect(within(table).getByRole('rowheader', { name: 'ওয়ারী বিভাগ' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: bn.dashboard.openMap })).toHaveAttribute(

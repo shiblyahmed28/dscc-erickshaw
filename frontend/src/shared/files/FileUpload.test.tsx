@@ -99,6 +99,19 @@ describe('FileUpload', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('সার্ভারের বার্তা'))
   })
 
+  it('never submits the form around it when a failed upload is removed', async () => {
+    mocks.uploadFile.mockRejectedValue(new Error('network'))
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
+    renderWithProviders(
+      <form onSubmit={onSubmit}>
+        <FileUpload purpose="PERSON_DOC" />
+      </form>,
+    )
+    pick(pdf())
+    await userEvent.click(await screen.findByRole('button', { name: 'সরিয়ে ফেলুন' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
   it('accepts a dropped file', async () => {
     mocks.uploadFile.mockResolvedValue({ id: 'f2', original_name: 'd.pdf', sha256: '0'.repeat(64) })
     const { container } = renderWithProviders(<FileUpload purpose="PERSON_DOC" />)

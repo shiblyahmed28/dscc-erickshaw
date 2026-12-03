@@ -279,8 +279,9 @@ def test_permission_catalogue(admin):
     # licence.reinstate, licence.cancel; X3.3: + page.appointments, appointment.schedule,
     # appointment.manage_places, page.checklists, checklist.fill, checklist.manage_templates;
     # X3.4: + page.committee, committee.vote, committee.decide, committee.secretary,
-    # committee.manage; X4.1: - case.action_suspend, case.action_fine (never enforced)
-    assert len(body) == 143 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # committee.manage; X4.1: - case.action_suspend, case.action_fine (never enforced);
+    # X4.2: + accident.manage
+    assert len(body) == 144 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

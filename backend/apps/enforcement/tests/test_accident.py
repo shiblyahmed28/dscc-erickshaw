@@ -91,10 +91,11 @@ def test_record_accident_creates_record(officer, division, vehicle, driver_perso
         description_en="An accident occurred",
     )
     assert accident.accident_no.startswith("ACC-")
-    assert accident.status == AccidentStatus.FILED
-    assert accident.vehicle_id == vehicle.pk
-    assert accident.driver_profile_id == driver_person.driver_profile.pk
-    assert accident.owner_person_id == owner_person.pk
+    assert accident.status == AccidentStatus.REPORTED  # X4.2: the new statuses
+    involved = accident.vehicles.get()  # X4.2: vehicles are rows of their own
+    assert involved.vehicle_id == vehicle.pk
+    assert involved.driver_profile_id == driver_person.driver_profile.pk
+    assert involved.owner_person_id == owner_person.pk
     assert accident.police_division_id == division.pk
 
 
@@ -145,7 +146,7 @@ def test_api_create_accident(officer, division, vehicle):
     assert resp.status_code == 201, resp.content
     data_out = resp.json()
     assert data_out["accident_no"].startswith("ACC-")
-    assert data_out["status"] == "FILED"
+    assert data_out["status"] == "REPORTED"  # X4.2
 
 
 def test_vehicle_detail_has_accident_count(officer, division, vehicle):

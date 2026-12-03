@@ -1,3 +1,4 @@
+import { EnforcementHistory } from '@/features/enforcement/components/EnforcementHistory'
 import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -267,6 +268,7 @@ function Profile({ s }: { s: DriverSummary }) {
         <ProfileDocuments docs={s.documents} />
       </Section>
       <History id={p.person_id} />
+      <EnforcementHistory subject={{ person: p.person_id }} />
     </div>
   )
 }

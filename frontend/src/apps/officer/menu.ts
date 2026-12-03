@@ -34,6 +34,7 @@ import {
   UsersRound,
   Vote,
   FilePlus,
+  TriangleAlert,
   Wallet,
   Warehouse,
 } from 'lucide-react'
@@ -281,6 +282,14 @@ const GROUPS: GroupDefinition[] = [
         icon: FilePlus,
         permission: 'violation.record',
         phase: 'X4.1',
+        ready: true,
+      },
+      {
+        key: 'accidents',
+        path: '/enforcement/accidents',
+        icon: TriangleAlert,
+        permission: ['accident.record', 'accident.manage', 'case.view'],
+        phase: 'X4.2',
         ready: true,
       },
       {

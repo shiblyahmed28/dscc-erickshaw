@@ -13,6 +13,35 @@ Entry template:
 ### Known gaps
 ```
 
+## [X4.2] — 2026-12-03 — Accidents and enforcement records on profiles and reports (ADR-X39)
+### Added
+- Accident screens (list, record, detail): several vehicles and people with injuries, place, ward, police station, photos; statuses REPORTED → UNDER_INVESTIGATION → CLOSED / FORWARDED (`accident.manage`).
+- Cases, fines and accidents on the vehicle, owner, driver and driving-licence profiles; the inspector's panel (was a stub); police dashboard figures; CASES dataset columns offence, payer, payer type, payment status, ward, zone.
+- The involved driver is told of an accident; each involved vehicle's owner and zone officers too.
+### Changed
+- The accident API has `vehicles`, `people`, `files` instead of one vehicle, driver and owner. The ACCIDENTS report follows the list's reading rights (`case.view` too) and lists every plate; `case.view` reads accidents.
+### Fixed
+- The "Remove" button of the file upload submitted the form around it: after a failed upload it could file a case (X4.1 screen) or record an accident.
+### Database (migrations: enforcement/0008_x42_accident_involvement, 0009_x42_accident_data, 0010_x42_accident_drop_single)
+### Upgrade
+- `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_templates`; restart `worker` and `beat` (DEPLOY.md §18).
+### Existing tests moved to the new rules
+- Accident tests assert the involved-vehicle row and the new statuses; permission count 143 → 144; the dashboard's "cases not available" test and fixture now expect the figures; the Blue Book event test gained the new event; the inspection context's `violations` is now available (was the stub).
+### Review
+- Self-review (not ★).
+### Docs
+- ADR-X39, BUSINESS_RULES, API, RBAC, DATABASE, README, DEPLOY §18, ABOUT, SYSTEM_INVENTORY, CONTEXT_CLAUDE map.
+### Verify (2026-12-03)
+- `make ci`: all gates green (backend 2843 passed / 4 skipped, coverage 94.07 %, frontend 734, build); `make e2e`: 45 of 45; migrations `0008`–`0010` reversed and re-applied, and a test carries an old row through them.
+### Gaps
+- No screen edits an accident's details after recording (photos can be added while open); no "record accident" button on a vehicle profile; an accident cannot be linked to a case on the screen.
+- Zone-scoped recording officers search vehicles only, so they type other people by name.
+- No accident entry on the citizen portal; no browser spec for the accident screens; not checked by hand in a browser.
+### Bugs
+- Open: none known.
+### Manual tests (result: pending)
+- Record an accident with two vehicles as `police.admin@dscc.local`; open both vehicle profiles and the Blue Book; move it to under investigation and then closed.
+
 ## [X4.1] — 2026-12-03 — Traffic cases and fines: filing, payer rules, citizen page ★ (ADR-X37)
 ### Added
 - File-case screen (`/enforcement/new`): from a QR scan (vehicle or driving licence), a profile or a search (NID only in a POST body); payer and amounts shown first; several offences make one case each, all or none; place, time, ward, notes, photos.
