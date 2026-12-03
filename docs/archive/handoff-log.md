@@ -1,5 +1,109 @@
 # Older handoff entries (moved unchanged from CONTEXT_CLAUDE.md)
 
+### 2026-12-02 19:01 — account unknown (env unset) — X3.3 independent review done
+- State: independent ★ review of X3.3 in a fresh session: PASS WITH FIXES (0 high, 4 medium, 11 low); all mediums and five lows fixed, checked and committed. Nothing half built; Phase X3 3/5, `Revision X: 17/36`. `make ci` 2706 / 703, coverage 94.01 %; e2e 45/45.
+- Last commit: `17ebbfe` fix(licensing): X3.3 review
+- Changed: `appointment-slots/{id}/reopen/` (a time cannot be published twice); the move form drops officers who cannot be assigned; the answer to an appointment write is read unscoped (`selectors.appointment_rows`); places screen edits, with ward and English address; typed checklist numbers are rounded to 2 places before checks (settings are not); an application's end writes a reason code (`APPLICATION_*`).
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.4` (committees ★, plan first).
+- Open questions: zone-less licence applications (X3.2 M1). Lows in TODO under X3.3: L4 matters for X6.2 (the exam pass rule lives only in the template). X3.4 keeps the lock order application → appointment → slot (ADR-X33) and reads the decision-step fallback follow-up (X3.2). Manual tests pending (X3.3 and earlier).
+- Traps: `make ci` stops at lint before any test: run `make lint-be` after writing tests (mypy checks them). The e2e sign-up limit: one full run in this session.
+
+### 2026-12-02 — account unknown (env unset) — X3.3 done (★ review due)
+- State: X3.3 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (0 high, 8 medium fixed, several lows fixed; rest in TODO). **The independent ★ review in a fresh session is still due** before X3.4.
+- Last commit: `968a834` chore(handoff): X3.2 reviewed, X3.3 next (the X3.3 commit follows it)
+- Changed: appointments and scored checklists in `licensing` (ADR-X33): places, slots, appointments, versioned templates, runs, PDF; `transitions.register_end_hook`; settings `DL_EXAM_PASS_PERCENT`, `SPEEDOMETER_TOLERANCE_PERCENT`; 6 permissions (140); notify `appointment.*` and audience `ASSIGNED_OFFICERS`; `seed_checklist_templates`; screens `/appointments`, `/appointment-places`, `/checklists`, `/checklist-templates`, panels on the licence review page. Migrations `licensing/0003`, `core/0014`. `make ci` 2696 / 700, coverage 93.97 %; e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X3.3` (tell it not to run tests); then `/subphase X3.4`.
+- Open questions: zone-less licence applications (X3.2 M1) still open. Manual tests pending (X3.3 and earlier).
+- Traps: Celery's "inside a task" flag is process-wide and not thread-safe: `backend/conftest.py` resets it per test (a threaded test leaked it and broke `test_celery`). X3.4 adds the Committee organisation: `licensing.selectors.STAFF_SIDE_KINDS` limits who can be assigned and reach applications. The e2e sign-up limit: one full run in this session.
+
+### 2026-12-02 14:54 — account unknown (env unset) — handoff after X3.2 (X3.3 next)
+- State: X3.1 and X3.2 built, reviewed and pushed; Phase X3 2/5, `Revision X: 16/36`. Nothing half built, no uncommitted work, no test run in progress. Both independent ★ reviews ran with fresh `phase-reviewer` agents in the building session (not cleared), as recorded in STATUS.
+- Last commit: `6a60091` fix(licensing): X3.2 review
+- Changed this session: ADR-X30 commit pushed after e2e; X3.1 licence core (ADR-X31) and X3.2 licence applications (ADR-X32), each with its review fixes. Details in the entries below and CHANGELOG `[X3.1]`, `[X3.2]`.
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.3` (appointments and scored checklists ★, plan first).
+- Open questions: licence applications have no operating zone, so only all-zones officers handle them (decide whether zone-scoped officers should, and how; TODO X3.2 follow-ups M1). Before X3.3/X3.4 add tasks after DECISION, read the follow-up on the decision-step fallback (the decision is the last non-citizen task of a licence chain). Manual tests pending: X3.1, X3.2 and earlier.
+- Traps: `make api-types` can fail just after a backend change while the dev server reloads: retry, then run the frontend `typecheck` (a stale or narrowed type only shows there, and `make ci` stops at lint before the tests). Another database needs `make migrate`, then `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_templates`, `seed_fees`, `seed_policies` (done on this laptop's dev DB). Five full e2e runs today: mind the 60-an-hour sign-up limit.
+
+### 2026-12-02 — account unknown (env unset) — X3.2 independent review done
+- State: independent ★ review of X3.2 (fresh `phase-reviewer`, session not cleared, no tests run by the reviewer): PASS WITH FIXES, 0 high; M2, M3 and lows 7, 8, 9, 12 fixed; M1 (licence applications have no operating zone: only all-zones officers handle them) documented in ADR-X32, BUSINESS_RULES §6d and TODO. Nothing half built.
+- Last commit: `e607fb5` chore(handoff): X3.2 done, independent review due
+- Changed: renewal-once test; citizen licence-fee pay button and return reasons; a rejected document must be replaced; docs (`ABOUT.md`, `SYSTEM_INVENTORY.md`). `make ci` 2607 / 689, coverage 93.91 %; e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.3` (plan first).
+- Open questions: should a zone- or ward-scoped officer handle licence applications (X7 can set the zone from the garage's ward; driving and manufacturer licences have no ward)? Manual tests pending.
+- Traps: five full e2e runs today (the last at the end of this session): wait an hour before the next.
+
+### 2026-12-02 — account unknown (env unset) — X3.2 done (★ review due)
+- State: X3.2 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium fixed, 3 of 9 low fixed; the rest in TODO). **The independent ★ review in a fresh session is still due** before X3.3.
+- Last commit: `5b1806e` feat(workflow): licence applications on the workflow engine
+- Changed: licence application types and 13 neutral states (ADR-X32); `workflow/licence_apps.py` (fee first, paid hook, form, documents, submit, withdraw, retry); licence chains in `seed_policies`; `licensing/application_issue.py` (`ISSUE_LICENCE`, providers, `ready_for`) and `services.renew`; 12 fee codes; `LICENCE_DOCS_<TYPE>` settings; `nid_limits.register_part`; API `/citizen/licence-applications/…`, `/workflow/licence-applications/{id}/`; screens: citizen chooser (`/apply`; registration at `/apply/erickshaw`), licence-application page, 5 tabs; officer review page. Migrations `finance/0019`, `workflow/0018`. `make ci` 2605 / 689, coverage 93.91 %; e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X3.2` (tell it not to run tests); then `/subphase X3.3`.
+- Open questions: none new. Manual tests pending (X3.2 chooser and fee screen, X3.1, earlier).
+- Traps: the citizen manufacturer licence stays closed until X5 registers its provider (`application_issue.register_provider`); per-NID counts now include open licence applications and licence records, so five kinds go to the hub. The e2e citizen-apply spec clicks the chooser card first. Four full e2e runs today: mind the sign-up limit.
+
+### 2026-12-02 — account unknown (env unset) — X3.1 independent review done
+- State: independent ★ review of X3.1 (fresh `phase-reviewer`, session not cleared, no tests run by the reviewer): PASS WITH FIXES, 0 high, 2 medium and lows L1, L2, L3, L6 fixed; L4, L5 in TODO. Nothing half built.
+- Last commit: `c2739ec` feat(licensing): one licence record for every module (licence core)
+- Changed: `licensing/services.py` (`_held_back`: an expired suspension is not lifted by a new number; an old number refused up front; quota use locks the parent first and remakes the PDF), `jobs.py` (expiry remakes the PDF; reminders look back one day), notify labels for the retired manufacturer events. `make ci` 2562 / 685, coverage 93.90 %; e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.2` (plan first).
+- Open questions: none new. Manual tests pending (X3.1 and earlier).
+- Traps: three full e2e runs today (the last at the end of this session): wait an hour before the next full run (sign-up limit 60 an hour).
+
+### 2026-12-02 — account unknown (env unset) — X3.1 done (★ review due)
+- State: X3.1 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 3 medium fixed; lows 5 and 6 fixed, 7–9 in TODO). **The independent ★ review in a fresh session is still due** before X3.2.
+- Last commit: `bb0dcd3` feat(fleet): staff vehicle create takes a picked approved chassis (ADR-X30) (the X3.1 commit follows it)
+- Changed: new app `licensing` (Licence, LicenceEvent; ADR-X31); 12 settings in group `licence` (number patterns, validity, reminder days); `core.numbering.pattern_number`; services issue/suspend/reinstate/cancel/use_quota/sync_manufacturer_licence; nightly `licensing.daily` (01:15); notify `licence.expiring`/`licence.expired`; QR target `LICENCE`; `templates/pdf/licence.html`; permissions page.licences, licence.suspend/reinstate/cancel (134); officer `/licences` list + profile, citizen tab "আমার লাইসেন্স" (six tabs); manufacturer licence moved onto the record (data migration `licensing/0002`, mirror synced by fleet create/update, seed and purge). `make ci` 2558 / 685, coverage 93.90 %, e2e 45/45.
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X3.1` (tell it not to run tests); then `/subphase X3.2`.
+- Open questions: none new. Manual tests pending (X3.1 list/PDF/QR, and earlier).
+- Traps: `fleet.manufacturers.licence_valid` needs both the maker row and the MANUFACTURER licence record: a test that makes a licensed maker straight through the ORM gets an invalid one (use `fleet.services.create_manufacturer`). The test `World` backdates its maker's licence 90 days for clock tests. The licence QR token makes `QrToken.objects.count()` include LICENCE rows. A full e2e run was done twice today (start and end of this session): mind the 60-an-hour sign-up limit.
+
+### 2026-12-02 — account unknown (env unset) — audit Phase X2
+- State: audit of X2.1–X2.6 done (PASS WITH DEFERRED ITEMS); nothing half built; tests green.
+- Last commit: the `fix: audit Phase X2` commit (see `git log`); tag `phase-X2-audited`.
+- Changed: Blue Book refresh on forwarded/withdrawn cases and per-book isolation; `check_logo` needs purpose OTHER; hub system checks person.E003/E004/W001; chassis create + sale code atomic; staff vehicle-create takes a picked chassis for NEW, typed numbers only for MIGRATION (ADR-X30, option a chosen by the human); invoice list filter 400 on a bad id; API.md chassis rows. Report `docs/reports/audit-phase-X2.md`; follow-ups in TODO "New from the X2 audit".
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X3.1` (plan first).
+- Open questions: part payment at the counter; manual tests X2.1–X2.6 pending.
+- Traps: the e2e sign-up limit (60 an hour): the audit used one full run, so wait an hour before another.
+
+### 2026-12-02 05:20 — account unknown (env unset) — phase X2 closed
+- State: phase X2 closed (exit check met; tests reused from `c81e777`; check-docs, check-migrations and hygiene run now); tag `phase-X2`. Nothing half built.
+- Last commit: `c81e777` fix(person): X2.6 review — seller reported, scan safe when the hub is down, neutral citizen view
+- Changed: trackers only (CHANGELOG `[Phase X2]`, STATUS, TODO).
+- Next: `/clear`, `/catchup`, then `/audit-phase X2`, then `/subphase X3.1` (Opus).
+- Open questions: part payment at the counter (X2.3); manual tests X2.1–X2.6 pending.
+- Traps: the e2e sign-up limit was nearly used today (two full runs and one single spec): an audit that runs e2e should wait an hour.
+
+### 2026-12-02 05:00 — account unknown (env unset) — X2.6 independent review done
+- State: independent ★ review of X2.6 done (fresh `phase-reviewer`, session not cleared, no tests run by the reviewer): PASS WITH FIXES, 0 high, 3 medium fixed, 4 of 8 low fixed, rest in TODO Follow-ups "New from X2.6". Nothing half built.
+- Last commit: `8e9faf6` chore(handoff): X2.6 done, independent review due
+- Changed: seller reported after a transfer; nightly scan skips owners while the hub is down (`skipped`), `HUB_DOWN_SECONDS`; citizen view turns officer limit errors neutral; automatic NID check warns on hub down; system check `person.E001/E002`. `make ci` (2492 / 677) and e2e 45/45 green.
+- Next: `/clear`, `/catchup`, then `/phase-done X2`, then `/audit-phase X2`, then `/subphase X3.1` (Opus).
+- Open questions: none new; manual tests pending (X2.3–X2.6 and earlier).
+- Traps: two full e2e runs and one single-spec run today: the 60-an-hour sign-up limit is close if another full run follows within the hour.
+
+### 2026-12-02 03:47 — account unknown (env unset) — X2.6 done (★ review due)
+- State: X2.6 built, checked and committed; nothing half built. In-session `phase-reviewer`: PASS WITH FIXES (0 high, 5 medium fixed, 10 low: 5 fixed, rest in TODO Follow-ups "New from X2.6"). **The independent ★ review in a fresh session is still due** before `/phase-done X2`.
+- Last commit: `6de7d5f` feat(person): per-NID limits for every kind, a mock national hub and the new NID portal
+- Changed: `person/nid_limits.py` (`NidLimitService.check/reserve`, 5 kinds, counters registered per app, ADR-X29); settings group `nid_limits` (8 settings, `settings.dscc.nid_limits`, 130 permissions); `integrations/intercc` HTTP adapter + mock; `NATIONAL_NID_PEPPER`, `HUB_*` env (dev on, prod off); Celery `person.report_nid_counts` after every application/registration status change; `hub_sync`; flag `HUB_UNAVAILABLE`; citizens see one neutral `NEEDS_REVIEW` line; nidmock `hub` app (+ `hub/0001`), portal at `/nidmock/` (admin moved to `/nidmock/admin/`, login `/nidmock/login/`), 300 records. Fixed the citizen wizard losing uploads (the X2.3 e2e flake).
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X2.6` (tell it not to run tests); then `/phase-done X2` and `/audit-phase X2`; then `/subphase X3.1`.
+- Open questions: none new. Manual tests pending (X2.3–X2.6 and earlier); the portal and hub admin were never looked at in a browser.
+- Traps: `make nidmock-test` is not in `make ci`: run it after any `nidmock/` change. The nidmock container runs `seed_hub` at start (Compose `command`); after a nidmock code change `make nidmock-up`. In dev every NID check may call the hub (HTTP, 3 s timeout, 30 s cache): if nidmock is down, applications get `HUB_UNAVAILABLE`. A full e2e run was done once today plus two single-spec runs: mind the 60-an-hour sign-up limit.
+
+### 2026-12-02 02:30 — account unknown (env unset) — X2.5 done
+- State: X2.5 built, checked (`make ci` 2438 / 675, coverage 93.84 %, e2e 45/45, lint clean) and committed; nothing half built. Not ★ (self-review). Phase X2 is 5/6; X2.6 is the last and a ★ sub-phase.
+- Last commit: `78767a1` feat(core): the city identity is a setting (name, code, logo, plate prefix, map centre)
+- Changed: settings group `city` (13 settings, permission `settings.dscc.city`, 129 permissions); `core/city.py` is the one reader (ADR-X28); `{city}` token in `core/numbering.py`; every PDF gets `city` from `core/pdf.render_bytes`; e-mail, SMS/OTP, `core/messages.py` (`{city_*}` tokens), status wording (`city.fill`), notification defaults (`{{ city_name }}`, `{{ city_short }}`), Mushak, signatory, SMS sender read it; public `GET /api/v1/core/city/` and `/core/city/logo/`; frontend `useCity()`, `{{cityName}}`/`{{cityShort}}`/`{{cityCode}}` in 26 locale files, logo upload in the City settings group. No migration (settings rows).
+- Next: `/clear`, `/model opus`, `/catchup`, then `/subphase X2.6` (★ Opus: plan first, then an independent review in a fresh session before X3); then `/phase-done X2` and `/audit-phase X2`.
+- Open questions: part payment at the counter (decision, TODO "New from X2.3 and X2.4"); a bare `8801…` mobile in the global search (unchecked); `stash@{0}` kept untouched (decided 2026-12-02); manual tests pending (X2.3, X2.4, X2.5 and all earlier); the City settings page, logo upload and map re-centring were never opened in a browser.
+- Traps: **no module may read the database at import time** (a notification sample did; `core/tests/test_x25_city.py` has a guard; check with `python -W error::RuntimeWarning manage.py check`). A text that names the corporation must come from `core/city.py` or the locale variables: `core/tests/test_x25_city_scan.py` and `frontend/src/shared/city/noCityName.test.ts` fail otherwise (enum `_()` labels, seeds, geo tools and the default organisation and payee rows are allow-listed with a reason). A frontend test that compares with a raw locale string uses `cityWords` (`test/utils.tsx`); a test of anything that reads the city through the i18n module cannot rely on `vi.mock('@/shared/api/client')` (the setup loads it first): stub `fetch`. Saved notification texts keep their old words. Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must be empty; the e2e sign-up limit (60 an hour, about 20 per full run) is used up by repeats: never repeat a run.
+
+### 2026-12-02 01:15 — account unknown (env unset) — X2.4 done, X2.5 plan approved
+- State: X2.3 and X2.4 built, checked (`make ci` 2423 / 665, e2e 45/45) and committed; X2.5 survey done and its plan approved by the human, **no X2.5 code written**. Nothing half built. Not ★ (self-review).
+- Last commit: `e895694` docs(todo): collect every open X2.3 and X2.4 gap in the follow-ups (before it: `8d8def3` X2.4, `4329358` X2.3)
+- Changed: X2.3 counter payments (panel on the application and task screens, search by application no./name/mobile/NID by POST, police-division scope, `officer` payment grants, staff receipt rule, ADR-X26); X2.4 Blue Book Bangla only with fitness, dues, services, cases and fines, accidents, `records` refreshed in place with the same number after 15 event types (`fleet/bluebook_*.py`, ADR-X27). No migration in either.
+- Next: `/clear`, `/catchup`, then `/subphase X2.5` (Sonnet): the approved plan is in STATUS "In progress".
+- Open questions: part payment at the counter (needs a decision, TODO "New from X2.3 and X2.4"); a bare `8801…` mobile in the global search (unchecked); `stash@{0}` kept untouched (decided 2026-12-02); manual tests pending (X2.3, X2.4 and all earlier).
+- Traps: **a Claude session started by the Claude daemon (`--fork-session`) kept relaunching `make ci`**; before any test run check `pgrep -af 'fork-session|make ci|pytest'` and that no `pg_stat_activity` rows exist for `test_dscc%`. The e2e sign-up limit is 60 an hour per address and one full run uses about 20: never repeat runs (the used count is in the Django cache key `throttle_signup_ip_<ip>`; do not clear it). `pypdf` cannot check Bengali words: assert them in the rendered HTML, digits and codes in the PDF. `World.actor` holds the counter rights (`iam.testing.give_counter_rights`); a test that needs a refused user uses `person("cro")`. In workflow tests call `seed_police` after `approved()`, not before.
+
 ### 2026-12-01 19:09 — account unknown (env unset) — X2.1 independent review done
 - State: independent ★ review of X2.1 done (fresh session, `phase-reviewer`, no tests run): PASS WITH FIXES, 0 high, 2 medium, 8 low. The human said **no fixing now**: every finding is in TODO.md Follow-ups → "New in Revision X". Nothing half built.
 - Last commit: `89c9738` chore(handoff): X2.1 done

@@ -113,6 +113,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-03 | X4 audit | Pass with deferred items (`phase-X4-audited`): 1 high, 6 mediums and 8 lows fixed; X4.1 independently reviewed; ADR-X40. `make ci` 2857/736 green; e2e 45/45. Next: X5.1. |
 | 2026-12-03 | phase X4 | Closed and tagged `phase-X4`. 266 enforcement, report and record tests, migrations, docs and hygiene run now; `make ci` and e2e reused from `2c4ecaa`. Next: `/audit-phase X4` with the X4.1 review. |
 | 2026-12-03 | X4.2 | Accident screens and statuses, history on profiles, inspector panel, police dashboard, datasets (ADR-X39). `make ci` 2843/734 green; e2e 45/45. Next: `/phase-done X4`, audit with the X4.1 review. |
-| 2026-12-03 | X4.1 ★ | Cases and fines: filing screen, payer rules, citizen page, notices, block setting (ADR-X37). Review 2 high / 3 medium fixed; `make ci` 2829/729 green; e2e 45/45. Next: independent review, then X4.2. |
-| 2026-12-03 | X3 audit | Pass with deferred items (`phase-X3-audited`): 2 high and the mediums fixed, 2 mediums deferred; ADR-X36. `make ci` 2795/724 green; e2e 45/45. Next: X4.1. |
-| 2026-12-03 | phase X3 | Closed and tagged `phase-X3`. 269 licensing and module tests, docs, migrations and hygiene run now; `make ci` and e2e reused from `a828683`. |
