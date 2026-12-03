@@ -127,12 +127,11 @@ def test_licence_applications_stay_out_of_the_registration_list(officer, citizen
     )
 
 
-def test_a_citizen_cannot_start_a_model_approval_or_a_manufacturer_licence_yet(officer, citizen):
+def test_a_citizen_cannot_start_a_model_approval_yet(officer, citizen):
+    # X5.1 opened the manufacturer licence to citizens (apps/manufacturing/tests)
     c = client(citizen)
     model = c.post(CIT, {"type": "MODEL_APPROVAL"}, format="json")
     assert model.status_code == 400  # from the manufacturer portal (X5)
-    company = c.post(CIT, {"type": "MANUFACTURER_LICENCE"}, format="json")
-    assert company.status_code == 422 and company.json()["code"] == "LICENCE_TYPE_NOT_OPEN"
     assert c.get(CIT).json() == []  # nothing was made, nothing to pay
 
 

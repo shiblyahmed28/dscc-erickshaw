@@ -4,6 +4,7 @@ from django.urls import URLPattern, URLResolver, path
 
 from apps.enforcement import citizen_views as case_views
 from apps.licensing import views as licensing_views
+from apps.manufacturing import views as manufacturing_views
 from apps.workflow import licence_views
 
 from . import payment_views, views
@@ -167,6 +168,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "licence-applications/<str:pk>/withdraw/",
         licence_views.CitizenLicenceWithdrawView.as_view(),
         name="citizen-licence-application-withdraw",
+    ),
+    # X5.1: what the manufacturer application form offers (speedometers, limits)
+    path(
+        "manufacturer-options/",
+        manufacturing_views.CitizenManufacturerOptionsView.as_view(),
+        name="citizen-manufacturer-options",
     ),
     # X3.1: "আমার লাইসেন্স" (own licences only)
     path("cases/", case_views.CitizenCasesView.as_view(), name="citizen-cases"),  # X4.1

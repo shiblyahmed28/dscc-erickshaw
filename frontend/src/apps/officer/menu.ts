@@ -308,6 +308,14 @@ const GROUPS: GroupDefinition[] = [
     module: 'manufacturer',
     items: [
       {
+        key: 'speedometers',
+        path: '/speedometers',
+        icon: Gauge,
+        permission: 'page.speedometers',
+        phase: 'X5.1',
+        ready: true,
+      },
+      {
         key: 'chassisReview',
         path: '/chassis-review',
         icon: ClipboardCheck,

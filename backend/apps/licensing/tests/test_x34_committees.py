@@ -17,6 +17,7 @@ from apps.finance import invoices
 from apps.licensing import committee_documents, committees
 from apps.licensing.enums import AppointmentStatus, RoundStatus
 from apps.licensing.models import Appointment, CommitteeRound, CommitteeVote
+from apps.manufacturing.tests.factories import make_file
 from apps.person.tests.factories import make_person
 from apps.workflow import (
     appeals,
@@ -24,6 +25,7 @@ from apps.workflow import (
     approvals,
     engine,
     licence_apps,
+    required_documents,
     transitions,
 )
 from apps.workflow.enums import (
@@ -35,7 +37,12 @@ from apps.workflow.enums import (
     StageKind,
     StepStatus,
 )
-from apps.workflow.models import Application, ApprovalPolicy, ApprovalStep
+from apps.workflow.models import (
+    Application,
+    ApplicationDocument,
+    ApprovalPolicy,
+    ApprovalStep,
+)
 
 pytestmark = pytest.mark.django_db
 S = ApplicationState
@@ -83,6 +90,17 @@ def submitted(actor: Any, *, second: bool = False) -> Application:
         assert engine.start_workflow(app=app, actor=actor)
     app.refresh_from_db()
     return app
+
+
+def attach_required(actor: Any, app: Application) -> None:
+    for doc in required_documents.documents_for(app.type):
+        if doc.required:
+            ApplicationDocument.objects.create(
+                application=app,
+                doc_type=doc.doc_type,
+                subtype=doc.subtype,
+                file=make_file(actor),
+            )
 
 
 def round_of(app: Application) -> CommitteeRound:
@@ -291,6 +309,11 @@ def test_a_return_sends_it_back_and_the_resubmission_opens_a_new_round(rbac_admi
     history = app.status_history.order_by("-at", "-id").first()
     assert history is not None and history.note == "নকশা সংযুক্ত করুন"
 
+    # X5.1: a resubmission needs the required papers, whoever sends it
+    assert code_of(lambda: approvals.resubmit(actor=rbac_admin, application=app)) == (
+        "DOCUMENTS_MISSING"
+    )
+    attach_required(rbac_admin, app)
     approvals.resubmit(actor=rbac_admin, application=app)
     app.refresh_from_db()
     second = round_of(app)

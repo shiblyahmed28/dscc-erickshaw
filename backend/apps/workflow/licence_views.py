@@ -25,6 +25,7 @@ from apps.iam.models import User
 from . import approval_selectors, licence_apps, required_documents, selectors
 from .enums import LICENCE_TYPES, STATE_INFO
 from .models import Application
+from .serializers import clean_form_data
 
 
 def _label(state: str) -> dict[str, str]:
@@ -60,13 +61,11 @@ def _invoices(app: Application) -> list[dict[str, Any]]:
 
 def _documents(app: Application) -> list[dict[str, Any]]:
     rows = app.documents.select_related("file").order_by("created_at")
-    keys: dict[str, str] = {
-        str(d.doc_type): d.key for d in required_documents.documents_for(app.type)
-    }
+    keys = {(str(d.doc_type), d.subtype): d.key for d in required_documents.documents_for(app.type)}
     return [
         {
             "id": str(d.pk),
-            "key": keys.get(d.doc_type, ""),
+            "key": keys.get((d.doc_type, d.subtype), ""),
             "doc_type": d.doc_type,
             "status": d.status,
             "file_id": str(d.file_id) if d.file_id else None,
@@ -117,7 +116,9 @@ def _common(app: Application) -> dict[str, Any]:
         "submitted_at": app.submitted_at.isoformat() if app.submitted_at else None,
         "form_open": app.state in licence_apps.EDITABLE,
         "can_withdraw": app.state in licence_apps.WITHDRAWABLE,
-        "sections": form.get("sections") or {},
+        # a NID in a section is stored sealed; the reader (staff, or the applicant who typed it)
+        # gets it in full (ADR-X01, ADR-X12)
+        "sections": clean_form_data(form.get("sections") or {}),
         "licence_kind": (form.get("licence") or {}).get("kind", ""),
         "invoices": _invoices(app),
         "required_documents": _required(app),
@@ -177,7 +178,7 @@ class StaffLicenceApplicationSerializer(LicenceApplicationSerializer):
 
 
 # what a citizen may start here (REVISION_X §8): a model approval comes from the manufacturer
-# portal (X5), and a manufacturer licence only once X5 registers what its licence carries
+# portal (X5.3); an approved manufacturer application waits for its company (X5.2)
 CITIZEN_TYPES = ("DRIVING_LICENCE", "GARAGE_LICENCE", "MANUFACTURER_LICENCE", "LICENCE_RENEWAL")
 
 

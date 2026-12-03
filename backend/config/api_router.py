@@ -21,6 +21,7 @@ APP_ROUTES = [
     "citizen",
     "enforcement",
     "licensing",
+    "manufacturing",
 ]
 
 urlpatterns = [

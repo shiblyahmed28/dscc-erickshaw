@@ -777,6 +777,35 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই মডেলের অনুমোদন প্রত্যাহার করা হয়েছে।",
         "The approval of this model has been withdrawn.",
     ),
+    # X5.1: the speedometer master and the manufacturer application form
+    "SPEEDOMETER_DATES_INVALID": (
+        "মেয়াদের শেষ তারিখ অনুমোদনের তারিখের আগে হতে পারে না।",
+        "The last valid day cannot be before the approval date.",
+    ),
+    "SPEEDOMETER_APPROVAL_TAKEN": (
+        "এই বুয়েট অনুমোদন নম্বর ইতিমধ্যে তালিকায় আছে।",
+        "This BUET approval number is already on the list.",
+    ),
+    "SPEEDOMETER_NOT_LISTED": (
+        "বুয়েট অনুমোদিত চালু তালিকা থেকে একটি স্পিডোমিটার বেছে নিন।",
+        "Pick a speedometer from the BUET-approved list.",
+    ),
+    "MFR_FORM_INVALID": (
+        "ফরমের কিছু তথ্য সঠিক নয়।",
+        "Some details in the form are not valid.",
+    ),
+    "MFR_FORM_INCOMPLETE": (
+        "জমা দেওয়ার আগে প্রতিষ্ঠান, মালিক/পরিচালক ও মডেলের তথ্য সংরক্ষণ করুন।",
+        "Save the company, the owners or directors and the model before you submit.",
+    ),
+    "MFR_SPEED_LIMITER_HIGH": (
+        "গতি সীমাবদ্ধক {limit} কিমি/ঘণ্টার বেশি হতে পারবে না।",
+        "The speed limiter cannot be rated above {limit} km/h.",
+    ),
+    "MFR_HORN_HIGH": (
+        "হর্ন {limit} ডেসিবেলের বেশি হতে পারবে না।",
+        "The horn cannot be rated above {limit} dB.",
+    ),
     "MANUFACTURER_LICENCE_REQUIRED": (
         "প্রস্তুতকারকের লাইসেন্স নম্বর ও মেয়াদ দিতে হবে।",
         "The manufacturer's licence number and expiry date are required.",

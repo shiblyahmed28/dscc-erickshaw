@@ -414,6 +414,7 @@ As built on 2026-11-30 (checked against the models). W9–W11 are **partly built
 | Licences (X3.1, ADR-X31) | `licensing_licence`: `kind`, `licence_no` (unique), `holder_person`, `organisation`, `subject_type` + `subject_id` (generic link: model, garage, charging point, manufacturer), `ward`, `status`, `status_reason`, `status_changed_at`, `issued_at`, `valid_from`, `valid_until` (empty only for MODEL), `issued_by`, `quota_total`/`quota_used` (MODEL only, never over), `parent` (MODEL → MANUFACTURER), `source_application`, `pdf_file`; checks for the holder, dates and quota; one live licence per subject and kind and one live MANUFACTURER per organisation (partial unique). `licensing_licence_event`: `licence`, `type`, `actor`, `reason`, `data`, `at`, `dedupe_key` (unique: a job's write happens once). QR tokens of target type `LICENCE` sit in `fleet_qrtoken` |
 | Appointments and checklists (X3.3, ADR-X33) | `licensing_appointment_place` (names, address, ward, `purposes[]`), `licensing_appointment_slot` (`booked <= capacity` check, unique per place, date and start), `licensing_appointment` (one SCHEDULED per application and purpose; officers in `licensing_appointment_officers`), `licensing_appointment_change` (history); `licensing_checklist_template` (unique kind+version, one current per kind), `_section`, `_item`; `licensing_checklist_run` (one DRAFT per application and template), `licensing_checklist_answer` (limits and points stored at signing) |
 | Committees (X3.4, ADR-X34) | `licensing_committee` (one active per purpose), `_membership` (chair/secretary/member from–to; one open seat per user, one chair, one secretary), `_round` (application, step, purpose, number, status, decision, `summary` of members and votes at the decision, minutes file; one OPEN per step), `_vote` (one per member and round), `_attachment`. `workflow` stage kind and organisation `COMMITTEE`; `iam` organisation and role kind `COMMITTEE` |
+| Manufacturer application (X5.1, ADR-X41) | `manufacturing_speedometer` (BUET-approved speedometers: maker, model, approval number unique ignoring case, approval date, `valid_until` not before it, certificate file, active; never deleted). The application form itself is `workflow_application.form_data["sections"]` (company, owners with sealed NIDs, model) until X5.2 makes records of it |
 | Reports (W11.1) | `reports_report_definition`, `reports_report_export` (exports are links with an expiry, never attachments); KPI views `rpt_vehicle_status`, `rpt_kpi_daily` (P5.1) |
 
 ## 5. Retired in W0.2
@@ -429,7 +430,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-132 managed tables in 14 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+133 managed tables in 15 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### compliance
 
@@ -566,6 +567,12 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `licensing_licence` | Licence | kind, licence_no, holder_person_id → person_person, organisation_id → iam_organisation, subject_type_id → django_content_type, subject_id, ward_id → geo_ward, status, status_reason, status_changed_at, issued_at, valid_from, valid_until, issued_by_id → iam_user, quota_total, quota_used, parent_id → licensing_licence, source_application_id → workflow_application, pdf_file_id → core_file | licensing_has_holder, licensing_org_kinds_have_organisation, licensing_person_kinds_have_person, licensing_valid_until_unless_model, licensing_valid_range, licensing_quota_only_model, licensing_quota_not_over, licensing_model_has_parent, licensing_subject_pair, licensing_one_live_manufacturer_per_org, licensing_one_live_per_subject |
 | `licensing_licence_event` | LicenceEvent | licence_id → licensing_licence, type, actor_id → iam_user, reason, data, at, dedupe_key | — |
 
+### manufacturing
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `manufacturing_speedometer` | Speedometer | is_active, maker, model_name, buet_approval_no, buet_approved_on, valid_until, certificate_id → core_file | manufacturing_speedometer_approval_uniq, manufacturing_speedometer_valid_range |
+
 ### notify
 
 | Table | Model | Columns | Constraints |
@@ -644,7 +651,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | compliance | InspectionResultCode | PASS, FAIL |
 | core | ActorType | USER, CITIZEN, SYSTEM |
 | core | AuditAction | CREATE, UPDATE, DELETE, APPROVE, REJECT, RETURN, ESCALATE, SUBMIT, ISSUE, CANCEL, SUSPEND, REINSTATE, PAYMENT, REFUND, VIEW_SENSITIVE, EXPORT, LOGIN, LOGOUT, CONFIG_CHANGE, IMPORT |
-| core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, CHECKLIST_PHOTO, COMMITTEE_FILE, OTHER |
+| core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, CHECKLIST_PHOTO, COMMITTEE_FILE, SPEEDOMETER_CERT, OTHER |
 | enforcement | AccidentStatus | REPORTED, UNDER_INVESTIGATION, CLOSED, FORWARDED |
 | enforcement | CaseStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
 | enforcement | Injury | NONE, MINOR, SERIOUS, DEATH |

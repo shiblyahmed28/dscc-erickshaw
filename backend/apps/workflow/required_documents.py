@@ -80,6 +80,34 @@ LICENCE_DOCUMENTS: dict[str, RequiredDocument] = {
         RequiredDocument("buet_clearance", DocType.BUET_CLEARANCE),
     )
 }
+
+
+def _other(key: str, subtype: str) -> RequiredDocument:
+    return RequiredDocument(key, DocType.OTHER, subtype=subtype)
+
+
+# X5.1: papers only a manufacturer application carries (REVISION_X §8.1): the company's, and the
+# photos of the four sides of the model
+MANUFACTURER_DOCUMENTS: dict[str, RequiredDocument] = {
+    d.key: d
+    for d in (
+        _other("bin_certificate", "BIN_CERT"),
+        _other("environment_clearance", "ENVIRONMENT"),
+        _other("product_brochure", "BROCHURE"),
+        _other("quality_control_plan", "QUALITY_PLAN"),
+        _other("battery_takeback", "BATTERY_TAKEBACK"),
+        _other("model_photo_front", "MODEL_FRONT"),
+        _other("model_photo_back", "MODEL_BACK"),
+        _other("model_photo_left", "MODEL_LEFT"),
+        _other("model_photo_right", "MODEL_RIGHT"),
+    )
+}
+DRIVER_ONLY_DOCUMENTS = (
+    "photo",
+    "medical_certificate",
+    "training_certificate",
+    "education_certificate",
+)
 LICENCE_DOC_TYPES = (
     ApplicationType.MANUFACTURER_LICENCE,
     ApplicationType.MODEL_APPROVAL,
@@ -95,7 +123,13 @@ def _licence_documents(application_type: str) -> tuple[RequiredDocument, ...]:
     from apps.core import settings_store
 
     wanted = set(settings_store.get_value(f"LICENCE_DOCS_{application_type}") or [])
-    return tuple(replace(d, required=d.key in wanted) for d in LICENCE_DOCUMENTS.values())
+    papers = dict(LICENCE_DOCUMENTS)
+    if application_type == ApplicationType.MANUFACTURER_LICENCE:
+        # a manufacturer has no use for a driver's papers, and the others none for these
+        for key in DRIVER_ONLY_DOCUMENTS:
+            papers.pop(key)
+        papers.update(MANUFACTURER_DOCUMENTS)
+    return tuple(replace(d, required=d.key in wanted) for d in papers.values())
 
 
 def documents_for(application_type: str) -> tuple[RequiredDocument, ...]:

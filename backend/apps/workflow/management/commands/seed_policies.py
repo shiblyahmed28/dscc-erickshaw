@@ -232,6 +232,8 @@ def _seed_chain(
     name_en: str,
     steps: list[dict],
     stdout: Any = None,
+    *,
+    replace: bool = False,
 ) -> bool:
     """Make a stage chain the active all-zones policy of ``app_type``. A policy that already has
     payment stages is left alone; an older one is closed and replaced by a new version. Returns
@@ -239,7 +241,7 @@ def _seed_chain(
     current = ApprovalPolicy.objects.filter(
         application_type=app_type, op_zone__isnull=True, is_active=True
     ).first()
-    if current is not None and _is_new_registration_chain(current):
+    if current is not None and not replace and _is_new_registration_chain(current):
         # W7.2: an active chain made before the handover keeps its steps but gets the gate
         for step in current.steps.filter(code="COLLECTION"):
             if "HANDED_OVER" not in step.gates:
@@ -310,7 +312,9 @@ def seed_fitness_renewal(stdout: Any = None) -> bool:
 # X3.2: licence applications. The application fee is paid before the form (outside the chain);
 # the chain is submit → verification → decision → licence fee (where one exists) → ISSUE_LICENCE.
 # X3.3, X3.4 and the modules (X5 to X7) add appointments, checklists and committee rounds to them.
-def _licence_steps(licence_fee: str = "") -> list[dict]:
+def _licence_steps(
+    licence_fee: str = "", *, verifier: str = "verification_officer", committee: bool = False
+) -> list[dict]:
     after_decision = S.LICENCE_FEE_DUE if licence_fee else S.AWAITING_ISSUE
     steps: list[dict] = [
         dict(
@@ -327,7 +331,7 @@ def _licence_steps(licence_fee: str = "") -> list[dict]:
             name_en="Verification",
             stage_kind=StageKind.TASK,
             organisation_kind="DSCC",
-            role="verification_officer",
+            role=verifier,
             gates=["DOCS_VERIFIED"],
             allow_reject=True,
             entry_state=S.UNDER_VERIFICATION,
@@ -344,6 +348,17 @@ def _licence_steps(licence_fee: str = "") -> list[dict]:
             done_state=after_decision,
         ),
     ]
+    if committee:  # X5.1: the committee's chair decides, not an officer (REVISION_X §8.1)
+        steps[-1] = dict(
+            code="COMMITTEE_DOCUMENTS",
+            name_bn="কমিটির নথি পর্যালোচনা",
+            name_en="Committee document review",
+            stage_kind=StageKind.COMMITTEE,
+            organisation_kind="COMMITTEE",
+            allow_reject=True,
+            entry_state=S.UNDER_COMMITTEE_REVIEW,
+            done_state=after_decision,
+        )
     if licence_fee:
         steps.append(
             dict(
@@ -381,16 +396,44 @@ LICENCE_CHAINS: tuple[tuple[str, str, str, str], ...] = (
 )  # fmt: skip
 
 
+def _licence_chain(app_type: str, fee: str) -> list[dict]:
+    if app_type == ApplicationType.MANUFACTURER_LICENCE:
+        return _licence_steps(fee, verifier="licence_verification_officer", committee=True)
+    return _licence_steps(fee)
+
+
+def _is_x32_manufacturer_chain(policy: ApprovalPolicy) -> bool:
+    """The generic chain X3.2 seeded for manufacturers, never edited: an officer verifies, the CRO
+    decides. X5.1 replaces it (as a new version); an administrator's own chain is left alone."""
+    steps = list(policy.steps.select_related("role").order_by("step_no"))
+    shape = [(s.code, s.role.code if s.role else "") for s in steps]
+    untouched = policy.version == 1 and policy.updated_by_id is None  # an edit in place stamps it
+    return untouched and shape == [
+        ("SUBMIT", ""),
+        ("VERIFICATION", "verification_officer"),
+        ("DECISION", "cro"),
+        ("LICENCE_FEE", ""),
+        ("ISSUE", ""),
+    ]
+
+
 def seed_licence_policies(stdout: Any = None) -> int:
     """One all-zones chain per licence type, made only when the type has no active all-zones
     policy (an administrator's edited chain is never replaced). Returns how many were made."""
     made = 0
     for app_type, name_bn, name_en, fee in LICENCE_CHAINS:
-        if ApprovalPolicy.objects.filter(
+        current = ApprovalPolicy.objects.filter(
             application_type=app_type, op_zone__isnull=True, is_active=True
-        ).exists():
+        ).first()
+        replace = (
+            current is not None
+            and app_type == ApplicationType.MANUFACTURER_LICENCE
+            and _is_x32_manufacturer_chain(current)
+        )
+        if current is not None and not replace:
             continue
-        made += int(_seed_chain(app_type, name_bn, name_en, _licence_steps(fee), stdout))
+        steps = _licence_chain(app_type, fee)
+        made += int(_seed_chain(app_type, name_bn, name_en, steps, stdout, replace=replace))
     return made
 
 

@@ -724,6 +724,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/manufacturer-options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: what the manufacturer application form offers: the BUET-approved speedometers in
+         *     force and the limits from the settings. Nothing about any person or company.
+         */
+        get: operations["citizen_manufacturer_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/me/": {
         parameters: {
             query?: never;
@@ -6389,6 +6409,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/manufacturing/speedometers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET ?q=&active=1``; ``POST`` and ``PATCH`` (a city-wide master: all-zones holders only).
+         *     Nothing is deleted: switch a row off.
+         */
+        get: operations["manufacturing_speedometers_list"];
+        put?: never;
+        /**
+         * @description ``GET ?q=&active=1``; ``POST`` and ``PATCH`` (a city-wide master: all-zones holders only).
+         *     Nothing is deleted: switch a row off.
+         */
+        post: operations["manufacturing_speedometers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/manufacturing/speedometers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET ?q=&active=1``; ``POST`` and ``PATCH`` (a city-wide master: all-zones holders only).
+         *     Nothing is deleted: switch a row off.
+         */
+        get: operations["manufacturing_speedometers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description ``GET ?q=&active=1``; ``POST`` and ``PATCH`` (a city-wide master: all-zones holders only).
+         *     Nothing is deleted: switch a row off.
+         */
+        patch: operations["manufacturing_speedometers_partial_update"];
+        trace?: never;
+    };
     "/api/v1/notify/dev/sms-outbox/": {
         parameters: {
             query?: never;
@@ -11605,7 +11673,7 @@ export interface components {
             readonly mime_type: string;
             readonly size_bytes: number;
             readonly sha256: string;
-            readonly purpose: components["schemas"]["PurposeB6dEnum"];
+            readonly purpose: components["schemas"]["PurposeBd9Enum"];
         };
         FileAppeal: {
             grounds: string;
@@ -11663,7 +11731,7 @@ export interface components {
         FileUpload: {
             /** Format: uri */
             file: string;
-            purpose: components["schemas"]["PurposeB6dEnum"];
+            purpose: components["schemas"]["PurposeBd9Enum"];
         };
         FiledCases: {
             cases: components["schemas"]["EnfCase"][];
@@ -12303,6 +12371,14 @@ export interface components {
             readonly seats: number[];
             readonly licence_valid: boolean;
             readonly organisation_code: string;
+        };
+        ManufacturerFormOptions: {
+            speedometers: components["schemas"]["SpeedometerOption"][];
+            max_speed_limiter_kmh: string;
+            max_horn_db: string;
+            seats: number[];
+            battery_types: string[];
+            max_owners: number;
         };
         ManufacturerWrite: {
             code?: string;
@@ -13150,6 +13226,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Registration"][];
         };
+        PaginatedSpeedometerList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Speedometer"][];
+        };
         PaginatedUserAdminList: {
             /** @example 123 */
             count: number;
@@ -13619,6 +13710,21 @@ export interface components {
             readonly speed_limit_kmh?: number;
             readonly boundary_source?: components["schemas"]["BoundarySourceEnum"];
             readonly is_active?: boolean;
+        };
+        PatchedSpeedometer: {
+            /** Format: uuid */
+            readonly id?: string;
+            maker?: string;
+            model_name?: string;
+            buet_approval_no?: string;
+            /** Format: date */
+            buet_approved_on?: string;
+            /** Format: date */
+            valid_until?: string;
+            /** Format: uuid */
+            certificate?: string;
+            readonly certificate_name?: string;
+            is_active?: boolean;
         };
         PatchedTemplate: {
             /** Format: uuid */
@@ -14501,10 +14607,11 @@ export interface components {
          *     * `REPORT_EXPORT` - Report export
          *     * `CHECKLIST_PHOTO` - Checklist photo
          *     * `COMMITTEE_FILE` - Committee file
+         *     * `SPEEDOMETER_CERT` - Speedometer certificate
          *     * `OTHER` - Other
          * @enum {string}
          */
-        PurposeB6dEnum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "GARAGE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "CHECKLIST_PHOTO" | "COMMITTEE_FILE" | "OTHER";
+        PurposeBd9Enum: "PERSON_DOC" | "APPLICATION_DOC" | "VEHICLE_PHOTO" | "GARAGE_PHOTO" | "EVIDENCE" | "STAFF_PHOTO" | "STAFF_SIGNATURE" | "GENERATED_PDF" | "IMPORT" | "REPORT_EXPORT" | "CHECKLIST_PHOTO" | "COMMITTEE_FILE" | "SPEEDOMETER_CERT" | "OTHER";
         Question: {
             question: string;
         };
@@ -15136,6 +15243,29 @@ export interface components {
             readonly geometry: {
                 [key: string]: unknown;
             } | null;
+        };
+        Speedometer: {
+            /** Format: uuid */
+            readonly id: string;
+            maker: string;
+            model_name: string;
+            buet_approval_no: string;
+            /** Format: date */
+            buet_approved_on: string;
+            /** Format: date */
+            valid_until: string;
+            /** Format: uuid */
+            certificate: string;
+            readonly certificate_name: string;
+            is_active?: boolean;
+        };
+        /** @description What an applicant picks from: no certificate, no history. */
+        SpeedometerOption: {
+            /** Format: uuid */
+            id: string;
+            maker: string;
+            model_name: string;
+            buet_approval_no: string;
         };
         /** @description Shape of the citizen and staff payloads (for the OpenAPI schema). */
         StaffLicenceApplication: {
@@ -17387,6 +17517,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FileLink"];
+                };
+            };
+        };
+    };
+    citizen_manufacturer_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManufacturerFormOptions"];
                 };
             };
         };
@@ -27443,6 +27592,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LicenceDetail"];
+                };
+            };
+        };
+    };
+    manufacturing_speedometers_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSpeedometerList"];
+                };
+            };
+        };
+    };
+    manufacturing_speedometers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Speedometer"];
+                "application/x-www-form-urlencoded": components["schemas"]["Speedometer"];
+                "multipart/form-data": components["schemas"]["Speedometer"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Speedometer"];
+                };
+            };
+        };
+    };
+    manufacturing_speedometers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this speedometer. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Speedometer"];
+                };
+            };
+        };
+    };
+    manufacturing_speedometers_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this speedometer. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSpeedometer"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSpeedometer"];
+                "multipart/form-data": components["schemas"]["PatchedSpeedometer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Speedometer"];
                 };
             };
         };

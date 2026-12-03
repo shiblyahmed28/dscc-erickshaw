@@ -36,6 +36,7 @@ Read in the code on 2026-11-30. Plain-language version: `ABOUT.md`.
 
 ### Manufacturers
 - **Tables:** `fleet_manufacturer`, `fleet_manufacturer_capacity`, `fleet_chassis_batch`, `fleet_chassismaster`, `fleet_battery`, `fleet_vehiclebattery`.
+- **Licence application (X5.1, ADR-X41):** online form (company, owners, first model), BUET speedometer master (`manufacturing_speedometer`, `/manufacturing/speedometers/`, screen `/speedometers`), document check, committee documents round, licence fee; waits in `AWAITING_ISSUE` until X5.2 makes the company, factory visit and licence.
 - **Rules enforced:** licence number and expiry required; add/submit only while valid and ACTIVE; hourly `fleet.expire_licences`; seats 2 or 4; speed-limiter and horn limits (`CHASSIS_MAX_SPEED_LIMITER_KMH` 25, `CHASSIS_MAX_HORN_DB` 40); two-step review (verification officer, then CRO); only approved chassis of a licensed maker can be picked.
 - **API:** `/fleet/manufacturers/`, `/fleet/portal/*`, `/fleet/chassis-review/*`, `/iam/act-as/manufacturers/`.
 - **Roles:** `manufacturer_admin`, `manufacturer_user` (`manufacturer.chassis_manage`), `chassis.verify` (verification officer), `chassis.approve` (CRO).

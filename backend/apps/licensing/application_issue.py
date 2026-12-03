@@ -27,16 +27,22 @@ def register_provider(application_type: str, provider: Provider) -> None:
     _providers[application_type] = provider
 
 
-# types whose licence needs data only a module form gives (the company of a manufacturer
-# licence, the parent and quota of a model): open to citizens once the module registers a
-# provider (X5)
-NEEDS_MODULE = ("MANUFACTURER_LICENCE", "MODEL_APPROVAL")
+# types a citizen cannot start until a module registers a provider (a model approval comes from
+# the manufacturer portal, X5.3)
+NEEDS_MODULE = ("MODEL_APPROVAL",)
 
 
 def ready_for(application_type: str) -> bool:
-    """Can an application of this type be issued (a provider is registered, or the default is
-    enough)?"""
+    """May an application of this type be started?"""
     return application_type in _providers or application_type not in NEEDS_MODULE
+
+
+def can_issue(app: Any) -> bool:
+    """A manufacturer licence needs a company. Until the module that makes one registers its
+    provider (X5.2) the approved application waits in AWAITING_ISSUE."""
+    if app.type != "MANUFACTURER_LICENCE" or app.type in _providers:
+        return True
+    return bool(((app.form_data or {}).get("licence") or {}).get("organisation_id"))
 
 
 def default_provider(app: Any) -> dict[str, Any]:
@@ -86,5 +92,7 @@ def register() -> None:
 
     @engine.system_action("ISSUE_LICENCE")
     def _issue_licence(app: Any, step: Any, actor: Any) -> bool:
+        if not can_issue(app):
+            return False
         issue_for_application(app, actor)
         return True

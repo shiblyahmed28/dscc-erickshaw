@@ -11,8 +11,6 @@ const LICENCE_CARDS: CitizenLicenceAppType[] = [
   'GARAGE_LICENCE',
   'MANUFACTURER_LICENCE',
 ]
-// the manufacturer licence opens online with its form (X5); until then the card says so
-const NOT_YET: CitizenLicenceAppType[] = ['MANUFACTURER_LICENCE']
 
 /** Citizen "নতুন আবেদন" (X3.2): e-rickshaw registration or one of three licences. A licence
  * application starts with its fee (the form opens after payment). */
@@ -48,7 +46,7 @@ export default function ApplyChooserPage() {
             </div>
             <Button
               className="min-h-11 justify-self-start"
-              disabled={start.isPending || NOT_YET.includes(type)}
+              disabled={start.isPending}
               aria-label={t(`apps.chooser.cards.${type}.title`)}
               onClick={() =>
                 start.mutate(
@@ -60,7 +58,7 @@ export default function ApplyChooserPage() {
                 )
               }
             >
-              {NOT_YET.includes(type) ? t('apps.chooser.soon') : t('apps.chooser.start')}
+              {t('apps.chooser.start')}
             </Button>
           </li>
         ))}

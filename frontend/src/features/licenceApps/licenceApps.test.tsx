@@ -1,8 +1,10 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import lic from '@/locales/bn/licences.json'
+import man from '@/locales/bn/manufacturer.json'
+import { ApiError } from '@/shared/api/errors'
 import { renderWithProviders } from '@/test/utils'
 import ApplyChooserPage from './pages/ApplyChooserPage'
 import LicenceApplicationPage from './pages/LicenceApplicationPage'
@@ -22,6 +24,9 @@ vi.mock('@/shared/auth/useMe', async (orig) => ({
   ...(await orig<typeof import('@/shared/auth/useMe')>()),
   useMe: () => mocks.me,
 }))
+
+// the map needs a real layout engine
+vi.mock('@/shared/map/LocationPicker', () => ({ LocationPicker: () => null }))
 
 const APP = {
   id: 'a1',
@@ -112,11 +117,11 @@ describe('licence applications (X3.2)', () => {
     expect(await screen.findByText('opened')).toBeInTheDocument()
   })
 
-  it('shows the manufacturer card but does not open it before X5', () => {
+  it('opens the manufacturer card (X5.1)', () => {
     renderWithProviders(<ApplyChooserPage />)
     expect(
       screen.getByRole('button', { name: lic.apps.chooser.cards.MANUFACTURER_LICENCE.title }),
-    ).toBeDisabled()
+    ).toBeEnabled()
   })
 
   it('shows the fee screen first and no submit while the fee is due', async () => {
@@ -132,6 +137,47 @@ describe('licence applications (X3.2)', () => {
       '/dues/i1/pay',
     )
     expect(screen.queryByRole('button', { name: lic.apps.app.submit })).toBeNull()
+  })
+
+  it('holds the submit back while a manufacturer part is unsaved, and names refused fields', async () => {
+    const ready = {
+      ...APP,
+      type: 'MANUFACTURER_LICENCE',
+      state: 'FORM_OPEN',
+      form_open: true,
+      invoices: [],
+      required_documents: [],
+    }
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path.startsWith('/citizen/manufacturer-options/'))
+        return Promise.resolve({ speedometers: [], seats: [2, 4], battery_types: [] })
+      if (path.endsWith('/submit/'))
+        return Promise.reject(
+          new ApiError({
+            status: 422,
+            type: 'business_rule',
+            code: 'MFR_FORM_INVALID',
+            messageBn: 'ফরমের কিছু তথ্য সঠিক নয়।',
+            messageEn: 'Some details are not valid.',
+            data: { fields: ['company.bin_no'] },
+          }),
+        )
+      return Promise.resolve(ready)
+    })
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/a1' },
+    )
+    const submit = await screen.findByRole('button', { name: lic.apps.app.submit })
+    await user.click(submit)
+    expect(await screen.findByRole('alert')).toHaveTextContent(man.application.field.bin_no)
+    const company = screen.getByRole('form', { name: man.application.section.company })
+    await user.type(within(company).getByLabelText(man.application.field.name_en), 'P')
+    expect(submit).toBeDisabled()
+    expect(screen.getByText(new RegExp(man.application.saveFirst))).toBeInTheDocument()
   })
 
   it('gives the officer the applicant in full, the form and the task moves', async () => {

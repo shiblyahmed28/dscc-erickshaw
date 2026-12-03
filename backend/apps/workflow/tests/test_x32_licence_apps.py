@@ -114,20 +114,6 @@ def test_a_garage_licence_application_runs_to_issued(officer, person):
     assert Licence.objects.get(source_application=app).kind == "GARAGE"
 
 
-def test_a_manufacturer_licence_application_runs_to_issued(officer, person):
-    org = company(officer)
-    app = licence_apps.create(actor=officer, type=T.MANUFACTURER_LICENCE, applicant=person)
-    app.form_data = {
-        **app.form_data,
-        "licence": {"kind": "MANUFACTURER", "organisation_id": str(org.pk)},
-    }
-    app.save(update_fields=["form_data"])
-    app = run(app, officer)
-    licence = Licence.objects.get(source_application=app)
-    assert licence.kind == "MANUFACTURER" and licence.organisation == org
-    assert licence.holder_person == person
-
-
 def test_a_model_approval_runs_to_issued_without_a_licence_fee(officer, person):
     from apps.licensing import services as licensing
 

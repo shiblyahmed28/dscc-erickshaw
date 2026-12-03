@@ -13,6 +13,30 @@ Entry template:
 ### Known gaps
 ```
 
+## [X5.1] — 2026-12-03 — Manufacturer licence application
+### Added
+- Master list of BUET-approved speedometers (maker, model, approval number and date, valid until, certificate, active): officer page `/speedometers`, permissions `page.speedometers`, `speedometer.manage`.
+- The manufacturer licence application online: company with the factory on the map, owners and directors (NIDs sealed), the first model; limits from the settings; only a listed speedometer; eleven company papers and four model photos.
+- Committee documents stage in the manufacturer chain; labelled read-only view for the officer, the committee and the applicant.
+- `licence_apps.register_form` for module forms; `GET /citizen/manufacturer-options/`; file purpose `SPEEDOMETER_CERT`.
+### Changed
+- The citizen's manufacturer card opens an application. Chain: submit → document check by `licence_verification_officer` → committee → licence fee → issue; an unedited X3.2 chain is replaced.
+- `LICENCE_DOCS_MANUFACTURER_LICENCE` default is the §8.1 list (an untouched setting gets a new version). A manufacturer is no longer offered a driver's papers.
+- A manufacturer application now waits in `AWAITING_ISSUE` until X5.2 makes the company (ADR-X41). The X3.2 test that issued such a licence was moved to this rule; the test that expected the card closed now expects it open; the X3.4 return test now attaches the required papers before resubmitting.
+### Removed
+- Nothing.
+### Fixed
+- A resubmission of a returned licence application through the staff or the general citizen endpoint skipped the form and paper checks (the paper gap dates from X3.2); the checks now sit in `approvals.resubmit`.
+- Found by the in-session review before the commit: unsaved form edits left behind by Submit; a refused submit not naming the fields; `seed_policies` replacing a chain edited in place; `"nan"` coordinates; a retired speedometer hidden in the select; a future approval date accepted into the list; the data migration's reverse touching a later version.
+### Database
+- `core/0016_alter_file_purpose`, `manufacturing/0001_initial`, `manufacturing/0002_manufacturer_documents` (data, reversible). Servers: `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_policies`.
+### Verify
+- `make ci`: backend 2875 passed / 4 skipped, coverage 94.12 %, frontend 743, build green; `make e2e` 45 of 45 (no spec covers the new screens).
+### Gaps / Bugs / Manual tests
+- Gaps: no visit, post-visit round or issue (X5.2, which must register the issue provider and finish waiting applications); licence applications have no zone, so only all-zones holders of `licence_verification_officer` get the task; no browser spec for this form; no demo speedometer is seeded.
+- Bugs: found and fixed before the commit (listed under Fixed). Open: no known high or medium; the review lows in `TODO.md` "New from X5.1".
+- Manual tests (pending, human): add a speedometer with a certificate; as a new citizen with a demo company start a manufacturer application, pay `MFR_APP`, save the three parts, upload sample PDFs and photos, submit; as the verification officer return it, resubmit, forward it to the committee.
+
 ## [Phase X4 audit] — 2026-12-03 — audit of X4.1 and X4.2, independent review of X4.1 (`docs/reports/audit-phase-X4.md`, ADR-X40)
 ### Changed
 - The repeat fine follows the driver who pays (the human's decision). Fines no longer count among the invoices that stop plate and card printing; with the block setting on they stop it. Zone-scoped officers name only a vehicle's own driver and open no driving licence. The accident form offers the drivers of the accident's day and any driver found by number; the list is paged.

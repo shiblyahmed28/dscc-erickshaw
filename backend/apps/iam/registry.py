@@ -497,6 +497,25 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Cancel a licence for good, with a reason",
         "কারণসহ লাইসেন্স স্থায়ীভাবে বাতিল করা",
     ),
+    # X5.1: the BUET-approved speedometer master (a manufacturer application picks from it)
+    _p(
+        "page.speedometers",
+        "manufacturer",
+        PAGE,
+        "বুয়েট অনুমোদিত স্পিডোমিটার",
+        "BUET-approved speedometers",
+        "Open the list of BUET-approved speedometers and their certificates",
+        "বুয়েট অনুমোদিত স্পিডোমিটারের তালিকা ও সনদ দেখা",
+    ),
+    _p(
+        "speedometer.manage",
+        "manufacturer",
+        ACTION,
+        "স্পিডোমিটার তালিকা পরিচালনা",
+        "Manage speedometers",
+        "Add, change and switch off BUET-approved speedometers",
+        "বুয়েট অনুমোদিত স্পিডোমিটার যোগ, পরিবর্তন ও বন্ধ করা",
+    ),
     # X3.3: appointments (exams and visits) and scored checklists
     _p(
         "page.appointments",
@@ -1600,6 +1619,7 @@ DEFAULT_ROLES = (
         _LICENCE_STAFF
         | _DECIDER
         | {
+            "page.speedometers",
             "application.verify_documents",
             "application.return",
             "application.request_clarification",

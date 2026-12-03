@@ -718,6 +718,12 @@ def resubmit(
         app = Application.objects.select_for_update().get(pk=application.pk)
         if app.state != ApplicationState.RETURNED:
             raise BusinessRuleError.from_code("APPLICATION_NOT_RETURNED")
+        from . import checks, licence_apps
+        from .enums import LICENCE_TYPES
+
+        licence = app.type in LICENCE_TYPES
+        if licence:  # whoever resubmits, the applicant or an office, under the row lock
+            licence_apps.assert_complete(app)
         app.stamp(actor)
         app.save()
         record_event(
@@ -739,10 +745,6 @@ def resubmit(
             after={"resubmitted": True, "restart_step_no": app.restart_step_no},
             request=request,
         )
-        from . import checks
-        from .enums import LICENCE_TYPES
-
-        licence = app.type in LICENCE_TYPES
         if not licence:  # the registration checks (chassis, age, quota) are not a licence's
             checks.run_all(
                 app

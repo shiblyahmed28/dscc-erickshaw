@@ -8,12 +8,14 @@ DSCC setting per type), then copies the type's policy onto the application (``en
 chain ends with the SYSTEM action ``ISSUE_LICENCE`` (``licensing.application_issue``), which
 creates or renews the licence; the application ends ``ISSUED``.
 
-Module forms (X5 to X7) add their own sections and checks; this module keeps any section the
-module sends as data (``form_data["sections"]``).
+Module forms (X5 to X7) add their own sections and checks with ``register_form``; a type with no
+registered form keeps any section sent as data (``form_data["sections"]``).
 """
 
 import json
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from django.db import transaction
@@ -75,6 +77,33 @@ NID_KIND: dict[str, str] = {
 }
 EDITABLE = (S.FORM_OPEN, S.RETURNED)
 MAX_FORM_BYTES = 64 * 1024  # a module form is data, not files
+
+
+@dataclass(frozen=True)
+class ModuleForm:
+    """What the module that owns a type's form does with it (X5.1)."""
+
+    clean: Callable[[dict[str, Any]], dict[str, Any]]  # the sections of one save, ready to store
+    check: Callable[[dict[str, Any]], None]  # all stored sections, at submit and resubmit
+
+
+_forms: dict[str, ModuleForm] = {}
+
+
+def register_form(
+    application_type: str,
+    *,
+    clean: Callable[[dict[str, Any]], dict[str, Any]],
+    check: Callable[[dict[str, Any]], None],
+) -> None:
+    """A module higher up says how its form is checked (in its ``AppConfig.ready``)."""
+    _forms[str(application_type)] = ModuleForm(clean, check)
+
+
+def _check_form(app: Application) -> None:
+    form = _forms.get(app.type)
+    if form is not None:
+        form.check((app.form_data or {}).get("sections") or {})
 
 
 def _err(code: str, **fmt: Any) -> BusinessRuleError:
@@ -339,6 +368,9 @@ def save_form(
     with transaction.atomic():
         app = Application.objects.select_for_update().get(pk=application.pk)
         _editable(app)
+        module = _forms.get(app.type)
+        if module is not None:
+            sections = module.clean(sections)
         form = dict(app.form_data or {})
         before = dict(form.get("sections") or {})
         form["sections"] = {**before, **sections}
@@ -416,6 +448,14 @@ def missing_documents(app: Application) -> list[str]:
     return missing
 
 
+def assert_complete(app: Application) -> None:
+    """The module's form and the required papers: at the submit and at every resubmission."""
+    _check_form(app)
+    missing = missing_documents(app)
+    if missing:
+        raise _err("DOCUMENTS_MISSING", keys=", ".join(missing))
+
+
 def submit(*, actor: Any, application: Application, request: Any = None) -> Application:
     """Submit the open form: the per-NID limit again, the required documents, then the policy.
     A returned application goes back to the stage that returned it (``approvals.resubmit``)."""
@@ -423,9 +463,6 @@ def submit(*, actor: Any, application: Application, request: Any = None) -> Appl
     from .services import record_event
 
     if application.state == S.RETURNED:
-        missing = missing_documents(application)
-        if missing:
-            raise _err("DOCUMENTS_MISSING", keys=", ".join(missing))
         return approvals.resubmit(actor=actor, application=application, request=request)
     with transaction.atomic():
         raised: list[str] = []
@@ -439,9 +476,7 @@ def submit(*, actor: Any, application: Application, request: Any = None) -> Appl
         app = Application.objects.select_for_update().get(pk=application.pk)
         if app.type not in LICENCE_TYPES or app.state != S.FORM_OPEN:
             raise _err("LICENCE_FORM_CLOSED")
-        missing = missing_documents(app)
-        if missing:
-            raise _err("DOCUMENTS_MISSING", keys=", ".join(missing))
+        assert_complete(app)
         app.submitted_at = timezone.now()
         _with_flags(app, raised)
         app.stamp(actor)

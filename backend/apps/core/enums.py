@@ -17,6 +17,7 @@ class FilePurpose(models.TextChoices):
     REPORT_EXPORT = "REPORT_EXPORT", _("Report export")
     CHECKLIST_PHOTO = "CHECKLIST_PHOTO", _("Checklist photo")  # X3.3
     COMMITTEE_FILE = "COMMITTEE_FILE", _("Committee file")  # X3.4: minutes attachments
+    SPEEDOMETER_CERT = "SPEEDOMETER_CERT", _("Speedometer certificate")  # X5.1
     OTHER = "OTHER", _("Other")
 
 

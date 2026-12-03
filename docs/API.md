@@ -447,11 +447,28 @@ Fee first: an application is created in `APP_FEE_DUE` with only its fee invoice 
 | --- | --- | --- | --- |
 | `/citizen/licence-applications/` | GET POST | own licence applications; POST `{type: MANUFACTURER_LICENCE\|DRIVING_LICENCE\|GARAGE_LICENCE\|LICENCE_RENEWAL, renews?}` → 201 in APP_FEE_DUE (422 `LICENCE_TYPE_NOT_OPEN` for a type nothing can issue yet, `PROFILE_INCOMPLETE`, the per-NID limit refusal, `LICENCE_RENEWAL_INVALID`) | X3.2 |
 | `/citizen/licence-applications/{id}/` | GET | `{id, type, application_no, state, state_label, next_action, form_open, can_withdraw, sections, invoices[], required_documents[], documents[], history[], licence}` | X3.2 |
-| `/citizen/licence-applications/{id}/form/` | PUT | `{sections: {name: {…}}}` (data only, ≤ 64 KB); 422 `LICENCE_FORM_CLOSED` unless FORM_OPEN or RETURNED | X3.2 |
+| `/citizen/licence-applications/{id}/form/` | PUT | `{sections: {name: {…}}}` (data only, ≤ 64 KB); 422 `LICENCE_FORM_CLOSED` unless FORM_OPEN or RETURNED. A module may check its sections: manufacturer below | X3.2 |
 | `/citizen/licence-applications/{id}/documents/` | POST | `{documents: {key: [file_id…]}}`; keys from `LICENCE_DOCUMENTS`; only the citizen's own uploads (422 `FILE_NOT_FOUND`, `DOCUMENT_KEY_INVALID`) | X3.2 |
 | `/citizen/licence-applications/{id}/submit/` | POST | per-NID limit again, required documents (422 `DOCUMENTS_MISSING`), then the policy; a RETURNED one is resubmitted | X3.2 |
 | `/citizen/licence-applications/{id}/withdraw/` | POST | `{reason}`; while APP_FEE_DUE, FORM_OPEN, RETURNED, SUBMITTED, UNDER_VERIFICATION or LICENCE_FEE_DUE; an unpaid fee is cancelled | X3.2 |
 | `/workflow/licence-applications/{id}/` | GET | `page.applications` or `page.approvals`, scoped like every application; adds `applicant{name_*, nid, mobile, email, address}` (in full) and `task{id, step_*, allow_reject}`; moves go through `/workflow/approval-tasks/{id}/approve\|return\|reject/` and `/workflow/applications/{id}/documents/{doc}/verify/` | X3.2 |
+
+### manufacturer application (X5.1, ADR-X41)
+A `MANUFACTURER_LICENCE` application takes three sections. Each may be saved alone and half filled (leave an empty field out); `owners` rows are always whole. Submit and every resubmit (also `/workflow/applications/{id}/resubmit/`) check all three and the required papers again.
+
+| Section | Fields |
+| --- | --- |
+| `company` | `name_bn, name_en, trade_licence_no, tin_no, bin_no, rjsc_no, address, factory_address, factory_lat, factory_lon, contact_name, contact_mobile, contact_email, website?` |
+| `owners` | `{people: [{name, nid, mobile}]}` (1–20, no NID twice; stored sealed, read back in full by the applicant and by staff) |
+| `model` | `model_name, length_mm, width_mm, height_mm, wheelbase_mm, weight_kg, seats (2\|4), motor_make, motor_model, motor_power_w, controller, battery_type, battery_voltage_v, battery_capacity_ah, charger, brakes, lights, horn_db, speed_limiter_kmh, speedometer_id` |
+
+Refusals: 422 `MFR_FORM_INVALID` (`data.fields`, for example `owners.0.nid`), `MFR_FORM_INCOMPLETE` (`data.sections`), `MFR_SPEED_LIMITER_HIGH` / `MFR_HORN_HIGH` (`data.limit`, from the settings), `SPEEDOMETER_NOT_LISTED`.
+
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/citizen/manufacturer-options/` | GET | citizen: `{speedometers[{id, maker, model_name, buet_approval_no}], max_speed_limiter_kmh, max_horn_db, seats, battery_types, max_owners}`; only active speedometers still in date | X5.1 |
+| `/manufacturing/speedometers/` | GET POST | `page.speedometers` (`?q=`, `?active=1`, paginated) / `speedometer.manage` held for all zones; `{maker, model_name, buet_approval_no, buet_approved_on, valid_until, certificate}` (a file uploaded with purpose `SPEEDOMETER_CERT`); 409 `SPEEDOMETER_APPROVAL_TAKEN`, 422 `SPEEDOMETER_DATES_INVALID` | X5.1 |
+| `/manufacturing/speedometers/{id}/` | GET PATCH | as above; `is_active` switches a row off; no DELETE | X5.1 |
 
 ### appointments and checklists (X3.3, ADR-X33; `/api/v1/licensing/…`, staff only)
 Appointments and runs are reached through their application (all-zones holders; DSCC and Police) or by being assigned; anything else is a 404. Places, slots and templates are city-wide (changes need the permission with ALL scope).
@@ -557,7 +574,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-622 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+627 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -606,6 +623,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/citizen/licence-applications/{pk}/withdraw/` | POST | IsCitizenUser |
 | `/api/v1/citizen/licences/` | GET | IsCitizenUser |
 | `/api/v1/citizen/licences/{pk}/pdf/` | GET | IsCitizenUser |
+| `/api/v1/citizen/manufacturer-options/` | GET | IsCitizenUser |
 | `/api/v1/citizen/me/` | GET | IsCitizenUser |
 | `/api/v1/citizen/me/profile/` | PUT | IsCitizenUser |
 | `/api/v1/citizen/me/profile/` | PATCH | IsCitizenUser |
@@ -1059,6 +1077,15 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/licensing/licences/{pk}/pdf/` | GET | `page.licences` |
 | `/api/v1/licensing/licences/{pk}/reinstate/` | POST | `licence.reinstate` |
 | `/api/v1/licensing/licences/{pk}/suspend/` | POST | `licence.suspend` |
+
+### manufacturing
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/manufacturing/speedometers/` | GET | `page.speedometers` |
+| `/api/v1/manufacturing/speedometers/` | POST | `speedometer.manage` |
+| `/api/v1/manufacturing/speedometers/{pk}/` | GET | `page.speedometers` |
+| `/api/v1/manufacturing/speedometers/{pk}/` | PATCH | `speedometer.manage` |
 
 ### notify
 

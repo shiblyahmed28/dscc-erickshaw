@@ -281,7 +281,7 @@ def test_permission_catalogue(admin):
     # X3.4: + page.committee, committee.vote, committee.decide, committee.secretary,
     # committee.manage; X4.1: - case.action_suspend, case.action_fine (never enforced);
     # X4.2: + accident.manage
-    assert len(body) == 144 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    assert len(body) == 146 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

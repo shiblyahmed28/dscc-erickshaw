@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { ManufacturerForm } from '@/features/manufacturing/components/ManufacturerForm'
+import { ManufacturerSections } from '@/features/manufacturing/components/ManufacturerSections'
+import { useFieldLabel } from '@/features/manufacturing/useFieldLabel'
+import { isApiError } from '@/shared/api/errors'
 import { useApiError } from '@/shared/api/useApiError'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -25,6 +29,18 @@ export default function LicenceApplicationPage() {
   const q = useMyLicenceApp(id)
   const { attach, submit, withdraw } = useLicenceAppActions(id)
   const [asking, setAsking] = useState(false)
+  const { t: tm } = useTranslation('manufacturer')
+  const label = useFieldLabel()
+  const [unsaved, setUnsaved] = useState<string[]>([])
+  const [wrong, setWrong] = useState<string[]>([])
+  const onDirty = useCallback(
+    (name: string, dirty: boolean) =>
+      setUnsaved((all) => {
+        if (all.includes(name) === dirty) return all
+        return dirty ? [...all, name] : all.filter((x) => x !== name)
+      }),
+    [],
+  )
 
   if (q.isLoading) return <LoadingState />
   if (q.isError || !q.data)
@@ -33,7 +49,9 @@ export default function LicenceApplicationPage() {
   const pick = (v: { bn: string; en: string }) => (lang === 'bn' ? v.bn : v.en || v.bn)
   const failed = (e: unknown) => toast.error(apiError(e))
   const due = app.invoices.find((i) => i.status === 'UNPAID' || i.status === 'PARTIAL')
-  const canSubmit = app.form_open && app.required_documents.every((d) => !d.missing)
+  const manufacturer = app.type === 'MANUFACTURER_LICENCE'
+  const canSubmit =
+    app.form_open && app.required_documents.every((d) => !d.missing) && unsaved.length === 0
 
   return (
     <div className="grid gap-4">
@@ -80,10 +98,19 @@ export default function LicenceApplicationPage() {
         </section>
       ) : null}
 
+      {manufacturer && app.form_open ? (
+        <ManufacturerForm applicationId={app.id} sections={app.sections} onDirty={onDirty} />
+      ) : null}
+      {manufacturer && !app.form_open && app.sections.company ? (
+        <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+          <ManufacturerSections sections={app.sections} />
+        </section>
+      ) : null}
+
       {app.form_open ? (
         <section className="grid gap-3 rounded-xl border border-line bg-surface p-4">
           <h2 className="m-0 text-base font-semibold">{t('apps.app.documents')}</h2>
-          <p className="m-0 text-sm text-muted">{t('apps.app.formHelp')}</p>
+          {manufacturer ? null : <p className="m-0 text-sm text-muted">{t('apps.app.formHelp')}</p>}
           <ul className="m-0 grid list-none gap-3 p-0">
             {app.required_documents
               .filter((d) => d.required || app.documents.some((x) => x.key === d.key))
@@ -121,15 +148,32 @@ export default function LicenceApplicationPage() {
                 )
               })}
           </ul>
+          {unsaved.length > 0 ? (
+            <p role="status" className="m-0 text-sm text-warn">
+              {tm('application.saveFirst')}: {unsaved.map(label).join(', ')}
+            </p>
+          ) : null}
+          {wrong.length > 0 ? (
+            <p role="alert" className="m-0 text-sm text-bad">
+              {tm('application.check')}: {wrong.map(label).join(', ')}
+            </p>
+          ) : null}
           <Button
             className="min-h-11 justify-self-start"
             disabled={!canSubmit || submit.isPending}
-            onClick={() =>
+            onClick={() => {
+              setWrong([])
               submit.mutate(undefined, {
                 onSuccess: () => toast.success(t('apps.app.submitted')),
-                onError: failed,
+                onError: (e) => {
+                  // which fields or whole parts the server refused
+                  const data = isApiError(e) && e.code.startsWith('MFR_') ? e.data : undefined
+                  const names = data?.fields ?? data?.sections
+                  if (Array.isArray(names)) setWrong(names.map(String))
+                  failed(e)
+                },
               })
-            }
+            }}
           >
             {t('apps.app.submit')}
           </Button>

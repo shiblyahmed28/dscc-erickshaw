@@ -992,3 +992,18 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 4. **A person's "unpaid" figure** on a history panel is what that person is to pay; a vehicle's is all its cases'.
 5. **Accidents:** the register's owner on the day wins over one named in the request; the drivers offered are those assigned on the day of the accident.
 6. **Locks:** filing a case holds the vehicle's registration (not the vehicle), the order requests and transfers use.
+
+### ADR-X41 The manufacturer licence application (X5.1, 2026-12-03)
+
+**Context.** `REVISION_X.md` §8.1 lists the form, the papers and the checks. The licence application engine (X3.2) had no module form, nothing yet makes a company out of an application (X5.2), and the chain had no committee stage.
+
+**Decision** (builder's judgement; the human may change any of them).
+1. **The form stays on the application** (`form_data["sections"]`: company, owners, model) until X5.2 creates the company, the factory and the model. A module registers `clean` (on save, partial) and `check` (at submit and resubmit, complete) with `licence_apps.register_form`. A director's NID is stored sealed.
+2. **Speedometer snapshot.** The model section copies the maker, model and BUET approval number of the picked speedometer, so a later change of the master does not rewrite a submitted application. Submit checks again that it is still listed.
+3. **Chain:** submit → document check (`licence_verification_officer`) → committee documents round → licence fee → issue. An X3.2 manufacturer chain nobody edited (version 1, no `updated_by`, the seeded steps and roles) is replaced by a new version; an edited one is kept. The module form and the required papers are checked inside `approvals.resubmit`, so every resubmission meets them (the citizen's two calls and the staff one).
+4. **Papers** only a manufacturer carries are `OTHER` documents with a subtype (no new document type); the driver's papers are not offered to a manufacturer. A `LICENCE_DOCS_MANUFACTURER_LICENCE` setting nobody changed gets a new version with the §8.1 list.
+5. **Seats** are 2 or 4, as everywhere (the fleet constant, ADR-W-020); speed limiter and horn limits come from the settings.
+6. **Issue waits.** With no company to give the licence to, the issue stage leaves a manufacturer application in `AWAITING_ISSUE` until X5.2 registers its provider.
+7. **Open online now.** The citizen's manufacturer card starts an application.
+
+**Consequences.** Existing servers run `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_policies`. X5.2 must register the issue provider and finish the applications that wait. The X3.2 test that ran a manufacturer application to `ISSUED` is replaced by one that stops at `AWAITING_ISSUE`.

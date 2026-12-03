@@ -117,8 +117,7 @@
           "title": "প্রস্তুতকারক লাইসেন্স",
           "body": "ই-রিকশা প্রস্তুতকারী প্রতিষ্ঠান ও তার প্রথম মডেলের জন্য।"
         }
-      },
-      "soon": "শীঘ্রই চালু হবে"
+      }
     },
     "app": {
       "title": "লাইসেন্সের আবেদন",
@@ -189,7 +188,16 @@
       "fire_safety": "অগ্নি নিরাপত্তা ছাড়পত্র",
       "electricity": "বিদ্যুৎ সংযোগের কাগজ",
       "model_specification": "মডেলের বিবরণ",
-      "buet_clearance": "বুয়েট ছাড়পত্র"
+      "buet_clearance": "বুয়েট ছাড়পত্র",
+      "bin_certificate": "বিআইএন সনদ",
+      "environment_clearance": "পরিবেশ ছাড়পত্র",
+      "product_brochure": "পণ্যের ব্রোশিওর",
+      "quality_control_plan": "মান নিয়ন্ত্রণ পরিকল্পনা",
+      "battery_takeback": "ব্যাটারি ফেরত নেওয়ার ব্যবস্থা",
+      "model_photo_front": "মডেলের ছবি: সামনে",
+      "model_photo_back": "মডেলের ছবি: পেছনে",
+      "model_photo_left": "মডেলের ছবি: বাম পাশ",
+      "model_photo_right": "মডেলের ছবি: ডান পাশ"
     },
     "docStatus": {
       "PENDING": "অপেক্ষমাণ",

@@ -117,8 +117,7 @@
           "title": "Manufacturer licence",
           "body": "For an e-rickshaw manufacturing company and its first model."
         }
-      },
-      "soon": "Opens soon"
+      }
     },
     "app": {
       "title": "Licence application",
@@ -189,7 +188,16 @@
       "fire_safety": "Fire safety clearance",
       "electricity": "Electricity connection papers",
       "model_specification": "Model specification",
-      "buet_clearance": "BUET clearance"
+      "buet_clearance": "BUET clearance",
+      "bin_certificate": "BIN certificate",
+      "environment_clearance": "Environment clearance",
+      "product_brochure": "Product brochure",
+      "quality_control_plan": "Quality control plan",
+      "battery_takeback": "Battery take-back arrangement",
+      "model_photo_front": "Model photo: front",
+      "model_photo_back": "Model photo: back",
+      "model_photo_left": "Model photo: left side",
+      "model_photo_right": "Model photo: right side"
     },
     "docStatus": {
       "PENDING": "Waiting",

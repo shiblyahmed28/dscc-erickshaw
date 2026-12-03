@@ -179,7 +179,7 @@ if count + 1 > limit:
 | Driving licences | active, unexpired licences | setting `NID_LIMIT_DRIVING` (1) | `NID_LIMIT_DRIVING_MODE` (BLOCK) |
 | Garage licences | garages the person owns: approved, pending or suspended | `NID_LIMIT_GARAGE` (1) | BLOCK |
 | Charging station licences | none yet (X7) | `NID_LIMIT_CHARGING` (1) | BLOCK |
-| Manufacturer licences | none yet (X5) | `NID_LIMIT_MANUFACTURER` (1) | BLOCK |
+| Manufacturer licences | open manufacturer applications and active licences (X5.1) | `NID_LIMIT_MANUFACTURER` (1) | BLOCK |
 
 Every kind adds the other city corporations' counts from the national hub. `exceeds = count + 1 > limit`; BLOCK refuses (`NID_KIND_LIMIT_EXCEEDED`), WARN goes on with a warning. The licence applications that call it come with X3.2 onward (`NidLimitService.reserve`, inside the transaction that writes the application).
 
@@ -322,13 +322,24 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Types | MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, GARAGE_LICENCE (garage and/or charging point), LICENCE_RENEWAL (subject: a licence of the applicant) |
 | Fee first | the application fee (MFR_APP, MODEL_APP, DL_LEARNER, GAR_APP; a renewal: MFR_RENEW, DL_RENEW, GAR_RENEW or CHG_RENEW by the licence's kind) is paid before the form opens; no active fee: the form opens at once |
 | Licence fee | after the decision: MFR_LIC, DL_LIC, GAR_LIC (none for a model or a renewal) |
-| Chain (default) | submit → verification (documents) → decision (CRO) → licence fee → issue; an administrator may edit it |
-| Issue | the SYSTEM stage `ISSUE_LICENCE` makes the licence (or extends the renewed one by one validity of its kind), once per application |
+| Chain (default) | submit → verification (documents) → decision (CRO) → licence fee → issue; an administrator may edit it. **Manufacturer (X5.1):** submit → document check (licence verification officer) → committee documents round → licence fee → issue |
+| Issue | the SYSTEM stage `ISSUE_LICENCE` makes the licence (or extends the renewed one by one validity of its kind), once per application. A new manufacturer's application waits in `AWAITING_ISSUE` until its company is made (X5.2) |
 | Per-NID limit | checked at create and at submit for MANUFACTURER, DRIVING and GARAGE (`NID_LIMIT_<KIND>`), for the renewal of a lapsed licence, and again when an appeal reopens a refused application; open applications and active licences both count. A WARN limit or an unreachable hub stays on the application as a flag |
 | Documents | required keys per type: setting `LICENCE_DOCS_<TYPE>`; a citizen attaches only files they uploaded; a rejected file must be replaced, and once a newer file replaces it, it no longer blocks the verification |
 | Withdraw | while the application fee is due, the form is open, it is returned, submitted or under verification, and while the licence fee is unpaid (other later stages: an officer rejects it); an unpaid fee is cancelled |
 | One renewal | one open renewal per licence |
 | Who handles it | a licence application has no operating zone (until a module sets one), so only officers whose role is held for all zones get its tasks and see it; a zone- or ward-scoped officer does not (unmapped fails closed). Decided 2026-12-02: they should; not built yet |
+
+## 6d-1. Manufacturer licence application (X5.1, ADR-X41)
+
+| Rule | Detail |
+| --- | --- |
+| Who | a citizen with a complete profile, online only, up to `NID_LIMIT_MANUFACTURER`; the application fee `MFR_APP` first |
+| Form | company with the factory on the map, owners and directors (NID, name, mobile), the first model |
+| Model limits | speed limiter ≤ `CHASSIS_MAX_SPEED_LIMITER_KMH`, horn ≤ `CHASSIS_MAX_HORN_DB`, seats 2 or 4; checked on save and again at submit |
+| Speedometer | only one on the administrator's list that is active and not past `valid_until`, checked on save and again at submit |
+| Papers | setting `LICENCE_DOCS_MANUFACTURER_LICENCE`: NID, trade licence, TIN, BIN, company registration (RJSC), factory deed or rent, fire licence, environment clearance, brochure, quality control plan, battery take-back, photos of the four sides |
+| After submit | the verification officer returns it for correction, rejects it or sends it to the committee; visit and issue are X5.2 |
 
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 

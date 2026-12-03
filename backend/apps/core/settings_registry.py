@@ -139,6 +139,16 @@ _LICENCE_DOC_KEYS = (
     "electricity",
     "model_specification",
     "buet_clearance",
+    # X5.1: the manufacturer application
+    "bin_certificate",
+    "environment_clearance",
+    "product_brochure",
+    "quality_control_plan",
+    "battery_takeback",
+    "model_photo_front",
+    "model_photo_back",
+    "model_photo_left",
+    "model_photo_right",
 )
 
 _DEFS: list[SettingDef] = [
@@ -726,7 +736,23 @@ _DEFS: list[SettingDef] = [
         for _type, _docs, _bn, _en in (
             (
                 "MANUFACTURER_LICENCE",
-                ["nid_copy", "trade_licence", "company_registration", "tin_certificate"],
+                [
+                    "nid_copy",
+                    "trade_licence",
+                    "tin_certificate",
+                    "bin_certificate",
+                    "company_registration",
+                    "premises_deed",
+                    "fire_safety",
+                    "environment_clearance",
+                    "product_brochure",
+                    "quality_control_plan",
+                    "battery_takeback",
+                    "model_photo_front",
+                    "model_photo_back",
+                    "model_photo_left",
+                    "model_photo_right",
+                ],
                 "প্রস্তুতকারক লাইসেন্সের আবেদন",
                 "Manufacturer licence application",
             ),

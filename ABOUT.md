@@ -42,6 +42,7 @@ Citizen account → buy the form → Form-1 → fitness fee and police inspectio
 ### Manufacturers and chassis
 
 - Each manufacturer is an organisation of its own with the roles `manufacturer_admin` and `manufacturer_user`; the super admin can act as one. Its users work in the officer portal and see only their own records.
+- **Applying for a manufacturer licence (X5.1):** a citizen applies online: fee, then the company (factory on the map), owners and directors, the first model (limits from the settings, a speedometer from the BUET-approved list) and the company papers and model photos. A verification officer returns it, rejects it or sends it to the committee. **The factory visit, the licence and the company account are not built yet** (X5.2).
 - **Licence:** a licence number and expiry date are required, with the seat counts the maker may build (2, 4). Chassis can be added and submitted only while the licence is valid and the maker active; an hourly job suspends manufacturers whose licence ended; the nightly licence job sends the reminders and the expiry notice.
 - **Screens:** models; chassis entered by hand; import of an Excel list with a ZIP of photos (batches). A chassis rated above the speed-limiter or horn limit set by DSCC (25 km/h, 40 dB by default) cannot be submitted.
 - **Approval in two steps:** a DSCC verification officer verifies, returns or rejects; the CRO approves or disapproves. Only an approved chassis of a licensed maker can be picked in Form-1, and a reserved or used chassis is never picked again.
@@ -116,6 +117,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Driving exam pass mark (`DL_EXAM_PASS_PERCENT`), speedometer tolerance (`SPEEDOMETER_TOLERANCE_PERCENT`) | 60 / 10 | Settings → DSCC settings → Licence | built [X3.3] |
 | Licence fees: MFR_APP, MFR_LIC, MFR_RENEW, MODEL_APP, DL_LEARNER, DL_LIC, DL_RENEW, GAR_APP, GAR_LIC, GAR_RENEW, CHG_LIC, CHG_RENEW | REVISION_X §5 | Settings → Fees | built [X3.2] |
 | Manufacturer licence number, expiry date and allowed seats (2, 4) | per manufacturer | Settings → Manufacturers & models | built [W4.1] |
+| BUET-approved speedometers (maker, model, approval number and date, valid until, certificate, on/off) | empty | Officer portal → Manufacturer → BUET-approved speedometers | built [X5.1] |
 | Allow editing fields filled from the chassis master | off | Settings → Chassis information | built [R3.2] |
 | Mock NID records | synthetic | mock portal admin | built [R3.3] |
 | VAT rate (applies to every fee, fine, late fee) | 15% | Settings → VAT and Tax | built [R4.1] |

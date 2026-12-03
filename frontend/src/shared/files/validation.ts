@@ -12,6 +12,7 @@ export type FilePurpose =
   | 'REPORT_EXPORT'
   | 'CHECKLIST_PHOTO'
   | 'COMMITTEE_FILE'
+  | 'SPEEDOMETER_CERT'
   | 'OTHER'
 
 export const MAX_UPLOAD_MB = Number(import.meta.env.VITE_FILE_MAX_MB ?? 5)

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ManufacturerSections } from '@/features/manufacturing/components/ManufacturerSections'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { todayIso } from '@/features/appointments/api/appointmentApi'
@@ -397,6 +398,10 @@ export default function CommitteeRoundPage() {
         <h2 className="m-0 text-base font-semibold">{tl('apps.review.form')}</h2>
         {sections.length === 0 ? (
           <p className="m-0 text-sm text-muted">{tl('apps.review.noForm')}</p>
+        ) : app.type === 'MANUFACTURER_LICENCE' ? (
+          <ManufacturerSections
+            sections={app.sections as Record<string, Record<string, unknown>>}
+          />
         ) : (
           sections.map(([section, fields]) => (
             <div key={section} className="grid gap-1">

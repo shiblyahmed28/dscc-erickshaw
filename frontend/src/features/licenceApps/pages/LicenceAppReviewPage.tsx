@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AppointmentPanel } from '@/features/appointments/components/AppointmentPanel'
 import { ChecklistPanel } from '@/features/checklists/components/ChecklistPanel'
 import { CommitteePanel } from '@/features/committees/components/CommitteePanel'
+import { ManufacturerSections } from '@/features/manufacturing/components/ManufacturerSections'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApplicationPaymentsPanel } from '@/features/finance/components/ApplicationPaymentsPanel'
@@ -101,6 +102,8 @@ export default function LicenceAppReviewPage() {
         <h2 className="m-0 text-base font-semibold">{t('apps.review.form')}</h2>
         {sections.length === 0 ? (
           <p className="m-0 text-sm text-muted">{t('apps.review.noForm')}</p>
+        ) : app.type === 'MANUFACTURER_LICENCE' ? (
+          <ManufacturerSections sections={app.sections} />
         ) : (
           sections.map(([name, fields]) => (
             <div key={name} className="grid gap-1">

@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X5.1 — Manufacturer licence application ★ (`docs/prompts/X5.1-manufacturer-application.md`, Opus, plan first).** Phase X4 is closed and audited (`phase-X4`, `phase-X4-audited`, 2026-12-03). The human's manual tests of X2, X3 and X4 are pending.
+**Current sub-phase: X5.2 — Manufacturer: committee, factory visit, licence and account ★ (`docs/prompts/X5.2-manufacturer-committee-licence.md`, Opus, plan first).** X5.1 is built (2026-12-03); its independent review comes with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.1 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -52,7 +52,11 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [x] **X4.2** Accidents and enforcement records on profiles and reports (Sonnet) — `docs/prompts/X4.2-accidents-and-records.md`
 
 ### X5 Manufacturer licence and model approval
-- [ ] **X5.1** Manufacturer licence application (company, documents, first model) ★ (Opus) — `docs/prompts/X5.1-manufacturer-application.md`
+- [x] **X5.1** Manufacturer licence application (company, documents, first model) ★ (Opus) — `docs/prompts/X5.1-manufacturer-application.md`
+  - Built 2026-12-03 (ADR-X41). In-session `phase-reviewer`: pass with fixes (0 high, 5 medium fixed; lows 1, 2, 4, 6, 7, 11 fixed).
+  - **Gaps:** no visit, post-visit round or issue (X5.2); licence applications have no zone; no browser spec; no demo speedometer seeded.
+  - **Bugs:** found and fixed before the commit: see CHANGELOG `[X5.1]`. Open: the lows below.
+  - **Manual tests** (pending): add a speedometer with its certificate; as a new citizen apply with a demo company, pay `MFR_APP`, save the three parts, upload sample PDFs and photos, submit; as the verification officer return it, resubmit, forward it to the committee.
 - [ ] **X5.2** Manufacturer: committee, factory visit, licence and account ★ (Opus) — `docs/prompts/X5.2-manufacturer-committee-licence.md`
 - [ ] **X5.3** Manufacturer renewal, more models, quota (Sonnet) — `docs/prompts/X5.3-renewal-models-quota.md`
 - [ ] **X5.4** Chassis protection: quota, components, sale code, silent check, freeze ★ (Opus) — `docs/prompts/X5.4-chassis-protection.md`
@@ -440,6 +444,11 @@ Lows left open, with where they belong:
 - Police review wanted: the notification texts and SMS wording of the case events.
 - Latent (X3.4): `iam/0019`'s reverse deletes the Committee organisation through historical models, so it fails when the migration plan puts `licensing` before it (an app that sorts before `iam` must not depend on `licensing`; X4.1 hit this). `core/tests/test_migrations_reverse.py` catches it only on a fresh test database (`--create-db`); a reused one may have lost the organisation. Fixing `iam/0019` means editing a committed migration: ask first.
 
+### New from X5.1 (2026-12-03)
+- **X5.2 must:** register the issue provider (`application_issue.register_provider`) **and** resume applications already waiting (their ISSUE step is active: registering a provider does not run it again); let a paid applicant leave `AWAITING_ISSUE` or not hold the per-NID place for ever; decide whether papers added after a committee return are verified again.
+- Review lows left open: a client can send `nid_sealed` / `nid_encrypted` keys in another licence type's free sections and have them opened (needs a ciphertext clients never get; strip them in `save_form`); `LICENCE_DOCS_*` settings offer every key to every type (a key that does not fit is ignored); the reviewers' view shows model figures in Latin digits in Bangla; a model photo may be a PDF; no test for migration `manufacturing/0002`, for the refusal of a zone-scoped `speedometer.manage` holder, or for the read-only page after a submit.
+- A staff user may still add documents to a licence application through `/workflow/applications/{id}/documents/` (the resubmit itself is checked now).
+
 ### New from the X3 audit (2026-12-03, `docs/reports/audit-phase-X3.md`)
 
 Medium:
@@ -451,7 +460,7 @@ Question for DSCC (X6): may a licence that was suspended and then expired be fol
 Lows, with the sub-phase that should take them (reported by the auditors, mostly not re-checked):
 - ~~X4.1: police roles may scan a licence QR but cannot open the licence~~ done in X4.1 (driving licences, `violation.record`).
 - X5: `licensing.services.renew` does not update the manufacturer's mirrored expiry date; model licences stay parented on a replaced company licence; manufacturer users get licence notices linking to a page they cannot open; a seat can be given to a DSCC administrator without a committee role, unlike the documented rule.
-- X5–X7: an approval policy saved through the API with an extra plain officer step strands applications; a licence fee set to 0 raises an unpayable invoice; the staff resubmit skips the required-documents check; a return from the decision stage resubmits without the verification gate; a clarification asked on a licence task cannot be answered by the citizen; a WARN limit needs no approver acknowledgement; optional documents cannot be added on the citizen page; the 64 KB form cap is per request; documents of an unsubmitted application show on the person profile.
+- X5–X7: an approval policy saved through the API with an extra plain officer step strands applications; a licence fee set to 0 raises an unpayable invoice; ~~the staff resubmit skips the required-documents check~~ (fixed in X5.1); a return from the decision stage resubmits without the verification gate; a clarification asked on a licence task cannot be answered by the citizen; a WARN limit needs no approver acknowledgement; optional documents cannot be added on the citizen page; the 64 KB form cap is per request; documents of an unsubmitted application show on the person profile.
 - Licences: a number clash repeats until the pattern is changed; system reasons are English only ("validity ended", "quota used"); the reminder claim writes no audit row; the list's OpenAPI parameters are wrong; no test prints a manufacturer licence PDF; citizens see English history notes.
 - Appointments and checklists: a negative reading passes a maximum-only limit; end time and place cannot be edited on the move form; visit messages read badly without a time or place; a storage error leaves a photo out of a signed PDF for good; officer names in one language; history and note never shown; retiring a place warns nobody; "my appointments" starts today; the charging-site checklist has no address item; no screen links a checklist run to its appointment.
 - Committees: the round page shows the visit place in Bangla only; its back link leads officers to a page they may not open; the applicant sees 500 of the chair's 1000 characters; a seat that no longer works looks normal.
