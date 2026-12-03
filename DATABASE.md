@@ -756,7 +756,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | police | BookingMode | SLOTS_OR_PROPOSE, SLOTS_ONLY, PROPOSE_ONLY |
 | police | BookingStatus | REQUESTED, CONFIRMED, CANCELLED, NO_SHOW, DONE |
 | police | TaskAssignment | SHARED_QUEUE, LEAST_BUSY |
-| reports | DatasetKind | APPLICATIONS, PAYMENTS, INVOICES_DUES, FITNESS, BOOKINGS, VEHICLES, OWNERS, DRIVERS, CHASSIS, CASES, ACCIDENTS |
+| reports | DatasetKind | APPLICATIONS, PAYMENTS, INVOICES_DUES, FITNESS, BOOKINGS, VEHICLES, OWNERS, DRIVERS, CHASSIS, MODEL_LICENCES, CASES, ACCIDENTS |
 | reports | ExportFormat | XLSX, CSV, PDF |
 | reports | ExportStatus | PENDING, READY, FAILED |
 | workflow | AppealDecision | UPHELD, OVERTURNED |

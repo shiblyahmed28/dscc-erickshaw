@@ -71,3 +71,60 @@ export type PayeeRevenueReport = {
     net: string
   }
 }
+
+/** X5.5: production against quota, one row per (manufacturer, model). */
+export type ManufacturerProductionRow = {
+  manufacturer_id: string
+  manufacturer_code: string
+  manufacturer_name_bn: string
+  manufacturer_name_en: string
+  model_id: string
+  model_name: string
+  licence_no: string
+  licence_status: string
+  valid_until: string | null
+  quota_total: number | null
+  quota_used: number | null
+  quota_remaining: number | null
+  chassis_created: number
+  chassis_approved: number
+  chassis_sold: number
+  chassis_registered: number
+  chassis_frozen: number
+}
+
+export type ManufacturerProductionReport = {
+  rows: ManufacturerProductionRow[]
+  totals: {
+    quota_total: number
+    quota_used: number
+    quota_remaining: number
+    chassis_created: number
+    chassis_approved: number
+    chassis_sold: number
+    chassis_registered: number
+    chassis_frozen: number
+  }
+}
+
+/** X5.5: which registration number went to which chassis. */
+export type ChassisRegistrationRow = {
+  chassis_no: string
+  manufacturer: string
+  model_name: string
+  approval_status: string
+  status: string
+  frozen: boolean
+  sale_date: string | null
+  buyer_nid: string
+  registration_no: string
+  owner_name: string
+  owner_nid: string
+  zone: string
+  ward: string
+}
+
+export type ChassisRegistrationsReport = {
+  rows: ChassisRegistrationRow[]
+  totals: { row_count: number }
+}

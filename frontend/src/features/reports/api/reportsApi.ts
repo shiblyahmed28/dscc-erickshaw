@@ -1,5 +1,7 @@
 import { apiFetch } from '@/shared/api/client'
 import type {
+  ChassisRegistrationsReport,
+  ManufacturerProductionReport,
   PayeeRevenueReport,
   ReportDataset,
   ReportDefinition,
@@ -68,4 +70,14 @@ export function getReportDownloadUrl(id: string): Promise<{ download_url: string
 
 export function getPayeeRevenueReport(period: string): Promise<PayeeRevenueReport> {
   return apiFetch(`/reports/fixed/revenue-by-payee/?period=${encodeURIComponent(period)}`)
+}
+
+/** X5.5: production against quota, one row per (manufacturer, model). */
+export function getManufacturerProductionReport(): Promise<ManufacturerProductionReport> {
+  return apiFetch('/reports/fixed/manufacturer-production/')
+}
+
+/** X5.5: which registration number went to which chassis. */
+export function getChassisRegistrations(): Promise<ChassisRegistrationsReport> {
+  return apiFetch('/reports/fixed/chassis-registrations/')
 }

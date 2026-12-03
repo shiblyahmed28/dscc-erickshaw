@@ -126,6 +126,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X43 | Company renewal, further models and larger quotas | Accepted (X5.3) |
 | ADR-X44 | Chassis protection: quota, part numbers, sale code, silent check, freeze | Accepted (X5.4) |
 | ADR-X45 | The single working branch is `puku`, not `master` | Accepted (the human, 2026-12-03) |
+| ADR-X46 | The manufacturer's production against quota, and the chassis ↔ registration list | Accepted (X5.5) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1075,3 +1076,19 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 4. **Remote default branch is untouched.** `origin/master` still points at the same commit; this decision changes only which branch the project works on. Renaming the remote's default branch was considered and rejected as a larger change to a shared remote.
 
 **Consequences.** A session that finds itself on `master` is on the wrong branch: stop and tell the human rather than switching branches. Phase tags (`phase-X<n>`, `phase-X<n>-audited`) are unchanged and still carry the `puku` commits. No code, migration or data changes.
+
+### ADR-X46 The manufacturer's production against quota, and the chassis ↔ registration list (X5.5, 2026-12-03)
+
+**Context.** The X5.5 prompt asks DSCC and the manufacturers to see production against quota and to see which registration number went to which chassis. The documents did not say how a chassis is counted against a model, where the quota numbers come from, or what happens to a model that has no model licence. All points are the builder's judgement; the human may change them.
+
+**Decision.**
+1. **Grouped by the approved model.** A row is one (manufacturer, model) pair. The grouping key is `ChassisMaster.approved_model` (the real foreign key), not the free-text `ChassisMaster.model` field, which a staff entry can spell differently from the model record. A chassis with no approved model belongs to no model row.
+2. **The quota comes from the licence, never from the chassis count.** `quota_total`, `quota_used` and `quota_remaining` are read from the newest MODEL licence of the manufacturer (ADR-X44: a chassis DSCC staff create or import takes no quota place, so the chassis count is not the used quota). The chassis counts (`chassis_created`, `chassis_approved`, `chassis_sold`, `chassis_registered`, `chassis_frozen`) are the database's own counts and are shown beside the licence numbers, not mixed with them. A quota that is spent is a licence fact; a chassis that exists is a chassis fact.
+3. **A model without a licence still appears**, with an empty quota (`null` for the three quota numbers, an empty licence number and status). A model an administrator made is real production and must not vanish from the report; a report that hid it would hide the very rows that need attention. The row shows a blank quota, never a zero — a zero quota and no quota are different facts.
+4. **`chassis_sold` counts a current sale only** (`ChassisSale.is_current`); an older, closed sale does not count. **`chassis_registered` counts a chassis that has a vehicle** (`used_by_vehicle`); the registration number itself is not required for the count. **`chassis_frozen` counts `frozen_at` being set.**
+5. **One row per model, no fan-out.** The counts are grouped in the database with `COUNT(DISTINCT ...)` over filtered counts, so a chassis with several sale history rows is still one chassis.
+6. **Scoping.** DSCC staff (`report.operations`) see every manufacturer; a manufacturer (`page.manufacturer`) sees only the rows of its own organisation. The two permissions are alternatives (any one of them is enough), because the manufacturer has no operations permission and the prompt asks for both audiences on the same report.
+7. **The MODEL_LICENCES dataset in the report builder** is the same rows with the same scoping; the CHASSIS dataset keeps its four existing columns with their ids and their values (a saved definition keeps working) and gains the new columns beside them.
+8. **The NIDs are shown in full** to the staff who may read the report (`pii.plain_nid`): the owner NID and the buyer NID are never masked and never go into a URL, a log line or a cache key (Revision X §3).
+
+**Consequences.** The report builder needs no new permission, so the permission count stays 149 and no role changes. A model licence that is renewed keeps the same row (the newest licence wins). A model with no licence shows `—` in the quota columns. The chassis ↔ registration list is the same scoping: a manufacturer sees its own chassis only.

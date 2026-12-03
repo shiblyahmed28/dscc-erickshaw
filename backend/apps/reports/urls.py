@@ -25,6 +25,17 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views.RevenueByPayeeReport.as_view(),
         name="reports-fixed-revenue-by-payee",
     ),
+    # X5.5: the manufacturer's production against quota and the chassis ↔ registration list
+    path(
+        "fixed/manufacturer-production/",
+        views.ManufacturerProductionReport.as_view(),
+        name="reports-fixed-manufacturer-production",
+    ),
+    path(
+        "fixed/chassis-registrations/",
+        views.ChassisRegistrationsReport.as_view(),
+        name="reports-fixed-chassis-registrations",
+    ),
     path("zone/<str:code>/", views.ZonePageView.as_view(), name="reports-zone"),
     path("drilldown/<str:kpi>/", views.DrilldownView.as_view(), name="reports-drilldown"),
     # ------------------------------------------------------------------ saved report defs (W11.1)

@@ -502,6 +502,15 @@ const GROUPS: GroupDefinition[] = [
         phase: 'W11.1',
         ready: true,
       },
+      {
+        key: 'manufacturerProduction',
+        path: '/reports/manufacturer-production',
+        icon: Boxes,
+        // DSCC staff and a manufacturer (which sees only its own rows)
+        permission: ['report.operations', 'page.manufacturer'],
+        phase: 'X5.5',
+        ready: true,
+      },
     ],
   },
   {

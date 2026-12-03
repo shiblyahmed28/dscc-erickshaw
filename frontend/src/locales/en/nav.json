@@ -60,7 +60,8 @@
     "committees": "Committees",
     "fileCase": "File a case",
     "accidents": "Accidents",
-    "speedometers": "BUET-approved speedometers"
+    "speedometers": "BUET-approved speedometers",
+    "manufacturerProduction": "Manufacturer production and quota"
   },
   "count": {
     "applicationsOpen": "Applications on the way",

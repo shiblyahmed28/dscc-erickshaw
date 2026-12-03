@@ -92,6 +92,8 @@ The menu is grouped by **module** (X3.5, `apps/officer/menu.ts`). On wide screen
 
 **Reports (W11.1):** the reports page lists saved definitions and fixed reports. The builder selects an accessible dataset, bilingual columns, supported filters, and a period; it can run and show totals, save/update/delete, and share a definition within the organisation. Export actions require `report.export` and display asynchronous status plus a download link when ready. Fixed reports include forms outside the system, Mushak register, and revenue by payee/channel.
 
+**Manufacturer production and quota (X5.5):** the page `/reports/manufacturer-production` (Reports → Manufacturer production and quota) holds two tables. The first is the production against quota: one row per manufacturer and model with the licence number and status, the valid-until date, the quota total / used / remaining and the chassis counts (created, approved, sold, registered); six tiles above it carry the totals. The second is the chassis ↔ registration list: chassis number, manufacturer, model, status, sale date, buyer NID, registration number, owner name and NID, zone and ward. A blank cell means the fact is not there (a model without a licence has no quota; an unsold chassis has no sale date). DSCC staff see every manufacturer; a manufacturer sees only its own rows. The same rows are available in the builder as the dataset **MODEL_LICENCES**, which can be saved and exported.
+
 ### Citizen Portal
 Home (my e-rickshaws, dues, alerts) · New application · My applications (track, clarify, appeal) · My e-rickshaw (plate, QR, Blue Book download, drivers, garage) · Pay dues · Receipts · Complaints · Profile.
 

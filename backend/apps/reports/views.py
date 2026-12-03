@@ -19,6 +19,7 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission, user_has_permission
 from apps.core.storage import presign_get
+from apps.fleet.models import Manufacturer
 from apps.geo.models import OpZone
 from apps.iam.models import User, organisation_kind_of
 from apps.iam.selectors import is_super_admin
@@ -292,7 +293,66 @@ class RevenueByPayeeReport(_Dashboard):
         }
         return Response({"rows": rows, "totals": totals})
 
-    # ------------------------------------------------------------------ saved report defs (W11.1)
+
+class ManufacturerProductionReport(APIView):
+    """X5.5: production against quota, one row per (manufacturer, model).
+
+    The quota numbers come from the MODEL licence; the chassis counts come from the chassis rows
+    (ADR-X46). A model without a licence still appears, with an empty quota.
+
+    DSCC staff see every manufacturer; a manufacturer sees only its own rows."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": ("report.operations", "page.manufacturer")}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        from apps.manufacturing import selectors as manufacturing
+
+        user = _user(request)
+        makers = manufacturing_makers(user)
+        rows = manufacturing.model_production(makers)
+        totals = {
+            "quota_total": sum(row["quota_total"] or 0 for row in rows),
+            "quota_used": sum(row["quota_used"] or 0 for row in rows),
+            "quota_remaining": sum(row["quota_remaining"] or 0 for row in rows),
+            "chassis_created": sum(row["chassis_created"] for row in rows),
+            "chassis_approved": sum(row["chassis_approved"] for row in rows),
+            "chassis_sold": sum(row["chassis_sold"] for row in rows),
+            "chassis_registered": sum(row["chassis_registered"] for row in rows),
+            "chassis_frozen": sum(row["chassis_frozen"] for row in rows),
+        }
+        return Response({"rows": rows, "totals": totals})
+
+
+class ChassisRegistrationsReport(APIView):
+    """X5.5: which registration number went to which chassis.
+
+    DSCC staff see every chassis; a manufacturer sees only its own."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": ("report.operations", "page.manufacturer")}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        from apps.manufacturing import selectors as manufacturing
+
+        user = _user(request)
+        rows = manufacturing.chassis_registrations(manufacturing_makers(user))
+        return Response({"rows": rows, "totals": {"row_count": len(rows)}})
+
+
+def manufacturing_makers(user: User) -> QuerySet[Manufacturer]:
+    """The manufacturers a caller may see in the X5.5 reports: DSCC staff see every manufacturer
+    (scoped by their manufacturer scope), a manufacturer only its own."""
+    if organisation_kind_of(user) == "MANUFACTURER":
+        if user.organisation_id is None:
+            return Manufacturer.objects.none()
+        return Manufacturer.objects.filter(organisation_id=user.organisation_id)
+    return datasets._makers_of(user, {})
+
+
+# ------------------------------------------------------------------ saved report defs (W11.1)
 
 
 def _definition_queryset(user: User) -> QuerySet[ReportDefinition]:

@@ -389,6 +389,19 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Never reused | a registered (USED) chassis is never released, blocked, deleted or claimed again |
 | Inspection | the first-registration inspection of an application asks match / differs for each recorded part number; a pass needs all answered (`INSPECTION_SERIALS_REQUIRED`), a failure none; a mismatch fails it and emits `chassis.mismatch` |
 
+## 6d-5. Manufacturer reports (X5.5, ADR-X46)
+
+| Rule | Detail |
+| --- | --- |
+| Production row | one row per (manufacturer, model); the grouping key is the approved model (`approved_model`), not the free-text model field. A chassis with no approved model belongs to no row |
+| Quota numbers | `quota_total`, `quota_used` and `quota_remaining` come from the newest MODEL licence of the manufacturer, never from the chassis count (a chassis DSCC staff created takes no quota place). `quota_remaining` is `quota_total − quota_used`, never below zero |
+| Chassis counts | `chassis_created` (all rows), `chassis_approved` (`approval_status = APPROVED`), `chassis_sold` (a current sale), `chassis_registered` (the chassis has a vehicle), `chassis_frozen` (`frozen_at` is set) — each the database's own count |
+| Model without a licence | it is still listed, with an empty quota (`null`, never a zero), an empty licence number and status |
+| One chassis, one row | the counts are `COUNT(DISTINCT …)` over filtered counts, so a chassis with several sale history rows is still one chassis |
+| Who sees what | DSCC staff (`report.operations`) see every manufacturer; a manufacturer (`page.manufacturer`) sees only the rows of its own organisation. The same rule holds for the `MODEL_LICENCES` dataset and for the chassis ↔ registration list |
+| Chassis ↔ registration | chassis number, manufacturer, model, status, sale date, buyer NID, registration number, owner name and NID, zone and ward. The NIDs are shown in full to those who may read the report (never masked) |
+| The builder's datasets | `MODEL_LICENCES` holds the production rows; the `CHASSIS` dataset keeps its four earlier columns and gains the registration and owner columns beside them (a saved definition keeps working) |
+
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 
 | Rule | Value |

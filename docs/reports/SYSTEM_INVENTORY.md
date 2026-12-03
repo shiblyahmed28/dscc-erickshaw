@@ -300,7 +300,7 @@ Live dev stack checked today: all 12 running containers healthy (db, keycloak, k
 | `finance` | fee types, tax setting, invoices + lines, payees, channels, payments, receipts, Mushak-6.3, refunds, reconciliation, counter day |
 | `notify` | event catalogue, matrix rules, bilingual templates, messages, SMS outbox (mock), push devices (placeholder) |
 | `enforcement` | Rule 19 offence types, cases, evidence, accidents (W10.1/W10.2; `enf_*` tables) |
-| `reports` | status view + KPI matview, Q1–Q13 selectors, dashboards, map data, report builder definitions and exports (W11.1) |
+| `reports` | status view + KPI matview, Q1–Q13 selectors, dashboards, map data, report builder definitions and exports (W11.1); the fixed manufacturer-production and chassis-registration reports and the `MODEL_LICENCES` dataset (X5.5, ADR-X46) |
 | `ops` | field scans, last-seen, QR resolution log |
 | `citizen` | citizen-portal API (no models of its own) |
 

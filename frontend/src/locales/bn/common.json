@@ -338,6 +338,31 @@
     "zones": "অপারেটিং অঞ্চল",
     "wards": "ওয়ার্ড",
     "noneMeansAll": "কিছু না বাছলে সবগুলো।",
-    "truncated": "শুধু প্রথম {{shown}}টি সারি দেখানো হয়েছে। মোট হিসাবে সব সারি ধরা হয়েছে।"
+    "truncated": "শুধু প্রথম {{shown}}টি সারি দেখানো হয়েছে। মোট হিসাবে সব সারি ধরা হয়েছে।",
+    "manufacturerProduction": "প্রস্তুতকারকের উৎপাদন ও কোটা",
+    "productionAgainstQuota": "কোটার বিপরীতে উৎপাদন",
+    "chassisRegistrations": "চেসিস ও নিবন্ধনের সম্পর্ক",
+    "manufacturer": "প্রস্তুতকারক",
+    "model": "মডেল",
+    "licenceNo": "লাইসেন্স নম্বর",
+    "validUntil": "মেয়াদ শেষ",
+    "chassisNo": "চেসিস নম্বর",
+    "saleDate": "বিক্রয়ের তারিখ",
+    "buyerNid": "ক্রেতার এনআইডি",
+    "registrationNo": "নিবন্ধন নম্বর",
+    "ownerName": "মালিকের নাম",
+    "ownerNid": "মালিকের এনআইডি",
+    "production": {
+      "quota_total": "মোট কোটা",
+      "quota_used": "ব্যবহৃত কোটা",
+      "quota_remaining": "অবশিষ্ট কোটা",
+      "chassis_created": "তৈরি চেসিস",
+      "chassis_approved": "অনুমোদিত চেসিস",
+      "chassis_sold": "বিক্রীত চেসিস",
+      "chassis_registered": "নিবন্ধিত চেসিস",
+      "chassis_frozen": "ফ্রিজ চেসিস"
+    },
+    "zone": "অঞ্চল",
+    "ward": "ওয়ার্ড"
   }
 }

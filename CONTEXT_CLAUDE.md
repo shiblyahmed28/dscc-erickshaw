@@ -23,7 +23,7 @@ Django 5.2 + DRF + GeoDjango + Celery (Python 3.14) · React 19 + TS + Vite · P
 | finance | payees, channels, fees, tax, invoices, payments, receipts, Mushak, refunds, reconciliation, counter day |
 | enforcement | offence types with dated fine versions (Police settings), cases, evidence, accidents; fine invoices built once, reversal/refund re-opens a case (X1.3). X4.1 (ADR-X37): `payers.resolve` fixes who pays, `filing.py` (options, search, preview), `/enforcement/new`, citizen `/citizen/cases`, `blocks.py` registered with `workflow/blocks.py` (unpaid fine refuses new requests), daily `jobs.remind_fines`. X4.2 (ADR-X39): accidents are `EnfAccident` + `EnfAccidentVehicle`/`Person`/`File` rows, `history.py` (profile panels, `/enforcement/history/`, inspector provider in `workflow/inspection_context`) |
 | notify | event names, templates, rules, matrix, email/in-app/SMS, push placeholder |
-| reports | status view, KPIs, dashboard, map data, report builder and exports |
+| reports | status view, KPIs, dashboard, map data, report builder and exports. **X5.5** (ADR-X46): the fixed reports `manufacturer-production` and `chassis-registrations` (`manufacturing/selectors.py`: `model_production`, `chassis_registrations`) and the builder dataset `MODEL_LICENCES`; the CHASSIS dataset gained the registration and owner columns |
 | licensing | **X3.1** the shared licence record of every module: `Licence` (6 kinds) + `LicenceEvent`; numbers/validity from settings (`numbers.py`), `services.issue/suspend/reinstate/cancel/use_quota`, nightly `licensing.daily` (expiry, reminders), base PDF, QR target `LICENCE`; the manufacturer licence lives here (ADR-X31: the maker row's number/date are a mirror kept by `sync_manufacturer_licence`) |
 | licensing (X3.3) | appointments (`appointments.py`: places, slots with a locked `booked` counter, exams and visits, history) and scored checklists (`checklists.py` + pure `scoring.py`: immutable template versions, runs, limits read at signing, PDF); `seed_checklist_templates` |
 | licensing (X3.4) | committees (`committees.py`: seats, rounds opened by a `COMMITTEE` stage, votes, quorum, chair decision, secretary work), minutes PDF; `make simulate-committee` (dev) |
@@ -101,6 +101,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-03 20:15 — account unknown (env unset) — X5.5 built
+- State: X5.5 built; nothing half built; `Revision X: 26/36`. Verified **without Docker** (Docker was unusable in this session): a local venv (uv) against the local PostGIS on 5433, `manage.py` with a local settings module (the snap GDAL through `GDAL_LIBRARY_PATH`), `pytest -o addopts="--ds=local_test --reuse-db"`. `apps/reports` 113 passed, the X5.5 file 14 passed, frontend 764 (4 new), lint and build green. `apps/fleet` / `apps/licensing` fail **the same way before and after** this change (the PDF renderers and the object storage are not running here) — no regression.
+- Last commit: `8333a0b` chore: work on the puku branch instead of master
+- Changed: two fixed reports (production against quota, chassis ↔ registration), the `MODEL_LICENCES` dataset, the CHASSIS dataset's new columns, the officer page `/reports/manufacturer-production`, `manufacturing/selectors.py` (ADR-X46); no new permission (the count stays 149).
+- Next: `/clear`, `/catchup`, then `/phase-done X5`; then in a fresh session `/audit-phase X5` with the reviews of X5.1, X5.2 and X5.4 (ADR-X38); then `/subphase X6.1` (★, plan first).
+- Open questions: the ADR-X46 judgement calls (grouping by `approved_model`; the quota from the licence, not from the chassis count); M1 from X5.2; ADR-X44 point 9.
+- Traps: the permission map of the two new views is a **tuple** (`report.operations` **or** `page.manufacturer`) — a manufacturer holds no operations permission. `can_access_dataset` must not lean on `chassis.view` (nearly every staff role holds it). `GDAL_LIBRARY_PATH` is a **Django setting**, not an env var, so a local settings module is needed outside Docker.
 
 ### 2026-12-03 18:07 — account unknown (env unset) — X5.4 done
 - State: X5.4 built, committed and pushed; nothing half built; `Revision X: 25/36`. `make ci` 2967 / 760, coverage 94.14 %. e2e 45 passed, 1 flaky (`approvals.spec.ts`, then 2/2 without retries). In-session `phase-reviewer`: 0 high, 6 medium, 10 low; mediums fixed except the staff exemption (the human decides).

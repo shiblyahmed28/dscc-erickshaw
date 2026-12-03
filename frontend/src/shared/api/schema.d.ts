@@ -7960,6 +7960,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/fixed/chassis-registrations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description X5.5: which registration number went to which chassis.
+         *
+         *     DSCC staff see every chassis; a manufacturer sees only its own.
+         */
+        get: operations["reports_fixed_chassis_registrations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/fixed/manufacturer-production/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description X5.5: production against quota, one row per (manufacturer, model).
+         *
+         *     The quota numbers come from the MODEL licence; the chassis counts come from the chassis rows
+         *     (ADR-X46). A model without a licence still appears, with an empty quota.
+         *
+         *     DSCC staff see every manufacturer; a manufacturer sees only its own rows.
+         */
+        get: operations["reports_fixed_manufacturer_production_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/fixed/revenue-by-payee/": {
         parameters: {
             query?: never;
@@ -11302,11 +11347,12 @@ export interface components {
          *     * `OWNERS` - Owners
          *     * `DRIVERS` - Drivers
          *     * `CHASSIS` - Chassis
+         *     * `MODEL_LICENCES` - Model licences and quota
          *     * `CASES` - Enforcement cases
          *     * `ACCIDENTS` - Accidents
          * @enum {string}
          */
-        DatasetEnum: "APPLICATIONS" | "PAYMENTS" | "INVOICES_DUES" | "FITNESS" | "BOOKINGS" | "VEHICLES" | "OWNERS" | "DRIVERS" | "CHASSIS" | "CASES" | "ACCIDENTS";
+        DatasetEnum: "APPLICATIONS" | "PAYMENTS" | "INVOICES_DUES" | "FITNESS" | "BOOKINGS" | "VEHICLES" | "OWNERS" | "DRIVERS" | "CHASSIS" | "MODEL_LICENCES" | "CASES" | "ACCIDENTS";
         Decide: {
             approve: boolean;
             chassis?: string[];
@@ -30735,6 +30781,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DownloadLink"];
+                };
+            };
+        };
+    };
+    reports_fixed_chassis_registrations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reports_fixed_manufacturer_production_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

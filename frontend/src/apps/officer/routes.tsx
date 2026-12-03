@@ -141,6 +141,9 @@ const LicenceAppReviewPage = lazy(() => import('@/features/licenceApps/pages/Lic
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 const ReportBuilderPage = lazy(() => import('@/features/reports/pages/ReportBuilderPage'))
 const RevenueByPayeePage = lazy(() => import('@/features/reports/pages/RevenueByPayeePage'))
+const ManufacturerProductionPage = lazy(
+  () => import('@/features/reports/pages/ManufacturerProductionPage'),
+)
 
 const placeholderRoutes: RouteObject[] = ALL_MENU_ITEMS.filter(
   (i) => i.path !== '/' && !i.ready,
@@ -519,6 +522,14 @@ export const routes: RouteObject[] = [
         'report.revenue',
         <RevenueByPayeePage />,
         'nav:item.reports',
+      ),
+      // X5.5: production against quota and the chassis ↔ registration list.
+      // DSCC staff (`report.operations`) and a manufacturer (`page.manufacturer`, its own rows).
+      guarded(
+        'reports/manufacturer-production',
+        ['report.operations', 'page.manufacturer'],
+        <ManufacturerProductionPage />,
+        'nav:item.manufacturerProduction',
       ),
       // Development-only demo of the FileUpload component (not built into production bundles' routes)
       ...(import.meta.env.DEV ? [{ path: 'dev/upload', element: <DevUploadPage /> }] : []),

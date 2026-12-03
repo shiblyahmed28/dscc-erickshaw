@@ -24,7 +24,7 @@ from apps.finance import selectors as finance_selectors
 from apps.finance.enums import OPEN_INVOICE_STATUSES, InvoiceStatus, PaymentStatus
 from apps.finance.models import Invoice, Payment
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
-from apps.fleet.models import ChassisMaster, DriverAssignment, Registration
+from apps.fleet.models import ChassisMaster, DriverAssignment, Manufacturer, Registration
 from apps.geo.models import Ward
 from apps.iam.enums import ScopeType
 from apps.iam.models import User, organisation_kind_of
@@ -123,6 +123,35 @@ _COLUMNS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("make", "প্রস্তুতকারক", "Make"),
         ("model", "মডেল", "Model"),
         ("status", "অবস্থা", "Status"),
+        # X5.5: the production picture of a chassis (who made it, was it sold, is it registered)
+        ("manufacturer_code", "প্রস্তুতকারকের কোড", "Manufacturer code"),
+        ("model_name", "অনুমোদিত মডেল", "Approved model"),
+        ("approval_status", "অনুমোদনের অবস্থা", "Approval status"),
+        ("sale_date", "বিক্রয়ের তারিখ", "Sale date"),
+        ("buyer_nid", "ক্রেতার এনআইডি", "Buyer NID"),
+        ("registration_no", "নিবন্ধন নম্বর", "Registration no."),
+        ("owner_name", "মালিকের নাম", "Owner name"),
+        ("owner_nid", "মালিকের এনআইডি", "Owner NID"),
+        ("zone", "অঞ্চল", "Zone"),
+        ("ward", "ওয়ার্ড", "Ward"),
+        ("frozen", "ফ্রিজ", "Frozen"),
+    ),
+    "MODEL_LICENCES": (
+        ("manufacturer_code", "প্রস্তুতকারকের কোড", "Manufacturer code"),
+        ("manufacturer_name_bn", "প্রস্তুতকারক (বাংলা)", "Manufacturer (bn)"),
+        ("manufacturer_name_en", "প্রস্তুতকারক (ইংরেজি)", "Manufacturer (en)"),
+        ("model_name", "মডেল", "Model"),
+        ("licence_no", "লাইসেন্স নম্বর", "Licence no."),
+        ("licence_status", "লাইসেন্সের অবস্থা", "Licence status"),
+        ("valid_until", "মেয়াদ শেষ", "Valid until"),
+        ("quota_total", "মোট কোটা", "Quota total"),
+        ("quota_used", "ব্যবহৃত কোটা", "Quota used"),
+        ("quota_remaining", "অবশিষ্ট কোটা", "Quota remaining"),
+        ("chassis_created", "তৈরি চেসিস", "Chassis created"),
+        ("chassis_approved", "অনুমোদিত চেসিস", "Chassis approved"),
+        ("chassis_sold", "বিক্রীত চেসিস", "Chassis sold"),
+        ("chassis_registered", "নিবন্ধিত চেসিস", "Chassis registered"),
+        ("chassis_frozen", "ফ্রিজ চেসিস", "Chassis frozen"),
     ),
     "CASES": (
         ("case_no", "মামলা নম্বর", "Case no."),
@@ -157,6 +186,7 @@ _DATASET_LABELS = {
     "OWNERS": ("মালিক", "Owners"),
     "DRIVERS": ("চালক", "Drivers"),
     "CHASSIS": ("চেসিস", "Chassis"),
+    "MODEL_LICENCES": ("মডেল লাইসেন্স ও কোটা", "Model licences and quota"),
     "CASES": ("মামলা", "Cases"),
     "ACCIDENTS": ("দুর্ঘটনা", "Accidents"),
 }
@@ -228,6 +258,9 @@ SUPPORTED_FILTERS: dict[str, frozenset[str]] = {
     "OWNERS": frozenset({"op_zone", "ward", "capacity"}),
     "DRIVERS": frozenset({"op_zone", "ward", "capacity", "status"}),
     "CHASSIS": frozenset({"op_zone", "ward", "capacity", "status"}),
+    # a production row is a model, not a place: it has a capacity and a status, but no zone
+    # and no ward, so those filters are not offered (ADR-X46)
+    "MODEL_LICENCES": frozenset({"capacity", "status"}),
     "CASES": frozenset({"op_zone", "ward", "capacity", "status"}),
     "ACCIDENTS": frozenset({"op_zone", "ward", "capacity", "status"}),
 }
@@ -780,7 +813,11 @@ def rows_drivers(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
 
 def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
     f, params = _definition_filters(definition)
-    qs = ChassisMaster.objects.select_related("manufacturer", "used_by_vehicle__op_zone")
+    qs = ChassisMaster.objects.select_related(
+        "manufacturer",
+        "approved_model",
+        "used_by_vehicle__op_zone",
+    ).prefetch_related("sales", "used_by_vehicle__registrations", "used_by_vehicle__garage_links")
     if organisation_kind_of(user) == "MANUFACTURER":
         if user.organisation_id is None:
             return []
@@ -813,9 +850,108 @@ def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
                 "make": c.manufacturer.name_en,
                 "model": c.model,
                 "status": c.status,
+                **_chassis_extra(c),
             }
         )
     return out
+
+
+def _chassis_extra(c: ChassisMaster) -> dict[str, Any]:
+    """The X5.5 columns of one chassis: the model, the sale, the registration and its owner.
+
+    The buyer's and the owner's NID are shown in full (Revision X §3: no masking) and never go
+    into a URL, a cache key or a log line."""
+    vehicle = c.used_by_vehicle
+    registration = None
+    if vehicle is not None:
+        registration = next(
+            (r for r in vehicle.registrations.all() if r.status in LIVE_REGISTRATION_STATUSES),
+            None,
+        )
+    owner = registration.owner_person if registration else None
+    sale = next((s for s in c.sales.all() if s.is_current), None)
+    ward = ""
+    if vehicle is not None:
+        link = next((g for g in vehicle.garage_links.all() if g.is_primary), None)
+        if link is not None and link.garage is not None and link.garage.ward is not None:
+            ward = link.garage.ward.number
+    return {
+        "manufacturer_code": c.manufacturer.code,
+        "model_name": c.approved_model.model_name if c.approved_model else c.model,
+        "approval_status": c.approval_status,
+        "sale_date": sale.sold_on.isoformat() if sale else None,
+        "buyer_nid": pii.plain_nid(sale) if sale else "",
+        "registration_no": registration.registration_no if registration else "",
+        "owner_name": owner.name_en if owner else "",
+        "owner_nid": pii.plain_nid(owner) if owner else "",
+        "zone": vehicle.op_zone.code if vehicle and vehicle.op_zone else "",
+        "ward": ward,
+        "frozen": c.frozen_at is not None,
+    }
+
+
+def _makers_of(user: User, definition: Mapping[str, Any]) -> QuerySet[Manufacturer]:
+    """The manufacturers a caller may see: their own company for a manufacturer user, the ones
+    inside their scope for DSCC staff."""
+    from apps.fleet.models import Manufacturer
+
+    if organisation_kind_of(user) == "MANUFACTURER":
+        if user.organisation_id is None:
+            return Manufacturer.objects.none()
+        return Manufacturer.objects.filter(organisation_id=user.organisation_id)
+    return _scope(
+        Manufacturer.objects.all(),
+        user,
+        manufacturer="pk",
+        permission=_scope_permission(user, "page.manufacturer", "report.operations"),
+    )
+
+
+def _narrow_model_licences(
+    rows: list[dict[str, Any]], definition: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """Apply the saved filters to the production rows (ADR-X46).
+
+    A production row is a model, not a place: it has a capacity and a status, but no zone and no
+    ward. A filter on a field the row does not carry would silently widen the result, so such a
+    filter is refused earlier (``unsupported_filters``) and this keeps the two in step."""
+    f, params = _definition_filters(definition)
+    status = str(params.get("status") or "").strip()
+    if status:
+        rows = [row for row in rows if row["licence_status"] == status]
+    if f.capacity:
+        rows = [row for row in rows if row["passenger_capacity"] == f.capacity]
+    return rows
+
+
+def rows_model_licences(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """X5.5: production against quota, one row per (manufacturer, model)."""
+    from apps.manufacturing import selectors as manufacturing
+
+    makers = _makers_of(user, definition)
+    if not makers.exists():
+        return []
+    rows = _narrow_model_licences(manufacturing.model_production(makers), definition)
+    return [
+        {
+            "manufacturer_code": row["manufacturer_code"],
+            "manufacturer_name_bn": row["manufacturer_name_bn"],
+            "manufacturer_name_en": row["manufacturer_name_en"],
+            "model_name": row["model_name"],
+            "licence_no": row["licence_no"],
+            "licence_status": row["licence_status"],
+            "valid_until": row["valid_until"],
+            "quota_total": row["quota_total"],
+            "quota_used": row["quota_used"],
+            "quota_remaining": row["quota_remaining"],
+            "chassis_created": row["chassis_created"],
+            "chassis_approved": row["chassis_approved"],
+            "chassis_sold": row["chassis_sold"],
+            "chassis_registered": row["chassis_registered"],
+            "chassis_frozen": row["chassis_frozen"],
+        }
+        for row in rows
+    ]
 
 
 def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -917,6 +1053,7 @@ _BUILDERS: dict[str, Any] = {
     "OWNERS": rows_owners,
     "DRIVERS": rows_drivers,
     "CHASSIS": rows_chassis,
+    "MODEL_LICENCES": rows_model_licences,
     "CASES": rows_cases,
     "ACCIDENTS": rows_accidents,
 }
@@ -967,6 +1104,8 @@ def can_access_dataset(user: User, dataset: str) -> bool:
         "OWNERS": ("page.owners",),
         "DRIVERS": ("page.drivers",),
         "CHASSIS": ("chassis.view", "page.chassis_review", "page.manufacturer"),
+        # X5.5: the model's licence and its quota - a manufacturer's own data and DSCC's
+        "MODEL_LICENCES": ("page.manufacturer", "report.operations"),
         "CASES": enforcement_selectors.READ_CASES,
         "ACCIDENTS": enforcement_selectors.READ_ACCIDENTS,
     }

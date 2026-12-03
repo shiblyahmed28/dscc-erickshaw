@@ -338,6 +338,31 @@
     "zones": "Operating zones",
     "wards": "Wards",
     "noneMeansAll": "Nothing selected means all.",
-    "truncated": "Only the first {{shown}} rows are shown. The totals count every row."
+    "truncated": "Only the first {{shown}} rows are shown. The totals count every row.",
+    "manufacturerProduction": "Manufacturer production and quota",
+    "productionAgainstQuota": "Production against quota",
+    "chassisRegistrations": "Chassis and registration",
+    "manufacturer": "Manufacturer",
+    "model": "Model",
+    "licenceNo": "Licence no.",
+    "validUntil": "Valid until",
+    "chassisNo": "Chassis no.",
+    "saleDate": "Sale date",
+    "buyerNid": "Buyer NID",
+    "registrationNo": "Registration no.",
+    "ownerName": "Owner name",
+    "ownerNid": "Owner NID",
+    "production": {
+      "quota_total": "Quota total",
+      "quota_used": "Quota used",
+      "quota_remaining": "Quota remaining",
+      "chassis_created": "Chassis created",
+      "chassis_approved": "Chassis approved",
+      "chassis_sold": "Chassis sold",
+      "chassis_registered": "Chassis registered",
+      "chassis_frozen": "Chassis frozen"
+    },
+    "zone": "Zone",
+    "ward": "Ward"
   }
 }

@@ -13,6 +13,35 @@ Entry template:
 ### Known gaps
 ```
 
+## [X5.5] — 2026-12-03 — Manufacturer reports: production against quota, chassis ↔ registration
+### Added
+- Report "Production against quota" (`GET /api/v1/reports/fixed/manufacturer-production/`): one row per (manufacturer, model) with the licence number and status, the valid-until date, the quota total / used / remaining and the chassis counts (created, approved, sold, registered, frozen), plus totals over the rows shown.
+- Report "Chassis and registration" (`GET /api/v1/reports/fixed/chassis-registrations/`): chassis number, manufacturer, model, status, sale date, buyer NID, registration number, owner name and NID, zone and ward.
+- Officer page "Manufacturer production and quota" (`/reports/manufacturer-production`) with both tables and the quota tiles.
+- Report builder dataset `MODEL_LICENCES`: the same production rows as a dataset, with the filter set of the other datasets.
+- The CHASSIS dataset gains the columns `manufacturer_code`, `model_name`, `approval_status`, `sale_date`, `buyer_nid`, `registration_no`, `owner_name`, `owner_nid`, `zone`, `ward`, `frozen`.
+### Changed
+- The quota numbers come from the MODEL licence, not from the chassis count (ADR-X46): a chassis DSCC staff created takes no quota place, so the two are shown side by side and never mixed.
+- A model without a licence is listed with an empty quota (never a zero).
+- The rows are grouped by the approved model (`approved_model`), not by the free-text model field.
+- The new reports are readable with `report.operations` (DSCC) or `page.manufacturer` (a manufacturer, its own rows only). No new permission: the count stays 149.
+### Removed
+- Nothing.
+### Database
+- `reports/0005_x55_model_licences_dataset` (the new dataset choice on `ReportDefinition.dataset`; reversible, no data change). Servers: `migrate`, restart worker and beat.
+### Docs
+- ADR-X46 (the grouping key, the quota source, the model without a licence, the scoping, the NIDs in full). `docs/API.md`, `docs/RBAC.md`, `DATABASE.md` and the frontend types regenerated.
+### Fixed
+- The `MODEL_LICENCES` dataset is visible only to the roles that may read the report (`page.manufacturer`, `report.operations`); it is hidden from a police officer.
+- The saved filters of the `MODEL_LICENCES` dataset are applied again: a capacity or a status filter narrows the rows, and a filter on a zone or a ward — which a production row does not carry — is refused with `REPORT_FILTER_UNSUPPORTED` instead of silently returning more rows than the filter asks for.
+### Verify
+- Backend: `apps/reports` 113 passed, `apps/reports/tests/test_x55_manufacturer_reports.py` 16 passed. Frontend: 765 passed (5 new), lint and build green. The migration was applied, reversed and applied again, and the three generated doc sections are up to date.
+- Verified without Docker (a local venv + uv + a local PostGIS). The failures that remain are the object-storage and host ones — the PDF renderers need the `minio` host and five `apps/citizen/tests/test_clarification.py` tests need the `db` host, and neither runs outside Docker. Each of them fails the same way on the parent commit `8333a0b`, so there is no regression. The whole backend suite was not run to the end (it is slow without Docker); the human's `make ci` remains the gate.
+### Gaps / Bugs / Manual tests
+- Gaps: the two new reports have no filters and no export of their own (they use the builder's saved reports for that); the totals count the rows shown, not the whole table.
+- Bugs: none known.
+- Manual tests (pending, human): open both reports as DSCC and as the demo manufacturer, then export the MODEL_LICENCES dataset to Excel.
+
 ## [X5.4] — 2026-12-03 — Chassis protection: quota, part numbers, sale code, silent check, freeze
 ### Added
 - A manufacturer's chassis takes one place of the model licence quota (typed or imported); given back on draft delete, model change and final rejection.

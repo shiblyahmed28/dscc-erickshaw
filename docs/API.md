@@ -593,7 +593,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-641 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+643 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1239,6 +1239,8 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/reports/exports/` | POST | `report.export` |
 | `/api/v1/reports/exports/{pk}/` | GET | `report.export` |
 | `/api/v1/reports/exports/{pk}/download/` | GET | `report.export` |
+| `/api/v1/reports/fixed/chassis-registrations/` | GET | `report.operations` or `page.manufacturer` |
+| `/api/v1/reports/fixed/manufacturer-production/` | GET | `report.operations` or `page.manufacturer` |
 | `/api/v1/reports/fixed/revenue-by-payee/` | GET | `page.dashboard` |
 | `/api/v1/reports/forms-outside-system/` | GET | `report.operations` or `form.mark_legacy_paid` |
 | `/api/v1/reports/kpis/` | GET | `page.dashboard` |

@@ -16,6 +16,7 @@ class DatasetKind(models.TextChoices):
     OWNERS = "OWNERS", _("Owners")
     DRIVERS = "DRIVERS", _("Drivers")
     CHASSIS = "CHASSIS", _("Chassis")
+    MODEL_LICENCES = "MODEL_LICENCES", _("Model licences and quota")
     CASES = "CASES", _("Enforcement cases")
     ACCIDENTS = "ACCIDENTS", _("Accidents")
 

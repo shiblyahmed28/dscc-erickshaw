@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X5.5 — Manufacturer reports (`docs/prompts/X5.5-manufacturer-reports.md`, Sonnet).** X5.4 is built (2026-12-03); the independent reviews of X5.1, X5.2 and X5.4 come with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.4 are pending.
+**Current sub-phase: X6.1 — Driving licence: application, verification, learner permit ★ (`docs/prompts/X6.1-driving-application-learner.md`, Opus).** X5.5 is built (2026-12-03), so X5 is complete; the independent reviews of X5.1, X5.2 and X5.4 come with the X5 audit (ADR-X38). The human's manual tests of X2 to X5.5 are pending.
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -72,7 +72,12 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
   - **Gaps:** part numbers are not checked for being unique; the chassis dialog does not show the quota left; whoever knows a free approved chassis number can freeze it with wrong codes (by design); a staff vehicle record with a duplicate number is refused without freezing; no browser spec for sale and freeze (backend and screen tests only); the lows under "New from X5.4".
   - **Bugs:** found and fixed before the commit: see CHANGELOG `[X5.4]`. Open: no known high.
   - **Manual tests** (pending): record a sale, use the code as a citizen, try wrong codes on another chassis until it freezes, check the alert as DSCC.
-- [ ] **X5.5** Manufacturer reports (Sonnet) — `docs/prompts/X5.5-manufacturer-reports.md`
+- [x] **X5.5** Manufacturer reports (Sonnet) — `docs/prompts/X5.5-manufacturer-reports.md`
+  - Built 2026-12-03 (ADR-X46). Two fixed reports (production against quota, chassis ↔ registration), the `MODEL_LICENCES` dataset, the officer page and the CHASSIS dataset's new columns. No new permission (the count stays 149).
+  - **Verified without Docker** (a local venv + uv + a local PostGIS): `apps/reports` 113 passed, the X5.5 file 16 passed, the frontend 765 passed, lint and build green, the migration applied → reversed → applied again, and the three generated doc sections up to date. The failures that remain (12 in `apps/manufacturing`, `apps/iam` and `apps/licensing`, and 5 in `apps/citizen/tests/test_clarification.py`) are the object-storage and host ones: the PDF renderers need the `minio` host and those tests need the `db` host, neither of which runs outside Docker. Each one fails the same way on the parent commit `8333a0b`, so there is no regression. The whole backend suite was not run to the end here (it is slow without Docker) — the human's `make ci` remains the gate.
+  - **Gaps:** the two new reports have no filters and no export of their own (the builder's saved reports do that); the totals count the rows shown, not the whole table; no browser spec for the new page (backend and screen tests only); the lows under "New from X5.5".
+  - **Bugs:** found and fixed before the commit: the dataset was visible to nearly every staff role (`chassis.view` is held widely) and is now visible only with `page.manufacturer` or `report.operations`; the saved filters were advertised but not applied, so a filtered report returned more rows than it should (now narrowed, and a zone filter is refused). Open: no known high.
+  - **Manual tests** (pending): open both reports as DSCC and as the demo manufacturer, then export the MODEL_LICENCES dataset to Excel.
 
 ### X6 Driving licence
 - [ ] **X6.1** Driving licence: application, verification, learner permit ★ (Opus) — `docs/prompts/X6.1-driving-application-learner.md`
@@ -455,6 +460,18 @@ Lows left open, with where they belong:
 - The citizen case list shows the newest 100 (filed first) with no paging; no browser spec for filing or the citizen page; no seeded dev user with the `case_officer` role (the inspector can file).
 - Police review wanted: the notification texts and SMS wording of the case events.
 - Latent (X3.4): `iam/0019`'s reverse deletes the Committee organisation through historical models, so it fails when the migration plan puts `licensing` before it (an app that sorts before `iam` must not depend on `licensing`; X4.1 hit this). `core/tests/test_migrations_reverse.py` catches it only on a fresh test database (`--create-db`); a reused one may have lost the organisation. Fixing `iam/0019` means editing a committed migration: ask first.
+
+### New from X5.5 (2026-12-03)
+
+Decide (human):
+- ADR-X46: the rows are grouped by the approved model (`approved_model`), not by the free-text model field. A chassis with no approved model belongs to no row of the report.
+- ADR-X46: the quota numbers come from the MODEL licence and the chassis counts from the chassis rows; the two are never mixed. A model without a licence is listed with an empty quota (never a zero).
+
+Follow-ups (review lows):
+- The two new reports have no filters and no export of their own; the builder's saved reports carry that.
+- The totals of the fixed reports count the rows shown, not the whole table.
+- No browser spec for the new officer page (backend and screen tests only).
+- The `MODEL_LICENCES` dataset offers a capacity and a status filter, but no zone or ward one: a production row is a model, not a place, so it carries no zone (ADR-X46). A saved filter on a zone is refused with `REPORT_FILTER_UNSUPPORTED` rather than silently widening the result.
 
 ### New from X5.4 (2026-12-03)
 
