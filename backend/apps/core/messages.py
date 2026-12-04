@@ -2289,8 +2289,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "An applicant for the driving licence must be at least {min_age} years old.",
     ),
     "DL_FEE_NOT_PAID": (
-        "শিক্ষানবিশ ফি পরিশোধিত হওয়ার আগে অনুমতিপত্র ইস্যু করা যাবে না।",
-        "The learner permit cannot be issued before the fee is paid.",
+        "ফি পরিশোধিত হওয়ার আগে লাইসেন্স ইস্যু করা যাবে না।",
+        "The licence cannot be issued before the fee is paid.",
     ),
     # ---- X6.2: the driving exam
     "DL_EXAM_NOT_ELIGIBLE": (
@@ -2320,6 +2320,19 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "DL_EXAM_NO_ATTEMPT": (
         "কোনো পরীক্ষার সুযোগ এখনো নেওয়া হয়নি।",
         "No exam attempt has been made yet.",
+    ),
+    # ---- X6.3: the driving licence (the issue after the exam) and the retirement of the card
+    "DRIVER_CARD_RETIRED": (
+        "চালক কার্ড আবেদন বন্ধ হয়ে গেছে; এখন থেকে ড্রাইভিং লাইসেন্সের আবেদন করতে হবে।",
+        "The driver card application is closed; apply for the driving licence instead.",
+    ),
+    "APPLICATION_TYPE_RETIRED": (
+        "এই ধরনের আবেদন আর নেওয়া হয় না।",
+        "Applications of this type are no longer accepted.",
+    ),
+    "DRIVER_LICENCE_REQUIRED": (
+        "গাড়ির সাথে চালক নিযোগ করতে হলে ওই চালকের বৈধ ড্রাইভিং লাইসেন্স থাকতে হবে।",
+        "A driver may be assigned to a vehicle only with a valid driving licence.",
     ),
 }
 

@@ -63,7 +63,7 @@ def _invoices(app: Application) -> list[dict[str, Any]]:
 
 def _documents(app: Application) -> list[dict[str, Any]]:
     rows = app.documents.select_related("file").order_by("created_at")
-    keys = {(str(d.doc_type), d.subtype): d.key for d in required_documents.documents_for(app.type)}
+    keys = {(str(d.doc_type), d.subtype): d.key for d in required_documents.documents_of(app)}
     return [
         {
             "id": str(d.pk),
@@ -82,7 +82,7 @@ def _required(app: Application) -> list[dict[str, Any]]:
     missing = set(licence_apps.missing_documents(app))
     return [
         {"key": d.key, "doc_type": d.doc_type, "required": d.required, "missing": d.key in missing}
-        for d in required_documents.documents_for(app.type)
+        for d in required_documents.documents_of(app)
     ]
 
 

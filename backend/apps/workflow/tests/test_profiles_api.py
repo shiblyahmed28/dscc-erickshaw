@@ -51,6 +51,7 @@ DRIVER_KEYS = {
     "driver_profile_id",  # X4.1: "File case" on the driver's page names the driver profile
     "blood_group",
     "licence",
+    "driving_licence",  # X6.3: the DSCC driving licence of the driver
     "training_status",
     "trainings",
     "card",

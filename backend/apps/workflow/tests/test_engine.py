@@ -756,8 +756,14 @@ def test_the_default_policies_are_seeded_once():
         "DUPLICATE_PLATE",
         "DUPLICATE_BLUE_BOOK",
         "CANCEL",
-        "DRIVER_CARD",
     } <= types
+    # X6.3 (ADR-X54): the retired driver card gets **no** policy — the seed skips it, so no new
+    # work can start on it. A policy left over from before the retirement is closed, not deleted,
+    # so the applications already on the way keep their steps.
+    assert "DRIVER_CARD" not in types
+    assert not ApprovalPolicy.objects.filter(
+        application_type="DRIVER_CARD", is_active=True
+    ).exists()
     call_command("seed_policies", verbosity=0)
     assert ApprovalPolicy.objects.filter(application_type="NEW", is_active=True).count() == 1
     new = policy_for()

@@ -1624,4 +1624,52 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---- X6.3: the driving licence fee and the driving licence itself. SMS is a key event
+    # (REVISION_X §9: "licence issued").
+    "driving.licence_fee_due": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        {
+            "SMS": Text(
+                "ড্রাইভিং লাইসেন্স ফি দিতে হবে",
+                "Driving licence fee due",
+                "{{ fee_amount }} টাকা ফি আবেদন {{ application_no }} এর জন্য। পোর্টালে ফি পরিশোধ করুন।",
+                "Pay the fee of {{ fee_amount }} for application {{ application_no }} in the portal.",
+            ),
+            "EMAIL": Text(
+                "ড্রাইভিং লাইসেন্স ফি পরিশোধের আহ্বান: {{ application_no }}",
+                "Driving licence fee due: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ড্রাইভিং লাইসেন্সের আবেদন {{ application_no }} এর জন্য {{ fee_amount }} টাকা ফি পরিশোধ করতে হবে। পোর্টালে ফি পরিশোধ করলে লাইসেন্স ইস্যুর সিদ্ধান্ত নেওয়া হবে।",
+                "Dear {{ recipient_name }},\n\nThe driving licence application {{ application_no }} needs a fee of {{ fee_amount }}. Pay it in the portal and the licence decision follows.",
+            ),
+            "IN_APP": Text(
+                "ড্রাইভিং লাইসেন্স ফি দিতে হবে: {{ application_no }}",
+                "Driving licence fee due: {{ application_no }}",
+                "{{ fee_amount }} টাকা পরিশোধ করুন",
+                "Pay {{ fee_amount }}",
+            ),
+        },
+    ),
+    "driving.licence_issued": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        {
+            "SMS": Text(
+                "ড্রাইভিং লাইসেন্স ইস্যু হয়েছে",
+                "Driving licence issued",
+                "লাইসেন্স {{ licence_no }} ইস্যু হয়েছে, মেয়াদ {{ valid_until }}। এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়।",
+                "Licence {{ licence_no }} is issued, valid until {{ valid_until }}. This is not a BRTA driving licence.",
+            ),
+            "EMAIL": Text(
+                "ড্রাইভিং লাইসেন্স ইস্যু: {{ licence_no }}",
+                "Driving licence issued: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ড্রাইভিং লাইসেন্স ({{ licence_no }}) ইস্যু হয়েছে। এর মেয়াদ {{ valid_until }}। এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়।",
+                "Dear {{ recipient_name }},\n\nYour driving licence ({{ licence_no }}) has been issued, valid until {{ valid_until }}. This is not a BRTA driving licence.",
+            ),
+            "IN_APP": Text(
+                "ড্রাইভিং লাইসেন্স ইস্যু: {{ licence_no }}",
+                "Driving licence issued: {{ licence_no }}",
+                "মেয়াদ {{ valid_until }} · এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়",
+                "Valid until {{ valid_until }} · not a BRTA driving licence",
+            ),
+        },
+    ),
 }

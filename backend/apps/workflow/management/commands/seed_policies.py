@@ -11,9 +11,11 @@ from typing import Any
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from apps.iam.models import Role
 from apps.workflow.enums import (
+    RETIRED_TYPES,
     ApplicationState,
     ApplicationType,
     StageKind,
@@ -406,8 +408,13 @@ def _driving_chain() -> list[dict]:
 
     X6.2 adds the exam **after** the permit (ADR-X53, the human's decision of 2026-12-04): the
     permit must be valid while the applicant sits the exam, and a retake costs no fee. The exam
-    gates the driving licence, not the permit. X6.3 adds the ``DL_LIC`` fee and the decision
-    before the driving licence is issued."""
+    gates the driving licence, not the permit.
+
+    X6.3 closes the loop: the applicant who passed pays the driving licence fee (``DL_LIC``), the
+    issuing officer approves or disapproves with a reason, and the **DRIVING** licence is issued
+    (the learner permit is closed). The chain therefore issues **twice** — the permit first, the
+    driving licence at the end — which is what the driving issuer decides by asking the
+    application which licence it already holds."""
     return [
         dict(
             code="SUBMIT",
@@ -460,6 +467,36 @@ def _driving_chain() -> list[dict]:
             # the step waits for the examiner to give a time: the application stays ISSUED (the
             # permit is held) until the exam is booked, then it is EXAM_SCHEDULED
             done_state=S.EXAM_PASSED,
+        ),
+        dict(
+            code="LICENCE_FEE",
+            name_bn="ড্রাইভিং লাইসেন্স ফি",
+            name_en="Driving licence fee",
+            stage_kind=StageKind.PAYMENT,
+            organisation_kind="CITIZEN",
+            fee_code="DL_LIC",
+            entry_state=S.LICENCE_FEE_DUE,
+            done_state=S.AWAITING_ISSUE,
+        ),
+        dict(
+            code="DECISION",
+            name_bn="ড্রাইভিং লাইসেন্স ইস্যুর সিদ্ধান্ত",
+            name_en="Driving licence decision",
+            stage_kind=StageKind.TASK,
+            organisation_kind="DSCC",
+            role="dl_issuing_officer",
+            allow_reject=True,
+            entry_state=S.AWAITING_DECISION,
+            done_state=S.AWAITING_ISSUE,
+        ),
+        dict(
+            code="ISSUE_LICENCE",
+            name_bn="ড্রাইভিং লাইসেন্স ইস্যু",
+            name_en="Issue the driving licence",
+            stage_kind=StageKind.SYSTEM,
+            organisation_kind="SYSTEM",
+            system_action="ISSUE_LICENCE",
+            done_state=S.ISSUED,
         ),
     ]
 
@@ -530,7 +567,8 @@ _OLD_MODEL_CHAINS = (
 
 
 # X3.2's generic driving licence chain (the driving licence itself; X6.1 replaced it with the
-# learner permit chain) and X6.1's learner permit chain (X6.2 added the exam after the permit)
+# learner permit chain), X6.1's learner permit chain and X6.2's chain with the exam after the
+# permit (X6.3 added the licence fee, the decision and the second issue)
 _OLD_DRIVING_CHAINS = (
     [
         ("SUBMIT", ""),
@@ -544,6 +582,13 @@ _OLD_DRIVING_CHAINS = (
         ("LEARNER_FEE", ""),
         ("VERIFICATION", "licence_verification_officer"),
         ("ISSUE", ""),
+    ],
+    [
+        ("SUBMIT", ""),
+        ("LEARNER_FEE", ""),
+        ("VERIFICATION", "licence_verification_officer"),
+        ("ISSUE", ""),
+        ("EXAM", "dl_examiner"),
     ],
 )
 
@@ -579,6 +624,18 @@ def seed_licence_policies(stdout: Any = None) -> int:
     return made
 
 
+def deactivate_retired_policies(stdout: Any = None) -> int:
+    """X6.3: the policies of the retired types are closed, not deleted (ADR-X54). The applications
+    that are already on the way keep their steps; no new work can start on them."""
+    closed = 0
+    for app_type in RETIRED_TYPES:
+        live = ApprovalPolicy.objects.filter(
+            application_type=app_type, op_zone__isnull=True, is_active=True
+        )
+        closed += live.update(is_active=False, updated_at=timezone.now())
+    return closed
+
+
 class Command(BaseCommand):
     help = "Seed the default approval policies (safe to run again)."
 
@@ -589,6 +646,8 @@ class Command(BaseCommand):
         for app_type, (name_bn, name_en, steps) in DEFAULTS.items():
             if app_type in (ApplicationType.NEW, ApplicationType.FITNESS_RENEWAL):
                 continue  # the stage chains above
+            if app_type in RETIRED_TYPES:
+                continue  # X6.3: the retired types keep their policy, inactive (ADR-X54)
             if ApprovalPolicy.objects.filter(
                 application_type=app_type, op_zone__isnull=True, is_active=True
             ).exists():
@@ -616,4 +675,7 @@ class Command(BaseCommand):
             created += 1
         created += seed_service_policies(self.stderr)
         created += seed_licence_policies(self.stderr)
+        closed = deactivate_retired_policies(self.stderr)
+        if closed:
+            self.stdout.write(f"seed_policies: {closed} retired policies closed")
         self.stdout.write(f"seed_policies: {created} created")

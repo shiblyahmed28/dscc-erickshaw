@@ -34,6 +34,7 @@
     "driversEmployed": "Drivers employed",
     "card": "Driver ID card",
     "licence": "Licence and training",
+    "drivingLicence": "{{cityShort}} driving licence",
     "trainings": "Training records",
     "drives": "Vehicles driven",
     "documents": "Documents"
@@ -51,6 +52,11 @@
     "licenceNo": "BRTA licence no.",
     "licenceExpiry": "Licence expiry",
     "licenceExpired": "Licence expired",
+    "drivingLicenceNo": "{{cityShort}} driving licence no.",
+    "drivingLicenceExpiry": "Driving licence expiry",
+    "drivingLicenceExpired": "Driving licence expired",
+    "drivingLicenceSuspended": "Driving licence suspended",
+    "noDrivingLicence": "No driving licence",
     "bloodGroup": "Blood group",
     "training": "Training",
     "trainingStatus": {

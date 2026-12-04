@@ -151,7 +151,9 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
             <li key={a.id} className="flex flex-wrap items-center gap-2">
               <span className="font-mono">#{a.attempt_no}</span>
               <span>{formatDate(a.exam_date, lang)}</span>
-              <StatusChip variant={a.outcome === 'PASS' ? 'good' : 'critical'}>{a.outcome}</StatusChip>
+              <StatusChip variant={a.outcome === 'PASS' ? 'good' : 'critical'}>
+                {a.outcome}
+              </StatusChip>
             </li>
           ))}
         </ul>
@@ -229,9 +231,7 @@ function ExamResult({
   const { t } = useTranslation('driving')
   const runs = useRuns(applicationId)
   const { attempt, absence } = useDrivingExamActions()
-  const signed = (runs.data ?? []).filter(
-    (r) => r.kind === 'DL_EXAM' && r.status === 'SIGNED',
-  )
+  const signed = (runs.data ?? []).filter((r) => r.kind === 'DL_EXAM' && r.status === 'SIGNED')
   if (signed.length === 0) return null
   return (
     <section className="grid gap-2">
@@ -243,7 +243,9 @@ function ExamResult({
               {t('exam.scoreSheet')}
             </Link>
             {r.result ? (
-              <StatusChip variant={r.result === 'PASS' ? 'good' : 'critical'}>{r.result}</StatusChip>
+              <StatusChip variant={r.result === 'PASS' ? 'good' : 'critical'}>
+                {r.result}
+              </StatusChip>
             ) : null}
             <Button
               variant="outline"
@@ -266,9 +268,7 @@ function ExamResult({
           variant="outline"
           className="min-h-11 justify-self-start"
           disabled={absence.isPending}
-          onClick={() =>
-            absence.mutate({ applicationId, appointment: appointmentId }, { onError })
-          }
+          onClick={() => absence.mutate({ applicationId, appointment: appointmentId }, { onError })}
         >
           {t('exam.recordAbsence')}
         </Button>
@@ -289,7 +289,13 @@ function ExamBooking({
   applicationId: string
   slot: string
   onSlot: (value: string) => void
-  slots: { id: string; date: string; start_time?: string | null; booked: number; capacity: number }[]
+  slots: {
+    id: string
+    date: string
+    start_time?: string | null
+    booked: number
+    capacity: number
+  }[]
   onDone: () => void
   onError: (e: unknown) => void
 }) {

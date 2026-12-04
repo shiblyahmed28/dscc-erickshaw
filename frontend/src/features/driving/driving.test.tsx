@@ -110,9 +110,7 @@ describe('the driving licence application (X6.1)', () => {
     expect(
       await screen.findByRole('form', { name: drv.application.section.personal }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('form', { name: drv.application.section.address }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: drv.application.section.address })).toBeInTheDocument()
     // the blood groups come from the server's options
     expect(await screen.findByLabelText(drv.application.field.blood_group)).toBeInTheDocument()
   })
@@ -126,10 +124,7 @@ describe('the driving licence application (X6.1)', () => {
       { route: '/licence-applications/d1' },
     )
     const personal = await screen.findByRole('form', { name: drv.application.section.personal })
-    await user.type(
-      within(personal).getByLabelText(drv.application.field.name_bn),
-      'মাহমুদা আক্তার',
-    )
+    await user.type(within(personal).getByLabelText(drv.application.field.name_bn), 'মাহমুদা আক্তার')
     await user.click(within(personal).getByRole('button', { name: drv.application.save }))
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/licence-applications/d1/form/', {

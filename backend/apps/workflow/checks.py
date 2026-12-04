@@ -21,7 +21,7 @@ from apps.core.enums import AuditAction
 
 from .enums import CheckStatus, DocStatus, Flag
 from .models import Application, CheckResult
-from .required_documents import documents_for
+from .required_documents import documents_of
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +116,7 @@ def _documents(app: Application) -> Result:
     rejected by an officer."""
     docs = list(app.documents.all())
     missing = []
-    for spec in documents_for(app.type):
+    for spec in documents_of(app):
         if not spec.required:
             continue
         have = [

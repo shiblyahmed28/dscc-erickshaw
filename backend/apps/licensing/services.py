@@ -304,6 +304,33 @@ def cancel(*, actor: Any, licence: Licence, reason: str, request: Any = None) ->
     )
 
 
+def close(
+    *,
+    actor: Any,
+    licence: Licence,
+    reason: str,
+    request: Any = None,
+    data: dict[str, Any] | None = None,
+) -> Licence:
+    """ACTIVE → CLOSED; final, but not a cancellation — the licence stays **readable**.
+
+    A licence is closed when another one takes its place (X6.3: the learner permit is closed when
+    the driving licence is issued, ADR-X54). The citizen's licence list still shows it, its own PDF
+    says "closed", and only the new licence is live.
+    """
+    return _set_status(
+        actor=actor,
+        licence=licence,
+        to=LicenceStatus.CLOSED,
+        allowed_from=(LicenceStatus.ACTIVE,),
+        event=LicenceEventType.CLOSED,
+        audit_action=AuditAction.UPDATE,
+        reason=_reason(reason),
+        request=request,
+        data=data,
+    )
+
+
 def use_quota(
     *, actor: Any, licence: Licence | Any, count: int = 1, request: Any = None
 ) -> Licence:

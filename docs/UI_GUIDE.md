@@ -155,6 +155,15 @@ The **result** section lists the signed `DL_EXAM` score sheets of the applicatio
 
 The score sheet itself is the shared checklist screen of X3.3: the examiner fills the three parts (written, oral, practical), and the parts' marks are decided against `DL_EXAM_PASS_PERCENT`.
 
+## 11k-3. Driving licence: the issue and the lifecycle (X6.3)
+The issuing officer has no screen of their own: the decision is made on the **shared review page** (`/approvals/:id`), where the chain's `DECISION` step offers the usual approve / return / reject. A rejection needs a reason and **rejects the application**; the learner permit stays valid (ADR-X54).
+
+**The driver profile** (`/drivers/:id`) gains a **DSCC driving licence** section beside the licence and training one: the licence's number and its expiry date, with an **expired** chip when the date has passed and a **suspended** chip when the licence is suspended. A driver who holds no driving licence sees a plain line saying so — the section never hides the absence.
+
+The licence itself has its own profile page (`/licences/:id`, the X3.1 one) with the photo, the QR and the **file a case** button (the X4.1 one). The QR on the licence's PDF resolves to that page; scanning it as the police opens it directly.
+
+The **retired** driver card no longer appears in the type pickers (the inbox's and the policy editor's): the type cannot be created any more. The old cards' own PDF still opens for the staff who may read it.
+
 ## 11a. Manufacturer portal (W4.1)
 A "Manufacturer" menu group (shown only with `page.manufacturer`): **Licence and models** (X5.3: the company licence with Renew, each model with its quota and what is left, Apply for a new model / a larger quota, the company's applications; an application page with payment, the model or quota form, papers, submit and withdraw; apply buttons need `manufacturer.apply`), **My chassis** (drafts with what is still missing, edit, delete, five photo slots, submit one) and **Import chassis list** (template, check, import as drafts, submit a batch). A licence banner on each page turns red when the licence is expired or suspended. Settings → Manufacturers & models (DSCC) takes the licence, its date and the allowed seats.
 

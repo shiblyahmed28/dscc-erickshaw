@@ -80,7 +80,21 @@ The DSCC e-rickshaw **learner permit**, a system of its own (`apps/driving`), se
 - **Pay:** the learner fee (`DL_LEARNER`) comes **after** the submit, the one licence whose fee does not come first. The counter takes it on the payment panel.
 - **Verify:** a licence verification officer sees the application in full, the papers and the mock NID portal's result, and may approve, return or reject. The applicant is told by SMS.
 - **Get:** on approval a **learner permit** (a `LEARNER` licence, 90 days) is issued with a PDF that carries the photo, the QR and the note *"শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না"* — *for learning only; passengers may not be carried on the road*.
-- **Not built (later sub-phases):** the driving licence itself (X6.3). One person may hold only a limited number of these per NID (`NID_LIMIT_DRIVING`).
+- One person may hold only a limited number of these per NID (`NID_LIMIT_DRIVING`).
+- **The driving licence itself** is built in X6.3 (below).
+
+### Driving licence — the issue and the lifecycle (X6.3)
+
+The **driving licence** itself, and everything that happens to it afterwards.
+
+- **After the exam:** the applicant pays the `DL_LIC` fee, and an issuing officer approves or disapproves with a reason.
+- **The licence:** valid for five years, with the applicant's photo, a QR code and the note *This is not a BRTA driving licence.* It is issued once — a repeat never issues a second one.
+- **The learner permit** is closed when the driving licence is issued, and stays readable.
+- **A disapproval** rejects the application; the learner permit stays valid, and the applicant may apply again later.
+- **Renewal:** no exam and no retest; the licence runs five years on from the day after its last day. A medical certificate is needed when the setting says so.
+- **Suspend, reinstate, cancel and expire** all work on it, and it shows on the driver's profile.
+- **The assignment rule** (off by default): when it is on, a driver may be assigned to a vehicle only with a valid driving licence.
+- **The old driver card is retired** for new work: it can no longer be applied for, but the old cards still read.
 
 ### Driving licence — the exam (X6.2)
 
@@ -138,6 +152,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Driving exam pass mark (`DL_EXAM_PASS_PERCENT`), speedometer tolerance (`SPEEDOMETER_TOLERANCE_PERCENT`) | 60 / 10 | Settings → DSCC settings → Licence | built [X3.3] |
 | Driving licence: minimum age (`DL_MIN_AGE`), whether the education and the training certificate are needed (`DL_REQUIRE_EDUCATION`, `DL_REQUIRE_TRAINING`) | 18 / off / off | Settings → DSCC settings → Driving licence | built [X6.1] |
 | Driving exam: the wait before a retake (`DL_RETAKE_WAIT_DAYS`), the attempts in all (`DL_MAX_ATTEMPTS`), whether an absence counts as an attempt (`DL_MISSED_COUNTS_AS_ATTEMPT`) | 7 / 3 / on | Settings → DSCC settings → Driving licence | built [X6.2] |
+| Driving licence: whether a renewal needs a medical certificate (`DL_RENEWAL_REQUIRES_MEDICAL`), whether a driver may be assigned to a vehicle only with a valid licence (`DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT`) | on / off | Settings → DSCC settings → Driving licence | built [X6.3] |
 | Licence fees: MFR_APP, MFR_LIC, MFR_RENEW, MODEL_APP, DL_LEARNER, DL_LIC, DL_RENEW, GAR_APP, GAR_LIC, GAR_RENEW, CHG_LIC, CHG_RENEW | REVISION_X §5 | Settings → Fees | built [X3.2] |
 | Manufacturer licence number, expiry date and allowed seats (2, 4) | per manufacturer | Settings → Manufacturers & models | built [W4.1] |
 | BUET-approved speedometers (maker, model, approval number and date, valid until, certificate, on/off) | empty | Officer portal → Manufacturer → BUET-approved speedometers | built [X5.1] |

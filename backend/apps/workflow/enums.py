@@ -38,6 +38,10 @@ LICENCE_TYPES = (
     ApplicationType.LICENCE_RENEWAL,
 )
 
+# X6.3: the types retired for new work. They cannot be started any more; the applications and the
+# records that are already there stay readable (ADR-X54).
+RETIRED_TYPES = (ApplicationType.DRIVER_CARD,)
+
 
 class Channel(models.TextChoices):
     ONLINE = "ONLINE", _("Online")

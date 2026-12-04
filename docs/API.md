@@ -488,6 +488,18 @@ The exam comes **after** the learner permit (ADR-X53): the permit is held while 
 | `/driving/exam/applications/{id}/attempt/` | POST | `checklist.fill`; `{run}` — the **signed** `DL_EXAM` score sheet becomes the application's attempt (PASS or FAIL, by the parts' marks against the pass mark the sheet was signed against). 409 `DL_EXAM_ALREADY_RECORDED` (a sheet is recorded once), 422 `DL_EXAM_NOT_ELIGIBLE`, `DL_EXAM_PERMIT_EXPIRED`, `DL_EXAM_ATTEMPTS_EXHAUSTED`, `DL_EXAM_WAIT_NOT_OVER`, `CHECKLIST_INCOMPLETE`, `CHECKLIST_KIND_INVALID` | X6.2 |
 | `/driving/exam/applications/{id}/absence/` | POST | `checklist.fill`; `{appointment}` — the applicant did not come. The appointment is marked MISSED; with `DL_MISSED_COUNTS_AS_ATTEMPT` on the absence is the next attempt, with it off nothing is written and the applicant may book again at once | X6.2 |
 
+### driving licence — the issue and the lifecycle (X6.3, ADR-X54)
+The driving licence itself: the `DL_LIC` fee after the exam, the `dl_issuing_officer`'s decision and the second issue. **No new endpoint** — the chain's own machinery (the payment stage, the approval task, the issue step) carries it, and the licence's PDF is the X3.1 one. The API-visible changes of X6.3 are these:
+
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/workflow/licence-applications/{id}/` | GET | the `documents[]` and `required[]` lists now follow the **kind** the application carries — a `LICENCE_RENEWAL` of a driving licence shows `medical_certificate` as required when `DL_RENEWAL_REQUIRES_MEDICAL` is on, and optional when it is off. The other licence types are unchanged | X6.3 |
+| `/workflow/approval-tasks/{id}/approve\|reject/` | POST | the `dl_issuing_officer`'s decision on the driving chain's `DECISION` step; a rejection **rejects the application** and the learner permit stays valid (ADR-X54) | X6.3 |
+| `/fleet/drivers/{id}/` | GET | the driver summary gains `driving_licence` — `{id, licence_no, status, valid_from, valid_until, expired, active}` or `null` when the driver holds none | X6.3 |
+| `/licences/{id}/` | GET | the DRIVING licence's own profile: the same shape as every licence (the X3.1 one) with the QR that resolves to it and the "file a case" button (the X4.1 one) | X6.3 |
+| `/person/drivers/{id}/apply-licence/` | POST | **refused** — the type is retired: 422 `DRIVER_CARD_RETIRED`. The old rows and the old PDF (`…/licence-pdf/`) stay **readable** | X6.3 |
+| `/citizen/licence-applications/` | POST | a `DRIVER_CARD` application can no longer be created: 422 `APPLICATION_TYPE_RETIRED` | X6.3 |
+
 ### manufacturer application (X5.1, ADR-X41)
 A `MANUFACTURER_LICENCE` application takes three sections. Each may be saved alone and half filled (leave an empty field out); `owners` rows are always whole. Submit and every resubmit (also `/workflow/applications/{id}/resubmit/`) check all three and the required papers again.
 

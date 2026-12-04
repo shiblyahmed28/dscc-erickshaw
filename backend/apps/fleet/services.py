@@ -833,6 +833,25 @@ def assert_shift_free(*, vehicle: Vehicle, driver: Any, shift: str, start: date)
         raise _err("ASSIGNMENT_FULL_CONFLICT_DRIVER")
 
 
+def _assert_driver_licensed(driver: Any, on: date) -> None:
+    """X6.3: the ``DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT`` setting (off by default). When it is
+    on, a driver may be assigned to a vehicle only with a **valid** DRIVING licence.
+
+    The refusal is neutral: it says what is missing, never what the person has.
+    """
+    from apps.core import settings_store
+    from apps.licensing import selectors as licensing_selectors
+    from apps.licensing.enums import LicenceKind
+    from apps.licensing.models import Licence
+
+    if not settings_store.get_value("DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT"):
+        return
+    licences = Licence.objects.filter(holder_person=driver, kind=LicenceKind.DRIVING)
+    if any(licensing_selectors.is_valid(licence, on) for licence in licences):
+        return
+    raise _err("DRIVER_LICENCE_REQUIRED")
+
+
 def assign_driver(
     *,
     actor: Any,
@@ -846,7 +865,10 @@ def assign_driver(
 
     A vehicle has at most one driver per shift (DAY + NIGHT, or one FULL); a driver works at most
     one vehicle per shift. FULL overlaps DAY and NIGHT. The vehicle and the driver are locked while
-    checking, and the database exclusion constraints are the backstop."""
+    checking, and the database exclusion constraints are the backstop.
+
+    X6.3: when ``DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT`` is on, the driver needs a valid driving
+    licence."""
     start = start or _today()
     shift = Shift(shift)
     driver = person_selectors.get_person(driver_person_id)
@@ -856,6 +878,7 @@ def assign_driver(
         raise _err("DRIVER_PROFILE_REQUIRED")
     # a back-dated start must not look up a rule from before the rules existed
     person_services.assert_driver_eligible(driver, max(start, _today()))
+    _assert_driver_licensed(driver, max(start, _today()))
     with transaction.atomic():
         locked = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
         type(driver).objects.select_for_update().get(pk=driver.pk)

@@ -1077,16 +1077,22 @@ def _check_licence_chain(steps: list[dict[str, Any]], application_type: str, add
     follows_permit = application_type == ApplicationType.DRIVING_LICENCE and all(
         s.get("code") == "EXAM" and kind(s) == StageKind.TASK for s in after_issue
     )
-    # the stage before the issue is the one that leaves the application awaiting issue
-    before_issue = (
-        [s for s in ordered if number(s) < number(issuing[0])] if len(issuing) == 1 else []
-    )
+    # X6.3: the driving chain issues **twice** — the learner permit first, the DRIVING licence at
+    # the end. Between the two issues sit the exam, the licence fee and the issuing officer's
+    # decision. Every other licence chain issues once and ends there.
+    driving = application_type == ApplicationType.DRIVING_LICENCE
+    two_issues = driving and len(issuing) == 2
+    if two_issues:
+        between = [s for s in ordered if number(issuing[0]) < number(s) < number(issuing[1])]
+        follows_permit = [s.get("code") for s in between] == ["EXAM", "LICENCE_FEE", "DECISION"]
+    # the stage before the **first** issue is the one that leaves the application awaiting issue
+    before_issue = [s for s in ordered if number(s) < number(issuing[0])] if issuing else []
     ready = [s for s in before_issue if number(s) == max(map(number, before_issue), default=0)]
     if (
-        len(issuing) != 1
+        (len(issuing) != 1 and not two_issues)
         or (last != issuing and not follows_permit)
-        or kind(issuing[0]) != StageKind.SYSTEM
-        or issuing[0].get("done_state") != ApplicationState.ISSUED
+        or any(kind(s) != StageKind.SYSTEM for s in issuing)
+        or any(s.get("done_state") != ApplicationState.ISSUED for s in issuing)
         or not any(s.get("done_state") == ApplicationState.AWAITING_ISSUE for s in ready)
     ):
         add("POLICY_LICENCE_ISSUE", None)

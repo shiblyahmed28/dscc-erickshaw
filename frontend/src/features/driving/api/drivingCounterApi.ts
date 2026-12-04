@@ -51,7 +51,13 @@ export function useCreateCounterApplication() {
 export function useAttachCounterDocuments() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ applicationId, documents }: { applicationId: string; documents: Record<string, string[]> }) =>
+    mutationFn: ({
+      applicationId,
+      documents,
+    }: {
+      applicationId: string
+      documents: Record<string, string[]>
+    }) =>
       apiFetch<CounterApplication>(`${ROOT}${applicationId}/documents/`, {
         method: 'POST',
         body: { documents },

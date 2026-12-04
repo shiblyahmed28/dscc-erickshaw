@@ -11977,6 +11977,7 @@ export interface components {
             driver_profile_id: string;
             blood_group: string;
             licence: components["schemas"]["ProfileLicence"];
+            driving_licence: components["schemas"]["ProfileDrivingLicence"] | null;
             training_status: string;
             trainings: components["schemas"]["ProfileTrainingRow"][];
             card: components["schemas"]["CardBlock"];
@@ -15249,6 +15250,17 @@ export interface components {
             status: string;
             /** Format: date-time */
             created_at: string;
+        };
+        /** @description The DSCC driving licence of the driver (X6.3). */
+        ProfileDrivingLicence: {
+            /** Format: uuid */
+            id: string;
+            licence_no: string;
+            status: string;
+            valid_from: string;
+            valid_until: string;
+            expired: boolean;
+            active: boolean;
         };
         ProfileEligibility: {
             status: string;

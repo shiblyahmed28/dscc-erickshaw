@@ -22,7 +22,8 @@ const TYPES = [
   'DUPLICATE_PLATE',
   'DUPLICATE_BLUE_BOOK',
   'CANCEL',
-  'DRIVER_CARD',
+  // X6.3: the driver card is retired for new work (ADR-X54); the old applications stay readable
+  // but the type is not offered any more
   // X3.2: licence applications
   'MANUFACTURER_LICENCE',
   'MODEL_APPROVAL',

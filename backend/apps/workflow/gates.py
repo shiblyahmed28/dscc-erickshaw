@@ -20,7 +20,7 @@ from apps.person.models import Person
 from . import billing, limits
 from .enums import ISSUING_TYPES, ApplicationType, Channel, DocStatus
 from .models import Application, ApplicationStep
-from .required_documents import NAME_PROOF, OWNER_NAME_FIELDS, documents_for
+from .required_documents import NAME_PROOF, OWNER_NAME_FIELDS, documents_of
 from .steps import ONLINE_NOT_NEEDED
 
 GateFn = Callable[[Application], bool]
@@ -79,7 +79,7 @@ def docs_verified(app: Application) -> bool:
     rows = [r for r in rows if not replaced(r)]
     if any(r.file_id and r.status != DocStatus.VERIFIED for r in rows):
         return False
-    for spec in documents_for(app.type):
+    for spec in documents_of(app):
         if not spec.required or not spec.needs_file:
             continue
         if app.channel == Channel.ONLINE and spec.key in ONLINE_NOT_NEEDED:

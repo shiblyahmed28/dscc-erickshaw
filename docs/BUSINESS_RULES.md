@@ -440,6 +440,26 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | The notification | `driving.exam_result` (the result of a sitting); audience APPLICANT, SMS among the channels. The context carries no NID, mobile or address |
 | The examiner's rights | `appointment.schedule` (the time), `checklist.fill` (the marks) and `page.checklists` (the sheets). The applicant is shown **in full** on the staff screen (ADR-X01) |
 
+## 6d-8. Driving licence: the issue and the lifecycle (X6.3, ADR-X54)
+
+| Rule | Detail |
+| --- | --- |
+| What it is | the **driving licence** itself: the fee after the exam, the issuing officer's decision, the licence with its photo, its QR and its note, and everything that happens to it afterwards (renewal, suspension, reinstatement, cancellation, expiry) |
+| The chain | `SUBMIT → LEARNER_FEE → VERIFICATION → ISSUE (the LEARNER permit) → EXAM → LICENCE_FEE (PAYMENT, DL_LIC, entry LICENCE_FEE_DUE) → DECISION (TASK, dl_issuing_officer, entry AWAITING_DECISION) → ISSUE_LICENCE (SYSTEM, entry ISSUED)`. The driving chain is the **only** one with **two** issuing steps |
+| The licence | a `DRIVING` licence (`licensing.Licence`), valid `LICENCE_VALIDITY_DRIVING` (60 months — five years), numbered `{CITY}-DL-{YYYY}-{SEQ:6}`, with the holder's photo, a QR that resolves to the licence's own profile, and the note **`এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়।`** / *This is not a BRTA driving licence.* |
+| The issue is idempotent | an application that already has its DRIVING licence gets **that** licence back; a repeat of the stage never issues a second one. The issuer finds the licence by **kind**, never by the application alone (the application carries two licences) |
+| The fee must stand | the `DL_LIC` invoice must be **paid**. A reversed or refunded payment stops the issue (`DL_FEE_NOT_PAID`) — the licence is never issued against money that came back |
+| The learner permit is closed | the issue closes the learner permit (`ACTIVE → CLOSED`, the reason `DL_SUPERSEDED_BY_DRIVING_LICENCE`, with a `CLOSED` event). The permit stays **readable** — in the citizen's licence list, on the driving licence's page and in its own PDF, which then says "closed". The driving licence is the only live one |
+| The disapproval | a **rejection rejects the application** and the **learner permit stays valid** — the same shape as ADR-X53 (a failed exam rejects the application but the permit stays valid). The reason is recorded on the rejection and the applicant is notified; they may apply again later |
+| The driver profile | the applicant gets a driver profile (created if missing) and the licence is shown on it — the profile page carries the licence's number, its expiry and its status |
+| The renewal | `LICENCE_RENEWAL` with the fee `DL_RENEW` (1000). The chain is the generic licence chain — **no exam and no retest**. The renewal extends the licence by `LICENCE_VALIDITY_DRIVING` (60 months) **from the day after its last valid day**; the licence keeps its issue day (the X3.2 semantics — `renew()` extends `valid_until` in place) |
+| The medical certificate | the setting `DL_RENEWAL_REQUIRES_MEDICAL` (on) makes the medical certificate a **required** paper of a driving licence renewal: without it the submit is refused (`DOCUMENTS_MISSING`). With it off the paper is optional |
+| The suspend, the reinstatement, the cancellation | the X3.1 actions on the driving licence, unchanged: `suspend()` with a reason, `reinstate()`, `cancel()` with a reason, and the expiry job. A cancelled licence is no longer valid and the assignment rule refuses its holder |
+| The assignment rule | the setting `DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT` (off) makes `fleet.services.assign_driver` refuse a driver who holds no **valid** DRIVING licence when it is **on**. The refusal is neutral and audited; with it off a licence is not needed |
+| The retirement of the old card | the legacy W9.2 driver card (`DRIVER_CARD`, `person_driver_licence`) is retired **for new work only**: the type can no longer be created (`DRIVER_CARD_RETIRED`, `APPLICATION_TYPE_RETIRED`), its policy is **closed, not deleted** (the applications already on the way keep their steps), and the old rows and the old PDF stay **readable**. The `DriverProfile` model is **kept** — it is the profile the new licence links to |
+| The notification | `driving.licence_issued`; audience APPLICANT, SMS among the channels. The context carries no NID, mobile or address |
+| The examiner's pass mark per section | the follow-up **L4** of X3.3, settled here: a `DL_EXAM` template published **without** a section pass mark used to pass everybody. The shared checklist engine now falls back to the kind's own setting (`SECTION_PASS_FALLBACK`), so a section with no mark of its own is judged by `DL_EXAM_PASS_PERCENT` |
+
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 
 | Rule | Value |
@@ -498,8 +518,9 @@ The rules above describe what is wanted. This section says what the system does 
 | Garage licensing | application type exists, no workflow (later phase) |
 | May a pending garage reach registration? | **no**: the final approval and issuance need an APPROVED garage; the vehicle page links only approved garages (X1.2, audit X1) |
 
-### Driver licence (W9.2: server only)
+### Driver licence (W9.2: server only) — **RETIRED for new work in X6.3 (ADR-X54)**
 
 - Counter application by a user with `driver.apply_licence`; the driver must be eligible; the items of `DRIVER_LICENCE_REQUIRED_ITEMS` (none by default) must be present; one open request and one active, unexpired licence per driver.
 - One officer approval issues `DL-YYYY-NNNNNN`, valid `DRIVER_LICENCE_VALIDITY_MONTHS` (12) months, with a PDF.
 - **No fee is configured.** Expiry does not change the status or the PDF; there is no suspension or renewal; there is no screen and no citizen application. A driver identity card (P2.4) is a different thing and works.
+- **X6.3 retires this for new work.** It is a parallel system, not the DSCC driving licence (which is `licensing.Licence` of the kind `DRIVING`, X6.3). The type can no longer be created (`DRIVER_CARD_RETIRED`, `APPLICATION_TYPE_RETIRED`), its policy is **closed, not deleted**, and the old rows and the old PDF stay **readable**. The `DriverProfile` model is **kept** — it is the profile the new licence links to.

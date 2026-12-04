@@ -213,6 +213,18 @@ class ProfileLicence(s.Serializer[Any]):
     expired = s.BooleanField()
 
 
+class ProfileDrivingLicence(s.Serializer[Any]):
+    """The DSCC driving licence of the driver (X6.3)."""
+
+    id = s.UUIDField()
+    licence_no = s.CharField()
+    status = s.CharField()
+    valid_from = s.CharField()
+    valid_until = s.CharField(allow_blank=True)
+    expired = s.BooleanField()
+    active = s.BooleanField()
+
+
 class ProfileTrainingRow(s.Serializer[Any]):
     id = s.UUIDField()
     course = s.CharField()
@@ -249,6 +261,7 @@ class DriverSummary(s.Serializer[Any]):
     driver_profile_id = s.UUIDField()
     blood_group = s.CharField(allow_blank=True)
     licence = ProfileLicence()
+    driving_licence = ProfileDrivingLicence(allow_null=True)  # X6.3
     training_status = s.CharField()
     trainings = ProfileTrainingRow(many=True)
     card = CardBlock()

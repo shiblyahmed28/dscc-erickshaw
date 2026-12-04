@@ -13,6 +13,43 @@ Entry template:
 ### Known gaps
 ```
 
+## [X6.3] — 2026-12-04 — Driving licence: the issue, the lifecycle, the retirement of the old card
+The DSCC e-rickshaw **driving licence** itself: the fee after the exam, the issuing officer's decision, the licence with its photo, QR and note, the learner permit's closing, the renewal, the suspend/reinstate/cancel and expiry, the assignment rule — and the retirement of the legacy W9.2 driver card (ADR-X54).
+
+### Added
+- **The driving tail of the chain** — `EXAM → LICENCE_FEE (PAYMENT, DL_LIC, entry LICENCE_FEE_DUE) → DECISION (TASK, dl_issuing_officer, entry AWAITING_DECISION) → ISSUE_LICENCE (SYSTEM, entry ISSUED)`. The `dl_issuing_officer` role existed (it held no policy until now); it decides with a reason and may disapprove.
+- **The driving issuer** (`backend/apps/driving/issue.py`) — issues the **DRIVING** licence (not the learner permit) at the chain's last issue step: the photo, the QR and the note `এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়` / *This is not a BRTA driving licence*, valid `LICENCE_VALIDITY_DRIVING` (60 months), numbered `{CITY}-DL-{YYYY}-{SEQ:6}`. It is **idempotent** — an application that already has its DRIVING licence gets that one back. It **closes the learner permit** (`ACTIVE → CLOSED`, the reason `DL_SUPERSEDED_BY_DRIVING_LICENCE`, with a `CLOSED` event) and keeps it readable. The `DL_LIC` fee must stand: a reversed or refunded payment stops the issue (`DL_FEE_NOT_PAID`).
+- **The driver profile link** — `person.services.ensure_driver_profile()` is called for the applicant, so the licence's holder has a driver profile; the licence is visible on it (`driving_licence` on the driver summary, and a section on the driver's profile page).
+- **New settings** — `DL_RENEWAL_REQUIRES_MEDICAL` (on) and `DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT` (off), in the `settings.dscc.driving` group, with their Bangla and English names, descriptions and bounds.
+- **New business-rule messages** — `DL_FEE_NOT_PAID`, `DRIVER_CARD_RETIRED`, `APPLICATION_TYPE_RETIRED` and the rest of the retirement codes. All neutral.
+- **Notifications** — `driving.licence_issued` (audience APPLICANT, SMS is a key event), registered in all three notify files with its Bangla and English names and bodies. The context carries no NID, no mobile and no address.
+- **Frontend** — the driving licence section on the driver's profile page (the number, the expiry, the expired and suspended chips) in Bangla and English.
+
+### Changed
+- **`apps/workflow/management/commands/seed_policies.py`** — the driving chain gains the fee, the decision and the second issue; the policies of the retired types are **closed, not deleted** (`deactivate_retired_policies`).
+- **`apps/workflow/licence_apps.py`** — `DRIVER_CARD` is retired: it can no longer be created (`APPLICATION_TYPE_RETIRED`).
+- **`apps/person/licences.py`** — `apply_driver_licence` refuses the retired type (`DRIVER_CARD_RETIRED`); the old rows and the old PDF endpoint stay readable.
+- **`apps/fleet/services.py`** — `assign_driver` refuses a driver with no **valid** DRIVING licence when `DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT` is on. The refusal is neutral and audited.
+- **`apps/licensing/checklists.py`** — the **L4 fix**: a section of a `DL_EXAM` template with no pass mark of its own is judged by the kind's own setting (`SECTION_PASS_FALLBACK` / `section_pass_mark`), so a published template with no section mark no longer passes everybody.
+- **`apps/workflow/engine.py`** — `_check_licence_chain` works from the **first** issue of the chain, so a chain with two issuing steps (the driving one) has a stage to enter; before, only a chain with exactly one issuing step was accepted and the driving policy was refused (`POLICY_INVALID`).
+- `apps/fleet/profiles.py` and `apps/fleet/profile_serializers.py` — the driver summary carries the driving licence.
+
+### Database
+- **No new migration.** Everything reuses the X3.1 licence models and the X6.1/X6.2 ones; `makemigrations --check` is clean.
+
+### Docs
+- `TODO.md` (X6.3 ticked, the L4 follow-up closed), `STATUS.md` (`Revision X: 29/36`, next X7.1), `docs/DECISIONS.md` (**ADR-X54**), `docs/API.md`, `docs/RBAC.md` (generated), `docs/BUSINESS_RULES.md`, `docs/UI_GUIDE.md`, `docs/SECURITY.md`, `DATABASE.md` (generated), `ABOUT.md`, `docs/reports/SYSTEM_INVENTORY.md`, `CONTEXT_CLAUDE.md`.
+
+### Known gaps
+- The issuing officer has no screen of their own: the decision is made on the shared review page.
+- The citizen has no page of their own for the driving licence or the renewal (only the staff driver profile shows it).
+- The renewal has no reminder job of its own (the X3.1 licence reminders cover the expiry).
+- The old driver's PDF is still served but is not listed on the new licence's page.
+- The manual tests (pay the `DL_LIC` fee, approve with a reason, open the PDF, scan the QR and file a case, renew) are the human's to run and record.
+
+### Tests
+- `backend/apps/driving` 113 passed — **27 new for X6.3**: the chain's shape, the issue's idempotency, the fee standing, the permit's closing, the renewal's dates, the medical gate (on and off), the assignment setting (on and off), the retired type, the QR that leads to the licence's profile, the case's payer, and the exam's per-section pass mark (the L4 fix). `apps/person` (the rewritten W9.2 file — the tests **moved** with the behaviour, nothing weakened, AGENTS.md rule 14) and `apps/workflow` green. `ruff`, `ruff format` and `mypy` clean over 814 files; `makemigrations --check` clean. The frontend: **123 files / 775 tests passed**, typecheck, lint and `format:check` clean. The **whole backend suite**: **3078 passed, 4 skipped, 1 failed** — the failure is `test_migrations_reverse.py` (`iam`), the pre-existing parallel collision between two xdist workers reversing the `iam` migrations on the same `--reuse-db` database (the file passes alone and the collision reproduces on the pre-X6.3 baseline). Three defects were found by these gates and fixed before the commit: the chain validator refused a chain with **two** issuing steps (the driving one), so the driving policy was refused (`POLICY_INVALID`); the seed's policy test still expected the retired `DRIVER_CARD` type to have an active policy (it now expects none, and a new test covers that a leftover policy is closed rather than deleted); and the frontend's `noCityName` test caught the new labels naming the city ("ডিএসসিসি ড্রাইভিং লাইসেন্স") — they now take `{{cityShort}}` like every other string that names the city (X2.5).
+
 ## [X6.2] — 2026-12-04 — Driving licence: the exam
 The DSCC e-rickshaw **driving exam**, run by the `dl_examiner` on the X3.3 engine (the exam centre, the published slot and the score sheet). The exam comes **after** the learner permit and the driving licence itself is out of scope (X6.3).
 

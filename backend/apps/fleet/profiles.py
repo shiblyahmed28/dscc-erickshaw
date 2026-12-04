@@ -371,6 +371,30 @@ def owner_summary(person: Person, user: Any) -> dict[str, Any]:
     }
 
 
+def _driving_licence_block(person: Person, today: date) -> dict[str, Any] | None:
+    """The DSCC driving licence of the person (X6.3): its number, its validity and its status.
+    ``None`` when the person holds none."""
+    from apps.licensing.enums import LicenceKind, LicenceStatus
+    from apps.licensing.models import Licence
+
+    licence = (
+        Licence.objects.filter(holder_person=person, kind=LicenceKind.DRIVING)
+        .order_by("-issued_at")
+        .first()
+    )
+    if licence is None:
+        return None
+    return {
+        "id": str(licence.pk),
+        "licence_no": licence.licence_no,
+        "status": licence.status,
+        "valid_from": licence.valid_from.isoformat(),
+        "valid_until": licence.valid_until.isoformat() if licence.valid_until else "",
+        "expired": bool(licence.valid_until and licence.valid_until < today),
+        "active": licence.status == LicenceStatus.ACTIVE,
+    }
+
+
 def driver_summary(person: Person, user: Any) -> dict[str, Any]:
     today = _today()
     profile = person.driver_profile
@@ -396,6 +420,8 @@ def driver_summary(person: Person, user: Any) -> dict[str, Any]:
             "brta_licence_expiry": profile.brta_licence_expiry,
             "expired": bool(profile.brta_licence_expiry and profile.brta_licence_expiry < today),
         },
+        # X6.3: the DSCC driving licence of the driver (the one X6.1 — X6.3 issues)
+        "driving_licence": _driving_licence_block(person, today),
         "training_status": profile.training_status,
         "trainings": [
             {

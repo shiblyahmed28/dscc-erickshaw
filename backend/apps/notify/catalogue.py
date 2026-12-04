@@ -1424,6 +1424,8 @@ DRIVING_VARS = {
     "exam_date": ("Date of the exam", "পরীক্ষার তারিখ"),
     "next_attempt_on": ("Next attempt may be taken on", "পরবর্তী সুযোগের তারিখ"),
     "attempts_left": ("Attempts left", "বাকি সুযোগ"),
+    # X6.3: the driving licence
+    "licence_kind": ("Kind of licence", "লাইসেন্সের ধরন"),
 }
 
 
@@ -1457,6 +1459,35 @@ def _driving_context(payload: dict[str, Any]) -> EventContext | None:
     return ctx
 
 
+def _driving_licence_context(payload: dict[str, Any]) -> EventContext | None:
+    """X6.3: the driving licence of a passed applicant. The values hold the driving licence's
+    own number and the day it is valid until — never a NID, a mobile number or an address."""
+    from apps.licensing.models import Licence
+
+    app = _application(payload)
+    if app is None:
+        return None
+    ctx = _application_context(app)
+    licence = Licence.objects.filter(source_application=app, kind="DRIVING").first()
+    amount = payload.get("amount")
+    if amount is None:
+        invoice = app.invoices.order_by("created_at").last()
+        amount = invoice.total if invoice is not None else ""
+    ctx.values.update(
+        {
+            "permit_kind": labels.pair(labels.TYPE, app.type),
+            "fee_amount": str(amount or ""),
+            "fee_code": str(payload.get("fee_code", "") or "DL_LIC"),
+            "reason": str(payload.get("reason", "") or ""),
+            "licence_no": licence.licence_no if licence is not None else "",
+            "valid_until": licence.valid_until if licence is not None else "",
+            "licence_kind": str(payload.get("licence_kind", "") or "DRIVING"),
+        }
+    )
+    ctx.citizen_path = f"/citizen/licence-applications/{app.pk}"
+    return ctx
+
+
 def _exam_values(app: Any, payload: dict[str, Any]) -> dict[str, Any]:
     """X6.2: what the exam result message says — the outcome, the attempt and when the next one
     may be taken. Empty for the events that are not about the exam."""
@@ -1486,3 +1517,6 @@ event("driving.fee_due", DRIVING_VARS)(_driving_context)
 event("driving.returned", DRIVING_VARS)(_driving_context)
 event("driving.approved", DRIVING_VARS)(_driving_context)
 event("driving.exam_result", DRIVING_VARS)(_driving_context)  # X6.2
+# X6.3: the driving licence's own two events
+event("driving.licence_fee_due", DRIVING_VARS)(_driving_licence_context)
+event("driving.licence_issued", DRIVING_VARS)(_driving_licence_context)

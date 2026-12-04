@@ -194,6 +194,35 @@ function Profile({ s }: { s: DriverSummary }) {
               />
             </dl>
           </Section>
+          {/* X6.3: the DSCC driving licence of the driver */}
+          <Section title={t('sections.drivingLicence')}>
+            {s.driving_licence ? (
+              <>
+                <dl className="m-0 grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label={t('driver.drivingLicenceNo')}
+                    value={s.driving_licence.licence_no}
+                  />
+                  <Field
+                    label={t('driver.drivingLicenceExpiry')}
+                    value={
+                      s.driving_licence.valid_until
+                        ? formatDate(s.driving_licence.valid_until, lang)
+                        : ''
+                    }
+                  />
+                </dl>
+                {s.driving_licence.expired ? (
+                  <StatusChip variant="critical">{t('driver.drivingLicenceExpired')}</StatusChip>
+                ) : null}
+                {s.driving_licence.status === 'SUSPENDED' ? (
+                  <StatusChip variant="warning">{t('driver.drivingLicenceSuspended')}</StatusChip>
+                ) : null}
+              </>
+            ) : (
+              <p className="m-0 text-sm text-muted-foreground">{t('driver.noDrivingLicence')}</p>
+            )}
+          </Section>
         </div>
       </div>
 

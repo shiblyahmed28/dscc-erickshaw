@@ -523,12 +523,7 @@ export const routes: RouteObject[] = [
         'nav:item.drivingCounter',
       ),
       // X6.2: the driving exam — the examiner gives a time and records the result
-      guarded(
-        'driving/exam',
-        'appointment.schedule',
-        <DrivingExamPage />,
-        'nav:item.drivingExam',
-      ),
+      guarded('driving/exam', 'appointment.schedule', <DrivingExamPage />, 'nav:item.drivingExam'),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),
       guarded('reports/:id/run', 'page.reports', <ReportBuilderPage />, 'nav:item.reports'),

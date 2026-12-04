@@ -889,6 +889,32 @@ _DEFS: list[SettingDef] = [
         "চালু থাকলে পরীক্ষার সময়ে না আসা একটি সুযোগ হিসেবে গণনা হবে।",
         "When on, not coming to the exam counts as one of the attempts.",
     ),
+    # ---- X6.3: the driving licence's own lifecycle (the renewal and the assignment rule)
+    _d(
+        "DL_RENEWAL_REQUIRES_MEDICAL",
+        "DSCC",
+        _DSCC_DRV,
+        BOOL,
+        True,
+        "লাইসেন্স নবায়নে মেডিকেল সার্টিফিকেট বাধ্যতামূলক",
+        "Medical certificate required for a renewal",
+        "চালু থাকলে ড্রাইভিং লাইসেন্স নবায়নের আবেদনের সঙ্গে মেডিকেল সার্টিফিকেট লাগবে; বন্ধ থাকলে ঐচ্ছিক।",
+        "When on, a driving licence renewal must carry a medical certificate; when off it is "
+        "optional.",
+    ),
+    _d(
+        "DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT",
+        "DSCC",
+        _DSCC_DRV,
+        BOOL,
+        False,
+        "গাড়ির সাথে চালক নিযোগে ড্রাইভিং লাইসেন্স বাধ্যতামূলক",
+        "Driving licence required to assign a driver",
+        "চালু থাকলে গাড়ির সাথে চালক নিযোগ করতে হলে ওই চালকের বৈধ ড্রাইভিং লাইসেন্স থাকতে হবে; "
+        "বন্ধ থাকলে লাইসেন্স ছাড়াই নিযোগ করা যাবে।",
+        "When on, a driver may be assigned to a vehicle only with a valid driving licence; when "
+        "off, a licence is not needed.",
+    ),
     # ---- X3.3: limits the scored checklists read when a run is signed
     _d(
         "DL_EXAM_PASS_PERCENT",

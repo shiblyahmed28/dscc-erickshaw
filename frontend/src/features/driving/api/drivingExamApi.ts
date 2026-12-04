@@ -106,8 +106,13 @@ export function useDrivingExamActions() {
       onSuccess: (_data, variables) => done(variables.applicationId),
     }),
     absence: useMutation({
-      mutationFn: ({ applicationId, appointment }: { applicationId: string; appointment: string }) =>
-        post(applicationId, 'absence/', { appointment }),
+      mutationFn: ({
+        applicationId,
+        appointment,
+      }: {
+        applicationId: string
+        appointment: string
+      }) => post(applicationId, 'absence/', { appointment }),
       onSuccess: (_data, variables) => done(variables.applicationId),
     }),
   }

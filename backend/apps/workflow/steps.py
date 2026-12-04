@@ -38,7 +38,7 @@ from apps.person.serializers import PersonWriteSerializer
 from . import limits, upload_quality
 from .enums import LIMIT_COUNTED_TYPES, SUBMITTED_OPEN_STATES, ApplicationType, Channel, Flag
 from .models import Application
-from .required_documents import documents_for
+from .required_documents import documents_of
 
 # counter paper items an online applicant does not provide: the receipt (fee paid online) and the
 # signed paper form (the declaration is a checkbox)
@@ -755,7 +755,7 @@ def _check_picture(
 
 def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:
     errors: list[dict[str, Any]] = []
-    spec = {d.key: d for d in documents_for(app.type)}
+    spec = {d.key: d for d in documents_of(app)}
     items: list[dict[str, Any]] = []
     blurry = False
     for i, item in enumerate(raw.get("items") or []):

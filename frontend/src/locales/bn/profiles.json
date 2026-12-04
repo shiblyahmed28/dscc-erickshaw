@@ -34,6 +34,7 @@
     "driversEmployed": "নিযুক্ত চালক",
     "card": "চালক পরিচয়পত্র",
     "licence": "লাইসেন্স ও প্রশিক্ষণ",
+    "drivingLicence": "{{cityShort}} ড্রাইভিং লাইসেন্স",
     "trainings": "প্রশিক্ষণের তথ্য",
     "drives": "চালানো যানবাহন",
     "documents": "নথিপত্র"
@@ -51,6 +52,11 @@
     "licenceNo": "বিআরটিএ লাইসেন্স নম্বর",
     "licenceExpiry": "লাইসেন্সের মেয়াদ",
     "licenceExpired": "লাইসেন্সের মেয়াদ শেষ",
+    "drivingLicenceNo": "{{cityShort}} ড্রাইভিং লাইসেন্স নম্বর",
+    "drivingLicenceExpiry": "ড্রাইভিং লাইসেন্সের মেয়াদ",
+    "drivingLicenceExpired": "ড্রাইভিং লাইসেন্সের মেয়াদ শেষ",
+    "drivingLicenceSuspended": "ড্রাইভিং লাইসেন্স স্থগিত",
+    "noDrivingLicence": "ড্রাইভিং লাইসেন্স নেই",
     "bloodGroup": "রক্তের গ্রুপ",
     "training": "প্রশিক্ষণ",
     "trainingStatus": {

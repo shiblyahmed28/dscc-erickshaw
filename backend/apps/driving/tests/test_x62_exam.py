@@ -123,11 +123,24 @@ def passing_run(officer, app, *, appointment=None):
 
 
 def test_the_exam_comes_after_the_learner_permit(examiner, applicant):
-    """ADR-X53: the chain is submit → fee → verification → the permit → the exam. The permit is
-    valid while the applicant sits the exam."""
+    """ADR-X53: the chain is submit → fee → verification → the permit → the exam → the licence fee
+    → the decision → the driving licence. The permit is valid while the applicant sits the exam.
+
+    X6.3 added the tail: the exam is followed by the ``DL_LIC`` fee, the issuing officer's
+    decision and the second issue (the DRIVING licence).
+    """
     app = with_permit(examiner, applicant)
     steps = list(app.workflow_steps.order_by("step_no").values_list("code", flat=True))
-    assert steps == ["SUBMIT", "LEARNER_FEE", "VERIFICATION", "ISSUE", "EXAM"]
+    assert steps == [
+        "SUBMIT",
+        "LEARNER_FEE",
+        "VERIFICATION",
+        "ISSUE",
+        "EXAM",
+        "LICENCE_FEE",
+        "DECISION",
+        "ISSUE_LICENCE",
+    ]
     assert app.state == S.ISSUED
 
 

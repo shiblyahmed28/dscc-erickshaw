@@ -140,6 +140,12 @@ NAMES: dict[str, tuple[str, str]] = {
     "driving.returned": ("শিক্ষানবিশ আবেদন ফেরত", "Learner permit application returned"),
     "driving.approved": ("শিক্ষানবিশ অনুমতিপত্র ইস্যু", "Learner permit issued"),
     "driving.exam_result": ("ড্রাইভিং পরীক্ষার ফলাফল", "Driving exam result"),  # X6.2
+    # ---- X6.3: the driving licence (the fee and the licence itself)
+    "driving.licence_fee_due": (
+        "ড্রাইভিং লাইসেন্স ফি পরিশোধের আহ্বান",
+        "Driving licence fee due",
+    ),
+    "driving.licence_issued": ("ড্রাইভিং লাইসেন্স ইস্যু", "Driving licence issued"),
     # ---------------------------------------------------------------- Reports (W11.1)
     "export.ready": ("রপ্তানি প্রস্তুত", "Export ready"),
 }
@@ -183,6 +189,14 @@ DYNAMIC_EMITS: dict[str, frozenset[str]] = {
         {"enforcement.case_settled", "enforcement.case_forwarded", "enforcement.case_withdrawn"}
     ),
     "driving/notifications.py": frozenset(  # X6.1: the learner permit's own events
-        {"driving.fee_due", "driving.returned", "driving.approved", "driving.exam_result"}
+        {
+            "driving.fee_due",
+            "driving.returned",
+            "driving.approved",
+            "driving.exam_result",
+            # X6.3: the driving licence's own two events
+            "driving.licence_fee_due",
+            "driving.licence_issued",
+        }
     ),
 }

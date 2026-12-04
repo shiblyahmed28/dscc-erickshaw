@@ -33,6 +33,7 @@ from . import blocks, engine, required_documents, transitions
 from .enums import (
     LICENCE_OPEN_STATES,
     LICENCE_TYPES,
+    RETIRED_TYPES,
     ApplicationState,
     ApplicationType,
     Channel,
@@ -220,6 +221,9 @@ def create(
 ) -> Application:
     """A licence application in APP_FEE_DUE with only its fee invoice. No fee active: the form
     opens at once."""
+    if type in RETIRED_TYPES:
+        # X6.3: the type is retired for new work; the old applications stay readable
+        raise _err("APPLICATION_TYPE_RETIRED", type=str(type))
     if type not in LICENCE_TYPES:
         raise _err("APPLICATION_TYPE_INVALID")
     if applicant is None:
@@ -488,7 +492,7 @@ def attach_documents(
         app = Application.objects.select_for_update().get(pk=application.pk)
         _editable(app)
         for key, file_ids in documents.items():
-            wanted = required_documents.by_key(app.type, key)
+            wanted = required_documents.by_key(app.type, key, required_documents.kind_of(app))
             if wanted is None:
                 raise _err("DOCUMENT_KEY_INVALID", key=key)
             for file_id in file_ids or []:
@@ -522,7 +526,7 @@ def attach_documents(
 def missing_documents(app: Application) -> list[str]:
     """Required keys with no file on the application."""
     missing: list[str] = []
-    for doc in required_documents.documents_for(app.type):
+    for doc in required_documents.documents_of(app):
         if not doc.required:
             continue
         have = app.documents.filter(doc_type=doc.doc_type, file__isnull=False).exclude(

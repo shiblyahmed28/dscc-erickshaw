@@ -119,6 +119,29 @@ def pass_mark_of(fixed: Decimal | None, setting: str, on: date) -> Decimal | Non
     return setting_number(setting, on) if setting else fixed
 
 
+# X6.3: the kinds whose sections must all carry a pass mark. A section without one would pass
+# everybody, so the kind's own pass mark (a setting) decides it instead.
+SECTION_PASS_FALLBACK: dict[str, str] = {
+    ChecklistKind.DL_EXAM: "DL_EXAM_PASS_PERCENT",
+}
+
+
+def section_pass_mark(kind: str, section: Any, template: Any, on: date) -> Decimal | None:
+    """The pass mark of one section: its own (a fixed percent or a setting) or, for a kind that
+    needs one, the kind's own setting. A section with no mark in a kind that has no fallback
+    passes on its items alone."""
+    own = pass_mark_of(section.pass_percent, section.pass_setting, on)
+    if own is not None:
+        return own
+    fallback = SECTION_PASS_FALLBACK.get(str(kind))
+    if fallback is None:
+        return None
+    # the template's own mark first (a published template may carry a different setting)
+    if template.pass_setting:
+        return pass_mark_of(None, template.pass_setting, on)
+    return pass_mark_of(None, fallback, on)
+
+
 # ------------------------------------------------------------------ templates
 
 
@@ -506,7 +529,7 @@ def evaluate(run: ChecklistRun, on: date) -> tuple[scoring.RunResult, dict[Any, 
             scoring.Section(
                 key=section.code,
                 items=tuple(items),
-                pass_mark=pass_mark_of(section.pass_percent, section.pass_setting, on),
+                pass_mark=section_pass_mark(run.template.kind, section, run.template, on),
             )
         )
     overall = pass_mark_of(run.template.pass_percent, run.template.pass_setting, on)

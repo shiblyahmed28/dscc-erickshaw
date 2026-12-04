@@ -4,6 +4,11 @@
 ``DRIVER_LICENCE``, number ``DLC-YYYY-NNNNNN``) and starts the DRIVER_CARD policy (one officer
 step). ``issue_driver_licence`` is called once the application is APPROVED: it creates a
 ``person_driver_licence`` row (number ``DL-YYYY-NNNNNN``), renders the licence PDF and audits.
+
+**X6.3 retires this system for new work.** The driving licence module (X6) issues the licence
+now: the learner permit first, the DRIVING licence after the exam. A new driver card application
+is refused (``DRIVER_CARD_RETIRED``); the rows that are already there stay readable — the
+licence PDF of an old card still opens, and the old table is kept.
 """
 
 from datetime import date, timedelta
@@ -29,6 +34,7 @@ from apps.person.models import DriverLicence, DriverProfile, Person
 from apps.person.services import add_document, assert_driver_eligible
 from apps.workflow import engine, transitions
 from apps.workflow.enums import (
+    RETIRED_TYPES,
     TERMINAL_STATES,
     ApplicationKind,
     ApplicationState,
@@ -38,6 +44,9 @@ from apps.workflow.enums import (
 )
 from apps.workflow.models import Application
 from apps.workflow.services import number_for, record_event
+
+# X6.3: the type is retired for new work (the list is the workflow's own). The rows stay readable;
+# the applications cannot be started any more (ADR-X54).
 
 
 def _require_driver_profile(person) -> DriverProfile:
@@ -141,7 +150,12 @@ def apply_driver_licence(
     channel: str = Channel.COUNTER,
     request: Any = None,
 ) -> Application:
-    """Apply for a driver licence: DRAFT application, DLC number, start the officer policy."""
+    """Apply for a driver licence: DRAFT application, DLC number, start the officer policy.
+
+    **X6.3: this type is retired.** The driving licence module issues the licence now. The
+    refusal is neutral and the old rows stay readable (ADR-X54)."""
+    if ApplicationType.DRIVER_CARD in RETIRED_TYPES:
+        raise BusinessRuleError.from_code("DRIVER_CARD_RETIRED")
     data = data or {}
     _require_driver_profile(person)
     today = timezone.localdate()

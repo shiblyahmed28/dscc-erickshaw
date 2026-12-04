@@ -6,6 +6,7 @@ receipt is satisfied by a receipt *number* (a scan is optional); the signed pape
 """
 
 from dataclasses import dataclass
+from typing import Any
 
 from .enums import ApplicationType, DocType
 
@@ -117,7 +118,7 @@ LICENCE_DOC_TYPES = (
 )
 
 
-def _licence_documents(application_type: str) -> tuple[RequiredDocument, ...]:
+def _licence_documents(application_type: str, kind: str = "") -> tuple[RequiredDocument, ...]:
     from dataclasses import replace
 
     from apps.core import settings_store
@@ -136,14 +137,39 @@ def _licence_documents(application_type: str) -> tuple[RequiredDocument, ...]:
             wanted.add("education_certificate")
         if settings_store.get_value("DL_REQUIRE_TRAINING"):
             wanted.add("training_certificate")
+    if (
+        application_type == ApplicationType.LICENCE_RENEWAL
+        and kind == "DRIVING"
+        # X6.3: a driving licence renewal needs a medical certificate when its own setting is on
+        # (``DL_RENEWAL_REQUIRES_MEDICAL``)
+        and settings_store.get_value("DL_RENEWAL_REQUIRES_MEDICAL")
+    ):
+        wanted.add("medical_certificate")
     return tuple(replace(d, required=d.key in wanted) for d in papers.values())
 
 
-def documents_for(application_type: str) -> tuple[RequiredDocument, ...]:
+def documents_for(application_type: str, kind: str = "") -> tuple[RequiredDocument, ...]:
     if application_type in LICENCE_DOC_TYPES:
-        return _licence_documents(application_type)
+        return _licence_documents(application_type, kind)
     return REQUIRED.get(application_type, ())
 
 
-def by_key(application_type: str, key: str) -> RequiredDocument | None:
-    return next((d for d in documents_for(application_type) if d.key == key), None)
+def kind_of(application: Any) -> str:
+    """The licence kind of an application: a renewal says which licence it renews, the other
+    licence applications their own type."""
+    part = (application.form_data or {}).get("licence") or {}
+    kind = str(part.get("kind") or "")
+    if kind:
+        return kind
+    from .licence_apps import LICENCE_KIND
+
+    return str(LICENCE_KIND.get(application.type, ""))
+
+
+def documents_of(application: Any) -> tuple[RequiredDocument, ...]:
+    """The documents of an application, with the kind a renewal carries."""
+    return documents_for(application.type, kind_of(application))
+
+
+def by_key(application_type: str, key: str, kind: str = "") -> RequiredDocument | None:
+    return next((d for d in documents_for(application_type, kind) if d.key == key), None)
