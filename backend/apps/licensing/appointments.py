@@ -22,7 +22,6 @@ from apps.core import audit, calendar, events
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.workflow.enums import (
-    LICENCE_IN_PROGRESS_STATES,
     LICENCE_TYPES,
     ApplicationState,
     StepStatus,
@@ -35,6 +34,7 @@ from .enums import (
     AppointmentAction,
     AppointmentPurpose,
     AppointmentStatus,
+    is_open_for_work,
 )
 from .models import Appointment, AppointmentChange, AppointmentPlace, AppointmentSlot
 
@@ -231,7 +231,7 @@ def purposes_for(app: Application) -> tuple[str, ...]:
 
 def _open_application(application: Application) -> Application:
     app = Application.objects.select_for_update().get(pk=application.pk)
-    if app.type not in LICENCE_TYPES or app.state not in LICENCE_IN_PROGRESS_STATES:
+    if app.type not in LICENCE_TYPES or not is_open_for_work(app):
         raise _err("APPOINTMENT_APPLICATION_NOT_OPEN")
     return app
 

@@ -71,5 +71,32 @@
     "permit": "Learner permit",
     "downloadPermit": "Download the learner permit",
     "noTask": "Nothing is waiting for you here."
+  },
+  "exam": {
+    "title": "Driving licence — the exam",
+    "subtitle": "Give the applicant a time at an exam centre, fill the score sheet and record the result.",
+    "none": "No driving application is waiting for an exam here.",
+    "open": "Open the exam",
+    "openApplication": "Open the application",
+    "permitValid": "Learner permit",
+    "yes": "Valid",
+    "no": "Not valid",
+    "attempts": "Attempts",
+    "waitDays": "Retake wait (days)",
+    "passPercent": "Pass mark (%)",
+    "bookedAt": "Booked: {{date}} {{time}} · {{place}}",
+    "notBooked": "No time has been given yet.",
+    "nextAttemptOn": "The next attempt may be made from {{date}}.",
+    "book": "Give a time",
+    "confirmBooking": "Book the exam",
+    "slot": "Slot",
+    "chooseSlot": "Choose a slot",
+    "cancelBooking": "Cancel the booked exam",
+    "cancelBookingHelp": "The place on the slot is given back.",
+    "confirmCancel": "Cancel the exam",
+    "recordResult": "The result",
+    "scoreSheet": "The score sheet",
+    "recordAttempt": "Record the attempt",
+    "recordAbsence": "Record an absence"
   }
 }

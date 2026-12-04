@@ -1,11 +1,12 @@
-"""What the driving licence module tells the applicant (X6.1, REVISION_X §9).
+"""What the driving licence module tells the applicant (X6.1, X6.2; REVISION_X §9).
 
-Three SMS events: the learner fee is due, the officer returned the application, and the learner
-permit was issued. The events are emitted from the module's own places (the payment stage of the
-chain, the officer's return and the issue), so the generic workflow events keep their own meaning.
+Four SMS events: the learner fee is due, the officer returned the application, the learner permit
+was issued, and the exam result (X6.2). The events are emitted from the module's own places (the
+payment stage of the chain, the officer's return, the issue and the exam), so the generic workflow
+events keep their own meaning.
 
-The context values hold the application number, the fee, the permit number and the reason — never
-a NID, a mobile number or an address (the notify catalogue's rule).
+The context values hold the application number, the fee, the permit number, the reason and the
+exam result — never a NID, a mobile number or an address (the notify catalogue's rule).
 """
 
 from typing import Any
@@ -15,6 +16,7 @@ from apps.core import events
 FEE_DUE = "driving.fee_due"
 RETURNED = "driving.returned"
 APPROVED = "driving.approved"
+EXAM_RESULT = "driving.exam_result"
 
 # the fee code of the learner permit (the chain's payment stage)
 FEE_CODE = "DL_LEARNER"
@@ -45,6 +47,24 @@ def emit_returned(*, application: Any, reason: str, actor: Any = None) -> None:
 def emit_approved(*, application: Any, actor: Any = None) -> None:
     """The learner permit is issued: the applicant is told the number and the validity."""
     events.emit(APPROVED, payload={"application_id": application.pk}, actor=actor)
+
+
+def emit_exam_result(*, application: Any, attempt: Any, actor: Any = None) -> None:
+    """The exam is over: the applicant is told how it went and when they may come again.
+
+    The exam result is an SMS key event (REVISION_X §9). The values hold the outcome, the attempt
+    number and the day the next attempt may be taken — never a NID, a mobile number or an address.
+    """
+    events.emit(
+        EXAM_RESULT,
+        payload={
+            "application_id": application.pk,
+            "attempt_id": str(attempt.pk),
+            "outcome": str(attempt.outcome),
+            "attempt_no": attempt.attempt_no,
+        },
+        actor=actor,
+    )
 
 
 @events.subscriber("invoice.created", asynchronous=True)

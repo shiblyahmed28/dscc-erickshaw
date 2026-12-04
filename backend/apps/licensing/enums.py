@@ -1,5 +1,7 @@
 """Choices of the shared licence record (X3.1, REVISION_X §7)."""
 
+from typing import Any
+
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -121,6 +123,24 @@ CHECKLISTS_OF_KIND: dict[str, tuple[str, ...]] = {
     LicenceKind.GARAGE: (ChecklistKind.GARAGE_SITE, ChecklistKind.CHARGING_SITE),
     LicenceKind.CHARGING: (ChecklistKind.CHARGING_SITE,),
 }
+
+
+def is_open_for_work(app: Any) -> bool:
+    """Whether a licence application may still be given an appointment or a score sheet.
+
+    Every licence application is open while it is on its way. The driving chain is the one that
+    is open in ``ISSUED`` as well: the learner permit is held and the driving exam is still to
+    come (X6.2, ADR-X53).
+    """
+    from apps.workflow.enums import (
+        LICENCE_IN_PROGRESS_STATES,
+        ApplicationState,
+        ApplicationType,
+    )
+
+    if app.state in LICENCE_IN_PROGRESS_STATES:
+        return True
+    return app.type == ApplicationType.DRIVING_LICENCE and app.state == ApplicationState.ISSUED
 
 
 # ------------------------------------------------------------------ X3.4: committees

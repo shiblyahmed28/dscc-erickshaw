@@ -871,8 +871,17 @@ def complete_application(*, app: Application, actor: Any) -> None:
         app.refresh_from_db()
         return
     if app.type in LICENCE_TYPES:
-        # X3.2: the chain ends with ISSUE_LICENCE (ISSUED); nothing is registered
-        if app.state != ApplicationState.ISSUED:
+        # X3.2: the chain ends with ISSUE_LICENCE (ISSUED); nothing is registered.
+        # X6.2: the driving chain ends with the exam instead (EXAM_PASSED, or REJECTED when the
+        # attempts ran out); the permit was issued on the way.
+        ended = {ApplicationState.ISSUED}
+        if app.type == ApplicationType.DRIVING_LICENCE:
+            ended |= {
+                ApplicationState.EXAM_PASSED,
+                ApplicationState.EXAM_FAILED,
+                ApplicationState.REJECTED,
+            }
+        if app.state not in ended:
             logger.warning("licence application %s ended in %s, not ISSUED", app.pk, app.state)
         return
     if app.decision == Decision.APPROVED:
@@ -1059,11 +1068,23 @@ def _check_licence_chain(steps: list[dict[str, Any]], application_type: str, add
 
     issuing = [s for s in ordered if s.get("system_action") == "ISSUE_LICENCE"]
     last = [s for s in ordered if number(s) == number(ordered[-1])]
-    before = [s for s in ordered if number(s) < number(ordered[-1])]
-    ready = [s for s in before if number(s) == max(map(number, before), default=0)]
+    # X6.2: the driving chain is the one licence chain that goes on after the licence exists: the
+    # learner permit is issued and the driving exam follows (ADR-X53 — the permit must be valid
+    # while the applicant sits the exam). Every other licence chain ends with the issue.
+    after_issue = (
+        [s for s in ordered if number(s) > number(issuing[0])] if len(issuing) == 1 else []
+    )
+    follows_permit = application_type == ApplicationType.DRIVING_LICENCE and all(
+        s.get("code") == "EXAM" and kind(s) == StageKind.TASK for s in after_issue
+    )
+    # the stage before the issue is the one that leaves the application awaiting issue
+    before_issue = (
+        [s for s in ordered if number(s) < number(issuing[0])] if len(issuing) == 1 else []
+    )
+    ready = [s for s in before_issue if number(s) == max(map(number, before_issue), default=0)]
     if (
         len(issuing) != 1
-        or last != issuing
+        or (last != issuing and not follows_permit)
         or kind(issuing[0]) != StageKind.SYSTEM
         or issuing[0].get("done_state") != ApplicationState.ISSUED
         or not any(s.get("done_state") == ApplicationState.AWAITING_ISSUE for s in ready)

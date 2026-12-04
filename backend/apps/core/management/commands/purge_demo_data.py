@@ -12,7 +12,8 @@ manufacturers and approved models, inspection centres, offence types, saved repo
 Licences (X3.1) are demo data and go; the kept manufacturers' licence records are made again from
 the number and date on the manufacturer.
 Appointments, published slots and filled checklists (X3.3) and committee rounds (X3.4) are demo
-data and go; appointment places, checklist templates, committees and their seats stay.
+data and go; appointment places, checklist templates, committees and their seats stay. The driving
+exam attempts (X6.2) go with them.
 
 Dev/demo only: refuses unless ``DEBUG`` is on and ``ALLOW_PURGE=true``; ``--yes`` is required.
 """
@@ -26,6 +27,7 @@ from django.db import connection, transaction
 from apps.compliance import models as compliance
 from apps.core import models as core
 from apps.core import storage
+from apps.driving import models as driving
 from apps.enforcement import models as enforcement
 from apps.finance import models as finance
 from apps.fleet import models as fleet
@@ -62,6 +64,8 @@ TRANSACTIONAL_MODELS = (
     licensing.CommitteeRound,
     licensing.ChecklistAnswer,
     licensing.ChecklistRun,
+    # X6.2: the driving exam attempts point at the applications, the appointments and the runs
+    driving.DrivingExamAttempt,
     licensing.AppointmentChange,
     licensing.Appointment.officers.through,
     licensing.Appointment,

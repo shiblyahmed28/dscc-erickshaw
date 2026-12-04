@@ -139,6 +139,7 @@ const ChecklistTemplatesPage = lazy(
 )
 const LicenceAppReviewPage = lazy(() => import('@/features/licenceApps/pages/LicenceAppReviewPage'))
 const DrivingCounterPage = lazy(() => import('@/features/driving/pages/DrivingCounterPage'))
+const DrivingExamPage = lazy(() => import('@/features/driving/pages/DrivingExamPage'))
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 const ReportBuilderPage = lazy(() => import('@/features/reports/pages/ReportBuilderPage'))
 const RevenueByPayeePage = lazy(() => import('@/features/reports/pages/RevenueByPayeePage'))
@@ -520,6 +521,13 @@ export const routes: RouteObject[] = [
         'application.create_counter',
         <DrivingCounterPage />,
         'nav:item.drivingCounter',
+      ),
+      // X6.2: the driving exam — the examiner gives a time and records the result
+      guarded(
+        'driving/exam',
+        'appointment.schedule',
+        <DrivingExamPage />,
+        'nav:item.drivingExam',
       ),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),

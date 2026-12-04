@@ -128,6 +128,14 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - The mock NID portal is called with the NID in the **body**; the result is shown to the officer (result, what matched, what did not) and is never put in a URL.
 - The three notifications (`driving.fee_due`, `driving.returned`, `driving.approved`) carry no NID, no mobile and no address — only whitelisted template values (ADR-X02's rule, enforced by the notification completeness test).
 
+**Driving licence — the exam (X6.2, ADR-X53).**
+- The examiner's screen and its endpoints are gated on `appointment.schedule` (the time), `checklist.fill` (the marks) and `page.checklists` (the sheets); the queries are scoped like every application, so an examiner reaches only the applications in their scope.
+- The applicant's data is shown **in full** on the staff screen (ADR-X01), as on every other staff screen. No masking, no reveal endpoint.
+- The refusal of an exam is **neutral to the citizen** (`DL_EXAM_NOT_ELIGIBLE`, `DL_EXAM_PERMIT_EXPIRED`, `DL_EXAM_ATTEMPTS_EXHAUSTED`, `DL_EXAM_WAIT_NOT_OVER`): the message states the rule and never anything about the person's fitness or ability.
+- The slot's place is taken under a **row lock** (`appointments._take`), so two examiners booking the last place cannot both get it; a cancelled exam gives the place back.
+- The score sheet's marks are frozen at signing, and the pass mark that decides a result is the one the signed sheet carries: a later change of the setting never rewrites a result already given.
+- `driving.exam_result` carries no NID, no mobile and no address — only the whitelisted template values (ADR-X02's rule).
+
 ## 10. Revision R changes (design; applies from the sub-phase in brackets)
 
 - **NID display (X2.1, ADR-X01, replaces R2.2/ADR-R005):** storage stays AES-256-GCM + HMAC + last4 (ADR-007). Every staff reader sees the full NID on screens, PDFs, reports and exports and in the audit viewer; the reveal endpoint and the permissions `person.view_full_nid` and `person.view_mobile` are gone. Never log, cache or put a NID in a URL; an error never echoes one (`PERSON_EXISTS` names the person, not the number).

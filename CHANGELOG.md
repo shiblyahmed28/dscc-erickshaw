@@ -13,6 +13,42 @@ Entry template:
 ### Known gaps
 ```
 
+## [X6.2] — 2026-12-04 — Driving licence: the exam
+The DSCC e-rickshaw **driving exam**, run by the `dl_examiner` on the X3.3 engine (the exam centre, the published slot and the score sheet). The exam comes **after** the learner permit and the driving licence itself is out of scope (X6.3).
+
+### Added
+- **A new table `driving_exam_attempt`** (`backend/apps/driving/models.py`) — the thin record of *an attempt*: which number it was, when, who took it, how it ended (`PASS` / `FAIL` / `ABSENT`), the signed score sheet (`run`) and the appointment the applicant did not come to (`appointment`). The marks themselves stay in the shared X3.3 engine (`licensing.ChecklistRun` and its answers); the attempt row is what the rules count. Unique `(application, attempt_no)`.
+- **The exam rules** (`backend/apps/driving/exam.py`) — the eligibility check, the slot booking and cancellation, the attempt record, the pass/fail decision over the three parts of the `DL_EXAM` checklist (written, oral, practical), the retake wait, the attempt cap and the absence rule. Every number is read from master settings at use time.
+- **The exam stage** — a new `EXAM` step in the driving chain, a `TASK` stage for the role `dl_examiner` with the gate `EXAM_SETTLED` and `allow_reject`. The stage waits for a time: the application stays `ISSUED` (the permit is held) until the exam is booked, then it is `EXAM_SCHEDULED`; the settled result is `EXAM_PASSED`.
+- **A new gate `EXAM_SETTLED`** (`backend/apps/driving/gates.py`), registered from the driving module's own `AppConfig.ready` — the module owns the rule, so it registers it. The new message `GATE_EXAM_SETTLED` is neutral.
+- **New settings** — `DL_RETAKE_WAIT_DAYS` (7), `DL_MAX_ATTEMPTS` (3) and `DL_MISSED_COUNTS_AS_ATTEMPT` (on), in the existing `settings.dscc.driving` group with their Bangla and English names, descriptions and bounds.
+- **New business-rule messages** — `DL_EXAM_NOT_ELIGIBLE`, `DL_EXAM_ATTEMPTS_EXHAUSTED`, `DL_EXAM_WAIT_NOT_OVER`, `DL_EXAM_PERMIT_EXPIRED`, `DL_EXAM_NOT_BOOKED`, `DL_EXAM_ALREADY_RECORDED` and `DL_EXAM_NO_ATTEMPT`. All neutral; none of them names the applicant's details.
+- **Notifications** — `driving.exam_result` (audience APPLICANT, SMS is a key event), registered in all three notify files with its Bangla and English names and bodies. The context carries the outcome, the attempt number, the attempts left and the next date — never a NID, a mobile or an address.
+- **The examiner's API** (`backend/apps/driving/exam_views.py`, `exam_serializers.py`) — six endpoints under `/api/v1/driving/exam/`: the list of applications awaiting the exam, the summary of one (the permit, the attempts, the appointment, the pass mark), the booking, the cancellation, the attempt (the score) and the absence. Permission `appointment.schedule`.
+- **Frontend** — the examiner's screen (`/driving/exam`, the `driving` officer menu group), the exam API layer, the `drivingExam` nav item (bn + en) and the `exam` i18n block (bn + en).
+
+### Changed
+- **`apps/workflow/transitions.py`** — a new type-aware `can_move_for(current, to, app_type)`. `ISSUED` is terminal for every licence chain except the driving one, which may go on to `EXAM_SCHEDULED`, `EXAM_PASSED` and `EXAM_FAILED` (ADR-X53). `set_state` uses it. No other licence chain changes.
+- **`apps/workflow/engine.py`** — `_check_licence_chain` accepts a driving chain whose step after the issue is the exam, and `complete_application` knows that the driving chain may end in `EXAM_PASSED`, `EXAM_FAILED` or `REJECTED` rather than `ISSUED`.
+- **`apps/licensing/enums.py`** — a new `is_open_for_work(app)`: every licence application is open while it is on its way, and the driving one is open in `ISSUED` as well (the permit is held and the exam is still to come). `apps/licensing/appointments.py` and `apps/licensing/checklists.py` use it in place of the raw `LICENCE_IN_PROGRESS_STATES` test.
+- **`apps/workflow/management/commands/seed_policies.py`** — the driving chain gains the `EXAM` step; X6.1's learner-permit chain joins `_OLD_DRIVING_CHAINS`, so re-seeding replaces it idempotently rather than leaving two chains.
+- **`apps/core/management/commands/purge_demo_data.py`** — the driving exam attempts go with the other demo data.
+- The OpenAPI schema (`frontend/src/shared/api/schema.d.ts`) gained the six exam paths; the diff is purely additive.
+
+### Database
+- `driving/0001_initial_exam_attempt` — the `driving_exam_attempt` table (new app, initial migration). Reversible: the reverse drops the table.
+
+### Docs
+- `TODO.md` (X6.2 ticked), `STATUS.md` (`Revision X: 28/36`, next X6.3), `docs/DECISIONS.md` (ADR-X53), `docs/API.md` (the driving exam endpoint group), `docs/RBAC.md` (generated), `docs/BUSINESS_RULES.md` §6d-7, `docs/UI_GUIDE.md` §11k-2, `docs/SECURITY.md`, `DATABASE.md` (generated), `ABOUT.md`, `docs/reports/SYSTEM_INVENTORY.md`, `CONTEXT_CLAUDE.md`.
+
+### Known gaps
+- The driving licence itself (X6.3) is not built: the `DL_LIC` fee and the `DRIVING` licence kind still belong to X6.3.
+- The citizen has no page of their own for the exam; the examiner's screen is the entry point and the score sheet is the shared checklist screen.
+- The manual tests (an applicant sits and passes, an applicant fails and retakes, an applicant runs out of attempts) are the human's to run and record.
+
+### Tests
+- `backend/apps/driving` 60 passed — the eligibility rules with the settings changed (the wait, the cap, the absence), the pass and the fail paths, the slot booking concurrency (the row lock reused from X3.3), the permit-expiry gate and the notifications. The full backend suite: **3062 passed, 4 skipped, 1 failed** — the failure is `test_migrations_reverse.py` (`iam`), a pre-existing parallel collision between two xdist workers reversing the `iam` migrations on the same `--reuse-db` database while the other worker queries `licensing_licence`; the file passes alone and the collision reproduces on the pre-X6.2 baseline (it dates back to Phase 7.2). `ruff`, `ruff format` and `mypy` clean over 776 files. The frontend: 123 files / 775 tests passed, typecheck and lint clean.
+
 ## [X6.1] — 2026-12-04 — Driving licence: the learner permit
 The DSCC e-rickshaw **learner permit**, online and at the counter. The `DRIVING_LICENCE` application type is re-purposed from X3.2's fee-first DRIVING licence to the learner permit (ADR-X51); the exam (X6.2) and the driving licence itself (X6.3) are out of scope.
 

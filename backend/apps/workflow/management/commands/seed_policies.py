@@ -404,8 +404,10 @@ def _driving_chain() -> list[dict]:
     learner fee (``DL_LEARNER``) is a stage of its own. Submit → learner fee → DSCC verification
     (the licence verification officer approves, returns or rejects) → the learner permit.
 
-    X6.2 puts the exam between the verification and the issue; X6.3 adds the ``DL_LIC`` fee and
-    the decision before the driving licence is issued."""
+    X6.2 adds the exam **after** the permit (ADR-X53, the human's decision of 2026-12-04): the
+    permit must be valid while the applicant sits the exam, and a retake costs no fee. The exam
+    gates the driving licence, not the permit. X6.3 adds the ``DL_LIC`` fee and the decision
+    before the driving licence is issued."""
     return [
         dict(
             code="SUBMIT",
@@ -445,6 +447,19 @@ def _driving_chain() -> list[dict]:
             organisation_kind="SYSTEM",
             system_action="ISSUE_LICENCE",
             done_state=S.ISSUED,
+        ),
+        dict(
+            code="EXAM",
+            name_bn="ড্রাইভিং পরীক্ষা",
+            name_en="Driving exam",
+            stage_kind=StageKind.TASK,
+            organisation_kind="DSCC",
+            role="dl_examiner",
+            gates=["EXAM_SETTLED"],
+            allow_reject=True,
+            # the step waits for the examiner to give a time: the application stays ISSUED (the
+            # permit is held) until the exam is booked, then it is EXAM_SCHEDULED
+            done_state=S.EXAM_PASSED,
         ),
     ]
 
@@ -515,13 +530,19 @@ _OLD_MODEL_CHAINS = (
 
 
 # X3.2's generic driving licence chain (the driving licence itself; X6.1 replaced it with the
-# learner permit chain)
+# learner permit chain) and X6.1's learner permit chain (X6.2 added the exam after the permit)
 _OLD_DRIVING_CHAINS = (
     [
         ("SUBMIT", ""),
         ("VERIFICATION", "verification_officer"),
         ("DECISION", "cro"),
         ("LICENCE_FEE", ""),
+        ("ISSUE", ""),
+    ],
+    [
+        ("SUBMIT", ""),
+        ("LEARNER_FEE", ""),
+        ("VERIFICATION", "licence_verification_officer"),
         ("ISSUE", ""),
     ],
 )

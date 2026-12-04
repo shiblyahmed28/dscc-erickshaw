@@ -275,7 +275,10 @@ def test_each_licence_type_has_its_policy(officer):
     for t in LICENCE_TYPES:
         policy = ApprovalPolicy.objects.get(application_type=t, is_active=True)
         codes = list(policy.steps.order_by("step_no").values_list("code", flat=True))
-        assert codes[0] == "SUBMIT" and codes[-1] == "ISSUE"
+        assert codes[0] == "SUBMIT"
+        # X6.2: the driving chain is the one licence chain that goes on after the issue — the
+        # learner permit is issued and the driving exam follows (ADR-X53)
+        assert codes[-1] == ("EXAM" if t == T.DRIVING_LICENCE else "ISSUE")
         assert ("LICENCE_FEE" in codes) is (t in licence_apps.LICENCE_FEE)
     call_command("seed_policies", verbosity=0)  # idempotent
     assert ApprovalPolicy.objects.filter(application_type__in=LICENCE_TYPES).count() == 5

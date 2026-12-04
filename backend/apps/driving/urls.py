@@ -1,8 +1,8 @@
-"""Driving licence module API URLs (X6.1): /api/v1/driving/."""
+"""Driving licence module API URLs (X6.1, X6.2): /api/v1/driving/."""
 
 from django.urls import path
 
-from . import views
+from . import exam_views, views
 
 urlpatterns = [
     # what the form offers (the settings, read at use time)
@@ -44,5 +44,36 @@ urlpatterns = [
         "applications/<uuid:pk>/permit/",
         views.LearnerPermitView.as_view(),
         name="driving-learner-permit",
+    ),
+    # ---- X6.2: the driving exam (the examiner)
+    path(
+        "exam/applications/",
+        exam_views.ExamListView.as_view(),
+        name="driving-exam-list",
+    ),
+    path(
+        "exam/applications/<uuid:pk>/",
+        exam_views.ExamSummaryView.as_view(),
+        name="driving-exam-summary",
+    ),
+    path(
+        "exam/applications/<uuid:pk>/book/",
+        exam_views.ExamBookView.as_view(),
+        name="driving-exam-book",
+    ),
+    path(
+        "exam/applications/<uuid:pk>/cancel/",
+        exam_views.ExamCancelView.as_view(),
+        name="driving-exam-cancel",
+    ),
+    path(
+        "exam/applications/<uuid:pk>/attempt/",
+        exam_views.ExamAttemptView.as_view(),
+        name="driving-exam-attempt",
+    ),
+    path(
+        "exam/applications/<uuid:pk>/absence/",
+        exam_views.ExamAbsenceView.as_view(),
+        name="driving-exam-absence",
     ),
 ]

@@ -1,0 +1,162 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import drv from '@/locales/bn/driving.json'
+import { renderWithProviders } from '@/test/utils'
+import DrivingExamPage from '@/features/driving/pages/DrivingExamPage'
+
+const mocks = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  me: { data: undefined as unknown, isError: false },
+}))
+
+vi.mock('@/shared/api/client', async (orig) => ({
+  ...(await orig<typeof import('@/shared/api/client')>()),
+  apiFetch: mocks.apiFetch,
+}))
+
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => mocks.me,
+}))
+
+const SUMMARY = {
+  application_id: 'd1',
+  state: 'ISSUED',
+  permit_valid: true,
+  attempts_made: 0,
+  max_attempts: 3,
+  attempts_left: 3,
+  retake_wait_days: 7,
+  retake_available_on: '',
+  can_attempt: true,
+  pass_percent: 60,
+  missed_counts_as_attempt: true,
+  appointment: {},
+  attempts: [],
+  last_outcome: '',
+}
+
+const LIST = {
+  rows: [
+    {
+      id: 'd1',
+      application_no: 'DLA-2026-000001',
+      state: 'ISSUED',
+      applicant_name: 'মাহমুদা আক্তার',
+    },
+  ],
+}
+
+const SLOT = {
+  id: 's1',
+  date: '2026-12-10',
+  start_time: '10:00:00',
+  end_time: '11:00:00',
+  booked: 0,
+  capacity: 5,
+}
+
+const RUN = {
+  id: 'r1',
+  kind: 'DL_EXAM',
+  status: 'SIGNED',
+  result: 'PASS',
+  application: 'd1',
+}
+
+beforeEach(() => {
+  mocks.me = {
+    data: {
+      id: 'u',
+      permissions: [
+        'page.checklists',
+        'checklist.fill',
+        'appointment.schedule',
+        'page.applications',
+      ],
+      scopes: {},
+      all_scope_codes: [],
+      is_super_admin: false,
+    },
+    isError: false,
+  }
+  mocks.apiFetch.mockReset()
+  mocks.apiFetch.mockImplementation((path: string) => {
+    if (path === '/driving/exam/applications/') return Promise.resolve(LIST)
+    if (path.startsWith('/driving/exam/applications/')) return Promise.resolve(SUMMARY)
+    if (path.includes('appointment-slots')) return Promise.resolve({ results: [SLOT], count: 1 })
+    if (path.includes('checklist-runs')) return Promise.resolve({ results: [RUN], count: 1 })
+    if (path.includes('application-options') || path.includes('options'))
+      return Promise.resolve({ open: true, checklist_kinds: ['DL_EXAM'] })
+    return Promise.resolve([])
+  })
+})
+
+describe('the driving exam (X6.2)', () => {
+  it('lists the driving applications waiting for an exam', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/driving/exam" element={<DrivingExamPage />} />
+      </Routes>,
+      { route: '/driving/exam' },
+    )
+    expect(await screen.findByText(/DLA-2026-000001/)).toBeInTheDocument()
+    expect(screen.getByText(/মাহমুদা আক্তার/)).toBeInTheDocument()
+  })
+
+  it('shows the rules in force when the exam is opened', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/driving/exam" element={<DrivingExamPage />} />
+      </Routes>,
+      { route: '/driving/exam' },
+    )
+    await user.click(await screen.findByRole('button', { name: drv.exam.open }))
+    // the pass mark, the attempts and the retake wait come from the settings
+    expect(await screen.findByText(drv.exam.passPercent)).toBeInTheDocument()
+    expect(screen.getByText(drv.exam.attempts)).toBeInTheDocument()
+    expect(screen.getByText('0 / 3')).toBeInTheDocument()
+    expect(screen.getByText(drv.exam.waitDays)).toBeInTheDocument()
+  })
+
+  it('books the exam at the chosen slot', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/driving/exam" element={<DrivingExamPage />} />
+      </Routes>,
+      { route: '/driving/exam' },
+    )
+    await user.click(await screen.findByRole('button', { name: drv.exam.open }))
+    await user.click(await screen.findByRole('button', { name: drv.exam.book }))
+    await user.selectOptions(await screen.findByLabelText(drv.exam.slot), 's1')
+    await user.click(screen.getByRole('button', { name: drv.exam.confirmBooking }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/driving/exam/applications/d1/book/', {
+        method: 'POST',
+        body: { slot: 's1' },
+      }),
+    )
+  })
+
+  it('records the attempt from the signed score sheet', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/driving/exam" element={<DrivingExamPage />} />
+      </Routes>,
+      { route: '/driving/exam' },
+    )
+    await user.click(await screen.findByRole('button', { name: drv.exam.open }))
+    await user.click(await screen.findByRole('button', { name: drv.exam.recordAttempt }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/driving/exam/applications/d1/attempt/', {
+        method: 'POST',
+        body: { run: 'r1' },
+      }),
+    )
+  })
+})

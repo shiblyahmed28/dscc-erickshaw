@@ -80,7 +80,16 @@ The DSCC e-rickshaw **learner permit**, a system of its own (`apps/driving`), se
 - **Pay:** the learner fee (`DL_LEARNER`) comes **after** the submit, the one licence whose fee does not come first. The counter takes it on the payment panel.
 - **Verify:** a licence verification officer sees the application in full, the papers and the mock NID portal's result, and may approve, return or reject. The applicant is told by SMS.
 - **Get:** on approval a **learner permit** (a `LEARNER` licence, 90 days) is issued with a PDF that carries the photo, the QR and the note *"শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না"* — *for learning only; passengers may not be carried on the road*.
-- **Not built (later sub-phases):** the driving test (X6.2) and the driving licence itself (X6.3). One person may hold only a limited number of these per NID (`NID_LIMIT_DRIVING`).
+- **Not built (later sub-phases):** the driving licence itself (X6.3). One person may hold only a limited number of these per NID (`NID_LIMIT_DRIVING`).
+
+### Driving licence — the exam (X6.2)
+
+The **driving test** that comes after the learner permit: the permit is held while the applicant sits it, so a retake costs nothing.
+
+- **Book:** the examiner (a driving examiner) gives the applicant a time at an exam centre from the published slots. The place is taken under a lock, so two officers cannot both take the last one, and the applicant is told on every channel.
+- **Sit:** the score sheet has three parts — written, oral and practical — and each must reach the pass mark (`DL_EXAM_PASS_PERCENT`, 60).
+- **Retake:** after a failure the next attempt waits `DL_RETAKE_WAIT_DAYS` (7 days); at most `DL_MAX_ATTEMPTS` (3) attempts in all. An absence counts as an attempt when `DL_MISSED_COUNTS_AS_ATTEMPT` is on.
+- **Fail:** when the attempts run out the application is rejected — but the **learner permit stays valid** to its own expiry: failing the driving test does not stop someone learning to drive, and they may apply again later.
 
 ## Configurable items (master settings)
 
@@ -128,6 +137,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Committee quorum (`COMMITTEE_QUORUM_PERCENT`) | 50 | Settings → DSCC settings → Licence | built [X3.4] |
 | Driving exam pass mark (`DL_EXAM_PASS_PERCENT`), speedometer tolerance (`SPEEDOMETER_TOLERANCE_PERCENT`) | 60 / 10 | Settings → DSCC settings → Licence | built [X3.3] |
 | Driving licence: minimum age (`DL_MIN_AGE`), whether the education and the training certificate are needed (`DL_REQUIRE_EDUCATION`, `DL_REQUIRE_TRAINING`) | 18 / off / off | Settings → DSCC settings → Driving licence | built [X6.1] |
+| Driving exam: the wait before a retake (`DL_RETAKE_WAIT_DAYS`), the attempts in all (`DL_MAX_ATTEMPTS`), whether an absence counts as an attempt (`DL_MISSED_COUNTS_AS_ATTEMPT`) | 7 / 3 / on | Settings → DSCC settings → Driving licence | built [X6.2] |
 | Licence fees: MFR_APP, MFR_LIC, MFR_RENEW, MODEL_APP, DL_LEARNER, DL_LIC, DL_RENEW, GAR_APP, GAR_LIC, GAR_RENEW, CHG_LIC, CHG_RENEW | REVISION_X §5 | Settings → Fees | built [X3.2] |
 | Manufacturer licence number, expiry date and allowed seats (2, 4) | per manufacturer | Settings → Manufacturers & models | built [W4.1] |
 | BUET-approved speedometers (maker, model, approval number and date, valid until, certificate, on/off) | empty | Officer portal → Manufacturer → BUET-approved speedometers | built [X5.1] |

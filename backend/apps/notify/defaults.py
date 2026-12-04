@@ -1600,4 +1600,28 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---- X6.2: the driving exam result. SMS is a key event (REVISION_X §9: the exam result).
+    "driving.exam_result": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        {
+            "SMS": Text(
+                "ড্রাইভিং পরীক্ষার ফলাফল",
+                "Driving exam result",
+                "পরীক্ষার ফলাফল: {{ exam_outcome }}। বাকি সুযোগ {{ attempts_left }}। পরবর্তী সুযোগ {{ next_attempt_on }} তারিখে।",
+                "Exam result: {{ exam_outcome }}. Attempts left: {{ attempts_left }}. The next attempt may be taken on {{ next_attempt_on }}.",
+            ),
+            "EMAIL": Text(
+                "ড্রাইভিং পরীক্ষার ফলাফল: {{ application_no }}",
+                "Driving exam result: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ড্রাইভিং পরীক্ষার ফলাফল: {{ exam_outcome }} (সুযোগ {{ attempt_no }} নম্বর)। বাকি সুযোগ {{ attempts_left }}। পরবর্তী সুযোগ {{ next_attempt_on }} তারিখে নেওয়া যাবে।",
+                "Dear {{ recipient_name }},\n\nYour driving exam result: {{ exam_outcome }} (attempt {{ attempt_no }}). Attempts left: {{ attempts_left }}. The next attempt may be taken on {{ next_attempt_on }}.",
+            ),
+            "IN_APP": Text(
+                "পরীক্ষার ফলাফল: {{ exam_outcome }}",
+                "Exam result: {{ exam_outcome }}",
+                "বাকি সুযোগ {{ attempts_left }} · পরবর্তী সুযোগ {{ next_attempt_on }}",
+                "Attempts left: {{ attempts_left }} · next attempt {{ next_attempt_on }}",
+            ),
+        },
+    ),
 }

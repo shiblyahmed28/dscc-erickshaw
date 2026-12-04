@@ -372,6 +372,14 @@ const GROUPS: GroupDefinition[] = [
         phase: 'X6.1',
         ready: true,
       },
+      {
+        key: 'drivingExam',
+        path: '/driving/exam',
+        icon: ClipboardCheck,
+        permission: 'appointment.schedule',
+        phase: 'X6.2',
+        ready: true,
+      },
     ],
   },
   {

@@ -476,6 +476,18 @@ The learner permit. The form opens **at the creation** (no fee-first gate) and t
 | `/driving/verification/{id}/` | GET | `page.applications`; the applicant's data **in full** on the staff screen (ADR-X01), the form, the documents, the mock NID portal's result (`nid_check{result, matched[], mismatched[], checked_at}`), the papers still missing and the flags | X6.1 |
 | `/driving/applications/{id}/permit/` | GET | `page.applications`; the learner permit of an issued application: `{id, kind: LEARNER, status, licence_no, valid_until, expires_at, pdf_url}` | X6.1 |
 
+### driving exam (X6.2, ADR-X53; `/api/v1/driving/exam/…`)
+The exam comes **after** the learner permit (ADR-X53): the permit is held while the applicant sits it, and a retake costs nothing. The mechanics are the X3.3 engine's — the exam centre is an `AppointmentPlace` with the purpose `DL_EXAM`, the time is an `AppointmentSlot` taken under a row lock, and the marks are a `ChecklistRun` of the seeded `DL_EXAM` template (three parts: written, oral, practical). The rules the engine has no word for are the module's own: the permit must still be valid, the wait after a failure must be over, the attempt cap must not be passed, and an absence counts when `DL_MISSED_COUNTS_AS_ATTEMPT` says so.
+
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/driving/exam/applications/` | GET | `page.checklists`, `checklist.fill` or `appointment.schedule`; the driving applications the examiner may reach — `{rows: [{id, application_no, state, applicant_name}]}`, scoped like every application | X6.2 |
+| `/driving/exam/applications/{id}/` | GET | the same three permissions; the exam summary: `{state, permit_valid, attempts_made, max_attempts, attempts_left, retake_wait_days, retake_available_on, can_attempt, pass_percent, missed_counts_as_attempt, appointment{…}, attempts[{id, attempt_no, outcome, exam_date, signed_at, details}], last_outcome}`. The applicant is shown **in full** on a staff screen (ADR-X01) | X6.2 |
+| `/driving/exam/applications/{id}/book/` | POST | `appointment.schedule`; `{slot}` → the exam at that slot (the slot's place is taken under a row lock, so two examiners cannot both take the last one). The applicant is notified on every channel by the X3.3 engine's own `appointment.scheduled` event. 409 `DL_EXAM_SLOT_FULL`, 422 `DL_EXAM_NOT_ELIGIBLE`, `DL_EXAM_PERMIT_EXPIRED`, `DL_EXAM_ATTEMPTS_EXHAUSTED`, `DL_EXAM_WAIT_NOT_OVER` | X6.2 |
+| `/driving/exam/applications/{id}/cancel/` | POST | `appointment.schedule`; `{reason}` — the booked exam is cancelled and the slot's place is given back. 409 `DL_EXAM_NOT_BOOKED` | X6.2 |
+| `/driving/exam/applications/{id}/attempt/` | POST | `checklist.fill`; `{run}` — the **signed** `DL_EXAM` score sheet becomes the application's attempt (PASS or FAIL, by the parts' marks against the pass mark the sheet was signed against). 409 `DL_EXAM_ALREADY_RECORDED` (a sheet is recorded once), 422 `DL_EXAM_NOT_ELIGIBLE`, `DL_EXAM_PERMIT_EXPIRED`, `DL_EXAM_ATTEMPTS_EXHAUSTED`, `DL_EXAM_WAIT_NOT_OVER`, `CHECKLIST_INCOMPLETE`, `CHECKLIST_KIND_INVALID` | X6.2 |
+| `/driving/exam/applications/{id}/absence/` | POST | `checklist.fill`; `{appointment}` — the applicant did not come. The appointment is marked MISSED; with `DL_MISSED_COUNTS_AS_ATTEMPT` on the absence is the next attempt, with it off nothing is written and the applicant may book again at once | X6.2 |
+
 ### manufacturer application (X5.1, ADR-X41)
 A `MANUFACTURER_LICENCE` application takes three sections. Each may be saved alone and half filled (leave an empty field out); `owners` rows are always whole. Submit and every resubmit (also `/workflow/applications/{id}/resubmit/`) check all three and the required papers again.
 
@@ -612,7 +624,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-650 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+656 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -751,6 +763,12 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/driving/counter/applications/` | POST | `application.create_counter` |
 | `/api/v1/driving/counter/applications/{pk}/documents/` | POST | `application.create_counter` |
 | `/api/v1/driving/counter/applications/{pk}/submit/` | POST | `application.create_counter` |
+| `/api/v1/driving/exam/applications/` | GET | `page.checklists` or `checklist.fill` or `appointment.schedule` |
+| `/api/v1/driving/exam/applications/{pk}/` | GET | `page.checklists` or `checklist.fill` or `appointment.schedule` |
+| `/api/v1/driving/exam/applications/{pk}/absence/` | POST | `checklist.fill` |
+| `/api/v1/driving/exam/applications/{pk}/attempt/` | POST | `checklist.fill` |
+| `/api/v1/driving/exam/applications/{pk}/book/` | POST | `appointment.schedule` |
+| `/api/v1/driving/exam/applications/{pk}/cancel/` | POST | `appointment.schedule` |
 | `/api/v1/driving/options/` | GET | `page.applications` |
 | `/api/v1/driving/verification/{pk}/` | GET | `page.applications` |
 

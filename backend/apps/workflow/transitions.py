@@ -85,8 +85,27 @@ ALLOWED[S.RETURNED] = ALLOWED[S.RETURNED] | _LICENCE_WAY
 ALLOWED[S.APPEALED] = ALLOWED[S.APPEALED] | _LICENCE_WAY
 
 
+# X6.2: the driving chain is the one licence chain that goes on after the licence exists: the
+# learner permit is issued (ISSUED) and the driving exam follows, because the permit must be
+# valid while the applicant sits it (ADR-X53). Only the driving licence may leave ISSUED this
+# way; every other licence ends there.
+_AFTER_ISSUE = frozenset({S.EXAM_SCHEDULED, S.EXAM_PASSED, S.EXAM_FAILED})
+_TYPES_AFTER_ISSUE = ("DRIVING_LICENCE",)
+
+
 def can_move(current: str, to: str) -> bool:
     return to == current or to in ALLOWED.get(current, frozenset())
+
+
+def can_move_for(current: str, to: str, app_type: str) -> bool:
+    """Whether an application of ``app_type`` may move from ``current`` to ``to``.
+
+    The same as ``can_move``, except that the driving licence may leave ``ISSUED`` for the exam
+    (X6.2, ADR-X53).
+    """
+    if current == S.ISSUED and to in _AFTER_ISSUE and app_type in _TYPES_AFTER_ISSUE:
+        return True
+    return can_move(current, to)
 
 
 # X3.3: what other apps release when an application ends refused (appointments and their slots)
@@ -140,7 +159,7 @@ def set_state(
     current = app.state
     if to == current:
         return app
-    if not can_move(current, to):
+    if not can_move_for(current, to, str(app.type)):
         raise BusinessRuleError.from_code("STATE_TRANSITION_INVALID", current=current, to=to)
     ApplicationStatus.objects.create(
         application=app,

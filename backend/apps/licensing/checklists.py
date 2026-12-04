@@ -20,7 +20,7 @@ from apps.core import audit, settings_registry, settings_store
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import File
-from apps.workflow.enums import LICENCE_IN_PROGRESS_STATES, LICENCE_TYPES
+from apps.workflow.enums import LICENCE_TYPES
 from apps.workflow.models import Application
 
 from . import scoring
@@ -32,6 +32,7 @@ from .enums import (
     ChecklistKind,
     ChecklistResult,
     ChecklistRunStatus,
+    is_open_for_work,
 )
 from .models import (
     Appointment,
@@ -301,7 +302,7 @@ def kinds_for(app: Application) -> tuple[str, ...]:
 
 def _open_application(application_id: Any) -> Application:
     app = Application.objects.select_for_update().get(pk=application_id)
-    if app.type not in LICENCE_TYPES or app.state not in LICENCE_IN_PROGRESS_STATES:
+    if app.type not in LICENCE_TYPES or not is_open_for_work(app):
         raise _err("APPOINTMENT_APPLICATION_NOT_OPEN")
     return app
 

@@ -421,6 +421,25 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | The permit | a `LEARNER` licence, valid `LICENCE_VALIDITY_LEARNER` (90 days), number `{CITY}-LRN-{YYYY}-{SEQ:6}` (`LICENCE_NUMBER_PATTERN_LEARNER`), with the photo, the QR and the note **`শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না`** / `For learning only; passengers may not be carried on the road.` (ADR-X52) |
 | The notifications | `driving.fee_due` (the learner invoice), `driving.returned` (returned for information) and `driving.approved` (the permit issued); audience APPLICANT, SMS among the channels. The context carries no NID, mobile or address |
 
+## 6d-7. Driving licence: the exam (X6.2, ADR-X53)
+
+| Rule | Detail |
+| --- | --- |
+| What it is | the driving exam that comes **after** the learner permit (ADR-X53). The permit is held while the applicant sits it, so a retake costs nothing and the applicant may sit the exam only while the permit is valid |
+| The chain | `SUBMIT → LEARNER_FEE → VERIFICATION → ISSUE (the LEARNER permit) → EXAM (TASK, dl_examiner)`. The driving chain is the **only** licence chain that goes on after the issue: `ISSUED` is terminal for every other licence type, and the chain's policy validator accepts an EXAM after the ISSUE only for `DRIVING_LICENCE` |
+| The state waits for a time | the EXAM stage has no entry state: the application stays `ISSUED` (the permit is held) until the examiner books a slot, and only then does it become `EXAM_SCHEDULED`. A state that said "scheduled" before a time was given would be a lie |
+| The exam centre and the slot | the X3.3 engine's own: the centre is an `AppointmentPlace` with the purpose `DL_EXAM`, the time is an `AppointmentSlot` **taken under a row lock**, so two examiners cannot both take the last place (`DL_EXAM_SLOT_FULL`). A cancelled exam gives the place back |
+| The score sheet | the X3.3 engine's `ChecklistRun` of the seeded `DL_EXAM` template: three parts — **written, oral, practical**. Each part must reach the pass mark; a mandatory failure in a part fails the sheet |
+| The pass mark | `DL_EXAM_PASS_PERCENT` (60) from the settings group `settings.dscc.driving`, read at use time. The mark that decides a result is the one the **signed** sheet carries, so a later change of the setting never rewrites a result already given |
+| The attempt | the signed sheet becomes the application's attempt (`DrivingExamAttempt`): PASS, FAIL or ABSENT. A sheet is recorded **once** (`DL_EXAM_ALREADY_RECORDED`) |
+| The retake wait | after a failure the next attempt waits `DL_RETAKE_WAIT_DAYS` (7) days from the exam day (`DL_EXAM_WAIT_NOT_OVER`). After a pass there is no wait |
+| The attempt cap | `DL_MAX_ATTEMPTS` (3) attempts in all (`DL_EXAM_ATTEMPTS_EXHAUSTED`). When they run out the application is **rejected** — and the **learner permit stays valid** to its own expiry (ADR-X53): failing the driving test does not stop someone learning to drive, and the applicant may apply again later |
+| The permit must be valid | the exam may be sat only while the learner permit is valid (`DL_EXAM_PERMIT_EXPIRED`) |
+| An absence | recorded from the appointment's day. With `DL_MISSED_COUNTS_AS_ATTEMPT` **on** (the default) the absence is the next attempt and counts towards the cap; with it **off** nothing is written and the applicant may book again at once |
+| The refusal | neutral to the citizen (`DL_EXAM_NOT_ELIGIBLE`, `DL_EXAM_PERMIT_EXPIRED`, `DL_EXAM_ATTEMPTS_EXHAUSTED`, `DL_EXAM_WAIT_NOT_OVER`): the message says the rule, never anything about the person's fitness |
+| The notification | `driving.exam_result` (the result of a sitting); audience APPLICANT, SMS among the channels. The context carries no NID, mobile or address |
+| The examiner's rights | `appointment.schedule` (the time), `checklist.fill` (the marks) and `page.checklists` (the sheets). The applicant is shown **in full** on the staff screen (ADR-X01) |
+
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 
 | Rule | Value |

@@ -2,8 +2,13 @@ from django.apps import AppConfig
 
 
 class DrivingConfig(AppConfig):
-    """The driving licence module (X6): the learner permit application, its verification and
-    the permit itself. The permit is a ``licensing.Licence`` of the kind ``LEARNER``."""
+    """The driving licence module (X6): the learner permit application, its verification, the
+    permit itself and the driving exam.
+
+    The permit is a ``licensing.Licence`` of the kind ``LEARNER``. The exam (X6.2) runs on the
+    X3.3 engine (the exam centre, the slot and the score sheet); the module owns the attempt
+    and the retake rules, and registers its own gate.
+    """
 
     name = "apps.driving"
     label = "driving"
@@ -15,7 +20,7 @@ class DrivingConfig(AppConfig):
         from apps.workflow import licence_apps
         from apps.workflow.enums import ApplicationType
 
-        from . import application_form, issue, notifications  # noqa: F401 (the subscribers)
+        from . import application_form, gates, issue, notifications  # noqa: F401 (the subscribers)
 
         licence_apps.register_form(
             ApplicationType.DRIVING_LICENCE,
@@ -23,3 +28,4 @@ class DrivingConfig(AppConfig):
             check=application_form.check_complete,
         )
         application_issue.register_issuer(ApplicationType.DRIVING_LICENCE, issue.on_issue_stage)
+        gates.register()  # X6.2: the gate of the exam stage

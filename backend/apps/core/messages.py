@@ -1507,6 +1507,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "পরিদর্শনের সব চেকলিস্ট কমিটির সদস্যের স্বাক্ষরিত ও উত্তীর্ণ হতে হবে।",
         "Every checklist of the visit must be signed by a committee member and passed.",
     ),
+    "GATE_EXAM_SETTLED": (
+        "পরীক্ষা শেষ হতে হবে: উত্তীর্ণ হতে হবে অথবা সব সুযোগ শেষ হতে হবে।",
+        "The exam must be settled: passed, or every attempt used up.",
+    ),
     "MFR_LOGIN_EMAIL_FIXED": (
         "প্রতিষ্ঠানের যোগাযোগের ইমেইলটি ব্যবহারযোগ্য; অন্য ইমেইল দেওয়া যাবে না।",
         "The company contact email can be used, so no other address can be given.",
@@ -2287,6 +2291,35 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "DL_FEE_NOT_PAID": (
         "শিক্ষানবিশ ফি পরিশোধিত হওয়ার আগে অনুমতিপত্র ইস্যু করা যাবে না।",
         "The learner permit cannot be issued before the fee is paid.",
+    ),
+    # ---- X6.2: the driving exam
+    "DL_EXAM_NOT_ELIGIBLE": (
+        "এই আবেদনের জন্য পরীক্ষা দেওয়ার সুযোগ এখনো হয়নি।",
+        "This application cannot yet sit the exam.",
+    ),
+    "DL_EXAM_ATTEMPTS_EXHAUSTED": (
+        "সর্বোচ্চ {max_attempts} বার সুযোগের পর আর পরীক্ষা দেওয়া যাবে না।",
+        "The exam cannot be sat again: the maximum of {max_attempts} attempts has been reached.",
+    ),
+    "DL_EXAM_WAIT_NOT_OVER": (
+        "পরবর্তী পরীক্ষার সুযোগের জন্য আরও {wait_days} দিন অপেক্ষা করতে হবে।",
+        "The next attempt may be made in {wait_days} days.",
+    ),
+    "DL_EXAM_PERMIT_EXPIRED": (
+        "শিক্ষানবিশ অনুমতিপত্রের মেয়াদ শেষ, তাই পরীক্ষা দেওয়া যাবে না।",
+        "The learner permit has expired, so the exam cannot be sat.",
+    ),
+    "DL_EXAM_NOT_BOOKED": (
+        "পরীক্ষার সময় নির্ধারিত না হওয়ায় পরীক্ষা দেওয়া যাবে না।",
+        "The exam cannot be taken because no time has been set.",
+    ),
+    "DL_EXAM_ALREADY_RECORDED": (
+        "এই পরীক্ষার ফলাফল ইতিমধ্যেই সংরক্ষণ করা হয়েছে।",
+        "The result of this exam has already been recorded.",
+    ),
+    "DL_EXAM_NO_ATTEMPT": (
+        "কোনো পরীক্ষার সুযোগ এখনো নেওয়া হয়নি।",
+        "No exam attempt has been made yet.",
     ),
 }
 

@@ -1855,6 +1855,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/driving/exam/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: the driving applications whose exam the examiner may reach — the ones waiting
+         *     for a time or for a result.
+         */
+        get: operations["driving_exam_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/exam/applications/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET``: the exam of an application — the attempts, the rules in force and the booking. */
+        get: operations["driving_exam_applications_retrieve_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/exam/applications/{id}/absence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST``: record that the applicant did not come to the exam.
+         *
+         *     Whether an absence counts as an attempt is the setting ``DL_MISSED_COUNTS_AS_ATTEMPT``.
+         */
+        post: operations["driving_exam_applications_absence_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/exam/applications/{id}/attempt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST``: record the result of an exam.
+         *
+         *     The marks are written through the X3.3 checklist endpoints (the examiner fills the three
+         *     parts of the score sheet and signs it); this records the attempt and applies the retake
+         *     rules: the applicant may sit the exam only while the learner permit is valid, only within
+         *     the attempt cap, and only after the wait.
+         */
+        post: operations["driving_exam_applications_attempt_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/exam/applications/{id}/book/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST``: book the exam at an exam-centre slot.
+         *
+         *     The applicant is told the time on every channel by the X3.3 engine's own
+         *     ``appointment.scheduled`` event.
+         */
+        post: operations["driving_exam_applications_book_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/exam/applications/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST``: cancel the booked exam; the slot's place is given back. */
+        post: operations["driving_exam_applications_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/driving/options/": {
         parameters: {
             query?: never;
@@ -12115,6 +12236,63 @@ export interface components {
             /** Format: date-time */
             readonly updated_at: string;
         };
+        /** @description Recording that the applicant did not come to the exam. */
+        ExamAbsenceInput: {
+            /** Format: uuid */
+            appointment: string;
+            /** Format: date */
+            exam_date?: string | null;
+        };
+        /**
+         * @description Recording the result of an exam: the signed score sheet (``run``) of the appointment.
+         *
+         *     The marks themselves are written through the X3.3 checklist endpoints; this records the
+         *     attempt. The day may be given when the examiner records it later than the day of the exam.
+         */
+        ExamAttemptInput: {
+            /** Format: uuid */
+            run: string;
+            /** Format: date */
+            exam_date?: string | null;
+        };
+        /**
+         * @description Booking the exam at an exam-centre slot. The slot carries the place and the time; the
+         *     engine takes it under a row lock, so two officers cannot both take the last place.
+         */
+        ExamBookInput: {
+            /** Format: uuid */
+            slot: string;
+            officer_ids?: string[];
+            note?: string;
+        };
+        /** @description Cancelling a booked exam; the slot's place is given back. */
+        ExamCancelInput: {
+            reason: string;
+        };
+        /**
+         * @description What the examiner's screen shows about the exam: the attempts, the rules in force and
+         *     the booking.
+         */
+        ExamSummary: {
+            application_id: string;
+            state: string;
+            permit_valid: boolean;
+            attempts_made: number;
+            max_attempts: number;
+            attempts_left: number;
+            retake_wait_days: number;
+            retake_available_on: string;
+            can_attempt: boolean;
+            pass_percent: number;
+            missed_counts_as_attempt: boolean;
+            appointment: {
+                [key: string]: unknown;
+            };
+            attempts: {
+                [key: string]: unknown;
+            }[];
+            last_outcome: string;
+        };
         Export: {
             /** Format: uuid */
             readonly id: string;
@@ -19888,6 +20066,156 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    driving_exam_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    driving_exam_applications_retrieve_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSummary"];
+                };
+            };
+        };
+    };
+    driving_exam_applications_absence_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamAbsenceInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExamAbsenceInput"];
+                "multipart/form-data": components["schemas"]["ExamAbsenceInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSummary"];
+                };
+            };
+        };
+    };
+    driving_exam_applications_attempt_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamAttemptInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExamAttemptInput"];
+                "multipart/form-data": components["schemas"]["ExamAttemptInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSummary"];
+                };
+            };
+        };
+    };
+    driving_exam_applications_book_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamBookInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExamBookInput"];
+                "multipart/form-data": components["schemas"]["ExamBookInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSummary"];
+                };
+            };
+        };
+    };
+    driving_exam_applications_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamCancelInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExamCancelInput"];
+                "multipart/form-data": components["schemas"]["ExamCancelInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSummary"];
                 };
             };
         };

@@ -79,7 +79,7 @@ The menu is grouped by **module** (X3.5, `apps/officer/menu.ts`). On wide screen
 | --- | --- | --- |
 | — | Dashboard · Zone dashboard · Map view | `page.dashboard`, `page.zone_dashboard`, `page.map` |
 | Registration | Applications · My approvals · Appeals · E-rickshaw profiles · Registrations · Owner and driver profiles | `page.applications`, `page.approvals`, `appeal.decide`, `page.vehicles`, `page.owners`, `page.drivers` |
-| Driving licence (X6.1) | Driving licence entry (`/driving/counter`) | `application.create_counter` |
+| Driving licence (X6.1, X6.2) | Driving licence entry (`/driving/counter`) · Driving exam (`/driving/exam`) | `application.create_counter`, `appointment.schedule` |
 | Police fitness | Fitness inspection · Police dashboard and map · Bookings · Slots · Divisions · Checklist | `page.fitness`, `page.police_dashboard`, `page.police_bookings`, `slot.manage`, `division.manage`, `settings.police.fitness` |
 | Traffic enforcement | File a case (`/enforcement/new`) · Accidents (`/enforcement/accidents`) · Field & enforcement (cases). Citizens: "মামলা ও জরিমানা" (`/citizen/cases`) | `violation.record`; `accident.record`, `accident.manage` or `case.view`; `case.manage` or `case.view` |
 | Manufacturer | Chassis review · my models, chassis, import (manufacturer accounts) · Chassis master | `page.chassis_review`, `page.manufacturer`, `chassis.view` |
@@ -147,6 +147,13 @@ The citizen's driving application (`/licence-applications/:id`) shows two cards 
 **Officer (the review page, `/approvals/:id`):** the applicant in full (ADR-X01), the two form sections read-only, then two driving panels — **NID check** (the mock portal's result, what matched, what did not, the papers still missing, the flags) and, once it is issued, the **learner permit** (the number, the valid-until date and a **Download** button for the PDF). The approve / return / reject moves are the shared ones.
 
 **Counter (`/driving/counter`, `application.create_counter`):** one page in three steps — the applicant's identity (NID, date of birth, names, parents, mobile, e-mail, blood group), the two form sections, then (after the application is created) the papers and the **Submit** button. The payment is not taken here: the counter panel of X2.3 records it, and the page says so.
+
+## 11k-2. Driving licence: the exam (X6.2)
+The examiner's screen (`/driving/exam`, `appointment.schedule`) lists the driving applications waiting for an exam — the number, the applicant's name and the state — and each row opens the exam. The panel shows the **rules in force** first, because they decide what may be done: whether the learner permit is still valid, the attempts made and the cap, the retake wait, and the pass mark. Under them, the booking: the date, the time and the centre of the booked exam, or **Give a time** — a **slot** picker (the open `DL_EXAM` slots, each with its date, its time and how many places are taken) and **Book the exam**. A booked exam offers **Cancel the booked exam**, which asks for a reason and gives the place back.
+
+The **result** section lists the signed `DL_EXAM` score sheets of the application — each with its link to the sheet and, next to it, **Record the attempt** — and, when an exam is booked, **Record an absence**. A sheet is recorded once; the attempt cap and the wait are enforced by the server, and the panel says when the next attempt may be made.
+
+The score sheet itself is the shared checklist screen of X3.3: the examiner fills the three parts (written, oral, practical), and the parts' marks are decided against `DL_EXAM_PASS_PERCENT`.
 
 ## 11a. Manufacturer portal (W4.1)
 A "Manufacturer" menu group (shown only with `page.manufacturer`): **Licence and models** (X5.3: the company licence with Renew, each model with its quota and what is left, Apply for a new model / a larger quota, the company's applications; an application page with payment, the model or quota form, papers, submit and withdraw; apply buttons need `manufacturer.apply`), **My chassis** (drafts with what is still missing, edit, delete, five photo slots, submit one) and **Import chassis list** (template, check, import as drafts, submit a batch). A licence banner on each page turns red when the licence is expired or suspended. Settings → Manufacturers & models (DSCC) takes the licence, its date and the allowed seats.

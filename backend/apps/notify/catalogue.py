@@ -1418,13 +1418,19 @@ DRIVING_VARS = {
     "reason": ("Why the application was returned", "ফেরত দেওয়ার কারণ"),
     "licence_no": ("Permit number", "অনুমতিপত্র নম্বর"),
     "valid_until": ("Permit valid until", "অনুমতিপত্রের মেয়াদ"),
+    # X6.2: the exam result
+    "exam_outcome": ("Exam result", "পরীক্ষার ফলাফল"),
+    "attempt_no": ("Which attempt", "কত নম্বর সুযোগ"),
+    "exam_date": ("Date of the exam", "পরীক্ষার তারিখ"),
+    "next_attempt_on": ("Next attempt may be taken on", "পরবর্তী সুযোগের তারিখ"),
+    "attempts_left": ("Attempts left", "বাকি সুযোগ"),
 }
 
 
 def _driving_context(payload: dict[str, Any]) -> EventContext | None:
     """X6.1: the learner permit application. The applicant is the APPLICANT audience; the values
     hold the application number, the fee, the permit number and the reason — never a NID, a mobile
-    number or an address (the catalogue's rule)."""
+    number or an address (the catalogue's rule). X6.2 adds the exam result."""
     from apps.licensing.models import Licence
 
     app = _application(payload)
@@ -1446,10 +1452,37 @@ def _driving_context(payload: dict[str, Any]) -> EventContext | None:
             "valid_until": licence.valid_until if licence is not None else "",
         }
     )
+    ctx.values.update(_exam_values(app, payload))
     ctx.citizen_path = f"/citizen/licence-applications/{app.pk}"
     return ctx
+
+
+def _exam_values(app: Any, payload: dict[str, Any]) -> dict[str, Any]:
+    """X6.2: what the exam result message says — the outcome, the attempt and when the next one
+    may be taken. Empty for the events that are not about the exam."""
+    from apps.driving import exam
+
+    outcome = str(payload.get("outcome") or "")
+    if not outcome:
+        return {
+            "exam_outcome": "",
+            "attempt_no": "",
+            "exam_date": "",
+            "next_attempt_on": "",
+            "attempts_left": "",
+        }
+    attempt_no = payload.get("attempt_no")
+    next_on = exam.retake_available_on(app)
+    return {
+        "exam_outcome": outcome,
+        "attempt_no": str(attempt_no or ""),
+        "exam_date": "",
+        "next_attempt_on": next_on.isoformat() if next_on else "",
+        "attempts_left": str(exam.attempts_left(app)),
+    }
 
 
 event("driving.fee_due", DRIVING_VARS)(_driving_context)
 event("driving.returned", DRIVING_VARS)(_driving_context)
 event("driving.approved", DRIVING_VARS)(_driving_context)
+event("driving.exam_result", DRIVING_VARS)(_driving_context)  # X6.2

@@ -302,7 +302,7 @@ Live dev stack checked today: all 12 running containers healthy (db, keycloak, k
 | `enforcement` | Rule 19 offence types, cases, evidence, accidents (W10.1/W10.2; `enf_*` tables) |
 | `reports` | status view + KPI matview, Q1–Q13 selectors, dashboards, map data, report builder definitions and exports (W11.1); the fixed manufacturer-production and chassis-registration reports and the `MODEL_LICENCES` dataset (X5.5, ADR-X46) |
 | `manufacturing` | BUET-approved speedometer master; the manufacturer licence form, the committee round, the issue step, the company portal applications (renewal, new model, larger quota) (X5.1–X5.3) |
-| `driving` | the **learner permit** (X6.1, ADR-X51, ADR-X52): the personal and address form sections registered with `licence_apps.register_form`, the minimum-age check (`DL_MIN_AGE`, from `Person.date_of_birth`), the counter entry (the first `channel=COUNTER` caller), the verification screen and the permit. The exam (X6.2) and the DRIVING licence (X6.3) are not built |
+| `driving` | the **learner permit** (X6.1, ADR-X51, ADR-X52): the personal and address form sections registered with `licence_apps.register_form`, the minimum-age check (`DL_MIN_AGE`, from `Person.date_of_birth`), the counter entry (the first `channel=COUNTER` caller), the verification screen and the permit; and the **exam** (X6.2, ADR-X53): the `DrivingExamAttempt` record of a sitting and the rules that read it — the permit must be valid, the retake wait (`DL_RETAKE_WAIT_DAYS`), the attempt cap (`DL_MAX_ATTEMPTS`) and whether an absence counts (`DL_MISSED_COUNTS_AS_ATTEMPT`). The DRIVING licence (X6.3) is not built |
 | `ops` | field scans, last-seen, QR resolution log |
 | `citizen` | citizen-portal API (no models of its own) |
 
@@ -380,6 +380,7 @@ Every officer menu item has `ready: true`, so there are no placeholder routes in
 | Officer | `garages`, `charging-points`, `parking-areas` (+ `/new`, `/:id/edit`) | garages/PlacesPage, PlaceFormPage | working |
 | Officer | `chassis-review` | chassis/ChassisReviewPage | working |
 | Officer | `driving/counter` | driving/DrivingCounterPage (the learner permit's counter entry, X6.1) | working |
+| Officer | `driving/exam` | driving/DrivingExamPage (the examiner's screen: the rules in force, the booking and the attempts, X6.2) | working |
 | Officer | `manufacturer/models`, `manufacturer/chassis`, `manufacturer/import` | manufacturer/* (PortalGate: manufacturer accounts or the super admin acting as one) | working |
 | Officer | `revenue`, `payments`, `payments/counter`, `refunds`, `reconciliation`, `counter-day`, `mushak` | finance/* | working |
 | Officer | `enforcement` | enforcement/EnforcementPage | working (one page, added in `a0d9d56`) |
@@ -576,7 +577,7 @@ Sources: `apps/workflow/{enums,engine,transitions,gates,approvals,forms,regfee,c
 | DRIVER_CARD | DRIVER_LICENCE / DLC | one `officer` step; licence `DL-…` issued by `person/licences.py` (W9.2) |
 | GARAGE_LICENCE | GARAGE_LICENCE / GLA | X3.2: fee first (GAR_APP), chain submit → verification → decision → GAR_LIC → ISSUE_LICENCE (module form: X7) |
 | MANUFACTURER_LICENCE, MODEL_APPROVAL, LICENCE_RENEWAL | own kinds / MLA, MDA, LRA | X3.2 (ADR-X32): fee first, neutral states, the same chain shape; module forms X5, X7 |
-| DRIVING_LICENCE | DRIVING_LICENCE / DLA | **X6.1 (ADR-X51): the learner permit** — the form opens at the creation (no fee-first gate) and the `DL_LEARNER` fee is invoiced **after** the submit: SUBMIT → LEARNER_FEE (payment) → VERIFICATION (licence_verification_officer) → ISSUE_LICENCE (a `LEARNER` licence, 90 days). The exam (X6.2) and the DRIVING licence (X6.3) are not built |
+| DRIVING_LICENCE | DRIVING_LICENCE / DLA | **X6.1 (ADR-X51): the learner permit** — the form opens at the creation (no fee-first gate) and the `DL_LEARNER` fee is invoiced **after** the submit: SUBMIT → LEARNER_FEE (payment) → VERIFICATION (licence_verification_officer) → ISSUE_LICENCE (a `LEARNER` licence, 90 days). **X6.2 (ADR-X53): the exam comes after the permit** — the chain gains an EXAM stage (TASK, dl_examiner) and the application stays `ISSUED` (the permit is held) until the examiner books a slot. The DRIVING licence (X6.3) is not built |
 | (RENEWAL_FEE) | REN | ⚠ kind and prefix exist, **no type maps to it and no REN- application is ever created** (W8.2 gap) |
 
 ### 6.2 New registration: statuses, transitions and triggers
@@ -798,11 +799,14 @@ Channels: EMAIL, SMS, IN_APP, PUSH. ⚠ **No default rule uses SMS or PUSH.** SM
 | export.ready | requester EMAIL+IN_APP |
 | issuance.failed | `registration.issue_documents` EMAIL+IN_APP |
 | driving.fee_due, driving.returned, driving.approved (X6.1) | applicant SMS+EMAIL+IN_APP |
+| driving.exam_result (X6.2) | applicant SMS+EMAIL+IN_APP |
 | notify.daily_cap_near | `notification.log_view` IN_APP |
 
 Templates: 104 rows (`notify_template`, bn and en per channel); 64 rules; 79 catalogued events. Messages are deduplicated per event × recipient × channel, retried with backoff, and capped daily (Gmail).
 
 **X6.1 (ADR-X52):** the three driving events (`driving.fee_due`, `driving.returned`, `driving.approved`) reach the **APPLICANT** by SMS, EMAIL and IN_APP — the learner fee, the returned application and the issued permit. Their context holds only `application_no`, `fee_amount`, `reason`, `licence_no` and `valid_until`: no NID, no mobile, no address. The permit's message repeats the learning-only note.
+
+**X6.2:** `driving.exam_result` reaches the **APPLICANT** by SMS, EMAIL and IN_APP — the result of a sitting. Its context holds only `application_no`, `attempt_no`, `outcome`, `exam_date` and `reason`: no NID, no mobile, no address.
 
 ---
 
@@ -919,13 +923,16 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 | GARAGE_BLOCK_AT_CAPACITY | bool | true, DSCC group "garage" (X1.2) |
 | CITIZEN_NEUTRAL_REFUSAL_TEXT_BN / _EN | text | the one neutral citizen refusal (X1.1) |
 
-**DSCC · driving** (`settings.dscc.driving`; X6.1 — the learner permit)
+**DSCC · driving** (`settings.dscc.driving`; X6.1 — the learner permit, X6.2 — the exam)
 
 | Key | Type | Value |
 | --- | --- | --- |
 | DL_MIN_AGE | int | 18 |
 | DL_REQUIRE_EDUCATION | bool | false |
 | DL_REQUIRE_TRAINING | bool | false |
+| DL_RETAKE_WAIT_DAYS | int | 7 (X6.2) |
+| DL_MAX_ATTEMPTS | int | 3 (X6.2) |
+| DL_MISSED_COUNTS_AS_ATTEMPT | bool | true (X6.2) |
 
 **Police · fitness** (`settings.police.fitness`)
 

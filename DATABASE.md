@@ -434,7 +434,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-135 managed tables in 15 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+136 managed tables in 16 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### compliance
 
@@ -459,6 +459,12 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `core_regulatory_rule` | RegulatoryRule | code, value, description_bn, description_en, gazette_ref, effective_from, effective_to | core_rule_period_valid |
 | `core_setting` | Setting | group, code, value, owner_org, effective_from, effective_to, reason | core_setting_start_uniq, core_setting_period_valid |
 | `core_working_day` | WorkingDay | date, is_working_day, note_bn, note_en | — |
+
+### driving
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `driving_exam_attempt` | DrivingExamAttempt | application_id → workflow_application, appointment_id → licensing_appointment, run_id → licensing_checklist_run, attempt_no, outcome, exam_date, examiner_id → iam_user, signed_at, details | driving_attempt_number_unique, driving_attempt_number_positive |
 
 ### enforcement
 
@@ -658,6 +664,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | core | ActorType | USER, CITIZEN, SYSTEM |
 | core | AuditAction | CREATE, UPDATE, DELETE, APPROVE, REJECT, RETURN, ESCALATE, SUBMIT, ISSUE, CANCEL, SUSPEND, REINSTATE, PAYMENT, REFUND, VIEW_SENSITIVE, EXPORT, LOGIN, LOGOUT, CONFIG_CHANGE, IMPORT |
 | core | FilePurpose | PERSON_DOC, APPLICATION_DOC, VEHICLE_PHOTO, GARAGE_PHOTO, EVIDENCE, STAFF_PHOTO, STAFF_SIGNATURE, GENERATED_PDF, IMPORT, REPORT_EXPORT, CHECKLIST_PHOTO, COMMITTEE_FILE, SPEEDOMETER_CERT, OTHER |
+| driving | ExamOutcome | PASS, FAIL, ABSENT |
 | enforcement | AccidentStatus | REPORTED, UNDER_INVESTIGATION, CLOSED, FORWARDED |
 | enforcement | CaseStatus | FILED, SETTLED, FORWARDED_TO_COURT, WITHDRAWN |
 | enforcement | Injury | NONE, MINOR, SERIOUS, DEATH |
