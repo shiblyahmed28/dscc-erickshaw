@@ -164,6 +164,42 @@ The licence itself has its own profile page (`/licences/:id`, the X3.1 one) with
 
 The **retired** driver card no longer appears in the type pickers (the inbox's and the policy editor's): the type cannot be created any more. The old cards' own PDF still opens for the staff who may read it.
 
+## 11k-4. Garage and charging point licence: the application and the verification (X7.1)
+
+The citizen's garage application (`/licence-applications/:id`) shows the module's own form as
+**five cards**, each with its own Save and each saving on its own:
+
+1. **What you apply for** — the two ticks (**Garage licence**, **Charging point licence**) and
+   how the premises are held (owned or leased, the document number). The ticks decide the rest
+   of the form: the **garage** card and the **charging point** card appear only when their tick
+   is on, and the **fire safety and batteries** card is always asked for. Turning a tick on or
+   off shows or hides the cards immediately — the applicant sees the form follow their ticks.
+2. **The premises** — the name in Bangla and English, the pin on the map (latitude and
+   longitude), the address, the area and the address line. A manual ward needs a reason.
+3. **The garage** — the capacity (how many e-rickshaws it holds) and the trade licence number.
+4. **The charging point** — the number of chargers, the power of each in kW, the type (a **select**
+   whose choices come from the server's options, never from the browser), the legal electricity
+   connection, the meter number, the provider, the solar and the net metering, and the
+   Government's approval number.
+5. **Fire safety and batteries** — the extinguishers and how many, the emergency exit, and how
+   the batteries are stored and disposed of.
+
+A refused field is named under its card (the server's `data.fields`). Each card says whether it
+is saved or **not saved** — an unsaved edit is not lost by the submit, but the submit refuses to
+go on while one is outstanding.
+
+**Officer (the review page, `/approvals/:id`):** the applicant in full (ADR-X01), the garage
+sections read-only, then the garage's own **NID check** panel — the mock portal's result and the
+time of the check, what matched, what did not, the papers still missing and the flags. The
+approve / return / reject moves are the shared ones; the gate is that every required paper is
+attached.
+
+**Counter (`/garage/counter`, `application.create_counter`):** one page in three steps — the
+applicant's identity (NID, name in Bangla and English, date of birth, mobile, e-mail), the same
+five form cards the citizen fills, then (after the application is registered) the papers and the
+**Submit** button. The application fee is not taken on the page: the counter takes it at the
+payment panel, and the page says so — the form opens after the payment.
+
 ## 11a. Manufacturer portal (W4.1)
 A "Manufacturer" menu group (shown only with `page.manufacturer`): **Licence and models** (X5.3: the company licence with Renew, each model with its quota and what is left, Apply for a new model / a larger quota, the company's applications; an application page with payment, the model or quota form, papers, submit and withdraw; apply buttons need `manufacturer.apply`), **My chassis** (drafts with what is still missing, edit, delete, five photo slots, submit one) and **Import chassis list** (template, check, import as drafts, submit a batch). A licence banner on each page turns red when the licence is expired or suspended. Settings → Manufacturers & models (DSCC) takes the licence, its date and the allowed seats.
 

@@ -23,6 +23,7 @@ APP_ROUTES = [
     "licensing",
     "manufacturing",
     "driving",
+    "garage",
 ]
 
 urlpatterns = [

@@ -140,6 +140,7 @@ const ChecklistTemplatesPage = lazy(
 const LicenceAppReviewPage = lazy(() => import('@/features/licenceApps/pages/LicenceAppReviewPage'))
 const DrivingCounterPage = lazy(() => import('@/features/driving/pages/DrivingCounterPage'))
 const DrivingExamPage = lazy(() => import('@/features/driving/pages/DrivingExamPage'))
+const GarageCounterPage = lazy(() => import('@/features/garage/pages/GarageCounterPage'))
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 const ReportBuilderPage = lazy(() => import('@/features/reports/pages/ReportBuilderPage'))
 const RevenueByPayeePage = lazy(() => import('@/features/reports/pages/RevenueByPayeePage'))
@@ -524,6 +525,13 @@ export const routes: RouteObject[] = [
       ),
       // X6.2: the driving exam — the examiner gives a time and records the result
       guarded('driving/exam', 'appointment.schedule', <DrivingExamPage />, 'nav:item.drivingExam'),
+      // X7.1: the counter entry of a garage and charging point licence
+      guarded(
+        'garage/counter',
+        'application.create_counter',
+        <GarageCounterPage />,
+        'nav:item.garageCounter',
+      ),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),
       guarded('reports/:id/run', 'page.reports', <ReportBuilderPage />, 'nav:item.reports'),

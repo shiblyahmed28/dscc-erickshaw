@@ -4563,6 +4563,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/garage/citizen/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: the same options, for the citizen who fills the form (a citizen has no staff
+         *     permission to read the staff screen). Nothing about any person.
+         */
+        get: operations["garage_citizen_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garage/counter/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST``: the counter entry of a garage and charging point licence application (X7.1).
+         *
+         *     The applicant is found by NID or registered at once; the application is created with the
+         *     channel ``COUNTER`` (the officer is recorded as the one who assisted). The application fee
+         *     (``GAR_APP``) is invoiced by the engine when the application is created, so the form opens
+         *     after the payment — the officer then stores the form, attaches the papers and submits it.
+         */
+        post: operations["garage_counter_applications_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garage/counter/applications/{id}/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST``: the papers a counter applicant brings with them. */
+        post: operations["garage_counter_applications_documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garage/counter/applications/{id}/form/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST``: the form the officer fills at the counter. The form is open only after the
+         *     application fee is paid (the fee is first), so the officer takes the payment and then
+         *     stores the form.
+         */
+        post: operations["garage_counter_applications_form_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garage/counter/applications/{id}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST``: the counter submits the application it has entered. The application fee
+         *     (``GAR_APP``) is paid before the form opens, so a counter application that is still waiting
+         *     for the payment cannot be submitted until the fee is taken.
+         */
+        post: operations["garage_counter_applications_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garage/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: what the garage form offers: the charger types, the ownership bases, the papers
+         *     the settings ask for and the per-NID limits. Nothing about any person.
+         */
+        get: operations["garage_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garage/verification/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: what the licence verification officer reads of a garage and charging point
+         *     licence application: the applicant in full, the ticks, the form, the documents and the mock
+         *     NID check.
+         */
+        get: operations["garage_verification_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/geo/admin-zones/": {
         parameters: {
             query?: never;
@@ -11625,6 +11769,14 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** @description The form the officer fills at the counter: the same sections the citizen fills. */
+        CounterFormInput: {
+            sections: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
         /** @description Nothing to send: the counter submits the application it has just entered. */
         CounterSubmitInput: {
             /** @default false */
@@ -12503,6 +12655,26 @@ export interface components {
             reason: string;
         };
         /**
+         * @description What the garage form offers: the charger types, the ownership bases, the required
+         *     papers, the sections and the per-NID limits (the settings, read at use time).
+         */
+        GarageFormOptions: {
+            charger_types: string[];
+            ownership_bases: string[];
+            required_documents: string[];
+            optional_documents: string[];
+            documents_of_wants: {
+                [key: string]: string[];
+            };
+            sections: string[];
+            sections_of_wants: {
+                [key: string]: string[];
+            };
+            limits: {
+                [key: string]: components["schemas"]["LimitSummary"];
+            };
+        };
+        /**
          * @description * `MALE` - Male
          *     * `FEMALE` - Female
          *     * `THIRD_GENDER` - Third gender
@@ -12995,6 +13167,12 @@ export interface components {
             purposes: string[];
             checklist_kinds: string[];
             open: boolean;
+        };
+        /** @description The per-NID limit of one kind, read now: the limit and the mode (BLOCK or WARN). */
+        LimitSummary: {
+            kind: string;
+            limit: number;
+            mode: string;
         };
         /** @description Fields shared by create and update (all optional on update). */
         LinkProfile: {
@@ -17151,7 +17329,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             licence_no: string;
-            status: string;
+            status: components["schemas"]["LicenceStatusEnum"];
             status_reason: string;
             /** Format: date */
             valid_from: string;
@@ -24712,6 +24890,179 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    garage_citizen_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GarageFormOptions"];
+                };
+            };
+        };
+    };
+    garage_counter_applications_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterApplicantInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CounterApplicantInput"];
+                "multipart/form-data": components["schemas"]["CounterApplicantInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    garage_counter_applications_documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterDocumentInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CounterDocumentInput"];
+                "multipart/form-data": components["schemas"]["CounterDocumentInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    garage_counter_applications_form_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterFormInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CounterFormInput"];
+                "multipart/form-data": components["schemas"]["CounterFormInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    garage_counter_applications_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CounterSubmitInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CounterSubmitInput"];
+                "multipart/form-data": components["schemas"]["CounterSubmitInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    garage_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GarageFormOptions"];
+                };
+            };
+        };
+    };
+    garage_verification_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationSummary"];
                 };
             };
         };

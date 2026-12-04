@@ -18,3 +18,5 @@ class PersonConfig(AppConfig):
         # X2.6: per-NID counts of the kinds this app can see (e-rickshaws: workflow)
         nid_limits.register_counter(NidLimitKind.DRIVING, counters.driving)
         nid_limits.register_counter(NidLimitKind.GARAGE, counters.garage)
+        # X7.1: the charging points this person owns (the charging licence limit)
+        nid_limits.register_counter(NidLimitKind.CHARGING, counters.charging)

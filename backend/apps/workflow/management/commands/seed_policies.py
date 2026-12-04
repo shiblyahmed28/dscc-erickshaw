@@ -501,6 +501,52 @@ def _driving_chain() -> list[dict]:
     ]
 
 
+def _garage_chain() -> list[dict]:
+    """X7.1: the garage and charging point licence application. The chain is short: the applicant
+    submits, the licence verification officer checks the documents (the mock NID check, the
+    premises, the papers), and the application reaches the **site visit** — the garage
+    inspector's step. The visit itself, the CRO's decision, the licence fee and the licences
+    are X7.2's business (REVISION_X §8.4 items 3 and 4).
+
+    The visit step has **no** entry state: the application waits for the inspector to set the
+    visit date, so it stays ``AWAITING_ISSUE`` (the generic word for "the DSCC has it now")
+    until the visit is booked."""
+    return [
+        dict(
+            code="SUBMIT",
+            name_bn="আবেদন জমা",
+            name_en="Submit the application",
+            stage_kind=StageKind.TASK,
+            organisation_kind="CITIZEN",
+            done_state=S.SUBMITTED,
+        ),
+        dict(
+            code="VERIFICATION",
+            name_bn="তথ্য ও নথি যাচাই",
+            name_en="Verification",
+            stage_kind=StageKind.TASK,
+            organisation_kind="DSCC",
+            role="licence_verification_officer",
+            gates=["DOCS_VERIFIED"],
+            allow_reject=True,
+            entry_state=S.UNDER_VERIFICATION,
+            done_state=S.AWAITING_ISSUE,
+        ),
+        dict(
+            code="SITE_VISIT",
+            name_bn="প্রতিষ্ঠান পরিদর্শন",
+            name_en="Site visit",
+            stage_kind=StageKind.TASK,
+            organisation_kind="DSCC",
+            role="garage_inspector",
+            allow_reject=True,
+            # the step waits for the inspector to give a date: the application stays as it is
+            # until the visit is booked
+            done_state=S.AWAITING_ISSUE,
+        ),
+    ]
+
+
 LICENCE_CHAINS: tuple[tuple[str, str, str, str], ...] = (
     (ApplicationType.MANUFACTURER_LICENCE, "প্রস্তুতকারক লাইসেন্স", "Manufacturer licence", "MFR_LIC"),
     (ApplicationType.MODEL_APPROVAL, "মডেল অনুমোদন", "Model approval", ""),
@@ -538,6 +584,8 @@ def _licence_chain(app_type: str, fee: str) -> list[dict]:
         return _model_chain()
     if app_type == ApplicationType.DRIVING_LICENCE:
         return _driving_chain()  # X6.1: the learner permit, its own chain
+    if app_type == ApplicationType.GARAGE_LICENCE:
+        return _garage_chain()  # X7.1: the application and the verification; X7.2 the visit
     return _licence_steps(fee)
 
 
@@ -596,6 +644,17 @@ _OLD_CHAINS: dict[str, tuple] = {
     ApplicationType.MANUFACTURER_LICENCE: _OLD_MANUFACTURER_CHAINS,
     ApplicationType.MODEL_APPROVAL: _OLD_MODEL_CHAINS,
     ApplicationType.DRIVING_LICENCE: _OLD_DRIVING_CHAINS,
+    # X7.1: the generic X3.2 licence chain (an officer decided; X7.1 replaced it with the
+    # verification and the site visit)
+    ApplicationType.GARAGE_LICENCE: (
+        [
+            ("SUBMIT", ""),
+            ("VERIFICATION", "verification_officer"),
+            ("DECISION", "cro"),
+            ("LICENCE_FEE", ""),
+            ("ISSUE", ""),
+        ],
+    ),
 }
 
 

@@ -17,7 +17,7 @@
    - **W9.1, W9.2, W10.1, W10.2, W11.1: partly built** (§1A and §2.3). W12.1, W12.2: not started.
    - All of this is on `kilocode`; **nothing after `phase-W7-audited` is merged to `master`** or pushed.
 2. **Works on the dev stack (mock payments):** the full new-registration lifecycle through handover; the manufacturer portal and chassis review; payees, VAT and Mushak-6.3, refunds, reconciliation; police booking, inspection, countersign and fitness renewal; services after registration and transfer; yearly renewal, suspend, reinstate, cancel; garage, charging-point and parking registers; reports.
-3. **Counts (30 Nov, read from the running stack):** 14 local Django apps; 122 base tables in the `public` schema (framework tables included) with 4 views and 1 materialised view; 126 applied migrations; 442 API paths / 553 operations; 126 permissions; 18 default roles; 19 beat jobs; 67 settings in the registry.
+3. **Counts (4 Dec 2026, read from the running stack):** 16 local Django apps; 151 base tables in the `public` schema (framework tables included) with 4 views and 1 materialised view; 172 applied migrations; 541 API paths / 662 operations; 154 permissions; 64 roles; 109 settings in the registry. (The earlier counts in this document are from 30 Nov 2026 and are kept for the W-era picture; the **generated** sections — RBAC, API, DATABASE — always win.)
 4. **Checks:** `make ci` all gates green (backend 2195 passed / 4 skipped, coverage 93.63 %; frontend 647 passed in 102 files; build green; 19 minutes). Browser tests: 44 of 44 passed, retries off, 6.3 minutes.
 5. **Integrations are mock:** online payment channels, SMS, push and the NID service.
 6. **Demo data:** synthetic; the browser tests add rows on every run. Two persons with NIDs not starting with 999 were reported earlier; the human has not yet checked them.
@@ -48,7 +48,8 @@ Read in the code on 2026-11-30. Plain-language version: `ABOUT.md`.
 ### Garages and charging stations
 - **Tables:** `geo_garage`, `fleet_vehiclegarage`, `geo_chargingpoint`, `geo_parkingarea`.
 - **Built:** garage fields incl. owner, address, ward/zone from the pin, capacity, charging, solar, charging licence number and expiry; approve/suspend/close (`garage.manage`); only approved garages to citizens; occupancy count and over-capacity flag; `GARAGE_BLOCK_AT_CAPACITY` (checked at `fleet/services.py` when a link is made); `ZONE_SOURCE=GARAGE`; charging-point and parking registers (capacity, licence number and expiry, operator, status); GeoJSON map layers.
-- **Missing / open (TODO.md G4, G6-3):** capacity check can be passed by two assignments at once and also blocks re-saves; garage links not closed on cancel/reject/withdraw; `photo_file_id` accepted without a check or an access rule, no upload screen, and `purge_demo_data` is reported to fail once a garage has a photo; wizard drops `area`/`area_other_text`/`address_line`; block setting in the wrong settings group with wrong Bangla, and editing drops a ward override; **no approval-number field**; occupancy and warning not shown on screen; licence expiry dates are not acted on (no job or notice reads them); `GARAGE_LICENCE` application type has no workflow.
+- **Missing / open (TODO.md G4, G6-3):** capacity check can be passed by two assignments at once and also blocks re-saves; garage links not closed on cancel/reject/withdraw; `photo_file_id` accepted without a check or an access rule, no upload screen, and `purge_demo_data` is reported to fail once a garage has a photo; wizard drops `area`/`area_other_text`/`address_line`; block setting in the wrong settings group with wrong Bangla, and editing drops a ward override; **no approval-number field**; occupancy and warning not shown on screen; licence expiry dates are not acted on (no job or notice reads them).
+- **The garage licence (X7.1, ADR-X56):** the `GARAGE_LICENCE` application type now has a **workflow** — the module `backend/apps/garage` (the application and its verification), the chain SUBMIT → VERIFICATION → SITE_VISIT, the fee `GAR_APP`, the module's own form (five sections, the ticks decide which are asked for), the papers (the setting's list plus the garage's own; the charging station's only when the charging tick is on), the per-NID limits `GARAGE` and/or `CHARGING`, the counter entry and the verification panel. The **site visit's screen, the CRO's decision, the `GAR_LIC` fee and the licences are X7.2**.
 - **Undecided:** may a pending (citizen-proposed) garage reach registration?
 
 ### Driver licence
@@ -284,12 +285,12 @@ Live dev stack checked today: all 12 running containers healthy (db, keycloak, k
 - **Realm roles:** only `mfa-exempt-e2e` (dev/test). Application RBAC lives in Django.
 - **Sync with Django:** DRF `apps.iam.authentication.KeycloakJWTAuthentication` (RS256 via JWKS `apps/iam/keycloak_jwks.py`; checks `iss`, `aud=KEYCLOAK_API_AUDIENCE`, and `azp` must be a known client). `apps/iam/services/__init__.py::resolve_user_from_claims` finds the user by `keycloak_sub`, then by email (links only when the email is verified or both sides are citizens). Otherwise it creates the user: citizens always, staff only when `KEYCLOAK_AUTOPROVISION_STAFF` (dev). User type comes from `azp` (citizen-portal → CITIZEN), and a type mismatch is refused except for the super admin. Outbound calls go through `apps/iam/keycloak_admin.py` (create/update/disable user, required actions, reset, execute-actions email, logout, events). Other paths: `iam/services/users.py`, `iam/services/citizen_accounts.py`, `iam/otp.py`, task `iam.sync_login_events` (60 s), and the commands `seed_admins`, `seed_super_admin`, `bootstrap_admin`, `seed_dev_users`. `X-Act-As-Citizen` / `X-Act-As-Manufacturer` headers let the designated super admin act as another account (audited, ADR-W-025).
 
-### 4.4 Backend Django apps (`backend/apps/`, 15 apps; Django 5.2, DRF, Python 3.14)
+### 4.4 Backend Django apps (`backend/apps/`, 16 apps; Django 5.2, DRF, Python 3.14)
 
 | App | Purpose (one line) |
 | --- | --- |
 | `core` | BaseModel, versioned regulatory rules, settings registry/store (`settings_registry.py`, `settings_store`), working-day calendar, number sequences, files (MinIO), audit log, events bus, PDF engine, PII crypto, links, messages catalogue, purge/seed commands |
-| `iam` | User, organisations, roles/permissions registry, scoped role assignments, offices, staff profile/posting, OTP, citizen accounts, Keycloak JWT auth + admin client, login events, act-as |
+| `iam` | User, organisations, roles/permissions registry, scoped role assignments, offices, staff profile/posting, OTP, citizen accounts, Keycloak JWT auth + admin client, login events, act-as. The `iam/0019` reverse deletes its own row with raw SQL, because the ORM's collector asks tables that the migration teardown has already dropped (X7.1, ADR-X57) |
 | `geo` | colour zones (4), admin zones (10), wards (75), areas (632), garages, charging points, parking areas, routes, restricted roads, slow areas, address resolver |
 | `licensing` | licence record of every module (X3.1), issue stage of licence applications (X3.2), appointment places, slots and appointments, scored checklist templates and runs with PDF (X3.3), licence committees, rounds, votes and minutes (X3.4) |
 | `person` | person registry with encrypted NID, owner/driver profiles, driver cards, NID checks (mock portal), driver licences (W9.2), documents, training records |
@@ -303,6 +304,7 @@ Live dev stack checked today: all 12 running containers healthy (db, keycloak, k
 | `reports` | status view + KPI matview, Q1–Q13 selectors, dashboards, map data, report builder definitions and exports (W11.1); the fixed manufacturer-production and chassis-registration reports and the `MODEL_LICENCES` dataset (X5.5, ADR-X46) |
 | `manufacturing` | BUET-approved speedometer master; the manufacturer licence form, the committee round, the issue step, the company portal applications (renewal, new model, larger quota) (X5.1–X5.3) |
 | `driving` | the **learner permit** (X6.1, ADR-X51, ADR-X52): the personal and address form sections registered with `licence_apps.register_form`, the minimum-age check (`DL_MIN_AGE`, from `Person.date_of_birth`), the counter entry (a `channel=COUNTER` application of the same type — the counter is the **model default** of the channel, not the first caller of it), the verification screen and the permit; and the **exam** (X6.2, ADR-X53): the `DrivingExamAttempt` record of a sitting and the rules that read it — the permit must be valid, the retake wait (`DL_RETAKE_WAIT_DAYS`), the attempt cap (`DL_MAX_ATTEMPTS`) and whether an absence counts (`DL_MISSED_COUNTS_AS_ATTEMPT`). and the **driving licence** (X6.3, ADR-X54): the `DL_LIC` fee and the issuing officer's decision after the exam, the DRIVING licence itself (60 months, the photo, the QR, the note), the closing of the learner permit, the renewal (the medical gate, `DL_RENEWAL_REQUIRES_MEDICAL`) and the assignment rule (`DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT`). The legacy W9.2 driver card is **retired** for new work (the old rows stay readable) |
+| `garage` | the **garage and charging point licence** application and its verification (X7.1, ADR-X56): the module **owns** its form (the request ticks `wants_garage`/`wants_charging`, the premises with the ward from the pin, the garage, the charging point, the safety) registered with `licence_apps.register_form`, the ward resolution and the override reason, the counter entry (`application.create_counter`), the staff and citizen options and the verification panel (the mock NID portal's result, the missing papers). The chain is SUBMIT → VERIFICATION (licence_verification_officer, gate `DOCS_VERIFIED`) → SITE_VISIT (garage_inspector); the visit, the CRO's decision, the `GAR_LIC` fee and the licences are **X7.2**. The per-NID limit kinds are `GARAGE` and/or `CHARGING` (the module registers its own rule) |
 | `ops` | field scans, last-seen, QR resolution log |
 | `citizen` | citizen-portal API (no models of its own) |
 
@@ -381,6 +383,7 @@ Every officer menu item has `ready: true`, so there are no placeholder routes in
 | Officer | `chassis-review` | chassis/ChassisReviewPage | working |
 | Officer | `driving/counter` | driving/DrivingCounterPage (the learner permit's counter entry, X6.1) | working |
 | Officer | `driving/exam` | driving/DrivingExamPage (the examiner's screen: the rules in force, the booking and the attempts, X6.2) | working |
+| Officer | `garage/counter` | garage/GarageCounterPage (the garage and charging point licence's counter entry, X7.1) | working |
 | Officer | `manufacturer/models`, `manufacturer/chassis`, `manufacturer/import` | manufacturer/* (PortalGate: manufacturer accounts or the super admin acting as one) | working |
 | Officer | `revenue`, `payments`, `payments/counter`, `refunds`, `reconciliation`, `counter-day`, `mushak` | finance/* | working |
 | Officer | `enforcement` | enforcement/EnforcementPage | working (one page, added in `a0d9d56`) |
@@ -575,7 +578,7 @@ Sources: `apps/workflow/{enums,engine,transitions,gates,approvals,forms,regfee,c
 | DUPLICATE_PLATE / DUPLICATE_BLUE_BOOK | DPL / DBB | one `officer` step; fee inactive at 0 → flag `FEE_PENDING_DSCC` |
 | CANCEL | CNL | officer → CRO; effect `_cancel` |
 | DRIVER_CARD | DRIVER_LICENCE / DLC | one `officer` step; licence `DL-…` issued by `person/licences.py` (W9.2) |
-| GARAGE_LICENCE | GARAGE_LICENCE / GLA | X3.2: fee first (GAR_APP), chain submit → verification → decision → GAR_LIC → ISSUE_LICENCE (module form: X7) |
+| GARAGE_LICENCE | GARAGE_LICENCE / GLA | **X7.1 (ADR-X56): the garage and charging point application** — fee first (`GAR_APP`), then the module's own form (the request ticks, the premises, the garage, the charging point, the safety), the papers, and the chain SUBMIT → VERIFICATION (licence_verification_officer, gate `DOCS_VERIFIED`, entry UNDER_VERIFICATION) → SITE_VISIT (garage_inspector). The visit's screen, the CRO's decision, the `GAR_LIC` fee and the licences are **X7.2**. The per-NID limits are `GARAGE` and/or `CHARGING`, by the ticks |
 | MANUFACTURER_LICENCE, MODEL_APPROVAL, LICENCE_RENEWAL | own kinds / MLA, MDA, LRA | X3.2 (ADR-X32): fee first, neutral states, the same chain shape; module forms X5, X7 |
 | DRIVING_LICENCE | DRIVING_LICENCE / DLA | **X6.1 (ADR-X51): the learner permit** — the form opens at the creation (no fee-first gate) and the `DL_LEARNER` fee is invoiced **after** the submit: SUBMIT → LEARNER_FEE (payment) → VERIFICATION (licence_verification_officer) → ISSUE_LICENCE (a `LEARNER` licence, 90 days). **X6.2 (ADR-X53): the exam comes after the permit** — the chain gains an EXAM stage (TASK, dl_examiner) and the application stays `ISSUED` (the permit is held) until the examiner books a slot. **X6.3 (ADR-X54): the driving licence** — the chain gains its tail: EXAM → LICENCE_FEE (payment, `DL_LIC`, entry LICENCE_FEE_DUE) → DECISION (task, `dl_issuing_officer`, entry AWAITING_DECISION) → ISSUE_LICENCE (a `DRIVING` licence, 60 months). The learner permit is closed by the new licence; a disapproval rejects the application and the permit stays valid |
 | (RENEWAL_FEE) | REN | ⚠ kind and prefix exist, **no type maps to it and no REN- application is ever created** (W8.2 gap) |
@@ -801,6 +804,7 @@ Channels: EMAIL, SMS, IN_APP, PUSH. ⚠ **No default rule uses SMS or PUSH.** SM
 | driving.fee_due, driving.returned, driving.approved (X6.1) | applicant SMS+EMAIL+IN_APP+PUSH |
 | driving.exam_result (X6.2) | applicant SMS+EMAIL+IN_APP+PUSH |
 | driving.licence_fee_due, driving.licence_issued (X6.3) | applicant SMS+EMAIL+IN_APP+PUSH |
+| garage.fee_due, garage.returned, garage.approved (X7.1) | applicant SMS+EMAIL+IN_APP+PUSH |
 | notify.daily_cap_near | `notification.log_view` IN_APP |
 
 Templates: 177 rows (`notify_template`, bn and en per channel); 113 rules; 87 catalogued events. Messages are deduplicated per event × recipient × channel, retried with backoff, and capped daily (Gmail).
@@ -810,6 +814,8 @@ Templates: 177 rows (`notify_template`, bn and en per channel); 113 rules; 87 ca
 **X6.2:** `driving.exam_result` reaches the **APPLICANT** by SMS, EMAIL, IN_APP and PUSH — the result of a sitting. Its context holds only `application_no`, `attempt_no`, `outcome`, `exam_date` and `reason`: no NID, no mobile, no address.
 
 **X6.3:** `driving.licence_fee_due` and `driving.licence_issued` reach the **APPLICANT** by SMS, EMAIL, IN_APP and PUSH — the driving licence's fee and its issue. Their context holds only `application_no`, `fee_amount`, `licence_no` and `valid_until`: no NID, no mobile, no address.
+
+**X7.1:** `garage.fee_due`, `garage.returned` and `garage.approved` reach the **APPLICANT** by SMS, EMAIL, IN_APP and PUSH — the application fee, the returned application and the approved verification. Their context holds only `application_no`, `fee_amount` and `reason`: no NID, no mobile, no address.
 
 ---
 
@@ -924,6 +930,7 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 | DRIVER_LICENCE_REQUIRED_ITEMS | list | [] |
 | DRIVER_LICENCE_VALIDITY_MONTHS | int | 12 |
 | GARAGE_BLOCK_AT_CAPACITY | bool | true, DSCC group "garage" (X1.2) |
+| LICENCE_DOCS_GARAGE_LICENCE | list | nid_copy, trade_licence, premises_deed, fire_safety, garage_photo_front, garage_photo_inside, electricity_meter, government_approval (**X7.1** — the four photos and the charging station's papers joined the list; the module's `GARAGE_DOCUMENTS` add `garage_photo_chargers` and `garage_photo_meter` too) |
 | CITIZEN_NEUTRAL_REFUSAL_TEXT_BN / _EN | text | the one neutral citizen refusal (X1.1) |
 
 **DSCC · driving** (`settings.dscc.driving`; X6.1 — the learner permit, X6.2 — the exam, X6.3 — the licence's lifecycle)

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import gar from '@/locales/bn/garage.json'
 import lic from '@/locales/bn/licences.json'
 import man from '@/locales/bn/manufacturer.json'
 import { ApiError } from '@/shared/api/errors'
@@ -63,7 +64,12 @@ const STAFF = {
   state: 'UNDER_VERIFICATION',
   state_label: { bn: 'যাচাই চলছে', en: 'Under verification' },
   application_no: 'GLA-2026-000001',
-  sections: { premises: { capacity: 12 } },
+  // X7.1: the garage form's own sections (the capacity belongs to the garage part)
+  sections: {
+    request: { wants_garage: true, wants_charging: false },
+    premises: { name_bn: 'ধানমন্ডি গ্যারেজ', lat: 23.7, lon: 90.4 },
+    garage: { capacity: 12, trade_licence_no: 'TL-1' },
+  },
   applicant: {
     id: 'p1',
     name_bn: 'রুবিনা ইয়াসমিন',
@@ -74,6 +80,24 @@ const STAFF = {
     address: 'ধানমন্ডি',
   },
   task: { id: 't1', step_bn: 'তথ্য ও নথি যাচাই', step_en: 'Verification', allow_reject: true },
+}
+
+/** X7.1: the garage application has its own verification screen (the mock NID portal). */
+const VERIFICATION = {
+  applicant: {
+    name_bn: 'রুবিনা ইয়াসমিন',
+    name_en: 'RUBINA YASMIN',
+    mobile: '01911002233',
+    email: '',
+    nid: '1987654321',
+    date_of_birth: '1990-01-01',
+  },
+  wants: { garage: true, charging: false },
+  form: { premises: { name_bn: 'ধানমন্ডি গ্যারেজ' }, garage: { capacity: 12 } },
+  documents: [],
+  nid_check: { result: 'MATCHED', matched: ['name_bn'], mismatched: [], checked_at: '2026-12-02' },
+  missing_documents: [],
+  flags: [],
 }
 
 function as(permissions: string[]) {
@@ -87,6 +111,9 @@ beforeEach(() => {
   mocks.apiFetch.mockReset()
   mocks.apiFetch.mockImplementation((path: string) => {
     if (path.startsWith('/workflow/licence-applications/')) return Promise.resolve(STAFF)
+    if (path.startsWith('/garage/verification/')) return Promise.resolve(VERIFICATION)
+    if (path.startsWith('/garage/citizen/options/'))
+      return Promise.resolve({ charger_types: [], ownership_bases: [] })
     if (path.includes('/payments') || path.includes('invoices')) return Promise.resolve([])
     return Promise.resolve(APP)
   })
@@ -190,7 +217,10 @@ describe('licence applications (X3.2)', () => {
       { route: '/licence-applications/a1' },
     )
     expect(await screen.findByText('1987654321')).toBeInTheDocument()
-    expect(screen.getByText('premises')).toBeInTheDocument()
+    // X7.1: the garage application has its own form, so the officer reads the module's own
+    // words (the section and the field), not the raw keys
+    expect(screen.getByText(gar.application.section.premises)).toBeInTheDocument()
+    expect(screen.getByText(gar.application.field.capacity)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: lic.apps.review.approve }))
     await user.click(screen.getByRole('button', { name: 'নিশ্চিত করুন' }))
     await waitFor(() =>

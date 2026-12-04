@@ -460,6 +460,22 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | The notification | `driving.licence_fee_due` (the `DL_LIC` invoice) and `driving.licence_issued`; audience APPLICANT, channels SMS, EMAIL, IN_APP and PUSH. The context carries no NID, mobile or address |
 | The examiner's pass mark per section | the follow-up **L4** of X3.3, settled here: a `DL_EXAM` template published **without** a section pass mark used to pass everybody. The shared checklist engine now falls back to the kind's own setting (`SECTION_PASS_FALLBACK`), so a section with no mark of its own is judged by `DL_EXAM_PASS_PERCENT` |
 
+## 6d-9. Garage and charging point licence: the application and the verification (X7.1, ADR-X56)
+
+| Rule | Detail |
+| --- | --- |
+| What it is | one application (`GARAGE_LICENCE`) covers a garage and/or a charging point. The fee (`GAR_APP`) is **first**; the form opens after it is paid; the applicant fills the module's own form (five sections); the papers are attached; the DSCC verifies |
+| The chain | `SUBMIT → VERIFICATION (TASK, licence_verification_officer, gate DOCS_VERIFIED, entry UNDER_VERIFICATION, done AWAITING_ISSUE) → SITE_VISIT (TASK, garage_inspector)`. The visit, the CRO's decision, the `GAR_LIC` fee and the licences are **X7.2** (REVISION_X §8.4 items 3 and 4). The site-visit step has **no** entry state: the application waits in `AWAITING_ISSUE` until the inspector books the date |
+| The ticks | `wants_garage` and `wants_charging` — **at least one** (`GAR_NO_LICENCE_KIND_REQUESTED`). The ticks decide which sections the form asks for: a garage-only application is not asked for the chargers, and a charging-only application is not asked for the capacity |
+| The form | the module **owns** it (`apps/garage/application_form.py`), because the gazetted facts of Rules 11, 14 and 15 are its own. The engine still owns the save, the submit, the documents and the state. Each section is saved **on its own** and may be half filled; the submit checks every section again (`GAR_FORM_INCOMPLETE`, `GAR_FORM_INVALID` with `data.fields`) |
+| The premises | the pin on the map gives the ward (`geo.place_services.resolve_ward`); a **manual ward needs a reason** (`GAR_WARD_OVERRIDE_REASON_REQUIRED`) — the same rule as the registration's |
+| The papers | the setting `LICENCE_DOCS_GARAGE_LICENCE` (nid copy, trade licence, ownership deed, fire safety, the front and inside photos, the electricity meter, the Government's approval) **plus** the garage's own papers. The **charging station's** papers (`electricity_meter`, `government_approval`) are required **only** when the charging tick is on; before the form is filled the tick is unknown, so both sets are required |
+| The per-NID limits | the application takes a place of the **garage limit** and/or the **charging limit** — one application, two kinds of limit. The module registers its own rule (`licence_apps.register_limit_kinds`); the engine reserves each kind in turn and the first one that blocks refuses. The charging counter was missing before X7.1 (`person.nid_limits` now registers `CHARGING`) |
+| The counter | `application.create_counter` registers the applicant by NID, creates the application and its `GAR_APP` invoice; the counter fills the **same** form the citizen fills, attaches the papers and submits. The form opens only after the fee is paid — the counter takes the fee at the payment panel |
+| The officer's panel | `/garage/verification/{id}/` shows the applicant **in full** (no masking — ADR-X01), the ticks, the form, the papers, the **NID check** against the mock portal and the missing papers |
+| The notifications | `garage.fee_due` (the `GAR_APP` invoice), `garage.returned` (the verification step returns the application) and `garage.approved` (the verification step is approved). The context carries no NID, mobile or address |
+| What is **not** built | the site visit's own screen and checklist, the CRO's decision, the `GAR_LIC` fee, the licences and their PDFs — **X7.2** |
+
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 
 | Rule | Value |

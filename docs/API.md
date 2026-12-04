@@ -500,6 +500,37 @@ The driving licence itself: the `DL_LIC` fee after the exam, the `dl_issuing_off
 | `/person/drivers/{id}/apply-licence/` | POST | **refused** — the type is retired: 422 `DRIVER_CARD_RETIRED`. The old rows and the old PDF (`…/licence-pdf/`) stay **readable** | X6.3 |
 | `/citizen/licence-applications/` | POST | a `DRIVER_CARD` application can no longer be created: 422 `APPLICATION_TYPE_RETIRED` | X6.3 |
 
+### garage and charging point licence (X7.1, ADR-X56; `/api/v1/garage/…`)
+One application (`GARAGE_LICENCE`) covers a garage and/or a charging point. The fee (`GAR_APP`) is
+first; the form opens after it is paid; the form is the module's own (five sections, the ticks
+decide which are asked for); the papers are the setting's list plus the garage's own; the chain
+is `SUBMIT → VERIFICATION → SITE_VISIT` (the visit, the CRO's decision and the licences are
+**X7.2**).
+
+| Section | Fields |
+| --- | --- |
+| `request` | `wants_garage`, `wants_charging` (at least one), `ownership` (`OWNED`/`LEASED`), `ownership_document_no` |
+| `premises` | `name_bn`, `name_en`, `lat`, `lon`, `address`, `area`, `address_line`, `ward_override_reason` (only when the ward is overridden) |
+| `garage` | `capacity`, `trade_licence_no` |
+| `charging` | `charger_count`, `charger_power_kw`, `charger_type` (`AC`/`DC`/`AC_DC`), `has_electricity_connection`, `electricity_meter_no`, `electricity_provider`, `uses_solar`, `has_net_metering`, `government_approval_no` |
+| `safety` | `has_fire_extinguishers`, `fire_extinguisher_count`, `has_emergency_exit`, `battery_storage_arrangement`, `battery_disposal_arrangement` |
+
+Refusals: 422 `GAR_FORM_INVALID` (`data.fields`), `GAR_FORM_INCOMPLETE` (`data.sections`),
+`GAR_NO_LICENCE_KIND_REQUESTED` (neither tick), `GAR_WARD_OVERRIDE_REASON_REQUIRED` (the ward is
+overridden without a reason).
+
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/garage/options/` | GET | staff: the form choices — `{charger_types, ownership_bases, required_documents, optional_documents, documents_of_wants, sections, sections_of_wants, limits}` | X7.1 |
+| `/garage/citizen/options/` | GET | citizen: the same choices, without the staff's limits | X7.1 |
+| `/garage/counter/applications/` | POST | the counter entry: `application.create_counter`; registers the applicant by NID, creates the application and its `GAR_APP` invoice, and answers the application with the form open or the fee due | X7.1 |
+| `/garage/counter/applications/{id}/form/` | PUT | the counter fills the same form the citizen fills (the module's own sections) | X7.1 |
+| `/garage/counter/applications/{id}/documents/` | POST | the papers the counter took | X7.1 |
+| `/garage/counter/applications/{id}/submit/` | POST | the submit; the chain's verification step opens | X7.1 |
+| `/garage/verification/{id}/` | GET | the officer's panel: `{applicant, wants, form, documents, nid_check{result, matched, mismatched, checked_at}, missing_documents, flags}` — the mock NID portal's result, the ticks, the missing papers. **Nothing is masked** | X7.1 |
+| `/workflow/licence-applications/{id}/` | GET | the `required[]` list of a garage application follows the **tick**: the charging station's papers (`electricity_meter`, `government_approval`) are required only when the charging tick is on | X7.1 |
+| `/workflow/approval-tasks/{id}/approve\|return\|reject/` | POST | the verification officer's decision; the gate is `DOCS_VERIFIED` (every required paper attached) and a return or a reject needs a reason | X7.1 |
+
 ### manufacturer application (X5.1, ADR-X41)
 A `MANUFACTURER_LICENCE` application takes three sections. Each may be saved alone and half filled (leave an empty field out); `owners` rows are always whole. Submit and every resubmit (also `/workflow/applications/{id}/resubmit/`) check all three and the required papers again.
 
@@ -636,7 +667,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-656 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+663 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -970,6 +1001,18 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/vehicles/{pk}/profile/` | GET | `page.vehicles` or `page.fitness` or `page.enforcement` |
 | `/api/v1/fleet/vehicles/{pk}/replace-battery/` | POST | `vehicle.manage` |
 | `/api/v1/fleet/vehicles/{pk}/timeline/` | GET | `page.vehicles` or `page.fitness` or `page.enforcement` |
+
+### garage
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/garage/citizen/options/` | GET | IsCitizenUser |
+| `/api/v1/garage/counter/applications/` | POST | `application.create_counter` |
+| `/api/v1/garage/counter/applications/{pk}/documents/` | POST | `application.create_counter` |
+| `/api/v1/garage/counter/applications/{pk}/form/` | POST | `application.create_counter` |
+| `/api/v1/garage/counter/applications/{pk}/submit/` | POST | `application.create_counter` |
+| `/api/v1/garage/options/` | GET | `page.applications` |
+| `/api/v1/garage/verification/{pk}/` | GET | `page.applications` |
 
 ### geo
 

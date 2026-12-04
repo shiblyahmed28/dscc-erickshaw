@@ -25,6 +25,7 @@ import bnLicences from '@/locales/bn/licences.json'
 import bnAppointments from '@/locales/bn/appointments.json'
 import bnCommittees from '@/locales/bn/committees.json'
 import bnDriving from '@/locales/bn/driving.json'
+import bnGarage from '@/locales/bn/garage.json'
 import bnNotify from '@/locales/bn/notify.json'
 import bnValidation from '@/locales/bn/validation.json'
 import enAudit from '@/locales/en/audit.json'
@@ -54,6 +55,7 @@ import enLicences from '@/locales/en/licences.json'
 import enAppointments from '@/locales/en/appointments.json'
 import enCommittees from '@/locales/en/committees.json'
 import enDriving from '@/locales/en/driving.json'
+import enGarage from '@/locales/en/garage.json'
 import enNotify from '@/locales/en/notify.json'
 import enValidation from '@/locales/en/validation.json'
 
@@ -87,6 +89,7 @@ export const resources = {
     appointments: bnAppointments,
     committees: bnCommittees,
     driving: bnDriving,
+    garage: bnGarage,
     iam: bnIam,
   },
   en: {
@@ -118,6 +121,7 @@ export const resources = {
     appointments: enAppointments,
     committees: enCommittees,
     driving: enDriving,
+    garage: enGarage,
     iam: enIam,
   },
 } as const

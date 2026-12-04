@@ -1520,3 +1520,48 @@ event("driving.exam_result", DRIVING_VARS)(_driving_context)  # X6.2
 # X6.3: the driving licence's own two events
 event("driving.licence_fee_due", DRIVING_VARS)(_driving_licence_context)
 event("driving.licence_issued", DRIVING_VARS)(_driving_licence_context)
+
+
+# ---- X7.1: the garage and charging point licence (the application and its verification)
+GARAGE_VARS = {
+    "application_no": ("Application number", "আবেদন নম্বর"),
+    "licence_kind": ("Kind of licence applied for", "আবেদনের লাইসেন্সের ধরন"),
+    "fee_amount": ("Amount to pay", "পরিশোধযোগ্য টাকা"),
+    "fee_code": ("Fee code", "ফির কোড"),
+    "reason": ("Why the application was returned", "ফেরত দেওয়ার কারণ"),
+}
+
+
+def _garage_context(payload: dict[str, Any]) -> EventContext | None:
+    """X7.1: the garage and charging point licence application. The applicant is the APPLICANT
+    audience; the values hold the application number, the fee, the kind of licence applied for
+    and the reason — never a NID, a mobile number or an address (the catalogue's rule)."""
+    app = _application(payload)
+    if app is None:
+        return None
+    ctx = _application_context(app)
+    amount = payload.get("amount")
+    if amount is None:
+        invoice = app.invoices.order_by("created_at").last()
+        amount = invoice.total if invoice is not None else ""
+    wants = ((app.form_data or {}).get("sections") or {}).get("request") or {}
+    kinds: list[str] = []
+    if wants.get("wants_garage"):
+        kinds.append("গ্যারেজ")
+    if wants.get("wants_charging"):
+        kinds.append("চার্জিং পয়েন্ট")
+    ctx.values.update(
+        {
+            "licence_kind": ", ".join(kinds),
+            "fee_amount": str(amount or ""),
+            "fee_code": str(payload.get("fee_code", "") or "GAR_APP"),
+            "reason": str(payload.get("reason", "") or ""),
+        }
+    )
+    ctx.citizen_path = f"/citizen/licence-applications/{app.pk}"
+    return ctx
+
+
+event("garage.fee_due", GARAGE_VARS)(_garage_context)
+event("garage.returned", GARAGE_VARS)(_garage_context)
+event("garage.approved", GARAGE_VARS)(_garage_context)

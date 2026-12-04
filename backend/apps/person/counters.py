@@ -31,3 +31,19 @@ def garage(person: Person, **_: Any) -> dict[str, int]:
             status__in=(GarageStatus.APPROVED, GarageStatus.PENDING, GarageStatus.SUSPENDED),
         ).count()
     }
+
+
+def charging(person: Person, **_: Any) -> dict[str, int]:
+    """Charging points this person owns that are approved or waiting for approval (X7.1: the
+    charging point's owner link is what makes the per-NID limit of the charging licences
+    countable)."""
+    from apps.geo.enums import GarageStatus
+    from apps.geo.models import ChargingPoint
+
+    return {
+        "active": ChargingPoint.objects.filter(
+            owner_person=person,
+            is_active=True,
+            status__in=(GarageStatus.APPROVED, GarageStatus.PENDING, GarageStatus.SUSPENDED),
+        ).count()
+    }

@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.licensing",
     "apps.manufacturing",
     "apps.driving",
+    "apps.garage",
     "apps.citizen",
 ]
 

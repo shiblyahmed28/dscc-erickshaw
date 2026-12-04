@@ -136,6 +136,8 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X53 | The driving exam comes after the learner permit, and a failed exam does not take the permit away | Accepted (X6.2, 2026-12-04) |
 | ADR-X54 | The driving licence closes the learner permit, a disapproval keeps the permit, and the old driver card is retired for new work only | Accepted (X6.3, 2026-12-04) |
 | ADR-X55 | The driver's minimum age is the `DL_MIN_AGE` setting, not the gazetted owner's age | Accepted (the X6 audit, 2026-12-04) |
+| ADR-X56 | The garage application has its own chain, its own form and its own papers; the generic engine is tested on the types that still carry it | Accepted (X7.1, 2026-12-04) |
+| ADR-X57 | A reverse migration deletes its own row with raw SQL, not with the ORM — the ORM's collector asks tables that the teardown has already dropped | Accepted (X7.1, 2026-12-04) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1234,3 +1236,133 @@ does not move the owner's age. The `DL_TOO_YOUNG` refusal names the minimum it a
 nothing else about the person, as before. A city that wants the driver's age to follow the Rules
 must change the setting as well — the docs (`docs/BUSINESS_RULES.md`, §"the driving licence")
 name both numbers side by side so the gap is visible.
+
+### ADR-X56 The garage application has its own chain, its own form and its own papers; the generic engine is tested on the types that still carry it (2026-12-04)
+
+**Context.** X7.1 built the garage and charging point licence application. The generic
+machinery X3.2 built — the fee-first `create`, the free-form section save, the documents from
+the `LICENCE_DOCS_*` settings, the per-NID limit of one kind, the generic chain
+(`SUBMIT → VERIFICATION → DECISION → LICENCE_FEE → ISSUE`) — was tested on the **garage**
+licence application, because it was the one licence type with no module of its own. X7.1
+changed three of those things at once, and the generic tests were riding on all of them.
+
+The **chain**: a garage application does not end at a CRO's decision and a licence. It goes to
+a **site visit** (the garage inspector looks at the premises), and only then to the decision,
+the licence fee and the licences — and REVISION_X §8.4 puts the visit, the CRO's decision and the
+licences in **X7.2**. X7.1's "done when" is "a garage+charging application reaches the
+site-visit stage". So the chain for X7.1 is `SUBMIT → VERIFICATION (licence_verification_officer,
+gates DOCS_VERIFIED) → SITE_VISIT (garage_inspector)`, with **no issuing step** and **no licence
+fee** yet — the `GAR_LIC` fee belongs to X7.2, where the licence is issued.
+
+The **form**: the garage application carries the gazetted facts of Rules 11, 14 and 15 (the
+premises pin, the ownership or rent deed, the capacity, the chargers, the legal electricity
+connection and the meter, the solar and net metering, the Government's approval, the fire
+safety, the battery storage and disposal), and the **ticks** (`wants_garage`, `wants_charging`)
+decide which parts of it are asked for. The generic engine's free-form section save (`{"dummy":
+{"ok": true}}`) has nothing to say about that, and the module needs to own the form so the
+frontend and the backend agree on it.
+
+The **papers**: the garage's own papers (the four photos, the electricity meter, the
+Government's approval) join the list, and the charging station's papers are required **only**
+when the charging tick is on — before the form is filled the tick is unknown, so both sets are
+required.
+
+The **limits**: the garage application may take a place of the **garage limit** and/or the
+**charging limit** — one application, two kinds of limit. The generic engine reserves one kind
+per type (`NID_KIND`).
+
+**Decision.**
+1. **The garage application gets its own chain** (`SUBMIT → VERIFICATION → SITE_VISIT`), seeded
+   by `seed_policies._garage_chain()` and dispatched from `_licence_chain()` for
+   `GARAGE_LICENCE`. The generic X3.2 chain it replaces is recorded in `_OLD_CHAINS`, so the
+   shape of what was superseded is not lost. The policy validator (`engine._check_licence_chain`)
+   learned to accept a chain that ends at a site visit with **no** issuing step (`ends_at_visit`)
+   and to skip the licence-fee check for it — the `GAR_LIC` fee is X7.2's business.
+2. **The garage module owns its form** (`apps/garage/application_form.py`): the sections, the
+   per-section fields, the ticks and the rules that follow from them. The engine still owns the
+   save, the submit, the documents and the state; the module owns *what* is saved.
+3. **A module that needs more than one limit kind registers its own rule**
+   (`licence_apps.register_limit_kinds`). The garage application registers a callback that
+   answers with the kinds its ticks ask for (`GARAGE`, `CHARGING`, or both), and the engine
+   reserves each of them in turn — the first one that blocks refuses. A type with no rule keeps
+   the one kind of `NID_KIND`. The counter of open applications (`open_applications_counter`)
+   counts a registered type's applications only for the kinds their own ticks ask for.
+4. **The generic engine's tests ride on the types that still carry the generic engine.** The
+   free-form application and the generic chain are tested on the **`LICENCE_RENEWAL`** type
+   (it has no module form and no licence fee of its own — the renewal fee is paid first), and
+   the chain that issues a licence is tested on the **manufacturer**, with the generic X3.2
+   shape seeded for it in the test (the way `apps/manufacturing/tests` does it). The garage's
+   own rules are tested in `apps/garage/tests`. **Nothing was weakened** (AGENTS.md rule 14):
+   the same rules are still checked, on a type that still has them; the garage-specific
+   expectations moved to the module that owns them.
+5. **The papers of a charging point are required only when the charging tick is on.**
+   `required_documents.wants_charging_of(application)` answers `None` before the form is filled
+   (both sets required), `True` when the charging tick is on (both sets) and `False` when it is
+   off (the charging station's own papers are dropped). The `DOCS_VERIFIED` gate on the
+   verification step therefore refuses a garage-only application that carries a meter copy as if
+   it were required.
+
+**Consequences.** The garage application reaches the **site visit** — the prompt's "done when" —
+and the visit, the CRO's decision, the `GAR_LIC` fee and the licences are X7.2's work; the
+`SITE_VISIT` step has **no** entry state, so the application waits in `AWAITING_ISSUE` ("the
+DSCC has it now") until the inspector books the date. The garage module is registered in the
+API router and in the settings, owns its namespace in the frontend (`garage.json` in Bangla and
+English) and has its own menu item and route for the counter entry. The garage's **per-NID
+limits** are the garage and charging counters that X2.6 and TODO.md said were missing for
+charging — `person.nid_limits` now registers a `CHARGING` counter (`person.counters.charging`).
+The `ChargingPoint` model gained an `owner_person` column (`geo/0008`), because the charging
+point's owner is the applicant of the licence and the hub report needs to name them.
+
+The generic engine keeps its generic shape; it is simply no longer the garage's engine. A
+reader of `apps/workflow/tests/test_x32_licence_apps.py` will find the module form imported from
+the garage module and the generic chain seeded by the test itself — both are deliberate, and the
+module's own tests are where the garage's rules live.
+
+### ADR-X57 A reverse migration deletes its own row with raw SQL, not with the ORM (2026-12-04)
+
+**Context.** X7.1's whole backend suite failed three cases of
+`apps/core/tests/test_migrations_reverse.py`: `iam-0010`, `iam-0011` and the W1.1 organisation
+reverse. All three died with `relation "licensing_licence" does not exist`.
+
+The failure had been seen before in the X6.2 and X6.3 runs and was recorded there as "a
+pre-existing parallel collision between two xdist workers reversing the `iam` migrations on the
+same `--reuse-db` database". **That diagnosis was wrong.** The failure reproduces with **no other
+worker running** — it is deterministic, not a race. It is also **not** caused by X7.1: the same
+three cases fail on the pre-X7.1 tree.
+
+The real cause is in `apps/iam/migrations/0019_x34_committee_organisation.py`. Its reverse
+(`remove`) deleted the committee organisation with `org.delete()`. Django's ORM delete is not a
+plain `DELETE`: it builds a **collector** that walks the references of the row across **every**
+app's historical models, so it can honour the `PROTECT` on the foreign keys that point at it. For
+an `iam.Organisation` those references live in `licensing` (a manufacturer's licences),
+`finance` (a treasury's payees and fees), `fleet`, `reports` and `workflow`.
+
+Every one of those apps depends on an iam migration **later** than `0019` — `licensing/0001`
+depends on `iam/0016`, `finance` on `iam/0011`, `fleet` on `iam/0011`, `reports` on `iam/0012`,
+`workflow` on `iam/0011`. When the `iam` migrations are reversed past `0019`, Django **must**
+unapply those apps first — their tables are dropped — and only then run `iam/0019`'s reverse. The
+collector then asks `licensing_licence`, a table that no longer exists, and the reverse dies.
+
+**Decision.**
+1. **The reverse deletes its own row with raw SQL**, scoped to the app's own table
+   (`DELETE FROM iam_organisation WHERE id = %s`). Nothing outside `iam` is touched, and nothing
+   outside `iam` can still point at the organisation: those tables are gone by the time this
+   reverse runs.
+2. **The test is not weakened.** AGENTS.md rule 14 forbids weakening or deleting a test to make
+   it pass. The test still reverses and re-applies; it now passes because the bug is fixed. The
+   three cases were verified alone: `3 passed`.
+3. **The general rule this establishes**: a reverse **data** migration that deletes a row must not
+   use the ORM's `delete()` when other apps may already have been unapplied. A data migration
+   runs in the middle of a graph teardown, and the collector's assumption — that every referenced
+   table is still there — does not hold there.
+
+**Consequences.** The `iam` migrations reverse and re-apply cleanly, and the reversibility test
+covers the `iam` app again (it had been failing since W3.4). The other `iam` data migrations
+were checked for the same pattern and are safe: `iam/0014`'s reverse is `noop`, and the remaining
+`.delete()` calls are on the `RolePermission` and `UserRole` join tables, which no other app
+references.
+
+The X6.2 and X6.3 session logs' diagnosis of this failure is wrong and is corrected here and in
+`STATUS.md`. The general lesson for the audit phases: a failure that "reproduces on the
+pre-baseline" is **not** thereby a parallelism artefact — it was worth running the single failing
+case alone, which takes four minutes and settles it.

@@ -1085,15 +1085,23 @@ def _check_licence_chain(steps: list[dict[str, Any]], application_type: str, add
     if two_issues:
         between = [s for s in ordered if number(issuing[0]) < number(s) < number(issuing[1])]
         follows_permit = [s.get("code") for s in between] == ["EXAM", "LICENCE_FEE", "DECISION"]
+    # X7.1: the garage chain reaches the **site visit**; the licences themselves (the fee, the
+    # CRO's decision and the issue) are X7.2's business. The chain therefore has no issuing step
+    # yet and ends at the visit, which the garage inspector does.
+    garage = application_type == ApplicationType.GARAGE_LICENCE
+    ends_at_visit = garage and len(issuing) == 0 and [s.get("code") for s in last] == ["SITE_VISIT"]
     # the stage before the **first** issue is the one that leaves the application awaiting issue
     before_issue = [s for s in ordered if number(s) < number(issuing[0])] if issuing else []
     ready = [s for s in before_issue if number(s) == max(map(number, before_issue), default=0)]
     if (
-        (len(issuing) != 1 and not two_issues)
-        or (last != issuing and not follows_permit)
+        (len(issuing) != 1 and not two_issues and not ends_at_visit)
+        or (last != issuing and not follows_permit and not ends_at_visit)
         or any(kind(s) != StageKind.SYSTEM for s in issuing)
         or any(s.get("done_state") != ApplicationState.ISSUED for s in issuing)
-        or not any(s.get("done_state") == ApplicationState.AWAITING_ISSUE for s in ready)
+        or (
+            not ends_at_visit
+            and not any(s.get("done_state") == ApplicationState.AWAITING_ISSUE for s in ready)
+        )
     ):
         add("POLICY_LICENCE_ISSUE", None)
 
@@ -1104,7 +1112,9 @@ def _check_licence_chain(steps: list[dict[str, Any]], application_type: str, add
         add("POLICY_MODEL_COMMITTEE", None)
 
     fee = LICENCE_FEE.get(application_type)
-    if fee and deciding:
+    # X7.1: the garage chain ends at the site visit; its licence fee (``GAR_LIC``) is X7.2's
+    # business, so the fee is not due in this chain yet.
+    if fee and deciding and not ends_at_visit:
         paid = [
             s
             for s in ordered

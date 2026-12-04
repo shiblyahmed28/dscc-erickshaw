@@ -196,7 +196,9 @@ describe('the counter entry (X6.1)', () => {
     const blood = await screen.findByLabelText(drv.application.field.blood_group)
     expect(blood.tagName).toBe('SELECT')
     expect(screen.getAllByLabelText(drv.application.field.blood_group)).toHaveLength(1)
-    expect(await within(blood as HTMLSelectElement).findByRole('option', { name: 'B+' })).toBeInTheDocument()
+    expect(
+      await within(blood as HTMLSelectElement).findByRole('option', { name: 'B+' }),
+    ).toBeInTheDocument()
   })
 
   it('names the papers it asks for', async () => {

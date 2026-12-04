@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { DrivingForm, DrivingSections } from '@/features/driving/components/DrivingForm'
+import { GarageForm, GarageSections } from '@/features/garage/components/GarageForm'
 import { ManufacturerForm } from '@/features/manufacturing/components/ManufacturerForm'
 import { ManufacturerSections } from '@/features/manufacturing/components/ManufacturerSections'
 import { useFieldLabel } from '@/features/manufacturing/useFieldLabel'
@@ -33,11 +34,17 @@ export default function LicenceApplicationPage() {
   const [asking, setAsking] = useState(false)
   const { t: tm } = useTranslation('manufacturer')
   const { t: td } = useTranslation('driving')
+  const { t: tg } = useTranslation('garage')
   const manufacturerLabel = useFieldLabel()
   /** The label of a field the server named: the module's own words (X6.1's driving form). */
   const drivingLabel = (path: string) => {
     const field = path.split('.').at(-1) ?? ''
     return td(`application.field.${field}`, { defaultValue: field })
+  }
+  /** The same for the garage form (X7.1). */
+  const garageLabel = (path: string) => {
+    const field = path.split('.').at(-1) ?? ''
+    return tg(`application.field.${field}`, { defaultValue: field })
   }
   const [unsaved, setUnsaved] = useState<string[]>([])
   const [wrong, setWrong] = useState<string[]>([])
@@ -60,11 +67,13 @@ export default function LicenceApplicationPage() {
   const manufacturer = app.type === 'MANUFACTURER_LICENCE'
   // X6.1: the driving licence (the learner permit) has its own form
   const driving = app.type === 'DRIVING_LICENCE'
+  // X7.1: the garage and charging point licence has its own form
+  const garage = app.type === 'GARAGE_LICENCE'
   // X5.3: the licence holder sees a company's model approval here; it is filled in the portal
   const inPortal = app.type === 'MODEL_APPROVAL' && Boolean(app.model_change)
   const canSubmit =
     app.form_open && app.required_documents.every((d) => !d.missing) && unsaved.length === 0
-  const label = driving ? drivingLabel : manufacturerLabel
+  const label = driving ? drivingLabel : garage ? garageLabel : manufacturerLabel
 
   return (
     <div className="grid gap-4">
@@ -131,6 +140,16 @@ export default function LicenceApplicationPage() {
       {driving && !app.form_open && app.sections.personal ? (
         <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
           <DrivingSections sections={app.sections} />
+        </section>
+      ) : null}
+
+      {/* X7.1: the garage and charging point licence has its own form */}
+      {garage && app.form_open ? (
+        <GarageForm applicationId={app.id} sections={app.sections} onDirty={onDirty} />
+      ) : null}
+      {garage && !app.form_open && app.sections.request ? (
+        <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+          <GarageSections sections={app.sections} />
         </section>
       ) : null}
 

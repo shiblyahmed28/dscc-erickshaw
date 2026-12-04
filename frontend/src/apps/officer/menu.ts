@@ -394,6 +394,15 @@ const GROUPS: GroupDefinition[] = [
         phase: 'P2.2',
         ready: true,
       },
+      {
+        // X7.1: the counter entry of a garage and charging point licence
+        key: 'garageCounter',
+        path: '/garage/counter',
+        icon: IdCard,
+        permission: 'application.create_counter',
+        phase: 'X7.1',
+        ready: true,
+      },
     ],
   },
   {

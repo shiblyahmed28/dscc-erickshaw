@@ -209,6 +209,25 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 
 There is no separate permission to approve a garage, and the licence's one approval step is the `officer` role's. Zone-limited officers cannot see driver-licence requests (open item).
 
+### The garage and charging point licence (X7.1, ADR-X56)
+
+X7.1 adds **no new permission** and **no new role**: it reuses the licensing roles the X3.5
+revision-X roles already defined, and puts the garage application through them.
+
+| Right | Who holds it | What it opens |
+| --- | --- | --- |
+| `application.create_counter` | `data_entry_operator` (and `dscc_admin`) | `/garage/counter/applications/` — the counter entry of a garage or charging point application (ADR-X56) |
+| `page.applications` + `application.view` | `licence_verification_officer`, `garage_inspector` (via `_LICENCE_STAFF`) | the review page of the application |
+| `approval.act` + `page.approvals` | `licence_verification_officer` (via `_DECIDER`) | the verification step: approve, return or reject |
+| `application.verify_documents` | `licence_verification_officer` | the document check on the verification step |
+| `person.nid_verify` | `licence_verification_officer` | the NID check against the mock portal, shown in the garage's verification panel |
+| `page.appointments`, `appointment.schedule`, `page.checklists`, `checklist.fill` | `garage_inspector` | the site visit and its checklist (the visit's own screen is **X7.2**) |
+
+The chain is `SUBMIT → VERIFICATION (licence_verification_officer) → SITE_VISIT
+(garage_inspector)`. The **CRO's decision**, the `GAR_LIC` fee and the licences are **X7.2** — so
+no `cro` right is needed for X7.1, and the `licence_verification_officer` cannot issue the
+licence.
+
 ## Roles and permissions as the code defines them (generated)
 
 From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of date). The database may differ where an administrator changed a role. This section wins over any older table above.

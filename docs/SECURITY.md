@@ -137,6 +137,14 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - The score sheet's marks are frozen at signing, and the pass mark that decides a result is the one the signed sheet carries: a later change of the setting never rewrites a result already given.
 - `driving.exam_result` carries no NID, no mobile and no address — only the whitelisted template values (ADR-X02's rule).
 
+**Garage and charging point licence — the application and the verification (X7.1, ADR-X56).**
+- The counter entry is `application.create_counter`, held by `data_entry_operator`; it creates the **same** application type with `channel=COUNTER` and `assisted_by` set, so the audit trail says who took the application.
+- The counter finds the person by NID (`person_selectors.lookup_by_nid`) or creates one. The NID travels in the POST **body** only — never in a URL, a query string or a cache key — and stays encrypted at rest (AES-256-GCM + HMAC + last4, ADR-007).
+- The verification panel shows the applicant **in full** (ADR-X01): the NID, the mobile, the date of birth and the address. No masking, no reveal endpoint.
+- The **premises pin** is resolved to a ward on the server; a **manual ward** needs a reason (`GAR_WARD_OVERRIDE_REASON_REQUIRED`), and the reason is stored with the application.
+- The **per-NID limit** of the application takes a place of the garage limit and/or the charging limit, by the ticks; the reservation runs under the row lock like every other limit (ADR-X29), and a refusal is neutral.
+- The three notifications (`garage.fee_due`, `garage.returned`, `garage.approved`) carry no NID, no mobile and no address — only the whitelisted template values (ADR-X02's rule, enforced by the notification completeness test).
+
 ## 10. Revision R changes (design; applies from the sub-phase in brackets)
 
 - **NID display (X2.1, ADR-X01, replaces R2.2/ADR-R005):** storage stays AES-256-GCM + HMAC + last4 (ADR-007). Every staff reader sees the full NID on screens, PDFs, reports and exports and in the audit viewer; the reveal endpoint and the permissions `person.view_full_nid` and `person.view_mobile` are gone. Never log, cache or put a NID in a URL; an error never echoes one (`PERSON_EXISTS` names the person, not the number).

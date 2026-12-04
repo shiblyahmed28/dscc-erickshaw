@@ -139,6 +139,30 @@ def _lapsed(licence: Any) -> bool:
     )
 
 
+# X7.1: a module whose application takes a place of **more than one** limit kind registers its
+# own rule here (the garage application counts against the garage **and/or** the charging limit,
+# depending on the ticks). The engine asks the module; a type with no rule keeps the one kind
+# of ``NID_KIND``.
+_LimitKinds = Callable[[Any], list[str]]
+_limit_kinds: dict[str, _LimitKinds] = {}
+
+
+def register_limit_kinds(application_type: str, kinds: _LimitKinds) -> None:
+    """A module says which per-NID limit kinds its application takes a place of. The callback
+    gets the application (or the form data) and answers with the kinds, in order."""
+    _limit_kinds[str(application_type)] = kinds
+
+
+def limit_kinds(app_type: str, form_data: Any = None) -> list[str]:
+    """The per-NID limit kinds an application takes a place of (one, or more for a module that
+    registered its own rule)."""
+    rule = _limit_kinds.get(str(app_type))
+    if rule is not None:
+        return [k for k in rule(form_data) if k]
+    kind = limit_kind(app_type, form_data)
+    return [kind] if kind else []
+
+
 def limit_kind(app_type: str, form_data: Any = None) -> str | None:
     """The per-NID limit an application takes a place of: the kind it issues, or, for the renewal
     of a lapsed licence, that licence's kind. A model or a live renewal takes none."""
@@ -166,11 +190,25 @@ def _reserve(kind: str | None, person: Any, *, actor: Any, exclude: Any = None) 
     return [str(flag) for flag, on in raised if on]
 
 
+def _reserve_kinds(kinds: list[str], person: Any, *, actor: Any, exclude: Any = None) -> list[str]:
+    """The per-NID limit of every kind the application takes a place of (X7.1: the garage
+    application may take a place of the garage **and** the charging limit). The first kind that
+    blocks refuses; a WARN limit of any kind leaves its warning."""
+    raised: list[str] = []
+    for kind in kinds:
+        raised += _reserve(kind, person, actor=actor, exclude=exclude)
+    return raised
+
+
 def reserve_again(app: Application, *, actor: Any) -> None:
     """An appeal reopens a refused application, which no longer counted: take its place again
     (audit X3). Call it before locking the application row (person first)."""
-    kind = limit_kind(app.type, app.form_data)
-    _reserve(kind, app.applicant_person, actor=actor, exclude=app.pk)
+    _reserve_kinds(
+        limit_kinds(app.type, app.form_data),
+        app.applicant_person,
+        actor=actor,
+        exclude=app.pk,
+    )
 
 
 def _with_flags(app: Application, raised: list[str]) -> None:
@@ -240,7 +278,9 @@ def create(
             licence_part = _renewal_part(licence)
         else:
             licence_part = {"kind": LICENCE_KIND[type]}
-        raised = _reserve(limit_kind(type, {"licence": licence_part}), applicant, actor=actor)
+        raised = _reserve_kinds(
+            limit_kinds(type, {"licence": licence_part}), applicant, actor=actor
+        )
         return _start(
             actor=actor,
             type=type,
@@ -507,7 +547,12 @@ def attach_documents(
         app = Application.objects.select_for_update().get(pk=application.pk)
         _editable(app)
         for key, file_ids in documents.items():
-            wanted = required_documents.by_key(app.type, key, required_documents.kind_of(app))
+            wanted = required_documents.by_key(
+                app.type,
+                key,
+                required_documents.kind_of(app),
+                required_documents.wants_charging_of(app),
+            )
             if wanted is None:
                 raise _err("DOCUMENT_KEY_INVALID", key=key)
             for file_id in file_ids or []:
@@ -573,8 +618,8 @@ def submit(*, actor: Any, application: Application, request: Any = None) -> Appl
     with transaction.atomic():
         raised: list[str] = []
         if application.applicant_person_id:
-            raised = _reserve(
-                limit_kind(application.type, application.form_data),
+            raised = _reserve_kinds(
+                limit_kinds(application.type, application.form_data),
                 application.applicant_person,
                 actor=actor,
                 exclude=application.pk,
@@ -659,7 +704,11 @@ def withdraw(
 
 def open_applications_counter(kind: str) -> Any:
     """X2.6/X3.2: the open licence applications of a person for one per-NID kind (a part of that
-    kind's count; the application being decided is left out)."""
+    kind's count; the application being decided is left out).
+
+    X7.1: an application of a type that registered its own limit kinds (the garage application
+    takes a place of the garage **and/or** the charging limit) counts for the kinds its own
+    ticks ask for; a type with the one kind of ``NID_KIND`` counts for that kind."""
     types = [t for t, k in NID_KIND.items() if k == kind]
 
     def count(
@@ -672,6 +721,15 @@ def open_applications_counter(kind: str) -> Any:
             mine = mine.exclude(pk=exclude_application)
         renewals = mine.filter(type=T.LICENCE_RENEWAL, form_data__licence__kind=kind)
         lapsed = sum(1 for app in renewals if limit_kind(app.type, app.form_data) is not None)
-        return {"open_applications": mine.filter(type__in=types).count() + lapsed}
+        plain = mine.filter(type__in=types).count()
+        # the types that register their own kinds: counted only when their ticks ask for this one
+        own = 0
+        for app_type, rule in _limit_kinds.items():
+            if app_type in types:
+                continue
+            for app in mine.filter(type=app_type):
+                if kind in rule(app.form_data):
+                    own += 1
+        return {"open_applications": plain + own + lapsed}
 
     return count

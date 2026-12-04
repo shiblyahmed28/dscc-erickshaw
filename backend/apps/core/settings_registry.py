@@ -151,6 +151,13 @@ _LICENCE_DOC_KEYS = (
     "model_photo_back",
     "model_photo_left",
     "model_photo_right",
+    # X7.1: the garage / charging point application
+    "garage_photo_front",
+    "garage_photo_inside",
+    "garage_photo_chargers",
+    "garage_photo_meter",
+    "electricity_meter",
+    "government_approval",
 )
 
 _DEFS: list[SettingDef] = [
@@ -807,7 +814,18 @@ _DEFS: list[SettingDef] = [
             ),
             (
                 "GARAGE_LICENCE",
-                ["nid_copy", "trade_licence", "premises_deed", "fire_safety"],
+                [
+                    "nid_copy",
+                    "trade_licence",
+                    "premises_deed",
+                    "fire_safety",
+                    # X7.1: the four photos the officer compares with the site on the visit
+                    "garage_photo_front",
+                    "garage_photo_inside",
+                    # the charging station's own papers (required only when it is ticked)
+                    "electricity_meter",
+                    "government_approval",
+                ],
                 "গ্যারেজ/চার্জিং লাইসেন্সের আবেদন",
                 "Garage/charging licence application",
             ),

@@ -1708,4 +1708,93 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---- X7.1: the garage and charging point licence application. SMS is a key event
+    # (REVISION_X §9: the fee is due, the application came back).
+    "garage.fee_due": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
+        {
+            "SMS": Text(
+                "গ্যারেজ লাইসেন্স ফি দিতে হবে",
+                "Garage licence fee due",
+                "{{ fee_amount }} টাকা ফি আবেদন {{ application_no }} এর জন্য ({{ licence_kind }})। পোর্টালে ফি পরিশোধ করুন।",
+                "Pay the fee of {{ fee_amount }} for application {{ application_no }} ({{ licence_kind }}) in the portal.",
+            ),
+            "EMAIL": Text(
+                "গ্যারেজ লাইসেন্স ফি পরিশোধের আহ্বান: {{ application_no }}",
+                "Garage licence fee due: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্সের আবেদন {{ application_no }} এর জন্য {{ fee_amount }} টাকা ফি পরিশোধ করতে হবে। পোর্টালে ফি পরিশোধ করলে ফরম খুলবে।",
+                "Dear {{ recipient_name }},\n\nThe garage and charging licence application {{ application_no }} needs a fee of {{ fee_amount }}. Pay it in the portal and the form opens.",
+            ),
+            "IN_APP": Text(
+                "গ্যারেজ লাইসেন্স ফি দিতে হবে: {{ application_no }}",
+                "Garage licence fee due: {{ application_no }}",
+                "{{ fee_amount }} টাকা পরিশোধ করুন",
+                "Pay {{ fee_amount }}",
+            ),
+            "PUSH": Text(
+                "গ্যারেজ লাইসেন্স ফি দিতে হবে: {{ application_no }}",
+                "Garage licence fee due: {{ application_no }}",
+                "{{ fee_amount }} টাকা পরিশোধ করুন",
+                "Pay {{ fee_amount }}",
+            ),
+        },
+    ),
+    "garage.returned": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
+        {
+            "SMS": Text(
+                "আবেদন ফেরত দেওয়া হয়েছে",
+                "Application returned",
+                "গ্যারেজ আবেদন {{ application_no }} ফেরত দেওয়া হয়েছে। কারণ: {{ reason }}",
+                "The garage application {{ application_no }} was returned. Reason: {{ reason }}",
+            ),
+            "EMAIL": Text(
+                "গ্যারেজ আবেদন ফেরত: {{ application_no }}",
+                "Garage application returned: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্সের আবেদন {{ application_no }} ফেরত দেওয়া হয়েছে। কারণ: {{ reason }}। সংশোধন করে আবার জমা দিন।",
+                "Dear {{ recipient_name }},\n\nYour garage and charging licence application {{ application_no }} was returned. Reason: {{ reason }}. Please correct it and submit again.",
+            ),
+            "IN_APP": Text(
+                "আবেদন ফেরত: {{ application_no }}",
+                "Application returned: {{ application_no }}",
+                "{{ reason }}",
+                "{{ reason }}",
+            ),
+            "PUSH": Text(
+                "আবেদন ফেরত: {{ application_no }}",
+                "Application returned: {{ application_no }}",
+                "{{ reason }}",
+                "{{ reason }}",
+            ),
+        },
+    ),
+    "garage.approved": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
+        {
+            "SMS": Text(
+                "গ্যারেজ আবেদন যাচাই সম্পন্ন",
+                "Garage application verified",
+                "আবেদন {{ application_no }} ({{ licence_kind }}) যাচাই সম্পন্ন হয়েছে। প্রতিষ্ঠান পরিদর্শনের পরবর্তী ধাপ নেওয়া হবে।",
+                "Application {{ application_no }} ({{ licence_kind }}) has been verified. The site visit comes next.",
+            ),
+            "EMAIL": Text(
+                "গ্যারেজ আবেদন যাচাই সম্পন্ন: {{ application_no }}",
+                "Garage application verified: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্সের আবেদন {{ application_no }} ({{ licence_kind }}) যাচাই সম্পন্ন হয়েছে। এখন প্রতিষ্ঠান পরিদর্শনের অপেক্ষায়। পরিদর্শনের দিন আপনাকে জানানো হবে।",
+                "Dear {{ recipient_name }},\n\nYour garage and charging licence application {{ application_no }} ({{ licence_kind }}) has been verified. The site visit comes next; you will be told the day.",
+            ),
+            "IN_APP": Text(
+                "আবেদন যাচাই সম্পন্ন: {{ application_no }}",
+                "Application verified: {{ application_no }}",
+                "{{ licence_kind }} · প্রতিষ্ঠান পরিদর্শনের অপেক্ষায়",
+                "{{ licence_kind }} · waiting for the site visit",
+            ),
+            "PUSH": Text(
+                "আবেদন যাচাই সম্পন্ন: {{ application_no }}",
+                "Application verified: {{ application_no }}",
+                "{{ licence_kind }} · প্রতিষ্ঠান পরিদর্শনের অপেক্ষায়",
+                "{{ licence_kind }} · waiting for the site visit",
+            ),
+        },
+    ),
 }

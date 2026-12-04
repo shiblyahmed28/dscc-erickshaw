@@ -13,6 +13,53 @@ Entry template:
 ### Known gaps
 ```
 
+## [X7.1] — 2026-12-04 — Garage and charging point licence: the application and the verification
+
+The garage and charging point licence application (X7.1): one application covers a garage and/or a charging point — the fee `GAR_APP` first, then the module's own five-section form, the papers, and the DSCC verification. The chain reaches the **site visit**; the visit's screen, the CRO's decision, the `GAR_LIC` fee and the licences are **X7.2**.
+
+### Added
+- **The module `backend/apps/garage`** — `application_form.py` (the module **owns** its form: the request ticks `wants_garage` / `wants_charging`, the premises, the garage, the charging point, the safety — registered with `licence_apps.register_form`), `services.py` (the form rules, the ward from the map pin, the override reason), `serializers.py`, `views.py` (the staff options, the citizen options, the counter entry, the verification panel), `urls.py`, `enums.py`, `notifications.py`.
+- **The chain** `SUBMIT → VERIFICATION (licence_verification_officer, gate DOCS_VERIFIED, entry UNDER_VERIFICATION, done AWAITING_ISSUE) → SITE_VISIT (garage_inspector)` — seeded by `seed_policies._garage_chain()`; the generic X3.2 chain it replaces is recorded in `_OLD_CHAINS`.
+- **The per-NID limits of the two kinds** — the application takes a place of the **garage** limit and/or the **charging** limit, by its ticks. The module registers its own rule (`workflow/licence_apps.register_limit_kinds`), and the engine reserves each kind in turn. The **charging counter**, which the X2.6 TODO said was missing, is now registered (`person/counters.py::charging`, `person/apps.py`).
+- **The charging point's owner** — `ChargingPoint.owner_person` → `person.Person` (PROTECT). The charging point's owner is the applicant of the licence, and the hub report needs to name them.
+- **The papers of the garage and of the charging station** — the four photos (`garage_photo_front`, `garage_photo_inside`, `garage_photo_chargers`, `garage_photo_meter`), the `electricity_meter` and the `government_approval` join the document catalogue (`workflow/required_documents.py::GARAGE_DOCUMENTS`) and the `LICENCE_DOCS_GARAGE_LICENCE` setting. The **charging station's** papers are required **only** when the charging tick is on (`required_documents.wants_charging_of`).
+- **Three notifications** — `garage.fee_due`, `garage.returned` and `garage.approved`, all reaching the **APPLICANT** by SMS, EMAIL, IN_APP and PUSH. Their context holds the application number, the fee, the kind applied for and the reason — never a NID, a mobile number or an address.
+- **The API** — `/garage/options/`, `/garage/citizen/options/`, `/garage/counter/applications/` (+ `/form/`, `/documents/`, `/submit/`), `/garage/verification/{id}/`.
+- **The frontend** — the citizen's five-section garage form (the garage and charging cards follow the ticks), the officer's garage sections and the garage verification panel (the mock NID portal's result), the counter page (`/garage/counter`, `application.create_counter`), the `garage` menu item and the `garage` i18n namespace in Bangla and English.
+- **Four new refusal codes** — `GAR_FORM_INVALID`, `GAR_FORM_INCOMPLETE`, `GAR_NO_LICENCE_KIND_REQUESTED`, `GAR_WARD_OVERRIDE_REASON_REQUIRED`.
+- **ADR-X56** — the garage application has its own chain, its own form and its own papers; the generic engine is tested on the types that still carry it.
+
+### Changed
+- **`engine._check_licence_chain`** accepts a chain that ends at a **site visit** with no issuing step (`ends_at_visit`), and skips the licence-fee check for it — the `GAR_LIC` fee is X7.2's business.
+- **`workflow/licence_apps`** — `register_limit_kinds` / `limit_kinds` / `_reserve_kinds`: a module may register the per-NID limit kinds its application takes a place of. A type with no rule keeps the one kind of `NID_KIND`.
+- **`workflow/required_documents`** — `documents_for` and `by_key` take the `wants_charging` flag, so the required list of a garage application follows the tick.
+- **`licensing/serializers.py`** — `_PermitSerializer.status` is now a `ChoiceField` of `LicenceStatus.choices` (it was a plain `CharField`, which made the generated OpenAPI schema type it as a bare `string` and broke the frontend's typecheck).
+
+### Database (migrations: `geo/0008_charging_point_owner`)
+- **`geo/0008_charging_point_owner`** — the `ChargingPoint.owner_person` column (reversible).
+
+### Fixed
+- **The pre-existing frontend typecheck error** at `LicenceProfilePage.tsx:189` (`_Permit.status` typed as `string`) — fixed at the **source** in the backend serializer, not with a cast; the OpenAPI schema and `schema.d.ts` were regenerated.
+- **`common.yes` / `common.no` do not exist at the root of the `common` namespace** — the garage namespace gained its own `application.yes` / `application.no`, and the panels use them.
+- **A real bug in `iam/0019_x34_committee_organisation`** (found by the migration reversibility test, pre-existing and **not** caused by X7.1) — the reverse deleted the committee organisation with the ORM, whose collector walks the references of an organisation across *every* app (the licences of a manufacturer, the fees of a treasury, the reports of a committee) to honour the PROTECT on those foreign keys. Every one of those apps depends on an iam migration **after** `0019`, so Django had already unapplied them and dropped their tables; the collector then asked a table that was no longer there and the reverse died with `relation "licensing_licence" does not exist`. The delete is now raw SQL, scoped to `iam_organisation` — nothing outside iam is touched, and nothing outside iam can still point at the organisation because those tables are gone by then. **The test was not weakened** (AGENTS.md rule 14): it now passes.
+
+### Docs
+- `docs/DECISIONS.md` (**ADR-X56**), `docs/API.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md`, `docs/UI_GUIDE.md`, `docs/reports/SYSTEM_INVENTORY.md`, `CONTEXT_CLAUDE.md`, `TODO.md`, `STATUS.md`.
+
+### Known gaps
+- The **site visit's own screen and checklist** are X7.2 — X7.1 reaches the step, but the inspector's booking screen does not exist yet.
+- The **`GAR_LIC` fee, the CRO's decision and the licences** (and their PDFs) are X7.2.
+- The application carries **no licence kind** yet (`licensing.Licence` of kind GARAGE / CHARGING is X7.2's), so it makes **no hub report** yet.
+- The module has **no renewal** — a garage licence renewal belongs to X7.2 with the licence itself.
+- The counter page points at the **shared** payment panel of X2.3, not at a garage-specific one.
+- The **manual tests** are the human's to run and record (apply for both as a citizen, verify as the DSCC).
+- `make ci` and `make e2e` are the human's gate.
+
+### Tests
+- **Backend** — the whole suite in Docker with the whole machine (`pytest -n logical --dist worksteal`): **3149 passed, 4 skipped, 0 failed** (32m37s). Before the `iam/0019` fix (see **Fixed**) the same run was 3145 passed / 4 skipped / **3 failed** — the three `test_migrations_reverse.py` cases on `iam`; the file's 24 cases all pass now.
+- `apps/garage` — the module's own tests (the API, the application, the notifications); the generic engine's tests now ride on the **renewal** and the **manufacturer** (the same rules, on the types that still carry the generic engine — nothing weakened, AGENTS.md rule 14); the frontend `features/garage/garage.test.tsx` — 6 tests.
+- **Frontend** — the whole suite: **785 tests in 124 files, all passing** (65s). Typecheck, ESLint and `format:check` clean; `vite build` green.
+
 ## [Phase X6 audit] — 2026-12-04 — Audit of the driving licence phase
 The `/audit-phase X6` run: every sub-phase prompt checked against the code, the tests and the documents. **PASS with deferred items** — 75 items checked, 7 gaps built, 18 bugs fixed, every sub-phase PASS. The report is `docs/reports/audit-phase-X6.md`.
 

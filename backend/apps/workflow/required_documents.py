@@ -109,6 +109,20 @@ DRIVER_ONLY_DOCUMENTS = (
     "training_certificate",
     "education_certificate",
 )
+# X7.1: the papers only a garage / charging point application carries (REVISION_X §8.4): the four
+# photos the officer compares with the site on the visit, and the papers of a charging station
+# (the electricity connection, the meter and the Government's approval)
+GARAGE_DOCUMENTS: dict[str, RequiredDocument] = {
+    d.key: d
+    for d in (
+        _other("garage_photo_front", "GARAGE_FRONT"),
+        _other("garage_photo_inside", "GARAGE_INSIDE"),
+        _other("garage_photo_chargers", "GARAGE_CHARGERS"),
+        _other("garage_photo_meter", "GARAGE_METER"),
+        _other("electricity_meter", "ELECTRICITY_METER"),
+        _other("government_approval", "GOVERNMENT_APPROVAL"),
+    )
+}
 LICENCE_DOC_TYPES = (
     ApplicationType.MANUFACTURER_LICENCE,
     ApplicationType.MODEL_APPROVAL,
@@ -118,7 +132,9 @@ LICENCE_DOC_TYPES = (
 )
 
 
-def _licence_documents(application_type: str, kind: str = "") -> tuple[RequiredDocument, ...]:
+def _licence_documents(
+    application_type: str, kind: str = "", wants_charging: bool | None = None
+) -> tuple[RequiredDocument, ...]:
     from dataclasses import replace
 
     from apps.core import settings_store
@@ -137,6 +153,14 @@ def _licence_documents(application_type: str, kind: str = "") -> tuple[RequiredD
             wanted.add("education_certificate")
         if settings_store.get_value("DL_REQUIRE_TRAINING"):
             wanted.add("training_certificate")
+    if application_type == ApplicationType.GARAGE_LICENCE:
+        # X7.1: the garage's own papers join the list; the charging station's are required only
+        # when the application asks for a charging point (Rule 11(6)-(7)). Before the form is
+        # filled the tick is unknown, so both sets are required (``wants_charging=None``).
+        papers.update(GARAGE_DOCUMENTS)
+        if wants_charging is False:
+            wanted.discard("electricity_meter")
+            wanted.discard("government_approval")
     if (
         application_type == ApplicationType.LICENCE_RENEWAL
         and kind == "DRIVING"
@@ -148,9 +172,11 @@ def _licence_documents(application_type: str, kind: str = "") -> tuple[RequiredD
     return tuple(replace(d, required=d.key in wanted) for d in papers.values())
 
 
-def documents_for(application_type: str, kind: str = "") -> tuple[RequiredDocument, ...]:
+def documents_for(
+    application_type: str, kind: str = "", wants_charging: bool | None = None
+) -> tuple[RequiredDocument, ...]:
     if application_type in LICENCE_DOC_TYPES:
-        return _licence_documents(application_type, kind)
+        return _licence_documents(application_type, kind, wants_charging)
     return REQUIRED.get(application_type, ())
 
 
@@ -166,10 +192,30 @@ def kind_of(application: Any) -> str:
     return str(LICENCE_KIND.get(application.type, ""))
 
 
+def wants_charging_of(application: Any) -> bool | None:
+    """Whether the application asks for a charging point (``None`` before the form is filled).
+
+    X7.1: a garage application may ask for a garage, a charging point or both; the charging
+    station's own papers (the meter, the Government's approval) are required only when it does.
+    """
+    sections = (application.form_data or {}).get("sections") or {}
+    if not sections:
+        return None
+    request = sections.get("request") or {}
+    if "wants_charging" not in request:
+        return None
+    return bool(request.get("wants_charging"))
+
+
 def documents_of(application: Any) -> tuple[RequiredDocument, ...]:
-    """The documents of an application, with the kind a renewal carries."""
-    return documents_for(application.type, kind_of(application))
+    """The documents of an application, with the kind a renewal carries and the tick a garage
+    application carries."""
+    return documents_for(application.type, kind_of(application), wants_charging_of(application))
 
 
-def by_key(application_type: str, key: str, kind: str = "") -> RequiredDocument | None:
-    return next((d for d in documents_for(application_type, kind) if d.key == key), None)
+def by_key(
+    application_type: str, key: str, kind: str = "", wants_charging: bool | None = None
+) -> RequiredDocument | None:
+    return next(
+        (d for d in documents_for(application_type, kind, wants_charging) if d.key == key), None
+    )

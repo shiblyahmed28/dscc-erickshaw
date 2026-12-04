@@ -1,5 +1,18 @@
 """X3.2: licence applications on the workflow engine — fee first, neutral states, policies,
-ISSUE_LICENCE, per-NID limits, required documents."""
+ISSUE_LICENCE, per-NID limits, required documents.
+
+X7.1 changed the vehicles these tests use. The **garage** type, which the generic engine's
+tests rode on, got its own chain (the verification and then the site visit — the licence is
+X7.2's business) and its own module-owned form (``apps/garage/application_form.py``). The
+generic engine is therefore tested on the types that still carry it:
+
+* the **renewal** for the free-form application and the generic chain (it has no module form
+  and no licence fee of its own — the renewal fee is paid first);
+* the **manufacturer** for the chain that issues a licence: the generic X3.2 shape is seeded
+  for it here (the way X5.1 and X5.2 do it) and the manufacturer module's own form fills it.
+
+Nothing was weakened: the same rules are checked, on a type that still has them.
+"""
 
 from datetime import timedelta
 
@@ -28,7 +41,9 @@ T = ApplicationType
 
 
 @pytest.fixture
-def officer(admin_user):
+def officer(admin_user, ward):
+    """The ward is here because the garage application (the vehicle of the generic engine's
+    tests) resolves its premises pin to a ward."""
     for cmd in ("seed_fees", "seed_policies"):
         call_command(cmd, verbosity=0)
     for t in LICENCE_TYPES:  # documents are tested on their own below
@@ -70,12 +85,67 @@ def company(officer):
     )
 
 
-def run(app, officer, *, licence_fee=True):
-    """APP_FEE_DUE → FORM_OPEN → SUBMITTED → … → ISSUED with a dummy form."""
-    assert app.state == S.APP_FEE_DUE and app.application_no == ""
+def generic_chain(officer, app_type=T.GARAGE_LICENCE, fee="GAR_LIC"):
+    """Seed the generic X3.2 chain (verification, decision, licence fee, issue) for a type.
+
+    X5.1 replaced the manufacturer's chain with the committee round and X7.1 the garage's with
+    the verification and the site visit. The generic engine — the thing X3.2 built — is still
+    what the ``ISSUE_LICENCE`` action and the ``LICENCE_FEE_DUE`` state belong to, so the tests
+    that exercise them seed the generic shape here (the way ``apps/manufacturing/tests`` does)."""
+    from apps.workflow.management.commands import seed_policies
+
+    seed_policies._seed_chain(
+        app_type,
+        "কর্মকর্তা",
+        "Officer chain",
+        seed_policies._licence_steps(fee),
+        None,
+        replace=True,
+    )
+
+
+def renewal(officer, person, kind="GARAGE"):
+    """A licence renewal: the generic chain, the renewal fee paid first, and no module form.
+
+    The garage kind is used because a driving renewal carries its own paper (the medical
+    certificate, when ``DL_RENEWAL_REQUIRES_MEDICAL`` is on) — the renewal's own papers are
+    tested on their own below."""
+    from apps.licensing import services as licensing
+
+    licence = licensing.issue(actor=officer, kind=kind, holder_person=person)
+    return licence_apps.create(
+        actor=officer, type=T.LICENCE_RENEWAL, applicant=person, renews=licence.pk
+    )
+
+
+def garage_form():
+    """The garage module's own form (the sections its application carries)."""
+    from apps.garage.tests import test_x71_garage_application as g
+
+    return g.garage_form()
+
+
+def garage_application(officer, person):
+    """A garage application on the generic chain, with the module's form filled in (the module
+    owns the form; the engine owns the chain)."""
+    generic_chain(officer)
+    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
     app = pay_fee(app, officer)
+    licence_apps.save_form(actor=officer, application=app, sections=garage_form())
+    return app
+
+
+def run(app, officer, *, licence_fee=True, form=True):
+    """APP_FEE_DUE → FORM_OPEN → SUBMITTED → … → ISSUED with a dummy form.
+
+    A module-owned form is already filled when the application arrives here (``form=False``),
+    so the free-form save is skipped."""
+    if app.state == S.APP_FEE_DUE:
+        assert app.application_no == ""
+        app = pay_fee(app, officer)
     assert app.state == S.FORM_OPEN and app.application_no
-    licence_apps.save_form(actor=officer, application=app, sections={"dummy": {"ok": True}})
+    if form:
+        licence_apps.save_form(actor=officer, application=app, sections={"dummy": {"ok": True}})
     licence_apps.submit(actor=officer, application=app)
     app.refresh_from_db()
     seen = [app.state]
@@ -100,9 +170,9 @@ def run(app, officer, *, licence_fee=True):
 
 
 def test_a_garage_licence_application_runs_to_issued_and_creates_the_licence(officer, person):
-    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
+    app = garage_application(officer, person)
     assert app.invoices.get().lines.get().code == "GAR_APP"
-    app = run(app, officer)
+    app = run(app, officer, form=False)
     licence = Licence.objects.get(source_application=app)
     assert licence.kind == "GARAGE" and licence.holder_person == person
     assert app.application_no.startswith("GLA-")
@@ -110,7 +180,8 @@ def test_a_garage_licence_application_runs_to_issued_and_creates_the_licence(off
 
 
 def test_a_garage_licence_application_runs_to_issued(officer, person):
-    app = run(licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer)
+    app = garage_application(officer, person)
+    app = run(app, officer, form=False)
     assert Licence.objects.get(source_application=app).kind == "GARAGE"
 
 
@@ -233,7 +304,8 @@ def test_withdrawing_cancels_the_unpaid_fee(officer, person):
 def test_issue_licence_is_idempotent(officer, person):
     from apps.licensing import application_issue
 
-    app = run(licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer)
+    app = garage_application(officer, person)
+    app = run(app, officer, form=False)
     first = Licence.objects.get(source_application=app)
     again = application_issue.issue_for_application(app, officer)
     assert again.pk == first.pk and Licence.objects.filter(source_application=app).count() == 1
@@ -272,24 +344,32 @@ def test_licence_transitions(current, to, ok):
 def test_each_licence_type_has_its_policy(officer):
     from apps.workflow.models import ApprovalPolicy
 
+    # X7.1: the garage chain ends at the **site visit** — the visit, the decision and the
+    # licences are X7.2's business. X6.2/X6.3: the driving chain goes on after the learner
+    # permit is issued (the exam, the fee, the decision and the second issue).
+    last_code = {
+        T.DRIVING_LICENCE: "ISSUE_LICENCE",
+        T.GARAGE_LICENCE: "SITE_VISIT",
+    }
     for t in LICENCE_TYPES:
         policy = ApprovalPolicy.objects.get(application_type=t, is_active=True)
         codes = list(policy.steps.order_by("step_no").values_list("code", flat=True))
         assert codes[0] == "SUBMIT"
-        # X6.2: the driving chain is the one licence chain that goes on after the issue — the
-        # learner permit is issued and the driving exam follows (ADR-X53). X6.3 gave it its tail:
-        # the fee, the decision and the second issue (the DRIVING licence).
-        assert codes[-1] == ("ISSUE_LICENCE" if t == T.DRIVING_LICENCE else "ISSUE")
+        assert codes[-1] == last_code.get(t, "ISSUE")
         # the fee paid after the approval (the map); the driving chain pays its own fees in its
-        # own payment stages, before each decision (X6.1, X6.3)
-        assert ("LICENCE_FEE" in codes) is (t in licence_apps.LICENCE_FEE or t == T.DRIVING_LICENCE)
+        # own payment stages, before each decision (X6.1, X6.3). X7.1: the garage chain has no
+        # licence fee of its own — the GAR_LIC fee is X7.2's business.
+        assert ("LICENCE_FEE" in codes) is (
+            (t in licence_apps.LICENCE_FEE and t != T.GARAGE_LICENCE) or t == T.DRIVING_LICENCE
+        )
     call_command("seed_policies", verbosity=0)  # idempotent
     assert ApprovalPolicy.objects.filter(application_type__in=LICENCE_TYPES).count() == 5
 
 
 def test_a_rejected_licence_application_ends_rejected(officer, person):
-    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
+    app = renewal(officer, person)
     app = pay_fee(app, officer)
+    licence_apps.save_form(actor=officer, application=app, sections={"dummy": {"ok": True}})
     licence_apps.submit(actor=officer, application=app)
     task = ApprovalTask.objects.get(application=app, status=TaskStatus.PENDING)
     approvals.reject(
@@ -344,13 +424,12 @@ def test_required_documents_come_from_the_setting(officer, person):
     from apps.workflow import required_documents
 
     setting.change_setting(
-        actor=officer, key="LICENCE_DOCS_GARAGE_LICENCE", value=["medical_certificate"]
+        actor=officer, key="LICENCE_DOCS_LICENCE_RENEWAL", value=["medical_certificate"]
     )
-    required = [d.key for d in required_documents.documents_for(T.GARAGE_LICENCE) if d.required]
+    required = [d.key for d in required_documents.documents_for(T.LICENCE_RENEWAL) if d.required]
     assert required == ["medical_certificate"]
-    app = pay_fee(
-        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
-    )
+    app = pay_fee(renewal(officer, person), officer)
+    licence_apps.save_form(actor=officer, application=app, sections={"dummy": {"ok": True}})
     with pytest.raises(BusinessRuleError) as exc:
         licence_apps.submit(actor=officer, application=app)
     assert exc.value.code == "DOCUMENTS_MISSING"
@@ -432,9 +511,8 @@ def test_the_licence_application_number_has_its_own_series(officer, person):
 def test_a_returned_licence_application_is_resubmitted_and_issued(officer, person):
     from apps.workflow.models import ApprovalTask as Task
 
-    app = pay_fee(
-        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
-    )
+    app = pay_fee(renewal(officer, person), officer)
+    licence_apps.save_form(actor=officer, application=app, sections={"dummy": {"ok": True}})
     licence_apps.submit(actor=officer, application=app)
     task = Task.objects.get(application=app, status=TaskStatus.PENDING)
     approvals.return_for_correction(actor=officer, task=task, reason="add the trade licence")
@@ -446,16 +524,14 @@ def test_a_returned_licence_application_is_resubmitted_and_issued(officer, perso
     assert app.state == S.UNDER_VERIFICATION
     app = approve_next(app, officer)
     app = approve_next(app, officer)
-    app = pay_fee(app, officer)
     assert app.state == S.ISSUED
 
 
 def test_a_resubmit_still_needs_the_required_documents(officer, person):
     from apps.workflow.models import ApprovalTask as Task
 
-    app = pay_fee(
-        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
-    )
+    app = pay_fee(renewal(officer, person), officer)
+    licence_apps.save_form(actor=officer, application=app, sections={"dummy": {"ok": True}})
     licence_apps.submit(actor=officer, application=app)
     approvals.return_for_correction(
         actor=officer,
@@ -463,7 +539,7 @@ def test_a_resubmit_still_needs_the_required_documents(officer, person):
         reason="documents",
     )
     setting.change_setting(
-        actor=officer, key="LICENCE_DOCS_GARAGE_LICENCE", value=["trade_licence"]
+        actor=officer, key="LICENCE_DOCS_LICENCE_RENEWAL", value=["trade_licence"]
     )
     app.refresh_from_db()
     with pytest.raises(BusinessRuleError) as exc:
@@ -596,9 +672,7 @@ def test_a_warn_limit_is_kept_on_the_application(officer, person):
 
 
 def test_an_approved_applicant_may_withdraw_instead_of_paying(officer, person):
-    app = pay_fee(
-        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
-    )
+    app = garage_application(officer, person)
     licence_apps.submit(actor=officer, application=app)
     app.refresh_from_db()
     app = approve_next(approve_next(app, officer), officer)
@@ -651,6 +725,7 @@ def test_an_overturned_appeal_takes_the_place_again(officer, person):
     app = pay_fee(
         licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
     )
+    licence_apps.save_form(actor=officer, application=app, sections=garage_form())
     licence_apps.submit(actor=officer, application=app)
     approvals.reject(
         actor=officer,

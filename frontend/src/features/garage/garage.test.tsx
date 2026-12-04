@@ -1,0 +1,258 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import LicenceAppReviewPage from '@/features/licenceApps/pages/LicenceAppReviewPage'
+import LicenceApplicationPage from '@/features/licenceApps/pages/LicenceApplicationPage'
+import gar from '@/locales/bn/garage.json'
+import { renderWithProviders } from '@/test/utils'
+import GarageCounterPage from './pages/GarageCounterPage'
+
+const mocks = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  me: { data: undefined as unknown, isError: false },
+}))
+
+vi.mock('@/shared/api/client', async (orig) => ({
+  ...(await orig<typeof import('@/shared/api/client')>()),
+  apiFetch: mocks.apiFetch,
+}))
+
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => mocks.me,
+}))
+
+const OPTIONS = {
+  charger_types: ['AC', 'DC'],
+  ownership_bases: ['OWN', 'RENT'],
+  required_documents: ['nid_copy', 'trade_licence', 'premises_deed'],
+  optional_documents: [],
+  documents_of_wants: {
+    wants_garage: ['nid_copy', 'trade_licence', 'premises_deed', 'fire_safety'],
+    wants_charging: ['nid_copy', 'trade_licence', 'premises_deed', 'electricity_meter'],
+  },
+  sections: ['request', 'premises', 'garage', 'charging', 'safety'],
+  sections_of_wants: {
+    wants_garage: ['request', 'premises', 'garage', 'safety'],
+    wants_charging: ['request', 'premises', 'charging', 'safety'],
+  },
+  limits: {},
+}
+
+const GARAGE = {
+  id: 'g1',
+  type: 'GARAGE_LICENCE',
+  application_no: 'GLA-2026-000001',
+  state: 'FORM_OPEN',
+  state_label: { bn: 'ফরম খোলা', en: 'Form open' },
+  next_action: { bn: 'ফরম পূরণ করুন।', en: 'Fill the form.' },
+  created_at: '2026-12-04T10:00:00+06:00',
+  submitted_at: null,
+  form_open: true,
+  can_withdraw: true,
+  sections: {},
+  licence_kind: 'GARAGE',
+  invoices: [],
+  required_documents: [],
+  documents: [],
+  history: [],
+  licence: null,
+}
+
+const STAFF = {
+  ...GARAGE,
+  state: 'UNDER_VERIFICATION',
+  form_open: false,
+  sections: {
+    request: { wants_garage: true, wants_charging: false },
+    premises: { name_bn: 'ধানমন্ডি গ্যারেজ' },
+    garage: { capacity: 12, trade_licence_no: 'TL-1' },
+  },
+  applicant: {
+    id: 'p1',
+    name_bn: 'রুবিনা ইয়াসমিন',
+    name_en: 'RUBINA YASMIN',
+    nid: '1987654321',
+    mobile: '01911002233',
+    email: '',
+    address: 'ধানমন্ডি',
+  },
+  task: { id: 't1', step_bn: 'তথ্য ও নথি যাচাই', step_en: 'Verification', allow_reject: true },
+}
+
+const VERIFICATION = {
+  applicant: {
+    name_bn: 'রুবিনা ইয়াসমিন',
+    name_en: 'RUBINA YASMIN',
+    mobile: '01911002233',
+    email: '',
+    nid: '1987654321',
+    date_of_birth: '1990-01-01',
+  },
+  wants: { garage: true, charging: false },
+  form: { garage: { capacity: 12 } },
+  documents: [],
+  nid_check: { result: 'MATCHED', matched: ['name_bn'], mismatched: [], checked_at: '2026-12-04' },
+  missing_documents: [],
+  flags: [],
+}
+
+const COUNTER = {
+  ...GARAGE,
+  application_no: 'GLA-2026-000002',
+  state: 'APP_FEE_DUE',
+  form_open: true,
+  invoices: [
+    {
+      id: 'i1',
+      invoice_no: 'INV-2026-000011',
+      status: 'UNPAID',
+      total: '500.00',
+      codes: ['GAR_APP'],
+    },
+  ],
+  required_documents: [
+    { key: 'nid_copy', doc_type: 'NID_COPY', required: true, missing: true },
+    { key: 'trade_licence', doc_type: 'TRADE_LICENCE', required: true, missing: true },
+    { key: 'premises_deed', doc_type: 'PREMISES_DEED', required: true, missing: true },
+    { key: 'fire_safety', doc_type: 'FIRE_SAFETY', required: true, missing: true },
+  ],
+}
+
+function as(permissions: string[]) {
+  mocks.me = {
+    data: { id: 'u', permissions, scopes: {}, all_scope_codes: permissions, is_super_admin: false },
+    isError: false,
+  }
+}
+
+beforeEach(() => {
+  mocks.apiFetch.mockReset()
+  mocks.apiFetch.mockImplementation((path: string) => {
+    if (path.startsWith('/garage/citizen/options/')) return Promise.resolve(OPTIONS)
+    if (path.startsWith('/garage/options/')) return Promise.resolve(OPTIONS)
+    if (path.startsWith('/garage/verification/')) return Promise.resolve(VERIFICATION)
+    if (path.startsWith('/workflow/licence-applications/')) return Promise.resolve(STAFF)
+    if (path.startsWith('/garage/counter/applications/')) return Promise.resolve(COUNTER)
+    if (path.includes('/payments') || path.includes('/invoices')) return Promise.resolve([])
+    // the list endpoints of the review panels (appointments, checklists, committees)
+    if (path.startsWith('/licensing/') || path.startsWith('/workflow/checklist'))
+      return Promise.resolve([])
+    return Promise.resolve(GARAGE)
+  })
+})
+
+describe('the garage and charging point licence application (X7.1)', () => {
+  it('shows the applicant the sections, and only the ones the ticks ask for', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/g1' },
+    )
+    expect(
+      await screen.findByRole('form', { name: gar.application.section.request }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: gar.application.section.premises })).toBeInTheDocument()
+    // neither tick is on yet, so the garage and the charging parts are not asked for
+    expect(screen.queryByRole('form', { name: gar.application.section.garage })).toBeNull()
+    expect(screen.queryByRole('form', { name: gar.application.section.charging })).toBeNull()
+    // the safety part is always asked for
+    expect(screen.getByRole('form', { name: gar.application.section.safety })).toBeInTheDocument()
+  })
+
+  it('asks for the garage part once the garage tick is on', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/g1' },
+    )
+    const request = await screen.findByRole('form', { name: gar.application.section.request })
+    await user.click(within(request).getByLabelText(gar.application.field.wants_garage))
+    expect(
+      await screen.findByRole('form', { name: gar.application.section.garage }),
+    ).toBeInTheDocument()
+  })
+
+  it('saves one section on its own', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/g1' },
+    )
+    const premises = await screen.findByRole('form', { name: gar.application.section.premises })
+    await user.type(
+      within(premises).getByLabelText(gar.application.field.name_bn),
+      'ধানমন্ডি গ্যারেজ',
+    )
+    await user.click(within(premises).getByRole('button', { name: gar.application.save }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/licence-applications/g1/form/', {
+        method: 'PUT',
+        body: { sections: { premises: { name_bn: 'ধানমন্ডি গ্যারেজ' } } },
+      }),
+    )
+  })
+
+  it('gives the officer the applicant in full, the form and the NID check', async () => {
+    as(['page.approvals', 'approval.act', 'page.applications'])
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceAppReviewPage />} />
+      </Routes>,
+      { route: '/licence-applications/g1' },
+    )
+    // the NID is shown in full on the staff screen (ADR-X01)
+    expect(await screen.findByText('1987654321')).toBeInTheDocument()
+    expect(screen.getByText(gar.application.field.capacity)).toBeInTheDocument()
+    expect(screen.getByText(gar.application.field.trade_licence_no)).toBeInTheDocument()
+    // the mock NID portal's result (the panel shows it with the time of the check)
+    expect(await screen.findByText(/MATCHED/)).toBeInTheDocument()
+  })
+})
+
+describe('the counter entry (X7.1)', () => {
+  function counter() {
+    return renderWithProviders(
+      <Routes>
+        <Route path="/garage/counter" element={<GarageCounterPage />} />
+      </Routes>,
+      { route: '/garage/counter' },
+    )
+  }
+
+  it('registers the applicant and asks for the papers of the garage', async () => {
+    as(['application.create_counter'])
+    const user = userEvent.setup()
+    counter()
+    const applicant = (await screen.findByRole('heading', { name: gar.counter.applicant }))
+      .parentElement as HTMLElement
+    await user.type(within(applicant).getByLabelText(gar.counter.nid), '1987654321')
+    await user.type(within(applicant).getByLabelText(gar.counter.nameBn), 'রুবিনা ইয়াসমিন')
+    await user.type(within(applicant).getByLabelText(gar.counter.dateOfBirth), '1990-01-01')
+    await user.click(screen.getByRole('button', { name: gar.counter.create }))
+    // the garage's own papers (the charging station's are not asked for yet)
+    expect(await screen.findByText(gar.document.nid_copy)).toBeInTheDocument()
+    expect(screen.getByText(gar.document.trade_licence)).toBeInTheDocument()
+    expect(screen.getByText(gar.document.fire_safety)).toBeInTheDocument()
+    expect(screen.queryByText(gar.document.electricity_meter)).toBeNull()
+  })
+
+  it('sends the applicant to the payment panel while the fee is due', async () => {
+    as(['application.create_counter'])
+    const user = userEvent.setup()
+    counter()
+    const applicant = (await screen.findByRole('heading', { name: gar.counter.applicant }))
+      .parentElement as HTMLElement
+    await user.type(within(applicant).getByLabelText(gar.counter.nid), '1987654321')
+    await user.type(within(applicant).getByLabelText(gar.counter.nameBn), 'রুবিনা ইয়াসমিন')
+    await user.type(within(applicant).getByLabelText(gar.counter.dateOfBirth), '1990-01-01')
+    await user.click(screen.getByRole('button', { name: gar.counter.create }))
+    expect(await screen.findByText(gar.counter.payAtCounter)).toBeInTheDocument()
+  })
+})

@@ -2338,6 +2338,23 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "গাড়ির সাথে চালক নিযোগ করতে হলে ওই চালকের বৈধ ড্রাইভিং লাইসেন্স থাকতে হবে।",
         "A driver may be assigned to a vehicle only with a valid driving licence.",
     ),
+    # ---- X7.1: the garage and charging point licence (the application and its verification)
+    "GAR_FORM_INVALID": (
+        "ফরমের কিছু তথ্য সঠিক নয়।",
+        "Some details in the form are not valid.",
+    ),
+    "GAR_FORM_INCOMPLETE": (
+        "জমা দেওয়ার আগে ফরমের সব তথ্য সংরক্ষণ করুন।",
+        "Save all the sections of the form before you submit.",
+    ),
+    "GAR_NO_LICENCE_KIND_REQUESTED": (
+        "গ্যারেজ না চার্জিং পয়েন্ট — অন্তত একটি আবেদন করতে হবে।",
+        "Apply for a garage, a charging point, or both: at least one is needed.",
+    ),
+    "GAR_WARD_OVERRIDE_REASON_REQUIRED": (
+        "ওয়ার্ড বদলানোর কারণ লিখতে হবে।",
+        "A reason must be given for changing the ward.",
+    ),
 }
 
 

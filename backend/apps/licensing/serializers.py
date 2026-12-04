@@ -8,6 +8,7 @@ from rest_framework import serializers as s
 
 from . import selectors
 from .documents import TITLES
+from .enums import LicenceStatus
 from .models import Licence, LicenceEvent
 
 
@@ -115,7 +116,8 @@ class _PermitSerializer(s.Serializer):
 
     id = s.UUIDField()
     licence_no = s.CharField()
-    status = s.CharField()
+    # the same choices as a licence's own status (the enum is overridden in the schema settings)
+    status = s.ChoiceField(choices=LicenceStatus.choices)
     status_reason = s.CharField()
     valid_from = s.DateField()
     valid_until = s.DateField(allow_null=True)

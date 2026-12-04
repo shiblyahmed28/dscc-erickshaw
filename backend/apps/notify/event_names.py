@@ -146,6 +146,10 @@ NAMES: dict[str, tuple[str, str]] = {
         "Driving licence fee due",
     ),
     "driving.licence_issued": ("ড্রাইভিং লাইসেন্স ইস্যু", "Driving licence issued"),
+    # ---- X7.1: the garage and charging point licence (the application and its verification)
+    "garage.fee_due": ("গ্যারেজ লাইসেন্স ফি পরিশোধের আহ্বান", "Garage licence fee due"),
+    "garage.returned": ("গ্যারেজ আবেদন ফেরত", "Garage application returned"),
+    "garage.approved": ("গ্যারেজ আবেদন যাচাই সম্পন্ন", "Garage application verified"),
     # ---------------------------------------------------------------- Reports (W11.1)
     "export.ready": ("রপ্তানি প্রস্তুত", "Export ready"),
 }
@@ -197,6 +201,13 @@ DYNAMIC_EMITS: dict[str, frozenset[str]] = {
             # X6.3: the driving licence's own two events
             "driving.licence_fee_due",
             "driving.licence_issued",
+        }
+    ),
+    "garage/notifications.py": frozenset(  # X7.1: the garage application's own events
+        {
+            "garage.fee_due",
+            "garage.returned",
+            "garage.approved",
         }
     ),
 }

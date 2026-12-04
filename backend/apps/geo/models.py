@@ -240,7 +240,13 @@ class _Place(MasterModel):
 
 
 class ChargingPoint(_Place):
-    pass
+    """A charging point (Rule 11). X7.1: the owner link is what lets the per-NID limit of the
+    charging licences count this person's points (``NID_LIMIT_CHARGING``); it is a string
+    reference because geo sits below person (layering)."""
+
+    owner_person = models.ForeignKey(
+        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
 
 
 class ParkingArea(_Place):

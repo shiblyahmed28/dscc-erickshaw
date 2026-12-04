@@ -1,4 +1,9 @@
-"""X3.2: the licence application API (citizen own-only, the fee gate over HTTP, staff review)."""
+"""X3.2: the licence application API (citizen own-only, the fee gate over HTTP, staff review).
+
+X7.1 gave the garage application its own form (the module owns it), so the tests that fill a
+form send the garage's own sections — the free-form ``{"premises": {"a": 1}}`` the X3.2 tests
+used is refused by the module now.
+"""
 
 import pytest
 from django.core.management import call_command
@@ -22,7 +27,9 @@ def client(user):
 
 
 @pytest.fixture
-def officer(admin_user):
+def officer(admin_user, ward):
+    """The ward is here because the garage application (the vehicle of these tests) resolves its
+    premises pin to a ward."""
     for cmd in ("seed_fees", "seed_policies"):
         call_command(cmd, verbosity=0)
     for t in LICENCE_TYPES:
@@ -40,6 +47,13 @@ def citizen(officer, django_user_model):
     )
 
 
+def garage_form():
+    """The garage module's own sections (the form the applicant sends)."""
+    from apps.garage.tests import test_x71_garage_application as g
+
+    return g.garage_form()
+
+
 def test_a_citizen_starts_a_garage_licence_and_sees_the_fee_first(officer, citizen):
     c = client(citizen)
     resp = c.post(CIT, {"type": "GARAGE_LICENCE"}, format="json")
@@ -55,8 +69,9 @@ def test_a_citizen_starts_a_garage_licence_and_sees_the_fee_first(officer, citiz
     invoices.mock_pay(actor=officer, invoice_id=body["invoices"][0]["id"])
     opened = c.get(f"{CIT}{app_id}/").json()
     assert opened["state"] == "FORM_OPEN" and opened["application_no"].startswith("GLA-")
-    saved = c.put(f"{CIT}{app_id}/form/", {"sections": {"premises": {"a": 1}}}, format="json")
-    assert saved.status_code == 200 and saved.json()["sections"] == {"premises": {"a": 1}}
+    saved = c.put(f"{CIT}{app_id}/form/", {"sections": garage_form()}, format="json")
+    assert saved.status_code == 200, saved.content
+    assert saved.json()["sections"]["request"]["wants_garage"] is True
     done = c.post(f"{CIT}{app_id}/submit/")
     assert done.status_code == 200 and done.json()["state"] == "UNDER_VERIFICATION"
     assert [a["id"] for a in c.get(CIT).json()] == [app_id]
@@ -95,6 +110,7 @@ def test_staff_review_shows_the_applicant_in_full_and_the_open_task(
     c = client(citizen)
     app = c.post(CIT, {"type": "GARAGE_LICENCE"}, format="json").json()
     invoices.mock_pay(actor=officer, invoice_id=app["invoices"][0]["id"])
+    c.put(f"{CIT}{app['id']}/form/", {"sections": garage_form()}, format="json")
     c.post(f"{CIT}{app['id']}/submit/")
     url = f"/api/v1/workflow/licence-applications/{app['id']}/"
     body = client(officer).get(url).json()
@@ -108,7 +124,7 @@ def test_staff_review_shows_the_applicant_in_full_and_the_open_task(
     from apps.geo.models import OpZone
 
     zone = OpZone.objects.create(
-        code="ZX", area_code_bn="ক", area_code_en="KA", name_bn="অঞ্চল", name_en="Zone X",
+        code="ZX", area_code_bn="খ", area_code_en="KB", name_bn="অঞ্চল", name_en="Zone X",
         colour_name_bn="লাল", colour_name_en="Red", colour_hex="#C0392B",
     )  # fmt: skip
     grant(scoped, "page.applications", scope_type=ScopeType.OP_ZONE, scope_ids=[zone.pk])
@@ -141,5 +157,6 @@ def test_unsubmitted_licence_applications_are_the_applicants_alone(officer, citi
     assert client(officer).get(url).status_code == 404  # fee due: not in review
     invoices.mock_pay(actor=officer, invoice_id=app["invoices"][0]["id"])
     assert client(officer).get(url).status_code == 404  # form open: still the applicant's
+    client(citizen).put(f"{CIT}{app['id']}/form/", {"sections": garage_form()}, format="json")
     client(citizen).post(f"{CIT}{app['id']}/submit/")
     assert client(officer).get(url).status_code == 200

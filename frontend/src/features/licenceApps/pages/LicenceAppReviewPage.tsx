@@ -13,6 +13,8 @@ import {
   DrivingVerificationPanel,
   LearnerPermitPanel,
 } from '@/features/driving/components/DrivingVerificationPanel'
+import { GarageSections } from '@/features/garage/components/GarageForm'
+import { GarageVerificationPanel } from '@/features/garage/components/GarageVerificationPanel'
 import { Field } from '@/features/iam/components/fields'
 import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
@@ -61,6 +63,8 @@ export default function LicenceAppReviewPage() {
   const sections = Object.entries(app.sections)
   // X6.1: the driving licence (the learner permit) has its own form and its own checks
   const driving = app.type === 'DRIVING_LICENCE'
+  // X7.1: the garage and charging point licence has its own form and its own checks
+  const garage = app.type === 'GARAGE_LICENCE'
 
   return (
     <div className="grid gap-4">
@@ -129,6 +133,8 @@ export default function LicenceAppReviewPage() {
           <ManufacturerSections sections={app.sections} />
         ) : driving ? (
           <DrivingSections sections={app.sections} />
+        ) : garage ? (
+          <GarageSections sections={app.sections} />
         ) : (
           sections.map(([name, fields]) => (
             <div key={name} className="grid gap-1">
@@ -231,6 +237,9 @@ export default function LicenceAppReviewPage() {
       {/* X6.1: the driving licence's own checks (the mock NID portal) and the learner permit */}
       {driving ? <DrivingVerificationPanel applicationId={app.id} /> : null}
       {driving ? <LearnerPermitPanel applicationId={app.id} /> : null}
+
+      {/* X7.1: the garage application's own checks (the mock NID portal) */}
+      {garage ? <GarageVerificationPanel applicationId={app.id} /> : null}
 
       <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
         <h2 className="m-0 text-base font-semibold">{t('apps.review.task')}</h2>

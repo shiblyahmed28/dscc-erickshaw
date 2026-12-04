@@ -100,7 +100,7 @@ Conventions seen in every table: UUID `id`, `created_at/by`, `updated_at/by` (Ba
   - constraints: Unique:geo_area_ward_name_en_uniq, Unique:geo_area_ward_name_bn_only_uniq, Check:geo_area_has_a_name
   - indexes: geo_area_ward_active
 - **geo_areaimportbatch** (AreaImportBatch): file_name:CharField; rows:PositiveIntegerField; created_count:PositiveIntegerField; updated_count:PositiveIntegerField; status:CharField[APPLIED|ROLLED_BACK]; rolled_back_at:DateTimeField; changes:JSONField
-- **geo_chargingpoint** (ChargingPoint): is_active:BooleanField; name_bn:CharField; name_en:CharField; ward→geo_ward; location:PointField; capacity:PositiveIntegerField; licence_no:CharField; licence_valid_to:DateField; operator_name:CharField; status:CharField[PENDING|APPROVED|SUSPENDED|CLOSED]; is_sample:BooleanField
+- **geo_chargingpoint** (ChargingPoint): is_active:BooleanField; name_bn:CharField; name_en:CharField; ward→geo_ward; location:PointField; capacity:PositiveIntegerField; licence_no:CharField; licence_valid_to:DateField; operator_name:CharField; status:CharField[PENDING|APPROVED|SUSPENDED|CLOSED]; is_sample:BooleanField; owner_person→person_person (X7.1 — the charging point's owner is the applicant of the charging licence; it is what makes the per-NID limit of the charging licences countable)
 - **geo_garage** (Garage): is_active:BooleanField; garage_no:CharField(U); name_bn:CharField; name_en:CharField; owner_person→person_person; address_bn:TextField; address_en:TextField; area→geo_area; area_other_text:CharField; address_line:CharField; ward→geo_ward; ward_overridden:BooleanField (X1.2, also on charging points and parking areas); location:PointField; capacity:PositiveIntegerField; photo_file→core_file (purpose GARAGE_PHOTO); has_charging:BooleanField; uses_solar:BooleanField; charging_licence_no:CharField; charging_licence_valid_to:DateField; status:CharField[PENDING|APPROVED|SUSPENDED|CLOSED]; is_sample:BooleanField
 - **geo_opzone** (OpZone): is_active:BooleanField; code:CharField(U); zone_number:PositiveSmallIntegerField(U); area_code_bn:CharField(U); area_code_en:CharField(U); name_bn:CharField; name_en:CharField; colour_name_bn:CharField; colour_name_en:CharField; colour_hex:CharField; colour_print_code:CharField; boundary:MultiPolygonField; quota:PositiveIntegerField; quota_approval_ref:CharField; effective_from:DateField; effective_to:DateField; is_sample:BooleanField
 - **geo_parkingarea** (ParkingArea): is_active:BooleanField; name_bn:CharField; name_en:CharField; ward→geo_ward; location:PointField; capacity:PositiveIntegerField; licence_no:CharField; licence_valid_to:DateField; operator_name:CharField; status:CharField[PENDING|APPROVED|SUSPENDED|CLOSED]; is_sample:BooleanField
@@ -532,7 +532,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `geo_adminzone` | AdminZone | is_active, number, name_bn, name_en, boundary, boundary_source | — |
 | `geo_area` | Area | is_active, ward_id → geo_ward, name_en, name_bn, aliases, op_zone_override_id → geo_opzone, location, source, import_batch_id → geo_areaimportbatch, search_text | geo_area_ward_name_en_uniq, geo_area_ward_name_bn_only_uniq, geo_area_has_a_name |
 | `geo_areaimportbatch` | AreaImportBatch | file_name, rows, created_count, updated_count, status, rolled_back_at, changes | — |
-| `geo_chargingpoint` | ChargingPoint | is_active, name_bn, name_en, ward_id → geo_ward, ward_overridden, location, capacity, licence_no, licence_valid_to, operator_name, status, is_sample | — |
+| `geo_chargingpoint` | ChargingPoint | is_active, name_bn, name_en, ward_id → geo_ward, ward_overridden, location, capacity, licence_no, licence_valid_to, operator_name, status, is_sample, owner_person_id → person_person | — |
 | `geo_garage` | Garage | is_active, garage_no, name_bn, name_en, owner_person_id → person_person, address_bn, address_en, area_id → geo_area, area_other_text, address_line, ward_id → geo_ward, ward_overridden, location, capacity, has_charging, uses_solar, charging_licence_no, charging_licence_valid_to, photo_file_id → core_file, status, is_sample | — |
 | `geo_opzone` | OpZone | is_active, code, zone_number, area_code_bn, area_code_en, name_bn, name_en, colour_name_bn, colour_name_en, colour_hex, colour_print_code, boundary, quota, quota_approval_ref, effective_from, effective_to, is_sample | — |
 | `geo_parkingarea` | ParkingArea | is_active, name_bn, name_en, ward_id → geo_ward, ward_overridden, location, capacity, licence_no, licence_valid_to, operator_name, status, is_sample | — |
@@ -706,6 +706,8 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | fleet | Shift | DAY, NIGHT, FULL |
 | fleet | SubmissionStatus | DRAFT, SUBMITTED |
 | fleet | VehicleStatus | DRAFT, REGISTERED, SUSPENDED, CANCELLED, END_OF_LIFE |
+| garage | ChargerType | AC, DC, AC_DC |
+| garage | OwnershipBasis | OWN, RENT |
 | geo | AreaSource | MAP_EXTRACT, MANUAL, IMPORT, OFFICER_ADDED |
 | geo | BoundarySource | OFFICIAL, OSM, DSCC_MAP_TRACED, SAMPLE |
 | geo | GarageStatus | PENDING, APPROVED, SUSPENDED, CLOSED |
