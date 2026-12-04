@@ -426,7 +426,10 @@ def test_the_submit_is_refused_while_a_required_paper_is_missing(officer, applic
 
 
 def test_the_officer_approves_the_verification_and_the_site_visit_comes_next(officer, applicant):
-    """The verification step ends at ``AWAITING_ISSUE``; the site visit (X7.2) is the next step."""
+    """The verification step ends at ``AWAITING_ISSUE``; the site visit (X7.2) is the next step.
+
+    X7.2 completed the chain: the site visit is followed by the CRO's decision, the licence fee
+    and the issue."""
     app = submitted(officer, applicant)
     assert app.state == S.UNDER_VERIFICATION
     task = open_task(app)
@@ -435,7 +438,14 @@ def test_the_officer_approves_the_verification_and_the_site_visit_comes_next(off
     app.refresh_from_db()
     assert app.state == S.AWAITING_ISSUE
     steps = list(app.workflow_steps.order_by("step_no"))
-    assert [s.code for s in steps] == ["SUBMIT", "VERIFICATION", "SITE_VISIT"]
+    assert [s.code for s in steps] == [
+        "SUBMIT",
+        "VERIFICATION",
+        "SITE_VISIT",
+        "DECISION",
+        "LICENCE_FEE",
+        "ISSUE",
+    ]
     assert steps[2].role.code == "garage_inspector"
 
 

@@ -150,6 +150,17 @@ NAMES: dict[str, tuple[str, str]] = {
     "garage.fee_due": ("গ্যারেজ লাইসেন্স ফি পরিশোধের আহ্বান", "Garage licence fee due"),
     "garage.returned": ("গ্যারেজ আবেদন ফেরত", "Garage application returned"),
     "garage.approved": ("গ্যারেজ আবেদন যাচাই সম্পন্ন", "Garage application verified"),
+    # ---- X7.2: the licence fee and the licence itself
+    "garage.licence_fee_due": (
+        "গ্যারেজ লাইসেন্স ফি পরিশোধের আহ্বান",
+        "Garage licence fee due",
+    ),
+    "garage.licence_issued": ("গ্যারেজ লাইসেন্স ইস্যু", "Garage licence issued"),
+    # ---- X7.2: the expiry (the owner is told; the garage is hidden and its vehicles flagged)
+    "garage.licence_expired": (
+        "গ্যারেজ লাইসেন্সের মেয়াদ শেষ",
+        "Garage licence expired",
+    ),
     # ---------------------------------------------------------------- Reports (W11.1)
     "export.ready": ("রপ্তানি প্রস্তুত", "Export ready"),
 }
@@ -208,6 +219,14 @@ DYNAMIC_EMITS: dict[str, frozenset[str]] = {
             "garage.fee_due",
             "garage.returned",
             "garage.approved",
+            # X7.2: the licence fee and the licence itself
+            "garage.licence_fee_due",
+            "garage.licence_issued",
+        }
+    ),
+    "garage/expiry.py": frozenset(  # X7.2: the expiry of a garage or charging licence
+        {
+            "garage.licence_expired",
         }
     ),
 }

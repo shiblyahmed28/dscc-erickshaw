@@ -106,5 +106,23 @@
     "electricity_meter": "The electricity meter (copy)",
     "government_approval": "The Government approval",
     "medical_certificate": "Medical certificate"
+  },
+  "siteVisit": {
+    "title": "Garage and charging licence — site visit",
+    "subtitle": "The applications waiting for the visit to the premises. Book the visit and fill the site's checklist.",
+    "none": "No application is waiting for a site visit.",
+    "garage": "Garage licence",
+    "charging": "Charging point licence",
+    "open": "Open the visit",
+    "openApplication": "Open the application"
+  },
+  "licence": {
+    "title": "Garage and charging licence — the licences",
+    "subtitle": "The garage and charging point licences, and the day they are valid until.",
+    "none": "No licence yet.",
+    "number": "Licence number",
+    "kind": "Kind",
+    "validTo": "Valid until",
+    "expired": "The licence has ended"
   }
 }

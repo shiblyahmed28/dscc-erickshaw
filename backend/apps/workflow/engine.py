@@ -24,6 +24,7 @@ Callers hold the application row lock (``select_for_update``); nothing here comm
 
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -403,6 +404,29 @@ def fee_code_of(app: Application, step: ApplicationStep) -> str:
     return step.fee_code
 
 
+# X7.2: a payment step may carry **more than one** fee line. A module whose application asks for
+# more than one thing (a garage **and/or** a charging point) registers its own line list here and
+# the engine asks the module; a step with no rule keeps its single ``fee_code``.
+_FeeLines = Callable[[Application, ApplicationStep], list[tuple[str, int]]]
+_fee_lines: dict[str, _FeeLines] = {}
+
+
+def register_fee_lines(application_type: str, lines: _FeeLines) -> None:
+    """A module says which fee lines its payment step raises. The callback gets the application
+    and the step and answers with the lines (code, quantity), in order."""
+    _fee_lines[str(application_type)] = lines
+
+
+def fee_lines_of(app: Application, step: ApplicationStep) -> list[tuple[str, int]]:
+    """The fee lines a payment step raises: the module's own list when it registered one, else
+    the single line of the step's ``fee_code``."""
+    rule = _fee_lines.get(str(app.type))
+    if rule is not None:
+        return [(code, qty) for code, qty in rule(app, step) if code]
+    code = fee_code_of(app, step)
+    return [(code, 1)] if code else []
+
+
 def payment_invoice(app: Application, step: ApplicationStep, actor: Any) -> Any:
     """The invoice a payment step waits for: one already raised for this application with a line
     of that fee (it may be paid already, e.g. at the counter), else a new one. None when the fee
@@ -411,9 +435,10 @@ def payment_invoice(app: Application, step: ApplicationStep, actor: Any) -> Any:
     from apps.finance.enums import InvoiceKind, InvoiceStatus
     from apps.finance.models import Invoice
 
-    code = fee_code_of(app, step)
-    if not code:
+    lines = fee_lines_of(app, step)
+    if not lines:
         return None
+    code = lines[0][0]
     live = (InvoiceStatus.UNPAID, InvoiceStatus.PARTIAL, InvoiceStatus.PAID)
     existing: Any = (
         Invoice.objects.filter(application=app, status__in=live, lines__code=code)
@@ -432,7 +457,7 @@ def payment_invoice(app: Application, step: ApplicationStep, actor: Any) -> Any:
         existing = invoices.create_invoice(
             actor=actor,
             kind=InvoiceKind.FITNESS if code == "FITNESS" else InvoiceKind.APPLICATION,
-            lines=[(code, 1)],
+            lines=lines,
             payer_person=app.applicant_person,
             application=app,
             due_date=due,

@@ -9,6 +9,8 @@ Three things live here:
 * ``/garage/verification/{id}/`` — what the licence verification officer reads: the applicant in
   full (ADR-X01), the form, the documents and the mock NID check. The officer's decisions
   (approve / return / reject) go through the workflow's own task endpoints.
+* ``/garage/site-visit/applications/`` — the garage inspector's list (X7.2): the applications
+  waiting for the visit to the premises.
 
 Nothing of another person's is shown, and nothing is masked on the staff screens.
 """
@@ -28,7 +30,7 @@ from apps.workflow import licence_apps, licence_views
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.enums import Channel
 
-from . import enums, services
+from . import enums, services, site_visit
 from .serializers import (
     CounterApplicantInput,
     CounterDocumentInput,
@@ -187,6 +189,22 @@ class VerificationView(APIView):
     def get(self, request: Request, pk: str) -> Response:
         app = _app(request, pk)
         return Response(services.verification_summary(app))
+
+
+class SiteVisitListView(APIView):
+    """``GET``: the garage applications the garage inspector may reach — the ones waiting for
+    the site visit. The applicant is shown in full (ADR-X01).
+
+    The visit itself is booked through the X3.3 appointment panel and the site's checklist is
+    filled through the X3.3 checklist screen; the inspector's own decision goes through the
+    workflow's task endpoints (the same ones the CRO uses)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": VERIFY_PAGE}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        return Response({"rows": site_visit.rows_for(_user(request))})
 
 
 # ------------------------------------------------------------------ helpers

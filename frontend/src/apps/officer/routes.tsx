@@ -141,6 +141,7 @@ const LicenceAppReviewPage = lazy(() => import('@/features/licenceApps/pages/Lic
 const DrivingCounterPage = lazy(() => import('@/features/driving/pages/DrivingCounterPage'))
 const DrivingExamPage = lazy(() => import('@/features/driving/pages/DrivingExamPage'))
 const GarageCounterPage = lazy(() => import('@/features/garage/pages/GarageCounterPage'))
+const GarageSiteVisitPage = lazy(() => import('@/features/garage/pages/GarageSiteVisitPage'))
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 const ReportBuilderPage = lazy(() => import('@/features/reports/pages/ReportBuilderPage'))
 const RevenueByPayeePage = lazy(() => import('@/features/reports/pages/RevenueByPayeePage'))
@@ -531,6 +532,13 @@ export const routes: RouteObject[] = [
         'application.create_counter',
         <GarageCounterPage />,
         'nav:item.garageCounter',
+      ),
+      // X7.2: the garage inspector's list — the site visits to the premises
+      guarded(
+        'garage/site-visit',
+        'page.applications',
+        <GarageSiteVisitPage />,
+        'nav:item.garageSiteVisit',
       ),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),

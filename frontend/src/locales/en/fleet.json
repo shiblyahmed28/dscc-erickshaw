@@ -20,8 +20,10 @@
       "capacity": "Seats",
       "zone": "Zone",
       "owner": "Owner",
-      "status": "Status"
+      "status": "Status",
+      "garageLicence": "Garage licence"
     },
+    "garageLicenceExpired": "Garage licence has expired",
     "status": {
       "DRAFT": "Draft",
       "REGISTERED": "Registered",

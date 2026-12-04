@@ -4686,6 +4686,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/garage/site-visit/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: the garage applications the garage inspector may reach — the ones waiting for
+         *     the site visit. The applicant is shown in full (ADR-X01).
+         *
+         *     The visit itself is booked through the X3.3 appointment panel and the site's checklist is
+         *     filled through the X3.3 checklist screen; the inspector's own decision goes through the
+         *     workflow's task endpoints (the same ones the CRO uses).
+         */
+        get: operations["garage_site_visit_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/garage/verification/{id}/": {
         parameters: {
             query?: never;
@@ -16967,6 +16991,13 @@ export interface components {
             readonly colour_hex: string;
             readonly owner_name_bn: string;
             readonly owner_name_en: string;
+            /**
+             * @description True when the garage this vehicle is linked to today has a licence that has ended
+             *     (X7.2: the officer lists flag those vehicles).
+             */
+            readonly garage_licence_expired: boolean;
+            /** Format: date */
+            readonly garage_licence_valid_to: string;
             /** Format: date-time */
             readonly created_at: string;
             readonly chassis_no_raw: string;
@@ -17055,6 +17086,13 @@ export interface components {
             readonly colour_hex: string;
             readonly owner_name_bn: string;
             readonly owner_name_en: string;
+            /**
+             * @description True when the garage this vehicle is linked to today has a licence that has ended
+             *     (X7.2: the officer lists flag those vehicles).
+             */
+            readonly garage_licence_expired: boolean;
+            /** Format: date */
+            readonly garage_licence_valid_to: string;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -25042,6 +25080,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GarageFormOptions"];
+                };
+            };
+        };
+    };
+    garage_site_visit_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

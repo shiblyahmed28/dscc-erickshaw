@@ -11,7 +11,7 @@ committee stage is open, a booked factory visit shows VISIT_SCHEDULED. The other
 (X6, X7) decide what their exams and visits mean for them.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, time, timedelta
 from typing import Any
 
@@ -225,7 +225,26 @@ def licence_kind_of(app: Application) -> str:
     return str(((app.form_data or {}).get("licence") or {}).get("kind") or "")
 
 
+# X7.2: an application may need **more than one** licence kind, and which ones it needs can
+# depend on what the applicant asked for (a garage and/or a charging point). A module registers
+# its own resolver here and the engine asks the module; an application with no resolver keeps the
+# one kind of ``form_data["licence"]["kind"]``.
+_Purposes = Callable[[Application], tuple[str, ...]]
+_purposes: dict[str, _Purposes] = {}
+
+
+def register_purposes(application_type: str, purposes: _Purposes) -> None:
+    """A module says which appointment purposes its application needs. The callback gets the
+    application and answers with the purposes, in order."""
+    _purposes[str(application_type)] = purposes
+
+
 def purposes_for(app: Application) -> tuple[str, ...]:
+    """The appointment purposes this application may be given: the module's own answer when it
+    registered one, else the purposes of its licence kind."""
+    rule = _purposes.get(str(app.type))
+    if rule is not None:
+        return tuple(p for p in rule(app) if p)
     return PURPOSES_OF_KIND.get(licence_kind_of(app), ())
 
 

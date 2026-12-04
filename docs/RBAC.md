@@ -228,6 +228,22 @@ The chain is `SUBMIT → VERIFICATION (licence_verification_officer) → SITE_VI
 no `cro` right is needed for X7.1, and the `licence_verification_officer` cannot issue the
 licence.
 
+### The garage and charging point licence — the visit, the decision and the licences (X7.2, ADR-X58)
+
+X7.2 adds **no new permission** and **no new role**. The tail of the chain uses the rights the
+revision-X roles already hold:
+
+| Right | Who holds it | What it opens |
+| --- | --- | --- |
+| `page.applications` + `application.view` | `garage_inspector` (via `_LICENCE_STAFF`) | the **inspector's list** (`/garage/site-visit/applications/`) and the review page |
+| `page.appointments`, `appointment.schedule`, `page.checklists`, `checklist.fill` | `garage_inspector` | the site visit's booking and the site's checklist — the inspector's own screen (`/garage/site-visit`) shows the shared X3.3 panels |
+| `approval.act` + `page.approvals` | `cro` (via `_DECIDER`) | the **decision** on the garage application: approve, return or reject, with the gates `VISIT_DONE` and `CHECKLISTS_PASSED` |
+| `page.licences` | `garage_inspector`, `cro` (via `_LICENCE_STAFF`) | the licence list and a licence's profile |
+
+The **licence fee** and the **issue** are the chain's own stages (a payment stage and a system
+stage) — they need no right of their own, and the `licence_verification_officer` cannot reach
+them: the decision belongs to the **CRO** alone.
+
 ## Roles and permissions as the code defines them (generated)
 
 From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of date). The database may differ where an administrator changed a role. This section wins over any older table above.

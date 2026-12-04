@@ -187,6 +187,10 @@ class Garage(MasterModel):
     capacity = models.PositiveIntegerField(default=0)
     has_charging = models.BooleanField(default=False)
     uses_solar = models.BooleanField(default=False)  # Rule 11(2)
+    # X7.2: the garage's own licence (the number and the last day); the charging point's own
+    # licence sits in the two columns below
+    licence_no = models.CharField(max_length=50, blank=True)
+    licence_valid_to = models.DateField(null=True, blank=True)
     charging_licence_no = models.CharField(max_length=50, blank=True)
     charging_licence_valid_to = models.DateField(null=True, blank=True)
     photo_file = models.ForeignKey(

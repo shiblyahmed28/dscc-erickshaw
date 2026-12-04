@@ -209,16 +209,23 @@ def lock_garage(garage_id: Any) -> Garage:
 
 
 def pickable_garages() -> QuerySet[Garage]:
-    """What the pickers offer: approved, active garages with a free place (capacity 0: no limit)."""
+    """What the pickers offer: approved, active garages with a free place (capacity 0: no limit).
+
+    X7.2: a garage whose licence has ended is **hidden** (REVISION_X §8.4 item 5: "expiry hides the
+    garage from new applications"). The last day is the place's own column, the mirror of its
+    licence's last day; a garage with no licence yet (no last day) is not hidden.
+    """
+    today = timezone.localdate()
     taken = Count(
         "vehicle_links",
         filter=Q(
             vehicle_links__is_primary=True,
-            vehicle_links__period__contains=timezone.localdate(),
+            vehicle_links__period__contains=today,
         ),
     )
     return (
         Garage.objects.filter(is_active=True, status=GarageStatus.APPROVED)
+        .filter(Q(licence_valid_to__isnull=True) | Q(licence_valid_to__gte=today))
         .annotate(taken=taken)
         .filter(Q(capacity=0) | Q(taken__lt=F("capacity")))
         .select_related("ward__op_zone")

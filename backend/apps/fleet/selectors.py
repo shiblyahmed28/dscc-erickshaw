@@ -5,7 +5,7 @@ users and to the user who created them."""
 from datetime import date
 from typing import Any
 
-from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet, Subquery
 from django.utils import timezone
 
 from apps.core import city
@@ -30,7 +30,21 @@ def _today() -> date:
 
 
 def vehicle_queryset() -> QuerySet[Vehicle]:
-    return Vehicle.objects.select_related("model__manufacturer", "op_zone").order_by("-created_at")
+    """Every vehicle, with the last day of the licence of the garage it is linked to today
+    (X7.2: an officer list flags the vehicles of a garage whose licence has ended)."""
+    today = _today()
+    garage_valid_to = Subquery(
+        VehicleGarage.objects.filter(
+            vehicle=OuterRef("pk"),
+            is_primary=True,
+            period__contains=today,
+        ).values("garage__licence_valid_to")[:1]
+    )
+    return (
+        Vehicle.objects.select_related("model__manufacturer", "op_zone")
+        .annotate(garage_licence_valid_to=garage_valid_to)
+        .order_by("-created_at")
+    )
 
 
 def may_open_profile(user: Any, vehicle_id: Any) -> bool:

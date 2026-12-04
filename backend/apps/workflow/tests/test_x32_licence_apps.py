@@ -344,12 +344,13 @@ def test_licence_transitions(current, to, ok):
 def test_each_licence_type_has_its_policy(officer):
     from apps.workflow.models import ApprovalPolicy
 
-    # X7.1: the garage chain ends at the **site visit** — the visit, the decision and the
-    # licences are X7.2's business. X6.2/X6.3: the driving chain goes on after the learner
-    # permit is issued (the exam, the fee, the decision and the second issue).
+    # X7.2: the garage chain now goes all the way — the site visit, the CRO's decision, the
+    # licence fee and the issue — so it ends at ISSUE like every other licence type and it
+    # **does** carry a licence fee of its own (the lines GAR_LIC and/or CHG_LIC). X6.2/X6.3: the
+    # driving chain goes on after the learner permit is issued (the exam, the fee, the decision
+    # and the second issue).
     last_code = {
         T.DRIVING_LICENCE: "ISSUE_LICENCE",
-        T.GARAGE_LICENCE: "SITE_VISIT",
     }
     for t in LICENCE_TYPES:
         policy = ApprovalPolicy.objects.get(application_type=t, is_active=True)
@@ -357,10 +358,10 @@ def test_each_licence_type_has_its_policy(officer):
         assert codes[0] == "SUBMIT"
         assert codes[-1] == last_code.get(t, "ISSUE")
         # the fee paid after the approval (the map); the driving chain pays its own fees in its
-        # own payment stages, before each decision (X6.1, X6.3). X7.1: the garage chain has no
-        # licence fee of its own — the GAR_LIC fee is X7.2's business.
+        # own payment stages, before each decision (X6.1, X6.3). X7.2: the garage chain pays its
+        # licence fee after the CRO's decision.
         assert ("LICENCE_FEE" in codes) is (
-            (t in licence_apps.LICENCE_FEE and t != T.GARAGE_LICENCE) or t == T.DRIVING_LICENCE
+            (t in licence_apps.LICENCE_FEE) or t == T.DRIVING_LICENCE
         )
     call_command("seed_policies", verbosity=0)  # idempotent
     assert ApprovalPolicy.objects.filter(application_type__in=LICENCE_TYPES).count() == 5

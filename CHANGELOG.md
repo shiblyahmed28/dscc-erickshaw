@@ -13,6 +13,116 @@ Entry template:
 ### Known gaps
 ```
 
+## [X7.2] — 2026-12-04 — Garage and charging point licence: the site visit, the decision and the licences
+
+The second half of the garage and charging point licence: the **site visit**, the **CRO's
+decision**, the **licence fee** (one invoice, the lines `GAR_LIC` and/or `CHG_LIC`), the
+**licences** and the **places** they belong to, the **renewal**, the **expiry** and the
+inspector's own screen. One application may issue **two licences** (a garage and a charging
+point) and create **two places** (ADR-X58).
+
+### Added
+- **The licences** — `backend/apps/garage/issue.py`: the module **owns** its issue (registered with
+  `application_issue.register_issuer`), one transaction, **idempotent** (a repeat of the stage
+  returns the same licences and places untouched). Each licence is issued for its own kind
+  (`GARAGE`, `CHARGING`), its number and its 12-month validity come from the settings
+  (`LICENCE_VALIDITY_GARAGE`, `LICENCE_VALIDITY_CHARGING`), and its subject is the place.
+- **The places** — the garage and the charging point are created **with** the licences, status
+  `APPROVED`, each carrying its licence's number and last day. A garage that also holds a charging
+  point carries the charging licence's number and last day in its two charging columns (that
+  pair of columns is the link between the two places — there is no foreign key).
+- **The fee** — `workflow/engine.py::register_fee_lines` / `fee_lines_of`: a module answers with
+  its own fee lines. The garage module answers `GAR_LIC` and/or `CHG_LIC` by the application's
+  ticks, so **one invoice carries both** when both were asked for. The fee must stand — a payment
+  reversed or refunded after it moved the application on stops the issue (`GAR_FEE_NOT_PAID`).
+- **The chain's tail** — `seed_policies._garage_chain()` gained the decision and the issue:
+  `SITE_VISIT (garage_inspector) → DECISION (TASK, cro, entry AWAITING_DECISION) → LICENCE_FEE
+  (PAYMENT) → ISSUE (SYSTEM)`. The **gate failures** are shown in the review payload before the
+  click (`approvals.gate_failures`): the visit must be done and the checklist must have passed.
+- **The renewal** — `backend/apps/garage/renewal.py`: the renewal is the generic one
+  (`LICENCE_RENEWAL`, the fees `GAR_RENEW` / `CHG_RENEW`, `licensing.services.renew`), but the
+  module adds that **the place follows the licence** — the garage's (or the charging point's) own
+  last day is the licence's last day. The hook runs inside the renewal's transaction, so a
+  failure there fails the renewal.
+- **The expiry** — `backend/apps/garage/expiry.py`: the module listens to the generic
+  `licence.expired` and adds its own event `garage.licence_expired`, so the owner's message names
+  the garage. When the licence has ended the **garage is hidden from new applications**
+  (`geo.selectors.pickable_garages`) and the **vehicles linked to it are flagged** on the officer
+  lists.
+- **Three notifications** — `garage.licence_fee_due` (the licence fee is due after the CRO's
+  decision), `garage.licence_issued` (the licence itself) and `garage.licence_expired` (the
+  licence ended), all reaching the **APPLICANT** (the licence's holder) by SMS, EMAIL, IN_APP and
+  PUSH. Their context holds the application number, the fee, the licence number, the kind and the
+  last day — never a NID, a mobile number or an address.
+- **The inspector's screen** — `GET /garage/site-visit/applications/` (`backend/apps/garage/
+  site_visit.py`) and the frontend page `/garage/site-visit` (`GarageSiteVisitPage.tsx`): the
+  garage applications the inspector may reach, each with what it asks for (the **garage** /
+  **charging** chip) and its checklist kinds. Opening the visit shows the shared X3.3
+  **appointment panel** (the booking) and the shared X3.3 **checklist panel** (the site's own
+  checklist) — no new shared code was needed.
+- **The API** — `GET /garage/site-visit/applications/` (the inspector's list).
+- **ADR-X58** — one garage application may issue two licences; the places are created with them,
+  and the expiry is driven by the place's own last day.
+
+### Changed
+- **`fleet/selectors.py`** — the vehicle list annotates the last day of the garage's licence, and
+  **`fleet/serializers.py`** turns it into the flag `garage_licence_expired` (and shows
+  `garage_licence_valid_to`). The officer's list says which vehicles sit at a garage whose
+  licence has ended.
+- **`geo/selectors.pickable_garages`** — only garages whose licence has not ended are offered to
+  citizens and to the application forms.
+- **`geo/place_services`** — the status change returns a fresh locked object, so a caller reads
+  the licence's own last day after the write and not a stale one.
+- **`licensing/appointments.py`, `licensing/checklists.py`, `licensing/gates.py`,
+  `licensing/appointment_views.py`** — the shared X3.3 panels now carry the garage module's
+  checklist kinds (`GARAGE_SITE`, `CHARGING_SITE`) and the `SITE_VISIT` purpose.
+- **`workflow/licence_views.py`** — the review payload carries the gate failures, so the officer
+  sees *why* the approve button is disabled before clicking it.
+
+### Database (migrations: `geo/0009_garage_licence_columns`)
+- **`geo/0009_garage_licence_columns`** — the `Garage.licence_no` and the `Garage.licence_valid_to`
+  columns (the garage's own licence; the charging columns already existed) (reversible).
+
+### Fixed
+- **A stale read after a place's status change (MEDIUM)** — `place_services.set_place_status`
+  returned the object it had before the write, so a caller that read the new licence's last day
+  read the old one. It returns a fresh locked object now.
+- **The vehicle list did not say that a garage's licence had ended (MEDIUM)** — the fleet's
+  serializer read a field the queryset never annotated, so the flag was always false. The
+  queryset annotates it now and the serializer compares it with today.
+- **`mypy` did not narrow the optional date in the fleet serializer** — `bool(last_day) and …` is
+  not a narrowing for mypy; the annotation is explicit now.
+
+### Docs
+- `docs/DECISIONS.md` (**ADR-X58**), `docs/API.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md`,
+  `docs/UI_GUIDE.md`, `docs/reports/SYSTEM_INVENTORY.md`, `DATABASE.md`, `CONTEXT_CLAUDE.md`,
+  `TODO.md`, `STATUS.md`.
+
+### Known gaps
+- The **licence PDF** for a garage or charging point is the **generic** X3.1 licence PDF — it
+  carries the number, the holder and the QR, but the module has no title or note of its own yet.
+- The **hub report** lists the licence, but a garage licence is not a vehicle, so it does not
+  count towards a hub's quota — a charging hub's own report is X7.3's business.
+- The **licence fee is invoiced on the chain's payment stage**, not at the application — the
+  applicant pays `GAR_APP` first and `GAR_LIC` after the decision.
+- The **counter page** still points at the **shared** payment panel of X2.3, not at a
+  garage-specific one.
+- The **manual tests** are the human's to run and record (apply for both, the site visit, the
+  decision, the fee, the licence, the renewal, the expiry).
+- `make ci` and `make e2e` are the human's gate.
+
+### Tests
+- **Backend** — the whole suite in Docker with the whole machine (`pytest -q -n logical --dist
+  worksteal`): **3177 passed, 4 skipped, 0 failed** (25m25s). The module's own file
+  `apps/garage/tests/test_x72_garage_licence.py` (28 cases): the fee lines, the fee must stand,
+  the two licences, the two places, the idempotency, the renewal, the expiry, the gate failures,
+  the inspector's list and its permissions.
+- **Frontend** — the whole suite: **789 tests in 125 files, all passing**. The module's own file
+  `features/garage/garageSiteVisit.test.tsx` (4 cases): the list, the chips, the panels, and the
+  disabled approve button with the gate failures.
+- **Lint** — `ruff format --check` and `ruff check` clean; `mypy apps config` clean (811 files);
+  `tsc --noEmit` clean; `make docs-gen` regenerated and `make check-docs` in sync.
+
 ## [X7.1] — 2026-12-04 — Garage and charging point licence: the application and the verification
 
 The garage and charging point licence application (X7.1): one application covers a garage and/or a charging point — the fee `GAR_APP` first, then the module's own five-section form, the papers, and the DSCC verification. The chain reaches the **site visit**; the visit's screen, the CRO's decision, the `GAR_LIC` fee and the licences are **X7.2**.
@@ -47,8 +157,8 @@ The garage and charging point licence application (X7.1): one application covers
 - `docs/DECISIONS.md` (**ADR-X56**), `docs/API.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md`, `docs/UI_GUIDE.md`, `docs/reports/SYSTEM_INVENTORY.md`, `CONTEXT_CLAUDE.md`, `TODO.md`, `STATUS.md`.
 
 ### Known gaps
-- The **site visit's own screen and checklist** are X7.2 — X7.1 reaches the step, but the inspector's booking screen does not exist yet.
-- The **`GAR_LIC` fee, the CRO's decision and the licences** (and their PDFs) are X7.2.
+- The **site visit's own screen and checklist** are X7.2 — X7.1 reaches the step, but the inspector's booking screen does not exist yet. *(closed by X7.2)*
+- The **`GAR_LIC` fee, the CRO's decision and the licences** (and their PDFs) are X7.2. *(closed by X7.2)*
 - The application carries **no licence kind** yet (`licensing.Licence` of kind GARAGE / CHARGING is X7.2's), so it makes **no hub report** yet.
 - The module has **no renewal** — a garage licence renewal belongs to X7.2 with the licence itself.
 - The counter page points at the **shared** payment panel of X2.3, not at a garage-specific one.

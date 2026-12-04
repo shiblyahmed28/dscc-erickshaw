@@ -104,7 +104,7 @@ def _committee_asked(app: Application, kind: str) -> bool:
 
 
 def required_checklists(app: Application) -> tuple[str, ...]:
-    kinds = checklists.kinds_for(app)
+    kinds = checklists.kinds_for_application(app)
     change = _change(app)
     if not change:
         return kinds

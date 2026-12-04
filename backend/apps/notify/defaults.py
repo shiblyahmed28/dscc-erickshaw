@@ -1797,4 +1797,93 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---- X7.2: the licence fee (after the CRO's decision) and the licence itself
+    "garage.licence_fee_due": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
+        {
+            "SMS": Text(
+                "গ্যারেজ লাইসেন্স ফি দিতে হবে",
+                "Garage licence fee due",
+                "{{ fee_amount }} টাকা ফি আবেদন {{ application_no }} এর জন্য ({{ licence_kind }})। পোর্টালে ফি পরিশোধ করুন।",
+                "Pay the fee of {{ fee_amount }} for application {{ application_no }} ({{ licence_kind }}) in the portal.",
+            ),
+            "EMAIL": Text(
+                "গ্যারেজ লাইসেন্স ফি পরিশোধের আহ্বান: {{ application_no }}",
+                "Garage licence fee due: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্সের আবেদন {{ application_no }} ({{ licence_kind }}) অনুমোদিত হয়েছে। এর জন্য {{ fee_amount }} টাকা লাইসেন্স ফি পরিশোধ করতে হবে।",
+                "Dear {{ recipient_name }},\n\nYour garage and charging licence application {{ application_no }} ({{ licence_kind }}) has been approved. The licence fee of {{ fee_amount }} is due.",
+            ),
+            "IN_APP": Text(
+                "গ্যারেজ লাইসেন্স ফি দিতে হবে: {{ application_no }}",
+                "Garage licence fee due: {{ application_no }}",
+                "{{ fee_amount }} টাকা পরিশোধ করুন",
+                "Pay {{ fee_amount }}",
+            ),
+            "PUSH": Text(
+                "গ্যারেজ লাইসেন্স ফি দিতে হবে: {{ application_no }}",
+                "Garage licence fee due: {{ application_no }}",
+                "{{ fee_amount }} টাকা পরিশোধ করুন",
+                "Pay {{ fee_amount }}",
+            ),
+        },
+    ),
+    "garage.licence_issued": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
+        {
+            "SMS": Text(
+                "গ্যারেজ লাইসেন্স ইস্যু হয়েছে",
+                "Garage licence issued",
+                "লাইসেন্স {{ licence_no }} ইস্যু হয়েছে, মেয়াদ {{ valid_until }}।",
+                "Licence {{ licence_no }} is issued, valid until {{ valid_until }}.",
+            ),
+            "EMAIL": Text(
+                "গ্যারেজ লাইসেন্স ইস্যু: {{ licence_no }}",
+                "Garage licence issued: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্স ({{ licence_no }}) ইস্যু হয়েছে। এর মেয়াদ {{ valid_until }}।",
+                "Dear {{ recipient_name }},\n\nYour garage and charging licence ({{ licence_no }}) has been issued, valid until {{ valid_until }}.",
+            ),
+            "IN_APP": Text(
+                "গ্যারেজ লাইসেন্স ইস্যু: {{ licence_no }}",
+                "Garage licence issued: {{ licence_no }}",
+                "মেয়াদ {{ valid_until }}",
+                "Valid until {{ valid_until }}",
+            ),
+            "PUSH": Text(
+                "গ্যারেজ লাইসেন্স ইস্যু: {{ licence_no }}",
+                "Garage licence issued: {{ licence_no }}",
+                "মেয়াদ {{ valid_until }}",
+                "Valid until {{ valid_until }}",
+            ),
+        },
+    ),
+    # ---- X7.2: the expiry (the owner is told; the garage is hidden and its vehicles flagged)
+    "garage.licence_expired": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
+        {
+            "SMS": Text(
+                "গ্যারেজ লাইসেন্সের মেয়াদ শেষ",
+                "Garage licence expired",
+                "লাইসেন্স {{ licence_no }} ({{ licence_kind }}) এর মেয়াদ {{ valid_until }} তারিখে শেষ হয়েছে। নতুন লাইসেন্সের আবেদন করুন।",
+                "The licence {{ licence_no }} ({{ licence_kind }}) expired on {{ valid_until }}. Apply for a new licence.",
+            ),
+            "EMAIL": Text(
+                "গ্যারেজ লাইসেন্সের মেয়াদ শেষ: {{ licence_no }}",
+                "Garage licence expired: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্স ({{ licence_no }}) এর মেয়াদ {{ valid_until }} তারিখে শেষ হয়েছে। এই মেয়াদে আবার আবেদন করতে হবে; মেয়াদোত্তীর্ণ লাইসেন্সে নতুন যানবাহন যুক্ত করা যাবে না।",
+                "Dear {{ recipient_name }},\n\nYour garage and charging licence ({{ licence_no }}) expired on {{ valid_until }}. You must apply again; no new vehicle may be linked to an expired licence.",
+            ),
+            "IN_APP": Text(
+                "গ্যারেজ লাইসেন্সের মেয়াদ শেষ: {{ licence_no }}",
+                "Garage licence expired: {{ licence_no }}",
+                "মেয়াদ {{ valid_until }} তারিখে শেষ হয়েছে",
+                "Expired on {{ valid_until }}",
+            ),
+            "PUSH": Text(
+                "গ্যারেজ লাইসেন্সের মেয়াদ শেষ: {{ licence_no }}",
+                "Garage licence expired: {{ licence_no }}",
+                "মেয়াদ {{ valid_until }} তারিখে শেষ হয়েছে",
+                "Expired on {{ valid_until }}",
+            ),
+        },
+    ),
 }

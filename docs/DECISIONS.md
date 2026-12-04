@@ -138,6 +138,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X55 | The driver's minimum age is the `DL_MIN_AGE` setting, not the gazetted owner's age | Accepted (the X6 audit, 2026-12-04) |
 | ADR-X56 | The garage application has its own chain, its own form and its own papers; the generic engine is tested on the types that still carry it | Accepted (X7.1, 2026-12-04) |
 | ADR-X57 | A reverse migration deletes its own row with raw SQL, not with the ORM — the ORM's collector asks tables that the teardown has already dropped | Accepted (X7.1, 2026-12-04) |
+| ADR-X58 | One garage application may issue two licences; the places are created with them, and the expiry is driven by the place's own last day | Accepted (X7.2, 2026-12-04) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1366,3 +1367,86 @@ The X6.2 and X6.3 session logs' diagnosis of this failure is wrong and is correc
 `STATUS.md`. The general lesson for the audit phases: a failure that "reproduces on the
 pre-baseline" is **not** thereby a parallelism artefact — it was worth running the single failing
 case alone, which takes four minutes and settles it.
+
+### ADR-X58 One garage application may issue two licences; the places are created with them, and the expiry is driven by the place's own last day (2026-12-04)
+
+**Context.** X7.1 built the garage and charging point licence *application* and left the
+licences to X7.2. Three things in X7.2 have no answer in the machinery X3.2 built.
+
+The first is the **one application, two licences**. A garage application may tick
+`wants_garage`, `wants_charging` or both (REVISION_X §8.4: a garage **and/or** a charging
+point). The workflow engine, however, assumes one licence kind per application: the issuing
+step issues the licence the type's `LICENCE_KIND` names, and the chain validator
+(`engine._check_licence_chain`) wants one issuing step and one licence fee. The fee codes
+exist (`GAR_LIC`, `CHG_LIC`, and the renewals `GAR_RENEW`, `CHG_RENEW`), but a single fee
+column on a step cannot carry two lines.
+
+The second is the **places**. The geo `Garage` and the geo `ChargingPoint` are the subjects of
+the licences — the licence's QR resolves to the place, and the place is what the registration
+form picks (X7.3). The licences of other modules have a subject that already exists (a
+vehicle, a person, a chassis); the garage module has to **create** its subject, from the
+form the applicant filled (the premises pin, the ward, the capacity, the number of chargers),
+and the two places are created by **two** applications of the same form.
+
+The third is the **expiry**. REVISION_X §8.4 item 5 wants three things when the licence ends:
+the garage is hidden from new applications, the vehicles linked to it are flagged on the
+officer lists, and the owner is notified. The first two are **reads**, and they must be right
+even if the nightly `licensing.daily` job has not run yet — an expired garage offered in a
+picker is a licence issued in the past.
+
+**Decision.**
+
+1. **One application may issue two licences, and the engine asks the module for the fee
+   lines.** `engine.register_fee_lines(type, callback)` lets a module say which lines a payment
+   step raises; `engine.fee_lines_of(app, step)` asks the module first and falls back to the
+   step's single `fee_code`. The garage module registers `kinds.fee_lines`, which answers with
+   `GAR_LIC` and/or `CHG_LIC` — one line each, quantity one — from the application's ticks. The
+   **one invoice** carries both lines (the prompt's own requirement: "one invoice with lines
+   `GAR_LIC` and/or `CHG_LIC`").
+2. **The module owns the issue.** `application_issue.register_issuer(GARAGE_LICENCE,
+   issue.on_issue_stage)` — the module issues the licences of the kinds its ticks ask for, in
+   order (the garage first, then the charging point), each with its own subject (the place),
+   its own number and its own validity (`LICENCE_VALIDITY_GARAGE` and
+   `LICENCE_VALIDITY_CHARGING`, 12 months each). The issue is **one transaction**: a failure
+   anywhere leaves neither a licence nor a place behind. It is **idempotent**: an application
+   that already has its licences and its places gets them back unchanged.
+3. **The licence fee must stand.** A payment reversed or refunded after the fee moved the
+   application on stops the issue (`GAR_FEE_NOT_PAID`). This is the same rule the driving and
+   the manufacturing issuers follow; it is what stops a licence being issued against money that
+   came back.
+4. **The two places are created with the licences, and the garage carries the charging point's
+   licence.** `geo.place_services.create_place` makes the `Garage` (with the capacity the
+   applicant declared) and the `ChargingPoint` (with the number of chargers), both moved to
+   `APPROVED`. The licence's **subject** is the place; the place carries its licence's number
+   and last day in its own columns. A garage that also has a charging point carries the
+   charging licence's number and last day in its two charging columns — that pair of columns
+   **is** the link between the two places (there is no foreign key between them).
+5. **The place's `licence_valid_to` is the mirror of the licence's last day, and it drives the
+   expiry.** The renewal hook (`services.register_renew_hook`) writes the renewed licence's
+   last day back onto the place (and onto the garage's charging columns for a charging
+   renewal), so the place and the licence never drift. The **hiding** and the **flagging**
+   read the **place's** column, not the licence's: `geo.selectors.pickable_garages` offers
+   only the garages whose `licence_valid_to` is not past, and `fleet.selectors.vehicle_queryset`
+   annotates each vehicle with the last day of the licence of the garage it is linked to
+   today, which `fleet.serializers.VehicleListSerializer` turns into the flag
+   ("গ্যারেজ লাইসেন্সের মেয়াদ শেষ"). A **date-driven** design is why the hiding and the
+   flagging are right even before the nightly job has expired the licence row itself.
+6. **The owner is told through the module's own event.** The generic `licence.expired` event
+   already reaches the holder; the garage module listens to it and emits
+   `garage.licence_expired`, whose message names the garage. The licences of the other modules
+   are left alone (the subscriber checks the kind).
+7. **The gate failures are shown before the click.** The CRO's decision waits for the site
+   visit and the checklists (`VISIT_DONE`, `CHECKLISTS_PASSED`). The review payload now
+   carries `gate_failures` — the gates that do not hold yet, with bn/en text — so the
+   officer's screen says **why** the approval is closed instead of only refusing it.
+
+**Consequences.** One application that ticks both ends with **two licences** and **two
+places** (the prompt's "done when"), and a garage-only application with one of each. The
+renewal of either kind extends the licence and the place with it. The garage that has ended is
+hidden from the pickers, its vehicles are flagged on the officer lists, and its owner is told.
+
+The engine grew two small hooks (`register_fee_lines`, `fee_lines_of`) and the module grew
+its own issuer, its own renewal hook and its own expiry listener — the same shape the
+manufacturer and the driving modules already have. A garage whose licence has ended is
+**hidden, not deleted**: its own record and its vehicles' records stay readable, because a
+licence in people's hands is a fact, not a row to be swept away.

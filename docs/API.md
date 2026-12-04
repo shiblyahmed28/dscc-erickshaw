@@ -531,6 +531,25 @@ overridden without a reason).
 | `/workflow/licence-applications/{id}/` | GET | the `required[]` list of a garage application follows the **tick**: the charging station's papers (`electricity_meter`, `government_approval`) are required only when the charging tick is on | X7.1 |
 | `/workflow/approval-tasks/{id}/approve\|return\|reject/` | POST | the verification officer's decision; the gate is `DOCS_VERIFIED` (every required paper attached) and a return or a reject needs a reason | X7.1 |
 
+### garage and charging point licence — the visit, the decision and the licences (X7.2, ADR-X58)
+The tail of the garage chain: `SITE_VISIT (garage_inspector) → DECISION (TASK, cro) → LICENCE_FEE
+(PAYMENT) → ISSUE (SYSTEM)`. One application may ask for **both** kinds, so it may issue **two
+licences** (`GARAGE`, `CHARGING`) and create **two places** (the geo `Garage` and the geo
+`ChargingPoint`).
+
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/garage/site-visit/applications/` | GET | the **garage inspector's list**: `{rows[{id, application_no, state, applicant_name, wants_garage, wants_charging, checklist_kinds[]}]}` — the applicant is shown **in full** (ADR-X01). The scope is `page.applications`; a citizen gets 403 | X7.2 |
+| `/workflow/licence-applications/{id}/` | GET | the review payload of a garage application now carries the **gate failures** (`gate_failures[]`) — the visit must be done and the checklist must have passed before the decision can be made | X7.2 |
+| `/workflow/approval-tasks/{id}/approve\|return\|reject/` | POST | the **CRO's decision** on the garage application. The gates are `VISIT_DONE` and `CHECKLISTS_PASSED`; a return or a reject needs a reason | X7.2 |
+| the chain's payment stage | — | the **licence fee** is invoiced after the decision: one invoice carries the lines `GAR_LIC` and/or `CHG_LIC` by the application's ticks. The fee must stand — a payment reversed or refunded after it moved the application on stops the issue (`GAR_FEE_NOT_PAID`) | X7.2 |
+| the chain's issue stage | — | the issue is **idempotent**: a repeat returns the same licences and places. The licences carry the number and the 12-month validity from the settings (`LICENCE_VALIDITY_GARAGE`, `LICENCE_VALIDITY_CHARGING`); each place is created `APPROVED` with its licence's number and last day | X7.2 |
+| `/geo/garages/`, `/citizen/garages/approved/`, `/workflow/wizard/garages/` | GET | only garages whose licence has **not** ended are offered (the place's own `licence_valid_to` is the mirror of the licence's last day) | X7.2 |
+| `/fleet/vehicles/` | GET | the list carries `garage_licence_expired` (bool) and `garage_licence_valid_to` — the vehicles at a garage whose licence has ended are flagged | X7.2 |
+| `/licences/` (a `GARAGE` / `CHARGING` licence) | GET | the generic X3.1 licence profile and PDF — the module has no title or note of its own yet | X7.2 |
+
+Refusals: 422 `GAR_FEE_NOT_PAID` (the licence fee was reversed or refunded before the issue).
+
 ### manufacturer application (X5.1, ADR-X41)
 A `MANUFACTURER_LICENCE` application takes three sections. Each may be saved alone and half filled (leave an empty field out); `owners` rows are always whole. Submit and every resubmit (also `/workflow/applications/{id}/resubmit/`) check all three and the required papers again.
 
@@ -667,7 +686,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-663 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+664 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1012,6 +1031,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/garage/counter/applications/{pk}/form/` | POST | `application.create_counter` |
 | `/api/v1/garage/counter/applications/{pk}/submit/` | POST | `application.create_counter` |
 | `/api/v1/garage/options/` | GET | `page.applications` |
+| `/api/v1/garage/site-visit/applications/` | GET | `page.applications` |
 | `/api/v1/garage/verification/{pk}/` | GET | `page.applications` |
 
 ### geo

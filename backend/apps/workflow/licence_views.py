@@ -24,7 +24,7 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission, IsCitizenUser
 from apps.iam.models import User
 
-from . import approval_selectors, licence_apps, required_documents, selectors
+from . import approval_selectors, approvals, licence_apps, required_documents, selectors
 from .enums import LICENCE_TYPES, STATE_INFO, ApplicationType
 from .models import Application
 from .serializers import clean_form_data
@@ -420,6 +420,9 @@ class LicenceApplicationReviewView(APIView):
                 "step_bn": task.step.name_bn,
                 "step_en": task.step.name_en,
                 "allow_reject": bool(task.step.allow_reject or task.step.is_final),
+                # X7.2: the gates of the step (the CRO's decision waits for the visit and the
+                # checklists); the officer sees why a button is closed
+                "gate_failures": approvals.gate_failures(app, task.step),
             }
             if task
             else None

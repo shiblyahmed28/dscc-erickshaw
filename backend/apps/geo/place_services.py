@@ -39,6 +39,8 @@ FIELDS: dict[str, tuple[str, ...]] = {
         "address_line",
         "has_charging",
         "uses_solar",
+        "licence_no",
+        "licence_valid_to",
         "charging_licence_no",
         "charging_licence_valid_to",
         "photo_file_id",

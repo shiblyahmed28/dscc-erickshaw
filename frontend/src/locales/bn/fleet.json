@@ -20,8 +20,10 @@
       "capacity": "আসন",
       "zone": "অঞ্চল",
       "owner": "মালিক",
-      "status": "অবস্থা"
+      "status": "অবস্থা",
+      "garageLicence": "গ্যারেজ লাইসেন্স"
     },
+    "garageLicenceExpired": "গ্যারেজ লাইসেন্সের মেয়াদ শেষ",
     "status": {
       "DRAFT": "খসড়া",
       "REGISTERED": "নিবন্ধিত",

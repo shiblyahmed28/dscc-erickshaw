@@ -200,6 +200,31 @@ five form cards the citizen fills, then (after the application is registered) th
 **Submit** button. The application fee is not taken on the page: the counter takes it at the
 payment panel, and the page says so — the form opens after the payment.
 
+## 11k-5. Garage and charging point licence: the site visit, the decision and the licences (X7.2)
+
+**Garage inspector (`/garage/site-visit`, `page.applications`):** the list of the garage
+applications the inspector may reach, newest first. Each row shows the application number and the
+applicant's name (**in full** — ADR-X01), the state as a chip, and what the application asks for:
+a **Garage licence** chip, a **Charging point licence** chip, or both. **Open the visit** expands
+the two shared X3.3 panels under the row: the **appointment panel** (the booking of the visit to
+the premises) and the **checklist panel** (the site's own checklist — the garage one, the charging
+one, or both, by the ticks). A link opens the application on the review page.
+
+**CRO (the review page, `/approvals/:id`):** the decision on a garage application. Before the
+click the page says **why** the approve button is disabled — the gate failures are listed in the
+same panel as the decision (the visit has not happened yet, the checklist has not passed). The
+gates are `VISIT_DONE` and `CHECKLISTS_PASSED`.
+
+**The licences:** the licence fee is invoiced after the decision — one invoice carrying the lines
+`GAR_LIC` and/or `CHG_LIC` by the ticks. The applicant pays it on the citizen's application page
+(the shared payment panel). When it is paid the licences are issued: one per kind asked for, each
+with its number and its 12-month last day, and the garage and the charging point appear in the
+**Garages & charging** register (`/garages`) with their number and their last day.
+
+**On the officer's lists:** a vehicle at a garage whose licence has ended is **flagged** on the
+vehicles list (`garage_licence_expired`, with the last day beside it), and the garage itself is
+**not offered** to citizens or to the application forms any more.
+
 ## 11a. Manufacturer portal (W4.1)
 A "Manufacturer" menu group (shown only with `page.manufacturer`): **Licence and models** (X5.3: the company licence with Renew, each model with its quota and what is left, Apply for a new model / a larger quota, the company's applications; an application page with payment, the model or quota form, papers, submit and withdraw; apply buttons need `manufacturer.apply`), **My chassis** (drafts with what is still missing, edit, delete, five photo slots, submit one) and **Import chassis list** (template, check, import as drafts, submit a batch). A licence banner on each page turns red when the licence is expired or suspended. Settings → Manufacturers & models (DSCC) takes the licence, its date and the allowed seats.
 

@@ -313,7 +313,7 @@ class ApplicationOptionsView(APIView):
         return Response(
             {
                 "purposes": list(appointments.purposes_for(app)),
-                "checklist_kinds": list(checklists.kinds_for(app)),
+                "checklist_kinds": list(checklists.kinds_for_application(app)),
                 "open": app.state in LICENCE_IN_PROGRESS_STATES,
             }
         )

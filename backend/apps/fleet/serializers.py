@@ -1,7 +1,9 @@
 """Fleet serializers. Owners are shown by name and NID, in full (ADR-X01)."""
 
+from datetime import date
 from typing import Any
 
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
@@ -174,6 +176,9 @@ class VehicleListSerializer(s.ModelSerializer[Vehicle]):
     colour_hex = s.CharField(source="op_zone.colour_hex", default=None, read_only=True)
     owner_name_bn = s.SerializerMethodField()
     owner_name_en = s.SerializerMethodField()
+    # X7.2: the vehicles of a garage whose licence has ended are flagged on the officer lists
+    garage_licence_expired = s.SerializerMethodField()
+    garage_licence_valid_to = s.DateField(read_only=True, default=None)
 
     class Meta:
         model = Vehicle
@@ -191,6 +196,8 @@ class VehicleListSerializer(s.ModelSerializer[Vehicle]):
             "colour_hex",
             "owner_name_bn",
             "owner_name_en",
+            "garage_licence_expired",
+            "garage_licence_valid_to",
             "created_at",
         ]
         read_only_fields = fields
@@ -203,6 +210,12 @@ class VehicleListSerializer(s.ModelSerializer[Vehicle]):
             )
         owner: VehicleOwnership | None = cache[obj.pk]
         return owner
+
+    def get_garage_licence_expired(self, obj: Vehicle) -> bool:
+        """True when the garage this vehicle is linked to today has a licence that has ended
+        (X7.2: the officer lists flag those vehicles)."""
+        last_day: date | None = getattr(obj, "garage_licence_valid_to", None)
+        return last_day is not None and last_day < timezone.localdate()
 
     def get_owner_name_bn(self, obj: Vehicle) -> str:
         owner = self._owner(obj)

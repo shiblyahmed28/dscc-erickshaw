@@ -403,6 +403,15 @@ const GROUPS: GroupDefinition[] = [
         phase: 'X7.1',
         ready: true,
       },
+      {
+        // X7.2: the garage inspector's list — the site visits to the premises
+        key: 'garageSiteVisit',
+        path: '/garage/site-visit',
+        icon: ClipboardCheck,
+        permission: 'page.applications',
+        phase: 'X7.2',
+        ready: true,
+      },
     ],
   },
   {

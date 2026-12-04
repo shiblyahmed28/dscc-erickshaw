@@ -163,6 +163,7 @@
       "history": "History",
       "payments": "Payments",
       "task": "Your task",
+      "gates": "The conditions of this step are not met yet",
       "noTask": "There is no task for you on this application now.",
       "approve": "Approve",
       "return": "Return for correction",

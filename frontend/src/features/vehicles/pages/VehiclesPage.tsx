@@ -105,6 +105,17 @@ export default function VehiclesPage() {
         </StatusChip>
       ),
     }),
+    // X7.2: the vehicles of a garage whose licence has ended are flagged on the officer lists
+    col.display({
+      id: 'garageLicence',
+      header: t('vehicles.columns.garageLicence'),
+      cell: ({ row }) =>
+        row.original.garage_licence_expired ? (
+          <StatusChip variant="critical">{t('vehicles.garageLicenceExpired')}</StatusChip>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    }),
   ])
 
   const setTab = (tab: string) => {

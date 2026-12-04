@@ -1529,6 +1529,9 @@ GARAGE_VARS = {
     "fee_amount": ("Amount to pay", "পরিশোধযোগ্য টাকা"),
     "fee_code": ("Fee code", "ফির কোড"),
     "reason": ("Why the application was returned", "ফেরত দেওয়ার কারণ"),
+    # X7.2: the licence itself (its number and the day it is valid until)
+    "licence_no": ("Licence number", "লাইসেন্স নম্বর"),
+    "valid_until": ("Last valid day", "মেয়াদ শেষের তারিখ"),
 }
 
 
@@ -1556,6 +1559,8 @@ def _garage_context(payload: dict[str, Any]) -> EventContext | None:
             "fee_amount": str(amount or ""),
             "fee_code": str(payload.get("fee_code", "") or "GAR_APP"),
             "reason": str(payload.get("reason", "") or ""),
+            "licence_no": str(payload.get("licence_no", "") or ""),
+            "valid_until": str(payload.get("valid_until", "") or ""),
         }
     )
     ctx.citizen_path = f"/citizen/licence-applications/{app.pk}"
@@ -1565,3 +1570,45 @@ def _garage_context(payload: dict[str, Any]) -> EventContext | None:
 event("garage.fee_due", GARAGE_VARS)(_garage_context)
 event("garage.returned", GARAGE_VARS)(_garage_context)
 event("garage.approved", GARAGE_VARS)(_garage_context)
+# X7.2: the licence fee (after the CRO's decision) and the licence itself
+event("garage.licence_fee_due", GARAGE_VARS)(_garage_context)
+event("garage.licence_issued", GARAGE_VARS)(_garage_context)
+
+
+# ---- X7.2: the expiry of a garage or charging point licence (the owner is told)
+GARAGE_EXPIRY_VARS = {
+    "licence_no": ("Licence number", "লাইসেন্স নম্বর"),
+    "licence_kind": ("Kind of licence", "লাইসেন্সের ধরন"),
+    "valid_until": ("Last valid day", "মেয়াদ শেষের তারিখ"),
+}
+
+
+def _garage_expiry_context(payload: dict[str, Any]) -> EventContext | None:
+    """X7.2: a garage or charging point licence has ended. The holder (the owner) is the
+    APPLICANT audience; the values hold the licence number, its kind and the last day — never a
+    NID, a mobile number or an address (the catalogue's rule)."""
+    from apps.licensing.documents import TITLES
+    from apps.licensing.models import Licence
+
+    licence = (
+        Licence.objects.select_related("holder_person", "organisation", "ward__op_zone")
+        .filter(pk=_id(payload, "licence_id"))
+        .first()
+    )
+    if licence is None:
+        return None
+    title = TITLES.get(licence.kind, (licence.kind, licence.kind))
+    return EventContext(
+        values={
+            "licence_no": licence.licence_no,
+            "licence_kind": {"bn": title[0], "en": title[1]},
+            "valid_until": licence.valid_until,
+        },
+        zone=licence.ward.op_zone if licence.ward else None,
+        applicant=licence.holder_person,
+        officer_path=f"/licences/{licence.pk}",
+        citizen_path="/citizen/licences",
+    )
+
+
+event("garage.licence_expired", GARAGE_EXPIRY_VARS)(_garage_expiry_context)

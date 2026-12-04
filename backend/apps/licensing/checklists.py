@@ -7,7 +7,7 @@ A signed run is frozen; its PDF is made after the commit.
 """
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
@@ -323,6 +323,29 @@ def kinds_for(app: Application) -> tuple[str, ...]:
     return CHECKLISTS_OF_KIND.get(licence_kind_of(app), ())
 
 
+# X7.2: an application may need **more than one** checklist kind, and which ones it needs can
+# depend on what the applicant asked for (a garage and/or a charging point). A module registers
+# its own resolver here and the engine asks the module; an application with no resolver keeps the
+# one kind of ``CHECKLISTS_OF_KIND``.
+_ChecklistKinds = Callable[[Application], tuple[str, ...]]
+_checklist_kinds: dict[str, _ChecklistKinds] = {}
+
+
+def register_kinds(application_type: str, kinds: _ChecklistKinds) -> None:
+    """A module says which checklist kinds its application needs. The callback gets the
+    application and answers with the kinds, in order."""
+    _checklist_kinds[str(application_type)] = kinds
+
+
+def kinds_for_application(app: Application) -> tuple[str, ...]:
+    """The checklist kinds this application needs: the module's own answer when it registered
+    one, else the one kind of its licence."""
+    rule = _checklist_kinds.get(str(app.type))
+    if rule is not None:
+        return tuple(k for k in rule(app) if k)
+    return kinds_for(app)
+
+
 def _open_application(application_id: Any) -> Application:
     app = Application.objects.select_for_update().get(pk=application_id)
     if app.type not in LICENCE_TYPES or not is_open_for_work(app):
@@ -341,7 +364,7 @@ def start_run(
 ) -> ChecklistRun:
     """A draft of the kind's current template for an application under review."""
     app = _open_application(application.pk)
-    if kind not in kinds_for(app):
+    if kind not in kinds_for_application(app):
         raise _err("CHECKLIST_KIND_INVALID")
     template = current_template(kind)
     if template is None:

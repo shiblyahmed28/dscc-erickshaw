@@ -502,15 +502,22 @@ def _driving_chain() -> list[dict]:
 
 
 def _garage_chain() -> list[dict]:
-    """X7.1: the garage and charging point licence application. The chain is short: the applicant
-    submits, the licence verification officer checks the documents (the mock NID check, the
-    premises, the papers), and the application reaches the **site visit** — the garage
-    inspector's step. The visit itself, the CRO's decision, the licence fee and the licences
-    are X7.2's business (REVISION_X §8.4 items 3 and 4).
+    """X7.2: the garage and charging point licence application, end to end.
 
-    The visit step has **no** entry state: the application waits for the inspector to set the
-    visit date, so it stays ``AWAITING_ISSUE`` (the generic word for "the DSCC has it now")
-    until the visit is booked."""
+    Submit → verification (the licence verification officer checks the documents: the mock NID
+    check, the premises, the papers) → the **site visit** (the garage inspector books the visit,
+    fills the site checklist and signs it) → the **CRO's decision** → the **licence fee** → the
+    issue (REVISION_X §8.4 items 3 and 4).
+
+    Two things are special about this chain:
+
+    * the **SITE_VISIT** step has no entry state: the application waits for the inspector to give
+      a date, so it stays ``AWAITING_ISSUE`` (the generic word for "the DSCC has it now") until
+      the visit is booked;
+    * the **LICENCE_FEE** step's fee lines depend on the ticks (a garage and/or a charging point),
+      so the invoice carries ``GAR_LIC`` and/or ``CHG_LIC`` — the garage module owns that list
+      (``garage.kinds.fee_codes``).
+    """
     return [
         dict(
             code="SUBMIT",
@@ -543,6 +550,39 @@ def _garage_chain() -> list[dict]:
             # the step waits for the inspector to give a date: the application stays as it is
             # until the visit is booked
             done_state=S.AWAITING_ISSUE,
+        ),
+        dict(
+            code="DECISION",
+            name_bn="গ্যারেজ লাইসেন্স সিদ্ধান্ত",
+            name_en="Garage licence decision",
+            stage_kind=StageKind.TASK,
+            organisation_kind="DSCC",
+            role="cro",
+            allow_reject=True,
+            # the visit and the checklists must be behind the decision (REVISION_X §8.4 item 3)
+            gates=["VISIT_DONE", "CHECKLISTS_PASSED"],
+            entry_state=S.AWAITING_DECISION,
+            done_state=S.LICENCE_FEE_DUE,
+        ),
+        dict(
+            code="LICENCE_FEE",
+            name_bn="লাইসেন্স ফি",
+            name_en="Licence fee",
+            stage_kind=StageKind.PAYMENT,
+            organisation_kind="CITIZEN",
+            # the lines of the invoice depend on the ticks: ``GAR_LIC`` and/or ``CHG_LIC``
+            fee_code="GAR_LIC",
+            entry_state=S.LICENCE_FEE_DUE,
+            done_state=S.AWAITING_ISSUE,
+        ),
+        dict(
+            code="ISSUE",
+            name_bn="লাইসেন্স ইস্যু",
+            name_en="Issue the licence",
+            stage_kind=StageKind.SYSTEM,
+            organisation_kind="SYSTEM",
+            system_action="ISSUE_LICENCE",
+            done_state=S.ISSUED,
         ),
     ]
 
@@ -653,6 +693,12 @@ _OLD_CHAINS: dict[str, tuple] = {
             ("DECISION", "cro"),
             ("LICENCE_FEE", ""),
             ("ISSUE", ""),
+        ],
+        # X7.1: the verification and the site visit (the licences themselves were X7.2's business)
+        [
+            ("SUBMIT", ""),
+            ("VERIFICATION", "licence_verification_officer"),
+            ("SITE_VISIT", "garage_inspector"),
         ],
     ),
 }

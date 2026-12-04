@@ -83,7 +83,15 @@ export interface StaffLicenceApp extends LicenceApp {
     email: string
     address: string
   } | null
-  task: { id: string; step_bn: string; step_en: string; allow_reject: boolean } | null
+  task: {
+    id: string
+    step_bn: string
+    step_en: string
+    allow_reject: boolean
+    /** The gates of the step that do not hold yet (X7.2: the CRO's decision waits for the
+     * site visit and the checklists). */
+    gate_failures?: { gate: string; message_bn: string; message_en: string }[]
+  } | null
 }
 
 const CIT = '/citizen/licence-applications/'

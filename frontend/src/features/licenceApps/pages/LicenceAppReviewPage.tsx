@@ -60,6 +60,7 @@ export default function LicenceAppReviewPage() {
       .then(({ url }) => window.open(url, '_blank', 'noopener'))
       .catch(failed)
   const task = app.task
+  const gateFailures = task?.gate_failures ?? []
   const sections = Object.entries(app.sections)
   // X6.1: the driving licence (the learner permit) has its own form and its own checks
   const driving = app.type === 'DRIVING_LICENCE'
@@ -246,11 +247,23 @@ export default function LicenceAppReviewPage() {
         {task ? (
           <>
             <p className="m-0">{lang === 'bn' ? task.step_bn : task.step_en}</p>
+            {/* X7.2: the gates of the step (the CRO's decision waits for the site visit and the
+                checklists); the officer sees why the approval is closed */}
+            {gateFailures.length > 0 ? (
+              <div role="alert" className="rounded-xl border border-warn bg-warn/10 p-3 text-sm">
+                <p className="m-0 font-semibold">{t('apps.review.gates')}</p>
+                <ul className="m-0 mt-1 list-disc ps-5">
+                  {gateFailures.map((g) => (
+                    <li key={g.gate}>{lang === 'bn' ? g.message_bn : g.message_en}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <Can perm="approval.act">
               <div className="flex flex-wrap gap-2">
                 <Button
                   className="min-h-11"
-                  disabled={move.isPending}
+                  disabled={move.isPending || gateFailures.length > 0}
                   onClick={() => setAsking('approve')}
                 >
                   {t('apps.review.approve')}

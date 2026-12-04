@@ -24,6 +24,9 @@ export interface VehicleRow {
   colour_hex: string | null
   owner_name_bn: string
   owner_name_en: string
+  /** X7.2: the garage this vehicle is linked to has a licence that has ended. */
+  garage_licence_expired: boolean
+  garage_licence_valid_to: string | null
   created_at: string
 }
 

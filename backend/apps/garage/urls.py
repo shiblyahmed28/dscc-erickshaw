@@ -45,4 +45,10 @@ urlpatterns = [
         views.VerificationView.as_view(),
         name="garage-verification",
     ),
+    # X7.2: the garage inspector's list — the applications waiting for the site visit
+    path(
+        "site-visit/applications/",
+        views.SiteVisitListView.as_view(),
+        name="garage-site-visit-list",
+    ),
 ]

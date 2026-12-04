@@ -2355,6 +2355,11 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ওয়ার্ড বদলানোর কারণ লিখতে হবে।",
         "A reason must be given for changing the ward.",
     ),
+    # ---- X7.2: the licence fee and the licences themselves
+    "GAR_FEE_NOT_PAID": (
+        "ফি পরিশোধিত হওয়ার আগে লাইসেন্স ইস্যু করা যাবে না।",
+        "The licence cannot be issued before the fee is paid.",
+    ),
 }
 
 

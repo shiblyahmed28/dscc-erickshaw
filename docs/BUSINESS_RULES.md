@@ -476,6 +476,21 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | The notifications | `garage.fee_due` (the `GAR_APP` invoice), `garage.returned` (the verification step returns the application) and `garage.approved` (the verification step is approved). The context carries no NID, mobile or address |
 | What is **not** built | the site visit's own screen and checklist, the CRO's decision, the `GAR_LIC` fee, the licences and their PDFs — **X7.2** |
 
+## 6d-10. Garage and charging point licence: the visit, the decision and the licences (X7.2, ADR-X58)
+
+| Rule | Detail |
+| --- | --- |
+| The tail of the chain | `SITE_VISIT (TASK, garage_inspector) → DECISION (TASK, cro, entry AWAITING_DECISION) → LICENCE_FEE (PAYMENT) → ISSUE (SYSTEM)`. The decision's gates are `VISIT_DONE` (the visit happened) and `CHECKLISTS_PASSED` (the site's checklist was signed and passed). The **gate failures are shown before the click** (`gate_failures` in the review payload) |
+| The site visit | the inspector's own list is `/garage/site-visit/applications/`; opening an application shows the shared X3.3 **appointment panel** (the booking) and the shared X3.3 **checklist panel** (the site's own checklist, `GARAGE_SITE` and/or `CHARGING_SITE` by the ticks). The applicant is shown **in full** (ADR-X01) |
+| The licence fee | **one invoice** carries the lines `GAR_LIC` and/or `CHG_LIC` by the application's ticks (`engine.register_fee_lines` / `fee_lines_of` — the module answers with its own fee lines). The fee is invoiced **after the decision**, not at the application |
+| The fee must stand | a payment reversed or refunded after it moved the application on **stops the issue** (`GAR_FEE_NOT_PAID`) — the same rule as the learner permit's |
+| The licences | one per kind asked for: `GARAGE` and/or `CHARGING`. The number and the 12-month validity come from the settings (`LICENCE_VALIDITY_GARAGE`, `LICENCE_VALIDITY_CHARGING`); the subject of the licence is the place. The issue is **one transaction** and **idempotent**: a repeat of the stage returns the same licences and places, and a failure anywhere leaves neither a licence nor a place behind |
+| The places | the geo `Garage` and the geo `ChargingPoint` are created **with** the licences, status `APPROVED`, each carrying its licence's number and last day. A garage that also holds a charging point carries the charging licence's number and last day in its two charging columns (that pair of columns is the link between the two places — there is no foreign key) |
+| The renewal | the generic one (`LICENCE_RENEWAL`, the fees `GAR_RENEW` / `CHG_RENEW`, `licensing.services.renew`), but the **place follows the licence**: the garage's (or the charging point's) own last day is the licence's last day, and a garage that holds the charging point carries the charging licence's new last day too. The hook runs inside the renewal's transaction, so a failure there fails the renewal |
+| The expiry | the nightly `licensing.daily` job expires the licence and emits the generic `licence.expired`; the module listens and adds its own `garage.licence_expired`, so the owner's message names the garage. The **date-driven** part: the place's `licence_valid_to` is the mirror of the licence's last day, so a garage whose licence has ended is **hidden from new applications** (`geo.selectors.pickable_garages`) and the **vehicles linked to it are flagged** on the officer lists (`fleet` annotates the last day; the serializer turns it into `garage_licence_expired`) — both are right **before** the nightly job runs |
+| The notifications | `garage.licence_fee_due` (the licence fee is due after the decision), `garage.licence_issued` (the licence itself) and `garage.licence_expired` (the licence ended) join `garage.fee_due`, `garage.returned` and `garage.approved`. The context carries the application number, the fee, the licence number, the kind and the last day — no NID, no mobile, no address |
+| What is **not** built | the module has no title or note of its own for the licence PDF (the generic X3.1 one is used); a garage licence is not a vehicle, so it counts towards no hub quota; the counter page still points at the shared payment panel of X2.3 |
+
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 
 | Rule | Value |
