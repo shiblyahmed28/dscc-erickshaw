@@ -6,7 +6,7 @@
 
 | | |
 | --- | --- |
-| Current phase | **X6 Driving licence**, 3/3 · progress **`Revision X: 29/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
+| Current phase | **X7 Garage and charging licence** (next, 0/3) · **X6 Driving licence is 3/3 — the phase is complete** · progress **`Revision X: 29/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
 | Last completed sub-phase | **X6.3** — Driving licence: the issue, the lifecycle, the retirement of the old card (2026-12-04; the `DL_LIC` fee and the issuing officer's decision after the exam, the DRIVING licence with its photo/QR/note, the learner permit's closing, the renewal, the suspend/reinstate/cancel, the assignment rule and the retired W9.2 driver card — ADR-X54) |
 | In progress | nothing half built. Development is **localhost only**. |
 | **Next sub-phase** | **X7.1 — Garage and charging point licence: application and verification** (`docs/prompts/X7.1-garage-charging-application.md`, Sonnet). The independent X6.1 review (★, a fresh session, ADR-X20/ADR-X38) is still owed. |
@@ -70,7 +70,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 | X3 Shared licensing engine | **done, audited** (pass with deferred items; 5/5; manual tests pending) | `phase-X3`, `phase-X3-audited` |
 | X4 Traffic enforcement | **done, audited** (pass with deferred items; 2/2; manual tests pending) | `phase-X4`, `phase-X4-audited` |
 | X5 Manufacturer licence and model approval | **done, audited** (pass with deferred items; 5/5; 4 bugs and 1 gap fixed; manual tests pending) | `phase-X5`, `phase-X5-audited` |
-| X6 Driving licence | **done (3/3)** | X6.1 (the learner permit), X6.2 (the exam), X6.3 (the issue and the lifecycle) |
+| X6 Driving licence | **done (3/3)** — the phase is complete | X6.1 (the learner permit), X6.2 (the exam), X6.3 (the issue and the lifecycle) |
 | X7 Garage and charging licence | next (0/3) | X7.1 (the application and the verification) |
 | X8 Reports and notifications | not started (0/2) | — |
 | X9 Final check and documents | not started (0/2) | — |
