@@ -238,3 +238,11 @@
 - Next: `/clear`, `/catchup`, decide the staff-receipt permission (TODO "New from the X1 audit"), then `/subphase X2.3` (Sonnet).
 - Open questions: staff-receipt permission (X2.3); `stash@{0}` before X2.4; manual tests pending (X2.2: online without a driver, Blue Book "চালক নেই"; wrong sale code three times, same message).
 - Traps: in a session started before the docker group change use `sg docker -c '…'` for docker and make. A citizen can claim only a chassis with a sale record: set it with `sale_code` / `buyer_nid` on the chassis API (X5.4 builds the manufacturer screen). Tests: `vehicle_new(model, claim_user=user)` for an online pick; `zone_garage(zone, garage=…)` picks an approved garage. A typed (legacy) vehicle is built in tests with `make_legacy_manual`.
+
+## The older STATUS.md session-log rows (moved unchanged, 2026-12-04)
+
+These three rows were the oldest in the STATUS.md session log; the log keeps ten.
+
+| 2026-12-03 | X4 audit | Pass with deferred items (`phase-X4-audited`): 1 high, 6 mediums and 8 lows fixed; X4.1 independently reviewed; ADR-X40. `make ci` 2857/736 green; e2e 45/45. Next: X5.1. |
+| 2026-12-03 | phase X4 | Closed and tagged `phase-X4`. 266 enforcement, report and record tests, migrations, docs and hygiene run now; `make ci` and e2e reused from `2c4ecaa`. Next: `/audit-phase X4` with the X4.1 review. |
+| 2026-12-03 | X4.2 | Accident screens and statuses, history on profiles, inspector panel, police dashboard, datasets (ADR-X39). `make ci` 2843/734 green; e2e 45/45. Next: `/phase-done X4`, audit with the X4.1 review. |

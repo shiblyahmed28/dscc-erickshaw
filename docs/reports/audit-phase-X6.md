@@ -1,6 +1,7 @@
 # Audit of Phase X6 — Driving licence
 
-2026-12-04. Audited tree: `7ce7cfa` (the X6.3 hand-off) with the audit's own commits on top.
+2026-12-04. Audited tree: `7ce7cfa` (the X6.3 hand-off) with the audit's own commits on top —
+the audit commit is `b9b0682`, tagged `phase-X6-audited`.
 
 How it was run: this session ran the `/audit-phase X6` command. Every sub-phase prompt
 (`docs/prompts/X6.1-driving-application-learner.md`, `X6.2-driving-exam.md`,
