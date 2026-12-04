@@ -150,6 +150,28 @@ def licence_documents(licence: Licence) -> QuerySet[ApplicationDocument]:
     )
 
 
+def learner_permit_of(licence: Licence) -> Licence | None:
+    """The learner permit that led to a DRIVING licence (X6.3, ADR-X54).
+
+    The driving licence closes the permit, but the permit stays **readable**: it is the record of
+    what the holder did between the learner stage and the licence, and ADR-X54 says it is shown
+    on the driving licence's own page. The permit is found through the **same application** — the
+    permit and the driving licence come out of one driving application.
+    """
+    from .enums import LicenceKind
+
+    if licence.kind != LicenceKind.DRIVING:
+        return None
+    application_id = licence.source_application_id
+    if application_id is None:
+        return None
+    return (
+        Licence.objects.filter(source_application_id=application_id, kind=LicenceKind.LEARNER)
+        .order_by("issued_at")
+        .first()
+    )
+
+
 def subject_label(licence: Licence) -> dict[str, str]:
     """What the licence is about, in both languages (empty when it has no subject)."""
     subject = licence.subject if licence.subject_id else None

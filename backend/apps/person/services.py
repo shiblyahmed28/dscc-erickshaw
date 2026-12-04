@@ -370,6 +370,41 @@ def add_document(
     return doc
 
 
+def copy_photo_from_application(
+    *, actor: Any, person: Person, application: Any, request: Any = None
+) -> PersonDocument | None:
+    """Copy the photo of an application onto the person, so the person's own photo document
+    exists (the licence and the card PDFs print it).
+
+    A licence application carries the photo as an **application** document; the person has no
+    photo document of their own until one is created here. The newest photo wins, and a person
+    who already has one is left alone (their own photo is the one that counts).
+    """
+    doc_type = DocumentType.PHOTO
+    if PersonDocument.objects.filter(person=person, doc_type=doc_type).exists():
+        return None
+    from apps.workflow.models import ApplicationDocument
+
+    app_doc = (
+        ApplicationDocument.objects.filter(
+            application=application, doc_type="PHOTO", file__isnull=False
+        )
+        .exclude(status=DocumentStatus.REJECTED)
+        .select_related("file")
+        .order_by("-created_at")
+        .first()
+    )
+    if app_doc is None:
+        return None
+    return add_document(
+        actor=actor,
+        person=person,
+        doc_type=doc_type,
+        file_id=app_doc.file_id,
+        request=request,
+    )
+
+
 def verify_document(
     *, actor: Any, document: PersonDocument, status: str, remarks: str = "", request: Any = None
 ) -> PersonDocument:

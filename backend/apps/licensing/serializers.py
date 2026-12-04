@@ -110,6 +110,17 @@ class _DocumentSerializer(s.Serializer):
     application_no = s.CharField()
 
 
+class _PermitSerializer(s.Serializer):
+    """The closed learner permit of a DRIVING licence (X6.3, ADR-X54)."""
+
+    id = s.UUIDField()
+    licence_no = s.CharField()
+    status = s.CharField()
+    status_reason = s.CharField()
+    valid_from = s.DateField()
+    valid_until = s.DateField(allow_null=True)
+
+
 class LicenceDetailSerializer(LicenceListSerializer):
     documents = s.SerializerMethodField()
     person = s.SerializerMethodField()
@@ -118,6 +129,7 @@ class LicenceDetailSerializer(LicenceListSerializer):
     events = LicenceEventSerializer(many=True, read_only=True)
     qr = s.SerializerMethodField()
     source_application_no = s.SerializerMethodField()
+    learner_permit = s.SerializerMethodField()
 
     class Meta:
         model = Licence
@@ -133,6 +145,7 @@ class LicenceDetailSerializer(LicenceListSerializer):
             "events",
             "qr",
             "documents",
+            "learner_permit",
         ]
         read_only_fields = fields
 
@@ -185,6 +198,26 @@ class LicenceDetailSerializer(LicenceListSerializer):
         from .documents import qr_data_uri
 
         return qr_data_uri(obj)
+
+    @extend_schema_field(_PermitSerializer(allow_null=True))
+    def get_learner_permit(self, obj: Licence) -> dict[str, Any] | None:
+        """The closed learner permit of a DRIVING licence (X6.3, ADR-X54).
+
+        The permit stays readable after the driving licence is issued: it is shown on the driving
+        licence's own page, so an officer reading the licence sees the learner stage it came
+        from.
+        """
+        permit = selectors.learner_permit_of(obj)
+        if permit is None:
+            return None
+        return {
+            "id": str(permit.pk),
+            "licence_no": permit.licence_no,
+            "status": permit.status,
+            "status_reason": permit.status_reason,
+            "valid_from": permit.valid_from,
+            "valid_until": permit.valid_until,
+        }
 
 
 class CitizenLicenceSerializer(_Base):

@@ -13,6 +13,50 @@ Entry template:
 ### Known gaps
 ```
 
+## [Phase X6 audit] — 2026-12-04 — Audit of the driving licence phase
+The `/audit-phase X6` run: every sub-phase prompt checked against the code, the tests and the documents. **PASS with deferred items** — 75 items checked, 7 gaps built, 18 bugs fixed, every sub-phase PASS. The report is `docs/reports/audit-phase-X6.md`.
+
+### Fixed
+- **The learner permit and the driving licence carried no photo (HIGH).** The photo arrives as an *application* document and the licence PDF prints the *person's* photo document; nothing copied it across, so every driving licence went out without a face. `person.services.copy_photo_from_application()` copies the newest photo document onto the person at issue time (a person who already has a photo keeps their own).
+- **The mock NID check never ran for a driving application (HIGH).** The verification officer's screen always said "not checked yet". The driving application now registers the check and the submit runs it.
+- **A passed applicant could sit the exam again (HIGH)**, and a later failure un-passed them. A passed application is refused another attempt (`DL_EXAM_ALREADY_PASSED`).
+- **`record_absence` bypassed every retake rule (HIGH)** — the wait, the cap and the permit's validity. The absence now goes through the same gates as an attempt.
+- **`raise_flag` wrote the application with no audit record (MEDIUM).** A system that flags an applicant as under-age is a write the city may be asked about.
+- **`next_attempt_no` could collide with an existing attempt (MEDIUM)** — a 500 instead of a clean refusal.
+- **The assignment refusal was not audited (MEDIUM)**, though the docs say it is.
+- **The old `DriverLicence` rows were never mapped to DRIVING licences (MEDIUM)** — a migrated driver had a card but no licence in the new system.
+- **The closed learner permit had nowhere to be shown (MEDIUM).** ADR-X54 says it stays readable "on the driving licence's page"; the API had no such field. `LicenceDetailSerializer` gained `learner_permit` and the licence profile page shows it.
+- **The driving licence's issue was not atomic (MEDIUM)** — the licence was created and the permit closed in two steps, so a failed close left a second live document behind. The issue, the close and the driver-profile link are now one transaction.
+- **`DL_EXAM_SLOT_FULL` did not exist (LOW)** — the X3.3 engine raises `SLOT_FULL`; the docs named a code that no code ever raised.
+- **`DL_EXAM_PASS_PERCENT` sat in the wrong settings group (LOW)** — the only `DL_` setting outside `driving`. The group is a UI grouping and the checklist engine reads the setting by its key, so nothing else changed.
+- **The exam result's SMS did not name the application (LOW)** — an applicant with two driving applications could not tell which one the message was about.
+- **The driving events had no PUSH channel (LOW)** — all six now declare SMS, EMAIL, IN_APP and PUSH.
+- **The exam result had no delivery test at all (LOW)** — seven tests now prove that each of the six driving events reaches the applicant by SMS, in the inbox and on the phone, and that no context carries a NID, a mobile number or an address.
+- **The counter asked for the blood group twice (LOW)** — and threw the applicant's copy away, because the blood group belongs to the driver's profile, not to the person's identity. It is asked once now, in the form, as a select from the server's list.
+- **The new notification tests could not find the `examiner` fixture (MEDIUM).** The file imported the learner permit's fixtures and the exam's helpers but not the exam's `examiner` fixture, so four of the seven delivery tests never ran their body — the delivery was unproven, which is the very thing the file was written to prove.
+- **A person test still expected the old role set (MEDIUM).** The audit gave `person.nid_verify` to the `licence_verification_officer` (the officer must be able to run the check on the driving application), and `test_the_default_roles_that_may_press_verify_nid` still listed the six roles from before. The test was updated, not weakened: it names the seventh role and says why.
+- **Ten doc contradictions fixed** — `docs/API.md` (the error codes, the `learner_permit` field), `docs/BUSINESS_RULES.md` (the channels, the settings group, the slot code), `docs/UI_GUIDE.md` (the counter's blood group), `docs/reports/SYSTEM_INVENTORY.md` (the counts, the channels, the counter) and `ABOUT.md`.
+
+### Added
+- **`learner_permit` on the licence's detail** — `{id, licence_no, status, status_reason, valid_from, valid_until}`, or `null` for a licence with no permit (ADR-X54).
+- **The audit's regression suite** — `backend/apps/driving/tests/test_x6_audit_regressions.py` (20 tests) and `backend/apps/driving/tests/test_x62_notifications.py` (7 tests).
+- **ADR-X55** — the driver's minimum age is the `DL_MIN_AGE` setting, **not** the gazetted `MIN_AGE` (which governs the e-rickshaw *owner*). The two are never reconciled automatically, and the age always comes from `Person.date_of_birth` — never from the NID's digits.
+
+### Database
+- **`core/0017_x62_exam_pass_percent_group`** — the data migration that moves `DL_EXAM_PASS_PERCENT` from the `licence` group to the `driving` group (and back).
+- **`licensing/0008_x63_map_legacy_driver_licences`** — the data migration that maps each old W9.2 driver card to a DRIVING licence carrying `legacy_reference = "DRIVER_CARD:<uuid>"` (and back).
+
+### Docs
+- `docs/reports/audit-phase-X6.md` (the report), `docs/DECISIONS.md` (**ADR-X55**), `docs/API.md`, `docs/BUSINESS_RULES.md`, `docs/UI_GUIDE.md`, `docs/reports/SYSTEM_INVENTORY.md`, `ABOUT.md`, `TODO.md`, `STATUS.md`.
+
+### Known gaps
+- The manual tests of X6.1, X6.2 and X6.3 are the human's to run and record.
+- The **independent X6.1 review** (★, a fresh session, ADR-X20/ADR-X38) is still owed — the audit does not replace it.
+- `make ci` and `make e2e` are the human's gate.
+
+### Tests
+- `apps/driving` **140 passed** (27 new), with `apps/notify` and `apps/licensing` **402 passed** together; the migration reversibility **22 cases** passed; the frontend **123 files / 779 tests passed**; `ruff check`, `ruff format --check` and `mypy apps config` clean over 816 files; `makemigrations --check` clean; the **whole backend suite 3108 passed, 4 skipped, 0 failed** in Docker with the whole machine (`pytest -n logical --dist worksteal`, 32 minutes); the generated doc sections (RBAC, API, DATABASE) in sync.
+
 ## [X6.3] — 2026-12-04 — Driving licence: the issue, the lifecycle, the retirement of the old card
 The DSCC e-rickshaw **driving licence** itself: the fee after the exam, the issuing officer's decision, the licence with its photo, QR and note, the learner permit's closing, the renewal, the suspend/reinstate/cancel and expiry, the assignment rule — and the retirement of the legacy W9.2 driver card (ADR-X54).
 

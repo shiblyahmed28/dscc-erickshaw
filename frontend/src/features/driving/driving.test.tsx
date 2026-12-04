@@ -8,6 +8,7 @@ import { ApiError } from '@/shared/api/errors'
 import { renderWithProviders } from '@/test/utils'
 import LicenceApplicationPage from '@/features/licenceApps/pages/LicenceApplicationPage'
 import LicenceAppReviewPage from '@/features/licenceApps/pages/LicenceAppReviewPage'
+import DrivingCounterPage from './pages/DrivingCounterPage'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -175,5 +176,42 @@ describe('the driving licence application (X6.1)', () => {
     expect(screen.getByText(drv.application.field.blood_group)).toBeInTheDocument()
     // the mock NID portal's result
     expect(await screen.findByText('MATCHED')).toBeInTheDocument()
+  })
+})
+
+describe('the counter entry (X6.1)', () => {
+  function counter() {
+    return renderWithProviders(
+      <Routes>
+        <Route path="/driving/counter" element={<DrivingCounterPage />} />
+      </Routes>,
+      { route: '/driving/counter' },
+    )
+  }
+
+  it('asks for the blood group once, in the form', async () => {
+    as(['application.create_counter'])
+    counter()
+    // the form's personal section carries the blood group, as a choice of the server's list
+    const blood = await screen.findByLabelText(drv.application.field.blood_group)
+    expect(blood.tagName).toBe('SELECT')
+    expect(screen.getAllByLabelText(drv.application.field.blood_group)).toHaveLength(1)
+    expect(await within(blood as HTMLSelectElement).findByRole('option', { name: 'B+' })).toBeInTheDocument()
+  })
+
+  it('names the papers it asks for', async () => {
+    as(['application.create_counter'])
+    const user = userEvent.setup()
+    counter()
+    // the papers are listed once the application is registered
+    const applicant = (await screen.findByRole('heading', { name: drv.counter.applicant }))
+      .parentElement as HTMLElement
+    await user.type(within(applicant).getByLabelText(drv.counter.nid), '1987654321')
+    await user.type(within(applicant).getByLabelText(drv.counter.nameBn), 'মাহমুদা আক্তার')
+    await user.type(within(applicant).getByLabelText(drv.counter.dateOfBirth), '1990-04-01')
+    await user.click(screen.getByRole('button', { name: drv.counter.create }))
+    expect(await screen.findByText(drv.document.nid_copy)).toBeInTheDocument()
+    expect(screen.getByText(drv.document.photo)).toBeInTheDocument()
+    expect(screen.getByText(drv.document.medical_certificate)).toBeInTheDocument()
   })
 })

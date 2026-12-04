@@ -34,7 +34,8 @@ export function DrivingVerificationPanel({ applicationId }: { applicationId: str
       ) : null}
       {q.data.missing_documents.length > 0 ? (
         <p className="m-0 text-sm text-warn">
-          {t('verification.missing')}: {q.data.missing_documents.join(', ')}
+          {t('verification.missing')}:{' '}
+          {q.data.missing_documents.map((key) => t(`document.${key}`)).join(', ')}
         </p>
       ) : null}
       {q.data.flags.length > 0 ? (

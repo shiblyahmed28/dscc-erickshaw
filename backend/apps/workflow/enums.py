@@ -459,7 +459,9 @@ class Flag(models.TextChoices):
     OVER_NID_LIMIT = "OVER_NID_LIMIT", _("Over the per-NID limit")
     NID_UNVERIFIED = "NID_UNVERIFIED", _("NID not verified")
     NID_MISSING = "NID_MISSING", _("NID not recorded")
-    AGE_CHECK = "AGE_CHECK", _("Owner below the minimum age")
+    # X6.1: the flag is raised on the driving application, where the applicant is the **driver**,
+    # not the owner of an e-rickshaw — so the label does not say "owner"
+    AGE_CHECK = "AGE_CHECK", _("Applicant below the minimum age")
     QUOTA_FULL = "QUOTA_FULL", _("Zone quota reached")
     MISSING_FITNESS = "MISSING_FITNESS", _("No fitness certificate yet")
     CITIZEN_LINK_UNVERIFIED = "CITIZEN_LINK_UNVERIFIED", _("Citizen link not verified")

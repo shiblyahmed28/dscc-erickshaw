@@ -7,7 +7,11 @@ from rest_framework import serializers as s
 class CounterApplicantInput(s.Serializer):
     """Who applies at the counter. The NID is what identifies the person: it is looked up
     through its keyed hash (never in a URL). A person who is not registered yet is created by
-    the officer (the same path as the other staff-entered persons)."""
+    the officer (the same path as the other staff-entered persons).
+
+    The blood group is **not** here: it belongs to the driver's profile, not to the person's
+    identity, and it is asked once — in the form's personal section, like the citizen's form.
+    """
 
     nid = s.CharField(max_length=20)
     name_bn = s.CharField(max_length=150)
@@ -17,9 +21,6 @@ class CounterApplicantInput(s.Serializer):
     date_of_birth = s.DateField()
     mobile = s.CharField(max_length=20, required=False, allow_blank=True)
     email = s.EmailField(max_length=254, required=False, allow_blank=True)
-    blood_group = s.ChoiceField(
-        choices=("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"), required=False, allow_blank=True
-    )
 
 
 class CounterApplicationInput(s.Serializer):

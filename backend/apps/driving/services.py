@@ -146,13 +146,94 @@ def _nid_of(person: Any) -> str:
     return pii.plain_nid(person)
 
 
-def raise_flag(application: Any, flag: str) -> None:
-    """Keep a warning on the application (the age check raises ``Flag.AGE_CHECK``)."""
+# ------------------------------------------------------------------ the form and the counter
+
+
+def form_options() -> Any:
+    """What the driving form offers: the blood groups, the papers the settings ask for and the
+    minimum age. Nothing about any person.
+
+    The blood groups come from the register's own list (``person.enums.BloodGroup``), so the
+    form and the register never drift apart.
+    """
+    from apps.person.enums import BloodGroup
+    from apps.workflow import required_documents
+
+    papers = required_documents.documents_for("DRIVING_LICENCE")
+    data = {
+        "blood_groups": [str(code) for code, _ in BloodGroup.choices],
+        "required_documents": sorted(d.key for d in papers if d.required),
+        "optional_documents": sorted(d.key for d in papers if not d.required),
+        "minimum_age": minimum_age(),
+        "sections": ["personal", "address"],
+    }
+    from .serializers import DrivingFormOptionsSerializer
+
+    # the serializer is the **shape** of the answer: it validates the values and renders them
+    return DrivingFormOptionsSerializer(data).data  # type: ignore[arg-type]
+
+
+def applicant_from_counter(*, actor: Any, data: dict[str, Any], request: Any = None) -> Any:
+    """The person who applies at the counter: the one the NID names, or a new registration.
+
+    The NID is looked up through its keyed hash and never travels in a URL. A person who is
+    already registered is used as they are; the officer's typed details do not overwrite what
+    the register already holds.
+    """
+    from django.db import transaction
+
+    from apps.person import selectors as person_selectors
+    from apps.person import services as person_services
+
+    nid = str(data.get("nid") or "").strip()
+    person = person_selectors.lookup_by_nid(nid) if nid else None
+    if person is not None:
+        return person
+    with transaction.atomic():
+        return person_services.create_person(
+            actor=actor,
+            nid=nid or None,
+            name_bn=data.get("name_bn", ""),
+            name_en=data.get("name_en", ""),
+            father_name=data.get("father_name", ""),
+            mother_name=data.get("mother_name", ""),
+            date_of_birth=data.get("date_of_birth"),
+            mobile=data.get("mobile", ""),
+            email=data.get("email", ""),
+            request=request,
+        )
+
+
+def raise_flag(application: Any, flag: str, *, actor: Any = None, request: Any = None) -> None:
+    """Keep a warning on the application (the age check raises ``Flag.AGE_CHECK``).
+
+    The write is audited: the fact that the system flagged an applicant as under-age is exactly
+    the kind of write that must be traceable (AGENTS.md §6). When the caller knows the actor
+    (the form's save), the audit row is written here; otherwise ``save_form`` audits the flags
+    it finds changed.
+    """
     flags = list(application.flags or [])
-    if flag not in flags:
-        flags.append(flag)
-        application.flags = flags
-        application.save(update_fields=["flags", "updated_at"])
+    if flag in flags:
+        return
+    flags.append(flag)
+    before = list(application.flags or [])
+    application.flags = flags
+    application.stamp(actor)
+    application.save(update_fields=["flags", "updated_at", "updated_by"])
+    if actor is None:
+        return
+    from apps.core import audit
+    from apps.core.enums import AuditAction
+
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="workflow.application",
+        entity_id=application.pk,
+        before={"flags": before},
+        after={"flags": flags},
+        request=request,
+    )
 
 
 AGE_FLAG = Flag.AGE_CHECK

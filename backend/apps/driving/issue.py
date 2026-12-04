@@ -20,6 +20,8 @@ payment reversed or refunded after it moved the application on stops the issue.
 import logging
 from typing import Any
 
+from django.db import transaction
+
 from apps.core.exceptions import ConflictError
 from apps.finance.enums import InvoiceStatus
 from apps.workflow.enums import ApplicationType
@@ -72,6 +74,9 @@ def _issue_permit(app: Any, actor: Any) -> bool:
     if permit_of(app) is not None:
         return True  # idempotent: a repeat of the stage does nothing
     _assert_fee_stands(app, LEARNER_FEE)
+    # the photo first: the permit PDF is rendered after the transaction commits, and it prints
+    # the person's photo (X6.1 audit)
+    _put_photo_on_person(app=app, actor=actor)
     licence = application_issue.issue_for_application(app, actor)
     if licence is None:
         return False
@@ -117,13 +122,40 @@ def _link_driver_profile(*, app: Any, actor: Any, request: Any = None) -> Any:
     return person_services.ensure_driver_profile(actor=actor, person=applicant, request=request)
 
 
+def _put_photo_on_person(*, app: Any, actor: Any, request: Any = None) -> None:
+    """The applicant's photo becomes the person's own photo document (X6.1 audit).
+
+    The licence PDF prints the **person's** photo (``person.services.photo_data_uri``), but a
+    licence application carries the photo as an *application* document. Without this copy the
+    permit and the driving licence would carry no photo at all.
+    """
+    from apps.person import services as person_services
+
+    applicant = app.applicant_person
+    if applicant is None:
+        return
+    person_services.copy_photo_from_application(
+        actor=actor, person=applicant, application=app, request=request
+    )
+
+
+@transaction.atomic
 def _issue_driving_licence(app: Any, actor: Any, request: Any = None) -> bool:
-    """The second issue: the DRIVING licence, held by the applicant."""
+    """The second issue: the DRIVING licence, held by the applicant.
+
+    The issue, the close of the learner permit and the link to the driver profile are **one**
+    transaction: if the permit cannot be closed, the driving licence must not stay behind as a
+    second live document (the applicant would hold two live driving documents and the city
+    would lose track of which one is the real one — X6.3 audit).
+    """
     from apps.licensing import services as licensing_services
 
     if driving_licence_of(app) is not None:
         return True  # idempotent: a repeat of the stage does nothing
     _assert_fee_stands(app, LICENCE_FEE)
+    # the photo first: the licence PDF is rendered after the transaction commits, and it prints
+    # the person's photo (X6.1 audit)
+    _put_photo_on_person(app=app, actor=actor, request=request)
     licence = licensing_services.issue(
         actor=actor,
         kind=DRIVING_KIND,

@@ -916,10 +916,12 @@ _DEFS: list[SettingDef] = [
         "off, a licence is not needed.",
     ),
     # ---- X3.3: limits the scored checklists read when a run is signed
+    # X6.2: this is a **driving** setting — it belongs with the other DL_ settings, not with the
+    # committee's. The value it holds is untouched; only the group (a UI grouping) moves.
     _d(
         "DL_EXAM_PASS_PERCENT",
         "DSCC",
-        _DSCC_LIC,
+        _DSCC_DRV,
         INT,
         60,
         "ড্রাইভিং পরীক্ষার পাস নম্বর (শতকরা, প্রতি অংশে)",

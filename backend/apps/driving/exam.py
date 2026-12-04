@@ -97,8 +97,14 @@ def last_attempt(app: Any) -> DrivingExamAttempt | None:
 
 
 def next_attempt_no(app: Any) -> int:
-    """The number the next attempt carries."""
-    return attempts_made(app) + 1
+    """The number the next attempt carries.
+
+    The **highest** number already used plus one, never the number of attempts made: an absence
+    that does not count as an attempt still took its number, so the two could collide and the
+    unique constraint raised an ``IntegrityError`` instead of a clean refusal (X6.2 audit).
+    """
+    rows = attempts_of(app)
+    return max((row.attempt_no for row in rows), default=0) + 1
 
 
 def permit_of(app: Any) -> Any:
@@ -137,10 +143,16 @@ def retake_available_on(app: Any, on: date | None = None) -> date | None:
 # ------------------------------------------------------------------ the eligibility
 
 
+def already_passed(app: Any) -> bool:
+    """Whether the applicant has already passed the exam (they need no second attempt)."""
+    return any(row.outcome == enums.ExamOutcome.PASS for row in attempts_of(app))
+
+
 def assert_can_attempt(app: Any, on: date | None = None) -> None:
     """The rules that must hold before an exam is taken. Every refusal is neutral to the citizen.
 
     * the application must have a learner permit, and it must still be valid;
+    * the applicant must not have passed already (a pass ends the exam);
     * the attempts must not be used up;
     * the wait after a failure must be over.
     """
@@ -149,6 +161,9 @@ def assert_can_attempt(app: Any, on: date | None = None) -> None:
         raise BusinessRuleError.from_code("DL_EXAM_NOT_ELIGIBLE")
     if not permit_valid_on(app, day):
         raise BusinessRuleError.from_code("DL_EXAM_PERMIT_EXPIRED")
+    if already_passed(app):
+        # the exam is over: a second attempt could un-pass the applicant (X6.2 audit)
+        raise BusinessRuleError.from_code("DL_EXAM_ALREADY_PASSED")
     if attempts_made(app) >= max_attempts():
         raise BusinessRuleError.from_code("DL_EXAM_ATTEMPTS_EXHAUSTED", max_attempts=max_attempts())
     ready = retake_available_on(app, day)
@@ -363,6 +378,10 @@ def record_absence(
     The appointment is marked MISSED by the X3.3 engine. When ``DL_MISSED_COUNTS_AS_ATTEMPT`` is
     off, an absence is not an attempt: nothing is written and the applicant may book again at
     once. When it is on, the absence is the next attempt and it counts towards the cap.
+
+    An absence that **is** an attempt obeys the same rules as a sitting one: the wait, the cap
+    and the permit's validity. It did not, so an examiner could record an absence past the cap
+    and the attempt number went beyond it (X6.2 audit).
     """
     from apps.licensing import appointments
 
@@ -373,6 +392,7 @@ def record_absence(
         sync_state(app, actor=actor)
         return None
 
+    assert_can_attempt(app)
     day = exam_date or appointment.date or timezone.localdate()
     attempt = DrivingExamAttempt(
         application=app,

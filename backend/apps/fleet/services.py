@@ -833,13 +833,15 @@ def assert_shift_free(*, vehicle: Vehicle, driver: Any, shift: str, start: date)
         raise _err("ASSIGNMENT_FULL_CONFLICT_DRIVER")
 
 
-def _assert_driver_licensed(driver: Any, on: date) -> None:
+def assert_driver_licence_valid(
+    driver: Any, on: date, *, actor: Any = None, request: Any = None
+) -> None:
     """X6.3: the ``DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT`` setting (off by default). When it is
     on, a driver may be assigned to a vehicle only with a **valid** DRIVING licence.
 
-    The refusal is neutral: it says what is missing, never what the person has.
+    The refusal is neutral: it says what is missing, never what the person has. It is audited:
+    a driver turned away for a missing licence is a decision the DSCC may be asked about.
     """
-    from apps.core import settings_store
     from apps.licensing import selectors as licensing_selectors
     from apps.licensing.enums import LicenceKind
     from apps.licensing.models import Licence
@@ -849,6 +851,18 @@ def _assert_driver_licensed(driver: Any, on: date) -> None:
     licences = Licence.objects.filter(holder_person=driver, kind=LicenceKind.DRIVING)
     if any(licensing_selectors.is_valid(licence, on) for licence in licences):
         return
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="person.driver_profile",
+        entity_id=getattr(driver, "pk", None),
+        after={
+            "refused": "DRIVER_LICENCE_REQUIRED",
+            "driver_person_id": str(getattr(driver, "pk", "")),
+            "on": on.isoformat(),
+        },
+        request=request,
+    )
     raise _err("DRIVER_LICENCE_REQUIRED")
 
 
@@ -878,7 +892,7 @@ def assign_driver(
         raise _err("DRIVER_PROFILE_REQUIRED")
     # a back-dated start must not look up a rule from before the rules existed
     person_services.assert_driver_eligible(driver, max(start, _today()))
-    _assert_driver_licensed(driver, max(start, _today()))
+    assert_driver_licence_valid(driver, max(start, _today()), actor=actor, request=request)
     with transaction.atomic():
         locked = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
         type(driver).objects.select_for_update().get(pk=driver.pk)

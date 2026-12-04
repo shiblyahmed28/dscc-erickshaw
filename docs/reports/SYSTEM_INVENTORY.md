@@ -302,7 +302,7 @@ Live dev stack checked today: all 12 running containers healthy (db, keycloak, k
 | `enforcement` | Rule 19 offence types, cases, evidence, accidents (W10.1/W10.2; `enf_*` tables) |
 | `reports` | status view + KPI matview, Q1–Q13 selectors, dashboards, map data, report builder definitions and exports (W11.1); the fixed manufacturer-production and chassis-registration reports and the `MODEL_LICENCES` dataset (X5.5, ADR-X46) |
 | `manufacturing` | BUET-approved speedometer master; the manufacturer licence form, the committee round, the issue step, the company portal applications (renewal, new model, larger quota) (X5.1–X5.3) |
-| `driving` | the **learner permit** (X6.1, ADR-X51, ADR-X52): the personal and address form sections registered with `licence_apps.register_form`, the minimum-age check (`DL_MIN_AGE`, from `Person.date_of_birth`), the counter entry (the first `channel=COUNTER` caller), the verification screen and the permit; and the **exam** (X6.2, ADR-X53): the `DrivingExamAttempt` record of a sitting and the rules that read it — the permit must be valid, the retake wait (`DL_RETAKE_WAIT_DAYS`), the attempt cap (`DL_MAX_ATTEMPTS`) and whether an absence counts (`DL_MISSED_COUNTS_AS_ATTEMPT`). and the **driving licence** (X6.3, ADR-X54): the `DL_LIC` fee and the issuing officer's decision after the exam, the DRIVING licence itself (60 months, the photo, the QR, the note), the closing of the learner permit, the renewal (the medical gate, `DL_RENEWAL_REQUIRES_MEDICAL`) and the assignment rule (`DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT`). The legacy W9.2 driver card is **retired** for new work (the old rows stay readable) |
+| `driving` | the **learner permit** (X6.1, ADR-X51, ADR-X52): the personal and address form sections registered with `licence_apps.register_form`, the minimum-age check (`DL_MIN_AGE`, from `Person.date_of_birth`), the counter entry (a `channel=COUNTER` application of the same type — the counter is the **model default** of the channel, not the first caller of it), the verification screen and the permit; and the **exam** (X6.2, ADR-X53): the `DrivingExamAttempt` record of a sitting and the rules that read it — the permit must be valid, the retake wait (`DL_RETAKE_WAIT_DAYS`), the attempt cap (`DL_MAX_ATTEMPTS`) and whether an absence counts (`DL_MISSED_COUNTS_AS_ATTEMPT`). and the **driving licence** (X6.3, ADR-X54): the `DL_LIC` fee and the issuing officer's decision after the exam, the DRIVING licence itself (60 months, the photo, the QR, the note), the closing of the learner permit, the renewal (the medical gate, `DL_RENEWAL_REQUIRES_MEDICAL`) and the assignment rule (`DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT`). The legacy W9.2 driver card is **retired** for new work (the old rows stay readable) |
 | `ops` | field scans, last-seen, QR resolution log |
 | `citizen` | citizen-portal API (no models of its own) |
 
@@ -798,18 +798,18 @@ Channels: EMAIL, SMS, IN_APP, PUSH. ⚠ **No default rule uses SMS or PUSH.** SM
 | chassis.batch_submitted / _verified / _reviewed | `chassis.verify` / `chassis.approve` / the manufacturer organisation EMAIL+IN_APP |
 | export.ready | requester EMAIL+IN_APP |
 | issuance.failed | `registration.issue_documents` EMAIL+IN_APP |
-| driving.fee_due, driving.returned, driving.approved (X6.1) | applicant SMS+EMAIL+IN_APP |
-| driving.exam_result (X6.2) | applicant SMS+EMAIL+IN_APP |
-| driving.licence_issued (X6.3) | applicant SMS+EMAIL+IN_APP |
+| driving.fee_due, driving.returned, driving.approved (X6.1) | applicant SMS+EMAIL+IN_APP+PUSH |
+| driving.exam_result (X6.2) | applicant SMS+EMAIL+IN_APP+PUSH |
+| driving.licence_fee_due, driving.licence_issued (X6.3) | applicant SMS+EMAIL+IN_APP+PUSH |
 | notify.daily_cap_near | `notification.log_view` IN_APP |
 
-Templates: 104 rows (`notify_template`, bn and en per channel); 64 rules; 79 catalogued events. Messages are deduplicated per event × recipient × channel, retried with backoff, and capped daily (Gmail).
+Templates: 177 rows (`notify_template`, bn and en per channel); 113 rules; 87 catalogued events. Messages are deduplicated per event × recipient × channel, retried with backoff, and capped daily (Gmail).
 
-**X6.1 (ADR-X52):** the three driving events (`driving.fee_due`, `driving.returned`, `driving.approved`) reach the **APPLICANT** by SMS, EMAIL and IN_APP — the learner fee, the returned application and the issued permit. Their context holds only `application_no`, `fee_amount`, `reason`, `licence_no` and `valid_until`: no NID, no mobile, no address. The permit's message repeats the learning-only note.
+**X6.1 (ADR-X52):** the three driving events (`driving.fee_due`, `driving.returned`, `driving.approved`) reach the **APPLICANT** by SMS, EMAIL, IN_APP and PUSH — the learner fee, the returned application and the issued permit. Their context holds only `application_no`, `fee_amount`, `reason`, `licence_no` and `valid_until`: no NID, no mobile, no address. The permit's message repeats the learning-only note.
 
-**X6.2:** `driving.exam_result` reaches the **APPLICANT** by SMS, EMAIL and IN_APP — the result of a sitting. Its context holds only `application_no`, `attempt_no`, `outcome`, `exam_date` and `reason`: no NID, no mobile, no address.
+**X6.2:** `driving.exam_result` reaches the **APPLICANT** by SMS, EMAIL, IN_APP and PUSH — the result of a sitting. Its context holds only `application_no`, `attempt_no`, `outcome`, `exam_date` and `reason`: no NID, no mobile, no address.
 
-**X6.3:** `driving.licence_issued` reaches the **APPLICANT** by SMS, EMAIL and IN_APP — the driving licence's issue. Its context holds only `application_no`, `licence_no` and `valid_until`: no NID, no mobile, no address.
+**X6.3:** `driving.licence_fee_due` and `driving.licence_issued` reach the **APPLICANT** by SMS, EMAIL, IN_APP and PUSH — the driving licence's fee and its issue. Their context holds only `application_no`, `fee_amount`, `licence_no` and `valid_until`: no NID, no mobile, no address.
 
 ---
 

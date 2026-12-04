@@ -37,7 +37,6 @@ export default function DrivingCounterPage() {
     date_of_birth: '',
     mobile: '',
     email: '',
-    blood_group: '',
   })
   const [sections, setSections] = useState<Record<string, Record<string, string>>>({
     personal: {},
@@ -181,23 +180,6 @@ export default function DrivingCounterPage() {
                   />
                 )}
               </Field>
-              <Field label={t('counter.bloodGroup')}>
-                {(id) => (
-                  <select
-                    id={id}
-                    className={selectClass}
-                    value={applicant.blood_group}
-                    onChange={(e) => setApplicantField('blood_group', e.target.value)}
-                  >
-                    <option value="">—</option>
-                    {(options.data?.blood_groups ?? []).map((b) => (
-                      <option key={b} value={b}>
-                        {b}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
             </div>
           </section>
 
@@ -213,15 +195,31 @@ export default function DrivingCounterPage() {
                       label={t(`application.field.${f.name}`)}
                       className={f.kind === 'long' ? 'sm:col-span-2' : ''}
                     >
-                      {(id) => (
-                        <Input
-                          id={id}
-                          type={f.kind}
-                          className="min-h-11"
-                          value={sections[section]?.[f.name] ?? ''}
-                          onChange={(e) => setSectionField(section, f.name, e.target.value)}
-                        />
-                      )}
+                      {(id) =>
+                        f.kind === 'select' ? (
+                          <select
+                            id={id}
+                            className={selectClass}
+                            value={sections[section]?.[f.name] ?? ''}
+                            onChange={(e) => setSectionField(section, f.name, e.target.value)}
+                          >
+                            <option value="">—</option>
+                            {(options.data?.blood_groups ?? []).map((b) => (
+                              <option key={b} value={b}>
+                                {b}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <Input
+                            id={id}
+                            type={f.kind}
+                            className="min-h-11"
+                            value={sections[section]?.[f.name] ?? ''}
+                            onChange={(e) => setSectionField(section, f.name, e.target.value)}
+                          />
+                        )
+                      }
                     </Field>
                   ))}
                 </div>
@@ -244,7 +242,7 @@ export default function DrivingCounterPage() {
             <h2 className="m-0 text-base font-semibold">{t('counter.documents')}</h2>
             {(options.data?.required_documents ?? []).map((key) => (
               <div key={key} className="grid gap-1">
-                <span className="font-semibold">{key}</span>
+                <span className="font-semibold">{t(`document.${key}`)}</span>
                 <FileUpload
                   purpose="APPLICATION_DOC"
                   disabled={attach.isPending}

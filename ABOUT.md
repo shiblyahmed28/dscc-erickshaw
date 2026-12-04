@@ -149,7 +149,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Appointment places and time slots; scored checklist templates (published versions) | — / five starter templates | Appointment places; Checklist templates | built [X3.3] |
 | Licence committees, their chair, member-secretary and members | none | Administration → Committees | built [X3.4] |
 | Committee quorum (`COMMITTEE_QUORUM_PERCENT`) | 50 | Settings → DSCC settings → Licence | built [X3.4] |
-| Driving exam pass mark (`DL_EXAM_PASS_PERCENT`), speedometer tolerance (`SPEEDOMETER_TOLERANCE_PERCENT`) | 60 / 10 | Settings → DSCC settings → Licence | built [X3.3] |
+| Driving exam pass mark (`DL_EXAM_PASS_PERCENT`), speedometer tolerance (`SPEEDOMETER_TOLERANCE_PERCENT`) | 60 / 10 | Settings → DSCC settings → Driving licence (the pass mark moved there in the X6 audit; the tolerance stayed with the licence settings) | built [X3.3] |
 | Driving licence: minimum age (`DL_MIN_AGE`), whether the education and the training certificate are needed (`DL_REQUIRE_EDUCATION`, `DL_REQUIRE_TRAINING`) | 18 / off / off | Settings → DSCC settings → Driving licence | built [X6.1] |
 | Driving exam: the wait before a retake (`DL_RETAKE_WAIT_DAYS`), the attempts in all (`DL_MAX_ATTEMPTS`), whether an absence counts as an attempt (`DL_MISSED_COUNTS_AS_ATTEMPT`) | 7 / 3 / on | Settings → DSCC settings → Driving licence | built [X6.2] |
 | Driving licence: whether a renewal needs a medical certificate (`DL_RENEWAL_REQUIRES_MEDICAL`), whether a driver may be assigned to a vehicle only with a valid licence (`DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT`) | on / off | Settings → DSCC settings → Driving licence | built [X6.3] |

@@ -1532,7 +1532,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     # ---- X6.1: the driving licence (the learner permit). SMS is a key event (REVISION_X §9):
     # the fee is due, the application came back, the permit is issued.
     "driving.fee_due": (
-        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
             "SMS": Text(
                 "শিক্ষানবিশ ফি দিতে হবে",
@@ -1552,10 +1552,16 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "{{ fee_amount }} টাকা পরিশোধ করুন",
                 "Pay {{ fee_amount }}",
             ),
+            "PUSH": Text(
+                "শিক্ষানবিশ ফি দিতে হবে: {{ application_no }}",
+                "Learner permit fee due: {{ application_no }}",
+                "{{ fee_amount }} টাকা পরিশোধ করুন",
+                "Pay {{ fee_amount }}",
+            ),
         },
     ),
     "driving.returned": (
-        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
             "SMS": Text(
                 "আবেদন ফেরত দেওয়া হয়েছে",
@@ -1575,10 +1581,16 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "{{ reason }}",
                 "{{ reason }}",
             ),
+            "PUSH": Text(
+                "আবেদন ফেরত: {{ application_no }}",
+                "Application returned: {{ application_no }}",
+                "{{ reason }}",
+                "{{ reason }}",
+            ),
         },
     ),
     "driving.approved": (
-        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
             "SMS": Text(
                 "শিক্ষানবিশ অনুমতিপত্র ইস্যু হয়েছে",
@@ -1598,17 +1610,23 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "মেয়াদ {{ valid_until }} · শুধু শেখার জন্য",
                 "Valid until {{ valid_until }} · for learning only",
             ),
+            "PUSH": Text(
+                "শিক্ষানবিশ অনুমতিপত্র ইস্যু: {{ licence_no }}",
+                "Learner permit issued: {{ licence_no }}",
+                "মেয়াদ {{ valid_until }} · শুধু শেখার জন্য",
+                "Valid until {{ valid_until }} · for learning only",
+            ),
         },
     ),
     # ---- X6.2: the driving exam result. SMS is a key event (REVISION_X §9: the exam result).
     "driving.exam_result": (
-        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
             "SMS": Text(
-                "ড্রাইভিং পরীক্ষার ফলাফল",
-                "Driving exam result",
-                "পরীক্ষার ফলাফল: {{ exam_outcome }}। বাকি সুযোগ {{ attempts_left }}। পরবর্তী সুযোগ {{ next_attempt_on }} তারিখে।",
-                "Exam result: {{ exam_outcome }}. Attempts left: {{ attempts_left }}. The next attempt may be taken on {{ next_attempt_on }}.",
+                "ড্রাইভিং পরীক্ষার ফলাফল: {{ application_no }}",
+                "Driving exam result: {{ application_no }}",
+                "আবেদন {{ application_no }}: পরীক্ষার ফলাফল {{ exam_outcome }} (সুযোগ {{ attempt_no }} নম্বর)। বাকি সুযোগ {{ attempts_left }}। পরবর্তী সুযোগ {{ next_attempt_on }} তারিখে।",
+                "Application {{ application_no }}: exam result {{ exam_outcome }} (attempt {{ attempt_no }}). Attempts left: {{ attempts_left }}. The next attempt may be taken on {{ next_attempt_on }}.",
             ),
             "EMAIL": Text(
                 "ড্রাইভিং পরীক্ষার ফলাফল: {{ application_no }}",
@@ -1619,15 +1637,21 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "IN_APP": Text(
                 "পরীক্ষার ফলাফল: {{ exam_outcome }}",
                 "Exam result: {{ exam_outcome }}",
-                "বাকি সুযোগ {{ attempts_left }} · পরবর্তী সুযোগ {{ next_attempt_on }}",
-                "Attempts left: {{ attempts_left }} · next attempt {{ next_attempt_on }}",
+                "{{ application_no }} · বাকি সুযোগ {{ attempts_left }} · পরবর্তী সুযোগ {{ next_attempt_on }}",
+                "{{ application_no }} · attempts left: {{ attempts_left }} · next attempt {{ next_attempt_on }}",
+            ),
+            "PUSH": Text(
+                "পরীক্ষার ফলাফল: {{ exam_outcome }}",
+                "Exam result: {{ exam_outcome }}",
+                "{{ application_no }} · বাকি সুযোগ {{ attempts_left }} · পরবর্তী সুযোগ {{ next_attempt_on }}",
+                "{{ application_no }} · attempts left: {{ attempts_left }} · next attempt {{ next_attempt_on }}",
             ),
         },
     ),
     # ---- X6.3: the driving licence fee and the driving licence itself. SMS is a key event
     # (REVISION_X §9: "licence issued").
     "driving.licence_fee_due": (
-        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
             "SMS": Text(
                 "ড্রাইভিং লাইসেন্স ফি দিতে হবে",
@@ -1647,10 +1671,16 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "{{ fee_amount }} টাকা পরিশোধ করুন",
                 "Pay {{ fee_amount }}",
             ),
+            "PUSH": Text(
+                "ড্রাইভিং লাইসেন্স ফি দিতে হবে: {{ application_no }}",
+                "Driving licence fee due: {{ application_no }}",
+                "{{ fee_amount }} টাকা পরিশোধ করুন",
+                "Pay {{ fee_amount }}",
+            ),
         },
     ),
     "driving.licence_issued": (
-        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
             "SMS": Text(
                 "ড্রাইভিং লাইসেন্স ইস্যু হয়েছে",
@@ -1665,6 +1695,12 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "Dear {{ recipient_name }},\n\nYour driving licence ({{ licence_no }}) has been issued, valid until {{ valid_until }}. This is not a BRTA driving licence.",
             ),
             "IN_APP": Text(
+                "ড্রাইভিং লাইসেন্স ইস্যু: {{ licence_no }}",
+                "Driving licence issued: {{ licence_no }}",
+                "মেয়াদ {{ valid_until }} · এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়",
+                "Valid until {{ valid_until }} · not a BRTA driving licence",
+            ),
+            "PUSH": Text(
                 "ড্রাইভিং লাইসেন্স ইস্যু: {{ licence_no }}",
                 "Driving licence issued: {{ licence_no }}",
                 "মেয়াদ {{ valid_until }} · এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়",

@@ -2317,6 +2317,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই পরীক্ষার ফলাফল ইতিমধ্যেই সংরক্ষণ করা হয়েছে।",
         "The result of this exam has already been recorded.",
     ),
+    "DL_EXAM_ALREADY_PASSED": (
+        "পরীক্ষায় উত্তীর্ণ হওয়ার পর আর পরীক্ষা দেওয়া যাবে না।",
+        "The exam cannot be sat again: it has already been passed.",
+    ),
     "DL_EXAM_NO_ATTEMPT": (
         "কোনো পরীক্ষার সুযোগ এখনো নেওয়া হয়নি।",
         "No exam attempt has been made yet.",

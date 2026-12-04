@@ -1,7 +1,7 @@
 /** The fields of the driving licence application form (X6.1), in the order they are shown. The
  * names are the server's (`apps/driving/application_form.py`). */
 
-export type FieldKind = 'text' | 'long' | 'email' | 'tel'
+export type FieldKind = 'text' | 'long' | 'email' | 'tel' | 'select'
 
 export interface FieldDef {
   name: string
@@ -17,7 +17,7 @@ export const PERSONAL_FIELDS: FieldDef[] = [
   { name: 'mother_name', kind: 'text' },
   { name: 'mobile', kind: 'tel' },
   { name: 'email', kind: 'email', optional: true },
-  { name: 'blood_group', kind: 'text' },
+  { name: 'blood_group', kind: 'select' },
 ]
 
 /** The address section: where the applicant lives (the licence states it). */

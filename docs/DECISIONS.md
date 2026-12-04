@@ -135,6 +135,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X52 | The learner permit's note is the prompt's exact text, and the age comes from the register | Accepted (X6.1, 2026-12-04) |
 | ADR-X53 | The driving exam comes after the learner permit, and a failed exam does not take the permit away | Accepted (X6.2, 2026-12-04) |
 | ADR-X54 | The driving licence closes the learner permit, a disapproval keeps the permit, and the old driver card is retired for new work only | Accepted (X6.3, 2026-12-04) |
+| ADR-X55 | The driver's minimum age is the `DL_MIN_AGE` setting, not the gazetted owner's age | Accepted (the X6 audit, 2026-12-04) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1197,3 +1198,39 @@ The first is what happens to the **learner permit** once the driving licence exi
 4. **The tests move with the behaviour.** The W9.2 tests that protected *applying for a card* and *the card being issued* protected behaviour that no longer happens, so they were superseded by the driving licence's own tests (`apps/driving/tests/test_x63_driving_licence.py`) and removed from `apps/person/tests/test_licence.py`. The tests that protected what *stays* — the old rows are readable, the profile lists them, the old PDF is served, the expiry helper still computes — were kept and rewritten against the retirement. No test was weakened to make a change pass.
 
 **Consequences.** The driving chain is now the only chain that **issues twice**, and it is the only one whose application carries two licences. The issuer therefore finds its licence by **kind**, not by `source_application` alone (`application_issue.issue_for_application` returns the first licence it finds, which would be the permit); the same issuer serves both issue stages and decides by asking the application whether it already holds a permit. The policy validator was made type-aware again: a driving chain may have two issuing steps, and the steps between them must be exactly the exam, the licence fee and the decision. The `DL_LIC` fee must stand before the licence is issued, exactly as the learner fee must stand for the permit (`DL_FEE_NOT_PAID`). Two settings govern the new life: `DL_RENEWAL_REQUIRES_MEDICAL` (on) makes the medical certificate a required paper of a driving licence renewal, and `DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT` (off) refuses the assignment of a driver without a valid driving licence when it is on.
+
+### ADR-X55 The driver's minimum age is a setting, not the gazetted owner's age (2026-12-04)
+
+**Context.** The X6 audit found two different minimum ages in the system, both called "the
+minimum age", and nothing in the docs said why they are two. There is the **regulatory rule**
+`MIN_AGE` (`core_regulatory_rule`, effective-dated, gazetted — Rule 4(1)), read through
+`core.rules.int_("MIN_AGE", today)`; it is the age an **owner** of an e-rickshaw must be
+(`person.services.assert_owner_eligible`, `workflow.checks`, `workflow.requests` — the owner
+change on a vehicle). And there is the **setting** `DL_MIN_AGE` (18, the group
+`settings.dscc.driving`), read through `driving.services.minimum_age()`; it is the age the
+**applicant of a driving licence** must be. Both numbers happen to be 18 today, which is why the
+divergence was invisible until the audit asked where each one comes from.
+
+They are two different subjects. The owner is the person the vehicle is registered to; the driver
+is the person who drives. A city may set a different age for a driver than the Rules set for an
+owner — that is a city decision, made in the settings, without a gazette notification — and the
+city may also change the driver's age without touching the gazetted owner rule. Reading the
+driving licence's age from `MIN_AGE` would make the Rules' owner age silently govern the driver,
+and a Gazette amendment to the owner rule would change who may hold a driving licence.
+
+**Decision.**
+1. **The driving licence's age is the `DL_MIN_AGE` setting**, read at use time from the
+   `settings.dscc.driving` group — the same shape as every other limit of the module
+   (`DL_MAX_ATTEMPTS`, `DL_RETAKE_WAIT_DAYS`). It is **not** the regulatory rule `MIN_AGE`.
+2. **The two numbers stay separate and are never reconciled automatically.** A setting that
+   drifts from the rule is a deliberate act by the city, and the docs name both so that a reader
+   is not left guessing which one governs.
+3. **The age is always the person's own date of birth** (`Person.date_of_birth`, through
+   `Person.age_on`), never the NID's digits — this part of ADR-X52 stands and is unchanged.
+
+**Consequences.** The driving module depends on `settings_store`, not on `core.rules`, so a
+gazetted change to `MIN_AGE` does not move the driving licence's age and a change to `DL_MIN_AGE`
+does not move the owner's age. The `DL_TOO_YOUNG` refusal names the minimum it applied and
+nothing else about the person, as before. A city that wants the driver's age to follow the Rules
+must change the setting as well — the docs (`docs/BUSINESS_RULES.md`, §"the driving licence")
+name both numbers side by side so the gap is visible.

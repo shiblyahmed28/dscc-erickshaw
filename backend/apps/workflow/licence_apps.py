@@ -458,6 +458,7 @@ def save_form(
     with transaction.atomic():
         app = Application.objects.select_for_update().get(pk=application.pk)
         _editable(app)
+        flags_before = list(app.flags or [])
         module = _forms.get(app.type)
         if module is not None:
             sections = module.clean(sections, app)
@@ -476,6 +477,20 @@ def save_form(
             after={"sections": sorted(form["sections"])},
             request=request,
         )
+        # a module's form may raise a warning on the application (the driving age check): the
+        # write is audited here, where the actor is known (AGENTS.md §6)
+        flags_after = list(app.flags or [])
+        if flags_after != flags_before:
+            app.save(update_fields=["flags", "updated_at", "updated_by"])
+            audit.record(
+                actor=actor,
+                action=AuditAction.UPDATE,
+                entity="workflow.application",
+                entity_id=app.pk,
+                before={"flags": flags_before},
+                after={"flags": flags_after},
+                request=request,
+            )
     return app
 
 
@@ -585,10 +600,34 @@ def submit(*, actor: Any, application: Application, request: Any = None) -> Appl
         if not engine.start_workflow(app=app, actor=actor, request=request):
             # no active policy: it waits, submitted, for an officer (never lost)
             transitions.set_state(app, S.SUBMITTED, actor=actor, note="no policy")
+        # the mock NID check, after the commit (the NID service is an outside call): the
+        # verification officer reads the result on the screen (X6.1 audit)
+        transaction.on_commit(lambda: _nid_check(app.pk))
         from apps.core import events
 
         events.emit("application.submitted", payload={"application_id": app.pk}, actor=actor)
     return app
+
+
+def _nid_check(application_id: Any) -> None:
+    """Run the mock NID check for a licence application (advisory: it never blocks).
+
+    The registration workflow does this at the submit; a licence application did not, so the
+    verification officer's screen always said "not checked yet" (X6.1 audit).
+    """
+    from apps.person import services as person_services
+    from apps.workflow.models import Application
+
+    app = Application.objects.select_related("applicant_person").filter(pk=application_id).first()
+    person = app.applicant_person if app else None
+    if app is None or person is None or not person.has_nid:
+        return
+    try:
+        person_services.check_nid(
+            actor=None, person=person, application_id=app.pk, mark_verified=False
+        )
+    except Exception:  # a service that cannot be reached leaves the check as it was
+        logger.info("the NID check of the application %s was not done", app.pk, exc_info=True)
 
 
 # also while the licence fee is unpaid (audit X3): an approved applicant who will not pay must

@@ -30,6 +30,8 @@ def seeds(admin_user):
 
 
 def applicant_body(nid: str | None = None) -> dict:
+    """Who applies at the counter: the identity and the contact. The blood group belongs to
+    the driver's profile, not to the person's identity — it is asked once, in the form."""
     return {
         "nid": nid or fake_nid(),
         "name_bn": "মাহমুদা আক্তার",
@@ -39,7 +41,6 @@ def applicant_body(nid: str | None = None) -> dict:
         "date_of_birth": "1990-05-01",
         "mobile": "01711223344",
         "email": "",
-        "blood_group": "B+",
     }
 
 

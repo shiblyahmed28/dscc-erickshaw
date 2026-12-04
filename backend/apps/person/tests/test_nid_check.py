@@ -227,6 +227,9 @@ def test_the_default_roles_that_may_press_verify_nid():
         "verification_officer",
         "officer",
         "data_entry_operator",
+        # the licence verification officer runs the NID check on a driving application
+        # (the X6 audit: the check must run on the submit, and the officer sees it)
+        "licence_verification_officer",
     }
 
 

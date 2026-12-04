@@ -175,6 +175,37 @@ export default function LicenceProfilePage() {
         </section>
       ) : null}
 
+      {l.learner_permit ? (
+        <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+          <h2 className="m-0 text-base font-semibold">{t('permit.title')}</h2>
+          <dl className="m-0 grid gap-3 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-muted">{t('permit.number')}</dt>
+              <dd className="m-0">{l.learner_permit.licence_no}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">{t('col.status')}</dt>
+              <dd className="m-0">
+                <StatusChip variant={LICENCE_STATUS_VARIANT[l.learner_permit.status]}>
+                  {t(`statuses.${l.learner_permit.status}`)}
+                </StatusChip>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">{t('permit.validUntil')}</dt>
+              <dd className="m-0">
+                {l.learner_permit.valid_until
+                  ? formatDate(l.learner_permit.valid_until, lang)
+                  : '—'}
+              </dd>
+            </div>
+          </dl>
+          {l.learner_permit.status === 'CLOSED' ? (
+            <p className="m-0 text-sm text-muted">{t('permit.closedBy')}</p>
+          ) : null}
+        </section>
+      ) : null}
+
       {l.kind === 'DRIVING' || l.kind === 'LEARNER' ? (
         <EnforcementHistory subject={{ licence: l.id }} />
       ) : null}

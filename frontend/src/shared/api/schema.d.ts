@@ -11589,6 +11589,9 @@ export interface components {
          * @description Who applies at the counter. The NID is what identifies the person: it is looked up
          *     through its keyed hash (never in a URL). A person who is not registered yet is created by
          *     the officer (the same path as the other staff-entered persons).
+         *
+         *     The blood group is **not** here: it belongs to the driver's profile, not to the person's
+         *     identity, and it is asked once — in the form's personal section, like the citizen's form.
          */
         CounterApplicantInput: {
             nid: string;
@@ -11600,7 +11603,6 @@ export interface components {
             date_of_birth: string;
             mobile?: string;
             email?: string;
-            blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
         };
         /** @description The counter entry of a learner permit application: who applies and what they wrote. */
         CounterApplicationInput: {
@@ -12912,6 +12914,7 @@ export interface components {
             readonly events: components["schemas"]["LicenceEvent"][];
             readonly qr: string;
             readonly documents: components["schemas"]["_Document"][];
+            readonly learner_permit: components["schemas"]["_Permit"] | null;
         };
         LicenceEvent: {
             /** Format: uuid */
@@ -17142,6 +17145,18 @@ export interface components {
             name_en: string;
             /** Format: uuid */
             division_id: string | null;
+        };
+        /** @description The closed learner permit of a DRIVING licence (X6.3, ADR-X54). */
+        _Permit: {
+            /** Format: uuid */
+            id: string;
+            licence_no: string;
+            status: string;
+            status_reason: string;
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_until: string | null;
         };
         _Person: {
             /** Format: uuid */

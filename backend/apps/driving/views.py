@@ -15,7 +15,6 @@ Nothing of another person's is shown, and nothing is masked on the staff screens
 
 from typing import Any, cast
 
-from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
@@ -60,17 +59,7 @@ def _app(request: Request, pk: str) -> Any:
 def form_options() -> Any:
     """What the driving form offers: the blood groups, the papers the settings ask for and the
     minimum age. Nothing about any person."""
-    from apps.workflow import required_documents
-
-    papers = required_documents.documents_for(enums.TYPE)
-    data = {
-        "blood_groups": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
-        "required_documents": sorted(d.key for d in papers if d.required),
-        "optional_documents": sorted(d.key for d in papers if not d.required),
-        "minimum_age": services.minimum_age(),
-        "sections": ["personal", "address"],
-    }
-    return DrivingFormOptionsSerializer(cast(Any, data)).data
+    return services.form_options()
 
 
 class DrivingFormOptionsView(APIView):
@@ -115,7 +104,9 @@ class CounterApplicationView(APIView):
         body.is_valid(raise_exception=True)
         applicant = body.validated_data["applicant"]
         sections = body.validated_data["sections"]
-        person = _applicant(request, applicant)
+        person = services.applicant_from_counter(
+            actor=_user(request), data=applicant, request=request
+        )
         app = licence_apps.create(
             actor=_user(request),
             type=enums.TYPE,
@@ -217,35 +208,6 @@ class LearnerPermitView(APIView):
 
 
 # ------------------------------------------------------------------ helpers
-
-
-def _applicant(request: Request, data: dict[str, Any]) -> Any:
-    """The person who applies at the counter: the one the NID names, or a new registration.
-
-    The NID is looked up through its keyed hash and never travels in a URL. A person who is
-    already registered is used as they are; the officer's typed details do not overwrite what
-    the register already holds.
-    """
-    from apps.person import selectors as person_selectors
-    from apps.person import services as person_services
-
-    nid = str(data.get("nid") or "").strip()
-    person = person_selectors.lookup_by_nid(nid) if nid else None
-    if person is not None:
-        return person
-    with transaction.atomic():
-        return person_services.create_person(
-            actor=_user(request),
-            nid=nid or None,
-            name_bn=data.get("name_bn", ""),
-            name_en=data.get("name_en", ""),
-            father_name=data.get("father_name", ""),
-            mother_name=data.get("mother_name", ""),
-            date_of_birth=data.get("date_of_birth"),
-            mobile=data.get("mobile", ""),
-            email=data.get("email", ""),
-            request=request,
-        )
 
 
 def _counter_app(request: Request, pk: str) -> Any:

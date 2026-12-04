@@ -165,3 +165,41 @@ describe('licence screens (X3.1)', () => {
     expect(screen.getByRole('button', { name: lic.mine.pdf })).toBeInTheDocument()
   })
 })
+
+describe('the driving licence shows its learner permit (X6.3, ADR-X54)', () => {
+  const PERMIT = {
+    id: 'lp1',
+    licence_no: 'DSCC-LR-2026-000045',
+    status: 'CLOSED',
+    status_reason: 'DL_SUPERSEDED_BY_DRIVING_LICENCE',
+    valid_from: '2026-08-01',
+    valid_until: '2026-10-30',
+  }
+
+  it('shows the closed permit on the driving licence page', async () => {
+    as(['page.licences'])
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path === '/licensing/licences/l1/')
+        return Promise.resolve({ ...DETAIL, learner_permit: PERMIT })
+      return Promise.resolve(DETAIL)
+    })
+    profile()
+    const section = await screen.findByRole('heading', { name: lic.permit.title })
+    const box = section.parentElement as HTMLElement
+    expect(within(box).getByText(PERMIT.licence_no)).toBeInTheDocument()
+    expect(within(box).getByText(lic.statuses.CLOSED)).toBeInTheDocument()
+    expect(within(box).getByText(lic.permit.closedBy)).toBeInTheDocument()
+  })
+
+  it('shows no permit section when the licence has no permit', async () => {
+    as(['page.licences'])
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path === '/licensing/licences/l1/')
+        return Promise.resolve({ ...DETAIL, learner_permit: null })
+      return Promise.resolve(DETAIL)
+    })
+    profile()
+    await screen.findByText('1987654321')
+    expect(screen.queryByRole('heading', { name: lic.permit.title })).toBeNull()
+  })
+})

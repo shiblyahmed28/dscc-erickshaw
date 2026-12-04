@@ -92,6 +92,9 @@ class Licence(BaseModel):
     pdf_file = models.ForeignKey(
         "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # X6.3: the old W9.2 driver card this licence came from, as "DRIVER_CARD:<uuid>"; empty for
+    # every licence made in the new system. It is how a migrated card is recognised again.
+    legacy_reference = models.CharField(max_length=80, blank=True, default="")
 
     class Meta:
         db_table = "licensing_licence"

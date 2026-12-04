@@ -1652,6 +1652,9 @@ DEFAULT_ROLES = (
             "application.verify_documents",
             "application.return",
             "application.request_clarification",
+            # the verification is a NID check against the mock portal (X6.1 §3): without it the
+            # officer had no way to run the check (X6.1 audit)
+            "person.nid_verify",
         },
     ),
     _role(

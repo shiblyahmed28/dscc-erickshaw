@@ -41,7 +41,6 @@
     "dateOfBirth": "Date of birth",
     "mobile": "Mobile",
     "email": "Email",
-    "bloodGroup": "Blood group",
     "create": "Register the application",
     "created": "The application is registered",
     "sections": "Form",
@@ -71,6 +70,13 @@
     "permit": "Learner permit",
     "downloadPermit": "Download the learner permit",
     "noTask": "Nothing is waiting for you here."
+  },
+  "document": {
+    "nid_copy": "NID copy",
+    "photo": "Photo",
+    "medical_certificate": "Medical certificate",
+    "training_certificate": "Training certificate",
+    "education_certificate": "Education certificate"
   },
   "exam": {
     "title": "Driving licence — the exam",

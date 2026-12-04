@@ -161,7 +161,9 @@ class ExamAbsenceView(APIView):
         body = ExamAbsenceInput(data=request.data)
         body.is_valid(raise_exception=True)
         data = body.validated_data
-        appointment = Appointment.objects.filter(pk=data["appointment"], application=app).first()
+        appointment = Appointment.objects.filter(
+            pk=data["appointment"], application=app, purpose=exam.PURPOSE
+        ).first()
         if appointment is None:
             raise NotFound()
         exam.record_absence(

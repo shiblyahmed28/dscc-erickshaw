@@ -12,7 +12,6 @@ export interface CounterApplicant {
   date_of_birth: string
   mobile?: string
   email?: string
-  blood_group?: string
 }
 
 export interface CounterApplicationInput {

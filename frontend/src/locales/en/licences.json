@@ -210,5 +210,11 @@
     "none": "No documents are attached to this licence.",
     "view": "View",
     "open": "View {{name}}"
+  },
+  "permit": {
+    "title": "Learner permit",
+    "number": "Permit no.",
+    "validUntil": "Permit valid until",
+    "closedBy": "The permit was closed when the driving licence was issued."
   }
 }

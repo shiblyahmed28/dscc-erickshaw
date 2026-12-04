@@ -228,7 +228,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `garage_inspector` | Garage inspector | DSCC | 30 | 13 |
 | `licence_issuer` | Licence issuer | DSCC | 30 | 11 |
-| `licence_verification_officer` | Licence verification officer | DSCC | 30 | 14 |
+| `licence_verification_officer` | Licence verification officer | DSCC | 30 | 15 |
 | `verification_officer` | Verification officer | DSCC | 30 | 28 |
 | `officer` | Officer | DSCC | 20 | 40 |
 | `collection_desk` | Collection desk | DSCC | 15 | 19 |
@@ -374,7 +374,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `page.vehicles` | registration | PAGE | E-rickshaw profiles | auditor, case_officer, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer |
 | `person.create` | registration | ACTION | Create person | data_entry_operator, dscc_admin, officer |
 | `person.edit` | registration | ACTION | Edit person | dscc_admin, officer |
-| `person.nid_verify` | registration | ACTION | Check NID with the NID service | cro, data_entry_operator, dscc_admin, officer, verification_officer |
+| `person.nid_verify` | registration | ACTION | Check NID with the NID service | cro, data_entry_operator, dscc_admin, licence_verification_officer, officer, verification_officer |
 | `person.verify_nid` | registration | ACTION | Verify NID | dscc_admin, verification_officer |
 | `profile.view_via_qr` | registration | ACTION | Open profiles from a QR code | case_officer, collection_desk, cro, data_entry_operator, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, licence_issuer, licence_verification_officer, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, verification_officer |
 | `registration.approve_final` | registration | ACTION | Final approval | cro, dscc_admin |
