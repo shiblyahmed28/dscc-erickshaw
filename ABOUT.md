@@ -72,6 +72,16 @@ Citizen account → buy the form → Form-1 → fitness fee and police inspectio
 - **Not built:** every screen (apply, PDF, licence history); applying from the citizen portal; **a licence fee** (none is configured); expiry, suspension and renewal (the PDF of an expired licence still shows it as active); officers limited to a zone cannot see licence requests.
 - Not the same thing as the **driver identity card**, which works with its screen (issue, re-issue with a reason, card PDF, history).
 
+### Driving licence — the learner permit (X6.1)
+
+The DSCC e-rickshaw **learner permit**, a system of its own (`apps/driving`), separate from the legacy driver card above.
+
+- **Apply:** online from the citizen portal or at the counter (a data entry operator). The same form both ways — personal details and address — with the photo, the NID copy and the medical certificate as papers. The minimum age (`DL_MIN_AGE`, 18) comes from the register, not from the NID number.
+- **Pay:** the learner fee (`DL_LEARNER`) comes **after** the submit, the one licence whose fee does not come first. The counter takes it on the payment panel.
+- **Verify:** a licence verification officer sees the application in full, the papers and the mock NID portal's result, and may approve, return or reject. The applicant is told by SMS.
+- **Get:** on approval a **learner permit** (a `LEARNER` licence, 90 days) is issued with a PDF that carries the photo, the QR and the note *"শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না"* — *for learning only; passengers may not be carried on the road*.
+- **Not built (later sub-phases):** the driving test (X6.2) and the driving licence itself (X6.3). One person may hold only a limited number of these per NID (`NID_LIMIT_DRIVING`).
+
 ## Configurable items (master settings)
 
 Since X3.5 the Settings page has **one tab per module** (Registration, Police fitness, Traffic enforcement, Manufacturer, Garage and charging, Licensing, Finance, Administration). Where a row below says "Settings → DSCC settings" or "Police settings", the group sits on its module's tab. Only who may change a master setting opens the page.
@@ -117,6 +127,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Licence committees, their chair, member-secretary and members | none | Administration → Committees | built [X3.4] |
 | Committee quorum (`COMMITTEE_QUORUM_PERCENT`) | 50 | Settings → DSCC settings → Licence | built [X3.4] |
 | Driving exam pass mark (`DL_EXAM_PASS_PERCENT`), speedometer tolerance (`SPEEDOMETER_TOLERANCE_PERCENT`) | 60 / 10 | Settings → DSCC settings → Licence | built [X3.3] |
+| Driving licence: minimum age (`DL_MIN_AGE`), whether the education and the training certificate are needed (`DL_REQUIRE_EDUCATION`, `DL_REQUIRE_TRAINING`) | 18 / off / off | Settings → DSCC settings → Driving licence | built [X6.1] |
 | Licence fees: MFR_APP, MFR_LIC, MFR_RENEW, MODEL_APP, DL_LEARNER, DL_LIC, DL_RENEW, GAR_APP, GAR_LIC, GAR_RENEW, CHG_LIC, CHG_RENEW | REVISION_X §5 | Settings → Fees | built [X3.2] |
 | Manufacturer licence number, expiry date and allowed seats (2, 4) | per manufacturer | Settings → Manufacturers & models | built [W4.1] |
 | BUET-approved speedometers (maker, model, approval number and date, valid until, certificate, on/off) | empty | Officer portal → Manufacturer → BUET-approved speedometers | built [X5.1] |

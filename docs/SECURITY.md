@@ -120,6 +120,14 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 
 **Throttles (X1.1, ADR-X16, ADR-X17):** every API call is throttled per user (`API_RATE_USER`, 600/min) and per address (`API_RATE_ANON`, 60/min); citizen Form-1 steps, submit and wizard lookups also per citizen (`CITIZEN_STEP_RATE`, 60/min). The answer is the neutral `throttled` text. The health checks, the public zone list and the development mock checkout are exempt. The citizen profile and application list calls, which had been left without a limit, use the defaults too. **Residual risk:** a neutral refusal on the NID field still says that the NID is not usable; the step limit bounds how many NIDs a citizen can try.
 
+**Driving licence — the learner permit (X6.1, ADR-X51, ADR-X52).**
+- The counter entry is `application.create_counter`, held by `data_entry_operator`; it creates the **same** application type with `channel=COUNTER` and `assisted_by` set, so the audit trail says who took the application.
+- The counter finds the person by NID (`person_selectors.lookup_by_nid`) or creates one. The NID travels in the POST body only — never in a URL, a query string or a cache key — and stays encrypted at rest (AES-256-GCM + HMAC + last4, ADR-007).
+- The staff screens show the applicant **in full**: the NID, the mobile, the date of birth and the address (ADR-X01). No masking, no reveal endpoint.
+- The age comes from `Person.date_of_birth` and `Person.age_on(today)`, never from the NID digits. A citizen refused for the age gets a neutral message (`DL_TOO_YOUNG`); the reason is never disclosed beyond the rule.
+- The mock NID portal is called with the NID in the **body**; the result is shown to the officer (result, what matched, what did not) and is never put in a URL.
+- The three notifications (`driving.fee_due`, `driving.returned`, `driving.approved`) carry no NID, no mobile and no address — only whitelisted template values (ADR-X02's rule, enforced by the notification completeness test).
+
 ## 10. Revision R changes (design; applies from the sub-phase in brackets)
 
 - **NID display (X2.1, ADR-X01, replaces R2.2/ADR-R005):** storage stays AES-256-GCM + HMAC + last4 (ADR-007). Every staff reader sees the full NID on screens, PDFs, reports and exports and in the audit viewer; the reveal endpoint and the permissions `person.view_full_nid` and `person.view_mobile` are gone. Never log, cache or put a NID in a URL; an error never echoes one (`PERSON_EXISTS` names the person, not the number).

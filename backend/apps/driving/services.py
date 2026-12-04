@@ -1,0 +1,158 @@
+"""The driving licence module's own rules (X6.1): the learner permit application.
+
+The age check, the documents the settings ask for, the learner permit itself and what the
+verification officer sees. The permit is a ``licensing.Licence`` of the kind ``LEARNER``
+(``licensing.services.issue``); this module only says what the application must carry and
+whether the applicant may have it.
+"""
+
+from typing import Any
+
+from django.utils import timezone
+
+from apps.core import settings_store
+from apps.core.exceptions import BusinessRuleError
+from apps.workflow.enums import Flag
+
+# the settings of the module (REVISION_X §8.3); every one of them is read at use time
+MIN_AGE_SETTING = "DL_MIN_AGE"
+REQUIRE_EDUCATION_SETTING = "DL_REQUIRE_EDUCATION"
+REQUIRE_TRAINING_SETTING = "DL_REQUIRE_TRAINING"
+
+
+def minimum_age() -> int:
+    """The least age a driving licence applicant may have (the ``DL_MIN_AGE`` setting)."""
+    return int(settings_store.get_value(MIN_AGE_SETTING, default=18))
+
+
+def age_of(person: Any, on: Any = None) -> int:
+    """The applicant's age in completed years (``Person.date_of_birth``, never the NID digits)."""
+    if person is None or person.date_of_birth is None:
+        return 0
+    return person.age_on(on or timezone.localdate())
+
+
+def too_young(application: Any) -> bool:
+    """Whether the applicant is below the minimum age (the ``DL_MIN_AGE`` setting)."""
+    person = getattr(application, "applicant_person", None)
+    if person is None:
+        return False
+    return age_of(person) < minimum_age()
+
+
+def assert_eligible(application: Any) -> None:
+    """The applicant must be old enough (the ``DL_MIN_AGE`` setting). The refusal is one line
+    and says nothing else about the person."""
+    person = getattr(application, "applicant_person", None)
+    if person is None:
+        return
+    minimum = minimum_age()
+    if age_of(person) < minimum:
+        raise BusinessRuleError.from_code("DL_TOO_YOUNG", min_age=minimum)
+
+
+def required_document_keys() -> list[str]:
+    """The document keys the applicant must carry: the ones the DSCC setting names for this
+    type, plus the education and training certificates when their own settings are on
+    (REVISION_X §8.3)."""
+    from apps.workflow import required_documents
+
+    return sorted(d.key for d in required_documents.documents_for("DRIVING_LICENCE") if d.required)
+
+
+def missing_documents(application: Any) -> list[str]:
+    """The document keys the applicant still has to attach."""
+    from apps.workflow import licence_apps
+
+    return licence_apps.missing_documents(application)
+
+
+def learner_permit_photo(application: Any) -> Any:
+    """The photo the permit carries: the applicant's own photo document, if they sent one. The
+    permit PDF reads the person's newest photo itself (``person.services.photo_data_uri``);
+    this is what the officer's screen shows."""
+    from apps.person.enums import DocumentStatus, DocumentType
+    from apps.person.models import PersonDocument
+
+    person = getattr(application, "applicant_person", None)
+    if person is None:
+        return None
+    doc = (
+        PersonDocument.objects.filter(person=person, doc_type=DocumentType.PHOTO)
+        .exclude(status=DocumentStatus.REJECTED)
+        .select_related("file")
+        .order_by("-created_at")
+        .first()
+    )
+    return doc.file if doc is not None else None
+
+
+def verification_summary(app: Any) -> dict[str, Any]:
+    """What the verification officer reads on the screen: the applicant in full (ADR-X01, no
+    masking), the documents and the NID check. Nothing is masked, and nothing of another
+    person's is here."""
+    from apps.person.models import NidCheck
+
+    person = getattr(app, "applicant_person", None)
+    sections = (app.form_data or {}).get("sections") or {}
+    personal = sections.get("personal") or {}
+    address = sections.get("address") or {}
+    check = (
+        NidCheck.objects.filter(application_id=app.pk).order_by("-checked_at").first()
+        if app.pk
+        else None
+    )
+    documents = [
+        {
+            "id": str(doc.pk),
+            "doc_type": doc.doc_type,
+            "subtype": doc.subtype,
+            "status": doc.status,
+            "name": doc.file.original_name if doc.file_id else "",
+        }
+        for doc in app.documents.select_related("file").order_by("created_at")
+    ]
+    return {
+        "applicant": {
+            "name_bn": person.name_bn if person else "",
+            "name_en": person.name_en if person else "",
+            "mobile": person.mobile if person else "",
+            "email": person.email if person else "",
+            "nid": _nid_of(person),
+            "date_of_birth": person.date_of_birth.isoformat()
+            if person and person.date_of_birth
+            else "",
+            "age": age_of(person),
+        },
+        "form": {"personal": personal, "address": address},
+        "documents": documents,
+        "nid_check": {
+            "result": check.result if check else "",
+            "matched": list(check.matched) if check else [],
+            "mismatched": list(check.mismatched) if check else [],
+            "checked_at": check.checked_at.isoformat() if check and check.checked_at else "",
+        },
+        "missing_documents": missing_documents(app),
+        "flags": list(app.flags or []),
+    }
+
+
+def _nid_of(person: Any) -> str:
+    """The NID in full (no masking, ADR-X01); '' when the person has none."""
+    from apps.core import pii
+
+    if person is None or not person.has_nid:
+        return ""
+    return pii.plain_nid(person)
+
+
+def raise_flag(application: Any, flag: str) -> None:
+    """Keep a warning on the application (the age check raises ``Flag.AGE_CHECK``)."""
+    flags = list(application.flags or [])
+    if flag not in flags:
+        flags.append(flag)
+        application.flags = flags
+        application.save(update_fields=["flags", "updated_at"])
+
+
+AGE_FLAG = Flag.AGE_CHECK

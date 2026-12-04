@@ -129,6 +129,13 @@ def _licence_documents(application_type: str) -> tuple[RequiredDocument, ...]:
         for key in DRIVER_ONLY_DOCUMENTS:
             papers.pop(key)
         papers.update(MANUFACTURER_DOCUMENTS)
+    if application_type == ApplicationType.DRIVING_LICENCE:
+        # X6.1: the education and the training certificate become required when their own setting
+        # is on (``DL_REQUIRE_EDUCATION`` / ``DL_REQUIRE_TRAINING``)
+        if settings_store.get_value("DL_REQUIRE_EDUCATION"):
+            wanted.add("education_certificate")
+        if settings_store.get_value("DL_REQUIRE_TRAINING"):
+            wanted.add("training_certificate")
     return tuple(replace(d, required=d.key in wanted) for d in papers.values())
 
 

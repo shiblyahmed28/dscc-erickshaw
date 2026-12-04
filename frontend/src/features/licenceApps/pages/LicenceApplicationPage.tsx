@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { DrivingForm, DrivingSections } from '@/features/driving/components/DrivingForm'
 import { ManufacturerForm } from '@/features/manufacturing/components/ManufacturerForm'
 import { ManufacturerSections } from '@/features/manufacturing/components/ManufacturerSections'
 import { useFieldLabel } from '@/features/manufacturing/useFieldLabel'
@@ -31,7 +32,13 @@ export default function LicenceApplicationPage() {
   const { attach, submit, withdraw } = useLicenceAppActions(id)
   const [asking, setAsking] = useState(false)
   const { t: tm } = useTranslation('manufacturer')
-  const label = useFieldLabel()
+  const { t: td } = useTranslation('driving')
+  const manufacturerLabel = useFieldLabel()
+  /** The label of a field the server named: the module's own words (X6.1's driving form). */
+  const drivingLabel = (path: string) => {
+    const field = path.split('.').at(-1) ?? ''
+    return td(`application.field.${field}`, { defaultValue: field })
+  }
   const [unsaved, setUnsaved] = useState<string[]>([])
   const [wrong, setWrong] = useState<string[]>([])
   const onDirty = useCallback(
@@ -51,10 +58,13 @@ export default function LicenceApplicationPage() {
   const failed = (e: unknown) => toast.error(apiError(e))
   const due = app.invoices.find((i) => i.status === 'UNPAID' || i.status === 'PARTIAL')
   const manufacturer = app.type === 'MANUFACTURER_LICENCE'
+  // X6.1: the driving licence (the learner permit) has its own form
+  const driving = app.type === 'DRIVING_LICENCE'
   // X5.3: the licence holder sees a company's model approval here; it is filled in the portal
   const inPortal = app.type === 'MODEL_APPROVAL' && Boolean(app.model_change)
   const canSubmit =
     app.form_open && app.required_documents.every((d) => !d.missing) && unsaved.length === 0
+  const label = driving ? drivingLabel : manufacturerLabel
 
   return (
     <div className="grid gap-4">
@@ -115,6 +125,15 @@ export default function LicenceApplicationPage() {
         </section>
       ) : null}
 
+      {driving && app.form_open ? (
+        <DrivingForm applicationId={app.id} sections={app.sections} onDirty={onDirty} />
+      ) : null}
+      {driving && !app.form_open && app.sections.personal ? (
+        <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+          <DrivingSections sections={app.sections} />
+        </section>
+      ) : null}
+
       {inPortal && app.form_open ? (
         <p role="status" className="m-0 text-sm text-muted">
           {tm('application.inPortal')}
@@ -155,7 +174,12 @@ export default function LicenceApplicationPage() {
                 onSuccess: () => toast.success(t('apps.app.submitted')),
                 onError: (e) => {
                   // which fields or whole parts the server refused
-                  const data = isApiError(e) && e.code.startsWith('MFR_') ? e.data : undefined
+                  if (!isApiError(e)) {
+                    failed(e)
+                    return
+                  }
+                  const data =
+                    e.code.startsWith('MFR_') || e.code.startsWith('DL_') ? e.data : undefined
                   const names = data?.fields ?? data?.sections
                   if (Array.isArray(names)) setWrong(names.map(String))
                   failed(e)

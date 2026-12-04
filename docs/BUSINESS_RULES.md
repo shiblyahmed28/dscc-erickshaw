@@ -404,6 +404,23 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Which sale | only a current sale (`is_current`) counts. A closed sale is history: clearing the sale code closes it without a successor, and the chassis then has no sale date and no buyer NID — in the list and in the `CHASSIS` dataset alike |
 | The builder's datasets | `MODEL_LICENCES` holds the production rows; the `CHASSIS` dataset keeps its four earlier columns and gains the registration and owner columns beside them (a saved definition keeps working) |
 
+## 6d-6. Driving licence: the learner permit (X6.1, ADR-X51, ADR-X52)
+
+| Rule | Detail |
+| --- | --- |
+| What it is | the **learner permit** only. The `DRIVING_LICENCE` application type is re-purposed from X3.2's fee-first DRIVING licence to the learner permit. The exam (X6.2) and the DRIVING licence issue (X6.3) are out of scope |
+| The fee comes after the submit | the form opens **at the creation** (no fee-first gate) and the `DL_LEARNER` invoice is raised by the chain's PAYMENT stage **after** the submit. This is the one licence whose fee does not come first (ADR-X51). `DL_LIC` and the DRIVING licence kind belong to X6.3 |
+| The chain | `SUBMIT → LEARNER_FEE (PAYMENT, DL_LEARNER) → VERIFICATION (TASK, licence_verification_officer) → ISSUE (SYSTEM, ISSUE_LICENCE)` |
+| The minimum age | `DL_MIN_AGE` (18) from the settings group `settings.dscc.driving`. The age is `Person.age_on(today)` from `Person.date_of_birth` — **never** derived from the NID digits. A refusal is neutral (`DL_TOO_YOUNG`, rule code `MIN_AGE`; `Flag.AGE_CHECK` is raised at the save, because the submit's refusal rolls back its own writes) |
+| The per-NID limit | the kind is **DRIVING** (the limit counts the learner permit and, later, the driving licence). `NID_LIMIT_DRIVING` and `NID_LIMIT_DRIVING_MODE` in the `nid_limits` group; checked on create and again on submit |
+| The form | two sections — `personal` (name in Bangla and English, father, mother, mobile, e-mail, blood group) and `address` (address, ward, thana, district, post code). Each is saved on its own and may be half filled; the blood groups come from the server's options, never from the browser |
+| The papers | `LICENCE_DOCUMENTS` filtered by the setting `LICENCE_DOCS_DRIVING_LICENCE` (nid_copy, photo, medical_certificate by default); `DL_REQUIRE_EDUCATION` and `DL_REQUIRE_TRAINING` add the education and the training certificate |
+| The counter | the counter role is **`data_entry_operator`** (`counter_operator` does not exist in the IAM registry, ADR-X21 item 4). The counter entry is the **same application type** with `channel=COUNTER` and `assisted_by` set — not a second type. The person is found by NID or created; the same form, the same age check, the same papers |
+| The payment | taken from the counter panel of X2.3 (`payment.record_counter`), not from a second one |
+| Verification | the officer sees the applicant **in full** on the staff screen (ADR-X01), the form, the documents and the mock NID portal's result. Approve issues the permit; return sends it back for information; reject ends it. Return and reject both notify the applicant by SMS |
+| The permit | a `LEARNER` licence, valid `LICENCE_VALIDITY_LEARNER` (90 days), number `{CITY}-LRN-{YYYY}-{SEQ:6}` (`LICENCE_NUMBER_PATTERN_LEARNER`), with the photo, the QR and the note **`শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না`** / `For learning only; passengers may not be carried on the road.` (ADR-X52) |
+| The notifications | `driving.fee_due` (the learner invoice), `driving.returned` (returned for information) and `driving.approved` (the permit issued); audience APPLICANT, SMS among the channels. The context carries no NID, mobile or address |
+
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 
 | Rule | Value |

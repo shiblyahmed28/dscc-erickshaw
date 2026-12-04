@@ -133,6 +133,19 @@ export function useLicenceAppActions(id: string) {
   return { attach, submit, withdraw }
 }
 
+/** Save one section of one's own application (X6.1's driving form uses it too). */
+export function useSaveLicenceSection(applicationId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ name, values }: { name: string; values: Record<string, unknown> }) =>
+      apiFetch<LicenceApp>(`${CIT}${applicationId}/form/`, {
+        method: 'PUT',
+        body: { sections: { [name]: values } },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['citizen'] }),
+  })
+}
+
 export function useLicenceAppReview(id: string) {
   return useQuery({
     queryKey: ['licence-apps', 'review', id],

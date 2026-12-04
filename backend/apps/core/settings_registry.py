@@ -36,6 +36,7 @@ GROUP_MODULES: dict[tuple[str, str], str] = {
     ("DSCC", "garage"): m.GARAGE,
     ("DSCC", "licence"): m.LICENSING,
     ("DSCC", "nid_limits"): m.LICENSING,
+    ("DSCC", "driving"): m.DRIVING,  # X6.1: the driving licence module's own settings
     ("DSCC", "mushak"): m.FINANCE,
     ("DSCC", "city"): m.ADMINISTRATION,
     ("DSCC", "signatory"): m.ADMINISTRATION,
@@ -124,6 +125,7 @@ _DSCC_LIC = "licence"
 _DSCC_GAR = "garage"
 _DSCC_CITY = "city"  # X2.5: the city corporation that runs the system
 _DSCC_NID = "nid_limits"  # X2.6: per-NID limits of the licence kinds
+_DSCC_DRV = "driving"  # X6.1: the driving licence module's own settings
 # X3.2: the document keys a licence application may carry (workflow.required_documents)
 _LICENCE_DOC_KEYS = (
     "nid_copy",
@@ -811,6 +813,42 @@ _DEFS: list[SettingDef] = [
             ),
             ("LICENCE_RENEWAL", [], "লাইসেন্স নবায়নের আবেদন", "Licence renewal application"),
         )
+    ),
+    # ---- X6.1: the driving licence module's own settings (the learner permit application)
+    _d(
+        "DL_MIN_AGE",
+        "DSCC",
+        _DSCC_DRV,
+        INT,
+        18,
+        "ড্রাইভিং লাইসেন্সের ন্যূনতম বয়স",
+        "Minimum age for the driving licence",
+        "এই বয়সের নিচে ড্রাইভিং লাইসেন্সের আবেদন গ্রহণ করা হয় না।",
+        "An application for the driving licence is refused below this age.",
+        minimum=16,
+        maximum=40,
+    ),
+    _d(
+        "DL_REQUIRE_EDUCATION",
+        "DSCC",
+        _DSCC_DRV,
+        BOOL,
+        False,
+        "শিক্ষাগত যোগ্যতার সার্টিফিকেট বাধ্যতামূলক",
+        "Education certificate required",
+        "চালু থাকলে আবেদনের সঙ্গে শিক্ষাগত যোগ্যতার সার্টিফিকেট লাগবে; বন্ধ থাকলে ঐচ্ছিক।",
+        "When on, the application must carry an education certificate; when off it is optional.",
+    ),
+    _d(
+        "DL_REQUIRE_TRAINING",
+        "DSCC",
+        _DSCC_DRV,
+        BOOL,
+        False,
+        "প্রশিক্ষণ সার্টিফিকেট বাধ্যতামূলক",
+        "Training certificate required",
+        "চালু থাকলে আবেদনের সঙ্গে প্রশিক্ষণ সার্টিফিকেট লাগবে; বন্ধ থাকলে ঐচ্ছিক।",
+        "When on, the application must carry a training certificate; when off it is optional.",
     ),
     # ---- X3.3: limits the scored checklists read when a run is signed
     _d(

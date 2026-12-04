@@ -221,7 +221,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 144 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 145 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 12 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
@@ -243,9 +243,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 149 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 150 |
 
-### Permissions (149) and the default roles that hold them
+### Permissions (150) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -281,6 +281,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `user.reset_password` | administration | ACTION | Reset password | dscc_admin, manufacturer_admin, police_admin |
 | `driver.apply_licence` | driving | ACTION | Apply for a driver licence | data_entry_operator, dscc_admin, officer |
 | `driver.issue_card` | driving | ACTION | Issue driver card | dscc_admin, officer |
+| `settings.dscc.driving` | driving | ACTION | Driving licence settings | dscc_admin |
 | `accident.manage` | enforcement | ACTION | Manage accidents | case_officer, dscc_admin, police_admin |
 | `accident.record` | enforcement | ACTION | Record accident | case_officer, dscc_admin, officer, police_admin |
 | `case.manage` | enforcement | ACTION | Manage cases | case_officer, dscc_admin, police_admin |

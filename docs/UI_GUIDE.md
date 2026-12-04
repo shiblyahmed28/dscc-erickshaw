@@ -73,12 +73,13 @@ Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, k
 
 ### Officer Portal
 
-The menu is grouped by **module** (X3.5, `apps/officer/menu.ts`). On wide screens a group's name opens its landing page (`/modules/<module>`: key counts and links); the chevron hides its pages (kept on the device). An empty group is not shown (Driving licence has no page until X6).
+The menu is grouped by **module** (X3.5, `apps/officer/menu.ts`). On wide screens a group's name opens its landing page (`/modules/<module>`: key counts and links); the chevron hides its pages (kept on the device). An empty group is not shown (a module with no page yet is not shown at all).
 
 | Menu group (module) | Pages | Permission |
 | --- | --- | --- |
 | — | Dashboard · Zone dashboard · Map view | `page.dashboard`, `page.zone_dashboard`, `page.map` |
 | Registration | Applications · My approvals · Appeals · E-rickshaw profiles · Registrations · Owner and driver profiles | `page.applications`, `page.approvals`, `appeal.decide`, `page.vehicles`, `page.owners`, `page.drivers` |
+| Driving licence (X6.1) | Driving licence entry (`/driving/counter`) | `application.create_counter` |
 | Police fitness | Fitness inspection · Police dashboard and map · Bookings · Slots · Divisions · Checklist | `page.fitness`, `page.police_dashboard`, `page.police_bookings`, `slot.manage`, `division.manage`, `settings.police.fitness` |
 | Traffic enforcement | File a case (`/enforcement/new`) · Accidents (`/enforcement/accidents`) · Field & enforcement (cases). Citizens: "মামলা ও জরিমানা" (`/citizen/cases`) | `violation.record`; `accident.record`, `accident.manage` or `case.view`; `case.manage` or `case.view` |
 | Manufacturer | Chassis review · my models, chassis, import (manufacturer accounts) · Chassis master | `page.chassis_review`, `page.manufacturer`, `chassis.view` |
@@ -139,6 +140,13 @@ Every change opens the same dialog: **effective date + Gazette/approval referenc
 The citizen's manufacturer application shows, once the form is open, three cards (company with a map pin and latitude/longitude fields, owners and directors, first model), each with its own Save; refused fields are named under the card. Documents and submit follow. After the submit, the applicant, the officer's review page and the committee round show the same labelled read-only view (`features/manufacturing/components`). The menu's Manufacturer group has **BUET-approved speedometers** (`/speedometers`, `page.speedometers`): add, edit, switch off, open the certificate.
 
 On the committee round page (X5.2) the final approval asks for the model quota and lists what still blocks it (visit, checklists); Approve stays off while blocked. The member-secretary marks the visit done or not held from its day. A paid application shows an **Issue** panel on the officer's review page (`manufacturer.issue_licence`): company, model, quota (typed when the committee set none) and login e-mail. The applicant sees which e-mail the company login was sent to.
+
+## 11k. Driving licence: the learner permit (X6.1)
+The citizen's driving application (`/licence-applications/:id`) shows two cards — **personal** (name in Bangla and English, father, mother, mobile, e-mail, blood group) and **address** (address, ward, thana, district, post code) — each with its own Save. The blood group is a **select** whose choices come from the server's options (`/driving/citizen/options/`), never from the browser. A refused field is named under its card (the server's `data.fields`, e.g. `personal.blood_group`). Once the form is closed the same sections are shown read-only.
+
+**Officer (the review page, `/approvals/:id`):** the applicant in full (ADR-X01), the two form sections read-only, then two driving panels — **NID check** (the mock portal's result, what matched, what did not, the papers still missing, the flags) and, once it is issued, the **learner permit** (the number, the valid-until date and a **Download** button for the PDF). The approve / return / reject moves are the shared ones.
+
+**Counter (`/driving/counter`, `application.create_counter`):** one page in three steps — the applicant's identity (NID, date of birth, names, parents, mobile, e-mail, blood group), the two form sections, then (after the application is created) the papers and the **Submit** button. The payment is not taken here: the counter panel of X2.3 records it, and the page says so.
 
 ## 11a. Manufacturer portal (W4.1)
 A "Manufacturer" menu group (shown only with `page.manufacturer`): **Licence and models** (X5.3: the company licence with Renew, each model with its quota and what is left, Apply for a new model / a larger quota, the company's applications; an application page with payment, the model or quota form, papers, submit and withdraw; apply buttons need `manufacturer.apply`), **My chassis** (drafts with what is still missing, edit, delete, five photo slots, submit one) and **Import chassis list** (template, check, import as drafts, submit a batch). A licence banner on each page turns red when the licence is expired or suspended. Settings → Manufacturers & models (DSCC) takes the licence, its date and the allowed seats.

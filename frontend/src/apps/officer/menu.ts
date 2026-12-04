@@ -17,6 +17,7 @@ import {
   Gauge,
   Gavel,
   History,
+  IdCard,
   Inbox,
   KeyRound,
   LayoutDashboard,
@@ -39,8 +40,7 @@ import {
   Warehouse,
 } from 'lucide-react'
 
-/** The modules of the system (REVISION_X §4); the same codes as the backend's `core.modules`.
- * `driving` has no page yet (X6), so the menu shows no such group. */
+/** The modules of the system (REVISION_X §4); the same codes as the backend's `core.modules`. */
 export const MODULES = [
   'registration',
   'police_fitness',
@@ -356,6 +356,20 @@ const GROUPS: GroupDefinition[] = [
         icon: Boxes,
         permission: 'chassis.view',
         phase: 'R3.1',
+        ready: true,
+      },
+    ],
+  },
+  {
+    key: 'driving',
+    module: 'driving',
+    items: [
+      {
+        key: 'drivingCounter',
+        path: '/driving/counter',
+        icon: IdCard,
+        permission: 'application.create_counter',
+        phase: 'X6.1',
         ready: true,
       },
     ],

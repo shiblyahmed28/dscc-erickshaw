@@ -84,7 +84,7 @@ def test_a_citizen_without_a_profile_cannot_start_one(officer, django_user_model
 
 def test_a_citizen_withdraws_and_the_fee_is_cancelled(officer, citizen):
     c = client(citizen)
-    app = c.post(CIT, {"type": "DRIVING_LICENCE"}, format="json").json()
+    app = c.post(CIT, {"type": "GARAGE_LICENCE"}, format="json").json()
     body = c.post(f"{CIT}{app['id']}/withdraw/", {"reason": "not now"}, format="json").json()
     assert body["state"] == "WITHDRAWN" and body["invoices"][0]["status"] == "CANCELLED"
 
@@ -93,7 +93,7 @@ def test_staff_review_shows_the_applicant_in_full_and_the_open_task(
     officer, citizen, grant, django_user_model
 ):
     c = client(citizen)
-    app = c.post(CIT, {"type": "DRIVING_LICENCE"}, format="json").json()
+    app = c.post(CIT, {"type": "GARAGE_LICENCE"}, format="json").json()
     invoices.mock_pay(actor=officer, invoice_id=app["invoices"][0]["id"])
     c.post(f"{CIT}{app['id']}/submit/")
     url = f"/api/v1/workflow/licence-applications/{app['id']}/"

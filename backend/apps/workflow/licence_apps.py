@@ -10,6 +10,10 @@ creates or renews the licence; the application ends ``ISSUED``.
 
 Module forms (X5 to X7) add their own sections and checks with ``register_form``; a type with no
 registered form keeps any section sent as data (``form_data["sections"]``).
+
+X6.1: the driving licence application is the one exception to fee-first. It has no application
+fee here, so its form opens at once; the learner fee (``DL_LEARNER``) is invoiced by the chain's
+payment stage after the submit.
 """
 
 import json
@@ -46,9 +50,11 @@ T = ApplicationType
 APP_FEE: dict[str, str] = {
     T.MANUFACTURER_LICENCE: "MFR_APP",
     T.MODEL_APPROVAL: "MODEL_APP",
-    T.DRIVING_LICENCE: "DL_LEARNER",
     T.GARAGE_LICENCE: "GAR_APP",
 }
+# X6.1: the driving licence application is the one exception to fee-first. Its learner fee
+# (``DL_LEARNER``) is paid after the submit, by the chain's payment stage, so the form opens at
+# once (the prompt's Decisions table). ``DL_LIC`` (the driving licence fee) is X6.3's business.
 # a renewal pays the renewal fee of the licence's kind first (no licence fee after)
 RENEW_FEE: dict[str, str] = {
     "MANUFACTURER": "MFR_RENEW",
@@ -59,14 +65,14 @@ RENEW_FEE: dict[str, str] = {
 # the fee paid after approval, before the licence is issued (none for a model or a renewal)
 LICENCE_FEE: dict[str, str] = {
     T.MANUFACTURER_LICENCE: "MFR_LIC",
-    T.DRIVING_LICENCE: "DL_LIC",
     T.GARAGE_LICENCE: "GAR_LIC",
 }
-# the licence kind each type issues (X3.1)
+# the licence kind each type issues (X3.1); X6.1: the driving application issues the LEARNER
+# permit (X6.2 adds the exam, X6.3 the driving licence)
 LICENCE_KIND: dict[str, str] = {
     T.MANUFACTURER_LICENCE: "MANUFACTURER",
     T.MODEL_APPROVAL: "MODEL",
-    T.DRIVING_LICENCE: "DRIVING",
+    T.DRIVING_LICENCE: "LEARNER",
     T.GARAGE_LICENCE: "GARAGE",
 }
 # the per-NID limit each type is counted against (X2.6); models and renewals are not

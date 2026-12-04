@@ -13,6 +13,45 @@ Entry template:
 ### Known gaps
 ```
 
+## [X6.1] — 2026-12-04 — Driving licence: the learner permit
+The DSCC e-rickshaw **learner permit**, online and at the counter. The `DRIVING_LICENCE` application type is re-purposed from X3.2's fee-first DRIVING licence to the learner permit (ADR-X51); the exam (X6.2) and the driving licence itself (X6.3) are out of scope.
+
+### Added
+- **A new backend app `backend/apps/driving/`** — the learner permit module (REVISION_X §4 gives driving licence its own app):
+  - `application_form.py` — the two form sections (`personal`: name in Bangla and English, father, mother, mobile, e-mail, blood group; `address`: address, ward, thana, district, post code), registered with `licence_apps.register_form` so the citizen's ordinary save endpoint drives it.
+  - `services.py` — the minimum-age check (`DL_MIN_AGE`, 18) from `Person.date_of_birth` via `Person.age_on`; the age is **never** derived from the NID digits. `Flag.AGE_CHECK` is raised at the save (the submit's refusal rolls back its own writes). The refusal is neutral: `DL_TOO_YOUNG`, rule code `MIN_AGE`.
+  - `views.py` / `urls.py` — the counter entry (`/driving/counter/applications/`, `…/documents/`, `…/submit/`, permission `application.create_counter`), the staff options (`/driving/options/`, `page.applications`), the citizen options (`/driving/citizen/options/`), the verification screen (`/driving/verification/{id}/`) and the learner permit (`/driving/applications/{id}/permit/`).
+  - `apps.py` — wires the form and the issuer hook (`application_issue.register_issuer`), following the manufacturer's pattern.
+- **The counter entry** — the first `channel=COUNTER` caller: `licence_apps.create(..., channel=Channel.COUNTER)` sets `assisted_by`. The person is found by NID or created. The same form, the same age check and the same papers as online. The counter role is **`data_entry_operator`** (`counter_operator` does not exist in the IAM registry, ADR-X21 item 4).
+- **The chain** — `SUBMIT → LEARNER_FEE (PAYMENT, DL_LEARNER) → VERIFICATION (TASK, licence_verification_officer) → ISSUE (SYSTEM, ISSUE_LICENCE)`, replacing X3.2's generic licence chain for `DRIVING_LICENCE`. The form now opens **at the creation** (no fee-first gate) and the `DL_LEARNER` fee is invoiced **after** the submit — the one licence whose fee does not come first (ADR-X51). `LICENCE_KIND[DRIVING_LICENCE] = LEARNER`; the per-NID limit kind stays `DRIVING`.
+- **The learner permit** — a `LEARNER` licence, valid `LICENCE_VALIDITY_LEARNER` (90 days), numbered `{CITY}-LRN-{YYYY}-{SEQ:6}`, with the photo, the QR and the note **`শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না`** / *For learning only; passengers may not be carried on the road.* (ADR-X52).
+- **Settings** — a new group `settings.dscc.driving` with `DL_MIN_AGE` (18), `DL_REQUIRE_EDUCATION` (off) and `DL_REQUIRE_TRAINING` (off); the new permission `settings.dscc.driving` (`dscc_admin`).
+- **Notifications** — `driving.fee_due`, `driving.returned` and `driving.approved` (audience APPLICANT, SMS among the channels), registered in all three notify files. The context carries no NID, no mobile and no address.
+- **Frontend** — the citizen's driving form (two sections, each saved on its own, the blood group a select whose choices come from the server's options, the refused fields named), the officer's driving panels on the shared review page (the mock NID check result and the learner permit with its PDF), the counter page (`/driving/counter`), the `driving` menu group and route, and the `driving` i18n namespace (bn + en).
+
+### Changed
+- `apps/workflow/licence_apps.py` — `DRIVING_LICENCE` no longer has an app fee at creation and opens its form immediately; its licence kind is `LEARNER`. The manufacturer and the garage paths are untouched.
+- `apps/workflow/management/commands/seed_policies.py` — the driving chain replaces the generic one idempotently.
+- `apps/licensing/documents.py` — the LEARNER note is the exact text above.
+- `frontend/src/features/licenceApps/pages/LicenceApplicationPage.tsx` and `LicenceAppReviewPage.tsx` — the driving form and the driving panels are rendered beside the manufacturer's; the shared pages still carry the other types.
+- The OpenAPI schema (`frontend/src/shared/api/schema.d.ts`) gained the eight driving paths; the diff is purely additive.
+
+### Docs
+- `TODO.md` (X6.1 ticked), `STATUS.md` (`Revision X: 27/36`, next X6.2), `docs/DECISIONS.md` (ADR-X51, ADR-X52), `docs/API.md` (the driving endpoint group), `docs/RBAC.md` (generated), `docs/BUSINESS_RULES.md` §6d-6, `docs/UI_GUIDE.md` §11k, `docs/SECURITY.md`, `DATABASE.md` (generated), `ABOUT.md`, `docs/reports/SYSTEM_INVENTORY.md`, `CONTEXT_CLAUDE.md`.
+
+### Known gaps
+- The exam (X6.2) and the DRIVING licence issue (X6.3) are not built: the `DL_LIC` fee and the DRIVING licence kind still belong to X6.3.
+- The legacy W9.2 driver card (`apps/person/licences.py`, `DRIVER_CARD`) still runs beside this module; X6.3 retires it.
+- The counter payment is not taken on the driving page — the counter panel of X2.3 records it, and the page says so.
+- The manual tests (apply online and apply at the counter, each ending in a learner permit) are the human's to run and record.
+
+### Tests
+- `backend/apps/driving` 35 passed (the counter entry, the age check, the limit, the options, the permit, the citizen options). A regression over workflow, licensing, notify, iam, core, manufacturing, person, finance and driving: **2153 passed, 4 skipped**. `ruff`, `ruff format` and `mypy` clean over 782 files. The frontend: 122 files / 771 tests passed, typecheck and lint clean.
+
+### Fixed
+- The X3.1 licence test asserted the **old** LEARNER note's wording; it now asserts ADR-X52's exact text.
+- The notify completeness test requires a file that emits an event whose code is a variable to be listed in `DYNAMIC_EMITS`; `driving/notifications.py` is now, with its three codes.
+
 ## [Phase X5 audit] — 2026-12-04 — Phase X5 audited: 4 bugs and 1 gap fixed
 The phase audit proved that everything the X5 prompts asked for exists and works. Every sub-phase is PASS; the report is [`docs/reports/audit-phase-X5.md`](docs/reports/audit-phase-X5.md). Tag `phase-X5-audited`.
 

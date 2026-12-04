@@ -99,14 +99,14 @@ def run(app, officer, *, licence_fee=True):
 # ------------------------------------------------------------------ done when (1)
 
 
-def test_a_driving_licence_application_runs_to_issued_and_creates_the_licence(officer, person):
-    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
-    assert app.invoices.get().lines.get().code == "DL_LEARNER"
+def test_a_garage_licence_application_runs_to_issued_and_creates_the_licence(officer, person):
+    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
+    assert app.invoices.get().lines.get().code == "GAR_APP"
     app = run(app, officer)
     licence = Licence.objects.get(source_application=app)
-    assert licence.kind == "DRIVING" and licence.holder_person == person
-    assert app.application_no.startswith("DLA-")
-    assert set(app.invoices.values_list("lines__code", flat=True)) == {"DL_LEARNER", "DL_LIC"}
+    assert licence.kind == "GARAGE" and licence.holder_person == person
+    assert app.application_no.startswith("GLA-")
+    assert set(app.invoices.values_list("lines__code", flat=True)) == {"GAR_APP", "GAR_LIC"}
 
 
 def test_a_garage_licence_application_runs_to_issued(officer, person):
@@ -210,7 +210,7 @@ def test_without_an_active_fee_the_form_opens_at_once(officer, person):
 
 
 def test_a_paid_fee_opens_the_form_once(officer, person):
-    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
     app = pay_fee(app, officer)
     number = app.application_no
     licence_apps.open_form(app, actor=None)  # a repeat does nothing
@@ -282,7 +282,7 @@ def test_each_licence_type_has_its_policy(officer):
 
 
 def test_a_rejected_licence_application_ends_rejected(officer, person):
-    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
     app = pay_fee(app, officer)
     licence_apps.submit(actor=officer, application=app)
     task = ApprovalTask.objects.get(application=app, status=TaskStatus.PENDING)
@@ -300,21 +300,21 @@ def test_a_rejected_licence_application_ends_rejected(officer, person):
 
 
 def test_the_limit_is_checked_at_create_and_counts_open_applications(officer, person):
-    licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
-    with pytest.raises(BusinessRuleError) as exc:  # NID_LIMIT_DRIVING = 1 (BLOCK)
-        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
-    assert exc.value.code == "NID_KIND_LIMIT_EXCEEDED"
-    # a garage application is another kind
     licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
+    with pytest.raises(BusinessRuleError) as exc:  # NID_LIMIT_GARAGE = 1 (BLOCK)
+        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
+    assert exc.value.code == "NID_KIND_LIMIT_EXCEEDED"
+    # a manufacturer application is another kind
+    licence_apps.create(actor=officer, type=T.MANUFACTURER_LICENCE, applicant=person)
 
 
 def test_the_limit_is_checked_again_at_submit(officer, person):
     from apps.licensing import services as licensing
 
     app = pay_fee(
-        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person), officer
+        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
     )
-    licensing.issue(actor=officer, kind="DRIVING", holder_person=person)  # one appeared meanwhile
+    licensing.issue(actor=officer, kind="GARAGE", holder_person=person)  # one appeared meanwhile
     with pytest.raises(BusinessRuleError) as exc:
         licence_apps.submit(actor=officer, application=app)
     assert exc.value.code == "NID_KIND_LIMIT_EXCEEDED"
@@ -324,9 +324,9 @@ def test_a_citizen_gets_the_neutral_refusal(officer, person, django_user_model):
     citizen = django_user_model.objects.create_user(
         "mahmuda@example.com", None, user_type="CITIZEN", person=person
     )
-    licence_apps.create(actor=citizen, type=T.DRIVING_LICENCE, applicant=person)
+    licence_apps.create(actor=citizen, type=T.GARAGE_LICENCE, applicant=person)
     with pytest.raises(BusinessRuleError) as exc:
-        licence_apps.create(actor=citizen, type=T.DRIVING_LICENCE, applicant=person)
+        licence_apps.create(actor=citizen, type=T.GARAGE_LICENCE, applicant=person)
     assert exc.value.code != "NID_KIND_LIMIT_EXCEEDED"  # nothing about counts or other cities
 
 
@@ -338,12 +338,12 @@ def test_required_documents_come_from_the_setting(officer, person):
     from apps.workflow import required_documents
 
     setting.change_setting(
-        actor=officer, key="LICENCE_DOCS_DRIVING_LICENCE", value=["medical_certificate"]
+        actor=officer, key="LICENCE_DOCS_GARAGE_LICENCE", value=["medical_certificate"]
     )
-    required = [d.key for d in required_documents.documents_for(T.DRIVING_LICENCE) if d.required]
+    required = [d.key for d in required_documents.documents_for(T.GARAGE_LICENCE) if d.required]
     assert required == ["medical_certificate"]
     app = pay_fee(
-        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person), officer
+        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
     )
     with pytest.raises(BusinessRuleError) as exc:
         licence_apps.submit(actor=officer, application=app)
@@ -468,7 +468,7 @@ def test_a_resubmit_still_needs_the_required_documents(officer, person):
 def test_a_paid_fee_whose_hook_failed_opens_on_retry(officer, person, monkeypatch):
     from apps.core.models import EventLog
 
-    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
 
     def boom(*a, **k):
         raise RuntimeError("down")
@@ -517,10 +517,10 @@ def test_a_rejected_document_must_be_replaced_before_the_submit(officer, person)
     from apps.core.models import File
 
     setting.change_setting(
-        actor=officer, key="LICENCE_DOCS_DRIVING_LICENCE", value=["medical_certificate"]
+        actor=officer, key="LICENCE_DOCS_GARAGE_LICENCE", value=["medical_certificate"]
     )
     app = pay_fee(
-        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person), officer
+        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
     )
     file = File.objects.create(
         object_key="t/m2.pdf",
@@ -583,15 +583,15 @@ def test_a_live_renewal_takes_no_new_place(officer, person):
 
 
 def test_a_warn_limit_is_kept_on_the_application(officer, person):
-    setting.change_setting(actor=officer, key="NID_LIMIT_DRIVING_MODE", value="WARN")
-    licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
-    second = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    setting.change_setting(actor=officer, key="NID_LIMIT_GARAGE_MODE", value="WARN")
+    licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
+    second = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
     assert "OVER_NID_LIMIT" in second.flags
 
 
 def test_an_approved_applicant_may_withdraw_instead_of_paying(officer, person):
     app = pay_fee(
-        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person), officer
+        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
     )
     licence_apps.submit(actor=officer, application=app)
     app.refresh_from_db()
@@ -601,14 +601,14 @@ def test_an_approved_applicant_may_withdraw_instead_of_paying(officer, person):
     app.refresh_from_db()
     assert app.state == S.WITHDRAWN
     assert not app.invoices.filter(status="UNPAID").exists()
-    licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)  # place free
+    licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)  # place free
 
 
 def test_a_replaced_rejected_document_does_not_block_the_verification(officer, person):
     from apps.core.models import File
     from apps.workflow import gates
 
-    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
     for n, status in enumerate(("REJECTED", "VERIFIED"), start=4):
         file = File.objects.create(
             object_key=f"t/d{n}.pdf",
@@ -626,7 +626,7 @@ def test_a_replaced_rejected_document_does_not_block_the_verification(officer, p
 def test_a_licence_application_notice_links_to_its_own_citizen_page(officer, person):
     from apps.notify import catalogue
 
-    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
     context = catalogue._application_context(app)
     assert context.citizen_path == f"/citizen/licence-applications/{app.pk}"
 
@@ -635,7 +635,7 @@ def test_the_dashboard_does_not_count_licence_applications(officer, person):
     from apps.reports import selectors as reports
     from apps.reports.filters import Filters
 
-    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)
+    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
     assert not reports.application_qs(officer, Filters()).filter(pk=app.pk).exists()
 
 
@@ -643,7 +643,7 @@ def test_an_overturned_appeal_takes_the_place_again(officer, person):
     from apps.workflow import appeals
 
     app = pay_fee(
-        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person), officer
+        licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person), officer
     )
     licence_apps.submit(actor=officer, application=app)
     approvals.reject(
@@ -653,7 +653,7 @@ def test_an_overturned_appeal_takes_the_place_again(officer, person):
         reason_en="The submitted documents were found to be forged",
     )
     app.refresh_from_db()
-    licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=person)  # a new one
+    licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)  # a new one
     appeal = appeals.file_appeal(actor=officer, application=app, grounds="পুনর্বিবেচনা চাই")
     with pytest.raises(BusinessRuleError) as exc:
         appeals.decide_appeal(actor=officer, appeal=appeal, decision="OVERTURNED", note="দেখুন")

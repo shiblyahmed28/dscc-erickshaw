@@ -512,7 +512,8 @@ def test_the_pdf_says_what_revision_x_requires():
         )
 
     assert "এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়" in html("DRIVING")
-    assert "শুধু শেখার জন্য" in html("LEARNER")
+    # X6.1 (ADR-X52): the learner permit's note is the prompt's exact text
+    assert "শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না" in html("LEARNER")
     assert "লাইসেন্স নম্বর" in html("GARAGE")
 
 

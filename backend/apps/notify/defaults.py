@@ -1529,4 +1529,75 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---- X6.1: the driving licence (the learner permit). SMS is a key event (REVISION_X §9):
+    # the fee is due, the application came back, the permit is issued.
+    "driving.fee_due": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        {
+            "SMS": Text(
+                "শিক্ষানবিশ ফি দিতে হবে",
+                "Learner permit fee due",
+                "{{ fee_amount }} টাকা ফি আবেদন {{ application_no }} এর জন্য। পোর্টালে ফি পরিশোধ করুন।",
+                "Pay the fee of {{ fee_amount }} for application {{ application_no }} in the portal.",
+            ),
+            "EMAIL": Text(
+                "শিক্ষানবিশ ফি পরিশোধের আহ্বান: {{ application_no }}",
+                "Learner permit fee due: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার শিক্ষানবিশ অনুমতিপত্রের আবেদন {{ application_no }} এর জন্য {{ fee_amount }} টাকা ফি পরিশোধ করতে হবে। পোর্টালে ফি পরিশোধ করলেই যাচাই শুরু হবে।",
+                "Dear {{ recipient_name }},\n\nThe learner permit application {{ application_no }} needs a fee of {{ fee_amount }}. Pay it in the portal and the verification begins.",
+            ),
+            "IN_APP": Text(
+                "শিক্ষানবিশ ফি দিতে হবে: {{ application_no }}",
+                "Learner permit fee due: {{ application_no }}",
+                "{{ fee_amount }} টাকা পরিশোধ করুন",
+                "Pay {{ fee_amount }}",
+            ),
+        },
+    ),
+    "driving.returned": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        {
+            "SMS": Text(
+                "আবেদন ফেরত দেওয়া হয়েছে",
+                "Application returned",
+                "শিক্ষানবিশ আবেদন {{ application_no }} ফেরত দেওয়া হয়েছে। কারণ: {{ reason }}",
+                "The learner permit application {{ application_no }} was returned. Reason: {{ reason }}",
+            ),
+            "EMAIL": Text(
+                "শিক্ষানবিশ আবেদন ফেরত: {{ application_no }}",
+                "Learner permit application returned: {{ application_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার শিক্ষানবিশ অনুমতিপত্রের আবেদন {{ application_no }} ফেরত দেওয়া হয়েছে। কারণ: {{ reason }}। সংশোধন করে আবার জমা দিন।",
+                "Dear {{ recipient_name }},\n\nYour learner permit application {{ application_no }} was returned. Reason: {{ reason }}. Please correct it and submit again.",
+            ),
+            "IN_APP": Text(
+                "আবেদন ফেরত: {{ application_no }}",
+                "Application returned: {{ application_no }}",
+                "{{ reason }}",
+                "{{ reason }}",
+            ),
+        },
+    ),
+    "driving.approved": (
+        [("APPLICANT", ["SMS", "EMAIL", "IN_APP"])],
+        {
+            "SMS": Text(
+                "শিক্ষানবিশ অনুমতিপত্র ইস্যু হয়েছে",
+                "Learner permit issued",
+                "অনুমতিপত্র {{ licence_no }} ইস্যু হয়েছে, মেয়াদ {{ valid_until }}। এটি শুধু শেখার জন্য।",
+                "Permit {{ licence_no }} is issued, valid until {{ valid_until }}. It is for learning only.",
+            ),
+            "EMAIL": Text(
+                "শিক্ষানবিশ অনুমতিপত্র ইস্যু: {{ licence_no }}",
+                "Learner permit issued: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\nআপনার শিক্ষানবিশ অনুমতিপত্র ({{ licence_no }}) ইস্যু হয়েছে। এর মেয়াদ {{ valid_until }}। এটি শুধু শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না।",
+                "Dear {{ recipient_name }},\n\nYour learner permit ({{ licence_no }}) has been issued, valid until {{ valid_until }}. It is for learning only; passengers may not be carried on the road.",
+            ),
+            "IN_APP": Text(
+                "শিক্ষানবিশ অনুমতিপত্র ইস্যু: {{ licence_no }}",
+                "Learner permit issued: {{ licence_no }}",
+                "মেয়াদ {{ valid_until }} · শুধু শেখার জন্য",
+                "Valid until {{ valid_until }} · for learning only",
+            ),
+        },
+    ),
 }

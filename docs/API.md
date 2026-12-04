@@ -463,6 +463,19 @@ Fee first: an application is created in `APP_FEE_DUE` with only its fee invoice 
 | `/citizen/licence-applications/{id}/withdraw/` | POST | `{reason}`; while APP_FEE_DUE, FORM_OPEN, RETURNED, SUBMITTED, UNDER_VERIFICATION or LICENCE_FEE_DUE; an unpaid fee is cancelled | X3.2 |
 | `/workflow/licence-applications/{id}/` | GET | `company_login` (X5.2) once issued; `page.applications` or `page.approvals`, scoped like every application; adds `applicant{name_*, nid, mobile, email, address}` (in full) and `task{id, step_*, allow_reject}`; moves go through `/workflow/approval-tasks/{id}/approve\|return\|reject/` and `/workflow/applications/{id}/documents/{doc}/verify/` | X3.2 |
 
+### driving licence (X6.1, ADR-X51, ADR-X52; `/api/v1/driving/…`)
+The learner permit. The form opens **at the creation** (no fee-first gate) and the `DL_LEARNER` fee is invoiced **after the submit** — the one licence whose fee comes after the submit (ADR-X51). The counter is a **channel** of the same application type (`channel=COUNTER`, `assisted_by` set), not a second type. The citizen's own application is the ordinary `/citizen/licence-applications/…` one; this group is the module's own staff surface plus the options the citizen's form needs.
+
+| Endpoint | Methods | Notes | Phase |
+| --- | --- | --- | --- |
+| `/driving/options/` | GET | `page.applications`; `{blood_groups[], required_documents[], optional_documents[], minimum_age, sections[]}` — the blood groups, the papers the settings ask for, the minimum age (`DL_MIN_AGE`) and the section names. Nothing about any person | X6.1 |
+| `/driving/citizen/options/` | GET | the same options, for the citizen who fills the form (a citizen holds no staff permission, so the staff one is a 403 for them) | X6.1 |
+| `/driving/counter/applications/` | POST | `application.create_counter` (the counter role is `data_entry_operator`; `counter_operator` does not exist, ADR-X21 item 4); `{applicant{…}, sections{…}}` → 201 in FORM_OPEN with `channel=COUNTER`; the person is found by NID or created; 422 `DL_FORM_INVALID` (`data.fields`), `DL_TOO_YOUNG` (the age from `DL_MIN_AGE`) | X6.1 |
+| `/driving/counter/applications/{id}/documents/` | POST | `application.create_counter`; `{documents: {key: [file_id…]}}` — the papers the module's catalogue asks for, on the counter application | X6.1 |
+| `/driving/counter/applications/{id}/submit/` | POST | `application.create_counter`; the same checks as the citizen's submit (the per-NID limit, the age, the papers) → the `DL_LEARNER` invoice; 422 `DL_TOO_YOUNG`, `DL_FORM_INVALID`, `DOCUMENTS_MISSING`, `MIN_AGE` | X6.1 |
+| `/driving/verification/{id}/` | GET | `page.applications`; the applicant's data **in full** on the staff screen (ADR-X01), the form, the documents, the mock NID portal's result (`nid_check{result, matched[], mismatched[], checked_at}`), the papers still missing and the flags | X6.1 |
+| `/driving/applications/{id}/permit/` | GET | `page.applications`; the learner permit of an issued application: `{id, kind: LEARNER, status, licence_no, valid_until, expires_at, pdf_url}` | X6.1 |
+
 ### manufacturer application (X5.1, ADR-X41)
 A `MANUFACTURER_LICENCE` application takes three sections. Each may be saved alone and half filled (leave an empty field out); `owners` rows are always whole. Submit and every resubmit (also `/workflow/applications/{id}/resubmit/`) check all three and the required papers again.
 
@@ -599,7 +612,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-643 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+650 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -728,6 +741,18 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | Path | Method | Access |
 | --- | --- | --- |
 | `/api/docs/` | GET | public |
+
+### driving
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/driving/applications/{pk}/permit/` | GET | `page.applications` |
+| `/api/v1/driving/citizen/options/` | GET | IsCitizenUser |
+| `/api/v1/driving/counter/applications/` | POST | `application.create_counter` |
+| `/api/v1/driving/counter/applications/{pk}/documents/` | POST | `application.create_counter` |
+| `/api/v1/driving/counter/applications/{pk}/submit/` | POST | `application.create_counter` |
+| `/api/v1/driving/options/` | GET | `page.applications` |
+| `/api/v1/driving/verification/{pk}/` | GET | `page.applications` |
 
 ### enforcement
 

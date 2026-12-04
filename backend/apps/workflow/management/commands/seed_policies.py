@@ -398,10 +398,61 @@ def _licence_steps(
     return steps
 
 
+def _driving_chain() -> list[dict]:
+    """X6.1: the driving licence application is the learner permit. It is the one chain whose
+    fee is paid after the submit (the prompt's Decisions table): the form opens at once and the
+    learner fee (``DL_LEARNER``) is a stage of its own. Submit → learner fee → DSCC verification
+    (the licence verification officer approves, returns or rejects) → the learner permit.
+
+    X6.2 puts the exam between the verification and the issue; X6.3 adds the ``DL_LIC`` fee and
+    the decision before the driving licence is issued."""
+    return [
+        dict(
+            code="SUBMIT",
+            name_bn="আবেদন জমা",
+            name_en="Submit the application",
+            stage_kind=StageKind.TASK,
+            organisation_kind="CITIZEN",
+            done_state=S.SUBMITTED,
+        ),
+        dict(
+            code="LEARNER_FEE",
+            name_bn="শিক্ষানবিশ ফি",
+            name_en="Learner permit fee",
+            stage_kind=StageKind.PAYMENT,
+            organisation_kind="CITIZEN",
+            fee_code="DL_LEARNER",
+            entry_state=S.LICENCE_FEE_DUE,
+            done_state=S.AWAITING_ISSUE,
+        ),
+        dict(
+            code="VERIFICATION",
+            name_bn="তথ্য ও নথি যাচাই",
+            name_en="Verification",
+            stage_kind=StageKind.TASK,
+            organisation_kind="DSCC",
+            role="licence_verification_officer",
+            gates=["DOCS_VERIFIED"],
+            allow_reject=True,
+            entry_state=S.UNDER_VERIFICATION,
+            done_state=S.AWAITING_ISSUE,
+        ),
+        dict(
+            code="ISSUE",
+            name_bn="শিক্ষানবিশ অনুমতিপত্র ইস্যু",
+            name_en="Issue the learner permit",
+            stage_kind=StageKind.SYSTEM,
+            organisation_kind="SYSTEM",
+            system_action="ISSUE_LICENCE",
+            done_state=S.ISSUED,
+        ),
+    ]
+
+
 LICENCE_CHAINS: tuple[tuple[str, str, str, str], ...] = (
     (ApplicationType.MANUFACTURER_LICENCE, "প্রস্তুতকারক লাইসেন্স", "Manufacturer licence", "MFR_LIC"),
     (ApplicationType.MODEL_APPROVAL, "মডেল অনুমোদন", "Model approval", ""),
-    (ApplicationType.DRIVING_LICENCE, "ড্রাইভিং লাইসেন্স", "Driving licence", "DL_LIC"),
+    (ApplicationType.DRIVING_LICENCE, "শিক্ষানবিশ অনুমতিপত্র", "Learner permit", ""),
     (ApplicationType.GARAGE_LICENCE, "গ্যারেজ ও চার্জিং লাইসেন্স", "Garage and charging licence",
      "GAR_LIC"),
     (ApplicationType.LICENCE_RENEWAL, "লাইসেন্স নবায়ন", "Licence renewal", ""),
@@ -433,6 +484,8 @@ def _licence_chain(app_type: str, fee: str) -> list[dict]:
         return _licence_steps(fee, verifier="licence_verification_officer", committee=True)
     if app_type == ApplicationType.MODEL_APPROVAL:
         return _model_chain()
+    if app_type == ApplicationType.DRIVING_LICENCE:
+        return _driving_chain()  # X6.1: the learner permit, its own chain
     return _licence_steps(fee)
 
 
@@ -459,9 +512,24 @@ _OLD_MANUFACTURER_CHAINS = (
 _OLD_MODEL_CHAINS = (
     [("SUBMIT", ""), ("VERIFICATION", "verification_officer"), ("DECISION", "cro"), ("ISSUE", "")],
 )
+
+
+# X3.2's generic driving licence chain (the driving licence itself; X6.1 replaced it with the
+# learner permit chain)
+_OLD_DRIVING_CHAINS = (
+    [
+        ("SUBMIT", ""),
+        ("VERIFICATION", "verification_officer"),
+        ("DECISION", "cro"),
+        ("LICENCE_FEE", ""),
+        ("ISSUE", ""),
+    ],
+)
+
 _OLD_CHAINS: dict[str, tuple] = {
     ApplicationType.MANUFACTURER_LICENCE: _OLD_MANUFACTURER_CHAINS,
     ApplicationType.MODEL_APPROVAL: _OLD_MODEL_CHAINS,
+    ApplicationType.DRIVING_LICENCE: _OLD_DRIVING_CHAINS,
 }
 
 

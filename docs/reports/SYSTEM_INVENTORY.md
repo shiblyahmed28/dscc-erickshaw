@@ -284,7 +284,7 @@ Live dev stack checked today: all 12 running containers healthy (db, keycloak, k
 - **Realm roles:** only `mfa-exempt-e2e` (dev/test). Application RBAC lives in Django.
 - **Sync with Django:** DRF `apps.iam.authentication.KeycloakJWTAuthentication` (RS256 via JWKS `apps/iam/keycloak_jwks.py`; checks `iss`, `aud=KEYCLOAK_API_AUDIENCE`, and `azp` must be a known client). `apps/iam/services/__init__.py::resolve_user_from_claims` finds the user by `keycloak_sub`, then by email (links only when the email is verified or both sides are citizens). Otherwise it creates the user: citizens always, staff only when `KEYCLOAK_AUTOPROVISION_STAFF` (dev). User type comes from `azp` (citizen-portal → CITIZEN), and a type mismatch is refused except for the super admin. Outbound calls go through `apps/iam/keycloak_admin.py` (create/update/disable user, required actions, reset, execute-actions email, logout, events). Other paths: `iam/services/users.py`, `iam/services/citizen_accounts.py`, `iam/otp.py`, task `iam.sync_login_events` (60 s), and the commands `seed_admins`, `seed_super_admin`, `bootstrap_admin`, `seed_dev_users`. `X-Act-As-Citizen` / `X-Act-As-Manufacturer` headers let the designated super admin act as another account (audited, ADR-W-025).
 
-### 4.4 Backend Django apps (`backend/apps/`, 14 apps; Django 5.2, DRF, Python 3.14)
+### 4.4 Backend Django apps (`backend/apps/`, 15 apps; Django 5.2, DRF, Python 3.14)
 
 | App | Purpose (one line) |
 | --- | --- |
@@ -301,6 +301,8 @@ Live dev stack checked today: all 12 running containers healthy (db, keycloak, k
 | `notify` | event catalogue, matrix rules, bilingual templates, messages, SMS outbox (mock), push devices (placeholder) |
 | `enforcement` | Rule 19 offence types, cases, evidence, accidents (W10.1/W10.2; `enf_*` tables) |
 | `reports` | status view + KPI matview, Q1–Q13 selectors, dashboards, map data, report builder definitions and exports (W11.1); the fixed manufacturer-production and chassis-registration reports and the `MODEL_LICENCES` dataset (X5.5, ADR-X46) |
+| `manufacturing` | BUET-approved speedometer master; the manufacturer licence form, the committee round, the issue step, the company portal applications (renewal, new model, larger quota) (X5.1–X5.3) |
+| `driving` | the **learner permit** (X6.1, ADR-X51, ADR-X52): the personal and address form sections registered with `licence_apps.register_form`, the minimum-age check (`DL_MIN_AGE`, from `Person.date_of_birth`), the counter entry (the first `channel=COUNTER` caller), the verification screen and the permit. The exam (X6.2) and the DRIVING licence (X6.3) are not built |
 | `ops` | field scans, last-seen, QR resolution log |
 | `citizen` | citizen-portal API (no models of its own) |
 
@@ -377,6 +379,7 @@ Every officer menu item has `ready: true`, so there are no placeholder routes in
 | Officer | `vehicles`, `vehicles/new`, `vehicles/:id[/edit]` | vehicles/*, VehicleProfilePage | working |
 | Officer | `garages`, `charging-points`, `parking-areas` (+ `/new`, `/:id/edit`) | garages/PlacesPage, PlaceFormPage | working |
 | Officer | `chassis-review` | chassis/ChassisReviewPage | working |
+| Officer | `driving/counter` | driving/DrivingCounterPage (the learner permit's counter entry, X6.1) | working |
 | Officer | `manufacturer/models`, `manufacturer/chassis`, `manufacturer/import` | manufacturer/* (PortalGate: manufacturer accounts or the super admin acting as one) | working |
 | Officer | `revenue`, `payments`, `payments/counter`, `refunds`, `reconciliation`, `counter-day`, `mushak` | finance/* | working |
 | Officer | `enforcement` | enforcement/EnforcementPage | working (one page, added in `a0d9d56`) |
@@ -572,7 +575,8 @@ Sources: `apps/workflow/{enums,engine,transitions,gates,approvals,forms,regfee,c
 | CANCEL | CNL | officer → CRO; effect `_cancel` |
 | DRIVER_CARD | DRIVER_LICENCE / DLC | one `officer` step; licence `DL-…` issued by `person/licences.py` (W9.2) |
 | GARAGE_LICENCE | GARAGE_LICENCE / GLA | X3.2: fee first (GAR_APP), chain submit → verification → decision → GAR_LIC → ISSUE_LICENCE (module form: X7) |
-| MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, LICENCE_RENEWAL | own kinds / MLA, MDA, DLA, LRA | X3.2 (ADR-X32): fee first, neutral states, the same chain shape; module forms X5, X6 |
+| MANUFACTURER_LICENCE, MODEL_APPROVAL, LICENCE_RENEWAL | own kinds / MLA, MDA, LRA | X3.2 (ADR-X32): fee first, neutral states, the same chain shape; module forms X5, X7 |
+| DRIVING_LICENCE | DRIVING_LICENCE / DLA | **X6.1 (ADR-X51): the learner permit** — the form opens at the creation (no fee-first gate) and the `DL_LEARNER` fee is invoiced **after** the submit: SUBMIT → LEARNER_FEE (payment) → VERIFICATION (licence_verification_officer) → ISSUE_LICENCE (a `LEARNER` licence, 90 days). The exam (X6.2) and the DRIVING licence (X6.3) are not built |
 | (RENEWAL_FEE) | REN | ⚠ kind and prefix exist, **no type maps to it and no REN- application is ever created** (W8.2 gap) |
 
 ### 6.2 New registration: statuses, transitions and triggers
@@ -793,9 +797,12 @@ Channels: EMAIL, SMS, IN_APP, PUSH. ⚠ **No default rule uses SMS or PUSH.** SM
 | chassis.batch_submitted / _verified / _reviewed | `chassis.verify` / `chassis.approve` / the manufacturer organisation EMAIL+IN_APP |
 | export.ready | requester EMAIL+IN_APP |
 | issuance.failed | `registration.issue_documents` EMAIL+IN_APP |
+| driving.fee_due, driving.returned, driving.approved (X6.1) | applicant SMS+EMAIL+IN_APP |
 | notify.daily_cap_near | `notification.log_view` IN_APP |
 
 Templates: 104 rows (`notify_template`, bn and en per channel); 64 rules; 79 catalogued events. Messages are deduplicated per event × recipient × channel, retried with backoff, and capped daily (Gmail).
+
+**X6.1 (ADR-X52):** the three driving events (`driving.fee_due`, `driving.returned`, `driving.approved`) reach the **APPLICANT** by SMS, EMAIL and IN_APP — the learner fee, the returned application and the issued permit. Their context holds only `application_no`, `fee_amount`, `reason`, `licence_no` and `valid_until`: no NID, no mobile, no address. The permit's message repeats the learning-only note.
 
 ---
 
@@ -911,6 +918,14 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 | DRIVER_LICENCE_VALIDITY_MONTHS | int | 12 |
 | GARAGE_BLOCK_AT_CAPACITY | bool | true, DSCC group "garage" (X1.2) |
 | CITIZEN_NEUTRAL_REFUSAL_TEXT_BN / _EN | text | the one neutral citizen refusal (X1.1) |
+
+**DSCC · driving** (`settings.dscc.driving`; X6.1 — the learner permit)
+
+| Key | Type | Value |
+| --- | --- | --- |
+| DL_MIN_AGE | int | 18 |
+| DL_REQUIRE_EDUCATION | bool | false |
+| DL_REQUIRE_TRAINING | bool | false |
 
 **Police · fitness** (`settings.police.fitness`)
 

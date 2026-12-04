@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X6.1 — Driving licence: application, verification, learner permit ★ (`docs/prompts/X6.1-driving-application-learner.md`, Opus).** X5 is built, closed (2026-12-04, tag `phase-X5`) and **audited** (tag `phase-X5-audited`; the report is `docs/reports/audit-phase-X5.md`): 4 bugs and 1 gap fixed, pass with deferred items. The human's manual tests of X2 to X5.5 are pending, and the human's `make ci` is the gate for the phase (the X5 audit re-ran the X5.5 apps in Docker, not the whole suite).
+**Current sub-phase: X6.2 — Driving exam: slots, scores, retakes (`docs/prompts/X6.2-driving-exam.md`, Sonnet).** X6.1 is built (the learner permit: the form, the age check, the counter entry, the verification, the permit and the notifications); the human's manual tests and `make ci` are the gate. X5 is built, closed (2026-12-04, tag `phase-X5`) and **audited** (tag `phase-X5-audited`; the report is `docs/reports/audit-phase-X5.md`): 4 bugs and 1 gap fixed, pass with deferred items. The human's manual tests of X2 to X5.5 are pending, and the human's `make ci` is the gate for the phase (the X5 audit re-ran the X5.5 apps in Docker, not the whole suite).
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -81,7 +81,13 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
   - **Manual tests** (pending): open both reports as DSCC and as the demo manufacturer, then export the MODEL_LICENCES dataset to Excel.
 
 ### X6 Driving licence
-- [ ] **X6.1** Driving licence: application, verification, learner permit ★ (Opus) — `docs/prompts/X6.1-driving-application-learner.md`
+- [x] **X6.1** Driving licence: application, verification, learner permit ★ (Opus) — `docs/prompts/X6.1-driving-application-learner.md`
+  - **What was built:** the module `backend/apps/driving` (the form, the age check, the counter entry, the verification screen, the learner permit, the notifications). The chain is `SUBMIT → LEARNER_FEE (DL_LEARNER) → VERIFICATION → ISSUE (a LEARNER licence)`. `DRIVING_LICENCE` is re-purposed as the **learner permit**: the form opens at once and the learner fee is invoiced by the chain's payment stage **after** the submit — the one exception to fee-first the prompt's §4 Decisions table settles. X6.2 inserts the exam between the verification and the issue; X6.3 adds the `DL_LIC` fee and the decision and sets the kind back to `DRIVING`.
+  - **The decisions taken with the human:** the chain and the fee timing (above), and the permit note's exact words — `শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না` / `For learning only; passengers may not be carried on the road.`
+  - **Verified in Docker:** `apps/driving` 35 passed (the age check, the per-NID DRIVING limit, the three verification transitions, the permit PDF's note/photo/QR, the counter entry and its payment, the three notifications, and the citizen's own options). A regression over workflow, licensing, notify, iam, core, manufacturing, person, finance and driving: **2153 passed, 4 skipped**. The frontend: 122 files / 771 tests passed (4 new for the driving form), typecheck and lint clean. `ruff`, `ruff format` and `mypy` clean over 782 files. The OpenAPI schema regenerated (381 lines added: the seven driving paths) and in sync. The generated doc sections (RBAC, API, DATABASE) up to date.
+  - **Gaps:** the citizen's driving form saves only the two sections (`personal`, `address`); the date of birth is the portal's own, so the form does not carry it (as the prompt says). The counter screen registers the applicant and attaches the papers, but it does not show the verification screen (the generic review page does). The staff menu group "Driving licence" holds only the counter entry; the verification screen is the shared review page.
+  - **Bugs:** found and fixed before the commit: `Flag.AGE_CHECK` was dead code (the submit's refusal rolls back its own writes), so the flag is now raised at the save, in a transaction that commits; the citizen could not read the form's options (the staff endpoint needs `page.applications`), so there is a citizen endpoint of its own; the X3.1 licence test still asserted the old LEARNER note's wording, so it now asserts ADR-X52's exact text; the notify completeness test requires the module's own file to be listed in `DYNAMIC_EMITS` (its codes are variables), so it is.
+  - **Manual tests** (pending): apply as a citizen (the form, the learner fee, the verification, the permit PDF); apply at the counter as `data_entry_operator` (the entry, the payment from the panel, the permit PDF).
 - [ ] **X6.2** Driving exam: slots, scores, retakes (Sonnet) — `docs/prompts/X6.2-driving-exam.md`
 - [ ] **X6.3** Driving licence issue and lifecycle; retire the driver card (Sonnet) — `docs/prompts/X6.3-driving-licence-lifecycle.md`
 
@@ -125,7 +131,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ### [x] X3.5 — Modules in the menu, settings and roles (2026-12-02)
 - Built: ten modules on permissions, settings groups and menu items; menu by module, collapsible; landing pages with scoped counts; settings tabs by module; five licensing roles (ADR-X35). No migration.
 - Review: self-review.
-- **Gaps:** Driving licence has no page until X6 (menu group hidden); the licensing roles are in no approval chain (X5–X7) and hold no module rights yet; landing counts are a first set (X8.1 reports).
+- **Gaps:** the licensing roles are in no approval chain (X5–X7) and hold no module rights yet; landing counts are a first set (X8.1 reports).
 - **Bugs:** found by the browser tests and fixed: the menu's new buttons were labelled "দেখান বা লুকান", which the no-masking spec reads as a hide button (reworded to expand or collapse). Open: none known.
 - **Decided (2026-12-02, builder's judgement at the human's request):** the Licensing menu group stays; the auditor keeps read access to the single settings pages (ADR-X35).
 - **Follow-ups:** landing pages have no browser test.

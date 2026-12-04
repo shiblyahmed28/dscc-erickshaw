@@ -6,17 +6,17 @@
 
 | | |
 | --- | --- |
-| Current phase | **X6 Driving licence**, 0/3 · progress **`Revision X: 26/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
-| Last completed sub-phase | **X5.5** — Manufacturer reports: production against quota, chassis ↔ registration (2026-12-03; audited 2026-12-04 with the X5 audit: 4 bugs, 1 gap) |
+| Current phase | **X6 Driving licence**, 1/3 · progress **`Revision X: 27/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
+| Last completed sub-phase | **X6.1** — Driving licence: application, verification, learner permit ★ (2026-12-04; the learner permit only: the form, the age check, the counter entry, the verification, the permit and the notifications) |
 | In progress | nothing half built. Development is **localhost only**. |
-| **Next sub-phase** | **X6.1 — Driving licence: application, verification, learner permit ★** (`docs/prompts/X6.1-driving-application-learner.md`, Opus) |
+| **Next sub-phase** | **X6.2 — Driving exam: slots, scores, retakes** (`docs/prompts/X6.2-driving-exam.md`, Sonnet) |
 | Git | **one branch, `puku`** (ADR-X45; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-03 (X5.4): all gates green — backend 2967 passed / 4 skipped, coverage 94.14 %, frontend 760, build green.** The X5 audit (2026-12-04) re-ran the X5.5 apps in Docker: `apps/reports` + `apps/manufacturing` 203 passed, the migration reversibility 20 passed, the frontend 121 files / 766 tests passed, `ruff` and `mypy` clean (mypy had 4 errors in the X5.5 code, now fixed). The whole backend suite was not run to the end, so the human's `make ci` is still the gate. `make e2e`: 45 passed, 1 flaky (`approvals.spec.ts`, passed on retry and then 2 of 2 without retries) · `make nidmock-test`: 29 OK (last run X2.6) |
+| `make ci` on last commit | **2026-12-03 (X5.4): all gates green — backend 2967 passed / 4 skipped, coverage 94.14 %, frontend 760, build green.** X6.1 (2026-12-04) ran its own regression in Docker: workflow, licensing, notify, iam, core, manufacturing, person, finance and driving — **2153 passed, 4 skipped**; `ruff` / `ruff format` / `mypy` clean over 782 files; the frontend 122 files / 771 tests passed with typecheck and lint clean; the OpenAPI schema in sync and the generated doc sections up to date. The whole backend suite was not run to the end, so the human's `make ci` is still the gate. `make e2e`: 45 passed, 1 flaky (`approvals.spec.ts`, passed on retry and then 2 of 2 without retries) · `make nidmock-test`: 29 OK (last run X2.6) |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X6.1** (Opus ★): driving licence — application, verification, learner permit. **Phase X5 is closed and audited** (tags `phase-X5` and `phase-X5-audited`, 2026-12-04; the report is `docs/reports/audit-phase-X5.md`).
+- 1. **X6.2** (Sonnet): the driving exam — slots, scores, retakes. It inserts the EXAM stage between X6.1's verification and its issue. **Phase X5 is closed and audited** (tags `phase-X5` and `phase-X5-audited`, 2026-12-04; the report is `docs/reports/audit-phase-X5.md`).
 - 2. **The human decides:** M1 from X5.2 (the company-e-mail refusal tells a paying applicant which addresses have an account), ADR-X44 point 9 (staff chassis records skip the quota and the part numbers), ADR-X46's two judgement calls (grouping by the approved model; the quota from the licence) and ADR-X50's two (the model's status beside the licence's; a filter for each).
 - 3. The human's manual tests: X5.5 (both reports as DSCC and as the manufacturer, export the MODEL_LICENCES dataset), X5.4 (sale code as a citizen, freeze by wrong codes, the DSCC alert), X5.3, X5.2, X5.1, X3.x, X2.x, X1.x, W8 and W11 lists (TODO.md). **The human's `make ci` is the gate for the phase** (the X5 audit re-ran the X5.5 apps, not the whole suite).
 
@@ -30,6 +30,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X6.1 | Driving licence: the learner permit ★ | 2026-12-04 | see `git log` (Refs: X6.1) | self-review (the independent review is a fresh session, ADR-X20) | manual test pending; ADR-X51; no new model or migration (the module reuses `licensing.Licence`); 3 settings (`DL_MIN_AGE`, `DL_REQUIRE_EDUCATION`, `DL_REQUIRE_TRAINING`); 3 events (`driving.fee_due`, `driving.returned`, `driving.approved`); the chain `SUBMIT → LEARNER_FEE → VERIFICATION → ISSUE(LEARNER)` |
 | X5.5 | Manufacturer reports | 2026-12-03 | `ce52d9f` (Refs: X5.5) | self-review; **X5 audit 2026-12-04: 4 bugs and 1 gap fixed** (the Police read every manufacturer's NIDs, the closed sale, the MANUFACTURER scope on the wrong column, the unbounded endpoints; the model's status surfaced) | manual test pending; ADR-X46, ADR-X49, ADR-X50; migration `reports/0005`; 2 fixed reports; dataset `MODEL_LICENCES`; no new permission (149) |
 | X5.4 | Chassis protection ★ | 2026-12-03 | see `git log` (Refs: X5.4) | in-session `phase-reviewer`: PASS WITH FIXES (0 high, 6 medium, 10 low; mediums fixed except the staff exemption of M5, left to the human; 5 lows fixed); X5 audit 2026-12-04: PASS (the reserved-then-frozen case checked, no defect) | manual test pending; ADR-X44; migrations `fleet/0024`, `licensing/0007`; permissions `manufacturer.sales`, `chassis.unfreeze`; 3 settings; 2 events |
 | X5.3 | Manufacturer renewal, more models, quota | 2026-12-03 | see `git log` (Refs: X5.3) | self-review; X5 audit 2026-12-04: PASS (the migrations now reverse-tested) | manual test pending; ADR-X43; migrations `fleet/0022`, `0023` (data), `iam/0021` (data), `licensing/0006`; setting `MODEL_APPROVAL_REQUIRES_VISIT`; permission `manufacturer.apply` replaces `model.review` |
@@ -67,7 +68,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 | X3 Shared licensing engine | **done, audited** (pass with deferred items; 5/5; manual tests pending) | `phase-X3`, `phase-X3-audited` |
 | X4 Traffic enforcement | **done, audited** (pass with deferred items; 2/2; manual tests pending) | `phase-X4`, `phase-X4-audited` |
 | X5 Manufacturer licence and model approval | **done, audited** (pass with deferred items; 5/5; 4 bugs and 1 gap fixed; manual tests pending) | `phase-X5`, `phase-X5-audited` |
-| X6 Driving licence | not started (0/3) | — |
+| X6 Driving licence | in progress (1/3) | X6.1 (the learner permit) |
 | X7 Garage and charging licence | not started (0/3) | — |
 | X8 Reports and notifications | not started (0/2) | — |
 | X9 Final check and documents | not started (0/2) | — |
@@ -103,6 +104,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-04 | X6.1 | **Built** (the learner permit): the module `backend/apps/driving` — the form (`personal`, `address`), the age check (`DL_MIN_AGE`, from the person's own date of birth), the per-NID DRIVING limit, the counter entry, the verification screen, the LEARNER permit (90 days, the note, the photo, the QR) and the three notifications. `DRIVING_LICENCE` is re-purposed as the learner permit: the form opens at once and the `DL_LEARNER` fee is invoiced after the submit (the prompt's §4 decision). `apps/driving` 35 passed, the frontend 771 passed, typecheck and lint clean, the OpenAPI schema regenerated. Two bugs fixed on the way (the dead `Flag.AGE_CHECK`, the citizen's unreachable options). The whole suite is still the human's `make ci`. Next: X6.2. |
 | 2026-12-04 | X5 audit | **PASS with deferred items** (tag `phase-X5-audited`): 54 items checked, 1 gap built, 4 bugs fixed (the Police read every manufacturer's NIDs, the closed sale, the MANUFACTURER scope on the wrong column, the unbounded endpoints), the model's status surfaced (ADR-X50), 4 `mypy` errors in the X5.5 code fixed, the X5 migrations now reverse-tested. `apps/reports` + `apps/manufacturing` 203 passed, the migrations 20, the frontend 766, lint clean. The whole suite is still the human's `make ci`. Next: X6.1. |
 | 2026-12-04 | Phase X5 | **Phase closed** (tag `phase-X5`): all five sub-phases built. The phase entry in CHANGELOG carries the gaps, the bugs and the manual tests. X5.5 was verified without Docker, so the human's `make ci` is still the gate. Next: the X5 audit in a fresh session, then X6.1. |
 | 2026-12-03 | X5.5 | Production against quota, chassis ↔ registration, the `MODEL_LICENCES` dataset, the officer page (ADR-X46). Verified without Docker: `apps/reports` 113 passed, X5.5 16, frontend 765, lint and build green. Next: `/phase-done X5`, then the X5 audit. |

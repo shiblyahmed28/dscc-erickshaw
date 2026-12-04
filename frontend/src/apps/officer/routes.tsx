@@ -138,6 +138,7 @@ const ChecklistTemplatesPage = lazy(
   () => import('@/features/checklists/pages/ChecklistTemplatesPage'),
 )
 const LicenceAppReviewPage = lazy(() => import('@/features/licenceApps/pages/LicenceAppReviewPage'))
+const DrivingCounterPage = lazy(() => import('@/features/driving/pages/DrivingCounterPage'))
 const ReportsPage = lazy(() => import('@/features/reports/pages/ReportsPage'))
 const ReportBuilderPage = lazy(() => import('@/features/reports/pages/ReportBuilderPage'))
 const RevenueByPayeePage = lazy(() => import('@/features/reports/pages/RevenueByPayeePage'))
@@ -512,6 +513,13 @@ export const routes: RouteObject[] = [
         ['page.applications', 'page.approvals'],
         <LicenceAppReviewPage />,
         'nav:item.applications',
+      ),
+      // X6.1: the counter entry of a driving licence (the learner permit)
+      guarded(
+        'driving/counter',
+        'application.create_counter',
+        <DrivingCounterPage />,
+        'nav:item.drivingCounter',
       ),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),

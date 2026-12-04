@@ -8,6 +8,11 @@ import { ManufacturerSections } from '@/features/manufacturing/components/Manufa
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApplicationPaymentsPanel } from '@/features/finance/components/ApplicationPaymentsPanel'
+import { DrivingSections } from '@/features/driving/components/DrivingForm'
+import {
+  DrivingVerificationPanel,
+  LearnerPermitPanel,
+} from '@/features/driving/components/DrivingVerificationPanel'
 import { Field } from '@/features/iam/components/fields'
 import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
@@ -54,6 +59,8 @@ export default function LicenceAppReviewPage() {
       .catch(failed)
   const task = app.task
   const sections = Object.entries(app.sections)
+  // X6.1: the driving licence (the learner permit) has its own form and its own checks
+  const driving = app.type === 'DRIVING_LICENCE'
 
   return (
     <div className="grid gap-4">
@@ -120,6 +127,8 @@ export default function LicenceAppReviewPage() {
           <p className="m-0 text-sm text-muted">{t('apps.review.noForm')}</p>
         ) : app.type === 'MANUFACTURER_LICENCE' || app.model_change ? (
           <ManufacturerSections sections={app.sections} />
+        ) : driving ? (
+          <DrivingSections sections={app.sections} />
         ) : (
           sections.map(([name, fields]) => (
             <div key={name} className="grid gap-1">
@@ -218,6 +227,10 @@ export default function LicenceAppReviewPage() {
       <section className="grid gap-2" aria-label={t('apps.review.payments')}>
         <ApplicationPaymentsPanel applicationId={app.id} />
       </section>
+
+      {/* X6.1: the driving licence's own checks (the mock NID portal) and the learner permit */}
+      {driving ? <DrivingVerificationPanel applicationId={app.id} /> : null}
+      {driving ? <LearnerPermitPanel applicationId={app.id} /> : null}
 
       <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
         <h2 className="m-0 text-base font-semibold">{t('apps.review.task')}</h2>

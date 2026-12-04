@@ -2271,6 +2271,23 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "নথিটি গ্রহণযোগ্য নয়। নিজের আপলোড করা নথি দিন।",
         "The file cannot be used. Attach a file you uploaded.",
     ),
+    # ---- X6.1: the driving licence (the learner permit)
+    "DL_FORM_INVALID": (
+        "ফরমের কিছু তথ্য সঠিক নয়।",
+        "Some details in the form are not valid.",
+    ),
+    "DL_FORM_INCOMPLETE": (
+        "জমা দেওয়ার আগে ব্যক্তির ও ঠিকানার তথ্য সংরক্ষণ করুন।",
+        "Save the personal and the address details before you submit.",
+    ),
+    "DL_TOO_YOUNG": (
+        "ড্রাইভিং লাইসেন্সের আবেদনের জন্য বয়স কমপক্ষে {min_age} বছর হতে হবে।",
+        "An applicant for the driving licence must be at least {min_age} years old.",
+    ),
+    "DL_FEE_NOT_PAID": (
+        "শিক্ষানবিশ ফি পরিশোধিত হওয়ার আগে অনুমতিপত্র ইস্যু করা যাবে না।",
+        "The learner permit cannot be issued before the fee is paid.",
+    ),
 }
 
 

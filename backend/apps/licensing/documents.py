@@ -35,8 +35,8 @@ TITLES: dict[str, tuple[str, str]] = {
 NOTES: dict[str, tuple[str, str]] = {
     LicenceKind.DRIVING: ("এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়।", "This is not a BRTA driving licence."),
     LicenceKind.LEARNER: (
-        "এটি শুধু শেখার জন্য; এটি দিয়ে সড়কে ই-রিকশা চালানো যাবে না।",
-        "For learning only; it does not permit driving on the road.",
+        "শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না",
+        "For learning only; passengers may not be carried on the road.",
     ),
 }
 STATUS_WORDS: dict[str, tuple[str, str]] = {

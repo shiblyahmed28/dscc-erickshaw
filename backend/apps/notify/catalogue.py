@@ -1407,3 +1407,49 @@ def _company_model_context(payload: dict[str, Any]) -> EventContext | None:
 
 event("manufacturer.model_decided", MFR_MODEL_VARS)(_company_model_context)
 event("manufacturer.model_licensed", MFR_MODEL_VARS)(_company_model_context)
+
+
+# ---- X6.1: the driving licence (the learner permit)
+DRIVING_VARS = {
+    "application_no": ("Application number", "আবেদন নম্বর"),
+    "permit_kind": ("Kind of permit", "অনুমতিপত্রের ধরন"),
+    "fee_amount": ("Amount to pay", "পরিশোধযোগ্য টাকা"),
+    "fee_code": ("Fee code", "ফির কোড"),
+    "reason": ("Why the application was returned", "ফেরত দেওয়ার কারণ"),
+    "licence_no": ("Permit number", "অনুমতিপত্র নম্বর"),
+    "valid_until": ("Permit valid until", "অনুমতিপত্রের মেয়াদ"),
+}
+
+
+def _driving_context(payload: dict[str, Any]) -> EventContext | None:
+    """X6.1: the learner permit application. The applicant is the APPLICANT audience; the values
+    hold the application number, the fee, the permit number and the reason — never a NID, a mobile
+    number or an address (the catalogue's rule)."""
+    from apps.licensing.models import Licence
+
+    app = _application(payload)
+    if app is None:
+        return None
+    ctx = _application_context(app)
+    licence = Licence.objects.filter(source_application=app, kind="LEARNER").first()
+    amount = payload.get("amount")
+    if amount is None:
+        invoice = app.invoices.order_by("created_at").last()
+        amount = invoice.total if invoice is not None else ""
+    ctx.values.update(
+        {
+            "permit_kind": labels.pair(labels.TYPE, app.type),
+            "fee_amount": str(amount or ""),
+            "fee_code": str(payload.get("fee_code", "") or "DL_LEARNER"),
+            "reason": str(payload.get("reason", "") or ""),
+            "licence_no": licence.licence_no if licence is not None else "",
+            "valid_until": licence.valid_until if licence is not None else "",
+        }
+    )
+    ctx.citizen_path = f"/citizen/licence-applications/{app.pk}"
+    return ctx
+
+
+event("driving.fee_due", DRIVING_VARS)(_driving_context)
+event("driving.returned", DRIVING_VARS)(_driving_context)
+event("driving.approved", DRIVING_VARS)(_driving_context)

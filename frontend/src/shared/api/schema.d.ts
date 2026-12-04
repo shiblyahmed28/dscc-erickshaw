@@ -1753,6 +1753,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/driving/applications/{id}/permit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: the learner permit of an issued application (the number, the validity and a link
+         *     to its PDF). The permit itself is a ``licensing.Licence`` of the kind ``LEARNER``.
+         */
+        get: operations["driving_applications_permit_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/citizen/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: the same options, for the citizen who fills the form (a citizen has no staff
+         *     permission to read the staff screen). Nothing about any person.
+         */
+        get: operations["driving_citizen_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/counter/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST``: the counter entry of a learner permit application (X6.1).
+         *
+         *     The applicant is found by NID or registered at once; the application is created with the
+         *     channel ``COUNTER`` (the officer is recorded as the one who assisted), the form is stored
+         *     through the module's own form and the papers are attached. The application is left open:
+         *     the officer attaches the papers and submits it (the learner fee is invoiced by the chain's
+         *     payment stage, after the submit).
+         */
+        post: operations["driving_counter_applications_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/counter/applications/{id}/documents/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST``: the papers a counter applicant brings with them. */
+        post: operations["driving_counter_applications_documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/counter/applications/{id}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST``: the counter submits the application it has entered. The learner fee is invoiced
+         *     by the chain's payment stage, after the submit.
+         */
+        post: operations["driving_counter_applications_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: what the driving form offers: the blood groups, the papers the settings ask for
+         *     and the minimum age. Nothing about any person.
+         */
+        get: operations["driving_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driving/verification/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET``: what the licence verification officer reads of a learner permit application:
+         *     the applicant in full, the form, the documents and the mock NID check.
+         */
+        get: operations["driving_verification_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/enforcement/accidents/": {
         parameters: {
             query?: never;
@@ -7970,7 +8112,8 @@ export interface paths {
         /**
          * @description X5.5: which registration number went to which chassis.
          *
-         *     DSCC staff see every chassis; a manufacturer sees only its own.
+         *     The same audience as the production report (ADR-X49): the rows carry the owner's and the
+         *     buyer's NID in full.
          */
         get: operations["reports_fixed_chassis_registrations_retrieve"];
         put?: never;
@@ -7994,7 +8137,8 @@ export interface paths {
          *     The quota numbers come from the MODEL licence; the chassis counts come from the chassis rows
          *     (ADR-X46). A model without a licence still appears, with an empty quota.
          *
-         *     DSCC staff see every manufacturer; a manufacturer sees only its own rows.
+         *     The DSCC sees every manufacturer and a manufacturer sees only its own rows; nobody else sees
+         *     this report at all, because the rows carry the NIDs (ADR-X49).
          */
         get: operations["reports_fixed_manufacturer_production_retrieve"];
         put?: never;
@@ -11320,11 +11464,48 @@ export interface components {
             /** Format: time */
             end_time?: string | null;
         };
+        /**
+         * @description Who applies at the counter. The NID is what identifies the person: it is looked up
+         *     through its keyed hash (never in a URL). A person who is not registered yet is created by
+         *     the officer (the same path as the other staff-entered persons).
+         */
+        CounterApplicantInput: {
+            nid: string;
+            name_bn: string;
+            name_en?: string;
+            father_name?: string;
+            mother_name?: string;
+            /** Format: date */
+            date_of_birth: string;
+            mobile?: string;
+            email?: string;
+            blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
+        };
+        /** @description The counter entry of a learner permit application: who applies and what they wrote. */
+        CounterApplicationInput: {
+            applicant: components["schemas"]["CounterApplicantInput"];
+            sections: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
         CounterClose: {
             /** Format: decimal */
             cash_counted: string;
             /** @default  */
             note: string;
+        };
+        /** @description The papers a counter applicant brings with them: ``{key: [file ids]}``. */
+        CounterDocumentInput: {
+            documents: {
+                [key: string]: string[];
+            };
+        };
+        /** @description Nothing to send: the counter submits the application it has just entered. */
+        CounterSubmitInput: {
+            /** @default false */
+            confirm: boolean;
         };
         Dataset: {
             id: string;
@@ -11698,6 +11879,17 @@ export interface components {
             /** Format: date */
             since: string;
             driver_is_owner: boolean;
+        };
+        /**
+         * @description What the driving form offers: the blood groups, the required papers and the minimum age
+         *     (the settings, read at use time).
+         */
+        DrivingFormOptions: {
+            blood_groups: string[];
+            required_documents: string[];
+            optional_documents: string[];
+            minimum_age: number;
+            sections: string[];
         };
         /** @description One registration in the Dues list (annotated by ``dues.dues_queryset``). */
         DuesRow: {
@@ -16548,6 +16740,26 @@ export interface components {
             };
             notes?: string;
         };
+        /**
+         * @description What the verification officer reads (X6.1): the applicant in full (ADR-X01), the form,
+         *     the documents and the NID check. Nothing is masked.
+         */
+        VerificationSummary: {
+            applicant: {
+                [key: string]: unknown;
+            } | null;
+            form: {
+                [key: string]: unknown;
+            };
+            documents: {
+                [key: string]: unknown;
+            }[];
+            nid_check: {
+                [key: string]: unknown;
+            };
+            missing_documents: string[];
+            flags: string[];
+        };
         Verify: {
             approve: boolean;
             /** @default  */
@@ -19549,6 +19761,173 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    driving_applications_permit_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    driving_citizen_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrivingFormOptions"];
+                };
+            };
+        };
+    };
+    driving_counter_applications_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterApplicationInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CounterApplicationInput"];
+                "multipart/form-data": components["schemas"]["CounterApplicationInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    driving_counter_applications_documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterDocumentInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CounterDocumentInput"];
+                "multipart/form-data": components["schemas"]["CounterDocumentInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    driving_counter_applications_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CounterSubmitInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CounterSubmitInput"];
+                "multipart/form-data": components["schemas"]["CounterSubmitInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    driving_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrivingFormOptions"];
+                };
+            };
+        };
+    };
+    driving_verification_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationSummary"];
                 };
             };
         };
