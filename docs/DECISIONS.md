@@ -1556,3 +1556,65 @@ One more question came out of it: **does a closed garage still count against its
 limit?** It does — the **licence** counts, in its own part of the breakdown, because the limit is
 about the licences a person holds (X2.6, X3.2). The place's own status is a separate part of the
 same count. The test now says so, rather than leaving it unsaid.
+
+### ADR-X60 The revenue trend and the revenue summary read the same rows; the KPI view keeps its own numbers (2026-12-04)
+
+**Context.** X8.1 asks for the thirteen prebuilt reports, and the first thing it asks for is a
+fix: *"Fix revenue trend vs summary consistency (same source, VAT rules, refunds)"*.
+
+The two numbers were never the same number, and they could not be:
+
+- the **revenue summary** (Q11, the reports' revenue, the revenue page) reads the **payments**
+  (`finance_payment`, status `SUCCESS`, dated by `payment.paid_at`) and takes the **refunds paid
+  out** off (`finance_refund`, status `PAID_OUT`, dated by `refund.paid_out_at`). A payment is
+  spread over its invoice's fee lines in proportion to their totals (`revenue._split_by_fee`),
+  so a partly paid invoice shows the share that was paid.
+- the **revenue trend** (the dashboard's chart) reads the `rpt_kpi_daily` **materialised view**.
+  Its `paid` CTE sums the **invoices'** `paid_total` — the whole invoice, never taking a refund
+  off — and its `fees` CTE counts only `status = 'PAID'` invoices and adds up the whole
+  `line_total`, not the paid share.
+
+So the two differed by **exactly the refunds** and by **the part payments**, and the same
+question — "how much money came in today?" — had two answers on two screens, neither of them
+wrong about its own source and both of them called "the revenue".
+
+**Decision.**
+
+1. **The revenue trend reads the same rows the summary reads.** `revenue.daily_totals(user, f,
+   permission)` returns the payments of each day minus the refunds paid out on that day, and
+   `selectors._flow_by_day` returns it for the `revenue_total` column instead of reading the
+   view. The trend is therefore the sum of the summary, day by day, and **the two cannot
+   disagree** — not by a bug, not by a rounding, but by construction.
+2. **The KPI view is left alone.** It still backs the other KPIs (the applications, the scans,
+   the breaches) and still carries its own invoice-level revenue for the **history**. Rewriting
+   its SQL would mean a new materialised view, a new migration, and the migration-reversibility
+   test to re-argue. The view's revenue stays where it is; the **trend** simply stops reading it.
+3. **The rule is general, not a special case for "today".** The old `_flow_by_day` mixed the two
+   sources — the view for the days before today, the live rows for today — so the seam was the
+   day boundary. The revenue column now reads one source for **every** day of the period, and
+   the other columns keep their split. A payment made **yesterday** and a refund paid out
+   **today** land on their own days, in both numbers.
+4. **The refunds are dated by their own payout day, not by the payment's day.** The summary
+   already did this; the trend now does too, because it reads the same rows. A refund paid out
+   tomorrow does not take anything off today's revenue.
+5. **The permission is the one that opens the revenue.** The trend uses the first of
+   `report.revenue` / `page.revenue` the user holds, the same way the fixed revenue report does
+   (`revenue.by_payee_channel`), so a zone-scoped revenue reader gets the zone's money and not
+   the city's.
+
+**Consequences.** The revenue chart and the revenue summary are now the same figure by
+construction, and the test that says so is in `apps/reports/tests/test_x81_revenue_consistency.py`
+— it asks for a refund, pays it out, and asserts that the two numbers still agree.
+
+The cost is that the revenue trend is no longer free: it reads the payment and refund tables
+rather than one pre-computed row per day. For the periods the dashboard draws (a day, a week, a
+month) that is a small, indexed query; for a whole financial year it is more work than the view
+gave, and the view is still there for the long history if it is ever needed. **The summary was
+already reading the same tables**, so the dashboard's revenue number now costs what the summary
+already cost — which is the price of the two being the same number.
+
+One thing this does **not** do: it does not make the **view** right. The view's revenue is still
+the invoices' `paid_total` with no refunds taken off, and its fee split is still the whole
+`line_total` of the paid invoices. That is now the view's own definition, used for the KPI
+history, and the reports read the payments. If the two ever need to agree again, the view is
+the thing to change — not the summary.

@@ -505,9 +505,16 @@ METRICS = ("revenue", "registrations", "applications", "scans")
 
 
 def _flow_by_day(user: Any, f: Filters, column: str) -> dict[date, Decimal | int]:
-    """A flow column per day: ``rpt_kpi_daily`` for days before today, live for today."""
+    """A flow column per day: ``rpt_kpi_daily`` for days before today, live for today.
+
+    X8.1: the **revenue** column is the exception — it does not read the view. The view adds up
+    the invoices' paid totals and never takes the refunds off, so the trend and the summary
+    (which reads the payments and the refunds) disagreed by exactly the refunds. The revenue
+    trend now reads the **same rows** the summary reads, so the two cannot differ (ADR-X60)."""
     today = timezone.localdate()
     out: dict[date, Decimal | int] = {}
+    if column == "revenue_total":
+        return revenue.daily_totals(user, f, revenue.revenue_permission(user))
     zones = _zones(user, f)
     if f.start < today:
         rows = KpiDaily.objects.filter(
@@ -526,9 +533,7 @@ def _flow_by_day(user: Any, f: Filters, column: str) -> dict[date, Decimal | int
             start=today,
             end=today,
         )
-        if column == "revenue_total":
-            out[today] = revenue.day_total(user, today)
-        elif column == "apps_submitted":
+        if column == "apps_submitted":
             out[today] = (
                 application_qs(user, day_f)
                 .filter(submitted_at__gte=day_f.start_dt, submitted_at__lt=day_f.end_dt)

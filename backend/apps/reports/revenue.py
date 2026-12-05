@@ -10,6 +10,7 @@ from typing import Any
 
 from django.db.models import DecimalField, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 
 from apps.core.permissions import user_has_permission
 from apps.finance import selectors as finance_selectors
@@ -41,6 +42,19 @@ def _in_scope(
     if allowed is not None:
         qs = qs.filter(Q(**{f"{reg}__in": allowed}) | Q(**{f"{app}__in": allowed}))
     return finance_selectors.payee_scope(user, qs, f"{prefix}payee__code")
+
+
+def revenue_permission(user: Any) -> str:
+    """The permission that opens the revenue for this user: the first of ``report.revenue`` /
+    ``page.revenue`` they hold.
+
+    X8.1 (ADR-X60): the revenue's scope follows the right that opens it, **not** the (usually
+    wider) dashboard. The summary, the trend and the fixed revenue report all ask for the same
+    answer here, so the three cannot show two different sets of money."""
+    return next(
+        (code for code in REVENUE_PERMISSIONS if user_has_permission(user, code)),
+        REVENUE_PERMISSIONS[0],
+    )
 
 
 def payments_in(user: Any, f: Filters, permission: str = DASHBOARD) -> QuerySet[Payment]:
@@ -90,11 +104,17 @@ def _split_by_fee(invoice: Invoice, amount: Decimal) -> dict[str, Decimal]:
 
 
 def summary(user: Any, f: Filters) -> dict[str, Any]:
+    """The revenue of the period: the payments minus the refunds paid out, split three ways.
+
+    X8.1 (ADR-X60): the scope follows the **revenue** permission, the same as the trend
+    (:func:`daily_totals`) and the fixed revenue report — so the summary and the trend show the
+    same money."""
+    permission = revenue_permission(user)
     by_channel: dict[str, Decimal] = {}
     by_fee: dict[str, Decimal] = {}
     by_zone: dict[str, Decimal] = {}
     total = Decimal("0")
-    payments = payments_in(user, f).prefetch_related("invoice__lines")
+    payments = payments_in(user, f, permission).prefetch_related("invoice__lines")
     for p in payments:
         amount = Decimal(p.amount)
         total += amount
@@ -103,7 +123,7 @@ def summary(user: Any, f: Filters) -> dict[str, Any]:
         for code, part in _split_by_fee(p.invoice, amount).items():
             _add(by_fee, code, part)
     refunded = Decimal("0")
-    for r in refunds_in(user, f).prefetch_related("invoice__lines"):
+    for r in refunds_in(user, f, permission).prefetch_related("invoice__lines"):
         amount = Decimal(r.amount)
         refunded += amount
         _add(by_channel, r.payment.channel, -amount)
@@ -125,10 +145,7 @@ def summary(user: Any, f: Filters) -> dict[str, Any]:
 def by_payee_channel(user: Any, f: Filters) -> list[dict[str, str]]:
     """Fixed revenue report: gross payments, paid-out refunds and net by payee/channel."""
     # scoped by the permission that opens the revenue, not by the (often wider) dashboard
-    permission = next(
-        (code for code in REVENUE_PERMISSIONS if user_has_permission(user, code)),
-        REVENUE_PERMISSIONS[0],
-    )
+    permission = revenue_permission(user)
     grouped: dict[tuple[str, str], dict[str, Decimal]] = {}
     for payment in payments_in(user, f, permission).select_related("invoice__payee"):
         key = (payment.invoice.payee.code, payment.channel)
@@ -151,15 +168,38 @@ def by_payee_channel(user: Any, f: Filters) -> list[dict[str, str]]:
 
 
 def day_total(user: Any, day: date) -> Decimal:
+    """The net revenue of one day — the counter day's closing figure (W3.2)."""
     f = Filters(period="custom", start=day, end=day)
-    paid = payments_in(user, f).aggregate(t=Coalesce(Sum("amount"), _ZERO))["t"]
-    back = refunds_in(user, f).aggregate(t=Coalesce(Sum("amount"), _ZERO))["t"]
+    permission = revenue_permission(user)
+    paid = payments_in(user, f, permission).aggregate(t=Coalesce(Sum("amount"), _ZERO))["t"]
+    back = refunds_in(user, f, permission).aggregate(t=Coalesce(Sum("amount"), _ZERO))["t"]
     return Decimal(paid) - Decimal(back)
+
+
+def daily_totals(user: Any, f: Filters, permission: str = DASHBOARD) -> dict[date, Decimal | int]:
+    """The net revenue of every day of the period: the successful payments of that day minus the
+    refunds paid out on it.
+
+    X8.1: this is **the same source** the summary reads (``finance_payment`` and
+    ``finance_refund``, each on its own date), so the revenue **trend** and the revenue
+    **summary** cannot disagree: the trend is the sum of this and the summary is the sum of the
+    same rows. The old trend read the ``rpt_kpi_daily`` view, which adds up the **invoices**'
+    paid totals and never took the refunds off — the two numbers were different by exactly the
+    refunds, and by the part payments (the view counts an invoice's whole line, the summary
+    counts the part that was paid)."""
+    out: dict[date, Decimal | int] = {}
+    for payment in payments_in(user, f, permission).prefetch_related("invoice__lines"):
+        day = timezone.localtime(payment.paid_at).date()
+        out[day] = out.get(day, Decimal("0")) + Decimal(payment.amount)
+    for refund in refunds_in(user, f, permission).prefetch_related("invoice__lines"):
+        day = timezone.localtime(refund.paid_out_at).date()
+        out[day] = out.get(day, Decimal("0")) - Decimal(refund.amount)
+    return out
 
 
 def paid_invoices(user: Any, f: Filters) -> QuerySet[Invoice]:
     """Invoices that took a payment in the period: the rows behind a revenue figure (drill-down)."""
-    ids = payments_in(user, f).values("invoice_id")
+    ids = payments_in(user, f, revenue_permission(user)).values("invoice_id")
     return (
         Invoice.objects.filter(pk__in=ids)
         .select_related("registration", "application")
