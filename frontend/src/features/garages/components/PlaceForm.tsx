@@ -84,6 +84,9 @@ export function PlaceForm({
     licence_valid_to: initial?.licence_valid_to ?? '',
     operator_name: initial?.operator_name ?? '',
   })
+  // X7.3: a garage's licence columns are the mirror of the licence — the officers read them,
+  // they do not type them.
+  const licenceReadOnly = kind === 'garage'
   const [missing, setMissing] = useState<Set<string>>(new Set())
 
   const detected = pin ? featureAt(wardsGeo.data, pin.lon, pin.lat) : null
@@ -122,8 +125,8 @@ export function PlaceForm({
       body.address_line = address.address_line
       body.has_charging = extra.has_charging
       body.uses_solar = extra.uses_solar
-      body.charging_licence_no = extra.charging_licence_no
-      body.charging_licence_valid_to = extra.charging_licence_valid_to || null
+      // X7.3: the licence columns are not sent — the server owns them (they are the mirror of
+      // the licence)
     } else {
       body.licence_no = extra.licence_no
       body.licence_valid_to = extra.licence_valid_to || null
@@ -254,15 +257,33 @@ export function PlaceForm({
             />
             {t('place.usesSolar')}
           </label>
+          {/* X7.3: the licence's number and last day — the officers read them (the licence
+              number is what stands where the old approval number would have been); the
+              charging point's own licence is shown beside it. */}
+          <TextField
+            label={t('place.licence')}
+            value={extra.licence_no}
+            readOnly
+            onChange={(e) => setExtra({ ...extra, licence_no: e.target.value })}
+          />
+          <TextField
+            label={t('place.licenceTo')}
+            type="date"
+            value={extra.licence_valid_to}
+            readOnly
+            onChange={(e) => setExtra({ ...extra, licence_valid_to: e.target.value })}
+          />
           <TextField
             label={t('place.chargingLicence')}
             value={extra.charging_licence_no}
+            readOnly={licenceReadOnly}
             onChange={(e) => setExtra({ ...extra, charging_licence_no: e.target.value })}
           />
           <TextField
             label={t('place.chargingLicenceTo')}
             type="date"
             value={extra.charging_licence_valid_to}
+            readOnly={licenceReadOnly}
             onChange={(e) => setExtra({ ...extra, charging_licence_valid_to: e.target.value })}
           />
           <div className={hideOwner ? 'hidden' : 'grid gap-2 sm:col-span-2'}>

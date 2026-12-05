@@ -125,6 +125,12 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
                     <span className="text-xs text-muted">
                       {g.op_zone_code} · {num(g.ward_number)}
                     </span>
+                    {/* X7.3: the licence number — what stands where the approval number was */}
+                    {g.licence_no ? (
+                      <span className="text-xs text-muted" data-testid={`garage-licence-${g.id}`}>
+                        {t('zone.licence')} {g.licence_no}
+                      </span>
+                    ) : null}
                     <span className="text-xs" data-testid={`garage-free-${g.id}`}>
                       {g.free_places === null
                         ? t('zone.noLimit')

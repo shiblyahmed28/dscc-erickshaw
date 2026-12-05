@@ -2,10 +2,11 @@
 (constraint tests) or through the services (everything else)."""
 
 import itertools
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from django.contrib.gis.geos import MultiPolygon, Point, Polygon
+from django.utils import timezone
 
 from apps.fleet.models import Vehicle, open_period
 from apps.geo.models import SRID, Garage, OpZone, Ward
@@ -36,7 +37,16 @@ def make_ward(number: int, zone: OpZone, x: float = 90.40, y: float = 23.70) -> 
     return ward
 
 
-def make_garage(ward: Ward, owner: Any = None, **over: Any) -> Garage:
+def make_garage(
+    ward: Ward, owner: Any = None, *, licensed: bool = True, actor: Any = None, **over: Any
+) -> Garage:
+    """A garage row created straight through the ORM.
+
+    X7.3: a garage is created only by a licence, so the builder gives it one — a garage without
+    a live licence cannot be picked in a registration and cannot take a vehicle. ``licensed=False``
+    builds one without a licence (a test that needs the unlicensed case says so)."""
+    from apps.licensing import services as licensing_services
+
     n = next(_n)
     values: dict[str, Any] = {
         "garage_no": f"GAR-T{n:05d}",
@@ -47,7 +57,27 @@ def make_garage(ward: Ward, owner: Any = None, **over: Any) -> Garage:
         "owner_person": owner,
     }
     values.update(over)
-    return Garage.objects.create(**values)
+    garage = Garage.objects.create(**values)
+    if licensed:
+        # A garage licence needs a person as its holder (the owner). When the test named no
+        # owner, the builder makes one **for the licence only** — it does not make that person
+        # the garage's owner, because the garage's own owner is the test's to decide.
+        holder = owner if owner is not None else make_person(actor)
+        # The licence's first day is **today** by default; a test that travels back in time
+        # (the SLA and the clock tests do) would then find the garage unlicensed. The builder
+        # backdates it, the way the world's maker licence is backdated (X3.1, ADR-X31).
+        licence = licensing_services.issue(
+            actor=actor,
+            kind="GARAGE",
+            holder_person=holder,
+            subject=garage,
+            ward=ward,
+            valid_from=timezone.localdate() - timedelta(days=90),
+        )
+        garage.licence_no = licence.licence_no
+        garage.licence_valid_to = licence.valid_until
+        garage.save(update_fields=["licence_no", "licence_valid_to", "updated_at"])
+    return garage
 
 
 def make_row_vehicle(**over: Any) -> Vehicle:

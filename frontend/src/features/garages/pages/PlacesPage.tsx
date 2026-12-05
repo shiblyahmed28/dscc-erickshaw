@@ -98,6 +98,20 @@ export function PlacesPage({ kind }: { kind: PlaceKind }) {
     ...(kind === 'garage'
       ? [
           col.display({
+            id: 'licence',
+            header: t('garages.columns.licence'),
+            cell: ({ row }) => (
+              <span className="inline-flex items-center gap-2">
+                <span className="font-mono text-xs">{row.original.licence_no || '—'}</span>
+                {row.original.licence_status &&
+                row.original.licence_status !== 'ACTIVE' &&
+                row.original.licence_status !== 'NONE' ? (
+                  <StatusChip variant="warning">{row.original.licence_status}</StatusChip>
+                ) : null}
+              </span>
+            ),
+          }),
+          col.display({
             id: 'charging',
             header: t('garages.columns.charging'),
             cell: ({ row }) => t(row.original.has_charging ? 'garages.yes' : 'garages.no'),
@@ -126,11 +140,15 @@ export function PlacesPage({ kind }: { kind: PlaceKind }) {
         title={t('garages.title')}
         subtitle={t('garages.subtitle')}
         actions={
-          <Can perm="garage.manage">
-            <Button asChild>
-              <Link to={`${base}/new`}>{t('garages.add')}</Link>
-            </Button>
-          </Can>
+          // X7.3: a garage is created only by a licence (REVISION_X §2 item 6), so the garage
+          // list has no "add" button; the charging point and the parking area still do.
+          kind === 'garage' ? null : (
+            <Can perm="garage.manage">
+              <Button asChild>
+                <Link to={`${base}/new`}>{t('garages.add')}</Link>
+              </Button>
+            </Can>
+          )
         }
       />
       <nav aria-label={t('garages.title')} className="flex flex-wrap gap-2">

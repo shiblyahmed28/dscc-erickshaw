@@ -66,11 +66,18 @@
     "title": "Garage",
     "summary": "Capacity {{capacity}} · {{count}} vehicles shown",
     "empty": "No vehicles of this garage in your scope.",
-    "vehicles": "Vehicles"
+    "vehicles": "Vehicles",
+    "licence": "Licence {{no}}",
+    "noLicence": "No licence",
+    "freePlaces": "{{count}} free places",
+    "noLimit": "No limit"
   },
   "status": {
     "ACTIVE": "Active",
     "SUSPENDED": "Suspended",
+    "EXPIRED": "Expired",
+    "CANCELLED": "Cancelled",
+    "CLOSED": "Closed",
     "NONE": "Not registered"
   },
   "legend": {

@@ -225,6 +225,32 @@ with its number and its 12-month last day, and the garage and the charging point
 vehicles list (`garage_licence_expired`, with the last day beside it), and the garage itself is
 **not offered** to citizens or to the application forms any more.
 
+## 11k-6. The garage licences in the registration and on the map (X7.3)
+
+**The garage register (`/garages`, `page.garages`):** each garage shows its **licence number**
+where the approval number used to be, with the **licence status** beside it (active, suspended,
+expired, cancelled, or "no licence") and the **free places** it has. The licence number is
+**read-only** — a garage's licence comes from the licence application (X7.1–X7.2), never from
+the form.
+
+**Adding a garage is gone.** The "add garage" button and the manual creation of a garage are
+**retired** (REVISION_X §2 item 6): the endpoint refuses a hand-made garage
+(`GARAGE_CREATION_RETIRED`). A garage now appears only when its licence is issued. A **charging
+point** and a **parking area** are still added by hand.
+
+**The picker** (the garage step of the registration wizard, the counter's garage step and the
+"change garage" panel on the review page) offers only the garages that are **licensed and not
+full** — a garage whose licence is suspended, cancelled or expired, or that has no free place,
+is not offered. A typed `garage_id` cannot slip past the picker: the step refuses it with
+`GARAGE_LICENCE_INACTIVE`. For an **online citizen** the refusal is **neutral** — the message
+says only that the garage cannot be chosen, and never says whether the garage holds a licence.
+
+**The map:** the garage markers are coloured by the **licence** — the zone colour when the garage
+has one, otherwise the map's base blue `#1f6fd1`; a **suspended** licence is amber `#b45309` and an
+**expired**, **cancelled** or missing licence is grey `#6b7280` (the legend's "unlicensed"). The
+tooltip carries the licence number, or "লাইসেন্স নেই" when there is none. A charging point shows
+its own charging licence the same way.
+
 ## 11a. Manufacturer portal (W4.1)
 A "Manufacturer" menu group (shown only with `page.manufacturer`): **Licence and models** (X5.3: the company licence with Renew, each model with its quota and what is left, Apply for a new model / a larger quota, the company's applications; an application page with payment, the model or quota form, papers, submit and withdraw; apply buttons need `manufacturer.apply`), **My chassis** (drafts with what is still missing, edit, delete, five photo slots, submit one) and **Import chassis list** (template, check, import as drafts, submit a batch). A licence banner on each page turns red when the licence is expired or suspended. Settings → Manufacturers & models (DSCC) takes the licence, its date and the allowed seats.
 

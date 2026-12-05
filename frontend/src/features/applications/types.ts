@@ -245,6 +245,9 @@ export interface WizardGarage {
   capacity: number
   /** Places left; `null` when the garage has no limit. */
   free_places: number | null
+  /** The garage licence's number and last day (X7.3). */
+  licence_no?: string
+  licence_valid_to?: string | null
 }
 
 export interface WizardVehicle {

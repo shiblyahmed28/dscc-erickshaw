@@ -914,6 +914,9 @@ class ApprovedGaragesView(_CitizenView):
                     "has_charging": g.has_charging,
                     "capacity": g.capacity,
                     "free_places": geo_selectors.free_places(g),
+                    # X7.3: the licence's number and last day
+                    "licence_no": g.licence_no,
+                    "licence_valid_to": g.licence_valid_to,
                 }
                 for g in selectors.approved_garages()
             ]

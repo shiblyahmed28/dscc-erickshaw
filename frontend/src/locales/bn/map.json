@@ -66,11 +66,18 @@
     "title": "গ্যারেজ",
     "summary": "ধারণক্ষমতা {{capacity}} · {{count}}টি গাড়ি দেখানো হচ্ছে",
     "empty": "আপনার আওতায় এই গ্যারেজের কোনো গাড়ি নেই।",
-    "vehicles": "গাড়ি"
+    "vehicles": "গাড়ি",
+    "licence": "লাইসেন্স {{no}}",
+    "noLicence": "লাইসেন্স নেই",
+    "freePlaces": "{{count}}টি ফাঁকা জায়গা",
+    "noLimit": "সীমা নেই"
   },
   "status": {
     "ACTIVE": "সক্রিয়",
     "SUSPENDED": "স্থগিত",
+    "EXPIRED": "মেয়াদোত্তীর্ণ",
+    "CANCELLED": "বাতিল",
+    "CLOSED": "বন্ধ",
     "NONE": "নিবন্ধিত নয়"
   },
   "legend": {

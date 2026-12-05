@@ -30,6 +30,9 @@ KINDS: dict[str, type[Any]] = {
 }
 _COMMON = ("name_bn", "name_en", "capacity")
 FIELDS: dict[str, tuple[str, ...]] = {
+    # X7.3: a garage is created only by a licence, so its own licence columns are **not**
+    # writable by hand — they are the mirror of the licence, written by the licence module
+    # (``garage.issue``) and kept in step by the renewal hook (``garage.renewal``).
     "garage": (
         *_COMMON,
         "address_bn",
@@ -39,10 +42,6 @@ FIELDS: dict[str, tuple[str, ...]] = {
         "address_line",
         "has_charging",
         "uses_solar",
-        "licence_no",
-        "licence_valid_to",
-        "charging_licence_no",
-        "charging_licence_valid_to",
         "photo_file_id",
         "is_sample",
     ),

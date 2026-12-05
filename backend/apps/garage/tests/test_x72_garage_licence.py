@@ -583,6 +583,19 @@ def test_the_renewal_carries_the_charging_point_with_it(officer, applicant):
 # ------------------------------------------------------------------ the expiry
 
 
+def _expire(licence: Licence, garage: Garage) -> None:
+    """The licence ends yesterday (the nightly job's ``expire_due`` does the same): the licence
+    itself and the place's mirror column both show the day before today.
+
+    X7.3: the **licence** decides whether a garage can be picked — the place's own column is
+    only the mirror of the licence's last day, kept in step by the renewal hook."""
+    yesterday = timezone.localdate() - timedelta(days=1)
+    Licence.objects.filter(pk=licence.pk).update(
+        valid_from=yesterday - timedelta(days=365), valid_until=yesterday
+    )
+    Garage.objects.filter(pk=garage.pk).update(licence_valid_to=yesterday)
+
+
 def test_the_expired_garage_is_hidden_from_new_applications(officer, applicant):
     """REVISION_X §8.4 item 5: expiry hides the garage from new applications."""
     from apps.geo import selectors as geo_selectors
@@ -593,9 +606,7 @@ def test_the_expired_garage_is_hidden_from_new_applications(officer, applicant):
     assert garage in geo_selectors.pickable_garages()
 
     # the licence ends yesterday: the garage is no longer offered
-    Garage.objects.filter(pk=garage.pk).update(
-        licence_valid_to=timezone.localdate() - timedelta(days=1)
-    )
+    _expire(licence, garage)
     assert garage not in geo_selectors.pickable_garages()
 
 
@@ -606,9 +617,7 @@ def test_the_expired_garage_stays_readable(officer, applicant):
     app = issued(officer, applicant)
     licence = Licence.objects.get(source_application=app, kind="GARAGE")
     garage = Garage.objects.get(pk=licence.subject_id)
-    Garage.objects.filter(pk=garage.pk).update(
-        licence_valid_to=timezone.localdate() - timedelta(days=1)
-    )
+    _expire(licence, garage)
     assert Garage.objects.filter(pk=garage.pk).exists()
     assert garage not in geo_selectors.pickable_garages()
 

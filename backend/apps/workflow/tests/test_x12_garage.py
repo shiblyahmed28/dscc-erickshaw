@@ -4,6 +4,7 @@
 import threading
 import time
 import uuid
+from datetime import date, timedelta
 from io import StringIO
 from unittest import mock
 
@@ -282,9 +283,28 @@ def a_place(actor, ward, **over):
     point = ward.boundary.point_on_surface
     values = {"name_bn": "গ্যারেজ", "name_en": "Photo Garage", "capacity": 3}
     values.update(over)
-    return place_services.create_place(
+    garage = place_services.create_place(
         actor=actor, kind="garage", lon=point.x, lat=point.y, **values
     )
+    # X7.3: a garage is created only by a licence, so this one gets one — a vehicle may only
+    # be linked to a garage that holds a live licence. A garage licence needs a person as its
+    # holder, so the place gets an owner here.
+    from apps.licensing import services as licensing_services
+    from apps.person.tests.factories import make_person
+
+    holder = garage.owner_person or make_person(actor)
+    licence = licensing_services.issue(
+        actor=actor,
+        kind="GARAGE",
+        holder_person=holder,
+        subject=garage,
+        ward=ward,
+        valid_from=date.today() - timedelta(days=90),
+    )
+    garage.licence_no = licence.licence_no
+    garage.licence_valid_to = licence.valid_until
+    garage.save(update_fields=["licence_no", "licence_valid_to", "updated_at"])
+    return garage
 
 
 def test_g43_the_photo_must_be_a_real_garage_photo(world):

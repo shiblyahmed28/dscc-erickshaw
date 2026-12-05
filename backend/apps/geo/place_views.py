@@ -47,6 +47,9 @@ class _PlaceViewSet(
     filter_backends: list[Any] = []
     kind = ""
     write_serializer: Any = serializers.PlaceWriteSerializer
+    # X7.3: a garage is created only by a licence (REVISION_X §2 item 6: "no manual garage
+    # creation anywhere"), so the garage viewset refuses a hand-made row.
+    creatable = True
 
     def get_queryset(self) -> QuerySet[Any]:
         qs = super().get_queryset().select_related("ward__op_zone")
@@ -95,6 +98,9 @@ class _PlaceViewSet(
 
     @extend_schema(request=serializers.PlaceWriteSerializer)
     def create(self, request: Request) -> Response:
+        if not self.creatable:
+            bn, en = message_pair("GARAGE_CREATION_RETIRED")
+            raise BusinessRuleError("GARAGE_CREATION_RETIRED", bn, en, status=403)
         data = self._data(request, False)
         with transaction.atomic():
             obj = place_services.create_place(
@@ -140,6 +146,8 @@ class GarageViewSet(_PlaceViewSet):
     queryset = Garage.objects.select_related("owner_person")
     serializer_class = serializers.GarageSerializer
     write_serializer = serializers.GarageWriteSerializer
+    # X7.3: a garage comes only from a licence
+    creatable = False
 
     def _data(self, request: Request, partial: bool) -> dict[str, Any]:
         data = super()._data(request, partial)

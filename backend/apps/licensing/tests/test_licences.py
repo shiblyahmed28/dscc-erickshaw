@@ -201,7 +201,7 @@ def test_a_person_always_holds_a_licence_and_the_company_too_for_its_kinds(
 def test_one_live_licence_per_subject(officer, holder):
     from apps.fleet.tests.factories import make_garage, make_ward, make_zone
 
-    garage = make_garage(make_ward(71, make_zone("Z91")))
+    garage = make_garage(make_ward(71, make_zone("Z91")), licensed=False)
     first = issue(officer, "GARAGE", holder_person=holder, subject=garage, ward=garage.ward)
     with pytest.raises(ConflictError) as exc:
         issue(officer, "GARAGE", holder_person=holder, subject=garage)

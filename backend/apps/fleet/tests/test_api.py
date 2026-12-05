@@ -417,15 +417,33 @@ def gbody(**kw):
 
 
 def test_garage_api_with_ward_detection_status_and_geojson(staff):
+    """X7.3: a garage comes only from a licence, so the endpoint no longer creates one — the
+    garage is made the way the licence module makes it, and every other rule of this API
+    (the ward detection, the read scope, the geojson, the rename, the status) still holds."""
+    from apps.geo import place_services
+
     ward = make_ward(1, make_zone())
     writer = staff("page.garages", "garage.manage")
     reader = staff("page.garages")
     c = api(writer)
-    r = c.post(
+
+    made = c.post(
         G + "garages/", gbody(has_charging=True, uses_solar=True, capacity=10), format="json"
     )
-    assert r.status_code == 201, r.json()
-    d = r.json()
+    assert made.status_code == 403 and made.json()["code"] == "GARAGE_CREATION_RETIRED"
+
+    garage = place_services.create_place(
+        actor=None,
+        kind="garage",
+        lon=90.405,
+        lat=23.705,
+        name_bn="গ্যারেজ",
+        name_en="Garage",
+        has_charging=True,
+        uses_solar=True,
+        capacity=10,
+    )
+    d = api(reader).get(f"{G}garages/{garage.pk}/").json()
     assert d["ward"] == str(ward.pk) and d["ward_number"] == 1 and d["garage_no"].startswith("GAR-")
     assert (
         (d["lon"], d["lat"]) == (90.405, 23.705)
@@ -445,9 +463,25 @@ def test_garage_api_with_ward_detection_status_and_geojson(staff):
     assert st.status_code == 422 and st.json()["code"] == "REASON_REQUIRED"
     ok = c.post(f"{G}garages/{d['id']}/status/", {"status": "APPROVED"}, format="json")
     assert ok.status_code == 200 and ok.json()["status"] == "APPROVED"
-    far = c.post(G + "garages/", gbody(lon=90.49, lat=23.77), format="json")
-    assert far.status_code == 422 and far.json()["code"] == "WARD_NOT_FOUND"
     assert api(reader).get(G + "garages/", {"status": "APPROVED"}).json()[0]["id"] == d["id"]
+
+
+def test_a_pin_outside_every_ward_is_refused(staff):
+    """The ward detection still refuses a pin that lies in no ward — the licence module's
+    create path is where the rule bites now."""
+    from apps.core.exceptions import BusinessRuleError
+    from apps.geo import place_services
+
+    make_ward(1, make_zone())
+    c = api(staff("page.garages", "garage.manage"))
+    far = c.post(G + "charging-points/", gbody(lon=90.49, lat=23.77), format="json")
+    assert far.status_code == 422 and far.json()["code"] == "WARD_NOT_FOUND"
+
+    with pytest.raises(BusinessRuleError) as exc:
+        place_services.create_place(
+            actor=None, kind="garage", lon=90.49, lat=23.77, name_bn="গ্যারেজ", name_en="Garage"
+        )
+    assert exc.value.code == "WARD_NOT_FOUND"
 
 
 def test_charging_points_and_parking_areas_endpoints(staff):

@@ -165,6 +165,7 @@
       "ward": "Ward",
       "zone": "Zone",
       "capacity": "Capacity",
+      "licence": "Licence no.",
       "status": "Status",
       "charging": "Charging",
       "solar": "Solar"

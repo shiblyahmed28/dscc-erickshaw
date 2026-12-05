@@ -1007,6 +1007,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "গ্যারেজ পূর্ণ হলে নতুন যানবাহন সংযুক্ত করা যায় না।",
         "A garage at capacity cannot be assigned a new vehicle.",
     ),
+    "GARAGE_LICENCE_INACTIVE": (
+        "লাইসেন্সবিহীন বা স্থগিত গ্যারেজ বেছে নেওয়া যায় না।",
+        "A garage without a live licence cannot be chosen.",
+    ),
+    "GARAGE_CREATION_RETIRED": (
+        "গ্যারেজ হাতে তৈরি করা যায় না; এটি লাইসেন্সের মাধ্যমে তৈরি হয়।",
+        "A garage cannot be created by hand; it is created through a licence.",
+    ),
     "PLACE_NOT_FOUND": ("স্থানটি খুঁজে পাওয়া যায়নি।", "Place not found."),
     "LOCATION_INVALID": (
         "অবস্থান (অক্ষাংশ ও দ্রাঘিমাংশ) সঠিক নয়।",

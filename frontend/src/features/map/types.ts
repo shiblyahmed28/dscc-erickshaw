@@ -123,4 +123,11 @@ export interface GarageFeatureProps {
   name_en: string
   capacity?: number
   has_charging?: boolean
+  /** X7.3: the garage licence — its number, its last day and its status. */
+  licence_no?: string
+  licence_valid_to?: string | null
+  licence_status?: string
+  /** Places left; `null` when the garage has no limit. */
+  free_places?: number | null
+  occupied_count?: number
 }

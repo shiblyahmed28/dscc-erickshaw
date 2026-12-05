@@ -159,7 +159,16 @@ class World:
             actor=actor, manufacturer_id=self.maker.pk, model_name="S4", passenger_capacity=4
         )
         # a form picks only an approved garage (X1.2)
-        self.garage = make_garage(self.ward, status=GarageStatus.APPROVED)
+        # X7.3: a garage is created only by a licence, and a garage licence needs a person as
+        # its holder — so the world's garage has an owner (a garage owner of its own, the
+        # vehicle's owner is somebody else).
+        from apps.person.tests.factories import make_person
+
+        self.garage = make_garage(
+            self.ward,
+            make_person(actor, name_bn="গ্যারেজ মালিক", name_en="GARAGE OWNER"),
+            status=GarageStatus.APPROVED,
+        )
 
     def draft(self, type: str = "NEW") -> Application:
         """A counter form that is bought (number issued, FORM_BOUGHT), ready for Form-1."""

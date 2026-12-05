@@ -247,7 +247,23 @@ def issue_licences(*, app: Any, actor: Any, request: Any = None) -> list[Any]:
         _write_charging_on_garage(garage=garage, licence=charging_licence, actor=actor)
     for licence in made:
         notifications.emit_licence_issued(application=app, licence=licence, actor=actor)
+    _report_hub(app)
     return made
+
+
+def _report_hub(app: Any) -> None:
+    """The owner now holds a garage (or charging) licence: the national hub's per-NID count for
+    that person must say so (X7.3; the X7.2 gap).
+
+    Geo sits below person in the layering, so the report is queued from the module rather than
+    from the place service. ``report_later`` runs after the transaction commits, so the licence
+    is already counted when the report is sent."""
+    from apps.person import nid_limits
+
+    person_id = getattr(app.applicant_person, "pk", None)
+    if person_id is None:
+        return
+    nid_limits.report_later(person_id)
 
 
 def on_issue_stage(app: Any, step: Any, actor: Any) -> bool:

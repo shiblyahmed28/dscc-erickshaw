@@ -274,6 +274,7 @@
     "pickOnMap": "মানচিত্রে গ্যারেজ",
     "freePlaces": "{{count}}টি ফাঁকা জায়গা",
     "noLimit": "সীমা নেই",
+    "licence": "লাইসেন্স",
     "ownerIsGarageOwner": "মালিকই গ্যারেজের মালিক"
   },
   "drivers": {

@@ -445,6 +445,10 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
                     "ward_number": g.ward.number,
                     "zone_code": g.ward.op_zone.code,
                     "zone_colour": g.ward.op_zone.colour_hex,
+                    # X7.3: the licence's number and last day — the officers read the licence
+                    # number where the old approval number would have been
+                    "licence_no": g.licence_no,
+                    "licence_valid_to": g.licence_valid_to,
                 }
                 for g in rows[:500]
             ]
@@ -643,6 +647,10 @@ class WizardGaragesView(_WizardView):
                     "status": g.status,  # officers see it; the list holds approved garages only
                     "capacity": g.capacity,
                     "free_places": geo_selectors.free_places(g),
+                    # X7.3: the licence's number and last day, so the counter operator sees
+                    # which garage is licensed
+                    "licence_no": g.licence_no,
+                    "licence_valid_to": g.licence_valid_to,
                 }
                 for g in rows
             ]

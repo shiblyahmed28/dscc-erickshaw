@@ -13,6 +13,103 @@ Entry template:
 ### Known gaps
 ```
 
+## [X7.3] — 2026-12-04 — Garage licences in registration and on the map
+
+The last piece of the garage and charging point licence: the **licence decides** whether a
+garage can be chosen, the **garage comes only from a licence** (no manual creation anywhere),
+the **licence number is shown where the approval number was**, and the **demo places get their
+own licences** so the demo keeps working (ADR-X59).
+
+### Added
+- **The licence's view of a place** — `backend/apps/geo/licensing_view.py`: `is_licensed(place)`,
+  `licence_status(place)` and the licence's own number and last day. The place's mirror columns
+  (`licence_no`, `licence_valid_to`) are only a **copy** — the **licence** decides. A suspended
+  licence on an approved garage means the garage is not licensed, whatever its columns say.
+- **The demo adoption** — `backend/apps/geo/licensing_adoption.py`: the demo places (the
+  `is_sample=True` garages and charging points) get their own licences, with the demo marker
+  `GEO_PLACE:<KIND>:<id>` in `legacy_reference`, the numbers from the settings
+  (`LICENCE_NUMBER_PATTERN_GARAGE`, `LICENCE_NUMBER_PATTERN_CHARGING`) and the validity from
+  `LICENCE_VALIDITY_GARAGE` / `LICENCE_VALIDITY_CHARGING`. The function is **idempotent** — a
+  second run finds the licences and stops — and `forget_adopted` removes exactly what the
+  adoption wrote, so the migration is reversible. The **field-data import places** (the ones that
+  came in as data, not as samples) are **not** adopted: they earn their licence through the X7.2
+  application.
+- **The tests** — `apps/geo/tests/test_x73_licensing.py` (21 cases), `apps/workflow/tests/
+  test_x73_garage_licence.py` (5) and `apps/fleet/tests/test_x73_garage_licence.py` (6), plus the
+  frontend's `features/map/components/licenceLayers.test.tsx` (6).
+
+### Changed
+- **`geo/place_services`** — the garage's licence columns are **not writable by hand**: the
+  fields whitelist refuses them (`TypeError: unknown garage fields`), so the mirror can only be
+  written by the licence itself.
+- **`geo/place_views`** — `GarageViewSet.creatable` is **False**: `POST /geo/garages/` is refused
+  with `GARAGE_CREATION_RETIRED` (403). A charging point and a parking area keep their manual
+  creation — the rule names the **garage**.
+- **`geo/selectors.pickable_garages`** — the picker offers only garages whose licence is **live**
+  (active, not suspended, not cancelled, not expired) and that are **not full**; a place whose
+  licence has ended drops out of the pick.
+- **`workflow/steps.validate_zone_garage`** — the registration form refuses a typed `garage_id`
+  that is not licensed (`GARAGE_LICENCE_INACTIVE`); for an **online citizen** the refusal is
+  **neutral** (rule 19 — whether a garage holds a licence is not the citizen's to learn).
+- **`fleet/services.assign_garage`** — a vehicle cannot be linked to a garage without a live
+  licence (`GARAGE_LICENCE_INACTIVE`), a backdated link included.
+- **`geo/serializers` and `geo/selectors.garages_geojson`** — the garage list and the map carry
+  the licence's number, its **status** and the garage's **free places**; the map's tooltip shows
+  the licence number or "লাইসেন্স নেই".
+- **`frontend/src/features/map/components/GarageClusterLayer.tsx`** — a licensed garage with no
+  zone colour gets the map's base colour `#1f6fd1`, never the grey `#6b7280` that the legend
+  gives to the unlicensed.
+- **`fleet/management/commands/seed_fleet_masters.py`** — the seed adopts the demo places'
+  licences after it makes them, so a fresh database is consistent with the migration.
+
+### Database (migrations: `geo/0010_demo_place_licences`)
+- **`geo/0010_demo_place_licences`** — the demo places' licences (a data migration; reversible, and
+  idempotent — it does nothing when the licences already exist).
+
+### Fixed
+- **The demo licence number kept its `{SEQ:5}` placeholder** — the number builder re-inserted the
+  matched text from the placeholder's **start**, so the sequence was never filled in.
+- **The demo adoption took every garage in the database (824), not the demo ones** — the query
+  had no `is_sample` filter.
+- **The licence query in the picker matched nothing** — the nested `OuterRef` resolved against
+  the inner queryset.
+- **The mirror column alone was not enough** — X7.2's hiding was date-driven, so a garage whose
+  licence was **suspended** could still be picked.
+- **The test builder stole the garage's owner** — when a test built a garage without one, the
+  builder made a person for the licence's holder and **also** set that person as the garage's
+  owner. The holder is now the licence's alone; the garage keeps the owner the test chose.
+- **The builder's licence started today** — a test that travels back in time (the SLA and the
+  clock tests do) found the garage unlicensed. The builder backdates it, the way the world's
+  maker licence is backdated (X3.1, ADR-X31).
+- **The world's garage had no owner and so no licence** — it now has a garage owner of its own,
+  and the tests that counted people were updated to the new truth (**not** weakened: the submit
+  still creates exactly the owner and the two drivers).
+- **Four tests assumed a licence-less garage** — the licensing test that issues its own, the
+  per-NID limit test (which now also asserts that a garage **licence** counts toward the limit
+  in its own right), the SLA and clock tests and the purge test.
+
+### Docs
+- `docs/DECISIONS.md` (**ADR-X59**), `docs/API.md`, `docs/BUSINESS_RULES.md`, `docs/RBAC.md`,
+  `docs/UI_GUIDE.md`, `docs/reports/SYSTEM_INVENTORY.md`, `DATABASE.md`, `ABOUT.md`,
+  `CONTEXT_CLAUDE.md`, `TODO.md`, `STATUS.md`.
+
+### Known gaps
+- The **manual tests** are the human's to run and record (pick a licensed garage in the
+  registration, refuse an unlicensed one, create a garage by hand and see it refused, look at
+  the map's colours and the licence numbers).
+- The **manual garage creation** is retired, so a garage now comes **only** through the X7.2
+  licence application — the officers' "add garage" button is gone.
+- The **licence PDF** for a garage is still the generic X3.1 PDF (no garage-specific title or
+  note) — the same gap X7.2 recorded.
+- `make ci` and `make e2e` are the human's gate.
+
+### Tests
+- **Backend** — the whole suite in Docker: **3212 passed, 4 skipped, 0 failed** (1:24:06). The
+  module's own files: `apps/geo/tests/test_x73_licensing.py` (21 cases), `apps/workflow/tests/
+  test_x73_garage_licence.py` (5) and `apps/fleet/tests/test_x73_garage_licence.py` (6).
+- **Frontend** — the whole suite: **796 tests in 126 files, all passing**, plus the new
+  `features/map/components/licenceLayers.test.tsx` (6).
+
 ## [X7.2] — 2026-12-04 — Garage and charging point licence: the site visit, the decision and the licences
 
 The second half of the garage and charging point licence: the **site visit**, the **CRO's
@@ -110,6 +207,8 @@ point) and create **two places** (ADR-X58).
 - The **manual tests** are the human's to run and record (apply for both, the site visit, the
   decision, the fee, the licence, the renewal, the expiry).
 - `make ci` and `make e2e` are the human's gate.
+
+## [X7.2] — 2026-12-04 — Garage and charging point licence: the site visit, the decision and the licences
 
 ### Tests
 - **Backend** — the whole suite in Docker with the whole machine (`pytest -q -n logical --dist

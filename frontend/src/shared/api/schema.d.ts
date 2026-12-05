@@ -12666,6 +12666,10 @@ export interface components {
             readonly address_line: string;
             readonly has_charging: boolean;
             readonly uses_solar: boolean;
+            readonly licence_no: string;
+            /** Format: date */
+            readonly licence_valid_to: string | null;
+            readonly licence_status: string;
             readonly charging_licence_no: string;
             /** Format: date */
             readonly charging_licence_valid_to: string | null;

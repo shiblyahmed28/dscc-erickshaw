@@ -51,16 +51,31 @@ def body(lon):
     return {"name_bn": "গ্যারেজ", "name_en": "Garage", "lon": lon, "lat": 23.705}
 
 
-def test_a_garage_cannot_be_created_or_moved_into_another_zone(officer):
-    outside = officer.post(URL, body(90.425), format="json")
-    assert outside.status_code == 403, outside.content
-    assert not Garage.objects.exists()  # rolled back, with its audit row
+def test_a_garage_cannot_be_created_by_hand(officer):
+    """X7.3: a garage is created only by a licence (REVISION_X §2 item 6), so the endpoint
+    refuses a hand-made row — the zone rule is not even reached."""
+    made = officer.post(URL, body(90.405), format="json")
+    assert made.status_code == 403, made.content
+    assert not Garage.objects.exists()
     assert not AuditLog.objects.filter(entity="geo.garage").exists()
 
-    made = officer.post(URL, body(90.405), format="json")
-    assert made.status_code == 201, made.content
-    pk = made.json()["id"]
-    before = Garage.objects.get(pk=pk).location
-    moved = officer.patch(f"{URL}{pk}/", {"lon": 90.425, "lat": 23.705}, format="json")
+
+def test_a_garage_cannot_be_moved_into_another_zone(officer, two_zones):
+    """Hard rule 3 still holds for a garage: a writer may not move one into another zone. The
+    garage is made the way the licence module makes it (the endpoint no longer creates one)."""
+    from apps.geo import place_services
+
+    garage = place_services.create_place(
+        actor=None,
+        kind="garage",
+        lon=90.405,
+        lat=23.705,
+        name_bn="গ্যারেজ",
+        name_en="Garage",
+    )
+    before = Garage.objects.get(pk=garage.pk).location
+
+    moved = officer.patch(f"{URL}{garage.pk}/", {"lon": 90.425, "lat": 23.705}, format="json")
+
     assert moved.status_code == 403, moved.content
-    assert Garage.objects.get(pk=pk).location == before
+    assert Garage.objects.get(pk=garage.pk).location == before

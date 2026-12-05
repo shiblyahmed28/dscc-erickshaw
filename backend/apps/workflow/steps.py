@@ -31,6 +31,7 @@ from apps.fleet.enums import PhotoView
 from apps.fleet.models import ChassisMaster
 from apps.fleet.serializers import VehicleUpdateSerializer
 from apps.geo import address as geo_address
+from apps.geo import licensing_view as geo_licensing
 from apps.geo import selectors as geo_selectors
 from apps.person import selectors as person_selectors
 from apps.person.serializers import PersonWriteSerializer
@@ -622,6 +623,12 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
         elif garage.status != "APPROVED" or not garage.is_active:
             # only an approved garage is picked; a new one waits for DSCC's approval (X1.2)
             errors.append(issue("GARAGE_NOT_USABLE", "garage.garage_id"))
+            block["garage"] = {"mode": "existing", "garage_id": str(garage.pk)}
+        elif not geo_licensing.is_licensed(garage):
+            # X7.3: only a **licensed** garage can be picked (REVISION_X §8.6). The licence
+            # decides — a garage with no licence, or one whose licence is suspended or
+            # cancelled, is not offered and not accepted (a typed id cannot slip past).
+            errors.append(issue("GARAGE_LICENCE_INACTIVE", "garage.garage_id"))
             block["garage"] = {"mode": "existing", "garage_id": str(garage.pk)}
         elif fleet_services.garage_blocks(garage) and not _already_in(app, garage):
             errors.append(issue("GARAGE_AT_CAPACITY", "garage.garage_id"))

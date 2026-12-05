@@ -6,7 +6,7 @@ from django.contrib.gis.geos import Point
 from django.db.models import Count, F, Q, QuerySet
 from django.utils import timezone
 
-from . import mapquery
+from . import licensing_view, mapquery
 from .enums import GarageStatus
 from .geometry import as_geojson
 from .models import SRID, AdminZone, Area, Garage, OpZone, RestrictedRoad, Route, SlowArea, Ward
@@ -213,7 +213,12 @@ def pickable_garages() -> QuerySet[Garage]:
 
     X7.2: a garage whose licence has ended is **hidden** (REVISION_X §8.4 item 5: "expiry hides the
     garage from new applications"). The last day is the place's own column, the mirror of its
-    licence's last day; a garage with no licence yet (no last day) is not hidden.
+    licence's last day.
+
+    X7.3: only a garage that holds a **live licence** can be picked (REVISION_X §8.6: "only
+    licensed, not-full garages can be chosen"). The licence decides, not the mirror column: a
+    garage with no licence, or one whose licence is suspended or cancelled, is out of the picker
+    even when its mirror column still shows a free day.
     """
     today = timezone.localdate()
     taken = Count(
@@ -226,6 +231,7 @@ def pickable_garages() -> QuerySet[Garage]:
     return (
         Garage.objects.filter(is_active=True, status=GarageStatus.APPROVED)
         .filter(Q(licence_valid_to__isnull=True) | Q(licence_valid_to__gte=today))
+        .filter(licensing_view.live_licence_filter(Garage, on=today))
         .annotate(taken=taken)
         .filter(Q(capacity=0) | Q(taken__lt=F("capacity")))
         .select_related("ward__op_zone")
@@ -255,7 +261,21 @@ def _place_props(obj: Any, extra: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _licence_props(place: Any) -> dict[str, Any]:
+    """The place's licence for the map: the number, the last day and the status (X7.3). The
+    status is read from the licence itself — the place's own column is only the mirror of the
+    licence's last day."""
+    return {
+        "licence_no": place.licence_no,
+        "licence_valid_to": place.licence_valid_to.isoformat() if place.licence_valid_to else None,
+        "licence_status": licensing_view.licence_status(place),
+    }
+
+
 def garages_geojson(qs: QuerySet[Garage]) -> dict[str, Any]:
+    """The garages for the map: X7.3 each one carries its **licence** — the number, the last
+    day, the status — and the places it has left, so the officer sees a licensed garage at a
+    glance."""
     rows = qs.select_related("ward__op_zone").order_by("garage_no")
     return collection(
         [
@@ -270,6 +290,11 @@ def garages_geojson(qs: QuerySet[Garage]) -> dict[str, Any]:
                         "uses_solar": g.uses_solar,
                         "occupied_count": g.occupied_count(),
                         "over_capacity": g.over_capacity,
+                        # the places left (None when the garage has no limit)
+                        "free_places": (
+                            None if not g.capacity else max(g.capacity - g.occupied_count(), 0)
+                        ),
+                        **_licence_props(g),
                     },
                 ),
                 g.pk,
@@ -281,7 +306,12 @@ def garages_geojson(qs: QuerySet[Garage]) -> dict[str, Any]:
 
 def places_geojson(qs: QuerySet[Any], kind: str) -> dict[str, Any]:
     rows = qs.select_related("ward__op_zone").order_by("name_en")
-    return collection([feature(p.location, _place_props(p, {"kind": kind}), p.pk) for p in rows])
+    return collection(
+        [
+            feature(p.location, _place_props(p, {"kind": kind, **_licence_props(p)}), p.pk)
+            for p in rows
+        ]
+    )
 
 
 def get_ward(ward_id: Any) -> Ward | None:

@@ -166,6 +166,19 @@ describe('PlaceForm', () => {
     expect(screen.getByLabelText('পরিচালক')).toBeInTheDocument()
     expect(screen.queryByLabelText('চার্জিং আছে')).toBeNull()
   })
+
+  it('a garage shows its licence read-only and never sends it (X7.3)', async () => {
+    const onSubmit = setup()
+    await userEvent.type(screen.getByLabelText('নাম (বাংলা)'), 'গ্যারেজ')
+    await userEvent.type(screen.getByLabelText('নাম (ইংরেজি)'), 'Garage')
+    await userEvent.click(screen.getByRole('button', { name: 'click inside ward 7' }))
+    await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }))
+    const body = onSubmit.mock.calls[0]?.[0] as Record<string, unknown>
+    // the licence columns are the mirror of the licence — the server owns them
+    expect(body).not.toHaveProperty('licence_no')
+    expect(body).not.toHaveProperty('licence_valid_to')
+    expect(body).not.toHaveProperty('charging_licence_no')
+  })
 })
 
 describe('PlaceForm editing (X1.2)', () => {

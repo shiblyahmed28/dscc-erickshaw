@@ -19,6 +19,7 @@ from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
 from apps.core.models import File
+from apps.geo import licensing_view as geo_licensing
 from apps.geo import selectors as geo_selectors
 from apps.geo.enums import GarageStatus
 from apps.licensing import services as licensing
@@ -703,6 +704,13 @@ def assign_garage(
             require_approved and (garage.status != GarageStatus.APPROVED or not garage.is_active)
         ):
             raise _err("GARAGE_NOT_USABLE")
+        # X7.3: a vehicle may only be linked to a garage that holds a **live licence**
+        # (REVISION_X §8.6). The licence decides, so a suspended, cancelled or missing licence
+        # refuses the link even when the garage row still looks approved. The licence is read
+        # on **today**, not on ``start``: a backdated link still needs a garage that is
+        # licensed now.
+        if not geo_licensing.is_licensed(garage):
+            raise _err("GARAGE_LICENCE_INACTIVE")
         if primary and garage_blocks(garage):
             raise _err("GARAGE_AT_CAPACITY")
         closed: list[str] = []

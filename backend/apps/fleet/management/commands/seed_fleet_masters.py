@@ -9,12 +9,13 @@ import re
 from datetime import timedelta
 from typing import Any
 
+from django.apps import apps as django_apps
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from apps.fleet.enums import ManufacturerStatus, ModelStatus
 from apps.fleet.models import ApprovedModel, Manufacturer
-from apps.geo import place_services
+from apps.geo import licensing_adoption, place_services
 from apps.geo.enums import GarageStatus
 from apps.geo.models import ChargingPoint, Garage, ParkingArea, Ward
 
@@ -125,6 +126,13 @@ class Command(BaseCommand):
                 place_services.set_place_status(
                     actor=None, obj=garage, kind="garage", status=GarageStatus.APPROVED
                 )
+            # X7.3: a garage is created only by a licence, so the demo places need one too —
+            # otherwise they cannot be picked in a registration (the picker needs a live
+            # licence, REVISION_X §8.6) and the demo breaks. This is the live twin of the data
+            # migration ``geo.0010``: a fresh database gets its demo licences here, and an
+            # existing one got them from the migration.
+            adopted = licensing_adoption.adopt_places(django_apps)
         self.stdout.write(
             f"seed_fleet_masters: {makers} manufacturers, {models} models, {places} places created"
+            f", {adopted} demo licences adopted"
         )

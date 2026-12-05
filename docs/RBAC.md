@@ -97,7 +97,7 @@ class RegistrationViewSet(ScopedQuerySetMixin, viewsets.ReadOnlyModelViewSet):
 - X2.1 (ADR-X01): no field permissions. Serializers show the NID (`pii.plain_nid`), mobile, email and address in full to anyone who may open the record; `MaskedField`, the reveal endpoint and `person.view_full_nid` / `person.view_mobile` were removed (migration `iam 0015` drops their grants). Who may open a record is still decided by page permissions and zone scope.
 - **Persons are a city-wide master** (P2.1): no zone scope on `person_person`, because de-duplication by NID must see every person. Lists show only non-sensitive columns; vehicle lists inside a person's profile are scoped (P2.4). `dscc_admin` holds them like every other DSCC permission.
 - **Vehicles (P2.2)** are scoped through `page.vehicles` (and `vehicle.manage` for writes): OP_ZONE scope → `fleet_vehicle.op_zone_id`; WARD scope → the ward of the vehicle's current primary garage; a vehicle with no zone is visible only to ALL-scope users and to the user who created it (`created_by`). An out-of-scope vehicle is a 404. Implemented in `fleet.selectors.scope_vehicles` (the creator rule cannot be expressed with `ScopedQuerySetMixin`).
-- **Garages, charging points and parking areas** are scoped by their ward (OP_ZONE → `ward__op_zone_id`, WARD → `ward_id`); read `page.garages` or `page.map`, write `garage.manage`. Manufacturers and models: read `page.settings`, write `settings.fleet_masters_manage`.
+- **Garages, charging points and parking areas** are scoped by their ward (OP_ZONE → `ward__op_zone_id`, WARD → `ward_id`); read `page.garages` or `page.map`, write `garage.manage`. Manufacturers and models: read `page.settings`, write `settings.fleet_masters_manage`. **X7.3:** a garage is created **only** by a licence — the endpoint refuses a hand-made row (`GARAGE_CREATION_RETIRED`), so `garage.manage` writes the charging points, the parking areas and the places' **status**; the garage's own licence columns are **not writable** by anyone (they are the licence's mirror).
 - **Applications (P2.3):** list/detail need `page.applications` or `application.view`, scoped by `op_zone_id` (OP_ZONE) with two extra rules: the **creator always sees their own applications** (and a form that is not submitted and has no zone yet, a draft or a bought form, is its creator's alone, also for all-zone staff, W5 audit) (a counter operator's OFFICE scope cannot map to a zone) and a draft with no zone yet is creator-only. Drafts and wizard steps need `application.create_counter` (own drafts) or `application.edit_draft` (others' drafts in scope); submit and withdraw follow the same codes. The wizard's own lookups (`/workflow/wizard/…`) need only `application.create_counter`, so the `operator` role (no `page.vehicles`, `page.garages`, `garage.manage`) can finish the whole flow; submit performs the internal creation of the person, vehicle, garage and assignments under that single permission. Role grants are unchanged. Application documents are downloadable by staff holding `page.applications`.
 - The codes `vehicle.manage`, `settings.fleet_masters_manage`, `garage.manage`, `page.garages` already existed (P1.2); P2.2 added none. Note: `operator` holds `vehicle.manage` but not `page.vehicles`, so an operator can create a vehicle but not list or open it; revisit for the assisted-entry wizard (P2.3). Vehicle photos are downloadable by staff holding `page.vehicles`.
 - Tests: every viewset has a test for (no permission → 403), (permission, out-of-scope record → 404), (permission, in scope → 200).
@@ -243,6 +243,28 @@ revision-X roles already hold:
 The **licence fee** and the **issue** are the chain's own stages (a payment stage and a system
 stage) — they need no right of their own, and the `licence_verification_officer` cannot reach
 them: the decision belongs to the **CRO** alone.
+
+### The garage licences in the registration and on the map (X7.3, ADR-X59)
+
+X7.3 adds **no new permission** and **no new role**. It changes **what** the existing rights may
+do:
+
+| Right | Who holds it | What it opens (X7.3) |
+| --- | --- | --- |
+| `page.garages` | `auditor`, `dscc_admin`, `garage_inspector`, `officer` | the garage list, now with each garage's **licence number** and **licence status** where the approval number used to be |
+| `garage.manage` | `dscc_admin`, `officer` | the charging points, the parking areas and the places' status — **not** the garage's licence columns, and **not** a hand-made garage |
+| `page.map` | the roles that hold it | the map, whose garage markers are coloured by the **licence** status and whose tooltip shows the licence number |
+
+The **garage creation** is gone: `POST /geo/garages/` is refused with `GARAGE_CREATION_RETIRED`
+(403) for every role, `dscc_admin` and `super_admin` included — a garage comes only from the
+licence application (X7.1–X7.2). A **charging point** and a **parking area** keep their manual
+creation under `garage.manage`.
+
+The **picker** (`GET /geo/garages/pickable/`) offers only the garages whose licence is **live** and
+that are **not full**; it is a read, so it needs the same right as the garage list. The
+**registration form** refuses a garage without a live licence (`GARAGE_LICENCE_INACTIVE`) — and for
+an **online citizen** the refusal is **neutral** (rule 19), so the citizen learns nothing about
+another record.
 
 ## Roles and permissions as the code defines them (generated)
 

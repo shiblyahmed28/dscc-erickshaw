@@ -274,6 +274,7 @@
     "pickOnMap": "Garages on the map",
     "freePlaces": "{{count}} free places",
     "noLimit": "No limit",
+    "licence": "Licence",
     "ownerIsGarageOwner": "The owner is the garage owner"
   },
   "drivers": {

@@ -131,11 +131,27 @@ def test_a_raised_limit_from_the_settings_is_read_when_the_check_runs():
 def test_garage_counts_garages_the_person_owns():
     p = person_with_nid()
     ward = make_ward(71, make_zone("Z8"))
-    make_garage(ward, owner=p, status=GarageStatus.CLOSED)  # closed: not counted
+    # X7.3: a garage is created only by a licence, so the builder gives it one. This test
+    # counts the **places** the person owns, so it asks for garages without a licence (the
+    # licence is counted by its own part — see the next test).
+    make_garage(ward, owner=p, status=GarageStatus.CLOSED, licensed=False)  # closed: not counted
     assert NidLimitService.check(p, NidLimitKind.GARAGE).count == 0
-    make_garage(ward, owner=p, status=GarageStatus.APPROVED)
+    make_garage(ward, owner=p, status=GarageStatus.APPROVED, licensed=False)
     result = NidLimitService.check(p, NidLimitKind.GARAGE)
     assert result.count == 1 and result.blocks
+
+
+def test_a_garage_licence_counts_toward_the_garage_limit():
+    """X7.3: the licence is its own part of the count — a garage licence the person holds counts
+    even when the place row is closed (the licence is the thing the limit is about)."""
+    p = person_with_nid()
+    ward = make_ward(71, make_zone("Z8"))
+    make_garage(ward, owner=p, status=GarageStatus.CLOSED)
+
+    result = NidLimitService.check(p, NidLimitKind.GARAGE)
+
+    assert result.breakdown["licences"] == 1
+    assert result.count == 1
 
 
 def test_charging_and_manufacturer_count_only_other_cities_until_their_module_exists():

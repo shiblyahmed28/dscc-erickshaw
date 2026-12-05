@@ -28,6 +28,8 @@ export interface Place {
   uses_solar?: boolean
   charging_licence_no?: string
   charging_licence_valid_to?: string | null
+  /** The garage licence's status (X7.3): ACTIVE, EXPIRED, SUSPENDED, CANCELLED, CLOSED or NONE. */
+  licence_status?: string
   // charging point / parking area
   licence_no?: string
   licence_valid_to?: string | null

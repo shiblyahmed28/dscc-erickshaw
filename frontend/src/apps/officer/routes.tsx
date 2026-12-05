@@ -358,7 +358,7 @@ export const routes: RouteObject[] = [
       guarded('vehicles/:id', 'page.vehicles', <VehicleProfilePage />, 'fleet:detail.title'),
       guarded('vehicles/:id/edit', 'vehicle.manage', <VehicleEditPage />, 'fleet:form.editTitle'),
       guarded('garages', 'page.garages', <GaragesPage />, 'nav:item.garages'),
-      guarded('garages/new', 'garage.manage', <GarageFormPage />, 'fleet:place.newTitle.garage'),
+      // X7.3: a garage is created only by a licence, so there is no "new garage" page
       guarded('garages/:id/edit', 'garage.manage', <GarageFormPage />, 'fleet:place.editTitle'),
       guarded(
         'charging-points',

@@ -280,6 +280,10 @@ class GarageSerializer(PlaceSerializer):
     occupied_count = s.SerializerMethodField()
     over_capacity = s.SerializerMethodField()
     photo_file_id = s.SerializerMethodField()
+    # X7.3: the licence's number and last day (the place's own columns, the mirror of the
+    # licence) and the licence's status — the licence number is what the officers read where
+    # the old approval number would have been.
+    licence_status = s.SerializerMethodField()
 
     class Meta:
         model = Garage
@@ -295,6 +299,9 @@ class GarageSerializer(PlaceSerializer):
             "address_line",
             "has_charging",
             "uses_solar",
+            "licence_no",
+            "licence_valid_to",
+            "licence_status",
             "charging_licence_no",
             "charging_licence_valid_to",
             "photo_file_id",
@@ -315,6 +322,11 @@ class GarageSerializer(PlaceSerializer):
 
     def get_photo_file_id(self, obj: Garage) -> str | None:
         return str(obj.photo_file_id) if obj.photo_file_id else None
+
+    def get_licence_status(self, obj: Garage) -> str:
+        from .licensing_view import licence_status
+
+        return licence_status(obj)
 
 
 class ChargingPointSerializer(PlaceSerializer):
@@ -354,8 +366,8 @@ class GarageWriteSerializer(_PlaceWrite):
     address_line = s.CharField(max_length=200, required=False, allow_blank=True)
     has_charging = s.BooleanField(required=False)
     uses_solar = s.BooleanField(required=False)
-    charging_licence_no = s.CharField(max_length=50, required=False, allow_blank=True)
-    charging_licence_valid_to = s.DateField(required=False, allow_null=True)
+    # X7.3: the licence columns (the garage's own and the charging point's) are **not**
+    # writable by hand — they are the mirror of the licences, written by the licence module.
     photo_file_id = s.UUIDField(required=False, allow_null=True)
 
     def validate_address_bn(self, value: str) -> str:

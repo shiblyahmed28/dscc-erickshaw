@@ -1450,3 +1450,106 @@ its own issuer, its own renewal hook and its own expiry listener — the same sh
 manufacturer and the driving modules already have. A garage whose licence has ended is
 **hidden, not deleted**: its own record and its vehicles' records stay readable, because a
 licence in people's hands is a fact, not a row to be swept away.
+
+### ADR-X59 A garage comes only from a licence; the picker needs a live licence, and the licence decides (2026-12-04)
+
+**Context.** X7.3 wires the garage licence into the registration and onto the map. Three
+things had no answer.
+
+The first is **where a garage comes from**. REVISION_X §2 item 6 says "no manual garage
+creation anywhere", and ADR-X58 made the garage module create its places as the **subject** of
+its licences. But the geo API still had a `POST /geo/garages/` that made a garage row by
+hand, and the officers' screen still had a "new garage" button. A garage made that way has
+**no licence**, so under §8.6 it cannot be picked — a row nobody can use, made by a screen
+that invites people to make it.
+
+The second is **what the picker reads**. ADR-X58 point 5 made the hiding **date-driven**: the
+place carries `licence_valid_to`, the mirror of its licence's last day, and the picker offers
+only the garages whose mirror is not past. That is right before the nightly `licensing.daily`
+job has expired the licence row — but it is **only** about the date. A licence that was
+**suspended** or **cancelled** still had a future last day, so the garage stayed in the
+picker. The mirror column cannot answer that question: it holds a date, not a status.
+
+The third is **the licence's number**. G4-6 asks for the "approval number" the garage used
+to carry. There is no such column anywhere in the system, and the licence's number is the
+thing that stands in its place — but only if it is actually **shown** where the officers
+would look for it: the garages list, the registration picker, the officer's garage options
+and the map.
+
+**Decision.**
+
+1. **No manual garage creation, anywhere.** `GarageViewSet.creatable` is `False`; the
+   endpoint refuses a hand-made row with `GARAGE_CREATION_RETIRED` (403). The officers' screen
+   loses the "new garage" button for the garage kind (the charging point and the parking area
+   keep theirs — the rule names the **garage**). A garage is created only by the licence
+   application, so the licence's holder, the place's owner and the place's status are decided
+   in one place instead of three.
+2. **The licence columns are the mirror of the licence and are not writable by hand.** The
+   garage's own `licence_no` / `licence_valid_to` and its two charging columns leave
+   `place_services.FIELDS` and the write serializer: they are written by the licence module
+   (`garage.issue`) and kept in step by the renewal hook (`garage.renewal`). The charging
+   point and the parking area keep their typed licence columns — the rule is about the
+   garage.
+3. **The licence decides, not the mirror column.** `geo.licensing_view` reads the **licence**
+   for a place: `licence_status` (ACTIVE / SUSPENDED / EXPIRED / CANCELLED / CLOSED / NONE)
+   and `is_licensed` (ACTIVE **and** valid today). The picker filters on it
+   (`live_licence_filter`, an `Exists` subquery correlated to the garage), so a garage with no
+   licence, a suspended licence, a cancelled licence or an expired one is out of the picker
+   **even when its mirror column still shows a free day**. The mirror column keeps its
+   date-driven hiding (ADR-X58 point 5) — the two rules answer two different questions and
+   both hold.
+4. **The write path refuses it too, not only the picker.** A typed `garage_id` cannot slip
+   past a hidden garage: `workflow.steps.validate_zone_garage` raises
+   `GARAGE_LICENCE_INACTIVE`, and `fleet.services.assign_garage` refuses to link a vehicle to
+   a garage that holds no live licence. The fleet link reads the licence on **today**, not on
+   the link's start: a backdated link still needs a garage that is licensed now. The citizen's
+   refusal stays **neutral** (rule 19) — the licence's state is not theirs to learn.
+5. **The licence's number is shown where the approval number was.** The garages list has a
+   licence column (the number and a chip for a non-active status), the registration picker
+   shows the number beside the garage, the officer's garage options carry `licence_no` and
+   `licence_valid_to`, the citizen's garage list carries them too, and the map shows the
+   licence's number in the marker tooltip and the free places beside it. The map colours the
+   markers by the licence's status: a licensed garage keeps the zone colour, a suspended one
+   is amber, an expired or unlicensed one is grey.
+6. **The demo places get demo licences.** The demo garages and charging points that the seed
+   made by hand would otherwise be unusable (no licence → not pickable), so the data
+   migration `geo.0010` gives them one — a demo owner (a garage licence needs a **person** as
+   its holder), a number from the settings, a validity of 12 months, an `ADOPTED` event and a
+   QR. The migration and the seed share one module (`geo.licensing_adoption`), written
+   against an app registry so the migration can pass its historical models and the seed the
+   live ones. It is **idempotent** (the `GEO_PLACE:<KIND>:<id>` reference is the marker) and
+   **reversible** (the reverse removes exactly those licences and puts the places' mirror
+   columns back). Only the **sample** places are adopted: the places that came in through the
+   field-data import are real places of the city, and they earn their licence through the
+   licence application.
+
+**Consequences.** A garage that an officer made by hand is no longer possible, so the demo
+data had to be brought in line with the rule — a migration that says so on its face. The
+licence became the single source of truth for a place's standing, and the place's columns its
+mirror: one fact, read from one place. The picker hides more than it did (a suspended garage
+disappears before the nightly job would have expired it), and that is the point — a suspended
+licence is a garage DSCC has stopped, and offering it in a registration form is offering a
+licence that is not standing.
+
+Two old tests asserted the retired behaviour (a hand-made garage through the API). They were
+**updated to the new truth, not weakened**: the zone-scope rule (hard rule 3) is still tested
+on the garage's **move**, and the retired create is tested as retired.
+
+The full backend suite then found eight more, all from the same new fact — **a garage carries a
+licence**, and a garage licence needs a **person** as its holder. The test builder that makes a
+garage now makes it a licence and a holder; three things came out of that, and all three are
+fixed **at the source** rather than in the tests:
+
+- the builder made the licence's holder **the garage's owner** when the test named no owner. The
+  holder is the licence's alone now — the garage keeps whatever owner the test chose (the tests
+  that check "the picked garage keeps its own owner" check exactly that).
+- the builder's licence started **today**, so a test that travels back in time (the SLA and the
+  clock tests do) found the garage unlicensed. The licence is backdated, the way the world's
+  maker licence is backdated (X3.1, ADR-X31).
+- the world's garage had no owner and so could hold no licence. It has a garage owner of its
+  own now, and the tests that counted people were updated to the new truth.
+
+One more question came out of it: **does a closed garage still count against its owner's garage
+limit?** It does — the **licence** counts, in its own part of the breakdown, because the limit is
+about the licences a person holds (X2.6, X3.2). The place's own status is a separate part of the
+same count. The test now says so, rather than leaving it unsaid.
