@@ -15,7 +15,7 @@ from apps.fleet import services as fleet_services
 from apps.fleet.models import DocumentPrint, RegistrationNumberHistory
 from apps.geo.models import Area, Ward
 from apps.workflow import approvals, plate_print, selectors
-from apps.workflow.enums import ApplicationType
+from apps.workflow.enums import ApplicationState, ApplicationType
 from apps.workflow.models import Application
 from apps.workflow.serializers import ApplicationDetailSerializer
 from apps.workflow.tests.test_engine import (  # noqa: F401
@@ -94,6 +94,41 @@ def test_a_driver_request_names_the_driver_and_a_new_registration_has_no_such_bl
     # the driver's profile lists the request about them, though the owner applied
     listed = selectors.applications_for_profile(issued["world"].actor, person=driver)
     assert app.application_no in [row["application_no"] for row in listed]
+
+
+def test_a_profile_lists_every_application_and_not_only_the_first_twenty(issued):
+    """REVISION_W §"Request numbers": the vehicle, owner and driver profiles list **all**
+    application numbers. The selector used to cut the list at twenty (W11.1 follow-up), so a
+    vehicle with a long history silently hid its older applications — and the officer could not
+    answer "what else did this owner apply for".
+
+    The applications are written straight to the table: the selector's promise is about what it
+    **lists**, and the service-request path only allows one open request of a kind at a time, so
+    twenty-one of them cannot be made through it.
+
+    They are filed by the counter (``created_by``), because that is who sees them: the counter's
+    own applications are visible to it whatever its scope (``scope_applications`` falls back to
+    ``created_by`` when the user holds no ``page.applications`` permission).
+    """
+    vehicle = issued["reg"].vehicle
+    person_row = issued["original"].applicant_person
+    actor = issued["world"].actor
+    for n in range(21):
+        Application.objects.create(
+            application_no=f"DSCC-ER-2026-{n:06d}",
+            type=ApplicationType.FITNESS_RENEWAL,
+            channel="COUNTER",
+            vehicle=vehicle,
+            applicant_person=person_row,
+            state=ApplicationState.UNDER_DSCC_VERIFICATION,
+            submitted_at=timezone.now(),
+            created_by=actor,
+            op_zone=issued["world"].zone,
+        )
+    listed = selectors.applications_for_profile(issued["world"].actor, vehicle=vehicle)
+    numbers = [row["application_no"] for row in listed]
+    assert len(numbers) == 22, "the profile must list every application, not the first twenty"
+    assert len(set(numbers)) == len(numbers)
 
 
 # ------------------------------------------------------------------ new documents

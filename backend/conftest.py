@@ -19,6 +19,47 @@ def _clean_cache():
     cache.clear()
 
 
+#: What ``requests.post`` was before each test, for the guard below.
+_REQUESTS_POST_BEFORE: list[object] = []
+
+
+@pytest.fixture(autouse=True)
+def _requests_post_at_setup():
+    """Remember what ``requests.post`` was before the test, for the guard below.
+
+    The check itself runs in ``pytest_runtest_teardown``: a fixture's teardown runs *before*
+    ``monkeypatch`` puts its patches back, so an autouse fixture would see the patched function
+    and blame a test that did the right thing.
+    """
+    import requests
+
+    _REQUESTS_POST_BEFORE.append(getattr(requests, "post", None))
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_teardown(item, nextitem):
+    """The shared ``requests`` module must come out of every test as it went in.
+
+    A test that replaces ``requests.post`` by hand and removes it again with ``del`` takes the
+    attribute off the module for the rest of the session, and every later test that patches it
+    breaks with an ``AttributeError`` (X9.1). ``monkeypatch`` puts it back; this guard says so if
+    anything else does not.
+
+    The check runs **after** the yield, so the test's own fixtures (and ``monkeypatch``) have
+    already torn down: a test that did the right thing is not blamed.
+    """
+    import requests
+
+    before = _REQUESTS_POST_BEFORE.pop() if _REQUESTS_POST_BEFORE else None
+    yield
+    now = getattr(requests, "post", None)
+    if now is not before:
+        raise AssertionError(
+            f"the shared requests module was changed and not restored (requests.post) in "
+            f"{item.nodeid}; use monkeypatch.setattr instead of assigning and deleting by hand"
+        )
+
+
 @pytest.fixture(autouse=True)
 def _no_automatic_subscribers(request):
     """Approval issues the registration and a rejection makes its letter through event subscribers,

@@ -31,7 +31,7 @@ BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; t
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
 .PHONY: ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
-	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-fe e2e lint fmt setup-dev seed api-types \
+	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check
 
 help: ## List targets
@@ -126,6 +126,8 @@ celery-ping: ## Ping the Celery worker
 test: test-be test-fe ## Backend + frontend unit tests (fast, no coverage gate)
 test-be: ## Backend tests (pytest, in parallel; PYTEST_WORKERS=0 runs them one at a time)
 	$(FULL_SPEED_RUN) $(BEX) pytest -q $(PYTEST_PARALLEL)
+test-be-path: ## Backend tests for one path only (make test-be-path P=apps/workflow/tests/test_x.py)
+	$(FULL_SPEED_RUN) $(BEX) pytest -q $(P)
 test-fe: ## Frontend unit tests (vitest)
 	$(FULL_SPEED_RUN) $(FEX) npm run test
 simulate-application: ## Dev only (W5.1): one synthetic application walked through every status (PAUSE=2 to watch)

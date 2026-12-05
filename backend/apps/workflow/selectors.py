@@ -105,7 +105,14 @@ def applications_for_profile(
     user: Any, *, vehicle: Any = None, person: Any = None
 ) -> list[dict[str, Any]]:
     """Applications of a vehicle or of an applicant, inside the caller's scope (newest first);
-    registered with the fleet profiles so fleet never imports workflow."""
+    registered with the fleet profiles so fleet never imports workflow.
+
+    **Every** application is listed, not the first twenty: REVISION_W §"Request numbers" says the
+    vehicle, owner and driver profiles list *all* application numbers, and a profile that hides
+    the older ones cannot answer "what else did this owner apply for". The list stays small in
+    practice — a vehicle has a handful of applications in its life — and the truncation was a
+    silent cap (W11.1 follow-up).
+    """
     qs = scope_applications(user)
     if vehicle is not None:
         qs = qs.filter(vehicle=vehicle)
@@ -131,7 +138,7 @@ def applications_for_profile(
         }
         for a in qs.exclude(state=ApplicationState.DRAFT, submitted_at__isnull=True).order_by(
             "-created_at"
-        )[:20]
+        )
     ]
 
 

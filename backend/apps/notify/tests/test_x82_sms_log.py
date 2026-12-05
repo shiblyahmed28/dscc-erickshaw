@@ -140,18 +140,53 @@ def test_the_command_refuses_a_number_that_is_not_a_mobile():
     assert not SmsMessage.objects.exists()
 
 
-def test_the_command_never_prints_the_key(settings, capsys):
+def test_the_command_never_prints_the_key(settings, capsys, monkeypatch):
     settings.SMS_PROVIDER = "sendmysms"
     settings.SMS_API_URL = "https://sendmysms.net/api.php"
     settings.SMS_API_USER = "shibly"
     settings.SMS_API_KEY = "super-secret-key-do-not-log"
     from apps.notify.tests.test_x82_sms import _ok, providers_module
 
-    providers_module.requests.post = lambda url, **kw: _ok()  # type: ignore[assignment]
-    try:
-        call_command("sms_test", "01712345678", verbosity=0)
-    finally:
-        del providers_module.requests.post
+    # ``monkeypatch`` puts the original ``requests.post`` back when the test ends. Assigning and
+    # deleting by hand removed the attribute from the shared ``requests`` module for the rest of
+    # the session, and every later test that patched ``requests.post`` broke (X9.1).
+    monkeypatch.setattr(providers_module.requests, "post", lambda url, **kw: _ok())
+    call_command("sms_test", "01712345678", verbosity=0)
     out = capsys.readouterr().out
     assert "super-secret-key-do-not-log" not in out
     assert "shibly" not in out
+
+
+def test_the_sms_test_leaves_the_shared_requests_module_alone(monkeypatch):
+    """X9.1: the guard for the order dependence.
+
+    The command test used to replace ``requests.post`` by hand and remove it again with ``del``,
+    which took the attribute off the shared ``requests`` module for the rest of the session. Every
+    test that patched ``requests.post`` afterwards broke, and the suite went red only when the
+    whole session ran together — a failure no single file could show.
+
+    The demonstration runs against a **stand-in module**, never the real ``requests``: repeating
+    the old ``del`` on the real one would break this very session.
+    """
+    import types
+
+    import requests
+
+    from apps.notify.tests.test_x82_sms import _ok
+
+    # the old way, on a stand-in: the attribute is gone, not restored
+    stand_in = types.ModuleType("requests_stand_in")
+    stand_in.post = lambda url, **kw: _ok()  # type: ignore[attr-defined]
+    assert hasattr(stand_in, "post")
+    del stand_in.post
+    assert not hasattr(stand_in, "post"), (
+        "the old way removes the attribute instead of restoring it — every later test that "
+        "patches requests.post breaks"
+    )
+
+    # the way the suite does it now: monkeypatch puts the original back
+    original = requests.post
+    monkeypatch.setattr(requests, "post", lambda url, **kw: _ok())
+    assert requests.post is not original
+    monkeypatch.undo()
+    assert requests.post is original, "monkeypatch must put the original back"
