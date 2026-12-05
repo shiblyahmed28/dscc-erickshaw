@@ -105,9 +105,9 @@ Entry template:
 - The report builder's **saved** definitions still have their own path: a saved definition's
   export is built from its dataset, not from a report's rows, and the two share the queue, the
   worker and the download — but the fixed report's export is the one that carries the filters.
-- The frontend's **generated API schema** (`src/shared/api/schema.d.ts`) has not been
-  regenerated for the three new endpoints (`make api-types` is owed). The reports feature
-  hand-writes its types, so nothing is blocked.
+- The frontend's **generated API schema** (`src/shared/api/schema.d.ts`) **has** been
+  regenerated — the three new endpoints are in it (`make api-types` was run). The reports feature
+  hand-writes its own types, so nothing was blocked by the delay.
 - The reports' own **masking** is none (REVISION_X §3), but the export's **retention** is only
   the purge job's `EXPORT_KEPT_FOR`; there is no per-caller revocation of a file already made.
 

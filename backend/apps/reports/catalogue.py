@@ -39,15 +39,22 @@ from uuid import UUID
 from django.db.models import Count, Q, QuerySet, Sum
 from django.utils import timezone
 
+from apps.compliance.enums import CertStatus, CycleStatus
 from apps.compliance.models import AnnualCycle, FitnessCertificate
 from apps.core import modules
 from apps.core.permissions import user_has_permission
+from apps.enforcement.enums import CaseStatus
+from apps.finance.enums import InvoiceStatus
+from apps.fleet.enums import ChassisStatus, RegistrationStatus
 from apps.fleet.models import Registration, VehicleGarage
+from apps.geo.enums import GarageStatus
 from apps.geo.models import ChargingPoint, Garage, OpZone, Ward
-from apps.licensing.enums import LicenceKind
+from apps.licensing.enums import LicenceKind, LicenceStatus
+from apps.workflow.enums import ApplicationState
 
 from . import report_modules
 from . import revenue as revenue_reads
+from .datasets import _scope_fitness, _scope_permission
 from .filters import Filters
 
 # ------------------------------------------------------------------ the shape of a report
@@ -73,6 +80,10 @@ class ReportSpec:
     columns: tuple[str, ...] = ()
     #: the export formats this report allows (all three unless said otherwise)
     export_formats: tuple[str, ...] = ("XLSX", "CSV", "PDF")
+    #: the states this report's rows can be filtered by (X8.1's review: the status filter was a
+    #: free-text box, so the officer had to guess the spelling; the catalogue now says which
+    #: states exist and the filter bar offers them as a list)
+    status_options: tuple[str, ...] = ()
 
     def may_run(self, user: Any) -> bool:
         return any(user_has_permission(user, code) for code in self.permissions)
@@ -80,6 +91,35 @@ class ReportSpec:
 
 # the common filters (the prompt: "date range, zone, ward, module, status; scoped by role")
 COMMON_FILTERS: tuple[str, ...] = ("period", "from", "to", "op_zone", "ward", "module", "status")
+#: the common filters **without** the ward: for a report whose rows are not placed in a ward (a
+#: manufacturer's models are not), the filter bar must not offer a filter that cannot narrow
+NO_WARD_FILTERS: tuple[str, ...] = tuple(f for f in COMMON_FILTERS if f != "ward")
+
+# ------------------------------------------------------------------ the states a report filters by
+#
+# The status filter narrows the rows to one state. The states are **the domain's own** — the
+# report does not invent them — so they are read from the enums, and the catalogue hands them to
+# the filter bar, which shows them as a list instead of a free-text box (X8.1's review: the
+# officer had to guess the spelling of a state, and a wrong guess silently showed everything).
+
+#: the invoice's states — the revenue reports filter by the invoice's state
+INVOICE_STATES: tuple[str, ...] = tuple(s.value for s in InvoiceStatus)
+#: the renewal cycle's states — the dues report filters by the cycle's state
+CYCLE_STATES: tuple[str, ...] = tuple(s.value for s in CycleStatus)
+#: the registration's states — the registrations report filters by the registration's state
+REGISTRATION_STATES: tuple[str, ...] = tuple(s.value for s in RegistrationStatus)
+#: the application's states — the pipeline report filters by the application's state
+APPLICATION_STATES: tuple[str, ...] = tuple(s.value for s in ApplicationState)
+#: the fitness certificate's states
+FITNESS_STATES: tuple[str, ...] = tuple(s.value for s in CertStatus)
+#: the licence's states
+LICENCE_STATES: tuple[str, ...] = tuple(s.value for s in LicenceStatus)
+#: the chassis's states
+CHASSIS_STATES: tuple[str, ...] = tuple(s.value for s in ChassisStatus)
+#: the place's states (a garage and a charging point)
+PLACE_STATES: tuple[str, ...] = tuple(s.value for s in GarageStatus)
+#: the case's states
+CASE_STATES: tuple[str, ...] = tuple(s.value for s in CaseStatus)
 
 # ------------------------------------------------------------------ helpers
 
@@ -174,6 +214,7 @@ def _revenue_rows(user: Any, f: Filters) -> list[dict[str, Any]]:
                 "fee_codes": ", ".join(fee_codes),
                 "amount": f"{Decimal(payment.amount):.2f}",
                 "occurred_on": timezone.localtime(payment.paid_at).date().isoformat(),
+                "status": str(payment.status),
                 "module": report_modules.module_of_invoice(invoice),
             }
         )
@@ -199,6 +240,7 @@ def _revenue_rows(user: Any, f: Filters) -> list[dict[str, Any]]:
                 "fee_codes": ", ".join(fee_codes),
                 "amount": f"-{Decimal(refund.amount):.2f}",
                 "occurred_on": timezone.localtime(refund.paid_out_at).date().isoformat(),
+                "status": str(refund.status),
                 "module": report_modules.module_of_invoice(invoice),
             }
         )
@@ -207,6 +249,10 @@ def _revenue_rows(user: Any, f: Filters) -> list[dict[str, Any]]:
         # the money belongs to a module (what caused it), so the module filter narrows the
         # rows to that module's money
         out = [row for row in out if row["module"] == f.module]
+    if f.status:
+        # the status is the row's own state — the payment's for a payment, the refund's for a
+        # refund — so the status filter narrows the rows to that state
+        out = [row for row in out if row["status"] == f.status]
     return out
 
 
@@ -264,13 +310,21 @@ def report_revenue_by_application(user: Any, f: Filters) -> dict[str, Any]:
 
 
 def report_revenue_by_registration(user: Any, f: Filters) -> dict[str, Any]:
-    """**2 — Revenue by registration and ward.** One row per registration, with its ward."""
+    """**2 — Revenue by registration and ward.** One row per registration, with its ward.
+
+    The money of **no registration** is left out: the report is *by registration*, and a row
+    with no registration would be a row about nothing (a manufacturer's licence fee, an
+    application's form fee paid before the registration exists). That money is still in the
+    revenue **summary** and the revenue **trend**, which are not by registration — so this
+    report's total is a part of the whole revenue and the consistency test says so."""
     rows = _revenue_rows(user, f)
     registrations = _registrations_of(user, f).select_related("op_zone")
     wards = _wards_of_registrations(registrations)
     grouped: dict[str, dict[str, Any]] = {}
     for row in rows:
-        key = row["registration_no"] or row["application_no"] or row["invoice_no"]
+        if not row["registration_no"]:
+            continue  # the money belongs to no registration
+        key = row["registration_no"]
         entry = grouped.setdefault(
             key,
             {
@@ -332,6 +386,23 @@ def _registrations_of(user: Any, f: Filters) -> QuerySet[Any]:
     if f.capacity:
         qs = qs.filter(vehicle__passenger_capacity=f.capacity)
     return qs
+
+
+def _scoped_places(qs: QuerySet[Any], user: Any, permission: str, *fallbacks: str) -> QuerySet[Any]:
+    """The garages / charging points the caller may see.
+
+    A report without a scope is a security bug (AGENTS.md hard rule 3): the places are laid out
+    by **ward**, so the ward's zone is the zone. ``scope_queryset`` fails closed — a caller with
+    no scope for the permission sees nothing, and a scope it cannot map sees nothing either."""
+    from apps.iam.scoping import scope_queryset
+
+    code = next(
+        (c for c in (permission, *fallbacks) if user_has_permission(user, c)),
+        permission,
+    )
+    return scope_queryset(
+        qs, user, code, scope_paths={"OP_ZONE": "ward__op_zone_id", "WARD": "ward_id"}
+    )
 
 
 def report_revenue_summary(user: Any, f: Filters) -> dict[str, Any]:
@@ -413,15 +484,15 @@ def report_licence_fee_revenue(user: Any, f: Filters) -> dict[str, Any]:
     """**4 — Licence fee revenue by module.** The licence money of the period, one row per
     (module, fee code).
 
-    Only the **licence** fees count here: the registration chain's own money (the form, the
-    registration, the renewal, the transfers) is not a licence fee."""
+    Only the **licence** fees count here: the licence fees carry their module in their prefix
+    (``MFR_*``, ``MODEL_*``, ``DL_*``, ``GAR_*``, ``CHG_*``), so the registration chain's own
+    money (the form, the registration, the renewal, the transfers), the fitness fee and the fine
+    are not licence fees and are left out."""
     rows = _revenue_rows(user, f)
     grouped: dict[tuple[str, str], dict[str, Any]] = {}
     for row in rows:
         fee_codes = [code.strip() for code in row["fee_codes"].split(",") if code.strip()]
-        licence_codes = [
-            code for code in fee_codes if report_modules.module_of_fee(code) != modules.REGISTRATION
-        ]
+        licence_codes = [code for code in fee_codes if report_modules.is_licence_fee(code)]
         if not licence_codes:
             continue
         for code in licence_codes:
@@ -479,8 +550,9 @@ def report_dues_and_overdue(user: Any, f: Filters) -> dict[str, Any]:
     )
     registrations = _registrations_of(user, f)
     allowed = list(registrations.values_list("pk", flat=True))
-    if allowed:
-        cycles = cycles.filter(registration_id__in=allowed)
+    # the filter is applied **unconditionally**: a caller with no visible registration has no
+    # cycle to see, and skipping the filter would hand them the whole city's renewals
+    cycles = cycles.filter(registration_id__in=allowed)
     if f.status:
         cycles = cycles.filter(status=f.status)
     if f.module and f.module != modules.REGISTRATION:
@@ -586,6 +658,8 @@ def report_pipeline_and_breaches(user: Any, f: Filters) -> dict[str, Any]:
         module = report_modules.module_of_application(str(application.type))
         if f.module and module != f.module:
             continue  # the module filter narrows the rows to that module's applications
+        if f.status and str(application.state) != f.status:
+            continue  # the status is the application's own state
         out.append(
             {
                 "application_no": application.application_no,
@@ -612,7 +686,9 @@ def report_pipeline_and_breaches(user: Any, f: Filters) -> dict[str, Any]:
     return _rows(
         out,
         in_review=len(out),
-        breached=len(breached_ids),
+        # the breach count is counted from the **rows**: the tile and the table must show the
+        # same applications, so a module filter narrows the breach count as well
+        breached=sum(1 for row in out if row["breached"]),
         row_count=_count(out),
         by_state=by_state,
         open_states=list(OPEN_FOR_SLA),
@@ -627,6 +703,8 @@ def report_fitness_inspections(user: Any, f: Filters) -> dict[str, Any]:
     ends and whether the vehicle is still eligible."""
 
     certificates = FitnessCertificate.objects.select_related("vehicle__op_zone", "inspection")
+    # the certificates are the caller's scope: a zone officer sees their own zones' vehicles
+    certificates = _scope_fitness(certificates, user, _scope_permission(user, "page.fitness"))
     if f.op_zones:
         certificates = certificates.filter(vehicle__op_zone_id__in=_uuid_ids(f.op_zones))
     if f.wards:
@@ -679,6 +757,8 @@ def report_driving_licences(user: Any, f: Filters) -> dict[str, Any]:
     licences = licensing_selectors.readable_licences(user).filter(
         kind__in=(LicenceKind.DRIVING, LicenceKind.LEARNER)
     )
+    if f.op_zones:
+        licences = licences.filter(ward__op_zone_id__in=_uuid_ids(f.op_zones))
     if f.wards:
         licences = licences.filter(ward_id__in=_uuid_ids(f.wards))
     if f.status:
@@ -776,6 +856,12 @@ def report_chassis_registrations(user: Any, f: Filters) -> dict[str, Any]:
     for row in rows:
         if f.module and f.module != modules.MANUFACTURER:
             continue
+        if f.status and str(row.get("status") or "") != f.status:
+            continue  # the status is the chassis's own state
+        if f.op_zones and str(row.get("zone_id") or "") not in f.op_zones:
+            continue  # the zone the chassis's vehicle stands in
+        if f.wards and str(row.get("ward_id") or "") not in f.wards:
+            continue  # the ward the chassis's vehicle stands in
         out.append(
             {
                 "chassis_no": row["chassis_no"],
@@ -804,6 +890,8 @@ def report_garages_and_charging(user: Any, f: Filters) -> dict[str, Any]:
     full it is and whether it has charging."""
     out = []
     garages = Garage.objects.select_related("ward__op_zone", "owner_person")
+    # the places are the caller's scope: a zone officer sees their own zones' places
+    garages = _scoped_places(garages, user, "page.garages", "garage.manage")
     if f.wards:
         garages = garages.filter(ward_id__in=_uuid_ids(f.wards))
     if f.op_zones:
@@ -835,6 +923,8 @@ def report_garages_and_charging(user: Any, f: Filters) -> dict[str, Any]:
             }
         )
     points = ChargingPoint.objects.select_related("ward__op_zone", "owner_person")
+    # the places are the caller's scope: a zone officer sees their own zones' places
+    points = _scoped_places(points, user, "page.garages", "garage.manage")
     if f.wards:
         points = points.filter(ward_id__in=_uuid_ids(f.wards))
     if f.op_zones:
@@ -960,6 +1050,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.revenue", "page.revenue"),
         filters=COMMON_FILTERS,
         builder=report_revenue_by_application,
+        status_options=INVOICE_STATES,
         columns=(
             "application_no",
             "invoice_no",
@@ -983,6 +1074,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.revenue", "page.revenue"),
         filters=COMMON_FILTERS,
         builder=report_revenue_by_registration,
+        status_options=INVOICE_STATES,
         columns=(
             "registration_no",
             "ward",
@@ -1004,6 +1096,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.revenue", "page.revenue"),
         filters=COMMON_FILTERS,
         builder=report_revenue_summary,
+        status_options=INVOICE_STATES,
         columns=("breakdown", "key", "gross", "refunded", "net", "module"),
     ),
     ReportSpec(
@@ -1016,6 +1109,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.revenue", "page.revenue"),
         filters=COMMON_FILTERS,
         builder=report_licence_fee_revenue,
+        status_options=INVOICE_STATES,
         columns=("module", "fee_code", "gross", "refunded", "net", "transactions"),
     ),
     ReportSpec(
@@ -1028,6 +1122,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "page.vehicles"),
         filters=COMMON_FILTERS,
         builder=report_dues_and_overdue,
+        status_options=CYCLE_STATES,
         columns=(
             "registration_no",
             "zone",
@@ -1050,6 +1145,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "page.vehicles"),
         filters=COMMON_FILTERS,
         builder=report_registrations_by_zone_ward,
+        status_options=REGISTRATION_STATES,
         columns=("zone", "ward", "registered", "eligible", "overdue", "arrears"),
     ),
     ReportSpec(
@@ -1064,6 +1160,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "page.applications"),
         filters=COMMON_FILTERS,
         builder=report_pipeline_and_breaches,
+        status_options=APPLICATION_STATES,
         columns=(
             "application_no",
             "type",
@@ -1087,6 +1184,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "page.fitness"),
         filters=COMMON_FILTERS,
         builder=report_fitness_inspections,
+        status_options=FITNESS_STATES,
         columns=(
             "cert_no",
             "vehicle_plate",
@@ -1106,6 +1204,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "page.licences"),
         filters=COMMON_FILTERS,
         builder=report_driving_licences,
+        status_options=LICENCE_STATES,
         columns=(
             "licence_no",
             "licence_kind",
@@ -1127,8 +1226,11 @@ REPORTS: tuple[ReportSpec, ...] = (
         description_bn="প্রতিটি মডেলের লাইসেন্স, কোটা ও কোটার ব্যবহার।",
         description_en="Each model's licence, its quota and the quota used.",
         permissions=("report.operations", "page.manufacturer"),
-        filters=COMMON_FILTERS,
+        # a manufacturer's models are not placed in a ward, so the ward filter cannot narrow
+        # this report and the filter bar does not offer it
+        filters=NO_WARD_FILTERS,
         builder=report_manufacturer_licences,
+        status_options=LICENCE_STATES,
         columns=(
             "manufacturer_code",
             "manufacturer_name_bn",
@@ -1153,6 +1255,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "page.manufacturer"),
         filters=COMMON_FILTERS,
         builder=report_chassis_registrations,
+        status_options=CHASSIS_STATES,
         columns=(
             "chassis_no",
             "manufacturer",
@@ -1178,6 +1281,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "page.garages"),
         filters=COMMON_FILTERS,
         builder=report_garages_and_charging,
+        status_options=PLACE_STATES,
         columns=(
             "place_kind",
             "place_no",
@@ -1203,6 +1307,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "case.view"),
         filters=COMMON_FILTERS,
         builder=report_fines,
+        status_options=CASE_STATES,
         columns=(
             "case_no",
             "offence_code",
@@ -1239,6 +1344,9 @@ def catalogue(user: Any) -> list[dict[str, Any]]:
             "filters": list(spec.filters),
             "columns": list(spec.columns),
             "export_formats": list(spec.export_formats),
+            # the states the status filter may narrow to — so the filter bar offers a list
+            # instead of a free-text box (X8.1's review)
+            "status_options": list(spec.status_options),
         }
         for spec in REPORTS
         if spec.may_run(user)

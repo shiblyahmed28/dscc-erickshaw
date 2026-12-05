@@ -110,9 +110,16 @@ def test_report_2_revenue_by_registration(full, admin):
     """One row per registration, with its ward."""
     out = run("revenue-by-registration", admin)
     assert out["totals"]["row_count"] == len(out["rows"])
+    # the fleet's money belongs to registrations, so every row names one
+    assert out["rows"]
     for row in out["rows"]:
-        assert row["registration_no"] or row["invoice_no"]
+        assert row["registration_no"]
+        assert row["payee"]
         assert Decimal(row["net"]) == Decimal(row["gross"]) - Decimal(row["refunded"])
+    # r1 took the fitness fee and the fine's money; r6 took the renewal
+    numbers = {row["registration_no"] for row in out["rows"]}
+    assert full.r1.registration_no in numbers
+    assert full.r6.registration_no in numbers
 
 
 # ------------------------------------------------------------------ 3: revenue summary
@@ -140,8 +147,13 @@ def test_report_4_licence_fee_revenue_by_module(full, admin):
     for row in out["rows"]:
         assert row["module"] != modules.REGISTRATION
         assert row["fee_code"]
-    # the fleet's money is the registration chain's: the report is empty here, and that is right
     assert out["totals"]["row_count"] == len(out["rows"])
+    # the fleet's licence money is the manufacturer's licence fee — and it is **not** the
+    # registration chain's money (the fitness fee and the renewal are not licence fees)
+    codes = {row["fee_code"] for row in out["rows"]}
+    assert codes == {"MFR_LIC"}
+    assert out["totals"]["gross"] != "0.00"
+    assert all(row["module"] == modules.MANUFACTURER for row in out["rows"])
 
 
 # ------------------------------------------------------------------ 5: dues and overdue renewals
@@ -154,8 +166,17 @@ def test_report_5_dues_and_overdue_renewals(full, admin):
     for row in out["rows"]:
         assert row["registration_no"]
         assert Decimal(row["overdue"]) <= Decimal(row["due"])
-    # the fleet's r4 has an OVERDUE cycle; the report shows the open ones
+    # the fleet's r4 has an OVERDUE cycle; the report shows the **open** ones — r2's cycle,
+    # which is past its renewal date and still unpaid
     assert AnnualCycle.objects.filter(registration=full.r4).exists()
+    numbers = {row["registration_no"] for row in out["rows"]}
+    assert numbers == {full.r2.registration_no}
+    row = out["rows"][0]
+    assert row["invoice_no"] == full.open_invoice.invoice_no
+    assert Decimal(row["due"]) == Decimal(full.open_invoice.total)
+    # it is past its renewal date, so the whole of it is overdue
+    assert Decimal(row["overdue"]) == Decimal(full.open_invoice.total)
+    assert out["totals"]["overdue"] == out["totals"]["due"] != "0.00"
 
 
 # ------------------------------------------------------------------ 6: registrations by zone and ward
@@ -169,6 +190,23 @@ def test_report_6_registrations_by_zone_and_ward(full, admin):
     for row in out["rows"]:
         assert row["zone"]
         assert row["registered"] >= row["eligible"]
+
+    # the rows are **per (zone, ward)** — the fleet's registrations sit in two zones, and the
+    # ones that carry no ward (r1, r2) group together under the empty ward
+    assert {row["zone"] for row in out["rows"]} == {full.a.code, full.b.code}
+    rows = {(row["zone"], str(row["ward"])): row for row in out["rows"]}
+    # zone A holds r1, r2 (no ward) and r3 (ward 11, suspended); zone B holds r4, r5, r6
+    assert rows[(full.a.code, "")]["registered"] == 2
+    assert rows[(full.a.code, str(full.ward_a.number))]["registered"] == 1
+    assert rows[(full.b.code, "")]["registered"] == 3
+    # r3 is suspended, so it is registered but **not** legally eligible
+    assert rows[(full.a.code, str(full.ward_a.number))]["eligible"] == 0
+    # and the arrears are the fleet's two owing registrations — r4's and r2's cycles
+    assert out["totals"]["arrears"] == "11500.00"
+    assert out["totals"]["arrears"] != "0.00"
+    assert Decimal(out["totals"]["arrears"]) > Decimal(
+        run("dues-and-overdue-renewals", admin)["totals"]["due"]
+    )
 
 
 # ------------------------------------------------------------------ 7: pipeline and clock breaches
@@ -199,6 +237,24 @@ def test_report_8_fitness_inspections(full, admin):
         assert row["status"]
         assert row["module"] == modules.POLICE_FITNESS
 
+    # the fleet's five certificates (r1, r3, r4, r5, r6) — one row each
+    assert out["totals"]["row_count"] == 5
+    from apps.compliance.models import FitnessCertificate
+
+    certs = set(FitnessCertificate.objects.values_list("cert_no", flat=True))
+    assert {row["cert_no"] for row in out["rows"]} == certs
+    # each row names the plate of its vehicle and the zone the vehicle stands in
+    plates = {row["vehicle_plate"] for row in out["rows"]}
+    assert len(plates) == 5
+    zones = {row["zone"] for row in out["rows"]}
+    assert zones == {full.a.code, full.b.code}
+    # the certificate was issued today (the fixture issues it today, so "today" finds it) and
+    # it is valid beyond the day it was issued
+    row = next(r for r in out["rows"] if r["zone"] == full.a.code)
+    assert row["issued_on"] == date.today().isoformat()
+    assert date.fromisoformat(row["valid_until"]) > date.fromisoformat(row["issued_on"])
+    assert row["status"] == "VALID"
+
 
 # ------------------------------------------------------------------ 9: driving licences
 
@@ -210,6 +266,18 @@ def test_report_9_driving_licences(full, admin):
     for row in out["rows"]:
         assert row["licence_kind"] in ("DRIVING", "LEARNER")
         assert row["module"] == modules.DRIVING
+
+    # the fleet's one driving licence — for o1, in ward 11 of zone A
+    assert out["totals"]["row_count"] == 1
+    row = out["rows"][0]
+    assert row["licence_no"] == full.licence.licence_no
+    assert row["licence_kind"] == "DRIVING"
+    assert row["holder_name_en"] == full.o1.name_en
+    assert row["status"] == "ACTIVE"
+    assert row["ward"] == full.ward_a.number
+    assert row["zone"] == full.a.code
+    # the licence is valid beyond the day it was issued
+    assert date.fromisoformat(row["valid_until"]) > date.fromisoformat(row["valid_from"])
 
 
 # ------------------------------------------------------------------ 10: manufacturer licences and quota
@@ -225,6 +293,22 @@ def test_report_10_manufacturer_licences_and_quota(full, admin):
         assert row["manufacturer_name_en"]
         assert row["module"] == modules.MANUFACTURER
 
+    # the fleet's own model, with its licence and its quota of 100 — the world's sample
+    # manufacturer has a model too (without a licence and without a quota), so the row is
+    # looked up by its model name rather than by its position
+    row = next(r for r in out["rows"] if r["model_name"] == full.model.model_name)
+    assert row["manufacturer_name_en"] == full.maker.name_en
+    assert row["manufacturer_code"] == full.maker.code
+    assert row["licence_no"] == full.model_licence.licence_no
+    assert row["licence_status"] == "ACTIVE"
+    assert row["model_status"] == "APPROVED"
+    assert row["quota_total"] == 100
+    assert row["quota_used"] == 0
+    assert row["quota_remaining"] == 100
+    # the totals are the rows' own figures added up — the model without a quota adds nothing
+    assert out["totals"]["quota_total"] == 100
+    assert out["totals"]["quota_used"] == 0
+
 
 # ------------------------------------------------------------------ 11: chassis ↔ registration
 
@@ -235,6 +319,23 @@ def test_report_11_chassis_and_registration(full, admin):
     assert out["totals"]["row_count"] == len(out["rows"])
     for row in out["rows"]:
         assert row["chassis_no"]
+
+    # the fleet's one chassis — the one that went to r4 and was sold to its owner
+    assert out["totals"]["row_count"] == 1
+    row = out["rows"][0]
+    assert row["chassis_no"] == full.r4.vehicle.chassis_master.chassis_no
+    assert row["manufacturer"] == full.maker.name_en
+    assert row["model_name"] == full.model.model_name
+    assert row["registration_no"] == full.r4.registration_no
+    assert row["owner_name"] == full.o2.name_en
+    # the buyer is the owner (the chassis was sold to o2) and the NID is in full — the audience
+    # is the DSCC and the manufacturers (ADR-X49)
+    from apps.core import pii
+
+    assert row["buyer_nid"] == pii.plain_nid(full.o2)
+    assert row["owner_nid"] == pii.plain_nid(full.o2)
+    assert row["sale_date"]
+    assert row["zone"] == full.b.code
 
 
 # ------------------------------------------------------------------ 12: garages and charging points
@@ -248,6 +349,28 @@ def test_report_12_garages_and_charging_points(full, admin):
         assert row["place_kind"] in ("GARAGE", "CHARGING")
         assert row["module"] == modules.GARAGE
 
+    # the fleet's one garage and one charging point — the world's garage is a row too, so the
+    # fleet's own place is looked up by its number rather than by its position
+    assert out["totals"]["charging_points"] == 1
+    by_no = {row["place_no"]: row for row in out["rows"] if row["place_no"]}
+    garage = by_no[full.garage.garage_no]
+    assert garage["place_kind"] == "GARAGE"
+    assert garage["ward"] == full.ward_a.number
+    assert garage["zone"] == full.a.code
+    assert garage["capacity"] == 10
+    assert garage["has_charging"] is True
+    assert garage["licence_no"] == full.garage.licence_no
+    assert garage["status"] == "ACTIVE"
+    # one vehicle stands in it — r3's, the one the fixture linked
+    assert garage["occupied"] == 1
+
+    point = next(r for r in out["rows"] if r["place_kind"] == "CHARGING")
+    assert point["ward"] == full.ward_b.number
+    assert point["zone"] == full.b.code
+    assert point["capacity"] == 5
+    assert point["occupied"] == 0
+    assert point["licence_no"] == full.point.licence_no
+
 
 # ------------------------------------------------------------------ 13: fines
 
@@ -260,6 +383,25 @@ def test_report_13_fines(full, admin):
         assert row["case_no"]
         assert Decimal(row["paid"]) + Decimal(row["unpaid"]) == Decimal(row["fine_amount"])
 
+    # the fleet's one case — against r1's vehicle, its fine of 1000 paid
+    assert out["totals"]["row_count"] == 1
+    row = out["rows"][0]
+    assert row["case_no"] == full.case.case_no
+    assert row["offence_code"] == "R19-OVERSPEED"
+    assert row["subject_type"] == "VEHICLE"
+    assert row["fine_amount"] == "1000.00"
+    assert row["paid"] == "1000.00"
+    assert row["unpaid"] == "0.00"
+    assert row["payment_status"] == "PAID"
+    # the payer is the owner of the vehicle the case was filed against
+    assert row["payer_name"] == full.o1.name_en
+    assert row["zone"] == full.a.code
+    # the totals are the rows' own figures added up
+    assert out["totals"]["fine_amount"] == "1000.00"
+    assert out["totals"]["paid"] == "1000.00"
+    assert out["totals"]["unpaid"] == "0.00"
+    assert out["totals"]["filed"] == 1
+
 
 # ------------------------------------------------------------------ the consistency test
 
@@ -269,7 +411,11 @@ def test_the_four_revenue_reports_and_the_summary_and_the_trend_are_the_same_num
 
     The four revenue reports read the **same rows** — the successful payments and the refunds
     paid out, each on its own date (ADR-X60) — so their net totals are the same number. The
-    revenue **summary** and the revenue **trend** read the same rows too, so all six agree."""
+    revenue **summary** and the revenue **trend** read the same rows too, so all six agree.
+
+    The one that is **a part** of the whole is the report *by registration*: the money of no
+    registration (the manufacturer's licence fee) belongs to no row of it, so its total is the
+    whole minus that money — and never more."""
     period = filters.parse({"period": "today"})
     summary = revenue.summary(admin, period)
     expected = summary["total"]
@@ -280,13 +426,33 @@ def test_the_four_revenue_reports_and_the_summary_and_the_trend_are_the_same_num
     licence_fees = run("licence-fee-revenue", admin)["totals"]["net"]
 
     assert by_application == expected
-    assert by_registration == expected
     assert by_summary == expected
+    # the report by registration leaves out the money of no registration
+    assert Decimal(by_registration) <= Decimal(expected)
+    assert Decimal(by_registration) > Decimal("0")
     # the licence fee report counts only the licence money, so it is the part of the whole
     assert Decimal(licence_fees) <= Decimal(expected)
 
     trend = selectors.trends(admin, "revenue", period)
     assert sum(Decimal(p["value"]) for p in trend["points"]) == Decimal(expected)
+
+
+def test_the_report_by_registration_leaves_out_the_money_of_no_registration(full, admin):
+    """The registration-less money (the manufacturer's licence fee) is in the summary and the
+    trend but not in the report *by registration* — and the two differ by exactly that money."""
+    from apps.finance.models import Invoice, Payment
+
+    registration_less = Invoice.objects.filter(
+        registration__isnull=True, application__isnull=True
+    ).values_list("pk", flat=True)
+    expected_missing = sum(
+        Decimal(p.amount)
+        for p in Payment.objects.filter(invoice_id__in=registration_less, status="SUCCESS")
+    )
+    summary = Decimal(run("revenue-summary", admin)["totals"]["net"])
+    by_registration = Decimal(run("revenue-by-registration", admin)["totals"]["net"])
+    assert expected_missing > 0
+    assert summary - by_registration == expected_missing
 
 
 def test_the_revenue_reports_agree_for_a_zone_officer_too(full, person):
@@ -460,11 +626,15 @@ def test_a_fixed_report_export_honours_the_filters_it_was_given(full, admin, obj
 
 
 def test_a_fixed_report_export_is_refused_for_a_report_without_rows(full, admin, object_store):
-    """An empty report cannot be exported — the file would be a header and nothing else."""
+    """An empty report cannot be exported — the file would be a header and nothing else.
+
+    The export is **empty** because of a filter that narrows the report away (the driving
+    licences report has rows, but not for a module it does not belong to)."""
     from apps.core.exceptions import BusinessRuleError
 
     export = ReportExport.objects.create(
         report_key="driving-licences",
+        filters={"period": "today", "module": "registration"},
         format="CSV",
         status="PENDING",
         expires_at=timezone.now() + timedelta(days=1),

@@ -23,6 +23,7 @@ from apps.iam.models import User
 
 from . import datasets
 from . import filters as report_filters
+from . import labels as report_labels
 from .enums import ExportFormat, ExportStatus
 from .models import ReportDefinition, ReportExport
 from .tasks import generate_export_task
@@ -197,16 +198,10 @@ def generate_fixed_export(
 def _fixed_headings(spec: Any, columns: tuple[str, ...]) -> list[tuple[str, str]]:
     """The headings of a pre-built report's columns.
 
-    The report's own columns have no registry (they are the report's, not a dataset's), so the
-    headings are the **column id in a readable form** — the same word in both languages, which is
-    what a saved definition's PDF shows for a column it has no label for."""
-    labels: dict[str, tuple[str, str]] = {}
-    for cid in columns:
-        labels[cid] = (cid.replace("_", " ").capitalize(), cid.replace("_", " ").capitalize())
-    # a row's own module and status have a real label
-    labels["module"] = ("মডিউল", "Module")
-    labels["status"] = ("অবস্থা", "Status")
-    return [labels.get(cid, (cid, cid)) for cid in columns]
+    The report's own columns have no dataset, so their labels come from the **one** registry
+    (``apps.reports.labels``) — the same registry the saved definitions' datasets use. So a
+    fixed report's Bangla export is in Bangla, not the English column id twice."""
+    return [report_labels.label(cid) for cid in columns]
 
 
 def _write_export(

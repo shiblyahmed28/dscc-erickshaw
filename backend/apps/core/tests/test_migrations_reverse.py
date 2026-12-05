@@ -55,6 +55,7 @@ def _latest(app: str) -> str:
         ("licensing", "0008"),  # X6.3 the legacy driver card mapping
         ("core", "0017"),  # X6.2 the driving exam pass mark moves to the driving group
         ("geo", "0007"),  # X7.1 the charging point's owner
+        ("reports", "0005"),  # X8.1 the fixed report's export key and filters
     ],
 )
 def test_the_migration_runs_backwards_and_forwards(app, back_to):

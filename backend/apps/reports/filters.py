@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Any
+from uuid import UUID
 
 from django.utils import timezone
 
@@ -94,6 +95,20 @@ def _many(params: Mapping[str, Any], key: str) -> tuple[str, ...]:
     return tuple(out)
 
 
+def _uuids(values: tuple[str, ...], key: str) -> tuple[str, ...]:
+    """The zone's and the ward's **id** — a bad one is a bad request, not a 500.
+
+    The ids are checked here, at the edge, so every caller of ``parse`` gets the same answer:
+    the builder never sees a malformed id, so the failure is a 400 (the endpoint's
+    ``except ValueError``) instead of a crash inside the report."""
+    for value in values:
+        try:
+            UUID(value)
+        except (ValueError, AttributeError, TypeError) as exc:
+            raise ValueError(key) from exc
+    return values
+
+
 def parse(params: Mapping[str, Any], today: date | None = None) -> Filters:
     """Filters from a query string. Unknown periods, modules and bad dates raise ``ValueError``."""
     day = today or timezone.localdate()
@@ -110,8 +125,8 @@ def parse(params: Mapping[str, Any], today: date | None = None) -> Filters:
     if module and module not in MODULE_CODES:
         raise ValueError("module")
     return Filters(
-        op_zones=_many(params, "op_zone"),
-        wards=_many(params, "ward"),
+        op_zones=_uuids(_many(params, "op_zone"), "op_zone"),
+        wards=_uuids(_many(params, "ward"), "ward"),
         capacity=int(capacity) if capacity else None,
         period=period,
         start=lo,

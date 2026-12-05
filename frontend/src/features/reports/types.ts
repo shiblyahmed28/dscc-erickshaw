@@ -158,6 +158,9 @@ export type FixedReportCatalogEntry = {
   filters: string[]
   columns: string[]
   export_formats: string[]
+  /** X8.1's review: the states the status filter may narrow to — so the filter bar offers a
+   * list of them instead of a free-text box. */
+  status_options: string[]
 }
 
 /** X8.1: the run of one pre-built report. */

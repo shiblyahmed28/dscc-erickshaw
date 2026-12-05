@@ -178,10 +178,14 @@ def chassis_registrations(makers: QuerySet[Manufacturer]) -> list[dict[str, Any]
             )
         owner = registration.owner_person if registration else None
         ward: Any = ""
+        ward_id: Any = None
+        zone_id: Any = None
         if vehicle is not None:
             link = next((g for g in vehicle.garage_links.all() if g.is_primary), None)
             if link is not None and link.garage is not None:
                 ward = link.garage.ward.number if link.garage.ward else ""
+                ward_id = link.garage.ward_id
+                zone_id = link.garage.ward.op_zone_id if link.garage.ward else None
         rows.append(
             {
                 "chassis_no": chassis.chassis_no,
@@ -199,6 +203,9 @@ def chassis_registrations(makers: QuerySet[Manufacturer]) -> list[dict[str, Any]
                 "owner_nid": pii.plain_nid(owner) if owner else "",
                 "zone": vehicle.op_zone.code if vehicle and vehicle.op_zone else "",
                 "ward": ward,
+                # the ids too, so the report's zone and ward filters can narrow these rows
+                "zone_id": zone_id,
+                "ward_id": ward_id,
             }
         )
     return rows

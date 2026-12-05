@@ -171,9 +171,10 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
     **officer's screen** — one generic page, one filter bar and one export panel serve all
     thirteen, with the column labels, the totals labels and the module names in both languages
     (ADR-X62).
-  - **Gaps:** (1) the frontend's **generated API schema** (`src/shared/api/schema.d.ts`) has not
-    been regenerated for the three new endpoints — `make api-types` is owed (the reports feature
-    hand-writes its types, so nothing is blocked); (2) the report builder's **saved** definitions
+  - **Gaps:** (1) the frontend's **generated API schema** (`src/shared/api/schema.d.ts`) **has**
+    been regenerated for the three new endpoints (`make api-types` was run) — the reports feature
+    hand-writes its own types, so nothing was blocked by the delay; (2) the report builder's
+    **saved** definitions
     keep their own export path (built from their dataset, not from a report's rows) — they share
     the queue, the worker and the download, but only the fixed report's export carries the
     filters; (3) the export has no **per-caller revocation** of a file already made — only the

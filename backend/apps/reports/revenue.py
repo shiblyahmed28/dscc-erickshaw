@@ -35,10 +35,22 @@ PAID = (InvoiceStatus.PAID, InvoiceStatus.PARTIAL)
 def _in_scope(
     qs: QuerySet[Any], user: Any, f: Filters, prefix: str, permission: str = DASHBOARD
 ) -> QuerySet[Any]:
-    """Zone and payee scope on a queryset whose invoice is reached through ``prefix``."""
+    """Zone, ward and payee scope on a queryset whose invoice is reached through ``prefix``."""
     reg, app = f"{prefix}registration__op_zone_id", f"{prefix}application__op_zone_id"
     if f.op_zones:
         qs = qs.filter(Q(**{f"{reg}__in": f.op_zones}) | Q(**{f"{app}__in": f.op_zones}))
+    if f.wards:
+        # a registration has no ward of its own: the ward belongs to the place the vehicle
+        # stands, so the ward filter reaches through the primary garage link (the same rule
+        # the registration report uses)
+        today = timezone.localdate()
+        qs = qs.filter(
+            **{
+                f"{prefix}registration__vehicle__garage_links__is_primary": True,
+                f"{prefix}registration__vehicle__garage_links__period__contains": today,
+                f"{prefix}registration__vehicle__garage_links__garage__ward_id__in": f.wards,
+            }
+        ).distinct()
     allowed = zone_scope(user, permission)
     if allowed is not None:
         qs = qs.filter(Q(**{f"{reg}__in": allowed}) | Q(**{f"{app}__in": allowed}))
@@ -51,10 +63,16 @@ def revenue_permission(user: Any) -> str:
 
     X8.1 (ADR-X60): the revenue's scope follows the right that opens it, **not** the (usually
     wider) dashboard. The summary, the trend and the fixed revenue report all ask for the same
-    answer here, so the three cannot show two different sets of money."""
+    answer here, so the three cannot show two different sets of money.
+
+    The fallback is the **dashboard**, not ``report.revenue``: a permission the user does **not**
+    hold carries no scope at all (``zone_scope`` reads the scopes of the code it is given), so
+    falling back to one they lack would scope the revenue to nothing — a dashboard-only reader
+    would see no money and not know why. Falling back to a right they hold keeps the scope they
+    actually have."""
     return next(
         (code for code in REVENUE_PERMISSIONS if user_has_permission(user, code)),
-        REVENUE_PERMISSIONS[0],
+        DASHBOARD,
     )
 
 
@@ -116,6 +134,16 @@ def _in_module(rows: Any, module: str) -> list[Any]:
     return [row for row in rows if report_modules.module_of_invoice(row.invoice) == module]
 
 
+def _in_status(rows: Any, status: str) -> list[Any]:
+    """The rows whose own state is ``status``.
+
+    X8.1: the status filter narrows the money as well as the rows — a tile that holds the
+    period's money while the table holds one state's would contradict itself."""
+    if not status:
+        return list(rows)
+    return [row for row in rows if str(row.status) == status]
+
+
 def summary(user: Any, f: Filters) -> dict[str, Any]:
     """The revenue of the period: the payments minus the refunds paid out, split three ways.
 
@@ -128,8 +156,9 @@ def summary(user: Any, f: Filters) -> dict[str, Any]:
     by_fee: dict[str, Decimal] = {}
     by_zone: dict[str, Decimal] = {}
     total = Decimal("0")
-    payments = _in_module(
-        payments_in(user, f, permission).prefetch_related("invoice__lines"), f.module
+    payments = _in_status(
+        _in_module(payments_in(user, f, permission).prefetch_related("invoice__lines"), f.module),
+        f.status,
     )
     for p in payments:
         amount = Decimal(p.amount)
@@ -139,8 +168,9 @@ def summary(user: Any, f: Filters) -> dict[str, Any]:
         for code, part in _split_by_fee(p.invoice, amount).items():
             _add(by_fee, code, part)
     refunded = Decimal("0")
-    refunds = _in_module(
-        refunds_in(user, f, permission).prefetch_related("invoice__lines"), f.module
+    refunds = _in_status(
+        _in_module(refunds_in(user, f, permission).prefetch_related("invoice__lines"), f.module),
+        f.status,
     )
     for r in refunds:
         amount = Decimal(r.amount)
@@ -179,6 +209,8 @@ def by_payee_channel(user: Any, f: Filters) -> list[dict[str, str]]:
         module = report_modules.module_of_invoice(payment.invoice)
         if f.module and module != f.module:
             continue
+        if f.status and str(payment.status) != f.status:
+            continue
         key = (payment.invoice.payee.code, payment.channel, module)
         row = grouped.setdefault(key, {"gross": Decimal("0"), "refunded": Decimal("0")})
         row["gross"] += Decimal(payment.amount)
@@ -190,6 +222,8 @@ def by_payee_channel(user: Any, f: Filters) -> list[dict[str, str]]:
     for refund in refunds:
         module = report_modules.module_of_invoice(refund.invoice)
         if f.module and module != f.module:
+            continue
+        if f.status and str(refund.status) != f.status:
             continue
         key = (refund.invoice.payee.code, refund.payment.channel, module)
         row = grouped.setdefault(key, {"gross": Decimal("0"), "refunded": Decimal("0")})

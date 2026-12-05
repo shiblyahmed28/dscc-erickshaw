@@ -389,7 +389,9 @@ def test_unpaid_invoice_appears_in_dues_with_exact_totals(actor, fleet):
     rows = response.json()["rows"]
     row = next(item for item in rows if item["invoice_no"] == fleet.owed.invoice_no)
     assert row["due"] == str(fleet.owed.balance)
-    assert response.json()["totals"]["sums"]["due"] == f"{fleet.owed.balance:.2f}"
+    # the fleet owes two renewals (r4's and r2's), so the sum of the dues is both of them
+    total = Decimal(fleet.owed.balance) + Decimal(fleet.open_invoice.balance)
+    assert response.json()["totals"]["sums"]["due"] == f"{total:.2f}"
 
 
 def test_fitness_report_scopes_police_division(police_inspector, division, fleet):

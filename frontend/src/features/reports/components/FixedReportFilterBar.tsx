@@ -25,11 +25,20 @@ type Props = {
   onChange: (filters: FixedReportFilters) => void
   /** The report's own filters — a report that does not understand one does not show it. */
   available: string[]
+  /** X8.1's review: the states the report's status filter may narrow to. When the report names
+   * them, the status is a **list**; a free-text box made the officer guess the spelling, and a
+   * wrong guess silently showed every row. */
+  statusOptions?: string[]
 }
 
 /** X8.1: the common filters of the pre-built reports — the period, the area, the module and the
  * status. A filter the report does not understand is not offered. */
-export function FixedReportFilterBar({ filters, onChange, available }: Props) {
+export function FixedReportFilterBar({
+  filters,
+  onChange,
+  available,
+  statusOptions = [],
+}: Props) {
   const { t } = useTranslation('common')
   const lang = useLang()
   const zones = useZones()
@@ -159,16 +168,33 @@ export function FixedReportFilterBar({ filters, onChange, available }: Props) {
         ) : null}
         {shows('status') ? (
           <Field label={t('reports.status')}>
-            {(id, describedBy) => (
-              <input
-                id={id}
-                aria-describedby={describedBy}
-                className={selectClass}
-                placeholder={t('reports.statusPlaceholder')}
-                value={filters.status}
-                onChange={(event) => set({ status: event.target.value })}
-              />
-            )}
+            {(id, describedBy) =>
+              statusOptions.length ? (
+                <select
+                  id={id}
+                  aria-describedby={describedBy}
+                  className={selectClass}
+                  value={filters.status}
+                  onChange={(event) => set({ status: event.target.value })}
+                >
+                  <option value="">{t('reports.all')}</option>
+                  {statusOptions.map((state) => (
+                    <option key={state} value={state}>
+                      {t(`reports.statusOptions.${state}`, state)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={id}
+                  aria-describedby={describedBy}
+                  className={selectClass}
+                  placeholder={t('reports.statusPlaceholder')}
+                  value={filters.status}
+                  onChange={(event) => set({ status: event.target.value })}
+                />
+              )
+            }
           </Field>
         ) : null}
       </div>

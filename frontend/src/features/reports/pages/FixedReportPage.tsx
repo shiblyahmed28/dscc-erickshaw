@@ -83,6 +83,34 @@ function cell(value: unknown, column: string, lang: 'bn' | 'en'): string {
   return String(value)
 }
 
+/**
+ * The totals tiles.
+ *
+ * A total's **name** says what it is, but one name means two things: `overdue` is a **count**
+ * in the registrations report (how many registrations are overdue) and a **sum of money** in
+ * the fines report (how many taka are overdue). So the tile is formatted by the **value's** own
+ * shape — the backend sends money as a decimal string and counts as a number — and only falls
+ * back to the name's column kind when the value is a string that is not money.
+ */
+function totalCell(name: string, value: unknown, lang: 'bn' | 'en'): string {
+  if (value === null || value === undefined || value === '') return ''
+  if (typeof value === 'number') return formatNumber(value, lang)
+  if (typeof value === 'string' && MONEY_TOTALS.has(name)) return formatMoney(value, lang)
+  return cell(value, name, lang)
+}
+
+/** The totals whose names are money — the count that shares a name (`overdue`) is not in it. */
+const MONEY_TOTALS = new Set([
+  'gross',
+  'refunded',
+  'net',
+  'due',
+  'arrears',
+  'fine_amount',
+  'paid',
+  'unpaid',
+])
+
 /** X8.1: one pre-built report — the filters, the totals and the rows, with the export. */
 export default function FixedReportPage() {
   const { t } = useTranslation('common')
@@ -140,15 +168,14 @@ export default function FixedReportPage() {
         available={
           entry?.filters ?? ['period', 'from', 'to', 'op_zone', 'ward', 'module', 'status']
         }
+        statusOptions={entry?.status_options ?? []}
       />
       {totals.length ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {totals.map(([name, value]) => (
             <div key={name} className="rounded-xl border border-line bg-surface p-3">
               <div className="text-xs text-muted">{t(`reports.totals.${name}`)}</div>
-              <strong>
-                {typeof value === 'number' ? formatNumber(value, lang) : String(value)}
-              </strong>
+              <strong>{totalCell(name, value, lang)}</strong>
             </div>
           ))}
         </div>

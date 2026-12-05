@@ -34,6 +34,7 @@ const CATALOG = {
       filters: ['period', 'from', 'to', 'op_zone', 'ward', 'module', 'status'],
       columns: ['breakdown', 'key', 'gross', 'refunded', 'net', 'module'],
       export_formats: ['XLSX', 'CSV', 'PDF'],
+      status_options: ['UNPAID', 'PARTIAL', 'PAID', 'CANCELLED', 'REFUNDED'],
     },
     {
       key: 'registrations-by-zone-ward',
@@ -46,6 +47,7 @@ const CATALOG = {
       filters: ['period', 'from', 'to', 'op_zone', 'ward', 'module', 'status'],
       columns: ['zone', 'ward', 'registered', 'eligible', 'overdue', 'arrears'],
       export_formats: ['XLSX', 'CSV', 'PDF'],
+      status_options: ['ACTIVE', 'SUSPENDED', 'CANCELLED', 'EXPIRED'],
     },
   ],
 }
@@ -159,5 +161,44 @@ describe('FixedReportPage', () => {
     })
     renderReport()
     expect(await screen.findByText(common.reports.noRows)).toBeInTheDocument()
+  })
+
+  it('offers the status filter as a list of the states the report knows', async () => {
+    // X8.1's review: the status was a free-text box, so the officer had to guess the spelling
+    // of a state. The catalogue names the states, so the filter is a list.
+    renderReport()
+    const select = (await screen.findByLabelText(
+      common.reports.status,
+    )) as HTMLSelectElement
+    expect(select.tagName).toBe('SELECT')
+    const values = Array.from(select.options).map((o) => o.value)
+    expect(values).toContain('')
+    expect(values).toContain('PAID')
+    expect(values).toContain('REFUNDED')
+    // the states are the catalogue's own
+    expect(values).toEqual(['', 'UNPAID', 'PARTIAL', 'PAID', 'CANCELLED', 'REFUNDED'])
+  })
+
+  it('shows the money totals as money', async () => {
+    // X8.1's review: the tiles showed the raw string ("1000.00") while the table showed the
+    // money — so the same screen said the same number two ways.
+    renderReport()
+    expect(await screen.findByText('BKASH')).toBeInTheDocument()
+    // the money is written as money — the taka sign is there
+    const tiles = screen.getAllByText(/৳/)
+    expect(tiles.length).toBeGreaterThan(0)
+    // and the raw decimal string is not shown as a tile
+    expect(screen.queryByText('1000.00')).not.toBeInTheDocument()
+  })
+
+  it('shows a count total as a count', async () => {
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path === '/reports/fixed/reports/') return Promise.resolve(CATALOG)
+      if (path.startsWith('/reports/fixed/reports/'))
+        return Promise.resolve({ ...RUN, totals: { row_count: 7 } })
+      return Promise.resolve([])
+    })
+    renderReport()
+    expect(await screen.findByText('৭')).toBeInTheDocument()
   })
 })

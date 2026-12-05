@@ -116,7 +116,12 @@ def application_qs(user: Any, f: Filters) -> QuerySet[Application]:
     are the licence chain's own words, and the buckets above know them."""
     qs = Application.objects.select_related("op_zone", "applicant_person")
     zones = _zones(user, f)
-    return qs if zones is None else qs.filter(op_zone_id__in=zones)  # type: ignore[misc]
+    if zones is not None:
+        qs = qs.filter(op_zone_id__in=zones)
+    if f.wards:
+        # the application's **registration ward** — the ward the vehicle is registered in
+        qs = qs.filter(registration_ward_id__in=f.wards)
+    return qs
 
 
 def open_applications_qs(user: Any, f: Filters) -> QuerySet[Any]:

@@ -20,7 +20,9 @@ def test_the_feed_shows_alerts_and_payments_to_a_user_who_may_see_everything(ful
     rows = dashboard.activity(admin, f())["results"]
     titles = {r["title_en"] for r in rows}
     assert any(t.startswith("Out-of-zone scan: ") for t in titles)
-    assert sum(t.startswith("Payment: INV-") for t in titles) == 2
+    # the fleet's four payments: the fitness fee, the renewal, the fine and the manufacturer's
+    # licence fee
+    assert sum(t.startswith("Payment: INV-") for t in titles) == 4
     assert all(r["severity"] in ("alert", "info") and r["title_bn"] for r in rows)
     assert not any("scanned" in t.lower() and "OK" in t for t in titles)  # an OK scan is no news
 
@@ -42,16 +44,17 @@ def test_the_feed_is_limited_to_the_users_zones_and_hides_payments_without_reven
 def test_the_police_organisation_sees_only_the_treasurys_payments_in_the_feed(
     full, admin, monkeypatch
 ):
-    """W3.1/F5: of the two payments in this world the fitness one is the treasury's and the
-    renewal one is DSCC's, so a Police user sees one."""
+    """W3.1/F5: of the four payments in this world the fitness one and the fine are the
+    treasury's and the renewal and the manufacturer's licence fee are DSCC's, so a Police user
+    sees two."""
 
     def payments():
         rows = dashboard.activity(admin, f())["results"]
         return [r["title_en"] for r in rows if r["title_en"].startswith("Payment:")]
 
-    assert len(payments()) == 2
+    assert len(payments()) == 4
     monkeypatch.setattr("apps.finance.selectors.organisation_kind_of", lambda user: "POLICE")
-    assert len(payments()) == 1
+    assert len(payments()) == 2
     rows = dashboard.activity(admin, f())["results"]
     assert any(r["title_en"].startswith("Out-of-zone scan") for r in rows)  # the rest is unchanged
 
@@ -120,7 +123,7 @@ def test_revenue_is_hidden_from_users_without_revenue_access(full, admin, person
     assert q11["value"] is None and q11["detail"] == {"hidden": True}
     assert api(officer).get(R + "trends/", {"metric": "revenue"}).status_code == 403
     assert api(officer).get(R + "trends/", {"metric": "scans"}).status_code == 200
-    assert selectors.kpis(admin, f())["revenue"]["total"] == "5750.00"
+    assert selectors.kpis(admin, f())["revenue"]["total"] == "64250.00"
     assert api(admin).get(R + "trends/", {"metric": "revenue"}).status_code == 200
 
 

@@ -92,6 +92,16 @@ def module_of_fee(code: str) -> str:
     return FEE_DEFAULT_MODULE
 
 
+def is_licence_fee(code: str) -> bool:
+    """Is this fee code one of the **licence** fees?
+
+    The licence fees carry the module in their prefix (``MFR_*``, ``MODEL_*``, ``DL_*``, ``GAR_*``,
+    ``CHG_*``) — REVISION_X §5. The registration chain's own fees (the form, the registration, the
+    renewal), the fitness fee and the fine are **not** licence fees, so they are left out."""
+    code = str(code)
+    return any(code.startswith(prefix) for prefix, _module in FEE_PREFIX_MODULE)
+
+
 def module_of_invoice_kind(kind: str) -> str:
     """The module an invoice belongs to, by its kind.
 

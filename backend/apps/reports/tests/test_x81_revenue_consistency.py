@@ -93,7 +93,7 @@ def test_the_trend_and_the_summary_are_the_same_number(full, admin):
     """The plain case: no refunds, so the two must already agree."""
     summary = revenue.summary(admin, f())
     trend = selectors.trends(admin, "revenue", f())
-    assert summary["total"] == "5750.00"
+    assert summary["total"] == "64250.00"
     assert sum(Decimal(p["value"]) for p in trend["points"]) == Decimal(summary["total"])
 
 
@@ -218,7 +218,7 @@ def test_the_revenue_is_scoped_by_the_right_that_opens_it(full, admin, person):
 def test_the_summary_and_the_trend_are_scoped_the_same_way(full, admin, person):
     """The admin sees the whole city in both; the officer sees their zone in both."""
     everything = revenue.summary(admin, f())
-    assert everything["total"] == "5750.00"
+    assert everything["total"] == "64250.00"
 
     a = person("officer", zone=full.a)
     b = person("officer", zone=full.b)
@@ -227,6 +227,9 @@ def test_the_summary_and_the_trend_are_scoped_the_same_way(full, admin, person):
         trend = selectors.trends(officer, "revenue", f())
         assert sum(Decimal(p["value"]) for p in trend["points"]) == Decimal(summary["total"])
 
+    # the two zones' money is the whole **less** the money of no zone (the manufacturer's
+    # licence fee belongs to no registration and no zone, so no zone officer sees it)
     assert Decimal(revenue.summary(a, f())["total"]) + Decimal(
         revenue.summary(b, f())["total"]
-    ) == Decimal(everything["total"])
+    ) < Decimal(everything["total"])
+    assert everything["by_zone"]["NONE"] != ""

@@ -144,11 +144,20 @@ def test_the_module_filter_narrows_the_revenue_summary_s_money(full, admin):
     registration = run("revenue-summary", admin, module="registration")
     assert registration["totals"]["row_count"] > 0
     assert Decimal(registration["totals"]["net"]) > 0
+    # the fine is the enforcement module's money, and it is its own
+    enforcement = run("revenue-summary", admin, module="enforcement")
+    assert enforcement["totals"]["row_count"] > 0
+    assert Decimal(enforcement["totals"]["net"]) > 0
     # a module that took no money leaves the report empty
-    assert run("revenue-summary", admin, module="enforcement")["totals"]["row_count"] == 0
+    assert run("revenue-summary", admin, module="driving")["totals"]["row_count"] == 0
 
     # the rows of the narrowed report are all of that module
     assert all(row["module"] == "registration" for row in registration["rows"])
+    assert all(row["module"] == "enforcement" for row in enforcement["rows"])
+    # and the module's money is a part of the whole (the manufacturer's licence fee is the rest)
+    assert Decimal(registration["totals"]["net"]) + Decimal(enforcement["totals"]["net"]) < Decimal(
+        everything["totals"]["net"]
+    )
 
 
 def test_the_revenue_summary_s_module_filter_leaves_the_money_consistent(full, admin):

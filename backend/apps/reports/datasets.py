@@ -35,6 +35,7 @@ from apps.police.models import InspectionBooking
 from apps.workflow.models import Application
 
 from . import filters as report_filters
+from . import labels as report_labels
 from . import report_modules
 from . import selectors as report_selectors
 from .filters import Filters
@@ -197,8 +198,17 @@ _COLUMN_IDS: dict[str, tuple[str, ...]] = {
 
 
 def column_labels(dataset: str) -> tuple[tuple[str, str, str], ...]:
-    """All (id, label_bn, label_en) for a dataset, in order."""
-    return _COLUMNS[dataset]
+    """All (id, label_bn, label_en) for a dataset, in order.
+
+    The dataset's own label wins (the chassis sheet's ``model_name`` is the *approved model*,
+    the model-licence sheet's is the *model*); where the dataset has none, the **one** registry
+    (``apps.reports.labels``) supplies it — so a column added to a dataset without a label of its
+    own still gets a real Bangla heading."""
+    out: list[tuple[str, str, str]] = []
+    for cid, bn, en in _COLUMNS[dataset]:
+        registry_bn, registry_en = report_labels.label(cid)
+        out.append((cid, bn or registry_bn, en or registry_en))
+    return tuple(out)
 
 
 def column_ids(dataset: str) -> tuple[str, ...]:

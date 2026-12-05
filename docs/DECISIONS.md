@@ -143,6 +143,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X60 | The revenue trend and the revenue summary read the same rows; the KPI view keeps its own numbers | Accepted (X8.1, 2026-12-04) |
 | ADR-X61 | The reports count the licence applications; each chain's clock is read where that chain keeps it | Accepted (X8.1, 2026-12-04) |
 | ADR-X62 | The thirteen reports are a catalogue of fixed specs; one export path serves both kinds of export | Accepted (X8.1, 2026-12-04) |
+| ADR-X63 | One registry of column labels; the catalogue names the states the status filter narrows to | Accepted (X8.1 review, 2026-12-04) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1760,3 +1761,49 @@ permission — the row exists, but the caller may not know it does.
 The empty export is refused. A caller who asks for a report with no rows and wants a file
 gets a refusal instead of an empty sheet; the screen's "no rows" is the answer. The cost is
 one more error code, and the gain is that nobody sends an empty file to a committee.
+
+### ADR-X63 One registry of column labels; the catalogue names the states the status filter narrows to (2026-12-04)
+
+**Context.** X8.1's independent review found two things the code read did not show.
+
+The first is the **export's headings**. The saved definitions' datasets carry their own
+`(bn, en)` labels, but a **fixed** report's columns have no dataset — so the export headed every
+column with the English column id in **both** languages. A Bangla PDF whose headings were in
+English: the file's own title was in Bangla and its column heads were not.
+
+The second is the **status filter**. It was a free-text box. The officer had to guess the
+spelling of a state, and a wrong guess was not an error — it was **every row**, because the
+filter simply did not match. A filter that fails open is worse than no filter.
+
+**Decision.**
+
+1. **One registry of column labels.** `apps/reports/labels.py` holds `LABELS`: a column id and
+   its `(bn, en)` label. The datasets and the fixed reports both read it — the datasets' own
+   label wins where they have one (the chassis sheet's `model_name` is the *approved model*, the
+   model-licence sheet's is the *model*), and the registry fills the rest. So there is **one**
+   place a column's name lives, and a new column cannot be half-translated.
+2. **A column the registry does not know still exports.** The fallback is the column id in a
+   readable form, in both languages — so a new column never breaks an export, and a missing
+   label is a cosmetic gap, not a crash.
+3. **The catalogue names the states each report may be narrowed to.** `ReportSpec.status_options`
+   holds the states, read from **the domain's own enums** (`RegistrationStatus`,
+   `ApplicationState`, `CertStatus`, `LicenceStatus`, `CycleStatus`, `InvoiceStatus`,
+   `ChassisStatus`, `GarageStatus`, `CaseStatus`) — not a hand-typed list that would drift.
+   `GET /reports/fixed/reports/` hands them to the screen, and the filter bar shows them as a
+   **list**. A report that names its states cannot offer a filter that quietly shows everything.
+4. **The money tiles are formatted as money.** The totals tiles showed the raw string
+   (`"64250.00"`) while the table below showed `৳ ৬৪,২৫০` — the same screen, the same number,
+   two ways. The tiles now go through the same formatter as the cells. One name means two
+   things (`overdue` is a **count** in the registrations report and a **sum of money** in the
+   fines report), so the tile is formatted by the **value's own shape** — the backend sends
+   money as a decimal string and counts as a number.
+
+**Consequences.** The registry is one more file to keep in step with the columns, and a column
+added to a report but not to the registry falls back to an English heading in both languages —
+which the tests catch (`test_the_headings_of_every_fixed_report_are_translated`). That is the
+price of the registry being honest: it says what is translated, and the test says what is not.
+
+The status options are the enums' values, so a new state appears in the filter bar the day the
+enum grows — which is right: the report *does* filter by it. The price is that the list is
+longer than a free-text box's hint, and the officer scrolls. That is the better trade: a wrong
+guess used to show everything.
