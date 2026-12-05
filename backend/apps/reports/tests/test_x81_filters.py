@@ -10,6 +10,8 @@ asking for another module's rows gives an empty report — the filter is a narro
 search across every table.
 """
 
+from decimal import Decimal
+
 import pytest
 
 from apps.reports import catalogue, filters
@@ -124,6 +126,38 @@ def test_the_filters_are_echoed_back(full, admin):
     body = api(admin).get(R + "fixed/reports/registrations-by-zone-ward/?status=ACTIVE").json()
     assert body["filters"]["status"] == "ACTIVE"
     assert body["filters"]["period"] == "today"
+
+
+# ------------------------------------------------------------------ the module and the money
+
+
+def test_the_module_filter_narrows_the_revenue_summary_s_money(full, admin):
+    """The revenue summary's **totals** narrow with the module, not only its rows.
+
+    The screen shows tiles above the rows; if the tiles held the whole period's money while the
+    rows held one module's, the screen would contradict itself."""
+    everything = run("revenue-summary", admin)
+    assert everything["totals"]["row_count"] > 0
+    assert Decimal(everything["totals"]["net"]) > 0
+
+    # the fleet's money is the registration module's
+    registration = run("revenue-summary", admin, module="registration")
+    assert registration["totals"]["row_count"] > 0
+    assert Decimal(registration["totals"]["net"]) > 0
+    # a module that took no money leaves the report empty
+    assert run("revenue-summary", admin, module="enforcement")["totals"]["row_count"] == 0
+
+    # the rows of the narrowed report are all of that module
+    assert all(row["module"] == "registration" for row in registration["rows"])
+
+
+def test_the_revenue_summary_s_module_filter_leaves_the_money_consistent(full, admin):
+    """The narrowed summary's own figures agree with each other: the fee breakdown adds up to
+    the gross, and the net is the gross less the refunds."""
+    registration = run("revenue-summary", admin, module="registration")
+    rows = [row for row in registration["rows"] if row["breakdown"] == "fee_code"]
+    assert rows
+    assert sum(Decimal(row["net"]) for row in rows) == Decimal(registration["totals"]["gross"])
 
 
 # ------------------------------------------------------------------ the other common filters

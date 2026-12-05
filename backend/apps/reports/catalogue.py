@@ -338,7 +338,12 @@ def report_revenue_summary(user: Any, f: Filters) -> dict[str, Any]:
     """**3 — Revenue summary** for the period, by fee code, by channel and by payee.
 
     The net figure is the summary's own total (ADR-X60): the successful payments minus the
-    refunds paid out, on their own dates."""
+    refunds paid out, on their own dates.
+
+    The **module** filter narrows the money as well as the rows, so the totals and the rows
+    show the same money. The breakdowns that cannot say which module their money belongs to —
+    the channel and the zone — are left out when a module is asked for: a channel holds the
+    money of every module, and a row that claimed otherwise would be a lie."""
     summary = revenue_reads.summary(user, f)
     rows = []
     for fee_code, amount in sorted(summary["by_fee"].items()):
@@ -352,28 +357,30 @@ def report_revenue_summary(user: Any, f: Filters) -> dict[str, Any]:
                 "module": report_modules.module_of_fee(fee_code),
             }
         )
-    for channel, amount in sorted(summary["by_channel"].items()):
-        rows.append(
-            {
-                "breakdown": "channel",
-                "key": channel,
-                "gross": "",
-                "refunded": "",
-                "net": amount,
-                "module": modules.FINANCE,
-            }
-        )
-    for zone, amount in sorted(summary["by_zone"].items()):
-        rows.append(
-            {
-                "breakdown": "zone",
-                "key": zone,
-                "gross": "",
-                "refunded": "",
-                "net": amount,
-                "module": modules.REGISTRATION,
-            }
-        )
+    if not f.module:
+        # the channel and the zone break the money down without saying which module caused it
+        for channel, amount in sorted(summary["by_channel"].items()):
+            rows.append(
+                {
+                    "breakdown": "channel",
+                    "key": channel,
+                    "gross": "",
+                    "refunded": "",
+                    "net": amount,
+                    "module": modules.FINANCE,
+                }
+            )
+        for zone, amount in sorted(summary["by_zone"].items()):
+            rows.append(
+                {
+                    "breakdown": "zone",
+                    "key": zone,
+                    "gross": "",
+                    "refunded": "",
+                    "net": amount,
+                    "module": modules.REGISTRATION,
+                }
+            )
     by_payee = revenue_reads.by_payee_channel(user, f)
     for entry in by_payee:
         rows.append(
@@ -383,7 +390,9 @@ def report_revenue_summary(user: Any, f: Filters) -> dict[str, Any]:
                 "gross": entry["gross"],
                 "refunded": entry["refunded"],
                 "net": entry["net"],
-                "module": modules.FINANCE,
+                # the payee's money belongs to the module that caused it — a payee's rows can
+                # span the modules, so the row says which one it holds
+                "module": entry.get("module") or modules.FINANCE,
             }
         )
     totals = {
@@ -393,7 +402,8 @@ def report_revenue_summary(user: Any, f: Filters) -> dict[str, Any]:
         "row_count": _count(rows),
     }
     if f.module:
-        # the module filter narrows the summary to that module's rows
+        # the module filter narrows the summary to that module's rows — and the money too, so
+        # the totals and the rows show the same money
         rows = [row for row in rows if row["module"] == f.module]
         totals["row_count"] = _count(rows)
     return {"rows": rows, "totals": totals, "source": summary["source"]}

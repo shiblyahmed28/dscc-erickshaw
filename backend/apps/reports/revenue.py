@@ -18,6 +18,7 @@ from apps.finance.enums import InvoiceStatus, PaymentStatus, RefundStatus
 from apps.finance.models import Invoice, Payment, Refund
 from apps.reports.filters import Filters
 
+from . import report_modules
 from .scope import DASHBOARD, zone_scope
 
 REVENUE_PERMISSIONS = ("report.revenue", "page.revenue")
@@ -103,18 +104,33 @@ def _split_by_fee(invoice: Invoice, amount: Decimal) -> dict[str, Decimal]:
     return out
 
 
+def _in_module(rows: Any, module: str) -> list[Any]:
+    """The rows whose **invoice** belongs to the module.
+
+    X8.1: the module is what **caused** the money (the application behind the invoice, or the
+    fee the invoice's lines carry), so the module filter narrows the money itself — the
+    summary's totals and its rows must show the same money, or the screen's totals would
+    contradict its rows."""
+    if not module:
+        return list(rows)
+    return [row for row in rows if report_modules.module_of_invoice(row.invoice) == module]
+
+
 def summary(user: Any, f: Filters) -> dict[str, Any]:
     """The revenue of the period: the payments minus the refunds paid out, split three ways.
 
     X8.1 (ADR-X60): the scope follows the **revenue** permission, the same as the trend
     (:func:`daily_totals`) and the fixed revenue report — so the summary and the trend show the
-    same money."""
+    same money. The **module** filter narrows the money as well as the rows, so the totals and
+    the rows agree."""
     permission = revenue_permission(user)
     by_channel: dict[str, Decimal] = {}
     by_fee: dict[str, Decimal] = {}
     by_zone: dict[str, Decimal] = {}
     total = Decimal("0")
-    payments = payments_in(user, f, permission).prefetch_related("invoice__lines")
+    payments = _in_module(
+        payments_in(user, f, permission).prefetch_related("invoice__lines"), f.module
+    )
     for p in payments:
         amount = Decimal(p.amount)
         total += amount
@@ -123,7 +139,10 @@ def summary(user: Any, f: Filters) -> dict[str, Any]:
         for code, part in _split_by_fee(p.invoice, amount).items():
             _add(by_fee, code, part)
     refunded = Decimal("0")
-    for r in refunds_in(user, f, permission).prefetch_related("invoice__lines"):
+    refunds = _in_module(
+        refunds_in(user, f, permission).prefetch_related("invoice__lines"), f.module
+    )
+    for r in refunds:
         amount = Decimal(r.amount)
         refunded += amount
         _add(by_channel, r.payment.channel, -amount)
@@ -143,27 +162,48 @@ def summary(user: Any, f: Filters) -> dict[str, Any]:
 
 
 def by_payee_channel(user: Any, f: Filters) -> list[dict[str, str]]:
-    """Fixed revenue report: gross payments, paid-out refunds and net by payee/channel."""
+    """Fixed revenue report: gross payments, paid-out refunds and net by payee/channel.
+
+    X8.1: the module filter narrows the money here too, and each row carries the module of the
+    money it holds — a payee's money can belong to more than one module, so the row is per
+    (payee, channel, module)."""
     # scoped by the permission that opens the revenue, not by the (often wider) dashboard
     permission = revenue_permission(user)
-    grouped: dict[tuple[str, str], dict[str, Decimal]] = {}
-    for payment in payments_in(user, f, permission).select_related("invoice__payee"):
-        key = (payment.invoice.payee.code, payment.channel)
+    grouped: dict[tuple[str, str, str], dict[str, Decimal]] = {}
+    payments = (
+        payments_in(user, f, permission)
+        .select_related("invoice__payee", "invoice__application")
+        .prefetch_related("invoice__lines")
+    )
+    for payment in payments:
+        module = report_modules.module_of_invoice(payment.invoice)
+        if f.module and module != f.module:
+            continue
+        key = (payment.invoice.payee.code, payment.channel, module)
         row = grouped.setdefault(key, {"gross": Decimal("0"), "refunded": Decimal("0")})
         row["gross"] += Decimal(payment.amount)
-    for refund in refunds_in(user, f, permission).select_related("invoice__payee", "payment"):
-        key = (refund.invoice.payee.code, refund.payment.channel)
+    refunds = (
+        refunds_in(user, f, permission)
+        .select_related("invoice__payee", "payment", "invoice__application")
+        .prefetch_related("invoice__lines")
+    )
+    for refund in refunds:
+        module = report_modules.module_of_invoice(refund.invoice)
+        if f.module and module != f.module:
+            continue
+        key = (refund.invoice.payee.code, refund.payment.channel, module)
         row = grouped.setdefault(key, {"gross": Decimal("0"), "refunded": Decimal("0")})
         row["refunded"] += Decimal(refund.amount)
     return [
         {
             "payee": payee,
             "channel": channel,
+            "module": module,
             "gross": f"{amounts['gross']:.2f}",
             "refunded": f"{amounts['refunded']:.2f}",
             "net": f"{amounts['gross'] - amounts['refunded']:.2f}",
         }
-        for (payee, channel), amounts in sorted(grouped.items())
+        for (payee, channel, module), amounts in sorted(grouped.items())
     ]
 
 
