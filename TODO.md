@@ -307,33 +307,42 @@ day), then `docs/prompts/X9.1-end-to-end.md` (the brief).
 | | |
 | --- | --- |
 | Branch | `puku` (never branch; the remote is `origin`) |
-| Last commit | `569b2c8` — "docs: the state after the H1 commit, and the X9.1 prompt written to be handed over" |
-| Pushed? | **Yes** — `origin/puku` is at `569b2c5`…`569b2c5` (i.e. `569b2c8`). All three big commits (`d0363c8` H1, `790ea62` Phase M, `569b2c8` docs) are on the remote. |
+| Last commit | `0203272` — "docs: the X9.1 handover, the working plan and the running-system manual" |
+| Pushed? | **Yes** — `origin/puku` is at `0203272`. The X9.1 work so far is on the remote: `0b854d8` (the leak-#1 fix and the profile's twenty-application cap) and `0203272` (the handover, the plan and the manual). |
 | The stack | **running** — `backend, beat, db, frontend, keycloak, keycloak-db, mailpit, minio, nginx, nidmock, redis, worker` all up. |
-| The next thing | **X9.1** — but its **first task is the backend suite**, not a spec (ADR-X70). |
+| The tree | **clean** — nothing uncommitted. |
+| The next thing | **X9.1** — but its **first task is the backend suite**, not a spec (ADR-X70). The **leak #1 fix is done and verified**; leaks #2 and #3 are open (H.3). |
 
-### H.2 The uncommitted work in the tree right now — deal with it FIRST
+### H.2 The work that is committed — nothing is uncommitted
+
+The two fixes and the documentation are **committed and pushed**. What is left is the open work,
+not a dirty tree.
 
 **As of the end of the 2026-12-06 session, the probe scripts are GONE** (deleted from the host and
 from the container — the container was recreated, which removed them too). What is left is the
 work itself, and it is **verified**:
 
 ```
- M MANUALS.md                                      ← the manuals (from the earlier session)
- M Makefile                                        ← the `test-be-path` target (.PHONY added)
- M TODO.md                                         ← this handover section
- M backend/apps/notify/tests/test_x82_sms_log.py   ← the leak-#1 fix + its guard test
- M backend/conftest.py                             ← the teardown hook that guards the leak
- M backend/apps/workflow/selectors.py              ← the 20-application cap fix
- M backend/apps/workflow/tests/test_w81_extras.py   ← its regression test
-?? docs/prompts/X9.1-PLAN.md                       ← the working plan (KEEP and commit)
+0b854d8  fix(tests): the shared requests module leak and the profile's twenty-application cap
+         MANUALS.md                                      ← the manuals
+         Makefile                                        ← the `test-be-path` target (.PHONY added)
+         TODO.md                                         ← this handover section
+         backend/apps/notify/tests/test_x82_sms_log.py   ← the leak-#1 fix + its guard test
+         backend/conftest.py                             ← the teardown hook that guards the leak
+         backend/apps/workflow/selectors.py              ← the 20-application cap fix
+         backend/apps/workflow/tests/test_w81_extras.py   ← its regression test
+
+0203272  docs: the X9.1 handover, the working plan and the running-system manual
+         TODO.md                                         ← the handover section
+         docs/prompts/X9.1-PLAN.md                       ← the working plan
+         MANUALS.md                                      ← §19 the running-system manual
 ```
 
 **Step 1 — the probes are already deleted.** Nothing to do. (If you ever create one again, it
 belongs in `/tmp`, not in `backend/`, and the plan's §9.3 lists them.)
 
-**Step 2 — the two fixes are written and VERIFIED. Commit them.** They are both good work; do not
-throw them away.
+**Step 2 — the two fixes are written, VERIFIED, committed and pushed.** They are both good work;
+do not throw them away. They live in `0b854d8`.
 
 *(a) The 20-application cap — `backend/apps/workflow/selectors.py`.*
 
@@ -378,7 +387,8 @@ later test. That is the guard doing its job.
   module breaks the very session the test runs in. (The first version did exactly that and broke
   every later test in the file.)
 
-**Step 3 — add `test-be-path` to the `.PHONY` line** in the `Makefile` (line 33). It is missing.
+**Step 3 — add `test-be-path` to the `.PHONY` line** in the `Makefile` (line 33). **Done** — it is
+in `0b854d8`.
 
 ### H.3 The order-dependence — what is known, what is left
 
@@ -408,10 +418,11 @@ the same worker.
 - The full-suite failure list is **not authoritative** — the run in flight predates the fixes.
 
 **How to prove the suite is green and order-independent** (PLAN §2.5): the same files must pass
-together and alone; the suite must pass with `-p randomly` and with `-p no:randomly`
-(`pytest-randomly` is **not** installed — the plugin list is `time-machine, xdist, Faker, cov,
-django` — so the second run is the default order). Because `addopts` is
-`"--ds=config.settings.test --reuse-db"`, the test database is **not** recreated between runs.
+together and alone; the suite must pass with `-n 0` (one worker, deterministic order) and with the
+default `-n logical --dist worksteal`. (`pytest-randomly` is **not** installed — the plugin list is
+`time-machine, xdist, Faker, cov, django` — so `-n 0` is the bisect tool, not `-p no:randomly`.)
+Because `addopts` is `"--ds=config.settings.test --reuse-db"`, the test database is **not**
+recreated between runs.
 
 **Facts worth keeping (PLAN §9.4):**
 - `apps/core/tests/test_migrations_reverse.py` takes **~40 minutes** (24 cases × ~90 s). It is the
@@ -427,8 +438,8 @@ django` — so the second run is the default order). Because `addopts` is
 
 ### H.4 The remaining code-level gaps and bugs — one at a time
 
-The human said *"stop all and lets fix one by one"*. Item 1 (the 20-application cap) is written and
-unverified. The rest, in order:
+The human said *"stop all and lets fix one by one"*. Item 1 (the 20-application cap) is **done and
+verified** (H.2 (a)). The rest, in order:
 
 - [ ] **(2) `FITNESS_VALIDITY_MONTHS` is a dead rule entry.** It exists **twice**: as a settings
       key (`backend/apps/core/settings_registry.py:1071`, read by
@@ -492,7 +503,7 @@ test-be-path: ## Backend tests for one path only (make test-be-path P=apps/workf
 	$(FULL_SPEED_RUN) $(BEX) pytest -q $(P)
 ```
 
-**Add `test-be-path` to the `.PHONY` line** (Makefile line 33).
+**`test-be-path` is in the `.PHONY` line** (Makefile line 33). **Done** — committed in `0b854d8`.
 
 ### H.8 The ground rules (they will save you the whole session)
 
