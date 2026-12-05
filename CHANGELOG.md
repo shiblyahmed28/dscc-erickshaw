@@ -13,6 +13,70 @@ Entry template:
 ### Known gaps
 ```
 
+## [X7 audit] — 2026-12-04 — Audit of the garage and charging licence phase
+
+The phase's own audit (`docs/reports/audit-phase-X7.md`): **30 findings reported** (12 for X7.1,
+6 for X7.2, 12 for X7.3), every one verified against the code before it was accepted. **20 were
+accepted as defects** (F1–F15 and the four tests T1–T4) and **all are fixed**; **eleven were
+dismissed** as not faults; **six** are follow-ups for a later phase (F16–F21), each recorded in
+`TODO.md`. Nothing was deferred.
+
+The audit found no design flaw — it found the **seam** between X7.2 and X7.3. X7.2 hid a garage
+whose licence had *ended* (a **date**); X7.3 made the **licence itself** decide (a **status**).
+The two answers had to agree, and in three places they did not.
+
+### Added
+- **Three tests the prompts asked for** — `apps/garage/tests/test_x72_garage_licence.py`:
+  - **the issue is atomic** (T1) — a failure in the second place leaves neither a licence nor a
+    place behind (the file's own docstring claimed it; nothing would have caught a regression);
+  - **the garage licence carries its paper and its QR** (T2) — and the QR resolves to the
+    licence's own profile;
+  - **the licence alone hides the garage** (T3) — the expiry's test expires the licence and
+    leaves the mirror column alone, and a second test suspends the licence with a future day.
+
+### Fixed
+- **The demo adoption did not advance the canonical licence counter** — it built the number
+  itself, so the first real garage licence of the year collided with an adopted one
+  (`LICENCE_NUMBER_TAKEN`). It asks the canonical series now.
+- **The charging point the licence creates had no owner**, so it never counted against the
+  per-NID charging limit. The owner is the applicant now.
+- **`make simulate-application` was broken** — it made a licence-less garage, which the retired
+  creation forbids. It builds its garage **with a licence**, like every other place now.
+- **The e2e specs were broken** — they made a garage by hand. They **pick** a garage the seed
+  licensed now; the map-click and the ward detection are still tested, on the garage's edit page.
+- **Two write paths were not audited** — the place's licence columns and the garage's charging
+  columns. Both write an audit row now, with the dates as text so the row stays JSON.
+- **Only two of the prompt's four photos were required** — the two charging ones (the chargers
+  and the meter) were never asked for. All four are required by default, and the charging ones
+  follow the charging point's tick.
+- **Three dead functions in `apps/garage/services.py`** — one of them re-implemented the engine's
+  limit logic and could drift. Removed.
+- **`GAR_WARD_OVERRIDE_REASON_REQUIRED` was registered and documented but never raised** — the
+  garage module raises its **own** code now and names the offending field. The test that asserted
+  the old, vaguer code was **updated to the new, more specific one** (not weakened).
+- **The guard against a hand-made garage sat only at the HTTP edge** — it is in the **service**
+  now, so no caller can mint one.
+- **The adoption's hard-coded fallbacks** — the number pattern and the validity are read from the
+  registry's default.
+- **The site-visit helper booked a fixed hour of the day**, so the test failed once the day
+  moved past it. It books an hour that has not passed yet.
+
+### Docs
+- `docs/API.md` — the counter form is `POST` (the table said `PUT`), and `ownership` is
+  `OWN`/`RENT` (the table said `OWNED`/`LEASED`).
+- `docs/RBAC.md` — the picker endpoints that **exist** are named (`GET /citizen/garages/approved/`
+  and `GET /workflow/wizard/garages/`); the one named before did not exist.
+- `docs/DECISIONS.md` — ADR-X58 point 5 says what ADR-X59 point 3 superseded (the licence
+  decides, not the place's mirror column).
+- `TODO.md` — the X7.3 block has a "Gaps" subsection, as the prompt §11 asks.
+
+### Known gaps
+- Six follow-ups for a later phase: F16 (a garage application has no operating zone), F17 (the
+  premises form has no map pin), F18 (the ward override is unreachable from the UI), F19 (the
+  map's GeoJSON is N+1 heavy), F20 (no "forward" action on an approval task — engine-wide), F21
+  (re-linking a vehicle to the garage it is already in succeeds even if the licence was
+  cancelled — defensible, and now stated).
+
 ## [X7.3] — 2026-12-04 — Garage licences in registration and on the map
 
 The last piece of the garage and charging point licence: the **licence decides** whether a

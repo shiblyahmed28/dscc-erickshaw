@@ -6,8 +6,8 @@
 
 | | |
 | --- | --- |
-| Current phase | **X8 Reports and notifications** (next) · **X7 Garage and charging licence is 3/3 — the phase is complete** · **X6 Driving licence is 3/3 — the phase is complete and audited** (tag `phase-X6-audited`) · progress **`Revision X: 32/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
-| Last completed sub-phase | **X7.3** — Garage licences in registration and the map (2026-12-04; the registration picks only **licensed** garages (the licence decides, not the mirror column), **no manual garage creation** anywhere, the licence's number shown where the approval number was, and the demo places got their demo licences (the data migration `geo.0010`) — ADR-X59) |
+| Current phase | **X8 Reports and notifications** (next) · **X7 Garage and charging licence is 3/3 — the phase is complete and audited** (tag `phase-X7-audited`) · **X6 Driving licence is 3/3 — the phase is complete and audited** (tag `phase-X6-audited`) · progress **`Revision X: 32/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
+| Last completed sub-phase | **X7 audit** (2026-12-04) — the phase's own audit (`docs/reports/audit-phase-X7.md`): **30 findings reported, 20 accepted, all fixed, nothing deferred** (15 code/doc fixes + 4 new tests); the six remaining items (F16–F21) are follow-ups for a later phase. The audit found the **seam** between X7.2 and X7.3 — X7.2 hid a garage whose licence had *ended* (a date) while X7.3 made the *licence itself* decide (a status) — and fixed it in three places (the adoption's number, the expiry's test, the docs). |
 | In progress | nothing half built. Development is **localhost only**. |
 | **Next sub-phase** | **X8.1 — Pre-built reports and exports** (`docs/prompts/X8.1-prebuilt-reports.md`, Sonnet). The independent X6.1 review (★, a fresh session, ADR-X20/ADR-X38) is still owed. |
 | Git | **one branch, `puku`** (ADR-X45; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
@@ -74,7 +74,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 | X4 Traffic enforcement | **done, audited** (pass with deferred items; 2/2; manual tests pending) | `phase-X4`, `phase-X4-audited` |
 | X5 Manufacturer licence and model approval | **done, audited** (pass with deferred items; 5/5; 4 bugs and 1 gap fixed; manual tests pending) | `phase-X5`, `phase-X5-audited` |
 | X6 Driving licence | **done (3/3), audited** — the phase is complete and audited (tag `phase-X6-audited`) | X6.1 (the learner permit), X6.2 (the exam), X6.3 (the issue and the lifecycle) |
-| X7 Garage and charging licence | in progress (1/3) | X7.1 (the application and the verification) — done |
+| X7 Garage and charging licence | **done (3/3), audited** — 30 findings reported, 20 accepted, **all fixed**, nothing deferred; the report is `docs/reports/audit-phase-X7.md` | `phase-X7`, `phase-X7-audited` |
 | X8 Reports and notifications | not started (0/2) | — |
 | X9 Final check and documents | not started (0/2) | — |
 
