@@ -13,7 +13,37 @@ Entry template:
 ### Known gaps
 ```
 
-## [X8.1] — 2026-12-04 — The reports count the licence applications, and each chain's clock is read where that chain keeps it
+## [X8.1] — 2026-12-04 — The thirteen pre-built reports, their exports and their screens
+
+### Added
+- **The thirteen pre-built reports** — `apps/reports/catalogue.py` holds `REPORTS`, a catalogue of
+  `ReportSpec` rows (the key, the number, the title and the description in both languages, the
+  permissions that open it, the filters it accepts, the columns in order and the builder): 1
+  revenue by application or request · 2 revenue by registration and ward · 3 revenue summary ·
+  4 licence fee revenue by module · 5 dues and overdue renewals · 6 registrations by zone and
+  ward · 7 pipeline and clock breaches · 8 fitness inspections · 9 driving licences · 10
+  manufacturer licences and quota · 11 chassis ↔ registration · 12 garages and charging points ·
+  13 fines. Two endpoints read that one catalogue: `GET /reports/fixed/reports/` (the list, scoped
+  to the caller's permissions) and `GET /reports/fixed/reports/{key}/` (the run, scoped inside the
+  builder).
+- **The common filters** — the seven the prompt asks for: the period (with its own range), the
+  zones, the wards, the module and the status. The filters are part of the filter's **identity**,
+  so the cache key and the echo of the filters carry them.
+- **The export of a pre-built report** — `POST /reports/fixed/reports/{key}/export/` queues an
+  XLSX, a CSV or a PDF with the filters the screen used, and the file is built from **the same
+  rows the screen showed**. `ReportExport` gains `report_key` and `filters`, so the queue, the
+  worker, the download and the purge job need no second path (ADR-X62).
+- **The screen for the thirteen** — one generic page (`FixedReportPage`), one filter bar and one
+  export panel serve all thirteen; the report's own `columns` and `filters` decide what is shown
+  and what is offered, so a new report needs a new spec row and not a new page. The reports list
+  shows the numbered catalogue with each report's description. The column labels, the totals
+  labels and the module names are in **both** languages.
+- **The tests** — `apps/reports/tests/test_x81_reports.py` (one test per report, the revenue
+  consistency test, the export tests), `test_x81_revenue_consistency.py` (the trend and the
+  summary read the same rows), `test_x81_licence_applications.py` (the licence applications
+  count), `test_x81_filters.py` (the module and the status narrow every report) and
+  `frontend/src/features/reports/x81FixedReports.test.tsx` (the catalogue, the page, the labels,
+  the filters, the period in the query string and the empty table).
 
 ### Changed
 - **The reports and the dashboards count the licence applications** — ADR-X32's debt, paid
@@ -35,6 +65,16 @@ Entry template:
   code — and the licence fees carry the module in their prefix (`MFR_*`, `DL_*`, `GAR_*`,
   `CHG_*`). The module is part of the filter's identity, so it is in the cache key and in the
   echo of the filters.
+- **The export of a pre-built report needs the report's own permission**, not just
+  `report.export` — checked at the queue, at the build and at the download, so a caller who
+  **loses** the revenue permission cannot still fetch a revenue export they queued earlier
+  (ADR-X62).
+
+### Database (migrations: reports/0006_x81_fixed_report_export.py)
+- **`reports.ReportExport` gains `report_key` and `filters`** — the key of the pre-built report
+  the export is of (empty for a saved definition) and the filters it was asked for, kept so the
+  worker builds the file from the same rows the screen showed. Exactly one of `definition` and
+  `report_key` is set.
 
 ### Fixed
 - **The revenue consistency test file never ran** — it asked for a fixture (`full`) that lived in
@@ -42,16 +82,39 @@ Entry template:
   reports' `conftest.py`, where the two modules that use it can both reach it, and the three
   expectations that were hard-coded are now derived from the data (they had the fleet's revenue
   and the new payment's amount mixed up).
+- **The module filter was applied by only eight of the thirteen reports** — so the common
+  filters the prompt asks for did not narrow every report: the revenue rows, the revenue
+  summary, the licence-fee revenue, the registrations, the pipeline and the summary each read
+  their own module instead of the one asked for. A report knows its own module — the
+  registrations report is the registration module's — so asking for another module's rows gives
+  an empty report; the reports that span modules (the revenue ones, the pipeline) narrow by the
+  row's own module.
+- **The reports' test fixture wrote a growing area code** — `R1000` is five characters into a
+  four-character field, which failed once a session created enough registrations. The area code
+  is the **zone's** code copied at issue, so the fixture now copies the zone's.
 
 ### Docs
+- **ADR-X62** — the thirteen reports are a catalogue of fixed specs; one export path serves both
+  kinds of export.
 - **ADR-X61** — the reports count the licence applications; each chain's clock is read where that
   chain keeps it.
-- **ADR-X60** and **ADR-X59** added to the ADR index.
+- **ADR-X60** and **ADR-X59` added to the ADR index.
+- `docs/API.md` — the two fixed-report endpoints and the export endpoint.
 
 ### Known gaps
-- The thirteen X8.1 reports, their exports and their screens are not built yet (the next steps of
-  this phase). The `module` and `status` filters exist in the API; the screens come with the
-  reports.
+- The report builder's **saved** definitions still have their own path: a saved definition's
+  export is built from its dataset, not from a report's rows, and the two share the queue, the
+  worker and the download — but the fixed report's export is the one that carries the filters.
+- The frontend's **generated API schema** (`src/shared/api/schema.d.ts`) has not been
+  regenerated for the three new endpoints (`make api-types` is owed). The reports feature
+  hand-writes its types, so nothing is blocked.
+- The reports' own **masking** is none (REVISION_X §3), but the export's **retention** is only
+  the purge job's `EXPORT_KEPT_FOR`; there is no per-caller revocation of a file already made.
+
+### Manual tests
+- **Pending** (the human's): open each of the thirteen reports for last month; export two of
+  them.
+- **`make ci` and `make e2e` are still the human's gate.**
 
 ## [X7 audit] — 2026-12-04 — Audit of the garage and charging licence phase
 

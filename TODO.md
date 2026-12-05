@@ -156,15 +156,45 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
   - **Manual tests** (pending): as an officer, open a registration form and pick a garage — the picker shows only the licensed ones, each with its licence number; try to type the id of an unlicensed garage and the form refuses it; open the map — a licensed garage keeps the zone colour, a suspended one is amber, an expired or unlicensed one is grey; open the garages list and see the licence column; try to create a garage by hand and be refused.
 
 ### X8 Reports and notifications
-- [ ] **X8.1** Pre-built reports (13) and exports (Sonnet) — `docs/prompts/X8.1-prebuilt-reports.md`
-  - **Done so far (2026-12-04):** the revenue **trend and summary read the same rows** (the
+- [x] **X8.1** Pre-built reports (13) and exports (Sonnet) — `docs/prompts/X8.1-prebuilt-reports.md`
+  - **Done (2026-12-04):** the **thirteen pre-built reports** and their catalogue
+    (`apps/reports/catalogue.py`, one `ReportSpec` row each — the key, the number, the titles in
+    both languages, the permissions, the filters, the columns and the builder); the two endpoints
+    (`GET /reports/fixed/reports/` and `GET /reports/fixed/reports/{key}/`); the **common
+    filters** — the period (with its range), the zones, the wards, the module and the status — and
+    the **export** of a fixed report (`POST /reports/fixed/reports/{key}/export/`, XLSX/CSV/PDF,
+    built from the same rows the screen showed; `ReportExport.report_key` + `ReportExport.filters`,
+    the migration `reports/0006`); the revenue **trend and summary read the same rows** (the
     refund and the part-payment gap closed; ADR-X60); the reports count the **licence
     applications** (ADR-X32's debt; ADR-X61) and each chain's clock is read where that chain keeps
-    it (the registration's `Application.sla_due_on`, the licence's open task's `due_on`); the
-    filters carry a **module** (the ten system codes, derived per row) and a **status**.
-  - **Still to do:** the thirteen reports and their endpoint, the exports (the fixed reports need
-    a `report_key` on `ReportExport`), the officer's Reports screen, and the tests for the
-    thirteen.
+    it (the registration's `Application.sla_due_on`, the licence's open task's `due_on`); and the
+    **officer's screen** — one generic page, one filter bar and one export panel serve all
+    thirteen, with the column labels, the totals labels and the module names in both languages
+    (ADR-X62).
+  - **Gaps:** (1) the frontend's **generated API schema** (`src/shared/api/schema.d.ts`) has not
+    been regenerated for the three new endpoints — `make api-types` is owed (the reports feature
+    hand-writes its types, so nothing is blocked); (2) the report builder's **saved** definitions
+    keep their own export path (built from their dataset, not from a report's rows) — they share
+    the queue, the worker and the download, but only the fixed report's export carries the
+    filters; (3) the export has no **per-caller revocation** of a file already made — only the
+    purge job's `EXPORT_KEPT_FOR`; (4) a report's **columns are a contract with the screen** —
+    a new column must be added to the frontend's `MONEY_COLUMNS` / `DATE_COLUMNS` /
+    `COUNT_COLUMNS` sets to be formatted right.
+  - **Bugs found/fixed:** (1) the **module filter was applied by only eight of the thirteen
+    reports** — the common filters did not narrow every report; the revenue rows, the revenue
+    summary, the licence-fee revenue, the registrations, the pipeline and the summary each read
+    their own module instead of the one asked for (a report knows its own module — asking for
+    another module's rows gives an empty report; the reports that span modules narrow by the
+    row's own module); (2) the **revenue consistency test file never ran** — it asked for a
+    fixture that lived in a sibling test module, so every test in it errored at setup (the fixture
+    now lives in the reports' `conftest.py`, and the three hard-coded expectations are derived
+    from the data); (3) the reports' **test fixture wrote a growing area code** (`R1000` is five
+    characters into a four-character field) — it failed once a session created enough
+    registrations; the area code is the zone's code copied at issue, so the fixture now copies the
+    zone's.
+  - **Manual tests** (pending): as an officer, open each of the thirteen reports for **last month**
+    and check the numbers; export two of them (an XLSX and a PDF) and open the files; narrow a
+    report by its module and by its status and see the rows go.
 - [ ] **X8.2** Notification defaults and SMS readiness (Sonnet) — `docs/prompts/X8.2-notification-defaults.md`
 
 ### X9 Final check and documents

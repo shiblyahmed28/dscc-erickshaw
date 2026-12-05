@@ -8438,6 +8438,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/fixed/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /reports/fixed/``: the thirteen pre-built reports the caller may run.
+         *
+         *     The list is **scoped**: a report whose permission the caller does not hold is not in the
+         *     list at all, so the menu and the endpoint cannot offer something that would be refused.
+         */
+        get: operations["reports_fixed_reports_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/fixed/reports/{key}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /reports/fixed/{key}/``: run one pre-built report.
+         *
+         *     The report's own permission opens it — not the dashboard's — so a report with money in it
+         *     needs the revenue permission and a report with NIDs in it needs the audience of ADR-X49.
+         */
+        get: operations["reports_fixed_reports_retrieve_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/fixed/reports/{key}/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description X8.1: queue an export of one of the thirteen pre-built reports.
+         *
+         *     The report's **own** permission opens the export, not just ``report.export`` — a report with
+         *     money in it needs the revenue permission here too, or a caller could export what they may
+         *     not see.
+         */
+        post: operations["reports_fixed_reports_export_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/fixed/revenue-by-payee/": {
         parameters: {
             query?: never;
@@ -12477,6 +12544,7 @@ export interface components {
             readonly id: string;
             /** Format: uuid */
             readonly definition_id: string | null;
+            readonly report_key: string;
             readonly format: string;
             /** @description PENDING, READY, FAILED, or EXPIRED once a ready file's time is over. */
             readonly status: string;
@@ -12620,6 +12688,45 @@ export interface components {
             /** Format: uuid */
             version_id: string;
             reason: string;
+        };
+        /** @description X8.1: queue an export of a pre-built report — the format and the filters. */
+        FixedExportInput: {
+            format: components["schemas"]["FormatEnum"];
+            filters?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description The run of one pre-built report. */
+        FixedReport: {
+            key: string;
+            title_bn: string;
+            title_en: string;
+            columns: string[];
+            rows: {
+                [key: string]: unknown;
+            }[];
+            totals: {
+                [key: string]: unknown;
+            };
+            filters: {
+                [key: string]: unknown;
+            };
+        };
+        FixedReportCatalog: {
+            reports: components["schemas"]["FixedReportCatalogEntry"][];
+        };
+        /** @description One entry of the pre-built report list. */
+        FixedReportCatalogEntry: {
+            key: string;
+            number: number;
+            title_bn: string;
+            title_en: string;
+            description_bn: string;
+            description_en: string;
+            permissions: string[];
+            filters: string[];
+            columns: string[];
+            export_formats: string[];
         };
         /**
          * @description * `XLSX` - Excel (.xlsx)
@@ -31769,6 +31876,19 @@ export interface operations {
                  */
                 capacity?: "2" | "4";
                 from_?: string;
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -31780,6 +31900,8 @@ export interface operations {
                  *     * `custom` - custom
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description the row's own status */
+                status?: string;
                 to?: string;
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;
@@ -31830,6 +31952,19 @@ export interface operations {
                  */
                 capacity?: "2" | "4";
                 from_?: string;
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -31842,6 +31977,8 @@ export interface operations {
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
                 reason?: string;
+                /** @description the row's own status */
+                status?: string;
                 to?: string;
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;
@@ -31975,7 +32112,26 @@ export interface operations {
             };
         };
     };
-    reports_fixed_revenue_by_payee_retrieve: {
+    reports_fixed_reports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedReportCatalog"];
+                };
+            };
+        };
+    };
+    reports_fixed_reports_retrieve_2: {
         parameters: {
             query?: {
                 /**
@@ -31984,6 +32140,19 @@ export interface operations {
                  */
                 capacity?: "2" | "4";
                 from_?: string;
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -31995,6 +32164,92 @@ export interface operations {
                  *     * `custom` - custom
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description the row's own status */
+                status?: string;
+                to?: string;
+                /** @description ward id(s), comma separated or repeated */
+                ward?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedReport"];
+                };
+            };
+        };
+    };
+    reports_fixed_reports_export_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedExportInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["FixedExportInput"];
+                "multipart/form-data": components["schemas"]["FixedExportInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+        };
+    };
+    reports_fixed_revenue_by_payee_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `2` - 2
+                 *     * `4` - 4
+                 */
+                capacity?: "2" | "4";
+                from_?: string;
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                /** @description zone id(s), comma separated or repeated */
+                op_zone?: string;
+                /**
+                 * @description * `today` - today
+                 *     * `7d` - 7d
+                 *     * `30d` - 30d
+                 *     * `month` - month
+                 *     * `fy` - fy
+                 *     * `custom` - custom
+                 */
+                period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description the row's own status */
+                status?: string;
                 to?: string;
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;
@@ -32047,6 +32302,19 @@ export interface operations {
                  */
                 capacity?: "2" | "4";
                 from_?: string;
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -32058,6 +32326,8 @@ export interface operations {
                  *     * `custom` - custom
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description the row's own status */
+                status?: string;
                 to?: string;
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;
@@ -32089,6 +32359,19 @@ export interface operations {
                  */
                 capacity?: "2" | "4";
                 from_?: string;
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -32100,6 +32383,8 @@ export interface operations {
                  *     * `custom` - custom
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description the row's own status */
+                status?: string;
                 to?: string;
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;
@@ -32215,6 +32500,19 @@ export interface operations {
                  */
                 capacity?: "2" | "4";
                 from_?: string;
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -32226,6 +32524,8 @@ export interface operations {
                  *     * `custom` - custom
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description the row's own status */
+                status?: string;
                 to?: string;
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;
@@ -32257,6 +32557,19 @@ export interface operations {
                  */
                 capacity?: "2" | "4";
                 from_?: string;
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -32268,6 +32581,8 @@ export interface operations {
                  *     * `custom` - custom
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description the row's own status */
+                status?: string;
                 to?: string;
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;
@@ -32465,6 +32780,19 @@ export interface operations {
                  *     * `scans` - scans
                  */
                 metric: "revenue" | "registrations" | "applications" | "scans";
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -32476,6 +32804,8 @@ export interface operations {
                  *     * `custom` - custom
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description the row's own status */
+                status?: string;
                 to?: string;
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;
@@ -32507,6 +32837,19 @@ export interface operations {
                  */
                 capacity?: "2" | "4";
                 from_?: string;
+                /**
+                 * @description * `registration` - registration
+                 *     * `police_fitness` - police_fitness
+                 *     * `enforcement` - enforcement
+                 *     * `manufacturer` - manufacturer
+                 *     * `driving` - driving
+                 *     * `garage` - garage
+                 *     * `licensing` - licensing
+                 *     * `finance` - finance
+                 *     * `reports` - reports
+                 *     * `administration` - administration
+                 */
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -32518,6 +32861,8 @@ export interface operations {
                  *     * `custom` - custom
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description the row's own status */
+                status?: string;
                 to?: string;
                 /** @description ward id(s), comma separated or repeated */
                 ward?: string;

@@ -285,6 +285,9 @@ Dataset access is permission-specific and every result is additionally limited b
 | `/reports/fixed/revenue-by-payee/` | GET | `page.revenue` or `report.revenue`; returns gross, refunded, and net revenue by payee/channel with totals |
 | `/reports/fixed/manufacturer-production/` | GET | `report.operations` or `page.manufacturer`, and the caller must be of the DSCC or of a manufacturer organisation; one row per (manufacturer, model) with the model's own status, the MODEL licence's quota (total, used, remaining) and the chassis counts (created, approved, sold, registered, frozen); a model without a licence appears with an empty quota (X5.5, ADR-X46) |
 | `/reports/fixed/chassis-registrations/` | GET | the same audience as the production report; one row per chassis with the model, the manufacturer, the current sale (date, buyer NID in full), the registration number, the owner (name and NID in full), the zone and the ward (X5.5, ADR-X46) |
+| `/reports/fixed/reports/` | GET | The **catalogue of the thirteen pre-built reports** — only the ones the caller may run: `{reports: [{key, number, title_bn, title_en, description_bn, description_en, permissions, filters, columns, export_formats}]}` (X8.1, ADR-X62) |
+| `/reports/fixed/reports/{key}/` | GET | Runs one pre-built report. The **seven common filters** are accepted in the query string: `period` (`today`, `7d`, `30d`, `month`, `fy`, `custom`) with `from` and `to`, `op_zone` and `ward` (the zone's and the ward's **id**, not the code), `module` (one of the ten module codes) and `status`. A bad period, a bad id or an unknown module is 400. Returns `{key, title_bn, title_en, columns, rows, totals, filters}` — the **echo** of the filters used, so the screen shows what the numbers are for (X8.1, ADR-X62) |
+| `/reports/fixed/reports/{key}/export/` | POST | `{format: XLSX\|CSV\|PDF, filters?}` queues an export of the pre-built report; needs `report.export` **and** the report's own permission (a report with money in it needs the revenue permission too). The file is built from the same rows the screen showed. An export with no rows is refused (`EMPTY_EXPORT`); past 20,000 rows is `REPORT_TOO_LARGE` (X8.1, ADR-X62) |
 
 ### compliance
 | Endpoint | Methods | Notes | Phase |
@@ -414,7 +417,8 @@ The planned `/ops/` endpoints (scans, violations, complaints) were never built; 
 | `/reports/map/locate/` | GET | `?plate=` (bn or en) → zone + primary garage point; 404 outside scope | P5.3 |
 | `/geo/garages/{id}/vehicles/` | GET | vehicles of a garage within the caller's scope (`page.garages` or `page.map`) | P5.3 |
 | `/geo/{op-zones,wards,routes,restricted-roads,slow-areas,garages,…}/geojson/` | GET | optional `?bbox=minLon,minLat,maxLon,maxLat&zoom=` limits and simplifies (cached per scope) | P5.3 |
-| `/reports/saved/…`, `/reports/exports/…` | | the report builder (W11.1); there is no catalogue, run or schedule endpoint | W11.1 |
+| `/reports/saved/…`, `/reports/exports/…` | | the report builder (W11.1) — the caller's own saved definitions; there is no schedule endpoint | W11.1 |
+| `/reports/fixed/reports/…` | GET, POST | the **catalogue of the thirteen pre-built reports**, their run and their export (X8.1) — see the reports table above | X8.1 |
 | `/notify/templates/`, `/notify/event-rules/`, `/notify/messages/` | R C U | | P3.6 |
 
 ### citizen (`/api/v1/citizen/…`, citizen tokens only, always scoped to own person)
@@ -686,7 +690,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-664 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+667 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1365,6 +1369,9 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/reports/exports/{pk}/download/` | GET | `report.export` |
 | `/api/v1/reports/fixed/chassis-registrations/` | GET | `report.operations` or `page.manufacturer` |
 | `/api/v1/reports/fixed/manufacturer-production/` | GET | `report.operations` or `page.manufacturer` |
+| `/api/v1/reports/fixed/reports/` | GET | `page.reports` |
+| `/api/v1/reports/fixed/reports/{key}/` | GET | `page.reports` |
+| `/api/v1/reports/fixed/reports/{key}/export/` | POST | `report.export` |
 | `/api/v1/reports/fixed/revenue-by-payee/` | GET | `page.dashboard` |
 | `/api/v1/reports/forms-outside-system/` | GET | `report.operations` or `form.mark_legacy_paid` |
 | `/api/v1/reports/kpis/` | GET | `page.dashboard` |

@@ -142,6 +142,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X59 | A garage comes only from a licence; the picker needs a live licence, and the licence decides | Accepted (X7.3, 2026-12-04) |
 | ADR-X60 | The revenue trend and the revenue summary read the same rows; the KPI view keeps its own numbers | Accepted (X8.1, 2026-12-04) |
 | ADR-X61 | The reports count the licence applications; each chain's clock is read where that chain keeps it | Accepted (X8.1, 2026-12-04) |
+| ADR-X62 | The thirteen reports are a catalogue of fixed specs; one export path serves both kinds of export | Accepted (X8.1, 2026-12-04) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1678,3 +1679,84 @@ the licence chain's stages really do have their own SLAs.
 The tests are in `apps/reports/tests/test_x81_licence_applications.py`: a licence application is
 counted, its state lands in the right bucket, and its open task's deadline makes it a clock
 breach.
+
+### ADR-X62 The thirteen reports are a catalogue of fixed specs; one export path serves both kinds of export (2026-12-04)
+
+**Context.** X8.1 asks for thirteen ready-made reports with filters and exports, and the
+report **builder** (W11.1) already exists for a saved definition. Three things had no answer.
+
+The first is **how thirteen reports are held**. Thirteen endpoint functions with thirteen
+permission checks and thirteen filter lists would drift — a report would keep a filter another
+had dropped, or a permission would be checked in one place and not the other. The builder's
+saved definitions are the opposite: a caller's own key, columns and filters, held in a table.
+
+The second is **what an export of a fixed report is**. The export machinery is built for a
+saved `ReportDefinition`: the worker re-reads the definition and writes the file from its
+dataset. A fixed report has no definition row, so either it gets a parallel path (a second
+queue, a second worker branch, a second download check) or it is made to look like one.
+
+The third is **what "no masking" means for an export**. `REVISION_X.md` §3: the staff see the
+NID, the mobile, the email and the address in full — everywhere, and an export is a file that
+leaves the system, so it must not be the one place the numbers are softened. But the file also
+travels by e-mail, and a file sitting in the object store outlives the session that made it.
+
+**Decision.**
+
+1. **One catalogue of fixed specs.** `apps/reports/catalogue.py` holds `REPORTS`, a tuple of
+   `ReportSpec`: the key, the number (the prompt's order), the title and the description in
+   both languages, the permissions that open it, the filters it accepts, the columns in order,
+   the export formats and the builder. The list endpoint, the run endpoint, the permission
+   check, the export and the screen all read that one row — so a report's permission, its
+   filters and its columns cannot drift apart. The catalogue is **code, not data**: these
+   thirteen are the system's reports, and a caller's own is the builder's.
+2. **One endpoint, keyed.** `GET /reports/fixed/reports/` lists the reports the caller may
+   run; `GET /reports/fixed/reports/{key}/` runs one. A report's builder is a pure function of
+   `(user, filters)` — the scoping is inside the builder, so a report cannot forget it.
+3. **The common filters are the seven.** `period` (with `from` and `to`), `op_zone`, `ward`,
+   `module` and `status` — the same list for every report, and the report's own `filters` say
+   which of them it offers. The filters are part of the filter's **identity**, so the cache
+   key and the echo of the filters carry them (ADR-X61's rule for the module extends to the
+   status).
+4. **A report knows its own module.** The registrations report is the registration module's,
+   the driving licences report is the driving module's — so asking for another module's rows
+   gives an **empty** report, not a search across every table. The reports that span modules
+   (the revenue ones, the pipeline) narrow by **the row's own** module. This was a real
+   defect: only eight of the thirteen applied the filter, so the common filters did not
+   narrow every report.
+5. **One export path for both kinds of export.** `ReportExport` gains `report_key` and
+   `filters`; exactly one of `definition` and `report_key` is set. The worker branches on
+   which is set and builds the file; the queue, the poll, the download and the purge job need
+   no second path. The filters travel with the row, so the file is built from **the same rows
+   the screen showed** — the export is a snapshot of the screen, not a re-run with today's
+   data.
+6. **The report's own permission opens its export, not just `report.export`.** Checked in
+   three places: at the queue, at the build and at the download. A caller who **loses** the
+   revenue permission cannot still fetch a revenue export they queued earlier — the download
+   is refused because the report may no longer be run, not because the row is not theirs.
+7. **The export has no masking.** The rows are the rows. `REVISION_X.md` §3 says the staff
+   see the full NID, mobile, email and address everywhere; softening a file would make the
+   file the exception, and a report that cannot be read is not a report. The export lives for
+   `EXPORT_KEPT_FOR` and the purge job removes it.
+8. **A report with no rows cannot be exported.** `EMPTY_EXPORT` — a file with a header and
+   no rows is not a report, and the screen shows "no rows" instead. `REPORT_TOO_LARGE` past
+   `EXPORT_MAX_ROWS`, for the same reason: a file nobody can open is not an export.
+9. **The screen is generic.** One page, one filter bar and one export panel serve all
+   thirteen; the report's own `columns` and `filters` decide what is shown and what is
+   offered. A new report needs a new spec row, not a new page — the thirteen are the reports
+   the officers asked for, and the thirteenth to the hundredth should not cost a page each.
+
+**Consequences.** A report is one row in `REPORTS`, and everything about it — the list, the
+run, the permission, the export and the screen — reads that row. The price is that a report's
+columns are a **contract with the screen**: the frontend's `MONEY_COLUMNS`, `DATE_COLUMNS`
+and `COUNT_COLUMNS` sets decide how a value is formatted, so a new column must be added
+there to be formatted right. That is a deliberate place for the rule to live: one file, one
+list, and a value with no rule is shown as it comes.
+
+The export's permission is checked three times, and the download check is the one that
+matters: it is the only check that happens **after** the caller may have changed. The cost is
+a download that fails with a 404 rather than a 403 when the caller has lost the report's
+permission — the row exists, but the caller may not know it does.
+
+The empty export is refused. A caller who asks for a report with no rows and wants a file
+gets a refusal instead of an empty sheet; the screen's "no rows" is the answer. The cost is
+one more error code, and the gain is that nobody sends an empty file to a committee.

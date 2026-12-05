@@ -632,7 +632,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | Table | Model | Columns | Constraints |
 | --- | --- | --- | --- |
 | `reports_report_definition` | ReportDefinition | name_bn, name_en, dataset, columns, filters, period, organisation_id → iam_organisation, is_shared | — |
-| `reports_report_export` | ReportExport | definition_id → reports_report_definition, format, status, file_id → core_file, expires_at, error | — |
+| `reports_report_export` | ReportExport | definition_id → reports_report_definition, report_key, filters, format, status, file_id → core_file, expires_at, error | — |
 
 ### workflow
 
