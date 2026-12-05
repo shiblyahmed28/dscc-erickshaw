@@ -148,6 +148,7 @@ const RevenueByPayeePage = lazy(() => import('@/features/reports/pages/RevenueBy
 const ManufacturerProductionPage = lazy(
   () => import('@/features/reports/pages/ManufacturerProductionPage'),
 )
+const FixedReportPage = lazy(() => import('@/features/reports/pages/FixedReportPage'))
 
 const placeholderRoutes: RouteObject[] = ALL_MENU_ITEMS.filter(
   (i) => i.path !== '/' && !i.ready,
@@ -542,6 +543,9 @@ export const routes: RouteObject[] = [
       ),
       guarded('reports', 'page.reports', <ReportsPage />, 'nav:item.reports'),
       guarded('reports/new', 'page.reports', <ReportBuilderPage newReport />, 'nav:item.reports'),
+      // X8.1: one of the thirteen pre-built reports. The route is two segments deep, so it is
+      // never swallowed by the one-segment `reports/:id` below.
+      guarded('reports/fixed/:key', 'page.reports', <FixedReportPage />, 'nav:item.reports'),
       guarded('reports/:id/run', 'page.reports', <ReportBuilderPage />, 'nav:item.reports'),
       guarded('reports/:id', 'page.reports', <ReportBuilderPage />, 'nav:item.reports'),
       guarded(

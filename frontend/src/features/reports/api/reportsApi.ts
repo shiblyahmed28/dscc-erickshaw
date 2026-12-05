@@ -1,6 +1,9 @@
 import { apiFetch } from '@/shared/api/client'
 import type {
   ChassisRegistrationsReport,
+  FixedReportCatalogEntry,
+  FixedReportFilters,
+  FixedReportRun,
   ManufacturerProductionReport,
   PayeeRevenueReport,
   ReportDataset,
@@ -80,4 +83,42 @@ export function getManufacturerProductionReport(): Promise<ManufacturerProductio
 /** X5.5: which registration number went to which chassis. */
 export function getChassisRegistrations(): Promise<ChassisRegistrationsReport> {
   return apiFetch('/reports/fixed/chassis-registrations/')
+}
+
+/** X8.1: the pre-built reports the caller may run — the list is scoped to their permissions. */
+export async function getFixedReportCatalog(): Promise<FixedReportCatalogEntry[]> {
+  const response = await apiFetch<{ reports: FixedReportCatalogEntry[] }>('/reports/fixed/reports/')
+  return response.reports
+}
+
+/** X8.1: the filters as the query string the backend's filter parser reads. */
+export function fixedReportQuery(filters: FixedReportFilters): string {
+  const p = new URLSearchParams()
+  p.set('period', filters.period)
+  if (filters.period === 'custom') {
+    if (filters.from) p.set('from', filters.from)
+    if (filters.to) p.set('to', filters.to)
+  }
+  if (filters.op_zone) p.set('op_zone', filters.op_zone)
+  if (filters.ward) p.set('ward', filters.ward)
+  if (filters.module) p.set('module', filters.module)
+  if (filters.status) p.set('status', filters.status)
+  return p.toString()
+}
+
+/** X8.1: run one pre-built report. */
+export function getFixedReport(key: string, filters: FixedReportFilters): Promise<FixedReportRun> {
+  return apiFetch(`/reports/fixed/reports/${key}/?${fixedReportQuery(filters)}`)
+}
+
+/** X8.1: queue an export of a pre-built report, with the filters it was asked for. */
+export function createFixedReportExport(
+  key: string,
+  format: ReportExport['format'],
+  filters: FixedReportFilters,
+): Promise<ReportExport> {
+  return apiFetch(`/reports/fixed/reports/${key}/export/`, {
+    method: 'POST',
+    body: { format, filters },
+  })
 }

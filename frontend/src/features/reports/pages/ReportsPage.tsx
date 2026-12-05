@@ -10,6 +10,7 @@ import { apiFetch } from '@/shared/api/client'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { Button } from '@/shared/components/ui/button'
 import { useLang } from '@/shared/i18n/useLang'
+import { getFixedReportCatalog } from '../api/reportsApi'
 import { ExportPanel } from '../components/ExportPanel'
 
 type Definition = {
@@ -148,9 +149,39 @@ export default function ReportsPage() {
 
 function FixedReportsLinks() {
   const { t } = useTranslation('common')
+  const lang = useLang()
+  const {
+    data: catalog,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ['reports', 'fixed', 'catalog'],
+    queryFn: getFixedReportCatalog,
+  })
   return (
     <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
       <h2 className="font-semibold">{t('reports.fixedReports')}</h2>
+      {isLoading ? <p className="m-0 text-sm text-muted">{t('reports.loading')}</p> : null}
+      {isError ? <p className="m-0 text-sm text-bad">{t('reports.loadFailed')}</p> : null}
+      {catalog && catalog.length ? (
+        <ol className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+          {catalog.map((entry) => (
+            <li key={entry.key}>
+              <Link
+                className="grid gap-0.5 rounded-lg border border-line p-3 hover:bg-soft"
+                to={`/reports/fixed/${entry.key}`}
+              >
+                <span className="text-xs text-muted">
+                  {entry.number}. {lang === 'bn' ? entry.title_bn : entry.title_en}
+                </span>
+                <span className="text-xs text-muted">
+                  {lang === 'bn' ? entry.description_bn : entry.description_en}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : null}
       <div className="flex flex-wrap gap-3">
         <Can perm="report.operations">
           <Link

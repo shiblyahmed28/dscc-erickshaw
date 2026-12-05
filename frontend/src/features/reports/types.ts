@@ -45,6 +45,8 @@ export type ReportRun = {
 export type ReportExport = {
   id: string
   definition_id: string | null
+  /** X8.1: the pre-built report this export is of (empty for a saved definition). */
+  report_key: string
   format: 'XLSX' | 'CSV' | 'PDF'
   status: 'PENDING' | 'READY' | 'FAILED' | 'EXPIRED'
   expires_at: string
@@ -128,4 +130,43 @@ export type ChassisRegistrationRow = {
 export type ChassisRegistrationsReport = {
   rows: ChassisRegistrationRow[]
   totals: { row_count: number }
+}
+
+/** X8.1: the periods the backend's filter parser accepts. */
+export type ReportPeriod = 'today' | '7d' | '30d' | 'month' | 'fy' | 'custom'
+
+/** X8.1: the filters every pre-built report understands. */
+export type FixedReportFilters = {
+  period: ReportPeriod
+  from: string
+  to: string
+  op_zone: string
+  ward: string
+  module: string
+  status: string
+}
+
+/** X8.1: one entry of the pre-built report catalogue. */
+export type FixedReportCatalogEntry = {
+  key: string
+  number: number
+  title_bn: string
+  title_en: string
+  description_bn: string
+  description_en: string
+  permissions: string[]
+  filters: string[]
+  columns: string[]
+  export_formats: string[]
+}
+
+/** X8.1: the run of one pre-built report. */
+export type FixedReportRun = {
+  key: string
+  title_bn: string
+  title_en: string
+  columns: string[]
+  rows: Record<string, unknown>[]
+  totals: Record<string, string | number>
+  filters: Record<string, unknown>
 }
