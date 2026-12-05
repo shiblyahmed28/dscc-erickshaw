@@ -12,7 +12,8 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from django.db.models import Count, Q, QuerySet, Sum
+from django.db.models import Count, DateField, OuterRef, Q, QuerySet, Subquery, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from apps.core import rules
@@ -29,20 +30,30 @@ from apps.person.models import Person
 from apps.workflow.enums import (
     IN_REVIEW_STATES,
     ISSUED_STATES,
-    LICENCE_TYPES,
+    LICENCE_IN_PROGRESS_STATES,
+    OPEN_TASK_STATUSES,
     ApplicationState,
 )
-from apps.workflow.models import Application
+from apps.workflow.models import Application, ApprovalTask
 
 from . import definitions, revenue
 from .filters import Filters
 from .models import KpiDaily, VehicleStatus
 from .scope import DASHBOARD, zone_scope
 
-APPROVED_STATES = (ApplicationState.REGISTERED, *ISSUED_STATES)
+# X8.1 (ADR-X61): the reports count the licence applications too (ADR-X32's debt), and the
+# state words are the two vocabularies' — the registration's and the licence's. A bucket that
+# only knew the registration's would call every licence application "not in review".
+APPROVED_STATES = (
+    ApplicationState.REGISTERED,
+    *ISSUED_STATES,
+    ApplicationState.ISSUED,  # the licence chain's end (X3.2)
+)
 
 NIL_ZONE = "00000000-0000-0000-0000-000000000000"
-OPEN_FOR_SLA = IN_REVIEW_STATES  # W5.1: every stage status between submit and the decision
+# W5.1: every stage status between submit and the decision — for the registration chain, and for
+# the licence chain its own words (X8.1)
+OPEN_FOR_SLA = (*IN_REVIEW_STATES, *LICENCE_IN_PROGRESS_STATES)
 
 
 # ------------------------------------------------------------------ base querysets
@@ -99,12 +110,49 @@ def _zones(user: Any, f: Filters) -> list[str] | None:
 
 
 def application_qs(user: Any, f: Filters) -> QuerySet[Application]:
-    # registrations and their services only: licence applications are not counted yet (ADR-X32)
-    qs = Application.objects.select_related("op_zone", "applicant_person").exclude(
-        type__in=LICENCE_TYPES
-    )
+    """The applications the reports count: the registration chain's **and** the licence chain's.
+
+    X8.1 (ADR-X61): the licence applications count too — ADR-X32's debt, paid here. Their states
+    are the licence chain's own words, and the buckets above know them."""
+    qs = Application.objects.select_related("op_zone", "applicant_person")
     zones = _zones(user, f)
     return qs if zones is None else qs.filter(op_zone_id__in=zones)  # type: ignore[misc]
+
+
+def open_applications_qs(user: Any, f: Filters) -> QuerySet[Any]:
+    """The applications on their way — for **both** chains — each with its **effective deadline**.
+
+    X8.1 (ADR-X61): the deadline the report shows is the one the chain really keeps:
+    ``Application.sla_due_on`` for the registration chain and the open task's ``due_on`` for the
+    licence chain, which sets no such column. The task's cached ``sla_state`` is not read: it is
+    refreshed by the nightly job, so it can be a day behind the day the report shows.
+
+    The registration's own deadline wins when it has one — it is the whole application's clock,
+    while a task's is the current stage's."""
+    apps = application_qs(user, f).filter(state__in=OPEN_FOR_SLA)
+    task_due = (
+        ApprovalTask.objects.filter(application_id=OuterRef("pk"), status__in=OPEN_TASK_STATUSES)
+        .exclude(due_on=None)
+        .order_by("due_on")
+        .values("due_on")[:1]
+    )
+    return apps.annotate(
+        effective_due=Coalesce(
+            "sla_due_on",
+            Subquery(task_due),
+            output_field=DateField(),
+        )
+    )
+
+
+def clock_breached_qs(user: Any, f: Filters) -> QuerySet[Any]:
+    """The applications whose clock has run out — for **both** chains.
+
+    X8.1 (ADR-X61): the deadline is the **effective** one (see :func:`open_applications_qs`), so a
+    licence application whose open task is past its due date is a breach, even though the
+    licence chain writes no ``Application.sla_due_on``."""
+    today = timezone.localdate()
+    return open_applications_qs(user, f).filter(effective_due__lt=today)
 
 
 def scan_qs(user: Any, f: Filters) -> QuerySet[FieldScan]:
@@ -196,7 +244,6 @@ def stock(user: Any, f: Filters) -> dict[str, Any]:
 
 def kpis(user: Any, f: Filters, _stock: dict[str, Any] | None = None) -> dict[str, Any]:
     """The headline numbers for the filters (stock numbers are live, flows are for the period)."""
-    today = timezone.localdate()
     apps = application_qs(user, f)
     in_period = apps.filter(submitted_at__gte=f.start_dt, submitted_at__lt=f.end_dt)
     decided = apps.filter(decided_at__gte=f.start_dt, decided_at__lt=f.end_dt)
@@ -225,8 +272,8 @@ def kpis(user: Any, f: Filters, _stock: dict[str, Any] | None = None) -> dict[st
             "submitted": in_period.count(),
             "approved": decided.filter(state__in=APPROVED_STATES).count(),
             "rejected": decided.filter(state__in=("REJECTED", "APPEALED")).count(),
-            "in_review": apps.filter(state__in=IN_REVIEW_STATES).count(),
-            "sla_breached": apps.filter(state__in=OPEN_FOR_SLA, sla_due_on__lt=today).count(),
+            "in_review": apps.filter(state__in=OPEN_FOR_SLA).count(),
+            "sla_breached": clock_breached_qs(user, f).count(),
         },
         "revenue": rev,
     }
@@ -653,13 +700,9 @@ def drilldown(
     if kpi == "out_of_zone":
         return out_of_zone_scans(user, f).select_related("registration").order_by("-scanned_at")
     if kpi == "in_review":
-        return application_qs(user, f).filter(state__in=IN_REVIEW_STATES).order_by("sla_due_on")
+        return open_applications_qs(user, f).order_by("effective_due")
     if kpi == "sla_breached":
-        return (
-            application_qs(user, f)
-            .filter(state__in=OPEN_FOR_SLA, sla_due_on__lt=timezone.localdate())
-            .order_by("sla_due_on")
-        )
+        return clock_breached_qs(user, f).order_by("effective_due")
     if kpi == "revenue":
         return revenue.paid_invoices(user, f).order_by("-paid_at")
     raise ValueError("kpi")
@@ -678,7 +721,9 @@ def rows(kpi: str, objs: list[Any]) -> list[dict[str, Any]]:
                 "applicant_name_bn": a.applicant_person.name_bn if a.applicant_person else "",
                 "applicant_name_en": a.applicant_person.name_en if a.applicant_person else "",
                 "submitted_at": a.submitted_at,
-                "sla_due_on": a.sla_due_on,
+                # X8.1 (ADR-X61): the deadline the chain really keeps — the application's own for
+                # the registration chain, the open task's for the licence chain
+                "sla_due_on": getattr(a, "effective_due", None) or a.sla_due_on,
             }
             for a in objs
         ]

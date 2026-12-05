@@ -16,7 +16,7 @@ from django.db.models import Count, F, Q, QuerySet, Sum
 from django.utils import timezone
 
 from apps.compliance.models import FitnessCertificate
-from apps.core import pii
+from apps.core import modules, pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import user_has_permission
 from apps.enforcement import selectors as enforcement_selectors
@@ -32,10 +32,10 @@ from apps.iam.scoping import scope_queryset
 from apps.iam.selectors import effective_access, is_super_admin
 from apps.person.models import DriverProfile, Person
 from apps.police.models import InspectionBooking
-from apps.workflow.enums import LICENCE_TYPES
 from apps.workflow.models import Application
 
 from . import filters as report_filters
+from . import report_modules
 from . import selectors as report_selectors
 from .filters import Filters
 from .scope import DASHBOARD
@@ -250,23 +250,23 @@ def _scope_zone_ids(user: User, permission: str) -> list[str] | None:
 
 # which saved filters each dataset really applies; any other is refused, never ignored
 SUPPORTED_FILTERS: dict[str, frozenset[str]] = {
-    "APPLICATIONS": frozenset({"op_zone", "ward", "capacity", "status"}),
-    "PAYMENTS": frozenset({"op_zone", "ward", "capacity"}),  # only successful payments
-    "INVOICES_DUES": frozenset({"op_zone", "ward", "capacity", "status"}),
-    "FITNESS": frozenset({"op_zone", "ward", "capacity", "status"}),
-    "BOOKINGS": frozenset({"op_zone", "ward", "capacity", "status"}),
-    "VEHICLES": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "APPLICATIONS": frozenset({"op_zone", "ward", "capacity", "status", "module"}),
+    "PAYMENTS": frozenset({"op_zone", "ward", "capacity", "module"}),  # only successful payments
+    "INVOICES_DUES": frozenset({"op_zone", "ward", "capacity", "status", "module"}),
+    "FITNESS": frozenset({"op_zone", "ward", "capacity", "status", "module"}),
+    "BOOKINGS": frozenset({"op_zone", "ward", "capacity", "status", "module"}),
+    "VEHICLES": frozenset({"op_zone", "ward", "capacity", "status", "module"}),
     "OWNERS": frozenset({"op_zone", "ward", "capacity"}),
-    "DRIVERS": frozenset({"op_zone", "ward", "capacity", "status"}),
-    "CHASSIS": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "DRIVERS": frozenset({"op_zone", "ward", "capacity", "status", "module"}),
+    "CHASSIS": frozenset({"op_zone", "ward", "capacity", "status", "module"}),
     # a production row is a model, not a place: it has a capacity and a status, but no zone
     # and no ward, so those filters are not offered (ADR-X46). The model's own status is a
     # separate thing from the licence's status, so it has its own filter.
-    "MODEL_LICENCES": frozenset({"capacity", "status", "model_status"}),
-    "CASES": frozenset({"op_zone", "ward", "capacity", "status"}),
-    "ACCIDENTS": frozenset({"op_zone", "ward", "capacity", "status"}),
+    "MODEL_LICENCES": frozenset({"capacity", "status", "model_status", "module"}),
+    "CASES": frozenset({"op_zone", "ward", "capacity", "status", "module"}),
+    "ACCIDENTS": frozenset({"op_zone", "ward", "capacity", "status", "module"}),
 }
-NARROWING_FILTERS = ("op_zone", "ward", "capacity", "status", "model_status")
+NARROWING_FILTERS = ("op_zone", "ward", "capacity", "status", "model_status", "module")
 
 # technical limits (not regulated values): what one preview shows and one export file holds
 RUN_MAX_ROWS = 1000
@@ -431,11 +431,28 @@ def _plate_numbers(vehicle_ids: list[Any]) -> dict[Any, str]:
     return plates
 
 
-def _status_filter(
-    qs: QuerySet[Any], params: Mapping[str, Any], field: str = "status"
-) -> QuerySet[Any]:
-    status = str(params.get("status") or "").strip()
-    return qs.filter(**{field: status}) if status else qs
+def _status_filter(qs: QuerySet[Any], filters: Filters, field: str = "status") -> QuerySet[Any]:
+    """Narrow a queryset by the **status** filter (X8.1).
+
+    The status is one of the parsed filters now, not a raw parameter, so the query string and
+    the saved definition go through the same validation and the same value."""
+    return qs.filter(**{field: filters.status}) if filters.status else qs
+
+
+def _module_filter(rows: list[dict[str, Any]], module: str) -> list[dict[str, Any]]:
+    """Keep only the rows of one **module** (X8.1).
+
+    The module is **derived** from the row, because no domain model carries one: an
+    application by its type, a licence by its kind, a fee by its code
+    (``report_modules``). The filter runs on the rows rather than on the query, because the
+    derivation is per row and not per queryset — and because one builder may hold several
+    modules at once (the invoices hold the registration chain's, the fitness module's and the
+    licence modules').
+
+    The row's own ``module`` column wins, so a builder that knows its module says so."""
+    if not module:
+        return rows
+    return [row for row in rows if report_modules.module_of_row(row) == module]
 
 
 def _report_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -463,11 +480,10 @@ def _report_totals(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def rows_applications(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
-    f, params = _definition_filters(definition)
+    f, _params = _definition_filters(definition)
     permission = _scope_permission(user, "application.view", "page.applications")
-    qs = Application.objects.select_related("applicant_person", "op_zone").exclude(
-        type__in=LICENCE_TYPES  # not counted by reports yet (ADR-X32, X8.1)
-    )
+    # X8.1 (ADR-X61): the licence applications are counted too — ADR-X32's debt, paid here
+    qs = Application.objects.select_related("applicant_person", "op_zone")
     qs = _scope(
         qs,
         user,
@@ -483,7 +499,7 @@ def rows_applications(user: User, definition: Mapping[str, Any]) -> list[dict[st
     if f.capacity:
         qs = qs.filter(vehicle__passenger_capacity=f.capacity)
     qs = _apply_period(qs, "submitted_at", f, datetime_field=True)
-    qs = _status_filter(qs, params, "state")
+    qs = _status_filter(qs, f, "state")
     out = []
     for a in qs.order_by("-submitted_at"):
         out.append(
@@ -496,6 +512,9 @@ def rows_applications(user: User, definition: Mapping[str, Any]) -> list[dict[st
                 "applicant_name_en": a.applicant_person.name_en if a.applicant_person else "",
                 "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None,
                 "sla_due_on": a.sla_due_on.isoformat() if a.sla_due_on else None,
+                # X8.1: the module of the application (the filter reads it, the column list does
+                # not show it — a report's columns are the ones the definition asks for)
+                "module": report_modules.module_of_application(str(a.type)),
             }
         )
     return out
@@ -545,13 +564,16 @@ def rows_payments(user: User, definition: Mapping[str, Any]) -> list[dict[str, A
                 "channel": p.channel,
                 "paid_at": p.paid_at.isoformat() if p.paid_at else None,
                 "registration_no": reg.registration_no if reg else "",
+                # X8.1: the module of the money (the filter reads it, the column list does not
+                # show it — a report's columns are the ones the definition asks for)
+                "module": report_modules.module_of_invoice(p.invoice) if p.invoice else "",
             }
         )
     return out
 
 
 def rows_invoices_dues(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
-    f, params = _definition_filters(definition)
+    f, _params = _definition_filters(definition)
     permission = _scope_permission(user, "report.revenue", "page.revenue")
     qs = (
         _scoped_invoices(user, permission)
@@ -560,7 +582,7 @@ def rows_invoices_dues(user: User, definition: Mapping[str, Any]) -> list[dict[s
     )
     qs = _narrow_invoices(qs, f)
     qs = _apply_period(qs, "issue_date", f)
-    qs = _status_filter(qs, params)
+    qs = _status_filter(qs, f)
     today = timezone.localdate()
     out = []
     for i in qs.order_by("-issue_date", "-invoice_no"):
@@ -588,13 +610,16 @@ def rows_invoices_dues(user: User, definition: Mapping[str, Any]) -> list[dict[s
                     if app and app.op_zone
                     else ""
                 ),
+                # X8.1: the module of the money (the filter reads it, the column list does not
+                # show it — a report's columns are the ones the definition asks for)
+                "module": report_modules.module_of_invoice(i),
             }
         )
     return out
 
 
 def rows_fitness(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
-    f, params = _definition_filters(definition)
+    f, _params = _definition_filters(definition)
     permission = _scope_permission(user, "page.fitness", "inspection.record")
     qs = FitnessCertificate.objects.select_related("vehicle__op_zone", "inspection")
     qs = _scope_fitness(qs, user, permission)
@@ -612,7 +637,7 @@ def rows_fitness(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
     if f.capacity:
         qs = qs.filter(vehicle__passenger_capacity=f.capacity)
     qs = _apply_period(qs, "issued_on", f)
-    qs = _status_filter(qs, params)
+    qs = _status_filter(qs, f)
     plates = _plate_numbers(list(qs.values_list("vehicle_id", flat=True)))
     out = []
     for c in qs.order_by("-issued_on"):
@@ -625,13 +650,14 @@ def rows_fitness(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
                 "issued_on": c.issued_on.isoformat() if c.issued_on else None,
                 "valid_until": c.valid_until.isoformat() if c.valid_until else None,
                 "zone": v.op_zone.code if v and v.op_zone else "",
+                "module": modules.POLICE_FITNESS,  # X8.1: a fitness certificate is one module's
             }
         )
     return out
 
 
 def rows_bookings(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
-    f, params = _definition_filters(definition)
+    f, _params = _definition_filters(definition)
     permission = _scope_permission(user, "page.police_bookings", "slot.manage")
     qs = InspectionBooking.objects.select_related(
         "application__vehicle__op_zone", "place", "division"
@@ -651,7 +677,7 @@ def rows_bookings(user: User, definition: Mapping[str, Any]) -> list[dict[str, A
     if f.capacity:
         qs = qs.filter(application__vehicle__passenger_capacity=f.capacity)
     qs = _apply_period(qs, "scheduled_on", f)
-    qs = _status_filter(qs, params)
+    qs = _status_filter(qs, f)
     plates = _plate_numbers(list(qs.values_list("application__vehicle_id", flat=True)))
     out = []
     for b in qs.order_by("-scheduled_on"):
@@ -664,6 +690,7 @@ def rows_bookings(user: User, definition: Mapping[str, Any]) -> list[dict[str, A
                 "scheduled_on": b.scheduled_on.isoformat() if b.scheduled_on else None,
                 "status": b.status,
                 "division": b.division.code if b.division else "",
+                "module": modules.POLICE_FITNESS,  # X8.1: an inspection booking is one module's
             }
         )
     return out
@@ -687,9 +714,9 @@ def _visible_arrears(user: User, registration_ids: list[Any]) -> dict[Any, Decim
 
 
 def rows_vehicles(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
-    f, params = _definition_filters(definition)
+    f, _params = _definition_filters(definition)
     qs = report_selectors.status_qs(user, f, permission="page.vehicles")
-    qs = _status_filter(qs, params, "registration_status")
+    qs = _status_filter(qs, f, "registration_status")
     qs = _apply_period(qs, "valid_from", f)
     rows = list(qs.order_by("registration_no")[: EXPORT_MAX_ROWS + 1])
     wards = dict(
@@ -710,6 +737,7 @@ def rows_vehicles(user: User, definition: Mapping[str, Any]) -> list[dict[str, A
                 "registration_status": r.registration_status,
                 "legally_eligible": r.legally_eligible,
                 "arrears": f"{arrears.get(r.pk, Decimal('0')):.2f}",
+                "module": modules.REGISTRATION,  # X8.1: a registration is one module's
             }
         )
     return out
@@ -770,7 +798,7 @@ def rows_owners(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any
 
 
 def rows_drivers(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
-    f, params = _definition_filters(definition)
+    f, _params = _definition_filters(definition)
     permission = _scope_permission(user, "page.drivers")
     assignments = DriverAssignment.objects.filter(period__contains=timezone.localdate())
     assignments = _scope(
@@ -796,11 +824,18 @@ def rows_drivers(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
         .prefetch_related("licences")
         .distinct()
     )
-    qs = _status_filter(qs, params, "licences__status")
+    qs = _status_filter(qs, f, "licences__status")
     out = []
     for d in qs.order_by("person__name_en"):
         p = d.person
         active = d.licences.filter(status="ACTIVE").order_by("-created_at").first()
+        # X8.1: the module comes from the **licensing** licence (the driving licence of X6.3),
+        # not from the legacy driver card — the card is the old W9.2 record and has no kind
+        driving = (
+            p.licences.filter(kind="DRIVING", status="ACTIVE").order_by("-created_at").first()
+            if p
+            else None
+        )
         out.append(
             {
                 "name_bn": p.name_bn if p else "",
@@ -808,13 +843,21 @@ def rows_drivers(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
                 "driver_no": d.driver_no,
                 "licence_no": active.licence_no if active else "",
                 "licence_status": active.status if active else "",
+                # X8.1: the module of the driver's driving licence; a driver with no driving
+                # licence belongs to no licence module, and the driver's own row is the
+                # registration module's
+                "module": (
+                    report_modules.module_of_licence(str(driving.kind))
+                    if driving is not None
+                    else modules.REGISTRATION
+                ),
             }
         )
     return out
 
 
 def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
-    f, params = _definition_filters(definition)
+    f, _params = _definition_filters(definition)
     qs = ChassisMaster.objects.select_related(
         "manufacturer",
         "approved_model",
@@ -844,7 +887,7 @@ def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
     if f.capacity:
         qs = qs.filter(seat_capacity=f.capacity)
     qs = _apply_period(qs, "created_at", f, datetime_field=True)
-    qs = _status_filter(qs, params)
+    qs = _status_filter(qs, f)
     # The X5.5 columns carry the owner's and the buyer's NID in full. They are shown to the two
     # audiences of the X5.5 reports (the DSCC and the manufacturer); a caller outside them -
     # a Police user with `chassis.view`, say - keeps the four columns the dataset had before
@@ -858,6 +901,7 @@ def rows_chassis(user: User, definition: Mapping[str, Any]) -> list[dict[str, An
                 "make": c.manufacturer.name_en,
                 "model": c.model,
                 "status": c.status,
+                "module": modules.MANUFACTURER,  # X8.1: a chassis is one module's
                 **_chassis_extra(c, extended=extended),
             }
         )
@@ -946,9 +990,8 @@ def _narrow_model_licences(
     status and the approved model's status. A model may be withdrawn while its licence is still
     active, so each has its own filter."""
     f, params = _definition_filters(definition)
-    status = str(params.get("status") or "").strip()
-    if status:
-        rows = [row for row in rows if row["licence_status"] == status]
+    if f.status:
+        rows = [row for row in rows if row["licence_status"] == f.status]
     model_status = str(params.get("model_status") or "").strip()
     if model_status:
         rows = [row for row in rows if row["model_status"] == model_status]
@@ -983,13 +1026,14 @@ def rows_model_licences(user: User, definition: Mapping[str, Any]) -> list[dict[
             "chassis_sold": row["chassis_sold"],
             "chassis_registered": row["chassis_registered"],
             "chassis_frozen": row["chassis_frozen"],
+            "module": modules.MANUFACTURER,  # X8.1: a model's licence is one module's
         }
         for row in rows
     ]
 
 
 def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
-    f, params = _definition_filters(definition)
+    f, _params = _definition_filters(definition)
     # exactly the cases the case list of the API shows (case.manage or case.view, X1.5)
     qs = enforcement_selectors.readable_cases(user)
     if f.op_zones:
@@ -1006,7 +1050,7 @@ def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]
     if f.capacity:
         qs = qs.filter(registration__vehicle__passenger_capacity=f.capacity)
     qs = _apply_period(qs, "filed_at", f, datetime_field=True)
-    qs = _status_filter(qs, params)
+    qs = _status_filter(qs, f)
     # filtered through ids: a join must never list (and add up) a case twice
     rows = (
         enforcement_selectors.case_queryset()
@@ -1032,13 +1076,14 @@ def rows_cases(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]
                 "status": c.status,
                 "fine_amount": str(c.fine_amount),
                 "filed_at": c.filed_at.isoformat() if c.filed_at else None,
+                "module": modules.ENFORCEMENT,  # X8.1: a case is one module's
             }
         )
     return out
 
 
 def rows_accidents(user: User, definition: Mapping[str, Any]) -> list[dict[str, Any]]:
-    f, params = _definition_filters(definition)
+    f, _params = _definition_filters(definition)
     qs = enforcement_selectors.readable_accidents(user)  # exactly what the list shows (X4.2)
     if f.op_zones:
         qs = qs.filter(vehicles__vehicle__op_zone_id__in=_uuid_ids(f.op_zones))
@@ -1051,7 +1096,7 @@ def rows_accidents(user: User, definition: Mapping[str, Any]) -> list[dict[str, 
     if f.capacity:
         qs = qs.filter(vehicles__vehicle__passenger_capacity=f.capacity)
     qs = _apply_period(qs, "accident_date", f)
-    qs = _status_filter(qs, params)
+    qs = _status_filter(qs, f)
     # filtered through ids: a join must never list an accident twice
     rows = list(
         enforcement_selectors.accident_queryset()
@@ -1072,6 +1117,7 @@ def rows_accidents(user: User, definition: Mapping[str, Any]) -> list[dict[str, 
                 "accident_date": a.accident_date.isoformat(),
                 "location": a.location_en,
                 "status": a.status,
+                "module": modules.ENFORCEMENT,  # X8.1: an accident is one module's
             }
         )
     return out
@@ -1107,10 +1153,13 @@ def run_definition(definition: Mapping[str, Any], user: User) -> list[dict[str, 
     if ignored:
         raise BusinessRuleError.from_code("REPORT_FILTER_UNSUPPORTED", filters=", ".join(ignored))
     try:
-        _definition_filters(definition)
+        parsed, _params = _definition_filters(definition)
     except (TypeError, ValueError) as exc:
         raise BusinessRuleError.from_code("REPORT_FILTER_INVALID") from exc
     rows = builder(user, definition)
+    # X8.1: the module filter runs on the rows, because the module is derived per row (the
+    # row's own application type, licence kind or fee code) and not per queryset
+    rows = _module_filter(rows, parsed.module)
     return [{cid: row.get(cid) for cid in columns} for row in rows]
 
 

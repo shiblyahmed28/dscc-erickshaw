@@ -139,6 +139,9 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X56 | The garage application has its own chain, its own form and its own papers; the generic engine is tested on the types that still carry it | Accepted (X7.1, 2026-12-04) |
 | ADR-X57 | A reverse migration deletes its own row with raw SQL, not with the ORM — the ORM's collector asks tables that the teardown has already dropped | Accepted (X7.1, 2026-12-04) |
 | ADR-X58 | One garage application may issue two licences; the places are created with them, and the expiry is driven by the place's own last day | Accepted (X7.2, 2026-12-04) |
+| ADR-X59 | A garage comes only from a licence; the picker needs a live licence, and the licence decides | Accepted (X7.3, 2026-12-04) |
+| ADR-X60 | The revenue trend and the revenue summary read the same rows; the KPI view keeps its own numbers | Accepted (X8.1, 2026-12-04) |
+| ADR-X61 | The reports count the licence applications; each chain's clock is read where that chain keeps it | Accepted (X8.1, 2026-12-04) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1618,3 +1621,60 @@ the invoices' `paid_total` with no refunds taken off, and its fee split is still
 `line_total` of the paid invoices. That is now the view's own definition, used for the KPI
 history, and the reports read the payments. If the two ever need to agree again, the view is
 the thing to change — not the summary.
+
+### ADR-X61 The reports count the licence applications; each chain's clock is read where that chain keeps it (2026-12-04)
+
+**Context.** ADR-X32 left a debt with its own words: *"Reports and dashboards do not count
+licence applications yet (X8.1)."* X8.1 pays it. The exclusion was in two places — the
+applications dataset (`rows_applications`) and the dashboard's queryset (`application_qs`) — and
+both had the same reason: the licence chain's **state words** are not the registration chain's,
+so a bucket written for registrations would call every licence application "not in review" and
+every licence decision "not approved".
+
+**Decision.**
+
+1. **The licence applications count.** The exclusion goes. `application_qs` and
+   `rows_applications` return every application, of both chains.
+2. **The buckets know both vocabularies.** `in review` is the registration chain's
+   `IN_REVIEW_STATES` **and** the licence chain's `LICENCE_IN_PROGRESS_STATES`; `approved` is
+   `REGISTERED` **and** `READY_FOR_COLLECTION`/`COLLECTED` **and** the licence chain's `ISSUED`.
+   A licence application that reached `ISSUED` is approved; a licence application at
+   `EXAM_PASSED` is in review.
+3. **Each chain's clock is read where that chain keeps it.** The registration chain writes
+   `Application.sla_due_on` at the submit (W5.1). The licence chain sets no such column — its
+   deadline is the **open task's** `due_on` (the step's SLA working days). The report reads
+   both and calls the result the **effective deadline**: the application's own when it has one
+   (the whole application's clock), the open task's otherwise (the current stage's clock). A
+   clock breach is an effective deadline before today, in either chain.
+4. **The task's cached `sla_state` is not read.** It is refreshed by the nightly job
+   (`workflow.engine.refresh_sla`), so it can be a day behind the day the report shows. The
+   report compares the deadline with today itself, so it is always fresh.
+5. **The dashboard's registration pipeline stays registration-shaped.** `dashboard.pipeline`
+   counts `NEW` and `REGULARISE` through the registration's roles (verification officer,
+   inspector, countersigner) — it is the registration funnel, and the licence chains have their
+   own stages. The X8.1 report "pipeline and clock breaches" is a separate dataset.
+6. **The KPI view keeps its own numbers.** `rpt_kpi_daily`'s `apps` CTE counts every
+   application with a `submitted_at`, so the applications trend already included the licence
+   ones. Its `approved` and `breaches` CTEs still know only the registration's words — but
+   nothing reads those two columns (the live KPI does), so the view is left alone rather than
+   migrated for a number nobody shows. The rule of ADR-X60 applies here too: **the report reads
+   the rows; the view is the view's own business.**
+
+**Consequences.** A licence application now shows in the applications report, in the dashboard's
+"in review" and "approved" numbers, and in the clock-breach drill-down — with its real deadline,
+not a blank.
+
+The cost is a second vocabulary in the reports. A reader of `selectors.py` now sees two sets of
+state words and must know which chain a state belongs to. That is the price of counting the
+licence applications at all, and it is paid in one place (`OPEN_FOR_SLA`, `APPROVED_STATES`)
+rather than in each query.
+
+The two chains' numbers are also on different clocks now: the registration's is the whole
+application's deadline from the submit, the licence's is the current stage's from the task's
+activation. A licence application can therefore be "in review" long after its registration
+counterpart would have breached. That is the truth of the two chains, not a report's artefact —
+the licence chain's stages really do have their own SLAs.
+
+The tests are in `apps/reports/tests/test_x81_licence_applications.py`: a licence application is
+counted, its state lands in the right bucket, and its open task's deadline makes it a clock
+breach.

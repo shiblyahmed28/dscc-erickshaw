@@ -13,6 +13,46 @@ Entry template:
 ### Known gaps
 ```
 
+## [X8.1] — 2026-12-04 — The reports count the licence applications, and each chain's clock is read where that chain keeps it
+
+### Changed
+- **The reports and the dashboards count the licence applications** — ADR-X32's debt, paid
+  (ADR-X61). `application_qs` and `rows_applications` no longer leave the licence chain out, so
+  a driving, manufacturer, garage or model application is in the applications report and in the
+  dashboard's numbers.
+- **The buckets know both state vocabularies** — "in review" is the registration chain's
+  `IN_REVIEW_STATES` **and** the licence chain's `LICENCE_IN_PROGRESS_STATES`; "approved" adds
+  the licence chain's `ISSUED`. Before, a bucket written for registrations called every licence
+  application "not in review" and every issued licence "not approved".
+- **Each chain's clock is read where that chain keeps it** — the registration chain writes
+  `Application.sla_due_on` at the submit, the licence chain sets no such column and its deadline
+  is the **open task's** `due_on`. The report reads both and calls the result the **effective
+  deadline**; the application's own wins when it has one. The task's cached `sla_state` is not
+  read — the nightly job may be a day behind.
+- **The reports have a `module` filter** — the ten system module codes, beside the date, the
+  zone, the ward and the status. No domain model carries a module, so it is **derived per row**
+  (`reports/report_modules.py`): an application by its type, a licence by its kind, a fee by its
+  code — and the licence fees carry the module in their prefix (`MFR_*`, `DL_*`, `GAR_*`,
+  `CHG_*`). The module is part of the filter's identity, so it is in the cache key and in the
+  echo of the filters.
+
+### Fixed
+- **The revenue consistency test file never ran** — it asked for a fixture (`full`) that lived in
+  a sibling test module, so every test in it errored at setup. The fixture now lives in the
+  reports' `conftest.py`, where the two modules that use it can both reach it, and the three
+  expectations that were hard-coded are now derived from the data (they had the fleet's revenue
+  and the new payment's amount mixed up).
+
+### Docs
+- **ADR-X61** — the reports count the licence applications; each chain's clock is read where that
+  chain keeps it.
+- **ADR-X60** and **ADR-X59** added to the ADR index.
+
+### Known gaps
+- The thirteen X8.1 reports, their exports and their screens are not built yet (the next steps of
+  this phase). The `module` and `status` filters exist in the API; the screens come with the
+  reports.
+
 ## [X7 audit] — 2026-12-04 — Audit of the garage and charging licence phase
 
 The phase's own audit (`docs/reports/audit-phase-X7.md`): **30 findings reported** (12 for X7.1,

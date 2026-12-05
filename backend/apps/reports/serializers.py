@@ -6,6 +6,7 @@ from django.utils import timezone
 from rest_framework import serializers as s
 
 from apps.core.messages import MESSAGES, message_pair
+from apps.core.modules import MODULE_CODES
 
 from .enums import DatasetKind, ExportFormat, ExportStatus
 from .filters import PERIODS
@@ -19,6 +20,9 @@ class FilterParams(s.Serializer[Any]):
     period = s.ChoiceField(choices=list(PERIODS), required=False, default="today")
     from_ = s.DateField(required=False)
     to = s.DateField(required=False)
+    # X8.1: the module and the status narrow the rows of a report
+    module = s.ChoiceField(choices=list(MODULE_CODES), required=False)
+    status = s.CharField(required=False, help_text="the row's own status")
 
 
 class TrendParams(FilterParams):
@@ -57,6 +61,7 @@ class ReportDefinitionInputSerializer(s.Serializer[Any]):
             "end",
             "status",
             "model_status",
+            "module",
         }
         invalid_filters = sorted(set(attrs.get("filters", {})) - allowed_filters)
         if invalid_filters:

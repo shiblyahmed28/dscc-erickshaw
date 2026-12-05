@@ -104,15 +104,17 @@ def test_a_refunded_payment_is_taken_off_the_trend_and_the_summary_alike(full, a
     ``paid_total`` and never takes a refund off), so the trend was bigger than the summary by
     exactly the refund."""
     actor = full.actor
+    before = Decimal(revenue.summary(admin, f())["total"])
     _inv, payment = _pay(actor)
-    assert revenue.summary(admin, f())["total"] == "5750.00"
+    amount = Decimal(payment.amount)
+    assert Decimal(revenue.summary(admin, f())["total"]) == before + amount
 
     _refund(ops, payment)
 
     summary = revenue.summary(admin, f())
-    assert summary["refunded"] == f"{Decimal(payment.amount):.2f}"
-    assert summary["gross"] == f"{Decimal('5750.00') + Decimal(payment.amount):.2f}"
-    assert summary["total"] == "5750.00"  # the refund took the whole payment off
+    assert summary["refunded"] == f"{amount:.2f}"
+    assert summary["gross"] == f"{before + amount:.2f}"
+    assert summary["total"] == f"{before:.2f}"  # the refund took the whole payment off
 
     trend = selectors.trends(admin, "revenue", f())
     assert sum(Decimal(p["value"]) for p in trend["points"]) == Decimal(summary["total"])
@@ -142,7 +144,9 @@ def test_the_trend_reads_the_payments_and_the_refunds_and_not_the_view(full, adm
     from django.utils import timezone
 
     actor = full.actor
+    before = Decimal(revenue.summary(admin, f())["total"])
     _inv, payment = _pay(actor)
+    amount = Decimal(payment.amount)
     yesterday = timezone.now() - timedelta(days=1)
     Payment.objects.filter(pk=payment.pk).update(paid_at=yesterday)
     _inv.refresh_from_db()
@@ -153,10 +157,10 @@ def test_the_trend_reads_the_payments_and_the_refunds_and_not_the_view(full, adm
     by_day = {p["bucket"]: Decimal(p["value"]) for p in trend["points"]}
     today = timezone.localdate().isoformat()
     yesterday_iso = (timezone.localdate() - timedelta(days=1)).isoformat()
-    # the refund was paid out today, so today's bucket is the negative of the payment
-    assert by_day[today] == -Decimal(payment.amount)
+    # the refund was paid out today, so today's bucket is the fleet's money minus the refund
+    assert by_day[today] == before - amount
     # and the payment itself, dated yesterday, is in yesterday's bucket
-    assert by_day[yesterday_iso] == Decimal("5750.00")
+    assert by_day[yesterday_iso] == amount
 
 
 def test_a_refund_paid_out_on_another_day_lands_on_that_day(full, admin, ops):
@@ -167,7 +171,9 @@ def test_a_refund_paid_out_on_another_day_lands_on_that_day(full, admin, ops):
     from django.utils import timezone
 
     actor = full.actor
+    before = Decimal(revenue.summary(admin, f())["total"])
     _inv, payment = _pay(actor)
+    amount = Decimal(payment.amount)
     r = refunds.request_refund(
         actor=ops.asker, payment_id=payment.pk, amount=None, reason="wrong fee"
     )
@@ -185,9 +191,10 @@ def test_a_refund_paid_out_on_another_day_lands_on_that_day(full, admin, ops):
     by_day = {p["bucket"]: Decimal(p["value"]) for p in trend["points"]}
     yesterday_iso = (timezone.localdate() - timedelta(days=1)).isoformat()
     today_iso = timezone.localdate().isoformat()
-    # both the payment and its refund are on yesterday, so yesterday nets to zero
-    assert by_day[yesterday_iso] == Decimal("0.00")
-    assert by_day[today_iso] == Decimal("0.00")
+    # the refund was moved to yesterday, so **yesterday** carries the refund (negative) and
+    # **today** still carries the payment it refunded — the refund is dated by its own payout day
+    assert by_day[yesterday_iso] == -amount
+    assert by_day[today_iso] == before + amount
 
 
 def test_the_revenue_is_scoped_by_the_right_that_opens_it(full, admin, person):

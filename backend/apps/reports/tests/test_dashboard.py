@@ -6,8 +6,8 @@ import pytest
 from apps.fleet.models import VehicleGarage, open_period
 from apps.fleet.tests.factories import make_garage, make_ward
 from apps.reports import dashboard, selectors
-from apps.reports.tests.conftest import _seeds, fleet  # noqa: F401
-from apps.reports.tests.test_reports import admin, api, f, full  # noqa: F401
+from apps.reports.tests.conftest import _seeds, fleet, full  # noqa: F401
+from apps.reports.tests.test_reports import admin, api, f  # noqa: F401
 from apps.workflow.models import Application
 from apps.workflow.tests.test_engine import masters, person, world  # noqa: F401
 from apps.workflow.tests.test_issuance import object_store  # noqa: F401

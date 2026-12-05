@@ -157,6 +157,14 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ### X8 Reports and notifications
 - [ ] **X8.1** Pre-built reports (13) and exports (Sonnet) — `docs/prompts/X8.1-prebuilt-reports.md`
+  - **Done so far (2026-12-04):** the revenue **trend and summary read the same rows** (the
+    refund and the part-payment gap closed; ADR-X60); the reports count the **licence
+    applications** (ADR-X32's debt; ADR-X61) and each chain's clock is read where that chain keeps
+    it (the registration's `Application.sla_due_on`, the licence's open task's `due_on`); the
+    filters carry a **module** (the ten system codes, derived per row) and a **status**.
+  - **Still to do:** the thirteen reports and their endpoint, the exports (the fixed reports need
+    a `report_key` on `ReportExport`), the officer's Reports screen, and the tests for the
+    thirteen.
 - [ ] **X8.2** Notification defaults and SMS readiness (Sonnet) — `docs/prompts/X8.2-notification-defaults.md`
 
 ### X9 Final check and documents
@@ -219,7 +227,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - Built: licence types and 13 neutral states (ADR-X32), fee-first gate (`workflow/licence_apps.py`), licence chains, `ISSUE_LICENCE` (`licensing/application_issue.py`) and `licensing.services.renew`, 12 fee codes, `LICENCE_DOCS_<TYPE>` settings and document types, NID counter parts, citizen and staff API, officer review page, citizen chooser, licence-application page and 5-tab nav.
 - Review: in-session `phase-reviewer` PASS WITH FIXES (0 high, 5 medium fixed; 3 of 9 low fixed). Independent review 2026-12-02 (fresh `phase-reviewer`, session not cleared): PASS WITH FIXES (0 high, 3 medium, 10 low); M2, M3 and lows 7, 8, 9, 12 fixed, M1 documented (`Refs: X3.2 review`).
 - **Follow-ups (independent review):** (M1) licence applications have no operating zone: only all-zones officers get their tasks (decided 2026-12-02: zone officers should; see "Decided by the human"); (L4) a renewal window setting per kind (renewals can be stacked today); (L5) `transitions` should refuse licence words for registration types and the reverse; (L6) a reversed application or licence fee does nothing yet (`reversals.py` handles registration and form fees only); (L10) no citizen "Renew" button; (L11) the review page shows raw section and field keys until the module forms give labels; (L13) GARAGE_LICENCE never charges CHG_LIC nor issues a CHARGING licence (X7); `docs_verified` keeps a superseded REJECTED row (gate behaviour from before X3.2).
-- **Gaps:** module forms and providers (X5–X7; the manufacturer card opens with X5); reports and dashboards do not count licence applications (X8.1); rejection letter wording (X5–X7); no counter screen for licence applications; new default roles (X3.5); unpaid applications never expire; no licence-fee deadline job.
+- **Gaps:** module forms and providers (X5–X7; the manufacturer card opens with X5); ~~reports and dashboards do not count licence applications~~ (**done in X8.1, ADR-X61** — the licence applications count and each chain's clock is read where that chain keeps it); rejection letter wording (X5–X7); no counter screen for licence applications; new default roles (X3.5); unpaid applications never expire; no licence-fee deadline job.
 - **Bugs:** found and fixed: the five review mediums (see CHANGELOG). Open: none known.
 - **Follow-ups (review lows):** `attach_documents` should check purpose and MIME like `citizen.services._own_files`; `MineTabPage` shows two h1 headings; `licenceAppApi.ts` uses untyped paths instead of the `schema.d.ts` client; double-counting risk for GARAGE and DRIVING in X6/X7; the decision step fallback picks the last non-citizen task (committee or police tasks after DECISION in X3.3/X3.4 would move it); a policy edit could remove ISSUE or LICENCE_FEE (consider a gate).
 - **Manual tests (result: pending):** as a citizen, open the chooser; start a garage licence; see the fee screen first. Officers who handle licence applications need their role for all zones (M1).

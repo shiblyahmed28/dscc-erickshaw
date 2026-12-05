@@ -29,11 +29,16 @@ from apps.compliance.models import (
     Inspection,
     InspectionCentre,
 )
+from apps.core import rules
+from apps.core.models import RegulatoryRule
 from apps.finance import invoices
 from apps.fleet.enums import RegistrationStatus
 from apps.fleet.models import Registration, VehicleOwnership, open_period
 from apps.fleet.tests.factories import make_row_vehicle, make_zone
-from apps.ops.tests.conftest import square
+from apps.ops import services as scans
+from apps.ops.tests.conftest import IN_ZONE, square
+from apps.reports import cache
+from apps.workflow.models import Application
 from apps.workflow.tests.test_engine import masters, person, world  # noqa: F401
 from apps.workflow.tests.test_limits import owner_of
 
@@ -124,3 +129,34 @@ def fleet(world):
         world=world, a=a, b=b, actor=actor, o1=o1, o2=o2, owed=owed,
         r1=r1, r2=r2, r3=r3, r4=r4, r5=r5, r6=r6, r7=r7,
     )  # fmt: skip
+
+
+@pytest.fixture
+def full(fleet):
+    """The fleet plus scans, applications and a lowered NID limit."""
+    now = timezone.now()
+    RegulatoryRule.objects.filter(code="MAX_REG_PER_NID", effective_to__isnull=True).update(
+        value={"limit": 2, "mode": "WARN"}
+    )
+    rules.bump_version()
+    actor = fleet.actor
+    scans.record_scan(actor=actor, registration=fleet.r1, lon=IN_ZONE[0], lat=IN_ZONE[1])
+    scans.record_scan(actor=actor, registration=fleet.r2, lon=IN_ZONE[0], lat=IN_ZONE[1])
+    scans.record_scan(actor=actor, registration=fleet.r6, lon=IN_ZONE[0], lat=IN_ZONE[1])  # B in A
+
+    def app(n, zone, state, *, sla_days, decided=False):
+        return Application.objects.create(
+            application_no=f"APP-R-{n}", type="NEW", state=state, op_zone=zone,
+            submitted_at=now, sla_due_on=date.today() + timedelta(days=sla_days),
+            decided_at=now if decided else None, applicant_person=fleet.o1,
+        )  # fmt: skip
+
+    # W5.1 statuses: two just submitted (waiting for the fitness fee), one with the DSCC
+    # verification officer, one approved
+    app(1, fleet.a, "FITNESS_FEE_DUE", sla_days=-3)
+    app(2, fleet.a, "FITNESS_FEE_DUE", sla_days=5)
+    app(3, fleet.b, "UNDER_DSCC_VERIFICATION", sla_days=-1)
+    app(4, fleet.a, "REGISTERED", sla_days=5, decided=True)
+    app(5, fleet.b, "REJECTED", sla_days=5, decided=True)
+    cache.invalidate()
+    return fleet

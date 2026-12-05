@@ -1,5 +1,6 @@
-"""Report filters: zones, wards, capacity and a period. Every endpoint, selector and drill-down
-parses the same query string through ``parse`` so the numbers always agree."""
+"""Report filters: zones, wards, capacity, a period, a module and a status. Every endpoint,
+selector and drill-down parses the same query string through ``parse`` so the numbers always
+agree."""
 
 import calendar
 from collections.abc import Mapping
@@ -8,6 +9,8 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from django.utils import timezone
+
+from apps.core.modules import MODULE_CODES
 
 PERIODS = ("today", "7d", "30d", "month", "fy", "custom")
 # Bangladesh's financial year runs 1 July to 30 June (BUSINESS_RULES §8 Q11).
@@ -22,11 +25,17 @@ class Filters:
     period: str = "today"
     start: date = field(default_factory=timezone.localdate)
     end: date = field(default_factory=timezone.localdate)
+    # X8.1: the module the rows belong to, and their status. Both narrow the rows, and both
+    # are part of the filter's identity — the cache key and the echo of the filters.
+    module: str = ""
+    status: str = ""
 
     def key(self) -> str:
         z = ",".join(sorted(self.op_zones))
         w = ",".join(sorted(self.wards))
-        return f"z={z}|w={w}|c={self.capacity}|{self.start}:{self.end}"
+        return (
+            f"z={z}|w={w}|c={self.capacity}|m={self.module}|s={self.status}|{self.start}:{self.end}"
+        )
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -36,6 +45,8 @@ class Filters:
             "period": self.period,
             "from": self.start.isoformat(),
             "to": self.end.isoformat(),
+            "module": self.module,
+            "status": self.status,
         }
 
     @property
@@ -81,7 +92,7 @@ def _many(params: Mapping[str, Any], key: str) -> tuple[str, ...]:
 
 
 def parse(params: Mapping[str, Any], today: date | None = None) -> Filters:
-    """Filters from a query string. Unknown periods and bad dates raise ``ValueError``."""
+    """Filters from a query string. Unknown periods, modules and bad dates raise ``ValueError``."""
     day = today or timezone.localdate()
     period = str(params.get("period") or "today")
     if period not in PERIODS:
@@ -92,6 +103,9 @@ def parse(params: Mapping[str, Any], today: date | None = None) -> Filters:
     capacity = params.get("capacity")
     if capacity not in (None, "", "2", "4", 2, 4):
         raise ValueError("capacity")
+    module = str(params.get("module") or "").strip()
+    if module and module not in MODULE_CODES:
+        raise ValueError("module")
     return Filters(
         op_zones=_many(params, "op_zone"),
         wards=_many(params, "ward"),
@@ -99,6 +113,8 @@ def parse(params: Mapping[str, Any], today: date | None = None) -> Filters:
         period=period,
         start=lo,
         end=hi,
+        module=module,
+        status=str(params.get("status") or "").strip(),
     )
 
 
