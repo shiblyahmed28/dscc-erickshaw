@@ -23,11 +23,12 @@ from apps.iam.models import User
 from . import catalogue, matrix, rendering, services
 from . import serializers as ser
 from .enums import AUDIENCES, Channel
-from .models import EventRule, Message, SmsOutbox, Template
+from .models import EventRule, Message, SmsMessage, SmsOutbox, Template
 
 MANAGE = "notification.templates_manage"
 MATRIX = "notification.manage"  # the matrix: super admin and DSCC admin (W2.2)
 LOG = "notification.log_view"
+SMS_LOG = "notification.sms_log_view"  # the SMS log (X8.2)
 
 
 def _user(request: Request) -> User:
@@ -248,6 +249,31 @@ class MessageViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             raise BusinessRuleError.from_code("NOTIFY_NOT_RESENDABLE")
         row = services.resend(actor=_user(request), message=message)
         return Response(self.get_serializer(row).data)
+
+
+class SmsMessageViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """The SMS log (X8.2): every text message the system sent or tried to send.
+
+    The phone is shown in full (ADR-X01), the status says how it went and the provider's own
+    words are beside it, so a message that never arrived can be explained. A one-time code is
+    shown as "OTP (hidden)" — the code is never readable here.
+    """
+
+    permission_classes = [HasPermission]
+    permission_map = {"list": SMS_LOG, "retrieve": SMS_LOG}
+    serializer_class = ser.SmsMessageSerializer
+
+    def get_queryset(self) -> QuerySet[SmsMessage]:
+        qs = SmsMessage.objects.all()
+        p = self.request.query_params
+        for key in ("event_code", "status", "purpose"):
+            if p.get(key):
+                qs = qs.filter(**{key: p[key]})
+        if p.get("recipient"):
+            qs = qs.filter(to_number__contains=p["recipient"])
+        if p.get("otp") == "1":
+            qs = qs.filter(is_otp=True)
+        return qs
 
 
 def inbox_page(user: User, params: Any) -> dict[str, Any]:

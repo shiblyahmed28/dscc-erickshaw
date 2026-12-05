@@ -280,8 +280,9 @@ def test_permission_catalogue(admin):
     # appointment.manage_places, page.checklists, checklist.fill, checklist.manage_templates;
     # X3.4: + page.committee, committee.vote, committee.decide, committee.secretary,
     # committee.manage; X4.1: - case.action_suspend, case.action_fine (never enforced);
-    # X4.2: + accident.manage; X5.2: + manufacturer.issue_licence; X6.1: + settings.dscc.driving
-    assert len(body) == 150 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # X4.2: + accident.manage; X5.2: + manufacturer.issue_licence; X6.1: + settings.dscc.driving;
+    # X8.2: + notification.sms_log_view (the SMS log)
+    assert len(body) == 151 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

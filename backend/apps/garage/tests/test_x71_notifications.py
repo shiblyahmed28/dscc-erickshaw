@@ -134,7 +134,8 @@ def test_the_kind_of_licence_is_in_the_message(seeds, applicant):
     app = submitted(seeds, applicant)
     msgs = deliver("garage.fee_due", application_id=app.pk, fee_code="GAR_APP", amount="500")
     sms = [m for m in msgs if m.channel == "SMS"]
-    assert "গ্যারেজ" in sms[0].body
+    # X8.2: the text message is short English (the gateway carries ASCII only for now)
+    assert "Garage" in sms[0].body
 
 
 def test_no_context_carries_a_nid_a_mobile_or_an_address(seeds, applicant):

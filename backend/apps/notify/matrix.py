@@ -13,8 +13,9 @@ from apps.core.exceptions import BusinessRuleError
 from apps.iam.models import Organisation, Role
 
 from . import registration
-from .enums import AUDIENCE_PREFIXES, AUDIENCES, Channel
+from .enums import AUDIENCE_PREFIXES, AUDIENCES, Channel, gets_sms
 from .models import Event, EventRule, Template
+from .sms_texts import SMS_TEXTS
 
 # the recipient kinds every matrix shows, then the roles and organisations an admin added
 FIXED_COLUMNS = ("APPLICANT", "OWNER", "NEW_OWNER", "DRIVERS")
@@ -103,9 +104,34 @@ def build() -> dict[str, Any]:
 
 def _ensure_template(actor: Any, event: Event, channel: str) -> None:
     """A channel switched on needs text: copy the in-app (else email, else any) text of the event,
-    or fall back to the event name. The admin then edits it on the templates page."""
+    or fall back to the event name. The admin then edits it on the templates page.
+
+    For a text message the short English text of the event is used when there is one (X8.2): the
+    e-mail body is far too long for a message, and the gateway charges by the character.
+    """
     if Template.objects.filter(event_code=event.code, channel=channel).exists():
         return
+    if channel == Channel.SMS:
+        english = SMS_TEXTS.get(event.code)
+        if english is not None:
+            row = Template(
+                event_code=event.code,
+                channel=channel,
+                subject_bn=english,
+                subject_en=english,
+                body_bn=english,
+                body_en=english,
+            )
+            row.stamp(actor)
+            row.save()
+            audit.record(
+                actor=actor,
+                action=AuditAction.CREATE,
+                entity="notify.template",
+                entity_id=row.pk,
+                after={"event_code": event.code, "channel": channel, "from": "matrix"},
+            )
+            return
     source = (
         Template.objects.filter(event_code=event.code, channel=Channel.IN_APP).first()
         or Template.objects.filter(event_code=event.code, channel=Channel.EMAIL).first()
@@ -150,6 +176,10 @@ def set_cell(
     if not is_valid_audience(audience):
         raise BusinessRuleError.from_code("NOTIFY_AUDIENCE_UNKNOWN")
     if any(c not in Channel.values for c in channels):
+        raise BusinessRuleError.from_code("validation")
+    if Channel.SMS in channels and not gets_sms(audience):
+        # a recipient who is told for information only is not texted (X8.2): a message on the phone
+        # of a person who owes nothing is a nuisance.
         raise BusinessRuleError.from_code("validation")
     wanted = sorted(set(channels))
     rule = (

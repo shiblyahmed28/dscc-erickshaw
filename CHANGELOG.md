@@ -13,6 +13,143 @@ Entry template:
 ### Known gaps
 ```
 
+## [X8.2] — 2026-12-05 — Real Bulk SMS (sendmysms.net), the OTP at registration and the text next to every e-mail
+
+### Added
+- **The real SMS gateway** — `integrations/sms/providers.py` turns `SendMySmsSender` from a stub
+  that raised `NotConfigured` into a working adapter for **sendmysms.net**: a form-encoded `POST`
+  to `SMS_API_URL` (the key travels in the body, never in a URL and never in a log; `GET` is
+  possible but then the URL is not logged either), the answer parsed as JSON, the phone normalised
+  with `iam.contact.normalise_mobile` and sent in the `SMS_PHONE_FORMAT` the settings ask for
+  (`LOCAL` = `01XXXXXXXXX`, `E164` = `8801XXXXXXXXX`). The HTTP call goes through a **seam**
+  (`_post`/`_get`), so the test replaces it without a new dependency.
+- **The outcome of a send** — `integrations/sms/base.py` gains `SmsOutcome` (`OK`,
+  `PROVIDER_FAULT`, `PERMANENT`, `RETRY`) and `SmsResult` (the outcome and the provider's own
+  words). The gateway's answers are mapped: `status == "OK"` → `OK`; *"Wrong username or API-Key"*
+  and *"You do not have enough SMS credit"* → `PROVIDER_FAULT` (stop retrying, tell the
+  administrator); *"Incorrect phone number"* and *"Message can not be blank"* → `PERMANENT` (no
+  retry); a network error, a timeout, a non-JSON answer or an HTTP 5xx → `RETRY`.
+- **The real outbox** — `notify.SmsMessage` (the migration `notify/0005_x82_sms_outbox.py`) is one
+  row per text message: the event, the recipient, the phone **in full** (ADR-X01), the text, the
+  status (`PENDING`, `SENT`, `FAILED`, `FAILED_PERMANENT`, `FAILED_PROVIDER`), the attempts, the
+  provider's answer, the next attempt and the flag that says whether the text is a one-time code.
+  The row is written **before** the gateway is called, so a message that never arrives can be
+  seen, retried and explained.
+- **The retry with a back-off** — `apps/notify/tasks.py` sends the row and retries it at 1, 5 and
+  15 minutes, up to `SMS_RETRY_MAX`. The retry is **idempotent**: the row is locked while it is
+  being sent and the status leaves `PENDING` only after the gateway has answered, so two workers
+  cannot both send.
+- **The alarm when the gateway is broken** — a provider fault raises the event
+  `sms.provider_fault`: an e-mail to `SMS_LOW_CREDIT_ALERT_EMAIL` and an in-app message to the
+  administrators, **at most once an hour**, so one wrong key does not fill the inbox.
+- **The one-time code at registration, by SMS or by e-mail** — the sign-up screen now asks
+  **which** channel the code should come by (it used to guess from the typed contact), the answer
+  is stored on the code, and only the chosen channel is used. The code is hashed
+  (`PII_HASH_PEPPER`), compared in constant time, valid `OTP_TTL_MINUTES` (10) minutes, locked
+  after `OTP_MAX_ATTEMPTS` (5) wrong tries, not re-sent before `OTP_RESEND_SECONDS` (60), and
+  limited to `OTP_MAX_SMS_PER_PHONE_PER_HOUR` (5) per phone per hour. **A new code kills the old
+  one** — the older open rows are marked used when a new one is issued, instead of only being
+  shadowed by the newest. The answers stay the same whether or not the account exists.
+- **The short text next to every e-mail** — `apps/notify/sms_texts.py` holds the English text of
+  **all 84** events that send an e-mail (and of `manufacturer.decided`, which is SMS-only), each
+  within `SMS_MAX_CHARS` (60) **including** the `DSCC:` prefix. The text lives in the `Template`
+  row, so an administrator can edit it in Settings → Notifications. Two rules the texts follow:
+  **a number is never cut** (the cut happens at a word boundary and keeps every run of digits
+  whole) and **no link in a text** (the citizen opens the portal).
+- **The SMS log** — the officer's page `/admin/sms-log` (the permission
+  `notification.sms_log_view`, the module Administration) shows every text message the system sent
+  or tried to send: the date, the event, the recipient's phone **in full**, the text, the state,
+  the attempts and the provider's answer, with filters and paging. A one-time code is shown as
+  *"OTP (hidden)"* and never as the code. There is **no resend button**: the log is a record, not
+  a control.
+- **The command and the make target** — `python manage.py sms_test <phone>` sends
+  `DSCC: test SMS` through the configured provider and prints the provider's answer (never the
+  key); `make sms-test PHONE=01XXXXXXXXX` wraps it, the `mail-test` pattern.
+- **The settings** — `SMS_PROVIDER`, `SMS_API_URL`, `SMS_API_USER`, `SMS_API_KEY`,
+  `SMS_HTTP_METHOD`, `SMS_TIMEOUT_SECONDS`, `SMS_MAX_CHARS`, `SMS_PHONE_FORMAT`,
+  `SMS_SENDER_PREFIX`, `SMS_RETRY_MAX`, `SMS_LOW_CREDIT_ALERT_EMAIL` and `SMS_LINK_MAX_CHARS` in
+  the environment; `SMS_ENABLED` and `SMS_ENABLED_<EVENT>` in the **registry** (the administrator
+  can turn the text messages off, one event or all of them, without touching the environment). The
+  start-up **fails** when `SMS_PROVIDER=sendmysms` and the URL, the user or the key is empty.
+- **The tests** — `apps/notify/tests/test_x82_sms.py` (the adapter, the phone normalisation, the
+  limit and the cut), `test_x82_sms_log.py` (the log page, the command, the permission),
+  `test_x82_event_sms.py` (every e-mail event has a text, the limit holds, the seed is idempotent,
+  an edited text is never overwritten), `apps/iam/tests/test_x82_otp.py` (the one-time code) and
+  `frontend/src/features/notify/pages/SmsLogPage.test.tsx` (the page).
+
+### Changed
+- **`notify.defaults` no longer holds the text messages.** The e-mail and in-app texts stay; the
+  short English text of every event lives in `notify/sms_texts.py`, in one place, so the length
+  limit can be checked for all of them at once. The rules (who gets what, on which channel) stay
+  in `defaults.py`.
+- **The seed gives every e-mail event the SMS channel** — `seed_templates` adds the channel to the
+  rules that already carry the e-mail (the recipients who get the e-mail are the ones who get the
+  text) and creates the SMS template. It is **idempotent**: a second run changes nothing.
+- **`Template` gains `is_edited`** (the migration `notify/0006_template_is_edited.py`), set when
+  an administrator saves a change through the template editor. The seed then **never** overwrites
+  an edited row — the administrator's own words survive a re-run.
+- **The notification matrix** (`/admin/notifications`) uses the short English text when a channel
+  is switched on, instead of copying the e-mail body (far too long for a message).
+- **The limit of a text message is the setting** `SMS_MAX_CHARS` — `services.queue_message` warns
+  when a body is longer, instead of the hard-coded 160.
+
+### Fixed (found by the full suite, at the source — no test was weakened)
+- **A handover's one-time code was killed by another handover's code.** The rule "one open code
+  per contact and purpose" applies to the purposes where a resend *replaces* the older code
+  (sign-up, reset, adding a contact). A handover code belongs to **its** handover and is checked
+  against its own row (`otp.verify_id`), so two vehicles handed over to the same person keep two
+  working codes. The rule now covers `iam.otp.REPLACING_PURPOSES` only.
+- **The demo purge could not empty the new outbox.** `notify.SmsMessage` points at the event log,
+  so `purge_demo_data` could not truncate it ("cannot truncate a table referenced in a foreign
+  key constraint"). The table is now in `TRANSACTIONAL_MODELS`.
+- **A stale test contradicted ADR-X61.** The dashboard test asserted that the licence
+  applications do **not** count in the reports; ADR-X61 changed that in X8.1. The test now
+  asserts the new truth and says so in its docstring.
+- **The garage licence test failed after 22:00.** It booked a site-visit slot at a fixed hour,
+  with a fallback to a fixed morning hour when the day was nearly over — the fallback hour had
+  already passed. The slot is now the next whole hour, and in the last hour of the day it is
+  booked for tomorrow and the appointment's day is moved back (a visit cannot be marked done in
+  the future).
+- **The gateway's last guard cut a number in half.** The adapter cut the text with a raw slice.
+  It now uses the safe cut (`integrations.sms.text`), which cuts at a word boundary and keeps
+  every run of digits whole — a one-time code can never be broken there.
+
+### Database (migrations: notify/0005_x82_sms_outbox.py, notify/0006_template_is_edited.py)
+- `notify_sms_message` — the outbox of the real gateway (the event, the recipient, the phone, the
+  text, the state, the attempts, the provider's answer, the next attempt, the one-time-code flag).
+- `notify_template.is_edited` — True once an administrator has changed the text.
+
+### Docs
+- `docs/DECISIONS.md` — ADR-X64 (the SMS contract: an outcome, not an exception), ADR-X65 (the
+  text of every e-mail event; the SMS-only events keep their own), ADR-X66 (the registration
+  one-time code by SMS or by e-mail; a login code needs a Keycloak provider, which is **not**
+  built — the ADR and the gap say so).
+- `docs/API.md` — the SMS log endpoint, the one-time-code request with its channel, the template's
+  `is_edited`.
+- `docs/SECURITY.md` — the key never leaves the body of the request; the one-time code is never
+  shown, never stored in plain text and never logged.
+- `docs/BUSINESS_RULES.md` — the length of a text message, the cut, the channel choice at
+  registration, the hour of the gateway alarm.
+- `STATUS.md`, `TODO.md`, `ABOUT.md`, `MANUALS.md`, `CONTEXT_CLAUDE.md`, `DEPLOY.md` — the state
+  of the phase, the manual tests and the deployment of the gateway.
+
+### Known gaps
+- **A login one-time code by SMS is not built.** Keycloak's citizen flow
+  (`dscc-citizen-email-otp`, bound to no client) uses the built-in
+  `email-authenticator-no-enrollment` — e-mail only. A SMS code at login needs a custom Keycloak
+  authenticator provider; `infra/keycloak/providers/` is empty. The **registration** code is
+  built; the ADR and the gap say what a login code would need.
+- **A text message is English only.** The gateway carries ASCII for now, and a Bangla message
+  costs more. The Bangla column of the SMS template holds the English text.
+- **A message longer than the limit is cut, not refused.** The cut is at a word boundary and never
+  breaks a number, but a very long reason or a very long date can still push the text over.
+- **`make ci` and `make e2e` are still the human's gate**, and the manual tests of the plan
+  (a real key in `.env`, a real message, a wrong key) are pending.
+- **The X8 phase audit and X9 are deferred** by the human's decision of 2026-12-05, in favour of
+  the public homepage (H1): the independent X8.2 review (★), `/audit-phase X8`, X9.1 (the
+  end-to-end check) and X9.2 (the starter data and the final documents) are all still owed and
+  are recorded in `TODO.md` under "Deferred by the human".
+
 ## [X8.1] — 2026-12-04 — The thirteen pre-built reports, their exports and their screens
 
 ### Added

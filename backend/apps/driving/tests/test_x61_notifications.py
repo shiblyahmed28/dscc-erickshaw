@@ -124,7 +124,8 @@ def test_the_issued_permit_reaches_the_applicant_with_its_number(seeds, applican
     msgs = deliver("driving.approved", application_id=app.pk)
     sms = [m for m in msgs if m.channel == "SMS"]
     assert sms and licence.licence_no in sms[0].body
-    assert "শুধু শেখার জন্য" in sms[0].body  # for learning only
+    # X8.2: the text message is short English (the gateway carries ASCII only for now)
+    assert "for learning only" in sms[0].body
 
 
 def test_no_context_carries_a_nid_a_mobile_or_an_address(seeds, applicant):

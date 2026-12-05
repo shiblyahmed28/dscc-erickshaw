@@ -65,7 +65,8 @@
     "fileCase": "File a case",
     "accidents": "Accidents",
     "speedometers": "BUET-approved speedometers",
-    "manufacturerProduction": "Manufacturer production and quota"
+    "manufacturerProduction": "Manufacturer production and quota",
+    "smsLog": "SMS log"
   },
   "count": {
     "applicationsOpen": "Applications on the way",

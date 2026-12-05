@@ -119,6 +119,7 @@ TRANSACTIONAL_MODELS = (
     workflow.Clarification,
     workflow.Appeal,
     notify.Message,
+    notify.SmsMessage,  # X8.2: the SMS outbox points at the event log and at the people
     ops.RegistrationLastSeen,
     ops.FieldScan,
     core.File,

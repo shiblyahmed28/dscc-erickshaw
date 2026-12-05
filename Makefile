@@ -30,7 +30,7 @@ FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: ci-gates simulate-application simulate-committee mock-statement nginx-test help up down restart ps logs config psql kc-psql redis-cli mail-test smoke backup restore nuke \
+.PHONY: ci-gates simulate-application simulate-committee mock-statement nginx-test help up down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-fe e2e lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config
 
@@ -64,6 +64,10 @@ redis-cli: ## redis-cli
 
 mail-test: ## Send a test email in the current EMAIL_MODE: make mail-test TO=you@example.com
 	@bash infra/scripts/mail-test.sh "$(TO)"
+
+sms-test: ## Send a test SMS through the configured gateway: make sms-test PHONE=01712345678
+	@test -n "$(PHONE)" || { echo "usage: make sms-test PHONE=01712345678"; exit 1; }
+	$(DC) exec -T backend python manage.py sms_test "$(PHONE)"
 
 smoke: ## Run all infra smoke tests
 	@for f in infra/scripts/smoke-p0.*.sh; do echo "== $$f"; bash $$f || exit 1; done

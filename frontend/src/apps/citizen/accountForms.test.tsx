@@ -62,10 +62,41 @@ describe('register (W2.1)', () => {
           password: GOOD,
           full_name_bn: 'রহিম উদ্দিন',
           full_name_en: '',
+          // X8.2: the code arrives by SMS unless the citizen asks for e-mail
+          channel: 'SMS',
         },
       }),
     )
     expect(mocks.signinRedirect.mock.calls[0]?.[0]).toMatchObject({ login_hint: '01712345678' })
+  })
+
+  it('sends the code by e-mail when the citizen asks for e-mail (X8.2)', async () => {
+    const user = userEvent.setup()
+    mocks.apiFetch
+      .mockResolvedValueOnce({ contact_hint: 'a@example.com' })
+      .mockResolvedValueOnce({ login: 'a@example.com' })
+    renderWithProviders(<RegisterPage />)
+    await user.click(screen.getByRole('radio', { name: /ইমেইল/ }))
+    await user.type(screen.getByLabelText(/মোবাইল নম্বর বা ইমেইল/), 'a@example.com')
+    await user.type(screen.getByLabelText(/নাম \(বাংলায়\)/), 'রহিম উদ্দিন')
+    await user.click(screen.getByRole('button', { name: 'কোড পাঠান' }))
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(
+      1,
+      '/public/citizen/code/',
+      expect.objectContaining({
+        body: expect.objectContaining({ contact: 'a@example.com', channel: 'EMAIL' }),
+      }),
+    )
+    await user.type(screen.getByLabelText('৬ সংখ্যার কোড'), '123456')
+    await user.type(screen.getByLabelText('পাসওয়ার্ড'), GOOD)
+    await user.type(screen.getByLabelText('পাসওয়ার্ডটি আবার লিখুন'), GOOD)
+    await user.click(screen.getByRole('button', { name: 'আমার অ্যাকাউন্ট খুলুন' }))
+    await waitFor(() => expect(mocks.signinRedirect).toHaveBeenCalled())
+    expect(mocks.apiFetch).toHaveBeenNthCalledWith(
+      2,
+      '/public/citizen/signup/',
+      expect.objectContaining({ body: expect.objectContaining({ channel: 'EMAIL' }) }),
+    )
   })
 
   it('sends nothing when the name is missing', async () => {

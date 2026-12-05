@@ -9,6 +9,7 @@ router = SimpleRouter()
 router.register("templates", views.TemplateViewSet, basename="notify-template")
 router.register("event-rules", views.EventRuleViewSet, basename="notify-rule")
 router.register("messages", views.MessageViewSet, basename="notify-message")
+router.register("sms-messages", views.SmsMessageViewSet, basename="notify-sms-message")
 router.register("me", views.MeViewSet, basename="notify-me")
 
 urlpatterns: list[URLPattern | URLResolver] = [

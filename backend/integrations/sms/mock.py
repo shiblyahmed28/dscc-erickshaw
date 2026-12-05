@@ -6,9 +6,11 @@ also mailed to Mailpit as "SMS to +880…" so the end-to-end tests can read code
 from django.conf import settings
 from django.core.mail import send_mail
 
+from .base import SmsOutcome, SmsResult
+
 
 class MockSmsSender:
-    def send(self, to: str, text: str, sender: str) -> None:
+    def send(self, to: str, text: str, sender: str) -> SmsResult:
         from apps.notify.models import (
             SmsOutbox,  # local: the adapter must import without Django apps
         )
@@ -20,3 +22,4 @@ class MockSmsSender:
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=["sms-gateway@dscc.local"],
         )
+        return SmsResult(SmsOutcome.OK, "The SMS has been sent successfully.")

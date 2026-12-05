@@ -7,7 +7,10 @@ from rest_framework import serializers as s
 
 from . import catalogue, rendering
 from .enums import AUDIENCE_PREFIXES, AUDIENCES, Channel
-from .models import EventRule, Message, Template
+from .models import EventRule, Message, SmsMessage, Template
+
+#: what the SMS log shows instead of the text of a one-time code (X8.2)
+OTP_HIDDEN = "OTP (hidden)"
 
 
 def _problem(exc: rendering.TemplateProblem) -> s.ValidationError:
@@ -26,9 +29,10 @@ class TemplateSerializer(s.ModelSerializer[Template]):
             "body_bn",
             "body_en",
             "is_active",
+            "is_edited",
             "updated_at",
         ]
-        read_only_fields = ["id", "updated_at"]
+        read_only_fields = ["id", "is_edited", "updated_at"]
 
     def validate_event_code(self, value: str) -> str:
         if value not in catalogue.codes():
@@ -62,6 +66,20 @@ class TemplateSerializer(s.ModelSerializer[Template]):
                     {f"subject_{lang}": "Subject is longer than 120 characters."}
                 )
         return attrs
+
+    def update(self, instance: Template, validated_data: dict[str, Any]) -> Template:
+        """Mark the row as edited when the text changed (X8.2).
+
+        The seed never overwrites an edited row, so an administrator's own words survive a
+        re-run of ``seed_templates``.
+        """
+        changed = any(
+            validated_data.get(field, getattr(instance, field)) != getattr(instance, field)
+            for field in ("subject_bn", "subject_en", "body_bn", "body_en")
+        )
+        if changed:
+            validated_data["is_edited"] = True
+        return super().update(instance, validated_data)
 
 
 class EventRuleSerializer(s.ModelSerializer[EventRule]):
@@ -125,6 +143,41 @@ class InboxSerializer(s.ModelSerializer[Message]):
     class Meta:
         model = Message
         fields = ["id", "event_code", "subject", "body", "link", "created_at", "read_at"]
+
+
+class SmsMessageSerializer(s.ModelSerializer[Message]):
+    """One row of the SMS log (X8.2).
+
+    The phone is shown **in full** (ADR-X01: no masking on the officer's screens). The text of a
+    one-time code is never shown: the row says "OTP (hidden)" instead, so a code cannot be read
+    off the screen of somebody who walks past it.
+    """
+
+    text = s.SerializerMethodField()
+    is_otp = s.BooleanField(read_only=True)
+
+    class Meta:
+        model = SmsMessage
+        fields = [
+            "id",
+            "event_code",
+            "purpose",
+            "to_number",
+            "sender",
+            "text",
+            "is_otp",
+            "status",
+            "attempts",
+            "provider_response",
+            "error",
+            "next_attempt_at",
+            "sent_at",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_text(self, obj: SmsMessage) -> str:
+        return OTP_HIDDEN if obj.is_otp else obj.text
 
 
 class MatrixCellSerializer(s.Serializer[None]):

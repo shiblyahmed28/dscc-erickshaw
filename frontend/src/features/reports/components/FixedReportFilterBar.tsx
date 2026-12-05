@@ -33,12 +33,7 @@ type Props = {
 
 /** X8.1: the common filters of the pre-built reports — the period, the area, the module and the
  * status. A filter the report does not understand is not offered. */
-export function FixedReportFilterBar({
-  filters,
-  onChange,
-  available,
-  statusOptions = [],
-}: Props) {
+export function FixedReportFilterBar({ filters, onChange, available, statusOptions = [] }: Props) {
   const { t } = useTranslation('common')
   const lang = useLang()
   const zones = useZones()

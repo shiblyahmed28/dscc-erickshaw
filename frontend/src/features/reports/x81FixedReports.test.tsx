@@ -167,9 +167,7 @@ describe('FixedReportPage', () => {
     // X8.1's review: the status was a free-text box, so the officer had to guess the spelling
     // of a state. The catalogue names the states, so the filter is a list.
     renderReport()
-    const select = (await screen.findByLabelText(
-      common.reports.status,
-    )) as HTMLSelectElement
+    const select = (await screen.findByLabelText(common.reports.status)) as HTMLSelectElement
     expect(select.tagName).toBe('SELECT')
     const values = Array.from(select.options).map((o) => o.value)
     expect(values).toContain('')

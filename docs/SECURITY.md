@@ -75,6 +75,42 @@ Mark paid only after the gateway's server-side `query()` confirms status, amount
 
 Messages never contain a NID or a mobile number: each event has a whitelisted context (`apps/notify/catalogue.py`) and templates may use only that event's variables (unknown variables, tags such as `load`/`include`, and syntax errors are refused at save and in preview). A test renders every seeded template with sample data and scans for NID-like digits. The delivery log shows addresses in full (X2.1). Gmail is protected by per-minute and per-day caps (`EMAIL_MAX_PER_MINUTE` 20, `EMAIL_MAX_PER_DAY` 400; the day cap does not apply with `EMAIL_MODE=mailpit`, ADR-X15); at 90% of the day cap holders of `notification.log_view` are told. Citizens read only their own notifications (object-level 404). `.env` with `EMAIL_MODE=gmail` sends **real** mail from every environment that uses it, including dev and e2e runs: run tests with `EMAIL_MODE=mailpit`.
 
+## 5c. Text messages (X8.2)
+
+**The gateway key is a secret.** `SMS_API_KEY` is read from the environment, sent **in the body**
+of the request (form-encoded `POST`, so it never appears in a URL and never in an access log;
+`SMS_HTTP_METHOD=GET` is possible but then the URL is not logged either) and **never logged**:
+the adapter logs the event, the outbox id and the status only. A test captures the logs while a
+message is sent and asserts the key is in none of them. The start-up **fails** when
+`SMS_PROVIDER=sendmysms` and the URL, the user or the key is empty — a half-configured gateway
+must not look like a working one.
+
+**A one-time code is never readable.** The code is stored **hashed** (`PII_HASH_PEPPER`, HMAC)
+and compared with `hmac.compare_digest`; the plain code is never written to the database. The
+outbox row of a code message carries the text (a retry needs it) but is marked `is_otp`, and the
+SMS log shows *"OTP (hidden)"* — never the code. The authoritative copy is the hash in `iam_otp`.
+The audit log hides one-time codes and their hashes (the `SECRET_KEYS` list, §5).
+
+**The text messages carry no identity number and no link.** Every event has a whitelisted
+context, and the short text uses only that event's variables — a NID, a mobile number or an
+address can never be baked into a text. A text carries **no link**: a link would be cut at the
+character limit and would stop working.
+
+**The rate limits.** A one-time code is limited to `OTP_MAX_PER_HOUR` (5) per contact, to
+`OTP_MAX_SMS_PER_PHONE_PER_HOUR` (5) per phone per hour and to `OTP_MAX_PER_IP_PER_HOUR` per
+address; a resend inside `OTP_RESEND_SECONDS` (60) is refused; after `OTP_MAX_ATTEMPTS` (5)
+wrong tries the code is locked. The answers are the same whether or not the account exists, so
+the endpoint cannot be used to find out who has an account.
+
+**The log is a record, not a control.** The SMS log page has **no resend button** and the
+endpoint declares **no write permission** — every write is refused. The phone is shown in full
+(ADR-X01, the officer's screens show personal data unmasked); the one-time code is not.
+
+**The environment.** `.env.example` and `.env.prod.example` carry the names and the comments but
+**no value**; the real key is typed into the deployment's own `.env` by the human and never
+pasted into a chat, a commit or a log. `SMS_PROVIDER=mock` is the default, so a development
+environment sends nothing to the real gateway.
+
 ## 6. Infrastructure
 
 HTTPS only (TLS 1.2+), HSTS, security headers (CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy); Postgres/Redis/MinIO/Keycloak admin not exposed publicly; Keycloak admin console restricted by IP; containers run as non-root; images pinned and scanned.

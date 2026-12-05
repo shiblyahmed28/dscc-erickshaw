@@ -163,6 +163,8 @@ NAMES: dict[str, tuple[str, str]] = {
     ),
     # ---------------------------------------------------------------- Reports (W11.1)
     "export.ready": ("রপ্তানি প্রস্তুত", "Export ready"),
+    # ---- X8.2: the real SMS gateway refused our messages (the administrator is told)
+    "sms.provider_fault": ("এসএমএস প্রদানকারী ত্রুটি", "SMS provider fault"),
 }
 
 # emitted for the audit trail and for other code; no message text is built from them
@@ -227,6 +229,11 @@ DYNAMIC_EMITS: dict[str, frozenset[str]] = {
     "garage/expiry.py": frozenset(  # X7.2: the expiry of a garage or charging licence
         {
             "garage.licence_expired",
+        }
+    ),
+    "notify/sms.py": frozenset(  # X8.2: the real gateway refused our messages
+        {
+            "sms.provider_fault",
         }
     ),
 }

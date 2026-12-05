@@ -503,6 +503,26 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | The demo places | the demo garages and charging points that the seed made by hand would be unusable (no licence → not pickable), so the data migration `geo.0010` gives them one — a demo owner (a garage licence needs a **person**), a number from the settings, 12 months, an `ADOPTED` event and a QR. It is **idempotent** (the `GEO_PLACE:<KIND>:<id>` reference is the marker) and **reversible**. Only the **sample** places are adopted: the places that came in through the field-data import earn their licence through the licence application |
 | The hub report | the garage module's issuer calls `nid_limits.report_later` for the applicant when the licence is issued, so the hub's per-NID count for that person now says so (the report runs after the transaction commits) |
 
+## 6d-12. Text messages and the one-time code (X8.2, ADR-X64, ADR-X65, ADR-X66)
+
+| Rule | Detail |
+| --- | --- |
+| Every e-mail event sends a text too | the short text next to the e-mail, for **all 84** events that send an e-mail (and for `manufacturer.decided`, which is text-only). The recipients who get the e-mail are the ones who get the text: the seed adds the SMS channel to the rules that already carry the e-mail, and **only adds** — an administrator's own choice of channels survives a re-run. This **overrides REVISION_X §9**, which had the text only for the key events; the per-event switch `SMS_ENABLED_<EVENT>` lets one event be turned off |
+| A recipient who is told for information only is not texted | the **vehicle owner** in a traffic case where somebody else pays (X4.1) is told the case as a record, but a text message on the phone of a person who owes nothing is a nuisance at best and a privacy problem at worst. Such an audience keeps the e-mail and loses the text — `INFORMATION_ONLY_AUDIENCES` in `apps.notify.enums`, and the notification matrix refuses to give such a rule the SMS channel |
+| The text is short | `SMS_MAX_CHARS` (60) **including** the `DSCC:` prefix — that is what the gateway charges for. The limit is a setting, not a constant |
+| A number is never cut | the cut happens at a **word boundary** and keeps every run of digits whole, so an application number, an amount or a date is never broken — a cut number is one the citizen cannot type. A number that alone exceeds the limit is kept whole rather than cut |
+| A reason that is too long gives way | the **reason** an officer wrote when an application was sent back is free text: it can be longer than a text message. When the message does not fit, the reason is shortened to the room that is left — cut at a word boundary, never inside a number — so the application number always survives. The **whole** reason stays in the e-mail, in the app and in the portal |
+| No link in a text | the citizen opens the portal to see the details; a link would be cut and would stop working |
+| The text lives in the template | so an administrator can edit it in Settings → Notifications. `Template.is_edited` is set when the editor saves a change, and the seed **never** overwrites an edited row (`--reset` does, on purpose) |
+| The text is English for now | the gateway carries ASCII only, and a Bangla message costs more. The Bangla column holds the English text; an administrator can replace it when the gateway grows Unicode |
+| The code at registration comes by the channel the citizen chose | the sign-up screen asks SMS or e-mail, and the chosen channel is stored on the code. Without a choice the channel is taken from the contact itself (an address is an e-mail, a number is a text). Only the chosen channel is used |
+| A new code kills the older one | a code that was replaced cannot verify — the older open rows are marked used when the new code is issued (not merely shadowed by the newest) |
+| The code's limits | valid `OTP_TTL_MINUTES` (10) minutes; locked after `OTP_MAX_ATTEMPTS` (5) wrong tries; not re-sent before `OTP_RESEND_SECONDS` (60); at most `OTP_MAX_PER_HOUR` (5) per contact and `OTP_MAX_SMS_PER_PHONE_PER_HOUR` (5) per phone per hour; `OTP_MAX_PER_IP_PER_HOUR` per address |
+| The answers are the same | whether or not the account exists — the endpoint cannot be used to find out who has an account |
+| The staff login is untouched | Keycloak password and TOTP, as before. A **login** code by text is **not** built: Keycloak's citizen flow uses the built-in e-mail authenticator, and a text code would need a custom provider (see the gap) |
+| The gateway's fault is not ours | a wrong key or an empty account stops the retrying and tells the administrator — **at most once an hour**. A wrong number or a blank message is permanent (no retry). A network error or a 5xx is retried with a back-off (1, 5, 15 minutes) |
+| The log is a record | the SMS log shows the phone in full (ADR-X01) and shows a one-time code as "OTP (hidden)". There is **no resend button**: a message is never sent again from the log |
+
 ## 6e. Appointments and scored checklists (X3.3, ADR-X33)
 
 | Rule | Value |

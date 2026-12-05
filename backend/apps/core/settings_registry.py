@@ -1309,6 +1309,17 @@ _DEFS: list[SettingDef] = [
     ),
     _d("ADAPTER_SMS_ENABLED", "SYSTEM", "system", BOOL, True, "এসএমএস অ্যাডাপ্টার চালু", "SMS adapter on"),
     _d(
+        "SMS_ENABLED",
+        "SYSTEM",
+        "system",
+        BOOL,
+        True,
+        "টেক্সট বার্তা চালু",
+        "Text messages on",
+        help_bn="বন্ধ করলে কোনো টেক্সট বার্তাই যাবে না (ইমেইল চালু থাকবে)।",
+        help_en="When off, no text message is sent at all (e-mail keeps working).",
+    ),
+    _d(
         "SMS_SENDER_NAME",
         "SYSTEM",
         "system",

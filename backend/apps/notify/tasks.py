@@ -2,7 +2,7 @@
 
 from celery import shared_task
 
-from . import services
+from . import services, sms
 
 
 @shared_task(name="notify.send_message")
@@ -24,3 +24,19 @@ def dispatch_due() -> int:
     for message_id in ids:
         send_message.delay(message_id)
     return len(ids)
+
+
+@shared_task(name="notify.dispatch_due_sms")
+def dispatch_due_sms() -> int:
+    """Every minute: send the queued text messages whose time has come (the retries of X8.2)."""
+    ids = sms.due_ids()
+    for row_id in ids:
+        send_sms.delay(row_id)
+    return len(ids)
+
+
+@shared_task(name="notify.send_sms")
+def send_sms(row_id: str) -> str:
+    """Send one queued text message. A temporary fault is retried by the sweep; a refused gateway
+    is not (it is the operator's problem, and the administrator is told once an hour)."""
+    return sms.send(row_id)

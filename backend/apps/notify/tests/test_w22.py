@@ -34,31 +34,10 @@ N = "/api/v1/notify/"
 
 
 @pytest.fixture(autouse=True)
-def seeded(masters):
+def _seeded_for_this_file(masters):
     from django.core.management import call_command
 
     call_command("seed_templates", verbosity=0)
-
-
-@pytest.fixture
-def admin(django_user_model):
-    """A DSCC administrator: holds ``notification.manage`` (the matrix) and the log permission."""
-    from apps.iam import access
-    from apps.iam.models import Role, UserRole
-
-    user = django_user_model.objects.create_user(
-        "matrix-admin@dscc.local", "pw-12345-test", user_type="STAFF"
-    )
-    UserRole.objects.create(
-        user=user, role=Role.objects.get(code="dscc_admin"), scope_type="ALL", scope_ids=[]
-    )
-    access.bump_user_version(user.pk)
-    return user
-
-
-@pytest.fixture
-def app(world):
-    return submitted(world)
 
 
 def emit(code, **payload) -> EventLog:
@@ -278,9 +257,9 @@ def test_the_sender_name_defaults_to_dscc_and_is_a_setting():
     assert settings_registry.get_def("SMS_SENDER_NAME") is not None
 
 
-def test_sms_test_english_writes_the_sms_in_english(admin, world, app, settings):
+def test_a_text_message_is_always_written_in_english(admin, world, app, settings):
+    """X8.2: a text message is English (the gateway carries ASCII only for now)."""
     _sms_rule(admin, app, channels=["SMS"])
-    settings.SMS_TEST_ENGLISH = True
     log = emit("application.approved", application_id=app.pk)
     services.handle_event(log.pk)
     sms = Message.objects.get(event=log, channel="SMS")
@@ -289,7 +268,6 @@ def test_sms_test_english_writes_the_sms_in_english(admin, world, app, settings)
 
 def test_a_template_without_an_english_text_falls_back_to_bangla(admin, world, app, settings):
     _sms_rule(admin, app, channels=["SMS"])
-    settings.SMS_TEST_ENGLISH = True
     Template.objects.filter(event_code="application.approved", channel="SMS").update(
         body_en="", subject_en=""
     )

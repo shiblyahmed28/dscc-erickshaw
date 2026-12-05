@@ -46,3 +46,10 @@ repos:
         language: script
         files: ^frontend/.*\.(ts|tsx|js)$
         exclude: ^frontend/src/shared/api/schema\.d\.ts$
+      - id: homepage-prettier
+        name: prettier (the public homepage, in container)
+        entry: infra/scripts/pre-commit-homepage.sh
+        language: script
+        files: ^homepage/.*\.(js|json|css)$
+        # config.template.js is rendered by envsubst at container start; prettier must not touch it
+        exclude: ^homepage/config\.template\.js$

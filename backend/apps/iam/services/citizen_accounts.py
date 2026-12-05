@@ -33,6 +33,27 @@ def _classify(raw: str) -> tuple[str, str]:
         raise BusinessRuleError.from_code(exc.code) from None
 
 
+def _classify_in(raw: str, wanted: str | None) -> tuple[str, str]:
+    """The contact's own channel, or the one the person chose (X8.2).
+
+    The choice is honoured only when the contact can take it: a mobile number asked for by e-mail
+    is refused, and an address asked for by SMS is refused too. Without a choice the contact
+    decides, as it always did.
+    """
+    channel, target = _classify(raw)
+    if not wanted or wanted == channel:
+        return channel, target
+    if wanted == OtpChannel.SMS:
+        try:
+            return OtpChannel.SMS, contact.normalise_mobile(raw)
+        except contact.ContactError as exc:
+            raise BusinessRuleError.from_code(exc.code) from None
+    try:
+        return OtpChannel.EMAIL, contact.normalise_email(raw)
+    except contact.ContactError as exc:
+        raise BusinessRuleError.from_code(exc.code) from None
+
+
 def find_citizen(channel: str, target: str) -> User | None:
     """The citizen account that has this contact (email or mobile)."""
     base = User.objects.filter(user_type=UserType.CITIZEN)
@@ -52,18 +73,29 @@ def _kc(call: Any, /, *args: Any, **kwargs: Any) -> Any:
 # ------------------------------------------------------------------ sign-up and reset
 
 
-def request_code(*, purpose: str, raw_contact: str, ip: str | None, lang: str = "bn") -> str:
+def request_code(
+    *,
+    purpose: str,
+    raw_contact: str,
+    ip: str | None,
+    lang: str = "bn",
+    channel: str | None = None,
+) -> str:
     """Send a sign-up or reset code. Returns the contact as typed (normalised). Same answer
     whether or not an account exists: a code goes out only when it makes sense, and the limits
-    count either way."""
+    count either way.
+
+    X8.2: ``channel`` says where the code should go (SMS or e-mail); without it the contact
+    decides.
+    """
     if purpose not in (OtpPurpose.SIGNUP, OtpPurpose.RESET):
         raise BusinessRuleError.from_code("validation")
-    channel, target = _classify(raw_contact)
-    existing = find_citizen(channel, target)
+    chosen, target = _classify_in(raw_contact, channel)
+    existing = find_citizen(chosen, target)
     send = existing is None if purpose == OtpPurpose.SIGNUP else existing is not None
     row = otp.issue(
         purpose=purpose,
-        channel=channel,
+        channel=chosen,
         target=target,
         ip=ip,
         user=existing if purpose == OtpPurpose.RESET else None,
@@ -81,9 +113,10 @@ def complete_signup(
     full_name_bn: str,
     full_name_en: str = "",
     request: Any = None,
+    channel: str | None = None,
 ) -> User:
     """Check the code, then create the Keycloak user (with the password) and the Django account."""
-    channel, target = _classify(raw_contact)
+    channel, target = _classify_in(raw_contact, channel)
     validate_password(password, target.split("@")[0] if channel == OtpChannel.EMAIL else target)
     otp.verify(purpose=OtpPurpose.SIGNUP, channel=channel, target=target, code=code)
     if find_citizen(channel, target) is not None or (
@@ -157,9 +190,16 @@ def _undo_keycloak(kc_id: str) -> None:
         logger.warning("citizen signup: could not remove the half-made Keycloak user")
 
 
-def reset_password(*, raw_contact: str, code: str, password: str, request: Any = None) -> User:
+def reset_password(
+    *,
+    raw_contact: str,
+    code: str,
+    password: str,
+    request: Any = None,
+    channel: str | None = None,
+) -> User:
     """Set a new password after a reset code; every open session is ended."""
-    channel, target = _classify(raw_contact)
+    channel, target = _classify_in(raw_contact, channel)
     validate_password(password, target.split("@")[0] if channel == OtpChannel.EMAIL else target)
     otp.verify(purpose=OtpPurpose.RESET, channel=channel, target=target, code=code)
     user = find_citizen(channel, target)

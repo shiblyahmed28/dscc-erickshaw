@@ -8,7 +8,7 @@ from email.utils import make_msgid
 from typing import Any
 
 from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
+from django.core.mail import EmailMultiAlternatives, send_mail
 from django.db import IntegrityError, transaction
 from django.db.models import QuerySet
 from django.template.loader import render_to_string
@@ -18,15 +18,31 @@ from django.utils.html import linebreaks
 from apps.core import audit, city
 from apps.core.enums import AuditAction
 from apps.core.models import EventLog
-from integrations.sms import get_sender, sender_name
+from integrations.sms import text as sms_text
 
-from . import audiences, catalogue, guard, rendering
-from .enums import Channel, MessageStatus
+from . import audiences, catalogue, guard, rendering, sms
+from .enums import Channel, MessageStatus, SmsStatus
 from .models import EventRule, Message, Template
 
 logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 5
 BACKOFF_MINUTES = (1, 5, 15, 60, 240)  # wait after failure 1, 2, 3 … (the 5th failure is final)
+
+
+def _copy_sms_status(message: Message, row: Any) -> None:
+    """Copy the outbox row's outcome onto the event's delivery log, so the two never disagree."""
+    message.attempts = row.attempts
+    if row.status == SmsStatus.SENT:
+        message.status = MessageStatus.SENT
+        message.sent_at = row.sent_at
+        message.error = ""
+    elif row.status in (SmsStatus.FAILED, SmsStatus.FAILED_PERMANENT, SmsStatus.FAILED_PROVIDER):
+        message.status = MessageStatus.FAILED
+        message.error = (row.error or row.provider_response)[:500]
+    else:  # still waiting for the next try: the outbox row keeps it
+        message.status = MessageStatus.QUEUED
+        message.next_attempt_at = row.next_attempt_at
+        message.error = (row.error or row.provider_response)[:500]
 
 
 def _recipient_values(ctx: catalogue.EventContext, rec: audiences.Recipient) -> dict[str, Any]:
@@ -47,6 +63,45 @@ def _address(rec: audiences.Recipient, channel: str) -> str | None:
     return "" if rec.user is not None else None
 
 
+def _sms_body(body_src: str, values: dict[str, Any], lang: str, event_code: str) -> str:
+    """The body of a text message, written so that it fits the gateway's limit (X8.2).
+
+    A text message has ``SMS_MAX_CHARS`` characters, the prefix counted. Most texts are written to
+    fit; a text that carries a **free-text reason** (the officer's own words) cannot be: the
+    reason is as long as the officer wrote it. When the message is too long, the reason is
+    shortened to the room that is left — cut at a word boundary, never inside a number — and the
+    message is written again. The whole reason stays in the e-mail, in the app and in the portal.
+
+    When even the shortest reason does not fit, the message is cut at a word boundary by
+    ``integrations.sms.text``: the application number and the amount survive, the words around
+    them are shortened.
+    """
+    body = rendering.render(body_src, values, lang)
+    limit = sms_text.limit()
+    room = limit - len(sms_text.prefix()) - len(": ")
+    if len(body) <= room:
+        return body
+    reason = values.get(catalogue.REASON_KEY)
+    if reason:
+        # the reason has to give way: the rest of the text (the number, the amount) is fixed
+        rest = rendering.render(body_src, {**values, catalogue.REASON_KEY: ""}, lang)
+        budget = room - len(rest)
+        shortened = catalogue.short_reason(str(reason), budget)
+        if shortened:
+            body = rendering.render(body_src, {**values, catalogue.REASON_KEY: shortened}, lang)
+    if len(body) > room:
+        # the reason was not enough: the message is cut at a word boundary when it is queued
+        # (the number and the amount survive), so this is a warning, not a failure.
+        logger.warning(
+            "SMS for %s is %s characters (room %s of the limit %s)",
+            event_code,
+            len(body),
+            room,
+            limit,
+        )
+    return body
+
+
 def queue_message(
     *,
     event: EventLog,
@@ -61,14 +116,18 @@ def queue_message(
         return None
     values = _recipient_values(ctx, rec)
     lang = rec.lang if rec.lang in ("bn", "en") else "bn"
-    if channel == Channel.SMS and getattr(settings, "SMS_TEST_ENGLISH", False):
-        lang = "en"  # tests and demos: English SMS (Bangla needs Unicode and costs more)
+    if channel == Channel.SMS:
+        # X8.2: a text message is English. The gateway carries ASCII only for now and a Bangla
+        # message costs more, so the short text of every event is written in English and the
+        # values it uses are read in English too (``licence_kind``, ``recipient_name``).
+        lang = "en"
     subject_src = template.subject_bn if lang == "bn" else template.subject_en
     body_src = template.body_bn if lang == "bn" else template.body_en
     subject = rendering.render_subject(subject_src or template.subject_bn, values, lang)
-    body = rendering.render(body_src or template.body_bn, values, lang)
-    if channel == Channel.SMS and len(body) > rendering.SMS_MAX:
-        logger.warning("SMS for %s is %s characters (limit %s)", event.code, len(body), 160)
+    if channel == Channel.SMS:
+        body = _sms_body(body_src or template.body_bn, values, lang, event.code)
+    else:
+        body = rendering.render(body_src or template.body_bn, values, lang)
     now = timezone.now()
     in_app = channel == Channel.IN_APP
     push = channel == Channel.PUSH
@@ -100,6 +159,19 @@ def queue_message(
         message, created = (
             Message.objects.get(event=event, recipient_key=rec.key, channel=channel),
             False,
+        )
+    if created and channel == Channel.SMS:
+        # X8.2: the real outbox row for this text message; the ``Message`` row stays the
+        # event's delivery log, this one is what the gateway is asked to send.
+        sms.queue(
+            to_number=to,
+            text=body,
+            event_code=event.code,
+            purpose="EVENT",
+            event=event,
+            recipient_user=rec.user,
+            recipient_person=rec.person,
+            recipient_key=rec.key,
         )
     return message, created
 
@@ -202,8 +274,26 @@ def send(message_id: Any) -> str:
             if message.channel == Channel.EMAIL:
                 message.provider_ref = _deliver_email(message)
             elif message.channel == Channel.SMS:
-                get_sender().send(message.to_address, message.body, sender_name())
+                # X8.2: the real outbox owns the SMS. The row is written when the message is
+                # queued, so it is sent (and retried) on its own.
+                row = sms.outbox_row_for(message)
                 message.provider_ref = f"sms-{settings.SMS_PROVIDER}"
+                if row is not None:
+                    sms.send(row.pk)
+                    row.refresh_from_db()
+                    _copy_sms_status(message, row)
+                    message.save(
+                        update_fields=[
+                            "attempts",
+                            "status",
+                            "sent_at",
+                            "error",
+                            "provider_ref",
+                            "next_attempt_at",
+                            "updated_at",
+                        ]
+                    )
+                    return str(message.status)
             else:  # in-app messages are born SENT, push waits for a device: nothing to deliver
                 return str(message.status)
         except Exception as exc:
@@ -226,6 +316,36 @@ def due_ids(limit: int = 200) -> list[str]:
             "pk", flat=True
         )[:limit]
     ]
+
+
+# ------------------------------------------------------------------ the SMS gateway's fault (X8.2)
+
+
+def alert_provider_fault(payload: dict[str, Any]) -> bool:
+    """Tell the operator's mailbox that the gateway refused our messages (X8.2).
+
+    The address comes from ``SMS_LOW_CREDIT_ALERT_EMAIL``. When it is empty nobody is told by
+    e-mail (the administrators still see it in the app). The key is never in the message.
+    """
+    to = str(getattr(settings, "SMS_LOW_CREDIT_ALERT_EMAIL", "") or "").strip()
+    if not to:
+        return False
+    provider = str(payload.get("provider", "") or "")
+    response = str(payload.get("response", "") or "")
+    body = (
+        f"The SMS provider ({provider}) refused our messages.\n\n"
+        f"What it answered: {response}\n\n"
+        "Nothing is sent by text message until this is fixed. Check SMS_PROVIDER, SMS_API_USER "
+        "and SMS_API_KEY, and whether the account has credit."
+    )
+    send_mail(
+        subject=f"[{provider or 'SMS'}] the gateway refused our messages",
+        message=body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[to],
+        fail_silently=True,
+    )
+    return True
 
 
 def resend(*, actor: Any, message: Message) -> Message:

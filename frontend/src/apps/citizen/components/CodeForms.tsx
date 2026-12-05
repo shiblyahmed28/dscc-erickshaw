@@ -77,6 +77,55 @@ const contactSchema = z.object({
   contact: z.string().trim().min(1, 'validation:required').max(254, 'validation:invalid'),
 })
 
+/** How the citizen wants the code to arrive: by SMS or by e-mail (X8.2). */
+export type CodeChannel = 'SMS' | 'EMAIL'
+
+/**
+ * The channel choice (X8.2): the citizen says how the code should reach them. The choice is
+ * sent with the request, so a mobile number typed by mistake is not silently sent by e-mail
+ * (and an e-mail is not sent by text).
+ */
+export function ChannelChoice({
+  value,
+  onChange,
+}: {
+  value: CodeChannel
+  onChange: (channel: CodeChannel) => void
+}) {
+  const { t } = useTranslation(['auth'])
+  return (
+    <fieldset className="grid gap-2 rounded-lg border border-line p-3">
+      <legend className="px-1 font-semibold">{t('channel.label')}</legend>
+      <label className="flex items-start gap-2">
+        <input
+          type="radio"
+          name="code-channel"
+          value="SMS"
+          checked={value === 'SMS'}
+          onChange={() => onChange('SMS')}
+        />
+        <span>
+          {t('channel.sms')}
+          <span className="block text-[12.5px] text-muted">{t('channel.smsHint')}</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2">
+        <input
+          type="radio"
+          name="code-channel"
+          value="EMAIL"
+          checked={value === 'EMAIL'}
+          onChange={() => onChange('EMAIL')}
+        />
+        <span>
+          {t('channel.email')}
+          <span className="block text-[12.5px] text-muted">{t('channel.emailHint')}</span>
+        </span>
+      </label>
+    </fieldset>
+  )
+}
+
 /** Step 1 of sign-up, reset and add-contact: ask for the contact, send the code. */
 export function ContactStep({
   endpoint,
@@ -86,6 +135,8 @@ export function ContactStep({
   hint,
   onSent,
   validate,
+  channel,
+  onChannelChange,
   children,
 }: {
   endpoint: string
@@ -96,6 +147,9 @@ export function ContactStep({
   onSent: (contact: string, hint: string, values: Record<string, string>) => void
   /** Checked before anything is sent (extra fields of the form). */
   validate?: () => boolean
+  /** X8.2: the channel the citizen chose (the code goes this way). */
+  channel?: CodeChannel
+  onChannelChange?: (channel: CodeChannel) => void
   children?: ReactNode
 }) {
   const { t } = useTranslation(['auth', 'validation'])
@@ -115,7 +169,12 @@ export function ContactStep({
     try {
       const res = await apiFetch<{ contact_hint: string }>(endpoint, {
         method: 'POST',
-        body: { ...extra, contact: values.contact.trim(), lang },
+        body: {
+          ...extra,
+          contact: values.contact.trim(),
+          lang,
+          ...(channel ? { channel } : {}),
+        },
       })
       onSent(values.contact.trim(), res.contact_hint, values)
     } catch (e) {
@@ -124,11 +183,14 @@ export function ContactStep({
   })
   return (
     <FormShell onSubmit={() => void submit()}>
+      {channel && onChannelChange ? (
+        <ChannelChoice value={channel} onChange={onChannelChange} />
+      ) : null}
       <Field
         id="contact"
         label={label}
         autoComplete="username"
-        inputMode="text"
+        inputMode={channel === 'SMS' ? 'tel' : channel === 'EMAIL' ? 'email' : 'text'}
         hint={hint}
         error={errors.contact?.message}
       >

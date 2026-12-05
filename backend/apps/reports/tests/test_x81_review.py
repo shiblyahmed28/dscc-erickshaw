@@ -24,6 +24,18 @@ def run(key, user=None, **params):
     return catalogue.run(key, user, filters.parse({"period": "today", **params}))
 
 
+def spec_of(key):
+    """The report of that key — and the test fails when there is none.
+
+    ``catalogue.get_report`` answers ``None`` for an unknown key (the API turns that into a
+    404), so a test that reads ``spec.columns`` needs the None checked. Naming the report in
+    the assertion message says which one went missing.
+    """
+    spec = catalogue.get_report(key)
+    assert spec is not None, f"the report {key!r} is not in the catalogue"
+    return spec
+
+
 # ------------------------------------------------------------------ the scope: the two findings
 
 
@@ -264,7 +276,7 @@ def test_the_fixed_reports_headings_are_in_bangla(full, admin):
     English. Now the headings come from the one registry, so the Bangla heading is Bangla."""
     from apps.reports import services
 
-    spec = catalogue.get_report("registrations-by-zone-ward")
+    spec = spec_of("registrations-by-zone-ward")
     headings = services._fixed_headings(spec, spec.columns)
     bn = [b for b, _en in headings]
     en = [e for _b, e in headings]
@@ -291,7 +303,7 @@ def test_the_headings_and_the_columns_line_up(full, admin):
     """The heading of a column is that column's — the order and the count are the columns'."""
     from apps.reports import services
 
-    spec = catalogue.get_report("licence-fee-revenue")
+    spec = spec_of("licence-fee-revenue")
     headings = services._fixed_headings(spec, spec.columns)
     assert len(headings) == len(spec.columns)
     # the module column's heading is the module column's
@@ -306,7 +318,7 @@ def test_a_column_the_registry_does_not_know_still_exports(full, admin):
     """A new column must not break an export — it falls back to a readable form of its id."""
     from apps.reports import labels, services
 
-    spec = catalogue.get_report("fines")
+    spec = spec_of("fines")
     headings = services._fixed_headings(spec, (*spec.columns, "a_brand_new_column"))
     assert headings[-1] == ("A brand new column", "A brand new column")
     assert labels.label("a_brand_new_column") == ("A brand new column", "A brand new column")

@@ -7,9 +7,10 @@ import { PageHeader } from '@/shared/components/PageHeader'
 import { apiFetch } from '@/shared/api/client'
 import { loginExtraParams } from '@/shared/auth/oidcConfig'
 import { useLang } from '@/shared/i18n/useLang'
-import { CodePasswordStep, ContactStep, Field } from '../components/CodeForms'
+import { CodePasswordStep, ContactStep, Field, type CodeChannel } from '../components/CodeForms'
 
-/** Sign-up (W2.1): a mobile number or an email, the code sent to it, then name and password. */
+/** Sign-up (W2.1): a mobile number or an email, the code sent to it, then name and password.
+ *  X8.2: the citizen says whether the code should come by SMS or by e-mail. */
 export default function RegisterPage() {
   const { t } = useTranslation(['auth', 'validation'])
   const auth = useAuth()
@@ -19,11 +20,13 @@ export default function RegisterPage() {
     hint: string
     nameBn: string
     nameEn: string
+    channel: CodeChannel
   }>()
   const [step, setStep] = useState<1 | 2>(1)
   const [nameBn, setNameBn] = useState('')
   const [nameEn, setNameEn] = useState('')
   const [nameError, setNameError] = useState<string>()
+  const [channel, setChannel] = useState<CodeChannel>('SMS')
 
   return (
     <div className="mx-auto grid w-full max-w-lg gap-4">
@@ -33,8 +36,10 @@ export default function RegisterPage() {
           endpoint="/public/citizen/code/"
           extra={{ purpose: 'SIGNUP' }}
           label={t('register.contact')}
-          hint={t('register.contactHint')}
+          hint={channel === 'SMS' ? t('channel.contactHintSms') : t('channel.contactHintEmail')}
           submitLabel={t('register.submit')}
+          channel={channel}
+          onChannelChange={setChannel}
           validate={() => {
             if (!nameBn.trim()) {
               setNameError('validation:required')
@@ -44,7 +49,13 @@ export default function RegisterPage() {
             return true
           }}
           onSent={(contact, hint) => {
-            setSent({ contact, hint, nameBn: nameBn.trim(), nameEn: nameEn.trim() })
+            setSent({
+              contact,
+              hint,
+              nameBn: nameBn.trim(),
+              nameEn: nameEn.trim(),
+              channel,
+            })
             setStep(2)
           }}
         >
@@ -70,6 +81,7 @@ export default function RegisterPage() {
               method: 'POST',
               body: {
                 contact: sent.contact,
+                channel: sent.channel,
                 code,
                 password,
                 full_name_bn: sent.nameBn,

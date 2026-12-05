@@ -712,12 +712,18 @@ def test_a_licence_application_notice_links_to_its_own_citizen_page(officer, per
     assert context.citizen_path == f"/citizen/licence-applications/{app.pk}"
 
 
-def test_the_dashboard_does_not_count_licence_applications(officer, person):
+def test_the_dashboard_counts_licence_applications(officer, person):
+    """X8.1 (ADR-X61): the licence applications count in the reports too.
+
+    This test was written in X3.2, when the reports counted the registration chain only. ADR-X61
+    changed that: the licence chain's applications are counted as well, so the debt ADR-X32 spoke
+    of is paid here.
+    """
     from apps.reports import selectors as reports
     from apps.reports.filters import Filters
 
     app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
-    assert not reports.application_qs(officer, Filters()).filter(pk=app.pk).exists()
+    assert reports.application_qs(officer, Filters()).filter(pk=app.pk).exists()
 
 
 def test_an_overturned_appeal_takes_the_place_again(officer, person):

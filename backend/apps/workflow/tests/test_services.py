@@ -2,6 +2,7 @@ import json
 from datetime import date, timedelta
 
 import pytest
+import time_machine
 from django.utils import timezone
 
 from apps.core import calendar, pii
@@ -29,7 +30,27 @@ from apps.workflow.tests.factories import (
 )
 
 pytestmark = pytest.mark.django_db
+
+#: The day the workflow writes its deadlines in. The service computes a deadline on **the day it
+#: runs**, so a test that ran across midnight would compare a deadline with yesterday's date and
+#: fail. The clock is held on the day this module was imported, so the day the module knows and
+#: the day the service sees are always the same one.
 TODAY = timezone.localdate()
+#: The moment the clock is held at — the import time of this module.
+FROZEN_NOW = timezone.now()
+
+
+@pytest.fixture(autouse=True)
+def _the_same_day():
+    """Hold the clock on the day this module was imported.
+
+    The clock is **not** frozen: it still ticks, so the events of a timeline keep their order (the
+    timeline is sorted by the time, and a frozen clock would leave every event with the same time
+    and the order would come out of the UUIDs instead). Only the **day** is held, so a test that
+    runs across midnight still sees the day it was written for.
+    """
+    with time_machine.travel(FROZEN_NOW, tick=True):
+        yield
 
 
 @pytest.fixture

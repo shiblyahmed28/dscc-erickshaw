@@ -18,6 +18,18 @@ class MessageStatus(models.TextChoices):
     PENDING_DEVICE = "PENDING_DEVICE", _("Waiting for a device")  # PUSH, no provider yet
 
 
+class SmsStatus(models.TextChoices):
+    """The state of one real SMS in the outbox (X8.2). The four failure states say *why* the
+    message did not go out, so the operator knows whether to wait, to fix the number or to fix
+    the gateway."""
+
+    PENDING = "PENDING", _("Waiting to send")
+    SENT = "SENT", _("Sent")
+    FAILED = "FAILED", _("Failed")  # a temporary fault; it was tried again
+    FAILED_PERMANENT = "FAILED_PERMANENT", _("Rejected")  # the gateway will never take it
+    FAILED_PROVIDER = "FAILED_PROVIDER", _("Gateway refused")  # a wrong key, no credit left
+
+
 # fixed audience names; ZONE_ROLE:<role>, USER:<id> and PERMISSION:<code> take a suffix
 AUDIENCES = (
     "APPLICANT",
@@ -35,3 +47,14 @@ AUDIENCES = (
     "COMMITTEE_MEMBERS",  # the sitting members of the committee of the round (X3.4)
 )
 AUDIENCE_PREFIXES = ("ZONE_ROLE:", "ROLE:", "ORGANISATION:", "USER:", "PERMISSION:")
+
+# The audiences that are told **for information only**: they are not the one who has to act (the
+# vehicle owner when somebody else pays the fine, X4.1). They get the e-mail as a record, but no
+# text message: a message on the phone of a person who owes nothing is a nuisance at best and a
+# privacy problem at worst (X8.2).
+INFORMATION_ONLY_AUDIENCES = ("VEHICLE_OWNER",)
+
+
+def gets_sms(audience: str) -> bool:
+    """Whether this kind of recipient is told by text message (X8.2)."""
+    return audience not in INFORMATION_ONLY_AUDIENCES

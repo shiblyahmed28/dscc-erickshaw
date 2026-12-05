@@ -104,7 +104,8 @@ def test_a_code_is_hashed_expires_and_is_used_once():
     code = _code_in_mail()
     assert code not in (row.code_hash, row.target_hash, row.target_hint)
     assert row.target_hint == "a@b.com"  # the contact in full (ADR-X01); the code stays hidden
-    assert abs((row.expires_at - row.created_at).total_seconds() - 300) < 2
+    # X8.2: the code lives ten minutes (OTP_TTL_MINUTES), not five
+    assert abs((row.expires_at - row.created_at).total_seconds() - 600) < 2
     otp.verify(purpose="SIGNUP", channel="EMAIL", target="a@b.com", code=code)
     with pytest.raises(BusinessRuleError) as e:  # used up
         otp.verify(purpose="SIGNUP", channel="EMAIL", target="a@b.com", code=code)
@@ -216,7 +217,13 @@ def test_the_sign_up_code_text_is_in_the_chosen_language(api_client, kc):
     api_client.post(
         CODE, {"contact": "01712345678", "purpose": "SIGNUP", "lang": "en"}, format="json"
     )
-    assert "sign-up code" in mail.outbox[0].body
+    # X8.2: a code sent by SMS carries the prompt's short English shape (the language choice does
+    # not apply to it); the e-mail code keeps the chosen language
+    assert "OTP" in mail.outbox[0].body and "sign-up code" not in mail.outbox[0].body
+    api_client.post(
+        CODE, {"contact": "a@example.com", "purpose": "SIGNUP", "lang": "en"}, format="json"
+    )
+    assert "sign-up code" in mail.outbox[-1].body
 
 
 def test_the_answer_is_the_same_whether_or_not_the_account_exists_and_nothing_is_sent(

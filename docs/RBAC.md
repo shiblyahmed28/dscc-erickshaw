@@ -280,7 +280,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 145 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 146 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 12 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
@@ -302,9 +302,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 150 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 151 |
 
-### Permissions (150) and the default roles that hold them
+### Permissions (151) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -320,6 +320,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `intercc.manage` | administration | ACTION | Manage inter-CC exchange | dscc_admin |
 | `notification.log_view` | administration | ACTION | View notification log | dscc_admin |
 | `notification.manage` | administration | ACTION | Manage the notification matrix | dscc_admin |
+| `notification.sms_log_view` | administration | ACTION | View the SMS log | dscc_admin |
 | `notification.templates_manage` | administration | ACTION | Manage notification templates | dscc_admin |
 | `org.manage` | administration | ACTION | Manage organisations | dscc_admin |
 | `org.user_manage` | administration | ACTION | Manage the organisation's users | dscc_admin, manufacturer_admin, police_admin |

@@ -131,11 +131,17 @@ class PreferencesSerializer(serializers.Serializer[User]):
 
 
 class CitizenCodeRequestSerializer(serializers.Serializer[None]):
-    """Ask for a sign-up or password-reset code: a mobile number or an email address."""
+    """Ask for a sign-up or password-reset code: a mobile number or an email address.
+
+    X8.2: ``channel`` says where the code should go (SMS or e-mail). It is optional: without it
+    the channel is taken from the contact itself (an address is an e-mail, a number is an SMS),
+    which is how it always worked.
+    """
 
     contact = serializers.CharField(max_length=254)
     purpose = serializers.ChoiceField(choices=["SIGNUP", "RESET"])
     lang = serializers.ChoiceField(choices=["bn", "en"], required=False, default="bn")
+    channel = serializers.ChoiceField(choices=["SMS", "EMAIL"], required=False)
 
 
 class CitizenSignupSerializer(serializers.Serializer[None]):
@@ -146,12 +152,16 @@ class CitizenSignupSerializer(serializers.Serializer[None]):
     full_name_en = serializers.CharField(
         max_length=150, required=False, allow_blank=True, default=""
     )
+    # X8.2: where the code was sent (the citizen chose); the contact decides without it
+    channel = serializers.ChoiceField(choices=["SMS", "EMAIL"], required=False)
 
 
 class CitizenPasswordResetSerializer(serializers.Serializer[None]):
     contact = serializers.CharField(max_length=254)
     code = serializers.CharField(max_length=12)
     password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
+    # X8.2: where the code was sent (the citizen chose); the contact decides without it
+    channel = serializers.ChoiceField(choices=["SMS", "EMAIL"], required=False)
 
 
 class SetPasswordLinkSerializer(serializers.Serializer[None]):

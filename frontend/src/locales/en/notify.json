@@ -97,5 +97,38 @@
     "sender": "sender",
     "unavailable": "The SMS outbox is not available",
     "unavailableHelp": "It exists only while the mock SMS provider is used."
+  },
+  "smsLog": {
+    "title": "SMS log",
+    "subtitle": "Every text message the system sent or tried to send: the phone in full, the state, and what the gateway answered. A one-time code is never shown.",
+    "empty": "No text message yet.",
+    "error": "The SMS log could not be read",
+    "columns": {
+      "date": "Date",
+      "event": "Event",
+      "phone": "Phone",
+      "text": "Text",
+      "status": "State",
+      "attempts": "Tries",
+      "answer": "The gateway's answer"
+    },
+    "status": {
+      "PENDING": "Waiting to send",
+      "SENT": "Sent",
+      "FAILED": "Failed",
+      "FAILED_PERMANENT": "Rejected",
+      "FAILED_PROVIDER": "Gateway refused"
+    },
+    "filters": {
+      "label": "Filters of the SMS log",
+      "event": "Event code",
+      "status": "State",
+      "recipient": "Phone number",
+      "otp": "One-time codes",
+      "otpOnly": "Only the one-time codes",
+      "all": "All",
+      "search": "Filter",
+      "reset": "Clear"
+    }
   }
 }

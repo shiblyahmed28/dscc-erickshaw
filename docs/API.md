@@ -58,6 +58,7 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/notify/me/devices/` | POST | any signed-in user: `{platform: ANDROID\|IOS\|WEB, token, name?}` → `201 {id}`; the token is kept only as a SHA-256 hash; nothing is sent yet | W2.2 |
 | `/notify/me/devices/remove/` | POST | `{platform, token}` → `{removed}` | W2.2 |
 | `/notify/me/` | GET, `unread-count/`, `{id}/read/`, `read-all/` | own in-app notifications for any signed-in user; someone else's id is 404 | P3.6 |
+| `/notify/sms-messages/` | R | `notification.sms_log_view`; the SMS log: filters `event_code`, `status`, `purpose`, `recipient`, `otp`; the phone **in full** (ADR-X01); a one-time code is shown as `OTP (hidden)`, never as the code; **no write, no resend** (the log is a record, not a control) | X8.2 |
 | `/citizen/notifications/` | GET, `{id}/read/` (`all` marks all) | the citizen's own only | P3.6 |
 
 ### core / iam
@@ -612,9 +613,9 @@ Appointments and runs are reached through their application (all-zones holders; 
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
 | `/public/citizen-signup/` | POST | **REMOVED in W2.1** (see the four endpoints below) | P0.4 |
-| `/public/citizen/code/` | POST | `{contact, purpose: SIGNUP\|RESET, lang?}` → always `202 {contact_hint}`; a mobile (01XXXXXXXXX, +880…, Bangla digits) or an email; a code is sent only when it makes sense; `422 CONTACT_INVALID \| EMAIL_DISPOSABLE \| OTP_TOO_SOON \| OTP_RATE_LIMIT`; 60 / h per IP (setting `SignupIPThrottle`); the code limits per contact and per address are in `OTP_*` | W2.1 |
-| `/public/citizen/signup/` | POST | `{contact, code, password, full_name_bn, full_name_en?}` → `201 {login}`; `422 OTP_INVALID \| PASSWORD_POLICY`, `409 ACCOUNT_EXISTS`, `503` when Keycloak is down (nothing is kept) | W2.1 |
-| `/public/citizen/password-reset/` | POST | `{contact, code, password}` → `200`; ends every session | W2.1 |
+| `/public/citizen/code/` | POST | `{contact, purpose: SIGNUP\|RESET, lang?, channel?: SMS\|EMAIL}` → always `202 {contact_hint}`; a mobile (01XXXXXXXXX, +880…, Bangla digits) or an email; a code is sent only when it makes sense; `422 CONTACT_INVALID \| EMAIL_DISPOSABLE \| OTP_TOO_SOON \| OTP_RATE_LIMIT`; 60 / h per IP (setting `SignupIPThrottle`); the code limits per contact and per address are in `OTP_*`; **X8.2**: `channel` says where the code should go — without it the channel is taken from the contact itself; a new code **kills the older open one** | W2.1, X8.2 |
+| `/public/citizen/signup/` | POST | `{contact, code, password, full_name_bn, full_name_en?, channel?: SMS\|EMAIL}` → `201 {login}`; `422 OTP_INVALID \| PASSWORD_POLICY`, `409 ACCOUNT_EXISTS`, `503` when Keycloak is down (nothing is kept). **X8.2**: `channel` says where the code was sent — without it the contact decides | W2.1, X8.2 |
+| `/public/citizen/password-reset/` | POST | `{contact, code, password, channel?: SMS\|EMAIL}` → `200`; ends every session | W2.1, X8.2 |
 | `/public/citizen/set-password/` | POST | `{token, password}` (the one-time link of a counter-made account, 24 h) → `200`; `422 SET_PASSWORD_LINK_INVALID` | W2.1 |
 | `/iam/me/contact/code/` | POST | citizen only: `{contact, lang?}` → `202 {contact_hint}` (the missing kind: email or mobile); `422 CONTACT_ALREADY_SET`; a contact of another account gets no code and the same answer | W2.1 |
 | `/iam/me/contact/confirm/` | POST | citizen only: `{contact, code}` → the new `/iam/me/` (adds `contacts: {email, mobile}`) | W2.1 |
@@ -690,7 +691,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-667 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+669 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1270,6 +1271,8 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/notify/messages/{pk}/` | GET | `notification.log_view` |
 | `/api/v1/notify/messages/{pk}/resend/` | POST | `notification.log_view` |
 | `/api/v1/notify/meta/` | GET | `notification.templates_manage` or `notification.log_view` |
+| `/api/v1/notify/sms-messages/` | GET | `notification.sms_log_view` |
+| `/api/v1/notify/sms-messages/{pk}/` | GET | `notification.sms_log_view` |
 | `/api/v1/notify/templates/` | GET | `notification.templates_manage` |
 | `/api/v1/notify/templates/` | POST | `notification.templates_manage` |
 | `/api/v1/notify/templates/preview/` | POST | `notification.templates_manage` |

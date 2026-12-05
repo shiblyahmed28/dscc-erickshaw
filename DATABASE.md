@@ -434,7 +434,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-136 managed tables in 16 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+137 managed tables in 16 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### compliance
 
@@ -593,8 +593,9 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `notify_event` | Event | code, module, name_bn, name_en, has_context, is_active | — |
 | `notify_eventrule` | EventRule | event_code, audience, channels, is_active | notify_rule_unique |
 | `notify_message` | Message | event_id → core_eventlog, event_code, recipient_user_id → iam_user, recipient_person_id → person_person, recipient_key, channel, to_address, language, subject, body, link, status, attempts, next_attempt_at, provider_ref, error, sent_at, read_at | notify_message_dedup |
+| `notify_smsmessage` | SmsMessage | event_id → core_eventlog, event_code, purpose, channel, recipient_user_id → iam_user, recipient_person_id → person_person, recipient_key, to_number, sender, text, is_otp, status, attempts, provider_response, error, next_attempt_at, sent_at | — |
 | `notify_smsoutbox` | SmsOutbox | to, sender, text | — |
-| `notify_template` | Template | event_code, channel, subject_bn, subject_en, body_bn, body_en, is_active | notify_template_unique |
+| `notify_template` | Template | event_code, channel, subject_bn, subject_en, body_bn, body_en, is_active, is_edited | notify_template_unique |
 
 ### ops
 
@@ -746,6 +747,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | licensing | VoteChoice | APPROVE, REJECT, RETURN |
 | notify | Channel | EMAIL, SMS, IN_APP, PUSH |
 | notify | MessageStatus | QUEUED, SENT, FAILED, PENDING_DEVICE |
+| notify | SmsStatus | PENDING, SENT, FAILED, FAILED_PERMANENT, FAILED_PROVIDER |
 | ops | ScanResult | OK, NOT_ELIGIBLE, OUT_OF_ZONE, REVOKED_QR, UNKNOWN_QR |
 | ops | ScanSource | FIELD_APP, CHECKPOINT, DEMO |
 | person | BloodGroup | A+, A-, B+, B-, AB+, AB-, O+, O- |

@@ -2,6 +2,14 @@ export type Channel = 'EMAIL' | 'SMS' | 'IN_APP' | 'PUSH'
 export type MessageStatus = 'QUEUED' | 'SENT' | 'FAILED' | 'PENDING_DEVICE'
 export type Portal = 'officer' | 'citizen'
 
+/** The server's paged answer (docs/API.md). */
+export interface Paginated<T> {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
+}
+
 export interface InboxItem {
   id: string
   event_code: string
@@ -107,3 +115,44 @@ export interface SmsOutboxRow {
   text: string
   created_at: string
 }
+
+/** The state of one text message in the outbox (X8.2). The four failure states say *why* it did
+ * not go out: wait, fix the number, or fix the gateway. */
+export type SmsLogStatus = 'PENDING' | 'SENT' | 'FAILED' | 'FAILED_PERMANENT' | 'FAILED_PROVIDER'
+
+/** One row of the SMS log (X8.2). The phone is in full (ADR-X01: no masking on officer screens);
+ * the text of a one-time code arrives already hidden ("OTP (hidden)"). */
+export interface SmsLogRow {
+  id: number
+  event_code: string
+  purpose: string
+  to_number: string
+  sender: string
+  text: string
+  is_otp: boolean
+  status: SmsLogStatus
+  attempts: number
+  provider_response: string
+  error: string
+  next_attempt_at: string | null
+  sent_at: string | null
+  created_at: string
+}
+
+export interface SmsLogFilters {
+  event_code: string
+  status: string
+  purpose: string
+  recipient: string
+  otp: string
+}
+
+export const EMPTY_SMS_LOG_FILTERS: SmsLogFilters = {
+  event_code: '',
+  status: '',
+  purpose: '',
+  recipient: '',
+  otp: '',
+}
+
+export const SMS_LOG_PAGE_SIZE = 25

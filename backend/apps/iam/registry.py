@@ -724,6 +724,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "View notification log",
         "See sent messages",
     ),
+    _p(
+        "notification.sms_log_view",
+        "administration",
+        ACTION,
+        "এসএমএস লগ",
+        "View the SMS log",
+        "See the text messages that were sent, and why one did not go out",
+    ),
     # Admin
     _p("page.users", "administration", PAGE, "ব্যবহারকারী", "Users", "Open the user list"),
     _p(
@@ -1181,6 +1189,7 @@ _ADMIN = (
         "gps.manage_devices",
         "notification.templates_manage",
         "notification.log_view",
+        "notification.sms_log_view",  # X8.2: the SMS log
         "person.nid_verify",
         "report.operations",
     }

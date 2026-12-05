@@ -82,6 +82,7 @@ class CitizenCodeView(_Public):
             raw_contact=data["contact"],
             ip=_ip(request),
             lang=data["lang"],
+            channel=data.get("channel"),
         )
         return Response({"contact_hint": hint}, status=status.HTTP_202_ACCEPTED)
 
@@ -101,6 +102,7 @@ class CitizenSignupView(_Public):
             full_name_bn=data["full_name_bn"],
             full_name_en=data["full_name_en"],
             request=request,
+            channel=data.get("channel"),
         )
         return Response({"login": _login_of(user)}, status=status.HTTP_201_CREATED)
 
@@ -115,6 +117,7 @@ class CitizenPasswordResetView(_Public):
             code=body.validated_data["code"],
             password=body.validated_data["password"],
             request=request,
+            channel=body.validated_data.get("channel"),
         )
         return Response({"ok": True, "login": _login_of(user)})
 

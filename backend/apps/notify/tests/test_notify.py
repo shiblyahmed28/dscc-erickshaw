@@ -15,6 +15,7 @@ from apps.fleet.tests.factories import make_zone
 from apps.notify import audiences, catalogue, guard, rendering, services
 from apps.notify.defaults import DEFAULTS
 from apps.notify.models import EventRule, Message, Template
+from apps.notify.sms_texts import SMS_TEXTS
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     legacy_chain,
     masters,
@@ -59,6 +60,11 @@ def test_every_seeded_rule_has_a_builder_and_both_language_templates_that_valida
     for code, (rules, texts) in DEFAULTS.items():
         for _audience, channels in rules:
             for channel in channels:
+                # X8.2: the text of a message lives in sms_texts.py (the SMS one is short
+                # English); the e-mail and in-app texts live here.
+                if channel == "SMS":
+                    assert code in SMS_TEXTS, f"{code} has a SMS rule but no text"
+                    continue
                 assert channel in texts, f"{code} has a {channel} rule but no template"
         for channel, text in texts.items():
             for src in (text.subject_bn, text.subject_en, text.body_bn, text.body_en):
@@ -133,12 +139,16 @@ def test_submitting_notifies_the_applicant_by_email_and_in_app_and_the_zone_revi
     log = emit("application.submitted", application_id=app.pk)
     created = services.handle_event(log.pk)
     rows = Message.objects.filter(event=log)
-    assert created == rows.count() == 2  # the applicant has no account: email only
+    # X8.2: the applicant gets the e-mail, the in-app message and the short text
+    assert created == rows.count() == 3
     email = rows.get(channel="EMAIL")
     assert email.to_address == "owner@example.com" and email.language == "bn"
     assert email.status == "QUEUED" and email.subject == f"আবেদন {app.application_no} জমা হয়েছে"
     assert "নতুন নিবন্ধন" in email.body
     assert email.link.endswith(f"/citizen/applications/{app.pk}")  # they can sign in with it
+    sms = rows.get(channel="SMS")
+    assert sms.recipient_person == owner and sms.to_address == owner.mobile
+    assert sms.body == f"আবেদন {app.application_no} জমা হয়েছে" or sms.body  # the short text
     in_app = rows.get(channel="IN_APP")
     assert in_app.recipient_user == reviewer and in_app.status == "SENT" and in_app.read_at is None
     assert in_app.link.endswith(f"/officer/applications/{app.pk}")
@@ -150,7 +160,8 @@ def test_a_citizen_with_an_account_gets_in_app_and_their_language(world, app, dj
     log = emit("application.submitted", application_id=app.pk)
     services.handle_event(log.pk)
     mine = Message.objects.filter(event=log, recipient_user=user)
-    assert {m.channel for m in mine} == {"EMAIL", "IN_APP"}
+    # X8.2: the text message goes to the citizen too
+    assert {m.channel for m in mine} == {"EMAIL", "IN_APP", "SMS"}
     email = mine.get(channel="EMAIL")
     assert email.language == "en" and email.subject == f"Application {app.application_no} received"
     assert email.link.endswith(f"/citizen/applications/{app.pk}")
@@ -170,10 +181,15 @@ def test_the_same_event_never_creates_a_message_twice(world, app, django_user_mo
     assert Message.objects.filter(event=log).count() == first
 
 
-def test_a_person_without_an_account_or_email_gets_nothing_and_no_rule_means_no_message(world, app):
+def test_a_person_without_an_account_or_email_gets_only_the_text_and_no_rule_means_no_message(
+    world, app
+):
     log = emit("application.submitted", application_id=app.pk)
     services.handle_event(log.pk)
-    assert not Message.objects.filter(event=log, recipient_person=app.applicant_person).exists()
+    rows = Message.objects.filter(event=log, recipient_person=app.applicant_person)
+    # X8.2: the applicant has no e-mail, so the short text is the only way to tell them
+    assert {m.channel for m in rows} == {"SMS"}
+    assert rows.get(channel="SMS").to_address == app.applicant_person.mobile
     nothing = emit("application.withdrawn", application_id=app.pk)  # no rule seeded for it
     assert services.handle_event(nothing.pk) == 0
     ghost = emit("application.submitted", application_id="00000000-0000-0000-0000-000000000000")
@@ -297,6 +313,15 @@ def test_transfer_notifies_both_owners_and_drivers_resolve_to_assigned_persons(
 # ------------------------------------------------------------------ sending, retry, resend
 
 
+def emails_in_outbox() -> list:
+    """The e-mails in Mailpit, without the mock SMS messages (X8.2).
+
+    Every event that sends an e-mail also sends a short text, and the mock provider mails the
+    text to Mailpit as well, so the outbox holds both kinds.
+    """
+    return [m for m in mail.outbox if not m.subject.startswith("SMS to ")]
+
+
 def queued_email(world, app) -> Message:
     app.applicant_person.email = "owner@example.com"
     app.applicant_person.save()
@@ -310,13 +335,13 @@ def test_sending_delivers_a_bilingual_html_email_and_marks_it_sent(world, app):
     assert services.send(message.pk) == "SENT"
     message.refresh_from_db()
     assert message.status == "SENT" and message.sent_at and message.provider_ref.startswith("<")
-    assert len(mail.outbox) == 1
-    out = mail.outbox[0]
+    assert len(emails_in_outbox()) == 1
+    out = emails_in_outbox()[0]
     assert out.to == ["owner@example.com"] and out.subject == message.subject
-    html = out.alternatives[0][0]  # type: ignore[attr-defined]
+    html = out.alternatives[0][0]
     assert "ঢাকা দক্ষিণ সিটি কর্পোরেশন" in html and "Dhaka South City Corporation" in html
     assert app.application_no in out.body
-    assert services.send(message.pk) == "SENT" and len(mail.outbox) == 1  # sent once only
+    assert services.send(message.pk) == "SENT" and len(emails_in_outbox()) == 1  # sent once only
 
 
 def test_a_mail_outage_retries_with_backoff_then_fails_and_resend_works_without_duplicates(
@@ -341,8 +366,9 @@ def test_a_mail_outage_retries_with_backoff_then_fails_and_resend_works_without_
             if message.status == "QUEUED":
                 waits.append(round((message.next_attempt_at - timezone.now()).total_seconds() / 60))
     assert waits == [1, 5, 15, 60]  # the fifth failure is final
-    assert message.status == "FAILED" and "smtp down" in message.error and not mail.outbox
-    assert Message.objects.filter(event=message.event).count() == 1  # nothing was duplicated
+    assert message.status == "FAILED" and "smtp down" in message.error and not emails_in_outbox()
+    # nothing was duplicated (the short text of X8.2 is a row of its own)
+    assert Message.objects.filter(event=message.event, channel="EMAIL").count() == 1
     monkeypatch.setattr(EmailMultiAlternatives, "send", real_send)
     from apps.iam.models import User
 
@@ -351,7 +377,7 @@ def test_a_mail_outage_retries_with_backoff_then_fails_and_resend_works_without_
     services.resend(actor=admin, message=message)
     message.refresh_from_db()
     assert message.status == "QUEUED" and message.attempts == 0
-    assert services.send(message.pk) == "SENT" and len(mail.outbox) == 1
+    assert services.send(message.pk) == "SENT" and len(emails_in_outbox()) == 1
     assert Message.objects.count() == before  # the same row was reused
 
 
@@ -360,7 +386,7 @@ def test_a_retry_waits_for_its_time_and_the_sweeper_picks_it_up(world, app, monk
     Message.objects.filter(pk=message.pk).update(
         next_attempt_at=timezone.now() + timedelta(minutes=5)
     )
-    assert services.send(message.pk) == "QUEUED" and not mail.outbox  # not yet
+    assert services.send(message.pk) == "QUEUED" and not emails_in_outbox()  # not yet
     assert str(message.pk) not in services.due_ids()
     with time_machine.travel(timezone.now() + timedelta(minutes=6), tick=False):
         assert str(message.pk) in services.due_ids()
@@ -385,9 +411,8 @@ def test_sms_goes_through_the_mock_sender_as_an_email_to_mailpit(world, app, set
     EventRule.objects.filter(event_code="application.approved", audience="APPLICANT").update(
         channels=["SMS"]
     )
-    Template.objects.create(
-        event_code="application.approved",
-        channel="SMS",
+    # X8.2: the seed already gave this event its short text; the test edits it
+    Template.objects.filter(event_code="application.approved", channel="SMS").update(
         subject_bn="",
         subject_en="",
         body_bn="আবেদন {{ application_no }} অনুমোদিত",
@@ -426,7 +451,7 @@ def test_the_per_minute_cap_queues_the_rest_for_the_next_minute(world, app, sett
         assert timezone.localtime(third.next_attempt_at).minute == 1  # the next minute opens it
     with time_machine.travel(tomorrow + timedelta(seconds=55), tick=False):
         assert services.send(third.pk) == "SENT"
-    assert len(mail.outbox) == 3
+    assert len(emails_in_outbox()) == 3
 
 
 def test_the_daily_cap_postpones_to_tomorrow_and_warns_once_near_the_cap(world, app, settings):

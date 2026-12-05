@@ -10,6 +10,7 @@ skipped with a log line, never an error.
 """
 
 import logging
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -121,6 +122,40 @@ def _zone_name(zone: OpZone | None) -> dict[str, str]:
     return (
         {"bn": zone.name_bn, "en": zone.name_en or zone.name_bn} if zone else {"bn": "", "en": ""}
     )
+
+
+#: How many characters of a free-text reason a **text message** may carry (X8.2).
+#:
+#: An officer's reason is free text: it can be a sentence or a paragraph. A text message has 60
+#: characters, the prefix counted, and the application number has to fit in it too — so the reason
+#: cannot be carried whole. The text message therefore carries the beginning of the reason, cut at
+#: a word boundary (no half word, no broken number), and the citizen reads the whole reason in the
+#: e-mail, in the app and in the portal.
+#:
+#: The budget is not a fixed number: it depends on how much room the rest of the text leaves, so
+#: the reason is shortened when the message is written (see ``apps.notify.services``).
+REASON_KEY = "reason"
+
+
+def short_reason(reason: str, budget: int) -> str:
+    """The first ``budget`` characters of a reason, cut at a word boundary.
+
+    A number inside the reason is never cut: the cut moves back to the start of the number, so
+    "meter 12345 does not match" never becomes "meter 123". The whole reason stays in the e-mail.
+    """
+    text = " ".join(str(reason or "").split())
+    if budget <= 0 or len(text) <= budget:
+        return text
+    head = text[:budget]
+    space = head.rfind(" ")
+    if space > 0:
+        head = head[:space]
+    # a cut must not land inside a number: move back to where the number starts
+    for match in re.finditer(r"\d[\d\-/:.]*\d|\d", head):
+        if match.end() == len(head) and match.start() > 0:
+            head = head[: match.start()]
+            break
+    return head.rstrip(" ,;:-")
 
 
 def _application_context(app: Application) -> EventContext:
@@ -1548,14 +1583,20 @@ def _garage_context(payload: dict[str, Any]) -> EventContext | None:
         invoice = app.invoices.order_by("created_at").last()
         amount = invoice.total if invoice is not None else ""
     wants = ((app.form_data or {}).get("sections") or {}).get("request") or {}
-    kinds: list[str] = []
+    kinds: list[tuple[str, str]] = []
     if wants.get("wants_garage"):
-        kinds.append("গ্যারেজ")
+        kinds.append(("গ্যারেজ", "Garage"))
     if wants.get("wants_charging"):
-        kinds.append("চার্জিং পয়েন্ট")
+        kinds.append(("চার্জিং পয়েন্ট", "Charging"))
+    # X8.2: the text message is English (the gateway carries ASCII only for now), so the kind of
+    # licence is offered in both languages and each text is written in its own. The English kinds
+    # are joined with a plus sign: the whole text has 60 characters, the prefix counted.
     ctx.values.update(
         {
-            "licence_kind": ", ".join(kinds),
+            "licence_kind": {
+                "bn": ", ".join(bn for bn, _en in kinds),
+                "en": "+".join(en for _bn, en in kinds),
+            },
             "fee_amount": str(amount or ""),
             "fee_code": str(payload.get("fee_code", "") or "GAR_APP"),
             "reason": str(payload.get("reason", "") or ""),
@@ -1612,3 +1653,28 @@ def _garage_expiry_context(payload: dict[str, Any]) -> EventContext | None:
 
 
 event("garage.licence_expired", GARAGE_EXPIRY_VARS)(_garage_expiry_context)
+
+
+# ---- X8.2: the real SMS gateway refused our messages (a wrong key, no credit left)
+
+
+SMS_FAULT_VARS = {
+    "provider": ("The SMS provider", "এসএমএস প্রদানকারী"),
+    "response": ("What the provider answered", "প্রদানকারী যা বলেছে"),
+}
+
+
+@event("sms.provider_fault", SMS_FAULT_VARS)
+def _sms_provider_fault(payload: dict[str, Any]) -> EventContext | None:
+    """The gateway refused a message. The administrator is told (once an hour).
+
+    Only the provider and its answer go into the context — never a phone number and never the
+    message itself: the catalogue's rule (no contact details in a context) holds here too, and the
+    number is in the SMS log, which the administrator can open.
+    """
+    return EventContext(
+        values={
+            "provider": str(payload.get("provider", "") or ""),
+            "response": str(payload.get("response", "") or ""),
+        },
+    )

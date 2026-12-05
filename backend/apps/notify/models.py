@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.core.models import BaseModel
 
-from .enums import Channel, MessageStatus
+from .enums import Channel, MessageStatus, SmsStatus
 
 
 class Event(BaseModel):
@@ -65,6 +65,59 @@ class SmsOutbox(models.Model):
         return f"SMS to {self.to}"
 
 
+class SmsMessage(models.Model):
+    """One real text message and how it went (X8.2): the SMS outbox and the delivery log.
+
+    Every SMS the system sends gets a row here before it is handed to the gateway, so a message
+    that never arrives can be seen, retried and explained. The phone is kept **in full**
+    (ADR-X01: staff see personal data unmasked on screens).
+
+    A one-time code is marked ``is_otp``: the row keeps the text so a retry can go out, but the
+    SMS log shows "OTP (hidden)" and never the code itself. The authoritative copy of the code is
+    the hash in ``iam_otp``.
+    """
+
+    id = models.BigAutoField(primary_key=True)
+    event = models.ForeignKey(
+        "core.EventLog", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    event_code = models.CharField(max_length=60, db_index=True, blank=True)
+    purpose = models.CharField(max_length=30, blank=True)  # OTP_SIGNUP, OTP_RESET, EVENT …
+    channel = models.CharField(max_length=6, choices=Channel.choices, default=Channel.SMS)
+    recipient_user = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    recipient_person = models.ForeignKey(
+        "person.Person", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    recipient_key = models.CharField(max_length=60, blank=True)  # "user:<id>" / "person:<id>"
+    to_number = models.CharField(max_length=20)  # the phone, in full (ADR-X01)
+    sender = models.CharField(max_length=20, blank=True)
+    text = models.TextField(blank=True)  # empty for an OTP: the code is never stored
+    is_otp = models.BooleanField(default=False)
+    status = models.CharField(max_length=20, choices=SmsStatus.choices, default=SmsStatus.PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    provider_response = models.TextField(blank=True)  # what the gateway answered
+    error = models.TextField(blank=True)
+    next_attempt_at = models.DateTimeField(default=timezone.now)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(
+                fields=["status", "next_attempt_at"],
+                condition=Q(status=SmsStatus.PENDING),
+                name="notify_sms_due",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"SMS #{self.pk} → {self.to_number} ({self.status})"
+
+
 class Template(BaseModel):
     """Bilingual subject and body (restricted template syntax) of one event on one channel."""
 
@@ -75,6 +128,9 @@ class Template(BaseModel):
     body_bn = models.TextField()
     body_en = models.TextField()
     is_active = models.BooleanField(default=True)
+    #: True once an administrator has changed the text. The seed then leaves the row alone, so a
+    #: re-run never overwrites a word the administrator wrote (X8.2).
+    is_edited = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["event_code", "channel"]

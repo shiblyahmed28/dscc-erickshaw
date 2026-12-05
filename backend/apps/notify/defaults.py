@@ -1,7 +1,13 @@
 # ruff: noqa: E501
 """Default notification rules and templates (seeded by ``seed_templates``; an admin edits them in
 Settings → Notifications). A new event (for example a P4 payment) is added here and in
-``catalogue.py``: no other code changes. Variables must be offered by the event (validated)."""
+``catalogue.py``: no other code changes. Variables must be offered by the event (validated).
+
+**The text message of an event is not here** (X8.2): the short English text of every event that
+also sends an e-mail lives in ``sms_texts.py``, in one place, so the length limit can be checked
+for all of them at once. This file holds the rules (who gets what, on which channel) and the
+e-mail and in-app texts.
+"""
 
 from typing import NamedTuple
 
@@ -887,12 +893,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলা দায়ের করা হয়েছে (অপরাধ: {{ offence_name }}, জরিমানা: {{ fine_amount }})। জরিমানা দেবেন: {{ payer_name }}। পরিশোধের শেষ তারিখ: {{ due_date }}।",
                 "Dear {{ recipient_name }},\n\nCase {{ case_no }} has been filed (offence: {{ offence_name }}, fine: {{ fine_amount }}). To be paid by: {{ payer_name }}. Last day to pay: {{ due_date }}.",
             ),
-            "SMS": Text(
-                "মামলা দায়ের",
-                "Case filed",
-                "মামলা {{ case_no }}, জরিমানা {{ fine_amount }}। পোর্টালে লগইন করে পরিশোধ করুন।",
-                "Case {{ case_no }}, fine {{ fine_amount }}. Log in to the portal to pay.",
-            ),
             "IN_APP": Text(
                 "মামলা দায়ের: {{ case_no }}",
                 "Case filed: {{ case_no }}",
@@ -1010,12 +1010,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "Fine reminder: {{ case_no }}",
                 "প্রিয় {{ recipient_name }},\n\n{{ case_no }} নম্বর মামলার জরিমানা ({{ fine_amount }}) এখনো অপরিশোধিত। জরিমানা দেবেন: {{ payer_name }}। পরিশোধের শেষ তারিখ: {{ due_date }}।",
                 "Dear {{ recipient_name }},\n\nThe fine of case {{ case_no }} ({{ fine_amount }}) is still unpaid. To be paid by: {{ payer_name }}. Last day to pay: {{ due_date }}.",
-            ),
-            "SMS": Text(
-                "জরিমানার অনুস্মারক",
-                "Fine reminder",
-                "মামলা {{ case_no }}: জরিমানা {{ fine_amount }}, শেষ তারিখ {{ due_date }}। পোর্টালে লগইন করে পরিশোধ করুন।",
-                "Case {{ case_no }}: fine {{ fine_amount }} due {{ due_date }}. Log in to the portal to pay.",
             ),
             "IN_APP": Text(
                 "জরিমানার অনুস্মারক: {{ case_no }}",
@@ -1290,12 +1284,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "প্রিয় {{ recipient_name }},\n\nআপনার আবেদন {{ application_no }}-এর {{ purpose }} {{ scheduled_on }} {{ start_time }}, {{ place_name }}-এ নির্ধারিত হয়েছে।",
                 "Dear {{ recipient_name }},\n\nThe {{ purpose }} for application {{ application_no }} is set for {{ scheduled_on }} {{ start_time }}, {{ place_name }}.",
             ),
-            "SMS": Text(
-                "অ্যাপয়েন্টমেন্ট নির্ধারিত",
-                "Appointment set",
-                "{{ purpose }}: {{ scheduled_on }} {{ start_time }}। আবেদন {{ application_no }}",
-                "{{ purpose }}: {{ scheduled_on }} {{ start_time }}. App {{ application_no }}",
-            ),
             "IN_APP": Text(
                 "অ্যাপয়েন্টমেন্ট নির্ধারিত: {{ application_no }}",
                 "Appointment set: {{ application_no }}",
@@ -1322,12 +1310,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "প্রিয় {{ recipient_name }},\n\nআপনার আবেদন {{ application_no }}-এর {{ purpose }}-এর নতুন সময়: {{ scheduled_on }} {{ start_time }}, {{ place_name }}।",
                 "Dear {{ recipient_name }},\n\nThe new time of the {{ purpose }} for application {{ application_no }}: {{ scheduled_on }} {{ start_time }}, {{ place_name }}.",
             ),
-            "SMS": Text(
-                "অ্যাপয়েন্টমেন্টের সময় বদলেছে",
-                "Appointment moved",
-                "নতুন সময় {{ scheduled_on }} {{ start_time }}: {{ purpose }}। {{ application_no }}",
-                "New time {{ scheduled_on }} {{ start_time }}: {{ purpose }}. {{ application_no }}",
-            ),
             "IN_APP": Text(
                 "অ্যাপয়েন্টমেন্টের সময় বদলেছে: {{ application_no }}",
                 "Appointment moved: {{ application_no }}",
@@ -1353,12 +1335,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "Appointment cancelled: {{ application_no }}",
                 "প্রিয় {{ recipient_name }},\n\nআপনার আবেদন {{ application_no }}-এর {{ scheduled_on }} {{ start_time }}, {{ place_name }}-এর {{ purpose }} বাতিল হয়েছে।",
                 "Dear {{ recipient_name }},\n\nThe {{ purpose }} of application {{ application_no }} on {{ scheduled_on }} {{ start_time }}, {{ place_name }} is cancelled.",
-            ),
-            "SMS": Text(
-                "অ্যাপয়েন্টমেন্ট বাতিল",
-                "Appointment cancelled",
-                "বাতিল: {{ scheduled_on }}-এর {{ purpose }}। {{ application_no }}",
-                "Cancelled: {{ purpose }} of {{ scheduled_on }}. {{ application_no }}",
             ),
             "IN_APP": Text(
                 "অ্যাপয়েন্টমেন্ট বাতিল: {{ application_no }}",
@@ -1423,14 +1399,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     ),
     "manufacturer.decided": (  # X5.2: by SMS; the e-mail is the application's own message
         [("APPLICANT", ["SMS"])],
-        {
-            "SMS": Text(
-                "কমিটির সিদ্ধান্ত",
-                "Committee decision",
-                "আবেদন {{ application_no }}: কমিটির সিদ্ধান্ত {{ decision }}।",
-                "App {{ application_no }}: the committee {{ decision }} it.",
-            ),
-        },
+        {},  # the text of the message is in sms_texts.py (X8.2)
     ),
     "manufacturer.fee_due": (
         [("APPLICANT", ["EMAIL", "SMS", "IN_APP"])],
@@ -1440,12 +1409,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "Pay the licence fee: {{ application_no }}",
                 "প্রিয় {{ recipient_name }},\n\n{{ company }}-এর আবেদন {{ application_no }} অনুমোদিত হয়েছে। লাইসেন্স ফি {{ amount }} পরিশোধ করুন।",
                 "Dear {{ recipient_name }},\n\nApplication {{ application_no }} of {{ company }} is approved. Pay the licence fee of {{ amount }}.",
-            ),
-            "SMS": Text(
-                "লাইসেন্স ফি বাকি",
-                "Licence fee due",
-                "আবেদন {{ application_no }} অনুমোদিত। লাইসেন্স ফি {{ amount }} দিন।",
-                "App {{ application_no }} approved. Pay the licence fee {{ amount }}.",
             ),
             "IN_APP": Text(
                 "লাইসেন্স ফি বাকি: {{ application_no }}",
@@ -1480,12 +1443,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "Manufacturer licence issued: {{ licence_no }}",
                 "প্রিয় {{ recipient_name }},\n\n{{ company }}-এর প্রস্তুতকারক লাইসেন্স {{ licence_no }} ইস্যু হয়েছে। প্রতিষ্ঠানের পোর্টাল লগইনের লিংক {{ login_email }} ঠিকানায় পাঠানো হয়েছে।",
                 "Dear {{ recipient_name }},\n\nManufacturer licence {{ licence_no }} of {{ company }} has been issued. The link to set up the company's portal login was sent to {{ login_email }}.",
-            ),
-            "SMS": Text(
-                "লাইসেন্স ইস্যু",
-                "Licence issued",
-                "প্রস্তুতকারক লাইসেন্স {{ licence_no }} ইস্যু হয়েছে।",
-                "Manufacturer licence {{ licence_no }} has been issued.",
             ),
             "IN_APP": Text(
                 "লাইসেন্স ইস্যু: {{ licence_no }}",
@@ -1534,12 +1491,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "driving.fee_due": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "শিক্ষানবিশ ফি দিতে হবে",
-                "Learner permit fee due",
-                "{{ fee_amount }} টাকা ফি আবেদন {{ application_no }} এর জন্য। পোর্টালে ফি পরিশোধ করুন।",
-                "Pay the fee of {{ fee_amount }} for application {{ application_no }} in the portal.",
-            ),
             "EMAIL": Text(
                 "শিক্ষানবিশ ফি পরিশোধের আহ্বান: {{ application_no }}",
                 "Learner permit fee due: {{ application_no }}",
@@ -1563,12 +1514,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "driving.returned": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "আবেদন ফেরত দেওয়া হয়েছে",
-                "Application returned",
-                "শিক্ষানবিশ আবেদন {{ application_no }} ফেরত দেওয়া হয়েছে। কারণ: {{ reason }}",
-                "The learner permit application {{ application_no }} was returned. Reason: {{ reason }}",
-            ),
             "EMAIL": Text(
                 "শিক্ষানবিশ আবেদন ফেরত: {{ application_no }}",
                 "Learner permit application returned: {{ application_no }}",
@@ -1592,12 +1537,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "driving.approved": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "শিক্ষানবিশ অনুমতিপত্র ইস্যু হয়েছে",
-                "Learner permit issued",
-                "অনুমতিপত্র {{ licence_no }} ইস্যু হয়েছে, মেয়াদ {{ valid_until }}। এটি শুধু শেখার জন্য।",
-                "Permit {{ licence_no }} is issued, valid until {{ valid_until }}. It is for learning only.",
-            ),
             "EMAIL": Text(
                 "শিক্ষানবিশ অনুমতিপত্র ইস্যু: {{ licence_no }}",
                 "Learner permit issued: {{ licence_no }}",
@@ -1622,12 +1561,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "driving.exam_result": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "ড্রাইভিং পরীক্ষার ফলাফল: {{ application_no }}",
-                "Driving exam result: {{ application_no }}",
-                "আবেদন {{ application_no }}: পরীক্ষার ফলাফল {{ exam_outcome }} (সুযোগ {{ attempt_no }} নম্বর)। বাকি সুযোগ {{ attempts_left }}। পরবর্তী সুযোগ {{ next_attempt_on }} তারিখে।",
-                "Application {{ application_no }}: exam result {{ exam_outcome }} (attempt {{ attempt_no }}). Attempts left: {{ attempts_left }}. The next attempt may be taken on {{ next_attempt_on }}.",
-            ),
             "EMAIL": Text(
                 "ড্রাইভিং পরীক্ষার ফলাফল: {{ application_no }}",
                 "Driving exam result: {{ application_no }}",
@@ -1653,12 +1586,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "driving.licence_fee_due": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "ড্রাইভিং লাইসেন্স ফি দিতে হবে",
-                "Driving licence fee due",
-                "{{ fee_amount }} টাকা ফি আবেদন {{ application_no }} এর জন্য। পোর্টালে ফি পরিশোধ করুন।",
-                "Pay the fee of {{ fee_amount }} for application {{ application_no }} in the portal.",
-            ),
             "EMAIL": Text(
                 "ড্রাইভিং লাইসেন্স ফি পরিশোধের আহ্বান: {{ application_no }}",
                 "Driving licence fee due: {{ application_no }}",
@@ -1682,12 +1609,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "driving.licence_issued": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "ড্রাইভিং লাইসেন্স ইস্যু হয়েছে",
-                "Driving licence issued",
-                "লাইসেন্স {{ licence_no }} ইস্যু হয়েছে, মেয়াদ {{ valid_until }}। এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়।",
-                "Licence {{ licence_no }} is issued, valid until {{ valid_until }}. This is not a BRTA driving licence.",
-            ),
             "EMAIL": Text(
                 "ড্রাইভিং লাইসেন্স ইস্যু: {{ licence_no }}",
                 "Driving licence issued: {{ licence_no }}",
@@ -1713,12 +1634,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "garage.fee_due": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "গ্যারেজ লাইসেন্স ফি দিতে হবে",
-                "Garage licence fee due",
-                "{{ fee_amount }} টাকা ফি আবেদন {{ application_no }} এর জন্য ({{ licence_kind }})। পোর্টালে ফি পরিশোধ করুন।",
-                "Pay the fee of {{ fee_amount }} for application {{ application_no }} ({{ licence_kind }}) in the portal.",
-            ),
             "EMAIL": Text(
                 "গ্যারেজ লাইসেন্স ফি পরিশোধের আহ্বান: {{ application_no }}",
                 "Garage licence fee due: {{ application_no }}",
@@ -1742,12 +1657,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "garage.returned": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "আবেদন ফেরত দেওয়া হয়েছে",
-                "Application returned",
-                "গ্যারেজ আবেদন {{ application_no }} ফেরত দেওয়া হয়েছে। কারণ: {{ reason }}",
-                "The garage application {{ application_no }} was returned. Reason: {{ reason }}",
-            ),
             "EMAIL": Text(
                 "গ্যারেজ আবেদন ফেরত: {{ application_no }}",
                 "Garage application returned: {{ application_no }}",
@@ -1771,12 +1680,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "garage.approved": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "গ্যারেজ আবেদন যাচাই সম্পন্ন",
-                "Garage application verified",
-                "আবেদন {{ application_no }} ({{ licence_kind }}) যাচাই সম্পন্ন হয়েছে। প্রতিষ্ঠান পরিদর্শনের পরবর্তী ধাপ নেওয়া হবে।",
-                "Application {{ application_no }} ({{ licence_kind }}) has been verified. The site visit comes next.",
-            ),
             "EMAIL": Text(
                 "গ্যারেজ আবেদন যাচাই সম্পন্ন: {{ application_no }}",
                 "Garage application verified: {{ application_no }}",
@@ -1801,12 +1704,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "garage.licence_fee_due": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "গ্যারেজ লাইসেন্স ফি দিতে হবে",
-                "Garage licence fee due",
-                "{{ fee_amount }} টাকা ফি আবেদন {{ application_no }} এর জন্য ({{ licence_kind }})। পোর্টালে ফি পরিশোধ করুন।",
-                "Pay the fee of {{ fee_amount }} for application {{ application_no }} ({{ licence_kind }}) in the portal.",
-            ),
             "EMAIL": Text(
                 "গ্যারেজ লাইসেন্স ফি পরিশোধের আহ্বান: {{ application_no }}",
                 "Garage licence fee due: {{ application_no }}",
@@ -1830,12 +1727,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "garage.licence_issued": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "গ্যারেজ লাইসেন্স ইস্যু হয়েছে",
-                "Garage licence issued",
-                "লাইসেন্স {{ licence_no }} ইস্যু হয়েছে, মেয়াদ {{ valid_until }}।",
-                "Licence {{ licence_no }} is issued, valid until {{ valid_until }}.",
-            ),
             "EMAIL": Text(
                 "গ্যারেজ লাইসেন্স ইস্যু: {{ licence_no }}",
                 "Garage licence issued: {{ licence_no }}",
@@ -1860,12 +1751,6 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "garage.licence_expired": (
         [("APPLICANT", ["SMS", "EMAIL", "IN_APP", "PUSH"])],
         {
-            "SMS": Text(
-                "গ্যারেজ লাইসেন্সের মেয়াদ শেষ",
-                "Garage licence expired",
-                "লাইসেন্স {{ licence_no }} ({{ licence_kind }}) এর মেয়াদ {{ valid_until }} তারিখে শেষ হয়েছে। নতুন লাইসেন্সের আবেদন করুন।",
-                "The licence {{ licence_no }} ({{ licence_kind }}) expired on {{ valid_until }}. Apply for a new licence.",
-            ),
             "EMAIL": Text(
                 "গ্যারেজ লাইসেন্সের মেয়াদ শেষ: {{ licence_no }}",
                 "Garage licence expired: {{ licence_no }}",
@@ -1883,6 +1768,19 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "Garage licence expired: {{ licence_no }}",
                 "মেয়াদ {{ valid_until }} তারিখে শেষ হয়েছে",
                 "Expired on {{ valid_until }}",
+            ),
+        },
+    ),
+    # ---- X8.2: the real SMS gateway refused our messages (the administrators are told; the
+    # email to SMS_LOW_CREDIT_ALERT_EMAIL goes out with the event, not through a rule)
+    "sms.provider_fault": (
+        [("PERMISSION:notification.sms_log_view", ["IN_APP"])],
+        {
+            "IN_APP": Text(
+                "এসএমএস প্রদানকারীর ত্রুটি",
+                "SMS provider fault",
+                "{{ provider }}: {{ response }}",
+                "{{ provider }}: {{ response }}",
             ),
         },
     ),

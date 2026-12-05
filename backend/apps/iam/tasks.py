@@ -34,12 +34,20 @@ def mark_citizen_email_verified(self, keycloak_sub: str) -> None:
     autoretry_for=(Exception,),
     retry_backoff=30,
 )
-def deliver_message(self, channel: str, target: str, text_bn: str, text_en: str, lang: str) -> None:
+def deliver_message(
+    self,
+    channel: str,
+    target: str,
+    text_bn: str,
+    text_en: str,
+    lang: str,
+    purpose: str = "",
+) -> None:
     """Send a one-time code or link by email or SMS (kept off the request so the answer is the same
     whether or not a message goes out; retried with backoff on a mail or SMS failure)."""
     from . import otp
 
-    otp.deliver(channel, target, text_bn, text_en, lang=lang)
+    otp.deliver(channel, target, text_bn, text_en, lang=lang, purpose=purpose)
 
 
 @shared_task(bind=True, name="iam.create_counter_account", max_retries=5)

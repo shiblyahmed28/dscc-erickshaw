@@ -23,6 +23,7 @@ import {
   LayoutDashboard,
   Map,
   MapPinned,
+  MessageSquare,
   PackagePlus,
   Upload,
   Receipt,
@@ -619,6 +620,15 @@ const GROUPS: GroupDefinition[] = [
         icon: History,
         permission: 'audit.view',
         phase: 'P1.2',
+        ready: true,
+      },
+      {
+        // X8.2: the SMS log — every text message the system sent or tried to send
+        key: 'smsLog',
+        path: '/admin/sms-log',
+        icon: MessageSquare,
+        permission: 'notification.sms_log_view',
+        phase: 'X8.2',
         ready: true,
       },
     ],

@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 import pytest
+import time_machine
 from django.utils import timezone
 
 from apps.core.enums import AuditAction
@@ -13,7 +14,27 @@ from apps.fleet.tests.factories import make_driver, make_garage, make_person, ma
 from apps.geo.enums import GarageStatus
 
 pytestmark = pytest.mark.django_db
+
+#: The day the service writes its periods in. The service closes an open period on **the day it
+#: runs**, so a test that ran across midnight would compare the period's end with yesterday's
+#: date and fail. The clock is held for this module on the day it was imported, so the day the
+#: module knows and the day the service sees are always the same one.
 TODAY = timezone.localdate()
+#: The moment the clock is held at — the import time of this module.
+FROZEN_NOW = timezone.now()
+
+
+@pytest.fixture(autouse=True)
+def _the_same_day():
+    """Hold the clock on the day this module was imported.
+
+    The clock is **not** frozen: it still ticks, so the records of a timeline keep their order (a
+    frozen clock would leave every record with the same time and the order would come out of the
+    UUIDs instead). Only the **day** is held, so a test that runs across midnight still sees the
+    day it was written for.
+    """
+    with time_machine.travel(FROZEN_NOW, tick=True):
+        yield
 
 
 @pytest.fixture

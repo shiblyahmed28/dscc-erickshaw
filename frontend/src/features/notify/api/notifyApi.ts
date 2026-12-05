@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import type {
   Channel,
@@ -8,10 +8,14 @@ import type {
   Matrix,
   Meta,
   NotifyTemplate,
+  Paginated,
   Portal,
   Preview,
+  SmsLogFilters,
+  SmsLogRow,
   SmsOutboxRow,
 } from '../types'
+import { SMS_LOG_PAGE_SIZE } from '../types'
 
 const base = (portal: Portal) => (portal === 'citizen' ? '/citizen/notifications' : '/notify/me')
 
@@ -157,5 +161,16 @@ export function useSmsOutbox() {
     queryKey: ['notify', 'sms-outbox'],
     queryFn: () => apiFetch<{ results: SmsOutboxRow[] }>(`${ROOT}/dev/sms-outbox/`),
     retry: false,
+  })
+}
+
+/** The SMS log (X8.2): every text message the system sent or tried to send. */
+export function useSmsLog(filters: SmsLogFilters, page: number) {
+  const p = new URLSearchParams({ page: String(page), page_size: String(SMS_LOG_PAGE_SIZE) })
+  for (const [k, v] of Object.entries(filters)) if (v.trim()) p.set(k, v.trim())
+  return useQuery({
+    queryKey: ['notify', 'sms-log', filters, page],
+    queryFn: () => apiFetch<Paginated<SmsLogRow>>(`${ROOT}/sms-messages/?${p.toString()}`),
+    placeholderData: keepPreviousData,
   })
 }

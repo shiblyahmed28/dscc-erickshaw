@@ -65,7 +65,8 @@
     "fileCase": "মামলা দায়ের",
     "accidents": "দুর্ঘটনা",
     "speedometers": "বুয়েট অনুমোদিত স্পিডোমিটার",
-    "manufacturerProduction": "প্রস্তুতকারকের উৎপাদন ও কোটা"
+    "manufacturerProduction": "প্রস্তুতকারকের উৎপাদন ও কোটা",
+    "smsLog": "এসএমএস লগ"
   },
   "count": {
     "applicationsOpen": "চলমান আবেদন",

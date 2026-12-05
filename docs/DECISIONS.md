@@ -144,6 +144,9 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X61 | The reports count the licence applications; each chain's clock is read where that chain keeps it | Accepted (X8.1, 2026-12-04) |
 | ADR-X62 | The thirteen reports are a catalogue of fixed specs; one export path serves both kinds of export | Accepted (X8.1, 2026-12-04) |
 | ADR-X63 | One registry of column labels; the catalogue names the states the status filter narrows to | Accepted (X8.1 review, 2026-12-04) |
+| ADR-X64 | A send answers with an outcome, not with an exception: the gateway's fault, a permanent fault and a retry are three different things | Accepted (X8.2, 2026-12-05) |
+| ADR-X65 | Every event that sends an e-mail sends a short text too; the texts live in one place and the seed never overwrites an edited one | Accepted (X8.2, 2026-12-05) |
+| ADR-X66 | The one-time code at registration comes by SMS or by e-mail, as the citizen chooses; a login code by SMS needs a Keycloak provider and is not built | Accepted (X8.2, 2026-12-05) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1807,3 +1810,161 @@ The status options are the enums' values, so a new state appears in the filter b
 enum grows — which is right: the report *does* filter by it. The price is that the list is
 longer than a free-text box's hint, and the officer scrolls. That is the better trade: a wrong
 guess used to show everything.
+
+### ADR-X64 A send answers with an outcome, not with an exception (2026-12-05)
+
+**Context.** The SMS sender's contract was `send(to, text, sender)` — it either returned `None`
+or raised. The stub raised `NotConfigured("SendMySMS is not set up yet (phase I)")`, and every
+real failure was the same kind of thing to the caller: an exception. But the failures are **not**
+the same to the system:
+
+* the **key is wrong** or the **account has no credit** — nothing will ever work, and retrying
+  makes it worse (and costs nothing, but spams the gateway);
+* the **phone number is wrong** or the **message is blank** — retrying sends exactly the same
+  wrong message again;
+* the **network is down** or the gateway answered **HTTP 500** — the same message sent a minute
+  later will very likely work.
+
+One exception cannot tell those three apart. A caller that retries everything retries a wrong
+key; a caller that gives up on everything loses a message because a cable was cut. The prompt
+asks for exactly this distinction, and the table of provider answers is given in it.
+
+**Decision.**
+
+1. **A send answers with an outcome.** `integrations/sms/base.py` gains `SmsOutcome` — `OK`,
+   `PROVIDER_FAULT`, `PERMANENT`, `RETRY` — and `SmsResult` (the outcome and the provider's own
+   words). `send()` keeps its three-argument shape, so the two callers that already existed keep
+   working, but it **returns** the result instead of raising on a provider fault.
+2. **`NotConfigured` stays an exception.** It is a *programming* fault (the environment is not
+   set up), not a message that failed to go out. It must not be confused with a provider fault.
+3. **The gateway's answers are mapped by their own words**, not by their shape: a wrong key or no
+   credit → `PROVIDER_FAULT`; a wrong number or a blank message → `PERMANENT`; a network error, a
+   timeout, a non-JSON answer or an HTTP 5xx → `RETRY`. The provider's own text is kept in the
+   row, so the officer can read what the gateway said.
+4. **The row is written before the gateway is called.** The outbox row carries the status, the
+   attempts and the provider's answer, so a message that never arrives can be seen, retried and
+   explained — and the retry is **idempotent**: the row is locked while it is sent and the status
+   leaves `PENDING` only after the answer, so two workers cannot both send.
+5. **A provider fault stops the retrying and tells the administrator** — at most once an hour,
+   so one broken key does not fill the inbox. A permanent failure is not retried. A `RETRY` is
+   retried with a back-off (1, 5, 15 minutes), up to `SMS_RETRY_MAX`.
+6. **The key never leaves the body of the request** and never reaches a log. The adapter logs the
+   event, the outbox id and the status — never the key and never the body.
+
+**Consequences.** The sender is no longer "call it and hope": every path knows whether to try
+again, and the operator can read the gateway's own words in the log. The price is a wider
+contract — a caller that ignores the result sends a message whose fate it does not know. The two
+callers (`apps/notify/sms.py` and the `sms_test` command) both read it, and the tests cover each
+outcome.
+
+The mapping is by the provider's **words**, so a new wording from sendmysms.net would fall
+through to `RETRY` — the safe default (a message is sent twice at worst, never lost). The
+mapping table is a single function, so a new wording is one line.
+
+### ADR-X65 Every event that sends an e-mail sends a short text too (2026-12-05)
+
+**Context.** The system sent e-mail to a citizen and, for a handful of key events, a text
+message. The gap was that a citizen who does not read e-mail hears nothing: an application
+approved by e-mail is invisible to them. The prompt asks for a text next to **every** e-mail
+event — 84 of them — and that **overrides** REVISION_X §9, which had the text only for the key
+events.
+
+Three things make that hard.
+
+1. **A text is charged by the character** (60 including the `DSCC:` prefix), and an e-mail body
+   is far too long. Every event needed its own short text — 84 texts, each with the right
+   variables.
+2. **The texts are edited by an administrator** (the template editor exists and the matrix lets
+   a channel be switched on). A seed that overwrites an edited text destroys the administrator's
+   own words on the next deploy.
+3. **The old texts were in two places.** `notify.defaults` held the e-mail and in-app texts and,
+   for 20 events, the text message too. Splitting the texts across two files makes "does every
+   event have a text?" a question no one can answer by reading one file.
+
+**Decision.**
+
+1. **`apps/notify/sms_texts.py` is the one place the texts live** — a dictionary of the event
+   code and the short English text. `notify.defaults` keeps the rules and the e-mail and in-app
+   texts; the text messages moved out of it. A test asks the question directly: *every event that
+   sends an e-mail has a text* (and *every event whose rule sends a text has one*).
+2. **The text is English, for both languages.** The gateway carries ASCII only for now, and a
+   Bangla message costs more. The Bangla column of the SMS template holds the English text, and
+   an administrator can replace it when the gateway grows Unicode.
+3. **Two rules the texts follow.** *A number is never cut*: the cut happens at a word boundary and
+   keeps every run of digits whole, so an application number, an amount or a date is never broken
+   (a cut number is a number the citizen cannot type). *No link in a text*: the citizen opens the
+   portal, and a link would be cut and would stop working.
+4. **`Template` gains `is_edited`**, set when the template editor saves a change. The seed then
+   **never** overwrites an edited row — it uses `get_or_create`, so a row it did not write is
+   left alone too, and `--reset` overwrites it on purpose.
+5. **The seed adds the SMS channel to the rules that already carry the e-mail** — the recipients
+   who get the e-mail are the ones who get the text — and it **only adds**, never removes, so an
+   administrator's own choice of channels survives a re-run. The seed is idempotent: a second run
+   changes nothing.
+6. **The per-event switch** `SMS_ENABLED_<EVENT>` (default on, and the master `SMS_ENABLED`) lets
+   the administrator turn one event off, or all of them, without touching the environment.
+7. **The limit is a setting** (`SMS_MAX_CHARS`, 60), not a constant, and the test renders every
+   text with `catalogue.sample_values` and asserts the limit holds — the prefix included.
+
+**Consequences.** Every e-mail event now sends a text too, so a citizen hears about an
+application, a fee, a licence and an expiry whichever channel they read. The price is **84 texts
+to keep true** — and the test that renders them all is what keeps them true.
+
+The text is **short**, so it cannot say everything: a long reason is cut at a word boundary, and
+the detail is in the portal. That is the trade the character limit forces, and the e-mail still
+carries the whole story.
+
+The **reason** an officer wrote when an application was sent back is free text, so it is the one
+value that cannot be known in advance. When the message does not fit, the reason gives way: it is
+shortened to the room that is left — cut at a word boundary, never inside a number — so the
+application number always survives, and the whole reason stays in the e-mail, in the app and in the
+portal. The shortening happens when the message is written, because only then is it known how much
+room the rest of the text leaves.
+
+The texts are English while the rest of the system is bilingual, which is a wart until the
+gateway speaks Unicode. It is recorded as a gap, and the Bangla column is there for the day.
+
+### ADR-X66 The one-time code at registration comes by SMS or by e-mail, as the citizen chooses (2026-12-05)
+
+**Context.** The sign-up screen asked for a contact and **guessed** the channel from what was
+typed (`contact.classify`): an e-mail address got an e-mail code, a phone number got a code by
+SMS. The prompt asks for an **explicit** choice — a radio, SMS or e-mail — and the chosen
+channel is what the code travels by. Two things made that more than a radio button.
+
+1. **Only one code may be live.** The prompt says a new code invalidates the old one. The code
+   did not do that: `otp.verify` took the newest row, so the older one was only *shadowed*. An
+   older code that had been "replaced" still verified, as long as it had not expired.
+2. **A login code by SMS is a different thing.** Keycloak's citizen flow
+   (`dscc-citizen-email-otp`, bound to no client) uses the built-in
+   `email-authenticator-no-enrollment` — e-mail only. Adding a SMS option at **login** needs a
+   custom Keycloak authenticator provider, and `infra/keycloak/providers/` is empty.
+
+**Decision.**
+
+1. **The citizen chooses the channel at registration**, and the choice is stored on the code
+   (`Otp.channel` already existed). Only the chosen channel is used; the other one is not sent
+   as well. The answer is the same whether or not the account exists.
+2. **A new code kills the older one.** `otp.issue` marks the older open rows of the same purpose
+   and contact as used, so a code that was replaced cannot verify.
+3. **The code is hashed** (`PII_HASH_PEPPER`), compared with `hmac.compare_digest`, valid
+   `OTP_TTL_MINUTES` (10) minutes, locked after `OTP_MAX_ATTEMPTS` (5) wrong tries, not re-sent
+   before `OTP_RESEND_SECONDS` (60), and limited to `OTP_MAX_SMS_PER_PHONE_PER_HOUR` (5) per
+   phone per hour (and `OTP_MAX_PER_IP_PER_HOUR` per address).
+4. **The code is never stored in plain text anywhere.** The outbox row of a code message is
+   marked `is_otp`, and the SMS log shows *"OTP (hidden)"* — never the code. The row keeps the
+   text so a retry can go out, but a code cannot be read off the screen of somebody who walks
+   past it.
+5. **A login code by SMS is NOT built, and the gap is recorded.** The prompt says not to build a
+   workaround, and a custom Keycloak provider is not a workaround — it is the real thing, and it
+   is a separate piece of work. The registration code is built; the ADR and the gap say exactly
+   what a login code would need (a Keycloak authenticator provider in `infra/keycloak/providers/`
+   that sends through our own gateway).
+
+**Consequences.** The registration code now reaches the citizen by the channel they chose and by
+no other, and a replaced code is dead rather than shadowed. The staff login is untouched —
+Keycloak password and TOTP, as before.
+
+The price is the gap: a citizen who registers by SMS and forgets their password **cannot** get
+a code by SMS at the Keycloak login screen — only by e-mail. Until a Keycloak provider is built,
+the "forgot password" path asks for the e-mail. This is recorded in `TODO.md` and in the gap
+list, not hidden.

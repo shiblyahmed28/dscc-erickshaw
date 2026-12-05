@@ -117,6 +117,8 @@ CELERY_BEAT_SCHEDULE = {
     "iam-sync-login-events": {"task": "iam.sync_login_events", "schedule": 60.0},
     "workflow-refresh-sla": {"task": "workflow.refresh_sla", "schedule": 3600.0},
     "notify-dispatch-due": {"task": "notify.dispatch_due", "schedule": 60.0},
+    # X8.2: the queued text messages whose time has come (the retries of the real gateway)
+    "notify-dispatch-due-sms": {"task": "notify.dispatch_due_sms", "schedule": 60.0},
     "fleet-expire-licences": {"task": "fleet.expire_licences", "schedule": 3600.0},  # W4.1
     "finance-poll-payments": {"task": "finance.poll_payments", "schedule": 300.0},  # P4.2
     # W6.1 inspection booking reminders
@@ -263,8 +265,29 @@ PUBLIC_BASE_URL = env.str("PUBLIC_BASE_URL", default="http://localhost:8080")
 SMS_PROVIDER = env.str("SMS_PROVIDER", default="mock")
 # days the mock provider keeps its outbox rows (a development table: nothing real is sent)
 SMS_OUTBOX_RETENTION_DAYS = env.int("SMS_OUTBOX_RETENTION_DAYS", default=14)
-# tests and demos: write every SMS in English (Bangla needs Unicode and costs more per message)
-SMS_TEST_ENGLISH = env.bool("SMS_TEST_ENGLISH", default=False)
+
+# X8.2: the real gateway (sendmysms.net). The key is typed into the local .env by the human and
+# is never written in the code, the tests, the docs or the logs.
+SMS_API_URL = env.str("SMS_API_URL", default="")
+SMS_API_USER = env.str("SMS_API_USER", default="")
+SMS_API_KEY = env.str("SMS_API_KEY", default="")
+# POST by default, so the key never appears in a URL or in an access log; GET is allowed
+SMS_HTTP_METHOD = env.str("SMS_HTTP_METHOD", default="POST").upper()
+SMS_TIMEOUT_SECONDS = env.int("SMS_TIMEOUT_SECONDS", default=10)
+# the length of a message; a setting, so it can be raised later
+SMS_MAX_CHARS = env.int("SMS_MAX_CHARS", default=60)
+# LOCAL = 01XXXXXXXXX, E164 = 8801XXXXXXXXX (no plus)
+SMS_PHONE_FORMAT = env.str("SMS_PHONE_FORMAT", default="LOCAL").upper()
+# the text put at the start of every message
+SMS_SENDER_PREFIX = env.str("SMS_SENDER_PREFIX", default="DSCC")
+# how many times a failed message is tried again
+SMS_RETRY_MAX = env.int("SMS_RETRY_MAX", default=3)
+# who is told when the gateway refuses our messages (a wrong key, or no credit left)
+SMS_LOW_CREDIT_ALERT_EMAIL = env.str("SMS_LOW_CREDIT_ALERT_EMAIL", default="")
+# X8.2: the set-password link needs room for its URL; a cut URL is a broken link, so this one
+# message may be longer than the ordinary limit
+SMS_LINK_MAX_CHARS = env.int("SMS_LINK_MAX_CHARS", default=300)
+
 # W2.1 citizen one-time codes (docs/REVISION_W.md): 6 digits, 5 minutes, 5 tries, resend after 60 s,
 # at most 5 codes an hour per contact and per address; the set-password link of a counter account
 # lives 24 hours
@@ -272,11 +295,15 @@ SMS_TEST_ENGLISH = env.bool("SMS_TEST_ENGLISH", default=False)
 COUNTER_ACCOUNTS_ENABLED = env.bool("COUNTER_ACCOUNTS_ENABLED", default=True)
 # the super administrator account (ADR-W-025): repaired after every migrate, cannot be disabled
 SUPER_ADMIN_EMAIL = env.str("SUPER_ADMIN_EMAIL", default="").strip().lower() or "admin@dscc.local"
-OTP_LENGTH = 6
-OTP_TTL_SECONDS = 300
-OTP_MAX_ATTEMPTS = 5
-OTP_RESEND_SECONDS = 60
-OTP_MAX_PER_HOUR = 5  # per contact (email or mobile)
+OTP_LENGTH = env.int("OTP_LENGTH", default=6)
+# X8.2: the code lives ten minutes (the prompt's rule), not five
+OTP_TTL_MINUTES = env.int("OTP_TTL_MINUTES", default=10)
+OTP_TTL_SECONDS = OTP_TTL_MINUTES * 60
+OTP_MAX_ATTEMPTS = env.int("OTP_MAX_ATTEMPTS", default=5)
+OTP_RESEND_SECONDS = env.int("OTP_RESEND_SECONDS", default=60)
+OTP_MAX_PER_HOUR = env.int("OTP_MAX_PER_HOUR", default=5)  # per contact (email or mobile)
+# X8.2: codes sent by SMS to one phone in an hour
+OTP_MAX_SMS_PER_PHONE_PER_HOUR = env.int("OTP_MAX_SMS_PER_PHONE_PER_HOUR", default=5)
 # per client address; fixed here so production cannot loosen it. Only dev.py reads an override
 OTP_MAX_PER_IP_PER_HOUR = OTP_MAX_PER_HOUR
 SET_PASSWORD_LINK_HOURS = 24

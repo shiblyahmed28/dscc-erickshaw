@@ -193,7 +193,9 @@ def test_the_delivery_log_filters_masks_addresses_and_resends(world, admin):
         N + "messages/", {"event_code": "application.approved", "status": "QUEUED"}
     ).json()
     listed = rows.get("results", rows)
-    row = listed[0]
+    # X8.2: the event sends the e-mail and the short text, so the log holds both
+    assert {r["channel"] for r in listed} == {"EMAIL", "SMS"}
+    row = next(r for r in listed if r["channel"] == "EMAIL")
     assert row["to_address"] == "owner@example.com"  # in full (ADR-X01)
     assert (
         client.get(N + "messages/", {"recipient": "nobody"}).json()
@@ -203,7 +205,10 @@ def test_the_delivery_log_filters_masks_addresses_and_resends(world, admin):
     services.send(message.pk)
     again = client.post(f"{N}messages/{message.pk}/resend/")
     assert again.status_code == 200 and again.json()["status"] == "QUEUED"
-    assert services.send(message.pk) == "SENT" and len(mail.outbox) == 2
+    assert (
+        services.send(message.pk) == "SENT"
+        and len([m for m in mail.outbox if not m.subject.startswith("SMS to ")]) == 2
+    )
     in_app = Message.objects.create(
         event=log, event_code="x", recipient_key="user:z", channel="IN_APP", subject="s", body="b"
     )

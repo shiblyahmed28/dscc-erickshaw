@@ -99,14 +99,19 @@ def status_qs(
     return qs
 
 
-def _zones(user: Any, f: Filters) -> list[str] | None:
-    """Zones for the flow numbers: the user's scope intersected with the zone filter."""
+def _zones(user: Any, f: Filters) -> list[UUID] | None:
+    """Zones for the flow numbers: the user's scope intersected with the zone filter.
+
+    The zone ids are **UUID objects**, not strings: the querysets are filtered with
+    ``op_zone_id__in``, and django-stubs types that lookup as a list of model instances or
+    UUIDs (a plain string is not accepted).
+    """
     allowed = zone_scope(user)
     if allowed is None:
-        return list(f.op_zones) or None
+        return [UUID(value) for value in f.op_zones] or None
     if f.op_zones:
-        return [z for z in f.op_zones if z in allowed]
-    return allowed
+        return [UUID(z) for z in f.op_zones if z in allowed]
+    return [UUID(z) for z in allowed]
 
 
 def application_qs(user: Any, f: Filters) -> QuerySet[Application]:
@@ -120,7 +125,7 @@ def application_qs(user: Any, f: Filters) -> QuerySet[Application]:
         qs = qs.filter(op_zone_id__in=zones)
     if f.wards:
         # the application's **registration ward** — the ward the vehicle is registered in
-        qs = qs.filter(registration_ward_id__in=f.wards)
+        qs = qs.filter(registration_ward_id__in=[UUID(value) for value in f.wards])
     return qs
 
 

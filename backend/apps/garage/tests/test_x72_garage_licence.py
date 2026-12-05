@@ -159,18 +159,30 @@ def visited(officer, app):
         purposes=["SITE_VISIT"],
     )
     # The slot must be bookable (its start must not have passed yet) **and** the visit must be
-    # markable as done (which only the day of the visit allows), so the slot is today at an
-    # hour that has not passed yet. A fixed hour would make the test fail once the day moved
-    # past it.
+    # markable as done (which only the day of the visit allows, and not a later day), so the slot
+    # is today at an hour that has not passed yet.
+    #
+    # The hour is the next whole hour, so it is always still ahead of the clock. A fixed hour would
+    # make the test fail once the day moved past it, and a fixed morning hour would fail in the last
+    # hour of the day: at 23:30 there is no hour of today left that is still in the future. In that
+    # last hour the slot is booked on the *next* day instead and the appointment's day is moved back
+    # to today afterwards — the appointment is the officer's own record of a visit that has already
+    # happened.
     now = timezone.localtime()
-    start = (now + timedelta(hours=1)).time()
-    if start.hour >= 23:  # the hour before midnight would run into the next day
+    slot_day = timezone.localdate()
+    later = now + timedelta(hours=1)
+    if later.date() == now.date():
+        start = later.time()
+        end = timezone.datetime.strptime("23:59", "%H:%M").time()
+    else:  # the hour after now is already tomorrow
+        slot_day = now.date() + timedelta(days=1)
         start = timezone.datetime.strptime("10:00", "%H:%M").time()
+        end = timezone.datetime.strptime("23:00", "%H:%M").time()
     slot = appointments.AppointmentSlot.objects.create(
         place=place,
-        date=timezone.localdate(),
+        date=slot_day,
         start_time=start,
-        end_time=timezone.datetime.strptime("23:00", "%H:%M").time(),
+        end_time=end,
         capacity=5,
         is_open=True,
     )
@@ -183,6 +195,11 @@ def visited(officer, app):
         place=place,
         location=place.name_en,
     )
+    if slot_day != timezone.localdate():
+        # the slot is on tomorrow (the last hour of today): the visit happened today, so the
+        # appointment's day is moved back. ``record_outcome`` refuses a future appointment.
+        appointment.date = timezone.localdate()
+        appointment.save(update_fields=["date"])
     for kind in checklists.kinds_for_application(app):
         run = checklists.start_run(
             actor=officer, application=app, kind=kind, appointment=appointment
