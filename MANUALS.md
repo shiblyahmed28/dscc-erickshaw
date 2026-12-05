@@ -4,7 +4,7 @@
 
 A plain-language guide to the DSCC E-Rickshaw system: who uses each feature, the steps, and the rules the system applies for you. Features are marked **Available** (built and committed through P5.3) or **Planned** (phase in brackets; see `docs/WORKPLAN.md`). Rules, fees and limits quoted here are *values stored in the database* (Settings → Regulatory rules / Fees), not fixed in code; the numbers shown are today's defaults from S.R.O. 384-Law/2026 as amended by S.R.O. 392-Law/2026.
 
-Contents: 1 Getting started · 2 Roles · 3 Dashboard · 4 Map view · 5 Applications · 6 Approvals · 7 Registration documents · 8 Profiles · 9 Garages · 10 Fitness inspection · 11 Fees, invoices and payments · 12 Appeals · 13 Notifications · 14 Settings and administration · 15 Citizen portal · 16 Public QR verification · 17 Planned features · 18 Running the system · 19 Troubleshooting
+Contents: 1 Getting started · 2 Roles · 3 Dashboard · 4 Map view · 5 Applications · 6 Approvals · 7 Registration documents · 8 Profiles · 9 Garages · 10 Fitness inspection · 11 Fees, invoices and payments · 12 Appeals · 13 Notifications · 14 Settings and administration · 15 The public homepage · 16 Citizen portal · 17 Public QR verification · 18 Not built yet · **19 Running the system (the credentials, the workflows, the commands)** · 20 Troubleshooting
 
 ---
 
@@ -345,12 +345,201 @@ Sections elsewhere in this manual that still describe older plans (field app, co
 
 ## 19. Running the system
 
-**Development** (`docker compose up`, then `make migrate`, `make seed`, `make seed-dev-users`; see `README.md`): stack on `http://localhost:8080`, test users with the password in `.env`.
+### 19.1 The local stack
 
-**Production** (`docker-compose.prod.yml`, one command; the full guide is `DEPLOY.md`: zip, scp, SSH tunnel, unzip, deploy): copy `.env.prod.example` to `.env.prod`, fill the secrets (`infra/scripts/gen-secrets.sh` prints them), set the public address and the first administrator, then
-`docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`.
-It migrates, seeds the masters (rules, fees, roles, zones), creates the first administrator, configures Keycloak and starts everything behind one port. The first administrator signs in at `/officer/` with the temporary password and is asked for a new one and TOTP.
-**Back up and keep safe:** the database volumes, and the two secrets `PII_ENCRYPTION_KEY` and `PII_HASH_PEPPER` (losing them makes stored NIDs unreadable; printed QR codes hold only a random token and do not depend on a key).
+```bash
+cp .env.example .env          # once
+make up                        # docker compose up -d
+make migrate                   # apply the migrations
+make seed                      # masters: rules, fees, roles, policies, calendar, zones
+make seed-dev-users            # the demo users (DEBUG only)
+make wait-healthy              # until every service is healthy
+```
+
+**Where everything is on the host** (the defaults in `.env`; every port is bound to `127.0.0.1`):
+
+| What | URL / port | Notes |
+| --- | --- | --- |
+| Public homepage | `http://localhost:8080/` | nine pages, Bangla first (H1) |
+| Citizen portal | `http://localhost:8080/citizen/` | |
+| Officer portal | `http://localhost:8090/officer/` | `OFFICER_PORT` |
+| Keycloak (the login page) | `http://localhost:8081/` | `KEYCLOAK_HOST_PORT` |
+| Mailpit (the mail inbox) | `http://localhost:8025/` | **every e-mail the system sends lands here** — open it instead of a real inbox |
+| MinIO console (the files) | `http://localhost:9001/` | `MINIO_CONSOLE_HOST_PORT`; the API is on `9002` |
+| PostgreSQL | `127.0.0.1:5433` | `POSTGRES_HOST_PORT`; `make psql` is easier |
+| The API | `http://localhost:8080/api/v1/` | `PUBLIC_BASE_URL` |
+
+**The two portals run on two ports from one `docker compose up`** (W1.3). The officer portal is on
+`8090`, the citizen portal and the homepage on `8080`, and nginx routes `/api/` to the backend on
+both.
+
+### 19.2 The credentials — every one of them
+
+> **These are the DEVELOPMENT credentials, and they are meant to be published.** The `.env` file
+> holds the real values; the table names the key and what it is. In production **none of these
+> defaults survive**: `infra/scripts/gen-secrets.sh` prints fresh secrets and `DEPLOY.md` says
+> where they go.
+
+**The services** (`.env` → the defaults in `.env.example`):
+
+| Service | Key | Development value | What it is |
+| --- | --- | --- | --- |
+| PostgreSQL | `POSTGRES_USER` | `dscc` | the app's database user |
+| | `POSTGRES_PASSWORD` | `change-me-db` | |
+| | `POSTGRES_DB` | `dscc_erickshaw` | |
+| Keycloak | `KC_BOOTSTRAP_ADMIN_USERNAME` | `admin` | the Keycloak master admin |
+| | `KC_BOOTSTRAP_ADMIN_PASSWORD` | `change-me-kcadmin` | **the Keycloak login you use to create realms and clients** |
+| | `KEYCLOAK_ADMIN_CLIENT_ID` | `backend-admin` | the client the backend calls the admin API with |
+| | `KEYCLOAK_ADMIN_CLIENT_SECRET` | `change-me` | |
+| MinIO | `MINIO_ROOT_USER` | `dscc-minio` | the S3-compatible store for the files |
+| | `MINIO_ROOT_PASSWORD` | `change-me-minio` | |
+| Django | `DJANGO_SECRET_KEY` | `change-me-django` | signs the sessions and the tokens |
+| | `PII_ENCRYPTION_KEY` / `PII_HASH_PEPPER` | generated | **the two that make the stored NIDs readable** — losing them loses the NIDs |
+| | `SUPER_ADMIN_EMAIL` | `admin@dscc.local` | the first administrator |
+| | `SEED_ADMIN_EMAILS` | `shiblyahmed28@gmail.com,sis.sumon@gmail.com` | the administrators `make seed-admins` creates |
+| | `DEV_SEED_PASSWORD` | `change-me-Dev-seed-1` | the password of every dev user below |
+| SMS | `SMS_API_USER` / `SMS_API_KEY` | *empty* | **the real gateway's credentials — the human types these in by hand, and they are never in a chat, a log or a commit** |
+
+**The demo users** — all of them are created by `make seed-dev-users` (the command refuses to run
+unless `DJANGO_DEBUG=true`, and it is safe to repeat). The **staff** users all have the password
+`DEV_SEED_PASSWORD` from `.env`; at the first sign-in Keycloak asks for a new password and for
+TOTP enrolment. The **citizen** user has no password at all — it signs in with a one-time code.
+
+| Email | Who they are | Role and scope |
+| --- | --- | --- |
+| `admin@dscc.local` | Super admin | `super_admin`, everything (this is `SUPER_ADMIN_EMAIL`) |
+| `dscc.admin@dscc.local` | DSCC administrator | `dscc_admin`, all of DSCC |
+| `e2e.officer@dscc.local` | The e2e officer | `dscc_admin`, all of DSCC, **TOTP-exempt** (the Keycloak realm role `mfa-exempt-e2e`) — the Playwright suite signs in as this one (`E2E_OFFICER` in `frontend/e2e/helpers.ts`) |
+| `officer@dscc.local` | Processing officer | `officer`, operating zone `Z3` — the profiles, the garages, the applications, the issued documents |
+| `operator@dscc.local` | Counter operator | `data_entry_operator`, office scope `HQ` — files counter applications and takes counter payments |
+| `approver.z1@dscc.local` | Approver | `cro`, operating zone `Z1` — the final approval |
+| `reviewer@dscc.local` | DSCC verification officer | `verification_officer`, zone `Z3` — checks the documents |
+| `inspector@dscc.local` | Police inspector | `police_inspector`, zone `Z3` — the fitness inspection |
+| `traffic@dscc.local` | Police countersigner | `police_countersigner`, zone `Z3` — the countersign |
+| `police@dscc.local` | Police viewer | `police_viewer`, all — read-only |
+| `police.admin@dscc.local` | Police administrator | `police_admin`, all — configures the police TOTP settings |
+| `manufacturer.admin@dscc.local` | Manufacturer administrator | `manufacturer_admin`, all, organisation `MFR-SAMPLE` |
+| `citizen@example.com` | The demo citizen | a citizen — **no password**; the one-time code arrives by e-mail (Mailpit) or SMS |
+
+**Where the codes and the letters go:** every e-mail — the OTP, the notifications, the letters —
+is written to **Mailpit** (`http://localhost:8025/`) while `EMAIL_MODE=mailpit`. It is not sent to
+the internet, so a demo citizen's code is read there. `make mail-test TO=you@example.com` sends
+one to a real address; `make sms-test PHONE=01712345678` sends one through the configured SMS
+provider (`SMS_PROVIDER=mock` writes it to the outbox instead of sending it).
+
+### 19.3 The workflows, end to end
+
+Each of these is a chain; the screen the person sits at is named, so a new officer can follow it
+on paper.
+
+**A. A citizen registers an e-rickshaw.**
+
+1. The citizen signs up at `/citizen/` — email address, then the **one-time code** (by e-mail or,
+   since X8.2, by SMS; the citizen chooses). Keycloak creates the account; the code is hashed,
+   valid for 10 minutes and good for 5 tries.
+2. The citizen applies at `/citizen/vehicles/` — the chassis number is looked up **silently** (no
+   hit means a new vehicle), the owner's details and the address (a ward is picked on the map or
+   typed as "other"), the garage, the driver's details (optional — the driver may be added later).
+3. The system counts the applications against the **per-NID limit** and the **zone quota** and
+   refuses if either is full (`NID_LIMIT_EXCEEDED`, `QUOTA_FULL`).
+4. The form is bought (a number is issued) and the **Form-1** is filled in. On submit, the
+   application's `op_zone` is decided from the address.
+5. The **fitness fee** is paid (the fee code `FITNESS`), the vehicle is booked for the inspection,
+   the police inspect it (Form-4, the five Schedule-IV items) and countersign it, the **DSCC
+   verification officer** checks the documents, and the **CRO** approves.
+6. The **registration fee** is paid; the registration, the plate number (`Dhaka South-GA-01-00001`)
+   and the blue book are issued; the documents are printable and the citizen is told.
+
+**B. An officer processes a counter application.**
+
+`/officer/applications` → *New application* → choose the type → the wizard (Form-1, the vehicle,
+the person, the garage) → *Buy form* → the fee invoice appears → *Record payment* (the counter
+receipt number) → the chain runs as in A from the inspection onwards → the CRO approves → the
+documents are issued and collected.
+
+**C. The inspection.** The police book the vehicle; the inspector records the checklist (Form-4:
+the brakes, the lights, the horn, the speed controller, the chassis and the body) and the
+verification (documents, NID, chassis) — an inspection of an application **cannot pass** unless
+all three are ticked (`INSPECTION_VERIFICATION_REQUIRED`) — then the Traffic Division
+countersigns. The certificate is valid for `FITNESS_VALIDITY_MONTHS` months from the countersign
+day.
+
+**D. The changes after registration** (W8.1) — each is its own application, its own number and its
+own service fee, and each ends at the DSCC verification (no police, no CRO):
+
+- **Owner data change** — the new name or the new address. A change of ward **re-formats the
+  plate number with the same serial** (`-61-` instead of `-01-`) and the old number is kept in the
+  history; a new address in the same ward keeps the number.
+- **Vehicle change** — the battery, the colour, the body. **Never the chassis**: a different
+  chassis is a new vehicle and a new registration.
+- **Driver change** — add or remove a driver. The removal ends that driver's assignment only (the
+  row is closed, the history kept).
+
+**E. The SMS** (X8.2). Every event that sends an e-mail also sends a **short English SMS** (≤ 60
+characters) to the recipients who have a mobile. The text lives in the notification template, so
+an administrator can edit it. The **SMS log** (`/officer/admin/sms-log`, permission
+`notification.sms_log_view`) shows the date, the event, the phone **in full**, the status, the
+provider's answer and the retry count; an OTP row shows **"OTP (hidden)"** and has no resend
+button. A wrong key or no credit → `FAILED_PROVIDER`, no retry, and one alert to the
+administrators an hour.
+
+**F. The public homepage** (H1). Nine pages served by nginx on the citizen origin. The content is
+**edited by hand** in `homepage/content/*.json` and needs a deploy; there is no CMS. The runtime
+configuration (`config.js`) is generated when the container starts — never edit it by hand. Under
+`/erickshaw/` in production the prefix comes from `VITE_BASE_PATH`.
+
+**G. The production deployment.** `DEPLOY.md` has the whole guide (zip, scp, SSH tunnel, unzip,
+deploy). Copy `.env.prod.example` to `.env.prod`, fill the secrets (`infra/scripts/gen-secrets.sh`
+prints them), set the public address and the first administrator, then:
+
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+```
+
+It migrates, seeds the masters (rules, fees, roles, zones), creates the first administrator,
+configures Keycloak and starts everything behind one port. The first administrator signs in at
+`/officer/` with the temporary password and is asked for a new one and TOTP.
+
+**Back up and keep safe:** the database volumes, and the two secrets `PII_ENCRYPTION_KEY` and
+`PII_HASH_PEPPER` (losing them makes stored NIDs unreadable; printed QR codes hold only a random
+token and do not depend on a key).
+
+### 19.4 The commands worth knowing
+
+| Command | What it does |
+| --- | --- |
+| `make up` / `make down` / `make ps` / `make logs s=<service>` | the stack |
+| `make wait-healthy` | wait until every service is healthy |
+| `make migrate` / `make makemigrations` / `make shell` | the database |
+| `make seed` | the masters (safe to repeat) |
+| `make seed-dev-users` | the demo users above |
+| `make seed-admins` | the administrators in `SEED_ADMIN_EMAILS` |
+| `make psql` / `make kc-psql` / `make redis-cli` | into the databases |
+| `make mail-test TO=you@example.com` | send one real e-mail |
+| `make sms-test PHONE=01712345678` | send one SMS through the configured provider |
+| `make simulate-application` | walk one synthetic application through every status (dev only) |
+| `make simulate-committee` | walk a model-approval application through a committee round |
+| `make simulate-days DAYS=7` | run the nightly compliance jobs for the next days (writes to the DB) |
+| `make test-be` / `make test-be-path P=<path>` | the backend tests (all, or one path) |
+| `make test-fe` | the frontend tests |
+| `make e2e` | the Playwright suite (needs the frontend profile) |
+| `make lint` / `make fmt` | ruff + mypy, eslint + prettier + tsc |
+| `make ci` | the single gate: healthy, hygiene, lint, migrations, tests with coverage, build |
+| `make backup` / `make restore f=<file>` | the database |
+| `make purge-demo` | delete all the demo data, keep the masters (asks first) |
+
+### 19.5 The deployment surfaces
+
+| Surface | Where |
+| --- | --- |
+| The public homepage | `homepage/` (the content in `homepage/content/*.json`) |
+| The officer portal | `frontend/` — `src/apps/officer/` |
+| The citizen portal | `frontend/` — `src/apps/citizen/` |
+| The mobile app | `mobileapp/` — **not built yet** (Phase M) |
+| The nginx configuration | `infra/nginx/` (`prefix-proxy.conf` for the `/erickshaw/` simulation) |
+| The deployment | `DEPLOY.md`, `docker-compose.prod.yml`, `.env.prod.example` |
+| The prefix spectrum | `docs/DEPLOY_SPECTRUMBD.md` |
+
 
 ---
 

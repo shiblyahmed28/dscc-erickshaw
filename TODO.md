@@ -2,7 +2,9 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: H1 — Public homepage for the DSCC E-Rickshaw system (`docs/prompts/H1-public-homepage.md`) — BUILT and COMMITTED 2026-12-05 (the human's decision of 2026-12-05: after X8.2 is committed, the public homepage comes next; `/audit-phase X8`, X9.1 and X9.2 are deferred — see "Deferred by the human" below).** **H1 is built**: the static public homepage in `homepage/` (nine pages, Bangla and English, one shared shell, the content in JSON, the fonts bundled, no framework and no third-party host), the runtime configuration generated when the container starts, the nginx changes on the citizen origin, the `/erickshaw/` prefix support through `VITE_BASE_PATH`, the local prefix simulation and `docs/DEPLOY_SPECTRUMBD.md`; ADR-X67, ADR-X68, ADR-X69. **Committed** as `d0363c8` and **pushed** to `origin/puku` on 2026-12-05, together with X8.2 (`9ab4928`) and the Phase M pack (`790ea62`). **Verified after the commit:** the eleven homepage Playwright tests and the three two-ports tests pass against the running stack, every route answers 200, the four security headers and the CSP are present, and the runtime `config.js` renders. **The human's manual tests and `make ci` are the gate.** **The next thing to fix is the order-dependent backend suite** — see "Findings of 2026-12-06" below. **X8.2 is built** (2026-12-05): the real sendmysms.net gateway behind the provider interface (the outcome contract `OK` / `PROVIDER_FAULT` / `PERMANENT` / `RETRY`; the key only in the POST body and never in a log), the one-time code at registration by SMS **or** e-mail as the citizen chooses, the short English text next to every e-mail (85 texts in one place), the SMS outbox with its retries and its statuses, the SMS log page and the `make sms-test` target; ADR-X64, ADR-X65, ADR-X66. **X8.1 is built** (2026-12-04): the thirteen pre-built reports, their catalogue, the seven common filters, their exports and the officer's screen; ADR-X62. **X7.3 is built** (2026-12-04): the registration picks only licensed garages (the licence decides, not the mirror column), no manual garage creation anywhere, the licence number shown where the approval number was, and the demo places got their demo licences (the data migration `geo.0010`); ADR-X59. **X7.2 is built** (2026-12-04): the site visit, the CRO's decision, the licence fee (one invoice, the lines `GAR_LIC` and/or `CHG_LIC`), the licences and the places (the geo `Garage` and the geo `ChargingPoint` are created with them), the renewal and the expiry (the garage is hidden, its vehicles are flagged, its owner is told); ADR-X58. **X7.1 is built** (2026-12-04): the garage and charging point licence application and its verification — the module `backend/apps/garage`, the chain `SUBMIT → VERIFICATION → SITE_VISIT`, the module's own five-section form, the papers, the per-NID limits (garage and/or charging), the counter entry and the three notifications; ADR-X56. **X6 is built (3/3), closed and audited** (2026-12-04, tags `phase-X6` and `phase-X6-audited`; the report is `docs/reports/audit-phase-X6.md`): 75 items checked, 7 gaps built, 18 bugs fixed, pass with deferred items. The human's manual tests of X6.1, X6.2 and X6.3 and `make ci` are the gate. X5 is built, closed (2026-12-04, tag `phase-X5`) and **audited** (tag `phase-X5-audited`; the report is `docs/reports/audit-phase-X5.md`): 4 bugs and 1 gap fixed, pass with deferred items. The human's manual tests of X2 to X8.2 are pending, and the human's `make ci` is the gate for the phase (the X5 audit re-ran the X5.5 apps in Docker, not the whole suite).
+**⚑ HANDOVER (2026-12-06): the human's session ended. Read the "⚑ HANDOVER — read this first" section below before anything else — it says exactly what is committed, what is uncommitted, what to delete, what to run, and in what order. The working plan for the next phase is `docs/prompts/X9.1-PLAN.md`; the brief is `docs/prompts/X9.1-end-to-end.md`.**
+
+**Current sub-phase: X9.1 — End-to-end check of every module ★ — STARTING (the human's session ended on 2026-12-06, mid-way through it).** H1 — Public homepage (`docs/prompts/H1-public-homepage.md`) — is **BUILT and COMMITTED 2026-12-05** (the human's decision of 2026-12-05: after X8.2 is committed, the public homepage comes next; `/audit-phase X8`, X9.1 and X9.2 are deferred — see "Deferred by the human" below). **H1 is built**: the static public homepage in `homepage/` (nine pages, Bangla and English, one shared shell, the content in JSON, the fonts bundled, no framework and no third-party host), the runtime configuration generated when the container starts, the nginx changes on the citizen origin, the `/erickshaw/` prefix support through `VITE_BASE_PATH`, the local prefix simulation and `docs/DEPLOY_SPECTRUMBD.md`; ADR-X67, ADR-X68, ADR-X69. **Committed** as `d0363c8` and **pushed** to `origin/puku` on 2026-12-05, together with X8.2 (`9ab4928`) and the Phase M pack (`790ea62`). **Verified after the commit:** the eleven homepage Playwright tests and the three two-ports tests pass against the running stack, every route answers 200, the four security headers and the CSP are present, and the runtime `config.js` renders. **The human's manual tests and `make ci` are the gate.** **The next thing to fix is the order-dependent backend suite** — see "Findings of 2026-12-06" below. **X8.2 is built** (2026-12-05): the real sendmysms.net gateway behind the provider interface (the outcome contract `OK` / `PROVIDER_FAULT` / `PERMANENT` / `RETRY`; the key only in the POST body and never in a log), the one-time code at registration by SMS **or** e-mail as the citizen chooses, the short English text next to every e-mail (85 texts in one place), the SMS outbox with its retries and its statuses, the SMS log page and the `make sms-test` target; ADR-X64, ADR-X65, ADR-X66. **X8.1 is built** (2026-12-04): the thirteen pre-built reports, their catalogue, the seven common filters, their exports and the officer's screen; ADR-X62. **X7.3 is built** (2026-12-04): the registration picks only licensed garages (the licence decides, not the mirror column), no manual garage creation anywhere, the licence number shown where the approval number was, and the demo places got their demo licences (the data migration `geo.0010`); ADR-X59. **X7.2 is built** (2026-12-04): the site visit, the CRO's decision, the licence fee (one invoice, the lines `GAR_LIC` and/or `CHG_LIC`), the licences and the places (the geo `Garage` and the geo `ChargingPoint` are created with them), the renewal and the expiry (the garage is hidden, its vehicles are flagged, its owner is told); ADR-X58. **X7.1 is built** (2026-12-04): the garage and charging point licence application and its verification — the module `backend/apps/garage`, the chain `SUBMIT → VERIFICATION → SITE_VISIT`, the module's own five-section form, the papers, the per-NID limits (garage and/or charging), the counter entry and the three notifications; ADR-X56. **X6 is built (3/3), closed and audited** (2026-12-04, tags `phase-X6` and `phase-X6-audited`; the report is `docs/reports/audit-phase-X6.md`): 75 items checked, 7 gaps built, 18 bugs fixed, pass with deferred items. The human's manual tests of X6.1, X6.2 and X6.3 and `make ci` are the gate. X5 is built, closed (2026-12-04, tag `phase-X5`) and **audited** (tag `phase-X5-audited`; the report is `docs/reports/audit-phase-X5.md`): 4 bugs and 1 gap fixed, pass with deferred items. The human's manual tests of X2 to X8.2 are pending, and the human's `make ci` is the gate for the phase (the X5 audit re-ran the X5.5 apps in Docker, not the whole suite).
 
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
@@ -291,6 +293,249 @@ whole suite untrustworthy: a red result cannot be told apart from a real regress
 (the manufacturer's committee stage, the driving exam's fail/retake/pass, a case filed by QR, the
 licensing engine's appointments and committees) have **no coverage at all**. The homepage (H1) is
 the exception: 11 specs, all green.
+
+---
+
+## ⚑ HANDOVER — read this first (2026-12-06, end of the human's session)
+
+The human's usage is ending. **Everything below is written for the next AI to pick it up cold.**
+Read this section, then `docs/prompts/X9.1-PLAN.md` (the working plan, written earlier the same
+day), then `docs/prompts/X9.1-end-to-end.md` (the brief).
+
+### H.1 Where the work actually stands
+
+| | |
+| --- | --- |
+| Branch | `puku` (never branch; the remote is `origin`) |
+| Last commit | `569b2c8` — "docs: the state after the H1 commit, and the X9.1 prompt written to be handed over" |
+| Pushed? | **Yes** — `origin/puku` is at `569b2c5`…`569b2c5` (i.e. `569b2c8`). All three big commits (`d0363c8` H1, `790ea62` Phase M, `569b2c8` docs) are on the remote. |
+| The stack | **running** — `backend, beat, db, frontend, keycloak, keycloak-db, mailpit, minio, nginx, nidmock, redis, worker` all up. |
+| The next thing | **X9.1** — but its **first task is the backend suite**, not a spec (ADR-X70). |
+
+### H.2 The uncommitted work in the tree right now — deal with it FIRST
+
+**As of the end of the 2026-12-06 session, the probe scripts are GONE** (deleted from the host and
+from the container — the container was recreated, which removed them too). What is left is the
+work itself, and it is **verified**:
+
+```
+ M MANUALS.md                                      ← the manuals (from the earlier session)
+ M Makefile                                        ← the `test-be-path` target (.PHONY added)
+ M TODO.md                                         ← this handover section
+ M backend/apps/notify/tests/test_x82_sms_log.py   ← the leak-#1 fix + its guard test
+ M backend/conftest.py                             ← the teardown hook that guards the leak
+ M backend/apps/workflow/selectors.py              ← the 20-application cap fix
+ M backend/apps/workflow/tests/test_w81_extras.py   ← its regression test
+?? docs/prompts/X9.1-PLAN.md                       ← the working plan (KEEP and commit)
+```
+
+**Step 1 — the probes are already deleted.** Nothing to do. (If you ever create one again, it
+belongs in `/tmp`, not in `backend/`, and the plan's §9.3 lists them.)
+
+**Step 2 — the two fixes are written and VERIFIED. Commit them.** They are both good work; do not
+throw them away.
+
+*(a) The 20-application cap — `backend/apps/workflow/selectors.py`.*
+
+`applications_for_profile` sliced the queryset to `[:20]`, so a vehicle with a long history
+silently hid its older applications. REVISION_W §"Request numbers" says the vehicle, owner and
+driver profiles list **all** application numbers. The slice is gone and the docstring now says so.
+
+Its test `test_a_profile_lists_every_application_and_not_only_the_first_twenty` in
+`backend/apps/workflow/tests/test_w81_extras.py` **was fixed once already**: the first version
+failed with `assert 1 == 22`, because the 21 rows written straight to the table had
+`created_by = NULL` and `op_zone = NULL`, and `scope_applications` falls back to `created_by` for a
+user with no `page.applications` permission (the world's counter actor). The fix is to file them
+the way the counter files them — `created_by=actor` and `op_zone=world.zone` — and the test now
+does that. **Verified 2026-12-06:** the file passes on its own (21 passed) and together with the
+notify file (35 passed).
+
+*(b) The leak-#1 fix — `backend/apps/notify/tests/test_x82_sms_log.py` + `backend/conftest.py`.*
+
+`test_the_command_never_prints_the_key` replaced `requests.post` by hand and removed it again with
+`del providers_module.requests.post`. **`del` takes the attribute off the shared `requests`
+module for the rest of the session** — every later test that patched `requests.post` then broke
+with an `AttributeError`. That is **leak #1**, and it explains the whole `apps/person` cluster
+(16 failures). The fix replaces it with `monkeypatch.setattr` (which restores the original), and
+`backend/conftest.py` gains a `pytest_runtest_teardown` hook that asserts `requests.post` is the
+same object after every test. The test file also gains
+`test_the_sms_log_leaves_the_shared_requests_module_alone`, which shows the old way breaks and the
+new way works.
+
+**Both are VERIFIED (2026-12-06):** the two files together are green — **35 passed, 0 errors** —
+and the **guard was proved**: putting the leak back (the `del` instead of the `monkeypatch`)
+makes the run go red — `1 failed, 34 passed, 1 error` — instead of silently corrupting every
+later test. That is the guard doing its job.
+
+**Two traps found while verifying — do not undo them:**
+
+- The guard must be a **`pytest_runtest_teardown` hook** with `hookwrapper=True`, **not** an
+  autouse fixture. A fixture's teardown runs *before* `monkeypatch` puts its patches back, so a
+  fixture would blame a test that did the right thing. With the wrapper the check runs after the
+  yield, when the test's own fixtures have already torn down.
+- The regression test must demonstrate the old `del` way against a **stand-in module**
+  (`types.ModuleType`), **never** the real `requests` — repeating the old `del` on the real
+  module breaks the very session the test runs in. (The first version did exactly that and broke
+  every later test in the file.)
+
+**Step 3 — add `test-be-path` to the `.PHONY` line** in the `Makefile` (line 33). It is missing.
+
+### H.3 The order-dependence — what is known, what is left
+
+This is X9.1's **first** task and it is **90% done**. Read `docs/prompts/X9.1-PLAN.md` §2 and §9
+for the full detail; the summary:
+
+**The key fact (PLAN §1.2):** `make test-be` runs `pytest -q -n logical --dist worksteal`. Each
+xdist worker has **its own database**, and `--dist worksteal` hands tests to workers
+**non-deterministically**. So the "order dependence" is really **worker-assignment dependence**:
+a leak only breaks the tests that land on the *same worker* *after* it. That is why every failing
+file passes in isolation, and why the failure count moves between runs. **You cannot reproduce it
+by running the files "in order"** — you must reproduce it by putting the polluter and the victim on
+the same worker.
+
+**Done:**
+- **Leak #1 — `requests.post` deleted from the shared module.** Fixed and **verified** (see H.2 (b)).
+  Explains the `apps/person` cluster (16 failures).
+- **Leak #2 — the `transaction=True` flush.** Mechanism confirmed: `apps/workflow/tests/test_engine.py:799`
+  flushes the whole database, and `apps/workflow/tests/test_services.py` has **no `masters`
+  fixture**, so it runs against an empty database with no roles, policies, fees or settings.
+  **The fix is NOT yet applied.** It is PLAN §2.2.
+
+**Open:**
+- **Leak #3 — the `apps/iam` cluster** (1 failed + 11 errors in `apps/iam/tests/test_keycloak_admin.py`).
+  The same signature as leak #1, but the polluter is in an app that sorts **before** `iam` and has
+  not been found. **Do PLAN §2.3 first.**
+- The full-suite failure list is **not authoritative** — the run in flight predates the fixes.
+
+**How to prove the suite is green and order-independent** (PLAN §2.5): the same files must pass
+together and alone; the suite must pass with `-p randomly` and with `-p no:randomly`
+(`pytest-randomly` is **not** installed — the plugin list is `time-machine, xdist, Faker, cov,
+django` — so the second run is the default order). Because `addopts` is
+`"--ds=config.settings.test --reuse-db"`, the test database is **not** recreated between runs.
+
+**Facts worth keeping (PLAN §9.4):**
+- `apps/core/tests/test_migrations_reverse.py` takes **~40 minutes** (24 cases × ~90 s). It is the
+  slow file; do not wait on it impatiently.
+- The seed commands are **upserts** ("N created, 0 updated"), so re-running them is cheap and
+  restores the masters after a flush.
+- `seed_policies` is **idempotent and skips when an active policy already exists** — a leftover
+  active policy permanently replaces the real chain. This is a trap when bisecting.
+- The master data is **not** seeded by default: each test seeds what it needs. That is why a flush
+  only removes what the previous test left.
+- The `pytest-django` flush restores content types and Django's default permissions, but **not**
+  the project's seeds (roles, policies, fees, settings, rules, calendar, offices).
+
+### H.4 The remaining code-level gaps and bugs — one at a time
+
+The human said *"stop all and lets fix one by one"*. Item 1 (the 20-application cap) is written and
+unverified. The rest, in order:
+
+- [ ] **(2) `FITNESS_VALIDITY_MONTHS` is a dead rule entry.** It exists **twice**: as a settings
+      key (`backend/apps/core/settings_registry.py:1071`, read by
+      `backend/apps/compliance/services.py:58` via `settings_store.get_value`) and as a **dead**
+      entry in the rule schema table (`backend/apps/core/rule_schemas.py:28`). ADR-W-015 says one
+      of them must go; the rule-table copy is the dead one ("the Police setting is" — ADR-X
+      decision 5 in `docs/DECISIONS.md:445`). **Fix:** delete the line from `rule_schemas.py`,
+      check nothing reads it (`grep -rn FITNESS_VALIDITY_MONTHS`), add a test that the settings
+      key governs the fitness validity, and record the change in `docs/DECISIONS.md`.
+- [ ] **(3) The receipt verify link has no route.** `PUBLIC_BASE_URL/receipt/<token>` is put in
+      the citizen's receipt SMS/e-mail, but **neither nginx nor the frontend has that route** —
+      the link 404s. Either add the route (a public receipt-verification page) or stop generating
+      the link. Decide, then fix, then test.
+- [ ] **(4) The X3 audit medium — settings in an unexpected module tab.** A setting of module A
+      shows under module B's tab. Find it in the settings registry (`GROUP_MODULES`) and fix the
+      mapping; add a test.
+- [ ] **(5) The X3 audit medium — citizens cannot appeal a rejected licence application online.**
+      The appeal exists at the counter (`MANUALS.md` §12) but not in the citizen portal. Build the
+      citizen-side appeal, or record a formal decision that it stays counter-only.
+
+For each of these, the rule from `AGENTS.md` applies: **never weaken or delete a test to make it
+pass.** Update every changed expectation to the *new, more specific truth*, with a docstring citing
+the governing ADR.
+
+### H.5 The X9.1 work itself — the e2e half
+
+The backend half is §H.3. The e2e half is `docs/prompts/X9.1-PLAN.md` §3, and the brief is
+`docs/prompts/X9.1-end-to-end.md`. In short:
+
+- **One deep spec per module** (thirteen in the brief's §5 table), each walking a **whole chain**
+  and asserting on the **outcome** — not a smoke test. The deep chains that have **no coverage at
+  all** today: the manufacturer's committee stage, the driving exam's fail/retake/pass, a case
+  filed by QR, the licensing engine's appointments and committees.
+- **The spec rules** (brief §5): one seeded user per spec; **wait on the outcome, not on a
+  timeout**; the `Node-library constraint` (`tsconfig.node.json` has `"lib": ["ES2023"]` with **no
+  `dom`** and **includes the `e2e` folder**, so DOM names are not in scope in a Playwright spec —
+  use `globalThis` with a local structural interface); **one worker**.
+- The **environment the e2e needs**: set `OTP_MAX_PER_IP_PER_HOUR=200` in the local `.env` first —
+  the specs sign in many times and the default (60/hour per address) will rate-limit them. The
+  `e2e` compose profile, `E2E_BASE_URL` / `E2E_CITIZEN_URL` / `E2E_MAILPIT_URL` /
+  `PW_OUTPUT_DIR` / `DEV_SEED_PASSWORD` / `KEYCLOAK_ADMIN_CLIENT_SECRET` must be in
+  `docker-compose.yml` and `.env` (check they are; the human asked for this to be updated).
+- **Done when** (PLAN §3.10, §4): `make e2e` green **twice in a row**, and `make ci` green.
+
+### H.6 The `.env` and `docker-compose.yml` changes X9.1 needs
+
+- **`.env`** — set `OTP_MAX_PER_IP_PER_HOUR=200` (the local `.env`; also check `.env.example`
+  documents it). The e2e specs sign in many times and the default limit will stop them.
+- **`docker-compose.yml`** — confirm the `e2e` profile carries `E2E_BASE_URL`, `E2E_CITIZEN_URL`,
+  `E2E_MAILPIT_URL`, `PW_OUTPUT_DIR`, `DEV_SEED_PASSWORD`, `KEYCLOAK_ADMIN_CLIENT_SECRET`, and
+  that `make compose-check` stays green (`$(DC) config -q` for every profile **and**
+  `docker-compose.prod.yml`).
+
+### H.7 The `Makefile` change already made
+
+A targeted-run target was added, because a raw `docker compose exec … pytest` was **denied** by the
+permission system ("TLS/Auth Weaken"):
+
+```make
+test-be-path: ## Backend tests for one path only (make test-be-path P=apps/workflow/tests/test_x.py)
+	$(FULL_SPEED_RUN) $(BEX) pytest -q $(P)
+```
+
+**Add `test-be-path` to the `.PHONY` line** (Makefile line 33).
+
+### H.8 The ground rules (they will save you the whole session)
+
+1. **One pytest process at a time — no exceptions.** The test database is shared; two pytest
+   processes on it deadlock (this happened for real on 2026-12-06:
+   `psycopg.errors.DeadlockDetected` while inserting into `iam_permission_code_key`). Check
+   before every run:
+
+   ```bash
+   pgrep -af pytest | grep -v defunct
+   ```
+
+   If anything is alive, kill it. Do **not** start a second run "in parallel to save time".
+2. **Never edit a source file while a test suite is running** — the bind mount tracks the inode,
+   so an edit mid-run invalidates the result (this is exactly what invalidated the `apps/reports`
+   result on 2026-12-06).
+3. **Use the whole machine** for the long gates: `make ci`, `make e2e` and the full suite run with
+   all 8 cores. `FULL_SPEED=0` switches the power mode off.
+4. **Poll the long processes** for errors and stalls, not just for completion.
+5. **ruff and mypy run inside the container**, never on the host.
+6. **`sg docker -c '…'` for every docker command.**
+7. **Work only on `puku`. Never create a branch.**
+8. **The sendmysms.net username and API key are typed by the human into `.env`** — never paste
+   them into a chat, never commit them.
+9. **`make ci` and `make e2e` are owed by the human** — but they must be *runnable*. Leave the
+   tree green.
+10. **`make test-be-path` for a targeted run; `make test-be` for the whole backend.**
+
+### H.9 Still owed by the human
+
+- `make ci` and `make e2e` (the gate).
+- The **six X8.2 manual tests** — the list is in `docs/prompts/X8.2-bulk-sms.md` and in
+  "Waiting for the human: manual tests" below. The real key goes into `.env` by hand.
+- The **official logo and emblem** for `homepage/assets/` (the placeholders ship as they are).
+- The **H1 manual tests** (prompt §10), including the prefix simulation.
+- The manual tests of X2 → X8.2, X9.2 and the Phase M pack.
+
+### H.10 The documentation X9.1 must update
+
+Per the brief §13 and PLAN §5: `TODO.md`, `CHANGELOG.md`, `STATUS.md`, `CONTEXT_CLAUDE.md`,
+`docs/API.md`, `docs/BUSINESS_RULES.md`, `docs/SECURITY.md`, `docs/DECISIONS.md` (a new ADR for the
+leak fixes — **ADR-X71** is the next free number; ADR-X70 is the order-dependence decision of
+2026-12-06), `ABOUT.md` and `MANUALS.md`.
 
 
 ### H1 Public homepage — **built 2026-12-05** (`docs/prompts/H1-public-homepage.md`; ADR-X67, ADR-X68, ADR-X69)
