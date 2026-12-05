@@ -62,7 +62,10 @@ def make_registration(owner, zone, *, status=RegistrationStatus.ACTIVE, capacity
     )
     values = dict(
         registration_no=f"DSCC-ER-R-{n:06d}", vehicle=vehicle, owner_person=owner, op_zone=zone,
-        area_code_bn=f"R{n}", area_code_en=f"R{n}", plate_serial=n, plate_no_bn=f"bn-{n}",
+        # the area code is the **zone's** code copied at issue (four characters) — the serial
+        # lives in ``plate_serial``, so the pair stays unique without a growing code
+        area_code_bn=zone.area_code_bn, area_code_en=zone.area_code_en,
+        plate_serial=n, plate_no_bn=f"bn-{n}",
         plate_no_en=f"en-{n}", first_registered_on=date.today(), valid_from=date.today(),
         valid_until=date(2038, 1, 1), economic_life_end=date(2038, 1, 1), status=status,
     )  # fmt: skip

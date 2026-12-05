@@ -203,6 +203,10 @@ def _revenue_rows(user: Any, f: Filters) -> list[dict[str, Any]]:
             }
         )
     out.sort(key=lambda row: (row["occurred_on"], row["reference_no"]), reverse=True)
+    if f.module:
+        # the money belongs to a module (what caused it), so the module filter narrows the
+        # rows to that module's money
+        out = [row for row in out if row["module"] == f.module]
     return out
 
 
@@ -388,6 +392,10 @@ def report_revenue_summary(user: Any, f: Filters) -> dict[str, Any]:
         "net": summary["total"],
         "row_count": _count(rows),
     }
+    if f.module:
+        # the module filter narrows the summary to that module's rows
+        rows = [row for row in rows if row["module"] == f.module]
+        totals["row_count"] = _count(rows)
     return {"rows": rows, "totals": totals, "source": summary["source"]}
 
 
@@ -408,6 +416,8 @@ def report_licence_fee_revenue(user: Any, f: Filters) -> dict[str, Any]:
             continue
         for code in licence_codes:
             module = report_modules.module_of_fee(code)
+            if f.module and module != f.module:
+                continue  # the module filter narrows the report to that module's fees
             key = (module, code)
             entry = grouped.setdefault(
                 key,
@@ -510,6 +520,8 @@ def report_registrations_by_zone_ward(user: Any, f: Filters) -> dict[str, Any]:
     there are, how many are eligible and how much is owed."""
     from .selectors import status_qs
 
+    if f.module and f.module != modules.REGISTRATION:
+        return _rows([], row_count=0)  # the registrations are the registration module's
     qs = status_qs(user, f, permission="page.vehicles")
     if f.status:
         qs = qs.filter(registration_status=f.status)
@@ -561,6 +573,9 @@ def report_pipeline_and_breaches(user: Any, f: Filters) -> dict[str, Any]:
     out = []
     for application in apps:
         due = getattr(application, "effective_due", None)
+        module = report_modules.module_of_application(str(application.type))
+        if f.module and module != f.module:
+            continue  # the module filter narrows the rows to that module's applications
         out.append(
             {
                 "application_no": application.application_no,
@@ -578,7 +593,7 @@ def report_pipeline_and_breaches(user: Any, f: Filters) -> dict[str, Any]:
                 else "",
                 "sla_due_on": due.isoformat() if due else "",
                 "breached": application.pk in breached_ids,
-                "module": report_modules.module_of_application(str(application.type)),
+                "module": module,
             }
         )
     by_state: dict[str, int] = {}
