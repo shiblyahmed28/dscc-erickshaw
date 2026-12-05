@@ -286,13 +286,29 @@ services:
     environment:
       CITIZEN_PORT: ${CITIZEN_PORT:-8080}
       OFFICER_PORT: ${OFFICER_PORT:-8090}
+      # H1: the public homepage's runtime configuration. The template is rendered with envsubst when
+      # the container starts, so one build works in dev and under the /erickshaw/ prefix.
+      HOME_BASE_PATH: ${HOME_BASE_PATH:-/}
+      HOME_CITIZEN_URL: ${HOME_CITIZEN_URL:-http://localhost:8080/citizen/}
+      HOME_OFFICER_URL: ${HOME_OFFICER_URL:-http://localhost:8090/officer/}
+      HOME_SIGNUP_PATH: ${HOME_SIGNUP_PATH:-register}
+      HOME_APPLY_URL_TEMPLATE: ${HOME_APPLY_URL_TEMPLATE:-{citizen}apply?kind={kind}}
+      HOME_DEFAULT_LANG: ${HOME_DEFAULT_LANG:-bn}
     volumes:
       - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./infra/nginx/dev.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./infra/nginx/dev_common.conf:/etc/nginx/dev_common.conf:ro
       - ./infra/nginx/proxy_params.conf:/etc/nginx/proxy_params.conf:ro
       - ./infra/nginx/proxy_params_ws.conf:/etc/nginx/proxy_params_ws.conf:ro
+      - ./infra/nginx/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro
       - ./infra/nginx/placeholder:/usr/share/nginx/placeholder:ro
+      # H1: the public homepage (read-only) and the template of its runtime configuration
+      - ./homepage:/usr/share/nginx/homepage:ro
+      - ./homepage/config.template.js:/etc/nginx/templates/config.js.template:ro
+      # the rendered configuration is written here at container start and served from here
+      - homepage-out:/etc/nginx/homepage-out
+      # the entrypoint script that renders it
+      - ./infra/nginx/10-homepage-config.sh:/docker-entrypoint.d/10-homepage-config.sh:ro
     ports:
       - "${BIND_HOST:-127.0.0.1}:${CITIZEN_PORT:-8080}:80"
       - "${BIND_HOST:-127.0.0.1}:${OFFICER_PORT:-8090}:8090"
@@ -493,3 +509,5 @@ volumes:
   miniodata:
   frontend_node_modules:
   e2e_node_modules:
+  # H1: the homepage's runtime configuration, rendered when the nginx container starts
+  homepage-out:

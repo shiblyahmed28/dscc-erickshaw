@@ -23,11 +23,18 @@ function wantsLongClient(): boolean {
   }
 }
 
+/**
+ * The prefix the whole stack is served under, e.g. "" in development and "/erickshaw" in
+ * production (H1, docs/DEPLOY_SPECTRUMBD.md). It is read from the same build-time variable as the
+ * router's basename (src/shared/mountApp.tsx), so the two never drift apart.
+ */
+const BASE_PREFIX = (import.meta.env.VITE_BASE_PATH ?? '').replace(/\/+$/, '')
+
 /** Base path of each app (must match the Nginx location, the router basename and the Keycloak client). */
 export const APP_BASE: Record<AuthApp, string> = {
-  officer: '/officer',
-  citizen: '/citizen',
-  field: '/field',
+  officer: `${BASE_PREFIX}/officer`,
+  citizen: `${BASE_PREFIX}/citizen`,
+  field: `${BASE_PREFIX}/field`,
 }
 
 /** OIDC Authorization Code + PKCE (S256, default in oidc-client-ts) against realm `dscc`. */

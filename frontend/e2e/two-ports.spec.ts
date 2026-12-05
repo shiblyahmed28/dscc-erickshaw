@@ -6,8 +6,13 @@ import { CITIZEN_URL, OFFICER_URL } from './helpers'
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test('each root opens its own portal', async ({ request }) => {
+  // H1: the citizen origin's root is now the **public homepage**, not a redirect to the citizen
+  // portal. The officer origin still redirects to its own app.
   const c = await request.get(`${CITIZEN_URL}/`, { maxRedirects: 0 })
-  expect(c.headers()['location']).toMatch(/\/citizen\/$/)
+  expect(c.status()).toBe(200)
+  expect(c.headers()['content-type']).toContain('text/html')
+  // the public homepage, not the citizen portal
+  expect(await c.text()).toContain('data-page="home"')
   const o = await request.get(`${OFFICER_URL}/`, { maxRedirects: 0 })
   expect(o.headers()['location']).toMatch(/\/officer\/$/)
 })

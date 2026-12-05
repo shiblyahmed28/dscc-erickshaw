@@ -2,6 +2,9 @@
 # ${CITIZEN_PORT} and ${OFFICER_PORT} (the PUBLISHED ports) so one portal can send the browser to
 # the other. Nothing else in this file is a template variable.
 
+# H1: the public homepage. Its own files, served from the read-only mount; the runtime
+# configuration (config.js) is rendered with envsubst when the container starts.
+
 # --- citizen portal: container port 80, published as CITIZEN_PORT (default 8080)
 server {
   listen 80;
@@ -11,8 +14,74 @@ server {
   absolute_redirect off;
   resolver 127.0.0.11 valid=10s ipv6=off;
 
+  # H1: the homepage's security headers and compression. ``add_header`` with ``always`` puts them
+  # on the error responses too. The Content-Security-Policy allows only same-origin scripts, styles,
+  # fonts and images — the homepage has no inline script and no third-party request.
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy strict-origin-when-cross-origin always;
+  add_header X-Frame-Options SAMEORIGIN always;
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'" always;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+  gzip_min_length 512;
+
+  # H1: the homepage replaces the old "/" -> "/citizen/" redirect.
   location = / {
-    return 302 /citizen/;
+    root /usr/share/nginx/homepage;
+    try_files /index.html =404;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+  }
+
+  location = /index.html {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+  }
+
+  # the pages of the homepage
+  location /pages/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri $uri/ =404;
+  }
+
+  # the stylesheet, the script and the fonts
+  location /css/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "public, max-age=604800" always;
+    try_files $uri =404;
+  }
+  location /js/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "public, max-age=604800" always;
+    try_files $uri =404;
+  }
+  location /assets/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "public, max-age=604800" always;
+    try_files $uri =404;
+  }
+  # the content: an administrator edits it, so it is not cached for long
+  location /content/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri =404;
+  }
+  # the runtime configuration: it holds the URLs of the portals, so it is never cached.
+  # It is rendered when the container starts (10-homepage-config.sh) and lives on its own writable
+  # volume, because the homepage itself is mounted read-only.
+  location = /config.js {
+    root /etc/nginx/homepage-out;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri =404;
   }
 
   # the officer portal, the field app and QR links live on the officer origin

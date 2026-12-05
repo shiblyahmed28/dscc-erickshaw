@@ -2,7 +2,8 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: X8.1 — Pre-built reports and exports (`docs/prompts/X8.1-prebuilt-reports.md`, Sonnet).** **X7.3 is built** (2026-12-04): the registration picks only licensed garages (the licence decides, not the mirror column), no manual garage creation anywhere, the licence number shown where the approval number was, and the demo places got their demo licences (the data migration `geo.0010`); ADR-X59. **X7.2 is built** (2026-12-04): the site visit, the CRO's decision, the licence fee (one invoice, the lines `GAR_LIC` and/or `CHG_LIC`), the licences and the places (the geo `Garage` and the geo `ChargingPoint` are created with them), the renewal and the expiry (the garage is hidden, its vehicles are flagged, its owner is told); ADR-X58. **X7.1 is built** (2026-12-04): the garage and charging point licence application and its verification — the module `backend/apps/garage`, the chain `SUBMIT → VERIFICATION → SITE_VISIT`, the module's own five-section form, the papers, the per-NID limits (garage and/or charging), the counter entry and the three notifications; ADR-X56. **X6 is built (3/3), closed and audited** (2026-12-04, tags `phase-X6` and `phase-X6-audited`; the report is `docs/reports/audit-phase-X6.md`): 75 items checked, 7 gaps built, 18 bugs fixed, pass with deferred items. The human's manual tests of X6.1, X6.2 and X6.3 and `make ci` are the gate. X5 is built, closed (2026-12-04, tag `phase-X5`) and **audited** (tag `phase-X5-audited`; the report is `docs/reports/audit-phase-X5.md`): 4 bugs and 1 gap fixed, pass with deferred items. The human's manual tests of X2 to X7.3 are pending, and the human's `make ci` is the gate for the phase (the X5 audit re-ran the X5.5 apps in Docker, not the whole suite).
+**Current sub-phase: H1 — Public homepage for the DSCC E-Rickshaw system (`docs/prompts/H1-public-homepage.md`) — BUILT 2026-12-05 (the human's decision of 2026-12-05: after X8.2 is committed, the public homepage comes next; `/audit-phase X8`, X9.1 and X9.2 are deferred — see "Deferred by the human" below).** **H1 is built**: the static public homepage in `homepage/` (nine pages, Bangla and English, one shared shell, the content in JSON, the fonts bundled, no framework and no third-party host), the runtime configuration generated when the container starts, the nginx changes on the citizen origin, the `/erickshaw/` prefix support through `VITE_BASE_PATH`, the local prefix simulation and `docs/DEPLOY_SPECTRUMBD.md`; ADR-X67, ADR-X68, ADR-X69. **The human's manual tests and `make ci` are the gate.** **X8.2 is built** (2026-12-05): the real sendmysms.net gateway behind the provider interface (the outcome contract `OK` / `PROVIDER_FAULT` / `PERMANENT` / `RETRY`; the key only in the POST body and never in a log), the one-time code at registration by SMS **or** e-mail as the citizen chooses, the short English text next to every e-mail (85 texts in one place), the SMS outbox with its retries and its statuses, the SMS log page and the `make sms-test` target; ADR-X64, ADR-X65, ADR-X66. **X8.1 is built** (2026-12-04): the thirteen pre-built reports, their catalogue, the seven common filters, their exports and the officer's screen; ADR-X62. **X7.3 is built** (2026-12-04): the registration picks only licensed garages (the licence decides, not the mirror column), no manual garage creation anywhere, the licence number shown where the approval number was, and the demo places got their demo licences (the data migration `geo.0010`); ADR-X59. **X7.2 is built** (2026-12-04): the site visit, the CRO's decision, the licence fee (one invoice, the lines `GAR_LIC` and/or `CHG_LIC`), the licences and the places (the geo `Garage` and the geo `ChargingPoint` are created with them), the renewal and the expiry (the garage is hidden, its vehicles are flagged, its owner is told); ADR-X58. **X7.1 is built** (2026-12-04): the garage and charging point licence application and its verification — the module `backend/apps/garage`, the chain `SUBMIT → VERIFICATION → SITE_VISIT`, the module's own five-section form, the papers, the per-NID limits (garage and/or charging), the counter entry and the three notifications; ADR-X56. **X6 is built (3/3), closed and audited** (2026-12-04, tags `phase-X6` and `phase-X6-audited`; the report is `docs/reports/audit-phase-X6.md`): 75 items checked, 7 gaps built, 18 bugs fixed, pass with deferred items. The human's manual tests of X6.1, X6.2 and X6.3 and `make ci` are the gate. X5 is built, closed (2026-12-04, tag `phase-X5`) and **audited** (tag `phase-X5-audited`; the report is `docs/reports/audit-phase-X5.md`): 4 bugs and 1 gap fixed, pass with deferred items. The human's manual tests of X2 to X8.2 are pending, and the human's `make ci` is the gate for the phase (the X5 audit re-ran the X5.5 apps in Docker, not the whole suite).
+
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
 
@@ -196,11 +197,92 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
   - **Manual tests** (pending): as an officer, open each of the thirteen reports for **last month**
     and check the numbers; export two of them (an XLSX and a PDF) and open the files; narrow a
     report by its module and by its status and see the rows go.
-- [ ] **X8.2** Notification defaults and SMS readiness (Sonnet) — `docs/prompts/X8.2-notification-defaults.md`
+- [x] **X8.2** Real Bulk SMS (sendmysms.net), the OTP at registration and the text next to every e-mail (Sonnet) — `docs/prompts/X8.2-notification-defaults.md`
+  - **Done (2026-12-05):** the **real gateway** behind the provider interface — the **outcome contract**
+    (`SmsResult` with `OK` / `PROVIDER_FAULT` / `PERMANENT` / `RETRY`: a wrong key or no credit is
+    never retried, a wrong number is never retried, a network error is) and the **adapter**
+    (`integrations/sms/providers.py` — form-encoded **POST** by default so the key is never in a URL
+    or an access log, the key never logged, the phone normalised with `iam.contact.normalise_mobile`,
+    the text cut at a word boundary with every number left whole); the **configuration**
+    (`SMS_API_URL`, `SMS_API_USER`, `SMS_API_KEY`, `SMS_HTTP_METHOD`, `SMS_TIMEOUT_SECONDS`,
+    `SMS_MAX_CHARS`, `SMS_PHONE_FORMAT`, `SMS_SENDER_PREFIX`, `SMS_RETRY_MAX`,
+    `SMS_LOW_CREDIT_ALERT_EMAIL` and the OTP settings; the **start-up fails** on a half-configured
+    gateway); the **outbox** (`notify/0005` — the `SmsMessage` row with its status, its attempt
+    count and the provider's own words; the Celery task retries with a back-off and **never sends
+    twice** after an `OK`; a provider fault raises `sms.provider_fault` and the administrator is
+    told **once an hour**); the **one-time code at registration** (the citizen **chooses** SMS or
+    e-mail; the code is hashed, valid ten minutes, five wrong tries lock it, a resend waits sixty
+    seconds, five per phone per hour, and a new code kills the old one); the **short text next to
+    every e-mail** (**85 texts in one place**, `apps/notify/sms_texts.py` — the seed gives every
+    e-mail event the SMS channel and an SMS template, and **never overwrites a text an
+    administrator has edited**); the **SMS log page** (`notification.sms_log_view`; the phone in
+    full, a one-time code shown as "OTP (hidden)", **no resend** — the log is a record, not a
+    control); the **`sms_test` command** and the **`make sms-test`** target.
+  - **Decisions** (ADR-X64, ADR-X65, ADR-X66, all with the human on 2026-12-05): a send answers
+    with an **outcome**, not with an exception; **every** event that sends an e-mail also sends a
+    short text, and the texts live in one place; the code at registration comes by SMS **or** by
+    e-mail, as the citizen chooses — a code at **login** by SMS needs a Keycloak authenticator
+    provider and is **not** built (recorded as a gap).
+  - **Gaps:** (1) a code at **login** by SMS is not built — Keycloak's citizen flow is e-mail only
+    and a custom authenticator provider is needed (ADR-X66); (2) the text messages are **English
+    only** — a Bangla text needs Unicode at the gateway and costs more; (3) the **mock provider
+    mails every text to Mailpit**, so a test that counts the e-mails must skip the subjects that
+    start with "SMS to "; (4) a text carries **no link** — the set-password link is the one
+    exception and it is sent as a link with a raised limit; (5) the outbox keeps the **text** of an
+    OTP (a retry needs it) and marks the row `is_otp`, so the log shows "OTP (hidden)" and never
+    the code.
+  - **Bugs found/fixed:** (1) a recipient who is told **for information only** (the vehicle owner
+    when somebody else pays the fine, X4.1) was **texted** — the text now follows the audience's
+    role, not the presence of an e-mail (`notify.enums.INFORMATION_ONLY_AUDIENCES`; the seed takes
+    the channel away again, and the matrix refuses to add it); (2) a text message was written in
+    the recipient's language, so an **English** sentence could carry a **Bangla** value — a text is
+    always English now and the values it reads are English too (`licence_kind` is a pair), and the
+    old `SMS_TEST_ENGLISH` switch is gone; (3) the exam result text had lost the **application
+    number**, so a citizen could not tell which sitting it was about.
+  - **Manual tests** (pending, the human): put `SMS_PROVIDER=sendmysms`, `SMS_API_URL`,
+    `SMS_API_USER` and **the key** into the local `.env` (**typed by the human, never pasted into
+    the chat**) and run `make sms-test PHONE=<your number>`; register a citizen with SMS and with
+    e-mail; submit a demo application and see the e-mail **and** a short text; put a wrong key in
+    and see `FAILED_PROVIDER` in the log and one administrator alert; open the log and see the OTP
+    rows as "OTP (hidden)".
 
 ### X9 Final check and documents
 - [ ] **X9.1** End-to-end check of every module ★ (Opus) — `docs/prompts/X9.1-end-to-end.md`
 - [ ] **X9.2** Starter data, manuals and final documents (Sonnet) — `docs/prompts/X9.2-starter-data-manuals-docs.md`
+
+### Deferred by the human (2026-12-05) — still to do
+- [ ] **`/audit-phase X8`** — the phase audit of X8 (the reports of X8.1 and the SMS of X8.2). **Skipped for now** by the human's decision of 2026-12-05, in favour of the public homepage (H1). The report is owed: `docs/reports/audit-phase-X8.md`.
+- [ ] **X9.1** — the end-to-end check of every module. **Skipped for now** (same decision). It is the gate that proves the whole chain works from the citizen's first click to the officer's last signature.
+- [ ] **X9.2** — the starter data, the manuals and the final documents. **Skipped for now** (same decision).
+- [ ] **The independent X8.2 review** (★, a fresh session, ADR-X20/ADR-X38) — skipped for now with the audit (same decision).
+
+These four are **owed**, not dropped: they are the last checks before the system can be called finished.
+
+### H1 Public homepage — **built 2026-12-05** (`docs/prompts/H1-public-homepage.md`; ADR-X67, ADR-X68, ADR-X69)
+- [x] **H1** Public homepage for the DSCC E-Rickshaw system — a static, government-portal style site in `homepage/`, served by the existing nginx container on the citizen origin (the port 8080) at `/`, and under `/erickshaw/` in production.
+  - **Built 2026-12-05** on `puku` (the prompt says `master`; the standing instruction for this repository and the human's decision of 2026-12-05 keep the work on `puku` — ADR-X69 says so).
+  - **What it is:** nine pages (home, services, fees and rules, notices, FAQ, contact, address, sign in, 404), Bangla by default with an English switch, one shared shell built by `js/site.js`, the content in `homepage/content/*.json`, the fonts bundled, the icons inline SVG, **no framework, no build step, no third-party host**. The runtime configuration (`config.js`) is generated when the container starts.
+  - **Verified:** the link checker passes (nine pages, 43 translation keys, the two key sets are equal), the eleven homepage Playwright tests and the three two-ports tests pass, 812 frontend unit tests pass, the frontend build is green, every route answers 200 and an unknown path answers 404, the four security headers and the CSP are present on every homepage location, and the screenshots (desktop and 360 px) confirm the look.
+  - **Gaps:**
+    - **The official logo and the emblem are placeholders.** The prompt puts the official files out of scope; the human adds them to `homepage/assets/`.
+    - **The reference site could not be opened** from the build environment, so the layout follows the prompt's description (top bar, header, menu bar, hero, service cards, notice board, steps strip, footer) rather than a measured copy of `rickshaw.gov.bd`. The human's manual test 1 compares it and writes the differences here.
+    - **The content is edited by hand** — a notice, a fee or an FAQ answer needs a deploy. There is no CMS (the prompt puts one out of scope). `MANUALS.md` says how.
+    - **The prefix is not tested against a real Keycloak.** The local simulation covers the homepage, the apps' `base` and the router's `basename`; Keycloak's redirect URIs and the backend's `FORCE_SCRIPT_NAME` are configuration and are listed in `docs/DEPLOY_SPECTRUMBD.md`, not exercised by a test.
+    - **The homepage has no search and no live data**, and no form of its own (every form lives in a portal).
+  - **Bugs:** found and fixed before the commit: the homepage's locations would have **lost the security headers** (nginx's `add_header` in a `location` replaces the inherited ones — the four headers now live in `infra/nginx/homepage_headers.conf`); the generated `config.js` was written to `/etc/nginx/conf.d/` (the nginx configuration directory) and is now written to the `homepage-out` volume by a `10-` entrypoint; the two-ports e2e spec expected the old redirect (updated, with a note). Open: none known.
+  - **Manual tests** (pending, the human): the steps are in the prompt §10 and in "Waiting for the human: manual tests" below.
+
+### Phase M — the DSCC Officer mobile app — **the pack added 2026-12-05; nothing built yet**
+- [ ] **M0.1** — the tools check and the empty Flutter app (`mobileapp/docs/prompts/M0.1-tools-and-empty-app.md`)
+- [ ] **M0.2** — the theme, the Bangla/English switch and the app shell
+- [ ] **M0.3** — the backend: the `officer-mobile` client in Keycloak and the `/mobile` API
+- [ ] **M1.1** — the officer's login · [ ] **M1.2** — the QR scan · [ ] **M1.3** — the profile screens
+- [ ] **M2.1** — file a case and a fine · [ ] **M2.2** — the case list and the case detail
+- [ ] **M3.1** — the search · [ ] **M3.2** — the home and the settings
+- [ ] **M4.1** — the demo release
+- **What was added on 2026-12-05:** the **Phase M pack** — `mobileapp/` (the documents, the TODO that is the memory between chats, and the eleven prompts), `.kilo/commands/` (the four Kilo Code commands `/m-where`, `/m-subphase`, `/m-check`, `/m-audit`) and `README_MOBILE.md`. **No application code** — the Flutter project is created in M0.1.
+- **Why it is not built here:** Phase M is driven by the **human in Kilo Code** with a free model on the phone (the instructions are in `mobileapp/INSTRUCTIONS.md`); it needs the Flutter toolchain, `adb` and a physical phone, none of which this session has. The prompts and the commands are written for that workflow, so building them here would be the wrong shape.
+- **The order:** M0.1 → M0.2 → M0.3 → *audit M0* → M1.1 → M1.2 → M1.3 → *audit M1* → M2.1 → M2.2 → *audit M2* → M3.1 → M3.2 → *audit M3* → M4.1 → *audit M4*. Start with `/m-where`.
 
 ---
 
@@ -444,6 +526,16 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 - [ ] **Phase X3** (X3.1–X3.5 and the retired committee check): the steps are under each X3 record in "Records of finished X sub-phases" and under "Decided by the human". Result: _pending_
 - [ ] **X3 audit:** choose a licence signatory in Settings → Signatory and print a licence; as the auditor open Settings and rules (cards, nothing to change); on the Roles page use "select all" on a module. Result: _pending_
 - [ ] **X2.6** Open http://localhost:8080/nidmock/, search three records (full NID, part of one, a name), open one and switch to English; open `/nidmock/admin/hub/count/` and see DSCC's totals change after a registration. Result: _pending_
+- [ ] **H1 (the public homepage)** — the steps are in the prompt §10; the short form:
+  1. Open `http://localhost:8080/`: check the look on the laptop **and on your phone** (the same Wi-Fi, `http://<laptop-ip>:8080/`). Compare it with `rickshaw.gov.bd` and write what you want changed under **Gaps** (the reference site could not be opened from the build environment).
+  2. Switch Bangla ↔ English and open every menu page.
+  3. Click each registration card while logged out: sign in or sign up, and you arrive at the right application.
+  4. The sign-in tab → Officer login → the officer portal's login page. Sign in as an officer.
+  5. Run the prefix simulation: `make up-prefix`, then `http://localhost:8080/erickshaw/` works, and the citizen login and the officer login both complete and return to the prefix URLs.
+  6. Before deploying to the VM, read `docs/DEPLOY_SPECTRUMBD.md` in full and resolve its **Blockers** first.
+
+  Also: add the **official logo and the emblem** to `homepage/assets/` (they are placeholders — the prompt puts the official files out of scope).
+  Result: _pending_
 - [ ] **X2.3** Create a counter application and pay the registration fee from its screen; print the receipt. Search the counter page by the owner's mobile and find a part-paid invoice. Result: _pending_
 - [ ] **X2.5** In Settings → City identity switch to a test city (names, code, a PNG logo, map centre): an invoice, a receipt and the Blue Book PDF, the sign-in page, the side bar and the maps show it, a new application's number starts with the new code; then put the DSCC values back. Result: _pending_
 - [ ] **X2.4** File a case on a demo vehicle, open its Blue Book PDF and read the cases section and the open fines; print the A5 layout with many cases and years (tables break across pages, nothing cut off); suspend and reinstate a demo registration and read the status lines in the services history. Result: _pending_
@@ -545,6 +637,15 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ---
 
 ## Follow-ups
+
+### New from H1 — the public homepage (2026-12-05)
+The homepage is built and verified. What is still open, in one place:
+- **The human's manual tests** (the look on a phone, the language switch, the four cards while logged out, the sign-in tab, the prefix simulation) and the **`make ci` gate** for the phase.
+- **The official logo and the emblem** — the files in `homepage/assets/` are placeholders. The prompt puts the official artwork out of scope; the human adds them.
+- **The `/erickshaw/` blockers** — the list in `docs/DEPLOY_SPECTRUMBD.md` under "Blockers". The one that was a **build** problem (the Vite `base`) is fixed by `VITE_BASE_PATH`; the rest are configuration and are tabulated in that file. The prefix has **not** been exercised against a real Keycloak — the local simulation covers the homepage and the apps' routing only.
+- **The comparison with the reference site** — `rickshaw.gov.bd` could not be opened from the build environment, so the layout follows the prompt's description. The human's manual test 1 compares it and the differences go here (as **Gaps**).
+- **No CMS** — a notice, a fee or an FAQ answer is changed by editing a JSON file and deploying. Fine for a demonstration portal; a CMS would be a separate piece of work.
+- **The Bangla texts are hand-made** — the FAQ, the services and the notices were written for this build and are not a legal text. The Gazette and `docs/REVISION_X.md` §5 are the sources for the fees; anything else should be checked before the site goes public.
 
 ### New from the close of Phase X5 (2026-12-04, tag `phase-X5`)
 The whole phase is built (X5.1 to X5.5). The open items of the phase, in one place:

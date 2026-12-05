@@ -47,6 +47,35 @@ The DSCC theme uses the national-portal green with a red accent. Replace the pla
 
 Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, key `dscc.skin`); language key is `dscc.lang`. Never hard-code a colour; zone colours are passed as props from the API.
 
+## 1b. The public homepage's theme (H1)
+
+The homepage in `homepage/` is a **separate, static** site: it has no Tailwind, no shadcn and no
+theme switcher — it has its own CSS variables in `homepage/css/site.css` and one fixed look
+(the government-portal one). The values below are the ones the prompt fixes; the ports'
+`tokens.css` is a different file and the two do not share variables.
+
+| Token | Value | Where it is used |
+| --- | --- | --- |
+| `--green` | `#0b6e4f` | the header, the menu bar, the buttons — the DSCC green |
+| `--green-dark` | `#08513a` | the hover of the green, the footer's top edge |
+| `--gold` | `#f2a900` | the accent: the "sign in" tab, the icons of the service cards |
+| `--red` | `#c62828` | the notices and the dates |
+| `--bg` | `#f7f9f8` | the page's background |
+| `--surface` | `#ffffff` | the cards and the panels |
+| `--ink` | `#16211c` | the body text (AA on `--bg` and on `--surface`) |
+| `--ink-soft` | `#4a5a53` | the secondary text |
+| `--line` | `#dde5e1` | the borders |
+| `--radius` | `12px` | the cards' corners |
+| `--wrap` | `1160px` | the width of the content column |
+| `--font-bengali` | `"Noto Sans Bengali", "Noto Sans Bengali UI", "Lohit Bengali", sans-serif` | the only font; the two `woff2` files are **bundled** in `homepage/assets/fonts/` (no Google Fonts link) |
+
+The fonts are `Noto Sans Bengali` Regular and Bold as `woff2`, with `font-display: swap`. The
+homepage has **no dark theme and no theme switcher** — it is a public page with one look.
+
+The icons are **inline SVG** written for this project (`js/site.js`, the `ICONS` map); there is
+no icon library and no third-party artwork. The logo and the emblem are placeholders until DSCC
+supplies the official files.
+
 ## 2. Typography
 
 - Font: **Hind Siliguri** (Bangla + Latin) 400/500/600/700; fallback Noto Sans Bengali, system-ui. Load via `@fontsource` packages (no runtime Google dependency in production).

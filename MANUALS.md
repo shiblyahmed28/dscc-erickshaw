@@ -220,12 +220,24 @@ A rejected application gets a **rejection notice** (due within 7 working days) a
 
 ---
 
-## 13. Notifications and messages (Available, P3.6)
+## 13. Notifications and messages (Available, P3.6; the real text messages in X8.2)
 
-The system sends email (SMS is available as an adapter and is not used for login) when something important happens: application submitted, returned, approved, rejected, registration issued, fee due and reminders, fitness result, appeal outcome, over-limit alerts to approvers.
+The system sends email and a short **text message** when something important happens: application submitted, returned, approved, rejected, registration issued, fee due and reminders, fitness result, appeal outcome, over-limit alerts to approvers.
 - **Bell icon** (top bar): your in-app notices; click to open the item; mark as read.
 - **Message templates and rules** (Settings → Notifications, admin): each event has a Bangla and an English template with `{placeholders}`, and a rule saying who gets it and by which channel. Editing a template takes effect at once; the log shows what was sent and whether it was delivered.
 - Emails are sent in the background; a failure is retried and recorded, and never blocks the action that caused it.
+
+### 13A. Text messages (X8.2)
+
+A text message is a **short English sentence** (at most 60 characters, the `DSCC: ` prefix counted) that says the one thing the citizen must know: `DSCC: App APP-2026-000123 approved. Pay fee in portal.` It never carries a link, an identity number or an address.
+
+- **Every event that sends an e-mail also sends a text** — the people who get the e-mail get the text. The one exception: someone who is told **for information only** (the owner of a vehicle whose fine somebody else pays) gets the e-mail as a record and **no text** — a message on the phone of a person who owes nothing is a nuisance.
+- **A reason that is too long gives way.** When an application is sent back, the reason the officer wrote is free text and can be longer than a text message. The text then carries the **beginning** of the reason (cut at a whole word, never in the middle of a number), so the application number always survives. The **whole** reason is in the e-mail, in the app and in the portal.
+- **The one-time code at registration** arrives by SMS **or** by e-mail, as the citizen chooses on the sign-up screen. The code is valid for **ten minutes**, a wrong code may be typed **five times** and then the code is locked, a new code may be asked for **not before sixty seconds**, and **five** codes may go to one phone **per hour**. Asking for a code gives the same answer whether the account exists or not.
+- **The SMS log** (Settings → SMS log; the permission `notification.sms_log_view`): the date, the event, the phone **in full**, the status and what the gateway answered. A one-time code shows as **"OTP (hidden)"**, never as the code. There is **no resend** button — the log is a record, not a control.
+- **The statuses:** *Waiting to send* · *Sent* · *Failed* (a temporary fault; it was tried again) · *Rejected* (the gateway will never take it — a wrong number) · *Gateway refused* (a wrong key or no credit left; **it is not retried** and the administrator is told **once an hour**).
+- **Switching the texts off:** the setting `SMS_ENABLED` (System settings) stops every text; `SMS_ENABLED_<EVENT>` stops one event (for example `SMS_ENABLED_APPLICATION_APPROVED`).
+- **The gateway:** sendmysms.net. Put `SMS_PROVIDER=sendmysms`, `SMS_API_URL`, `SMS_API_USER` and `SMS_API_KEY` in the local `.env` (**the key is typed by you; it is never written in the code, the logs or the chat**) and run `make sms-test PHONE=01XXXXXXXXX` to send one test text.
 
 ---
 
@@ -246,7 +258,63 @@ The system sends email (SMS is available as an adapter and is not used for login
 
 ---
 
-## 15. Citizen portal (Available in part, P3.1, P3.5)
+## 15. The public homepage (H1)
+
+The homepage is the **public front page** — no sign-in, Bangla by default, English on one click.
+It is **static files** in `homepage/`, served by the same nginx container as the portals, and it
+has **no admin screen**: its content is edited in the **JSON files**, and it needs a deploy.
+
+### 15A. What the administrator changes, and where
+
+| What | File | What is in it |
+| --- | --- | --- |
+| The **words** of every page | `homepage/content/bn.json` and `homepage/content/en.json` | the key → text pairs, e.g. `"nav.home": "হোম"`. Both files must keep the **same keys** — a key that is only in one of them shows the Bangla text on the English page |
+| The **notices** | `homepage/content/notices.json` | one entry per notice: the date, the Bangla and the English title, and an optional file under `homepage/assets/notices/`. Newest first — put the newest at the top |
+| The **fees** | `homepage/content/fees.json` | the fee rows (the label in both languages, the amount). **The fees are the law's business**: `docs/REVISION_X.md` §5 and the Gazette are the sources; change them only when the Gazette changes, and change them here **and** in the registry, so the homepage and the portal do not disagree |
+| The **FAQ** | `homepage/content/faq.json` | the questions and the answers, in both languages |
+| The **services** | `homepage/content/services.json` | the four services: who can apply, the papers, the steps, the fee line |
+| The **contact and the address** | `homepage/content/contact.json` | the address, the hotline, the office hours, the e-mail |
+| The **logos** | `homepage/assets/` | the DSCC logo and the emblem. The files in the repository are **placeholders** — the official files are added by the human |
+
+### 15B. How to change something
+
+1. Open the file in an editor. The JSON is plain and indented with two spaces; the keys are in
+   the same order as the page they appear on.
+2. Keep the **same keys in both language files**. The link checker (`python3
+   scripts/check_homepage_links.py`) fails if one file has a key the other does not, and the
+   Playwright spec checks the same thing.
+3. Run the checker: `python3 scripts/check_homepage_links.py`. It says how many pages and keys it
+   read and that everything is in order.
+4. Deploy. In development the files are served straight from the folder, so a change is visible
+   at once; in production the image carries them, so a **rebuild** is needed.
+
+### 15C. The configuration (never edited by hand)
+
+`homepage/config.js` is **generated when the container starts**. Do not edit it: the next start
+overwrites it. Change the environment instead (`.env` in development, `.env.prod` in
+production):
+
+| Variable | What it is | Default |
+| --- | --- | --- |
+| `HOME_BASE_PATH` | the path the site is served under | `/` (development), `/erickshaw/` (production) |
+| `HOME_CITIZEN_URL` | where the "new application" and "citizen login" buttons go | `http://localhost:8080/citizen/` |
+| `HOME_OFFICER_URL` | where the "officer login" button goes | `http://localhost:8090/officer/` |
+| `HOME_SIGNUP_PATH` | the path of the sign-up, appended to the citizen URL | `register` |
+| `HOME_APPLY_URL_TEMPLATE` | how an application link is built (`{citizen}` and `{kind}`) | `{citizen}apply?kind={kind}` |
+| `HOME_DEFAULT_LANG` | the language when the visitor has not chosen one | `bn` |
+
+After a change, **restart the web container** — the file is written at start-up.
+
+### 15D. The prefix (`/erickshaw/`)
+
+The same homepage files serve the site at `/` and at `/erickshaw/`, because the links inside the
+site are relative. For the **portals** the prefix is a **build** variable (`VITE_BASE_PATH`), so
+a change of the prefix needs a **rebuild**, not a restart. `docs/DEPLOY_SPECTRUMBD.md` lists
+every setting the prefix touches (28 of them) and `make up-prefix` simulates it locally.
+
+---
+
+## 16. Citizen portal (Available in part, P3.1, P3.5)
 
 `/citizen/` pages: **Home** (my e-rickshaws, dues, alerts) · **New application** · **My applications** (track the timeline, answer a clarification request, appeal a rejection) · **My e-rickshaw** (plate, QR, Blue Book download, drivers, garage). **Pay dues**, **Receipts**, **Complaints** and **Profile** are completed with P4.2 / P6.3.
 
@@ -254,13 +322,13 @@ The system sends email (SMS is available as an adapter and is not used for login
 
 ---
 
-## 16. Public QR verification (Available as API, P3.4; page and field app Planned, P6.1)
+## 17. Public QR verification (Available as API, P3.4; page and field app Planned, P6.1)
 
 Scanning a plate's or card's QR opens a link that asks you to sign in. Staff are then taken to the vehicle or owner profile; a citizen sees only a note to use the officer app. An unknown or replaced code says "not found". Nothing about the vehicle is public.
 
 ---
 
-## 17. Not built yet (30 Nov 2026)
+## 18. Not built yet (30 Nov 2026)
 
 | Area | What is missing |
 | --- | --- |
@@ -275,7 +343,7 @@ Sections elsewhere in this manual that still describe older plans (field app, co
 
 ---
 
-## 18. Running the system
+## 19. Running the system
 
 **Development** (`docker compose up`, then `make migrate`, `make seed`, `make seed-dev-users`; see `README.md`): stack on `http://localhost:8080`, test users with the password in `.env`.
 
@@ -286,7 +354,7 @@ It migrates, seeds the masters (rules, fees, roles, zones), creates the first ad
 
 ---
 
-## 19. Troubleshooting
+## 20. Troubleshooting
 
 | You see | Meaning and what to do |
 | --- | --- |

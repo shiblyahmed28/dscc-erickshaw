@@ -128,6 +128,10 @@ DJANGO_SECURE_COOKIES=true
 | `EMAIL_MODE=gmail`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | The sending Gmail/Workspace account and its **app password** (login codes for citizens are emailed). `mailpit` is refused in production |
 | `PAYMENT_MODE` (`live` by default), `PAYMENT_ALLOW_MOCK` | The built-in **mock** payment gateway lets anyone mark an invoice paid, so production refuses to start with `PAYMENT_MODE=mock`. For a **demo** install without real payment channels set both `PAYMENT_MODE=mock` and `PAYMENT_ALLOW_MOCK=true`. Real channels need their `PAYMENT_<CHANNEL>_*` credentials and the go-live checklist in `docs/integrations/PAYMENTS.md` |
 | `VITE_MAP_TILE_URL` | Map tiles. The default is OpenStreetMap's public server (light use only); use your own tile server for go-live |
+| `HOME_BASE_PATH` | **The public homepage** (H1): the path it is served under. `/` for a plain install; `/erickshaw/` when the site lives under a prefix. The default in `.env.prod.example` is `/erickshaw/` |
+| `HOME_CITIZEN_URL`, `HOME_OFFICER_URL` | Where the homepage's "new application", "citizen login" and "officer login" buttons go. The defaults follow `PUBLIC_BASE_URL` and the prefix. Set them when the portals are on **two** addresses (`CITIZEN_BASE_URL`, `OFFICER_BASE_URL`) |
+| `HOME_SIGNUP_PATH`, `HOME_APPLY_URL_TEMPLATE`, `HOME_DEFAULT_LANG` | Optional. The sign-up path (default `register`), how an application link is built (`{citizen}apply?kind={kind}`) and the homepage's first language (`bn`) |
+| `PUBLIC_BASE_PATH` | The prefix of the **whole site** in production (default empty = the root). It is compiled into the frontend bundle as `VITE_BASE_PATH`, so **changing it needs a rebuild** (`--build`), not just a restart. See `docs/DEPLOY_SPECTRUMBD.md` |
 
 If a required value is missing, `docker compose` stops immediately and names it ("set POSTGRES_PASSWORD").
 
@@ -181,6 +185,11 @@ restart is enough for these, but a **rebuild** is needed if you change `PUBLIC_B
 If the site is served under a prefix (`/erickshaw/`), read **`docs/DEPLOY_SPECTRUMBD.md`** before
 the deploy: it lists the front proxy, the 28 settings the prefix touches and the blockers.
 
+**The public homepage (H1).** The citizen origin's root serves the homepage:
+`curl -I https://36.255.69.107/` should answer `200` with `Content-Type: text/html`, and the body
+must contain `data-page="home"`. The four security headers (`X-Content-Type-Options`,
+`Referrer-Policy`, `X-Frame-Options`, `Content-Security-Policy`) must be there too — they live
+in `infra/nginx/homepage_headers.conf` and every homepage location includes that file.
 Then sign in:
 1. Open **https://36.255.69.107/officer/** (accept the certificate warning).
 2. Email = `BOOTSTRAP_ADMIN_EMAIL`, password = `BOOTSTRAP_ADMIN_PASSWORD`.

@@ -1,0 +1,162 @@
+{
+  "bn": {
+    "services": [
+      {
+        "kind": "erickshaw",
+        "title": "ই-রিকশা নিবন্ধন",
+        "summary": "নতুন ই-রিকশা নিবন্ধন ও সীমানা পরিবর্তনের আবেদন।",
+        "who": "ঢাকা দক্ষিণ সিটি কর্পোরেশন এলাকায় চলা ই-রিকশার মালিক, অথবা যথাযথ ক্ষমতাপ্রাপ্ত প্রতিনিধি। একটি জাতীয় পরিচয়পত্রে সর্বোচ্চ পাঁচটি আবেদন গ্রহণ করা হয়।",
+        "documents": [
+          "জাতীয় পরিচয়পত্রের সার্টিফিকেটেড কপি (স্বাক্ষরসহ সত্যায়িত)",
+          "ই-রিকশার মালিকানার দলিল অথবা ক্রয় সনদ",
+          "ফিটনেস সার্টিফিকেট (যদি থাকে)",
+          "চার্জিং স্টেশনের নাম ও ঠিকানা"
+        ],
+        "steps": [
+          "অ্যাকাউন্ট খুলে যাচাই করুন",
+          "ই-রিকশা নিবন্ধনের আবেদন ও নিবন্ধন ফি পরিশোধ করুন",
+          "কাগজপত্র আপলোড করে আবেদন জমা দিন",
+          "অফিসারের যাচাই ও গ্যারেজ পরিদর্শনের পর নম্বর প্লেট ও ব্লু বুক সংগ্রহ করুন"
+        ],
+        "fee": "২ আসনযাত্রী: ৮,০০০ টাকা; ৪ আসনযাত্রী: ১০,০০০ টাকা (বার্ষিক নবায়ন যথাক্রমে ৪,০০০ ও ৫,০০০ টাকা)"
+      },
+      {
+        "kind": "driving",
+        "title": "ই-রিকশা চালক লাইসেন্স",
+        "summary": "লার্নার পারমিট, ড্রাইভিং লাইসেন্স ও নবায়ন।",
+        "who": "যে ব্যক্তি ই-রিকশা চালাবেন তিনি। লাইসেন্সটি ঢাকা দক্ষিণ সিটি কর্পোরেশন দেয়, এটি ব্র্যাটের ড্রাইভিং লাইসেন্সের বিকল্প নয়।",
+        "documents": [
+          "জাতীয় পরিচয়পত্রের সার্টিফিকেটেড কপি",
+          "শিক্ষাগত সার্টিফিকেট (ন্যূনতম শিক্ষাগত যোগ্যতা অনুযায়ী)",
+          "ড্রাইভিং সিলেবাসের সার্টিফিকেট (থাকলে)",
+          "পাসপোর্ট সাইজের ছবি"
+        ],
+        "steps": [
+          "লার্নার পারমিটের আবেদন ও ফি পরিশোধ করুন",
+          "পরীক্ষার কেন্দ্রে লিখিত, মৌখিক ও ব্যবহারিক পরীক্ষায় অংশ নিন",
+          "পাস করলে ড্রাইভিং লাইসেন্সের আবেদন জমা দিন",
+          "লাইসেন্স সংগ্রহ করুন"
+        ],
+        "fee": "লার্নার পারমিট: ১০০ টাকা; ড্রাইভিং লাইসেন্স: ২,০০০ টাকা (বার্ষিক নবায়ন ১,০০০ টাকা)"
+      },
+      {
+        "kind": "manufacturer",
+        "title": "প্রস্তুতকারক লাইসেন্স",
+        "summary": "ই-রিকশা প্রস্তুতকারক সংস্থার লাইসেন্স ও মডেল অনুমোদন।",
+        "who": "যে কোম্পানি বা প্রতিষ্ঠান ই-রিকশা তৈরি ও বিক্রি করে, তার নিবন্ধিত প্রতিষ্ঠান ও অনুমোদিত প্রতিনিধি।",
+        "documents": [
+          "নিবন্ধিত প্রতিষ্ঠানের ট্রেড লাইসেন্স",
+          "বাংলাদেশ অনুমোদিত প্রতিষ্ঠান পরিচয়পত্র",
+          "কারখানার ঠিকানা ও মালিকানার দলিল",
+          "প্রস্তুতকারক প্রতিনিধির নিয়োগপত্র ও পরিচয়পত্র"
+        ],
+        "steps": [
+          "আবেদন ফি পরিশোধ করে আবেদন ফর্ম খুলুন",
+          "কারখানা ও কারখানার সরঞ্জামের তথ্য দিন",
+          "অফিসারের পরিদর্শন ও কমিটির সভায় সিদ্ধান্ত নিন",
+          "লাইসেন্স, মডেল অনুমোদন ও কোটা প্রদান নিন"
+        ],
+        "fee": "আবেদন ফি: ৫,০০০ টাকা; লাইসেন্স: ৫০,০০০ টাকা (বার্ষিক নবায়ন ২৫,০০০ টাকা); অতিরিক্ত মডেল অনুমোদন ৫,০০০ টাকা"
+      },
+      {
+        "kind": "garage",
+        "title": "গ্যারেজ ও চার্জিং স্টেশন লাইসেন্স",
+        "summary": "গ্যারেজ ও চার্জিং পয়েন্টের লাইসেন্সের আবেদন।",
+        "who": "গ্যারেজ বা চার্জিং পয়েন্টের মালিক বা কার্যকরী মালিক, অথবা যথাযথ ক্ষমতাপ্রাপ্ত প্রতিনিধি।",
+        "documents": [
+          "জাতীয় পরিচয়পত্র ও মালিকানার দলিল",
+          "জমির লিজ/বর্জা সংক্রান্ত কাগজপত্র",
+          "গ্যারেজের ছবি ও পরিকল্পনা",
+          "ফায়ার সার্টিফিকেট (যেখানে প্রযোজ্য)"
+        ],
+        "steps": [
+          "আবেদন ফি পরিশোধ করে আবেদন ফর্ম খুলুন",
+          "গ্যারেজের অবস্থান ও সুবিধা সংক্রান্ত তথ্য দিন",
+          "অফিসারের পরিদর্শন ও সভার সিদ্ধান্ত নিন",
+          "গ্যারেজ ও চার্জিং লাইসেন্স (QR কোডসহ) সংগ্রহ করুন"
+        ],
+        "fee": "আবেদন ফি: ৫০০ টাকা; গ্যারেজ লাইসেন্স: ১০,০০০ টাকা (বার্ষিক নবায়ন ৫,০০০ টাকা); চার্জিং পয়েন্ট লাইসেন্স: ১০,০০০ টাকা (বার্ষিক নবায়ন ৫,০০০ টাকা)"
+      }
+    ]
+  },
+  "en": {
+    "services": [
+      {
+        "kind": "erickshaw",
+        "title": "E-Rickshaw registration",
+        "summary": "Register a new e-rickshaw or apply to change its route.",
+        "who": "The owner of an e-rickshaw operating within Dhaka South City Corporation, or a duly authorised representative. One national ID may hold at most five applications.",
+        "documents": [
+          "A certified copy of the national ID (signed and attested)",
+          "The ownership deed or purchase receipt of the e-rickshaw",
+          "The fitness certificate (if held)",
+          "The name and address of the charging station"
+        ],
+        "steps": [
+          "Open an account and verify it",
+          "Start the registration application and pay the registration fee",
+          "Upload the documents and submit the application",
+          "After the officer's verification and the garage inspection, collect the number plate and Blue Book"
+        ],
+        "fee": "2 passengers: BDT 8,000; 4 passengers: BDT 10,000 (annual renewal BDT 4,000 and 5,000 respectively)"
+      },
+      {
+        "kind": "driving",
+        "title": "E-Rickshaw driving licence",
+        "summary": "Learner permit, driving licence and renewal.",
+        "who": "The person who will drive the e-rickshaw. The licence is issued by Dhaka South City Corporation; it is not a substitute for a BRTA driving licence.",
+        "documents": [
+          "A certified copy of the national ID",
+          "The educational certificate (at the required minimum)",
+          "The driving syllabus certificate (if held)",
+          "A passport-size photograph"
+        ],
+        "steps": [
+          "Apply for the learner permit and pay the fee",
+          "Sit the written, oral and practical tests at the test centre",
+          "If you pass, submit the driving licence application",
+          "Collect the licence"
+        ],
+        "fee": "Learner permit: BDT 100; driving licence: BDT 2,000 (annual renewal BDT 1,000)"
+      },
+      {
+        "kind": "manufacturer",
+        "title": "Manufacturer licence",
+        "summary": "Licence for e-rickshaw manufacturers and model approvals.",
+        "who": "A company or firm that manufactures and sells e-rickshaws, through its registered company and its approved representative.",
+        "documents": [
+          "The trade licence of the registered company",
+          "The Bangladesh Approved Company identification",
+          "The deed of the factory premises",
+          "The appointment letter and identification of the manufacturer representative"
+        ],
+        "steps": [
+          "Pay the application fee, which opens the application form",
+          "Give the factory and its equipment details",
+          "The officer's inspection and the committee's decision",
+          "Collect the licence, the model approvals and the quota"
+        ],
+        "fee": "Application: BDT 5,000; licence: BDT 50,000 (annual renewal BDT 25,000); additional model approval BDT 5,000"
+      },
+      {
+        "kind": "garage",
+        "title": "Garage and charging station licence",
+        "summary": "Apply for a garage or charging point licence.",
+        "who": "The owner or the effective owner of the garage or charging point, or a duly authorised representative.",
+        "documents": [
+          "The national ID and the deed of ownership",
+          "The land lease or ownership papers",
+          "Photographs and the plan of the garage",
+          "The fire certificate (where it applies)"
+        ],
+        "steps": [
+          "Pay the application fee, which opens the application form",
+          "Give the location and the facilities of the garage",
+          "The officer's inspection and the committee's decision",
+          "Collect the garage and charging licences with their QR codes"
+        ],
+        "fee": "Application: BDT 500; garage licence: BDT 10,000 (annual renewal BDT 5,000); charging point licence: BDT 10,000 (annual renewal BDT 5,000)"
+      }
+    ]
+  }
+}

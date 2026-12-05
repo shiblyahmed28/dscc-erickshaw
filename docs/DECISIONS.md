@@ -147,6 +147,9 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X64 | A send answers with an outcome, not with an exception: the gateway's fault, a permanent fault and a retry are three different things | Accepted (X8.2, 2026-12-05) |
 | ADR-X65 | Every event that sends an e-mail sends a short text too; the texts live in one place and the seed never overwrites an edited one | Accepted (X8.2, 2026-12-05) |
 | ADR-X66 | The one-time code at registration comes by SMS or by e-mail, as the citizen chooses; a login code by SMS needs a Keycloak provider and is not built | Accepted (X8.2, 2026-12-05) |
+| ADR-X67 | The public homepage is static files, not an app: no framework, no build step, no third-party host | Accepted (H1, 2026-12-05) |
+| ADR-X68 | The homepage's configuration is generated at container start, never hand-edited | Accepted (H1, 2026-12-05) |
+| ADR-X69 | One set of homepage files serves `/` and `/erickshaw/`: relative links, and the prefix is a build variable for the apps | Accepted (H1, 2026-12-05) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -1968,3 +1971,137 @@ The price is the gap: a citizen who registers by SMS and forgets their password 
 a code by SMS at the Keycloak login screen — only by e-mail. Until a Keycloak provider is built,
 the "forgot password" path asks for the e-mail. This is recorded in `TODO.md` and in the gap
 list, not hidden.
+
+### ADR-X67 The public homepage is static files, not an app: no framework, no build step, no third-party host (2026-12-05)
+
+**Context.** The DSCC e-Rickshaw system had no public face: whoever opened the citizen origin was
+sent straight to the citizen portal, and a visitor who only wanted to know the fees, the notices
+or the office hours had to sign in to find out. The H1 prompt asks for a government-portal style
+**public homepage** in the spirit of `rickshaw.gov.bd`, and it is explicit about the technology:
+plain HTML, CSS and a little JavaScript, **no framework, no build tool, no external CDN**, in a
+new folder `homepage/`, served by the existing nginx container.
+
+**Decision.**
+
+1. **The homepage is static files.** `homepage/index.html`, `homepage/pages/*.html`,
+   `homepage/css/site.css`, `homepage/js/site.js`, `homepage/assets/` and `homepage/content/*.json`
+   are served by the nginx container that already serves the apps. There is **no npm package** for
+   the homepage, no bundler, no framework and no build step: the files that are in the repository
+   are the files that are served.
+2. **No third-party host.** The fonts (Noto Sans Bengali, Regular and Bold) are **bundled** in
+   `homepage/assets/fonts/`; the icons are inline SVG written for this project; the map on the
+   address page is an **OpenStreetMap link**, not an embedded tile layer. A Playwright test
+   collects every request the page makes and fails if any of them leaves the site's own host — so
+   a "just add a CDN script" shortcut cannot slip in later.
+3. **One shell, written by one script.** The top bar, the header, the menu and the footer are
+   built by `js/site.js` from one template and injected into `<div id="site-header">` and
+   `<div id="site-footer">`, so a page never repeats the markup and a change to the menu is one
+   change. The pages themselves are shells: a skip link, the two mount points, `<main>`, the
+   content scripts and the two `<script>` tags.
+4. **The content is data, not markup.** Every visible string lives in `homepage/content/bn.json`
+   or `en.json` and is pulled in with `data-i18n`; the FAQ, the notices, the fees, the services and
+   the contact details are their own JSON files. An administrator changes a notice or a fee by
+   editing a JSON file, never by touching code (see `MANUALS.md`).
+5. **No cookies and no tracking.** The homepage sets no cookie, collects nothing and sends
+   nothing. The only thing it stores is the language choice, in `localStorage`, and it works
+   without it (the write is in a `try`/`catch`, and the page falls back to Bangla).
+6. **The security headers are the nginx ones.** `X-Content-Type-Options`, `Referrer-Policy`,
+   `X-Frame-Options` and a `Content-Security-Policy` that allows only same-origin scripts, styles,
+   fonts and images (`img-src 'self' data:`) are added by nginx, not by the page. Because nginx's
+   `add_header` in a `location` block **replaces** the inherited ones, the four headers live in
+   `infra/nginx/homepage_headers.conf` and every homepage location includes that file — otherwise
+   the locations that set their own `Cache-Control` would lose the headers.
+
+**Consequences.** The homepage costs almost nothing to serve (static files, gzip on, the fonts
+cached for seven days) and it cannot break the apps: it shares the nginx container but not a
+single route with them. It is also **not** editable from the browser — a change to the menu, a fee
+or a notice needs a deploy, which is the honest answer for a demonstration portal with no CMS.
+
+The price: the homepage has no search, no live data and no forms of its own (every form lives in
+a portal), and the two languages are maintained by hand, so a translator's change is a pull
+request. The placeholder logo and the emblem have to be added by the human — the prompt puts the
+official logo files out of scope.
+
+### ADR-X68 The homepage's configuration is generated at container start, never hand-edited (2026-12-05)
+
+**Context.** The homepage has to know three things it cannot know by itself: the path it is
+served under, the URL of the citizen portal and the URL of the officer portal. In development
+those are `http://localhost:8080/citizen/` and `http://localhost:8090/officer/`; in production
+they are under `https://spectrumbd.net/erickshaw/`. Writing them into the HTML would mean a
+different copy of the site for each environment.
+
+**Decision.**
+
+1. **`homepage/config.js` is generated when the container starts** and is **never edited by
+   hand**. The template is `homepage/config.template.js`; the entrypoint script
+   `infra/nginx/10-homepage-config.sh` runs `envsubst` over it and writes the result to
+   `/etc/nginx/homepage-out/config.js`, which nginx serves at `/config.js`. Every value has a
+   default, so a missing variable falls back to the development value instead of emptying a
+   field.
+2. **The variables are environment variables**, in the `.env` file like everything else:
+   `HOME_BASE_PATH`, `HOME_CITIZEN_URL`, `HOME_OFFICER_URL`, `HOME_SIGNUP_PATH`,
+   `HOME_APPLY_URL_TEMPLATE` and `HOME_DEFAULT_LANG`. They are documented in `.env.example` and
+   `DEPLOY.md`.
+3. **The nginx image's own `envsubst` step is not used for this file.** That step writes into
+   `/etc/nginx/conf.d/`, which is the nginx *configuration* directory — a `config.js` there would
+   be served at a path that no location matches. The dedicated entrypoint script writes to the
+   `homepage-out` volume instead, and a named `location = /config.js` serves it. The script is
+   numbered `10-` so it runs **before** the image's `20-envsubst-on-templates.sh`.
+4. **The generated file is served with `Cache-Control: no-cache`**, while the static assets get
+   seven days. A stale `config.js` would send a visitor to the wrong portal.
+
+**Consequences.** One build of the homepage serves every environment, and changing a URL is a
+change in `.env` and a restart — not a rebuild and not an edit. The trade-off is that the
+homepage's behaviour now depends on six environment variables: a mistake in `HOME_CITIZEN_URL`
+breaks the registration cards, and the Playwright spec is what catches it (it checks the card
+hrefs against the configured URLs).
+
+The generated `config.js` is a **build product, not a source file**: it is not in the repository
+and `scripts/check_homepage_links.py` skips it (it checks the template instead), so a stray
+hand-edit cannot quietly disagree with the environment.
+
+### ADR-X69 One set of homepage files serves `/` and `/erickshaw/`: relative links, and the prefix is a build variable for the apps (2026-12-05)
+
+**Context.** In production the whole system is served under `https://spectrumbd.net/erickshaw/`
+(the citizen portal at `/erickshaw/citizen/`, the officer portal at `/erickshaw/officer/`, the
+API at `/erickshaw/api/v1/` and Keycloak at `/erickshaw/auth`), while in development it sits at
+the root. The homepage must work in both places, and the two React apps must work in both places
+too — otherwise a citizen who signs in from the production homepage lands on a broken app.
+
+**Decision.**
+
+1. **The homepage's own links are relative.** `css/site.css`, `js/site.js`, `pages/faq.html` and
+   the rest are written without a leading slash, and the pages live in one folder tree, so the
+   same files resolve at `/` and at `/erickshaw/` with no rewriting. Only the links that leave the
+   homepage — to the citizen portal, to the officer portal — are absolute, and they come from
+   the generated `config.js` (ADR-X68).
+2. **The prefix is one build variable for the apps: `VITE_BASE_PATH`.** It sets three things
+   that must never drift apart, all from the same source: the Vite `base` (`vite.config.ts`), the
+   router's `basename` (`src/shared/mountApp.tsx`) and the OIDC redirect and post-logout URIs
+   (`src/shared/auth/oidcConfig.ts`). The value is compiled into the bundle, so a change of the
+   prefix needs a **rebuild** — that is written on the Dockerfile and in `docs/DEPLOY_SPECTRUMBD.md`.
+3. **`VITE_API_BASE` and `VITE_KEYCLOAK_URL` stay separate variables.** The API base and the
+   Keycloak URL are read by the backend and by the apps independently, so they can move at
+   different times; the table in `docs/DEPLOY_SPECTRUMBD.md` lists every one of them.
+4. **The container answers at `/` internally.** The front proxy on the VM decides whether it
+   strips the prefix or keeps it; the documented example keeps it and passes `/erickshaw/` on, so
+   the nginx locations inside the container match the same paths the browser asked for. The
+   **local simulation** (`infra/nginx/prefix-proxy.conf` and `make up-prefix`) does the same, so
+   the human can test the prefix without touching the VM.
+5. **Small, obvious cases were fixed; bigger ones were recorded as blockers.** The Vite `base`
+   was the one blocker that was a *build* problem and it is fixed by `VITE_BASE_PATH`. The rest —
+   Django's `FORCE_SCRIPT_NAME`, `USE_X_FORWARDED_HOST`, `SECURE_PROXY_SSL_HEADER`, the cookie
+   `Path`, Keycloak's `KC_HOSTNAME` and `KC_HTTP_RELATIVE_PATH`, the client's redirect URIs and
+   web origins, the CORS and CSRF origins, the QR and e-mail links — are all **configuration**, and
+   the table in `docs/DEPLOY_SPECTRUMBD.md` gives the value for each. The ones that would need a
+   code change are listed under **Blockers** in that file and in `TODO.md`.
+
+**Consequences.** The homepage is written and shipped once. The cost is that the production
+deployment has more moving parts than the development one, and that the prefix must be decided
+**before** the image is built — a mistake there means a rebuild, not a restart. `docs/DEPLOY_SPECTRUMBD.md`
+is the checklist that makes this visible: it lists all 28 places the prefix matters, with the
+value each one must have and the check that proves it.
+
+The prompt for H1 says to work on `master`; the standing instruction for this repository is to
+work on `puku`, and the human's decision of 2026-12-05 kept that. The homepage therefore lives on
+`puku` like every other piece of work.

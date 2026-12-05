@@ -354,6 +354,9 @@ services:
         VITE_MAP_TILE_URL: ${VITE_MAP_TILE_URL:?set VITE_MAP_TILE_URL}
         VITE_APP_VERSION: ${APP_VERSION:-1.0.0}
         VITE_FILE_MAX_MB: ${FILE_MAX_MB:-5}
+        # H1: the prefix the whole site is served under ("/erickshaw" in production). It is compiled
+        # into the bundle, so a change of the prefix needs a rebuild (docs/DEPLOY_SPECTRUMBD.md).
+        VITE_BASE_PATH: ${PUBLIC_BASE_PATH:-}
     image: dscc/web:${IMAGE_TAG:-prod}
     environment:
       WEB_S3_BUCKET: ${S3_BUCKET:-dscc-er}
@@ -362,6 +365,14 @@ services:
       # W1.3: the officer origin (own port); /citizen/ there is sent to WEB_CITIZEN_URL
       WEB_OFFICER_HTTPS_PORT: ${OFFICER_HTTPS_PORT:-8453}
       WEB_CITIZEN_URL: ${CITIZEN_BASE_URL:-${PUBLIC_BASE_URL}}
+      # H1: the public homepage's runtime configuration. In production the site is served under the
+      # /erickshaw/ prefix, so the homepage's own links carry it too.
+      HOME_BASE_PATH: ${HOME_BASE_PATH:-/erickshaw/}
+      HOME_CITIZEN_URL: ${HOME_CITIZEN_URL:-${PUBLIC_BASE_URL}/erickshaw/citizen/}
+      HOME_OFFICER_URL: ${HOME_OFFICER_URL:-${PUBLIC_BASE_URL}/erickshaw/officer/}
+      HOME_SIGNUP_PATH: ${HOME_SIGNUP_PATH:-register}
+      HOME_APPLY_URL_TEMPLATE: ${HOME_APPLY_URL_TEMPLATE:-{citizen}apply?kind={kind}}
+      HOME_DEFAULT_LANG: ${HOME_DEFAULT_LANG:-bn}
     depends_on:
       backend: {condition: service_healthy}
       keycloak: {condition: service_healthy}

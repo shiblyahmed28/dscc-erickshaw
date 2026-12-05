@@ -150,6 +150,122 @@ Entry template:
   end-to-end check) and X9.2 (the starter data and the final documents) are all still owed and
   are recorded in `TODO.md` under "Deferred by the human".
 
+## [H1] — 2026-12-05 — The public homepage: a government-portal site for the citizens, in Bangla and English
+
+### Added
+- **The homepage itself** — a new folder `homepage/` holds nine pages (`index.html` and eight
+  under `pages/`), one stylesheet, one script, the bundled fonts and the content files. It is
+  **static**: no framework, no npm package, no build step, no third-party host. The files in the
+  repository are the files nginx serves.
+- **The pages** — the home page (top bar, header, menu, hero with two buttons, the five service
+  cards, the four-step "how to apply" strip, the notice board and a short "about"), **Services**
+  (one section per service: who can apply, the papers, the steps and the fee), **Fees and rules**
+  (eleven rows with the note that a fee may change), **Notices** (newest first, three now, the
+  files under `homepage/assets/notices/`), **FAQ** (thirteen real questions in `<details>`
+  accordions), **Contact**, **Address**, **Sign in** (the citizen and the officer portal) and a
+  **404**.
+- **The two languages** — Bangla by default, English on one click. The texts live in
+  `homepage/content/bn.json` and `en.json` and are pulled in by `data-i18n`; the choice is
+  remembered in `localStorage` in a `try`/`catch`, and the page works when the storage is blocked
+  (a Playwright test does exactly that).
+- **The content as data** — `faq.json`, `fees.json`, `notices.json`, `services.json` and
+  `contact.json` sit next to the two language files. An administrator changes a notice, a fee or
+  an answer by editing a JSON file; no code is touched (`MANUALS.md` says how).
+- **The shared shell** — the top bar, the header, the menu and the footer are built by
+  `js/site.js` from one template, so no page repeats the markup and the menu is changed in one
+  place. The icons are inline SVG written for this project.
+- **The runtime configuration** — `homepage/config.template.js` becomes `config.js` when the
+  container starts (`infra/nginx/10-homepage-config.sh`, `envsubst`, into the `homepage-out`
+  volume, served at `/config.js` with `no-cache`). It carries `HOME_BASE_PATH`,
+  `HOME_CITIZEN_URL`, `HOME_OFFICER_URL`, `HOME_SIGNUP_PATH`, `HOME_APPLY_URL_TEMPLATE` and
+  `HOME_DEFAULT_LANG` — all six with a default, so a missing variable falls back to the
+  development value.
+- **The registration cards** — the four registration cards and the fifth "track your application"
+  card lead to the citizen portal with the right `kind` (`erickshaw`, `driving`, `manufacturer`,
+  `garage`), and the citizen portal's chooser (`/citizen/apply`, X3.2) takes it. A visitor who is
+  not signed in is sent to the sign-in or the sign-up and comes **back** to the chosen application
+  (the `sessionStorage['dscc.returnTo']` path the portals already had).
+- **The bundled fonts** — Noto Sans Bengali, Regular and Bold, as `woff2` in
+  `homepage/assets/fonts/`, with `font-display: swap`. No Google Fonts link and no other
+  third-party request: a Playwright test collects every request and fails if one leaves the host.
+- **The nginx changes** — on the citizen origin (the port 8080) `/`, `/index.html`, `/pages/`,
+  `/css/`, `/js/`, `/assets/`, `/content/` and `/config.js` serve `homepage/`; the old 302
+  `/` → `/citizen/` is gone. `/citizen/`, `/api/`, `/static/`, the files and everything else keep
+  their behaviour, and the officer origin still redirects to its own app. gzip is on, the assets
+  are cached for seven days, the HTML and `config.js` are `no-cache`, and the security headers are
+  added (`infra/nginx/homepage_headers.conf`, included in every homepage location — nginx's
+  `add_header` in a `location` **replaces** the inherited ones, so the four headers live in one
+  file).
+- **The production image** — `frontend/Dockerfile.prod` copies the homepage into the image and
+  renders the configuration when the container starts, so the production stack serves the same
+  pages under `/erickshaw/` with no separate site to maintain.
+- **The prefix support** — `VITE_BASE_PATH` is one build variable for the three things that must
+  not drift apart: the Vite `base`, the router's `basename` and the OIDC redirect URIs. The
+  homepage's own links are relative, so the same files work at `/` and at `/erickshaw/`.
+- **The local prefix simulation** — `infra/nginx/prefix-proxy.conf` and `make up-prefix` serve
+  everything under `http://localhost:8080/erickshaw/`, so the prefix can be tested without
+  touching the VM.
+- **The deployment guide** — `docs/DEPLOY_SPECTRUMBD.md`: the front-proxy example for the VM, the
+  **28 places the prefix matters** with the value each one must have, the Keycloak client table,
+  the local simulation and the **Blockers**.
+- **The tests** — `frontend/e2e/homepage.spec.ts` (eleven tests: the five cards, the language
+  switch and its memory, the blocked storage, the card links and their `kind`, the sign-in page,
+  the FAQ, the contact and address pages, the fee table, the 404, the 360 px width without a
+  sideways scroll, the keyboard, and no third-party request) and
+  `scripts/check_homepage_links.py` (the relative links resolve, the anchors have a target, the
+  `data-i18n` keys exist in **both** language files, the two key sets are equal, every image has
+  an `alt`, and nothing looks like a secret).
+
+### Changed
+- **The citizen origin's root is now the homepage**, not a redirect to the citizen portal. The
+  e2e spec `frontend/e2e/two-ports.spec.ts` was updated for that one line, with a note: the
+  other lines of that spec (the cross-redirects, the API on both origins) are unchanged and still
+  pass.
+- **The frontend build takes the prefix.** `vite.config.ts`, `src/shared/mountApp.tsx` and
+  `src/shared/auth/oidcConfig.ts` read `VITE_BASE_PATH`; the value is empty in development, so
+  nothing changes there.
+
+### Fixed
+- **The homepage would have lost its security headers.** nginx's `add_header` in a `location`
+  block replaces every inherited one, so the homepage's locations (which set their own
+  `Cache-Control`) would have dropped the four headers the server level declares. They now live
+  in `infra/nginx/homepage_headers.conf` and are included in all eight homepage locations.
+
+### Database
+None — the homepage reads nothing and writes nothing.
+
+### Docs
+- `docs/DECISIONS.md` — ADR-X67 (the homepage is static files, not an app), ADR-X68 (the
+  configuration is generated at container start, never hand-edited), ADR-X69 (one set of files
+  serves `/` and `/erickshaw/`; the prefix is a build variable for the apps).
+- `docs/DEPLOY_SPECTRUMBD.md` (new) — the proxy, the 28 prefix settings, the simulation, the
+  blockers.
+- `.env.example`, `DEPLOY.md` — the six `HOME_*` variables and the `VITE_BASE_PATH` build
+  argument.
+- `ABOUT.md`, `MANUALS.md`, `CONTEXT_CLAUDE.md`, `STATUS.md`, `TODO.md` — the public pages, how
+  an administrator edits the content, the system map and the state of the phase.
+- `docs/UI_GUIDE.md` — the homepage's theme tokens.
+
+### Known gaps
+- **The official logo and the emblem are placeholders.** The prompt puts the official files out of
+  scope; the human adds them to `homepage/assets/`.
+- **The reference site could not be opened** from this environment, so the layout follows the
+  description in the prompt (a top bar, a header, a menu bar, a banner, service cards, a notice
+  board, a steps strip and a footer). The human's manual test 1 compares it with
+  `rickshaw.gov.bd` and writes the differences under **Gaps**.
+- **The content is edited by hand.** There is no CMS: a notice or a fee needs a deploy. That is
+  the honest answer for a demonstration portal, and the prompt puts a CMS out of scope.
+- **The prefix is not tested against the real Keycloak.** The local simulation covers the
+  homepage, the apps' `base` and the router's `basename`; the Keycloak client's redirect URIs and
+  the backend's `FORCE_SCRIPT_NAME` are configuration and are listed in
+  `docs/DEPLOY_SPECTRUMBD.md`, not exercised by the tests.
+- **`make ci` and `make e2e` are still the human's gate**, and the manual tests of the prompt
+  (the look on a phone, the language switch, the four cards while logged out, the sign-in tab and
+  the prefix simulation) are pending.
+- **The X8 phase audit and X9 are still deferred** (the human's decision of 2026-12-05): the
+  independent X8.2 review (★), `/audit-phase X8`, X9.1 and X9.2 are owed and are recorded in
+  `TODO.md` under "Deferred by the human".
+
 ## [X8.1] — 2026-12-04 — The thirteen pre-built reports, their exports and their screens
 
 ### Added

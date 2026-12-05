@@ -14,6 +14,7 @@ A bilingual (Bangla/English) system for **Dhaka South City Corporation (DSCC)** 
 
 | Portal | Who | What |
 | --- | --- | --- |
+| **Public homepage `/`** | everyone, **no sign-in** | the government's front page: the four registration cards, the sign-in tab, the services, the fees and rules, the notices, the FAQ, the contact and the address. Bangla by default, English on one click. **Static files** in `homepage/`, served by the same nginx container (built, H1) |
 | Officer portal `/officer/` | DSCC staff, police, manufacturers (W1.x) | applications, approvals, profiles, fitness, fees, dashboards, map, reports, settings |
 | Citizen portal `/citizen/` | owners | apply, track, pay, see own vehicles and dues (email one-time code login today; **email or mobile + password from W2.1**; own port from W1.3) |
 | Field app `/field/` | inspectors, police | scan a QR or type a plate, see the result (QR needs login: (built, R2.2)) |
@@ -21,15 +22,42 @@ A bilingual (Bangla/English) system for **Dhaka South City Corporation (DSCC)** 
 | Mock NID portal | demo only | a separate service with its own admin login and synthetic NIDs (built, R3.3) |
 | Flutter officer/police app | police | future (F1), same API |
 
+## The public homepage (H1)
+
+The system has a **public front page**: a government-portal style site that needs no sign-in, in
+the spirit of `rickshaw.gov.bd`. It is **static** — plain HTML, CSS and a little JavaScript in
+`homepage/`, with **no framework, no build step and no third-party host** (the fonts are bundled,
+the icons are inline SVG, the map on the address page is a link). Bangla by default, English on
+one click, and the choice is remembered.
+
+It offers the **four registration cards** (e-Rickshaw registration, e-Rickshaw driving licence,
+manufacturer licence, garage and charging station licence) and a **track your application** card,
+each leading to the citizen portal with the right `kind` and coming back to the chosen application
+after the sign-in. A **sign-in page** offers the citizen portal and the officer portal. The
+**Services**, **Fees and rules**, **Notices**, **FAQ**, **Contact** and **Address** pages carry the
+information a visitor needs before signing in.
+
+**The content is data, not code.** Every visible string is in `homepage/content/bn.json` or
+`en.json`; the FAQ, the notices, the fees, the services and the contact details are their own
+JSON files. An administrator changes a notice, a fee or an answer by **editing a JSON file**
+(`MANUALS.md` §15 says how) — there is no CMS, and that is deliberate for a demonstration portal.
+
+**The configuration is generated, not written by hand.** `homepage/config.js` is created when the
+container starts, from six environment variables: `HOME_BASE_PATH` (the path the site is served
+under), `HOME_CITIZEN_URL`, `HOME_OFFICER_URL`, `HOME_SIGNUP_PATH`, `HOME_APPLY_URL_TEMPLATE`
+and `HOME_DEFAULT_LANG`. The **same files** work at `/` and at `/erickshaw/` (the production
+prefix), because the links inside the site are relative; `docs/DEPLOY_SPECTRUMBD.md` lists every
+setting that the prefix touches, and `make up-prefix` simulates it locally.
+
 ## Roles (default)
 
 DSCC: `dscc_admin`, `cro`, `verification_officer`, `finance_officer`, `officer`, `collection_desk`, `data_entry_operator`, `report_viewer`, `auditor`. Police: `police_admin`, `police_countersigner`, `police_inspector`, `case_officer`, `police_operator`, `police_viewer` (all zones, owner and vehicle profiles, full NID). Manufacturer: `manufacturer_admin`, `manufacturer_user`. System: `super_admin`. Citizens have no roles. Each role belongs to one organisation kind and can only be given to users of that organisation; organisation admins manage only their own people (W1.1).
 
 ## Main features
 
-Citizen account → buy the form → Form-1 → fitness fee and police inspection booking → inspection and countersign (Form-4) → registration fee → DSCC verification → CRO decision → issue (number, plate, QR, Blue Book) and handover with a one-time code; counter applications follow the same flow. After registration: owner-data, battery and driver changes and ownership transfer (fee, then DSCC verification), yearly renewal from the second year, suspend, reinstate and cancel. Also: payees with VAT and Mushak-6.3, refunds and reconciliation, the colour zones, administrative zones and areas, the chassis master with manufacturer approval, a mock NID check, plate and card PDFs, dashboards, map, reports and notifications. The per-NID limit and the zone quota are checked under locks.
+Citizen account → buy the form → Form-1 → fitness fee and police inspection booking → inspection and countersign (Form-4) → registration fee → DSCC verification → CRO decision → issue (number, plate, QR, Blue Book) and handover with a one-time code; counter applications follow the same flow. After registration: owner-data, battery and driver changes and ownership transfer (fee, then DSCC verification), yearly renewal from the second year, suspend, reinstate and cancel. Also: payees with VAT and Mushak-6.3, refunds and reconciliation, the colour zones, administrative zones and areas, the chassis master with manufacturer approval, a mock NID check, plate and card PDFs, dashboards, map, reports and notifications. The per-NID limit and the zone quota are checked under locks. **Text messages** go out through a real gateway (sendmysms.net): every event that sends an e-mail also sends a short English text, and the one-time code at registration arrives by SMS or by e-mail, as the citizen chooses.
 
-**Where the build stands:** **Revision X is 32 of 36 sub-phases built.** Phases X1 (stabilise), X2 (agreed changes and foundations), X3 (the shared licensing engine), X4 (traffic enforcement), X5 (the manufacturer licence) and X6 (the driving licence) are **built, closed and audited**; X7 (the garage and charging licence) is **3 of 3** (the application and its verification, the site visit with the decision and the licences, and the licences in the registration and on the map). X8 (reports and notifications) and X9 (the final check) have not started. Your manual tests of every sub-phase are still to be done, and `make ci` is the gate. (`TODO.md` and `STATUS.md` have the current picture; the older W-era picture is kept below.)
+**Where the build stands:** **Revision X is 34 of 36 sub-phases built.** Phases X1 (stabilise), X2 (agreed changes and foundations), X3 (the shared licensing engine), X4 (traffic enforcement), X5 (the manufacturer licence) and X6 (the driving licence) are **built, closed and audited**; X7 (the garage and charging licence) is **3 of 3** (the application and its verification, the site visit with the decision and the licences, and the licences in the registration and on the map) and audited. X8 (reports and notifications) is **2 of 2** (the thirteen pre-built reports with their exports and screens; the real SMS gateway, the one-time code at registration and the short text next to every e-mail) and waits for its independent review and the phase audit. X9 (the final check) has not started. Your manual tests of every sub-phase are still to be done, and `make ci` is the gate. (`TODO.md` and `STATUS.md` have the current picture; the older W-era picture is kept below.)
 
 ## Manufacturers, garages and charging stations, driver licences (as built, 30 Nov 2026)
 
@@ -117,6 +145,9 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Item | Default | Where | Status |
 | --- | --- | --- | --- |
 | City identity: code, names, plate prefix, address, website, hotline, logo, map centre and zoom (X2.5) | DSCC values | Settings → City identity | built |
+| The homepage: the path it is served under, the citizen and the officer portal URLs, the sign-up path, the application link template and the default language (H1) | `/`, the two portal URLs, `register`, `{citizen}apply?kind={kind}`, `bn` | `.env` (`HOME_BASE_PATH`, `HOME_CITIZEN_URL`, `HOME_OFFICER_URL`, `HOME_SIGNUP_PATH`, `HOME_APPLY_URL_TEMPLATE`, `HOME_DEFAULT_LANG`) | built in H1 |
+| The homepage's **content** — the texts, the FAQ, the notices, the fees, the services, the contact details (H1) | the built-in Bangla and English files | `homepage/content/*.json` (edited by hand; `MANUALS.md` §15) | built in H1 |
+| The production prefix of the whole site (`/erickshaw`) (H1) | empty (the root) | `.env` (`PUBLIC_BASE_PATH`) and the build argument `VITE_BASE_PATH`; `docs/DEPLOY_SPECTRUMBD.md` | built in H1 |
 | Regulated rules (NID limit, validity years, deadlines, speed limits, time windows) | per Gazette | Settings → Rules | built |
 | NID limit mode WARN / BLOCK | WARN | Settings → Rules | built |
 | Per-NID limits of driving, garage, charging and manufacturer licences, each with BLOCK / WARN (X2.6) | 1, BLOCK | Settings → Per-NID limits | built (the licence applications that use them come with X3–X7) |
@@ -130,6 +161,9 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Payees (DSCC, Government treasury) and the treasury's BIN | 2 seeded, BIN pending | database table `finance_payee`; DSCC's BIN in Settings → VAT and Tax | built in W3.1 |
 | Who is told about each event, by which channel (matrix) | seeded | Settings → Notification matrix (super admin, DSCC admin) | built in W2.2 |
 | SMS sender name (masked), SMS provider | `DSCC`, mock | System setting `SMS_SENDER_NAME`; `.env` `SMS_PROVIDER` | built in W2.2 |
+| The SMS gateway itself (sendmysms.net): the key, the form of the number, the limit of the text | mock | `.env` `SMS_API_URL`, `SMS_API_USER`, `SMS_API_KEY`, `SMS_PHONE_FORMAT`, `SMS_MAX_CHARS` | built in X8.2 |
+| Text messages on and off — all of them, or one event | on | Settings → System settings (`SMS_ENABLED`, `SMS_ENABLED_<EVENT>`) | built in X8.2 |
+| The SMS log (who was texted, what the gateway answered) | the newest first | Settings → SMS log (permission `notification.sms_log_view`) | built in X8.2 |
 | Inspection checklist, inspection centres | seeded | Settings → Fitness | built |
 | Colour zones (colour, Bangla letter, code), quota | 4 zones | Settings → Geography | built (SAMPLE until R1.1) |
 | Ward → colour zone; area → colour zone override | map-based | Settings → Geography | built [R1.1, R1.2] |

@@ -30,15 +30,28 @@ FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: ci-gates simulate-application simulate-committee mock-statement nginx-test help up down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
+.PHONY: ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-fe e2e lint fmt setup-dev seed api-types \
-	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config
+	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 up: ## Start the stack (infra; app services too when COMPOSE_PROFILES includes them)
 	$(DC) up -d
+
+up-prefix: ## Start the stack and the prefix proxy (H1): the site under http://localhost:8088/erickshaw/
+	$(DC) up -d
+	@if [ -n "$$(docker ps -q -f name=dscc-prefix)" ]; then echo "dscc-prefix is already running"; \
+	else \
+		docker run -d --name dscc-prefix --network host \
+			-v "$(CURDIR)/infra/nginx/prefix-proxy.conf:/etc/nginx/conf.d/default.conf:ro" \
+			nginx:1.27-alpine >/dev/null && \
+		echo "the prefix proxy is up: http://localhost:8088/erickshaw/"; \
+	fi
+
+down-prefix: ## Stop the prefix proxy (H1)
+	-docker rm -f dscc-prefix
 
 down: ## Stop the stack, keep volumes
 	$(DC) down
@@ -169,6 +182,8 @@ docs-gen: ## Rewrite the generated sections of RBAC.md, API.md and DATABASE.md f
 check-docs: ## Fail when a generated section of those documents is out of date
 	@set -e; for pair in $(DOCGEN_PAIRS); do s=$${pair%%:*}; f=$${pair#*:}; \
 	  $(DOCGEN) $$s --check < $$f; done
+homepage-check: ## Check the public homepage's links, translation keys and images (H1)
+	@python3 scripts/check_homepage_links.py
 hygiene: compose-check ## pre-commit on all files (whitespace, JSON/YAML, private keys, gitleaks, ruff, prettier, eslint)
 	$(PRECOMMIT) run --all-files
 package: ## Zip the deployment archive (dist-release/dscc-erickshaw-<version>.zip); VERSION=1.0.0 optional
@@ -188,6 +203,7 @@ ci-gates: # the gate itself, run through "make ci"
 	@$(MAKE) --no-print-directory lint
 	@$(MAKE) --no-print-directory check-migrations
 	@$(MAKE) --no-print-directory check-docs
+	@$(MAKE) --no-print-directory homepage-check
 	@$(MAKE) --no-print-directory test-be-ci
 	@$(MAKE) --no-print-directory test-fe-ci
 	@$(MAKE) --no-print-directory build-fe

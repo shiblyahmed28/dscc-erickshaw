@@ -39,6 +39,9 @@ server {
   add_header X-Content-Type-Options nosniff always;
   add_header Referrer-Policy strict-origin-when-cross-origin always;
   add_header X-Frame-Options SAMEORIGIN always;
+  # H1: the homepage's policy — same-origin scripts, styles, fonts and images only. The homepage has
+  # no inline script and makes no third-party request.
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'" always;
 
   gzip on;
   gzip_types text/css application/javascript application/json image/svg+xml;
@@ -50,12 +53,63 @@ server {
     return 302 /officer/q/$qtoken;
   }
 
+  # H1: the public homepage. It is served at the base path the deployment uses: "/" in a plain
+  # installation and "/erickshaw/" behind the production proxy, which strips the prefix. The
+  # container always answers at "/" internally, so the same files work either way.
   location = / {
-    return 302 /officer/;
+    root /usr/share/nginx/homepage;
+    try_files /index.html =404;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+  }
+
+  location = /index.html {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+  }
+
+  location /pages/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri $uri/ =404;
+  }
+
+  location /css/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "public, max-age=604800" always;
+    try_files $uri =404;
+  }
+  location /js/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "public, max-age=604800" always;
+    try_files $uri =404;
+  }
+  location /assets/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "public, max-age=604800" always;
+    try_files $uri =404;
+  }
+  location /content/ {
+    root /usr/share/nginx/homepage;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri =404;
+  }
+  # the runtime configuration: rendered when the container starts, never cached
+  location = /config.js {
+    root /etc/nginx/homepage-out;
+    include /etc/nginx/homepage_headers.conf;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri =404;
   }
 
   # Built frontend: hashed assets cache for a year, each app falls back to its own index.html.
-  location /assets/ {
+  location ^~ /assets/frontend/ {
     root /usr/share/nginx/html;
     add_header Cache-Control "public, max-age=31536000, immutable" always;
     try_files $uri =404;

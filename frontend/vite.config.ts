@@ -36,6 +36,10 @@ function spaFallback(): Plugin {
 export default defineConfig({
   plugins: [react(), tailwindcss(), spaFallback()],
   appType: 'mpa',
+  // H1: the prefix the built apps are served under. It is empty in development and "/erickshaw"
+  // in production (docs/DEPLOY_SPECTRUMBD.md). The apps' own router basename is set from the same
+  // variable (see src/shared/mountApp.tsx), so the two never drift apart.
+  base: process.env.VITE_BASE_PATH ? `${process.env.VITE_BASE_PATH.replace(/\/+$/, '')}/` : '/',
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   server: {
     host: '0.0.0.0',
