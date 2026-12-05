@@ -1431,6 +1431,9 @@ picker is a licence issued in the past.
    today, which `fleet.serializers.VehicleListSerializer` turns into the flag
    ("গ্যারেজ লাইসেন্সের মেয়াদ শেষ"). A **date-driven** design is why the hiding and the
    flagging are right even before the nightly job has expired the licence row itself.
+   (X7.3 widened the hiding: **the licence decides**, not the mirror column — see ADR-X59
+   point 3. The mirror keeps its date-driven part, and the licence's status answers the
+   rest.)
 6. **The owner is told through the module's own event.** The generic `licence.expired` event
    already reaches the holder; the garage module listens to it and emits
    `garage.licence_expired`, whose message names the garage. The licences of the other modules

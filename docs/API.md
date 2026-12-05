@@ -509,7 +509,7 @@ is `SUBMIT → VERIFICATION → SITE_VISIT` (the visit, the CRO's decision and t
 
 | Section | Fields |
 | --- | --- |
-| `request` | `wants_garage`, `wants_charging` (at least one), `ownership` (`OWNED`/`LEASED`), `ownership_document_no` |
+| `request` | `wants_garage`, `wants_charging` (at least one), `ownership` (`OWN`/`RENT`), `ownership_document_no` |
 | `premises` | `name_bn`, `name_en`, `lat`, `lon`, `address`, `area`, `address_line`, `ward_override_reason` (only when the ward is overridden) |
 | `garage` | `capacity`, `trade_licence_no` |
 | `charging` | `charger_count`, `charger_power_kw`, `charger_type` (`AC`/`DC`/`AC_DC`), `has_electricity_connection`, `electricity_meter_no`, `electricity_provider`, `uses_solar`, `has_net_metering`, `government_approval_no` |
@@ -524,7 +524,7 @@ overridden without a reason).
 | `/garage/options/` | GET | staff: the form choices — `{charger_types, ownership_bases, required_documents, optional_documents, documents_of_wants, sections, sections_of_wants, limits}` | X7.1 |
 | `/garage/citizen/options/` | GET | citizen: the same choices, without the staff's limits | X7.1 |
 | `/garage/counter/applications/` | POST | the counter entry: `application.create_counter`; registers the applicant by NID, creates the application and its `GAR_APP` invoice, and answers the application with the form open or the fee due | X7.1 |
-| `/garage/counter/applications/{id}/form/` | PUT | the counter fills the same form the citizen fills (the module's own sections) | X7.1 |
+| `/garage/counter/applications/{id}/form/` | POST | the counter fills the same form the citizen fills (the module's own sections) | X7.1 |
 | `/garage/counter/applications/{id}/documents/` | POST | the papers the counter took | X7.1 |
 | `/garage/counter/applications/{id}/submit/` | POST | the submit; the chain's verification step opens | X7.1 |
 | `/garage/verification/{id}/` | GET | the officer's panel: `{applicant, wants, form, documents, nid_check{result, matched, mismatched, checked_at}, missing_documents, flags}` — the mock NID portal's result, the ticks, the missing papers. **Nothing is masked** | X7.1 |

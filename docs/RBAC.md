@@ -260,8 +260,10 @@ The **garage creation** is gone: `POST /geo/garages/` is refused with `GARAGE_CR
 licence application (X7.1–X7.2). A **charging point** and a **parking area** keep their manual
 creation under `garage.manage`.
 
-The **picker** (`GET /geo/garages/pickable/`) offers only the garages whose licence is **live** and
-that are **not full**; it is a read, so it needs the same right as the garage list. The
+The **pickers** (`GET /citizen/garages/approved/` for the citizen's registration and
+`GET /workflow/wizard/garages/` for the counter's) offer only the garages whose licence is
+**live** and that are **not full**; they are reads, so they need the same right as the garage list.
+The
 **registration form** refuses a garage without a live licence (`GARAGE_LICENCE_INACTIVE`) — and for
 an **online citizen** the refusal is **neutral** (rule 19), so the citizen learns nothing about
 another record.
