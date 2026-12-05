@@ -120,6 +120,9 @@ class Command(BaseCommand):
                         name_en=name_en,
                         capacity=20,
                         is_sample=True,
+                        # X7.3: a garage is created only by a licence; the demo places are the
+                        # one exception — the adoption below gives them one
+                        by_licence=True,
                     )
                     places += 1
             for garage in Garage.objects.filter(is_sample=True, status=GarageStatus.PENDING):

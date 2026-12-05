@@ -72,6 +72,8 @@ def test_a_garage_cannot_be_moved_into_another_zone(officer, two_zones):
         lat=23.705,
         name_bn="গ্যারেজ",
         name_en="Garage",
+        # the garage comes from a licence (ADR-X59 point 1); the endpoint no longer creates one
+        by_licence=True,
     )
     before = Garage.objects.get(pk=garage.pk).location
 

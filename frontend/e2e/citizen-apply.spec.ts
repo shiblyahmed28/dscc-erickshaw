@@ -54,7 +54,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   await setupPage.goto('/officer/')
   await expect(setupPage.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
   const chassis = await makeChassis(setupPage, tag, 'E4')
-  const garageId = await makeGarage(setupPage, tag, 'E4')
+  const garageId = await makeGarage(setupPage)
   await setup.close()
 
   // 1) sign up (emailed code) and set up the profile: a new NID creates and links the person

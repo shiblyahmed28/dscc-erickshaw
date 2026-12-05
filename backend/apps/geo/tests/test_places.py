@@ -31,6 +31,9 @@ def garage(actor, **kw):
     kw.setdefault("lat", IN_W1[1])
     kw.setdefault("name_bn", "গ্যারেজ")
     kw.setdefault("name_en", "Garage")
+    # a garage comes only from a licence (ADR-X59 point 1); these tests are about the place
+    # service's own rules, so the garage stands in for a licensed one
+    kw.setdefault("by_licence", True)
     return ps.create_place(actor=actor, kind="garage", **kw)
 
 
@@ -118,7 +121,9 @@ def test_update_moves_the_pin_and_redetects_the_ward(actor, wards):
     with pytest.raises(TypeError):
         ps.update_place(actor=actor, obj=g, kind="garage", garage_no="X")
     with pytest.raises(TypeError):
-        ps.create_place(actor=actor, kind="garage", lon=90.405, lat=23.705, nonsense=1)
+        ps.create_place(
+            actor=actor, kind="garage", lon=90.405, lat=23.705, nonsense=1, by_licence=True
+        )
 
 
 def test_status_changes_need_a_reason_when_closing_and_nothing_is_deleted(actor, wards):

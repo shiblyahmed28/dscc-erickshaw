@@ -197,8 +197,13 @@ export default function LicenceApplicationPage() {
                     failed(e)
                     return
                   }
-                  const data =
-                    e.code.startsWith('MFR_') || e.code.startsWith('DL_') ? e.data : undefined
+                  // the module codes that name the fields they refused (the manufacturer, the
+                  // driving and the garage modules all do)
+                  const names_own =
+                    e.code.startsWith('MFR_') ||
+                    e.code.startsWith('DL_') ||
+                    e.code.startsWith('GAR_')
+                  const data = names_own ? e.data : undefined
                   const names = data?.fields ?? data?.sections
                   if (Array.isArray(names)) setWrong(names.map(String))
                   failed(e)

@@ -295,6 +295,57 @@ def test_the_adopted_number_follows_the_pattern(ward, owner):
     assert len(licence.licence_no) == len("DSCC-GRL-2026-00001")
 
 
+def test_the_adoption_does_not_take_the_first_real_number(ward, owner, admin_user):
+    """The audit finding F1: the adoption builds its numbers itself, so it never advances the
+    canonical series (``LIC-GARAGE-2026``). The first **real** garage licence of the year then
+    asks the series for ``00001`` — a number the demo already took — and the officer gets a
+    ``LICENCE_NUMBER_TAKEN`` conflict instead of a licence.
+
+    The demo garage already holds a live GARAGE licence, so the real one is issued for another
+    place: the point of the test is the **number**, not the place."""
+    from django.apps import apps as django_apps
+
+    garage = _garage(ward, owner, licensed=False, is_sample=True)
+    licensing_adoption.adopt_places(django_apps)
+
+    adopted = _licence_of(garage)
+    assert adopted is not None
+    assert adopted.licence_no.endswith("00001")
+
+    from apps.licensing import services as licensing_services
+
+    fresh = licensing_services.issue(
+        actor=admin_user,
+        kind="GARAGE",
+        holder_person=owner,
+    )
+    assert fresh.licence_no != adopted.licence_no
+
+
+def test_a_real_licence_after_the_adoption_gets_the_next_number(ward, owner, admin_user):
+    """The fix: the adoption leaves the canonical series where it must be, so the first real
+    licence of the year takes the number **after** the demo one."""
+    from django.apps import apps as django_apps
+
+    garage = _garage(ward, owner, licensed=False, is_sample=True)
+    licensing_adoption.adopt_places(django_apps)
+
+    adopted = _licence_of(garage)
+    assert adopted is not None
+
+    from apps.licensing import services as licensing_services
+
+    fresh = licensing_services.issue(
+        actor=admin_user,
+        kind="GARAGE",
+        holder_person=owner,
+    )
+    assert fresh.licence_no != adopted.licence_no
+    # the demo took 00001, so the real one takes 00002
+    assert fresh.licence_no.endswith("00002")
+    assert fresh.licence_no.startswith("DSCC-GRL-")
+
+
 def test_the_reverse_removes_only_the_adopted_licences(ward, owner):
     """The reverse finds exactly the licences the adoption wrote."""
     from django.apps import apps as django_apps

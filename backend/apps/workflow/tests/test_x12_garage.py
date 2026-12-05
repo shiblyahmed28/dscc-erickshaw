@@ -284,7 +284,14 @@ def a_place(actor, ward, **over):
     values = {"name_bn": "গ্যারেজ", "name_en": "Photo Garage", "capacity": 3}
     values.update(over)
     garage = place_services.create_place(
-        actor=actor, kind="garage", lon=point.x, lat=point.y, **values
+        actor=actor,
+        kind="garage",
+        lon=point.x,
+        lat=point.y,
+        # X7.3: a garage is created only by a licence (REVISION_X §2 item 6), so the helper says
+        # so — it issues the licence right below
+        by_licence=True,
+        **values,
     )
     # X7.3: a garage is created only by a licence, so this one gets one — a vehicle may only
     # be linked to a garage that holds a live licence. A garage licence needs a person as its

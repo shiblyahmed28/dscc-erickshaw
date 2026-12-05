@@ -4,8 +4,9 @@ import { banglaTag, apiJson } from './helpers'
 
 // Fleet journey (P2.2). The e2e officer has role `admin`, which cannot create vehicles, garages or
 // persons, so the test temporarily gives it the `officer` role and ends that assignment at the end.
-// Vehicles, persons and garages are history and are never deleted: each run adds a few synthetic
-// rows with unique numbers (NIDs start with 999). The garage is closed again at the end.
+// Vehicles and persons are history and are never deleted: each run adds a few synthetic rows with
+// unique numbers (NIDs start with 999). X7.3: a garage is created only by a licence, so the test
+// takes one the seed licensed and edits it; the owner link is cleared again at the end.
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -163,7 +164,10 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     })
     expect((full.data as { code: string }).code).toBe('ASSIGNMENT_FULL_CONFLICT_VEHICLE')
 
-    // 5) a garage placed on the map: click sets the pin, the ward is detected from the pin
+    // 5) a garage on the map: the pin sets the ward. X7.3 retired the hand-made garage (a
+    // garage is created only by a licence), so the e2e takes a garage the seed licensed and
+    // edits its pin in the officer's screen — the map click and the ward detection are what
+    // this section is about.
     const wardsGeo = (await apiJson(page, 'GET', '/geo/wards/geojson/')).data as {
       features: Array<{ geometry: { type: string; coordinates: number[][][] | number[][][][] } }>
     }
@@ -171,12 +175,30 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     const ring =
       (g?.type === 'MultiPolygon'
         ? (g.coordinates as number[][][][])[0]?.[0]
-        : (g?.coordinates as number[][][])[0]) ?? []
+        : (g?.coordinates as number[][][] | undefined)?.[0]) ?? []
     const lon = ring.reduce((s, p) => s + (p[0] ?? 0), 0) / ring.length
     const lat = ring.reduce((s, p) => s + (p[1] ?? 0), 0) / ring.length
-    await page.goto('/officer/garages/new')
-    await page.getByLabel('নাম (বাংলা)').fill(banglaTag(`পরীক্ষা গ্যারেজ ${tag}`))
-    await page.getByLabel('নাম (ইংরেজি)').fill(`E2E Garage ${tag}`)
+    // a garage that may be picked: approved, active, with a live licence and a free place
+    // (REVISION_X §8.6) — the picker holds exactly those
+    const pickable = (await apiJson(page, 'GET', '/workflow/wizard/garages/')).data as Array<{
+      id: string
+      free_places: number
+      licence_no: string
+      licence_valid_to: string
+    }>
+    const garage = pickable.find((x) => x.free_places > 0) ?? pickable[0]
+    expect(garage, 'the seed has a licensed garage with a free place').toBeTruthy()
+    garageId = garage?.id ?? ''
+    expect(garage?.licence_no).toBeTruthy()
+    // the garage's operator is the vehicle's owner, so the profile shows the two as one
+    const owned = await apiJson(page, 'PATCH', `/geo/garages/${garageId}/`, {
+      owner_person: people.owner,
+    })
+    expect(owned.status, JSON.stringify(owned.data)).toBe(200)
+
+    // the pin is moved in the officer's screen: the ward is detected from the click
+    await page.goto(`/officer/garages/${garageId}/edit`)
+    await expect(page.getByLabel('নাম (বাংলা)')).toBeVisible({ timeout: 30_000 })
     await page
       .getByRole('region', { name: 'পিন বসাতে মানচিত্রে ক্লিক করুন' })
       .click({ position: { x: 200, y: 160 } })
@@ -184,8 +206,6 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     await page.getByLabel('দ্রাঘিমাংশ').fill(String(lon))
     await page.getByLabel('অক্ষাংশ').fill(String(lat))
     await expect(page.getByTestId('ward-note')).toContainText('ওয়ার্ড', { timeout: 15_000 })
-    await page.getByLabel(/মালিক খুঁজুন/).fill(`owner ${tag}`)
-    await page.getByRole('button', { name: new RegExp(banglaTag(`পরীক্ষা owner ${tag}`)) }).click()
     await page.getByRole('button', { name: 'সংরক্ষণ', exact: true }).click()
     await expect(page).toHaveURL(/\/officer\/garages$/)
     const garages = (await apiJson(page, 'GET', '/geo/garages/')).data as Array<{
@@ -194,9 +214,8 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
       ward_number: number
       garage_no: string
     }>
-    const mine = garages.find((x) => x.name_en === `E2E Garage ${tag}`)
+    const mine = garages.find((x) => x.id === garageId)
     expect(mine?.garage_no).toMatch(/^GAR-/)
-    garageId = mine?.id ?? ''
     expect(mine?.ward_number).toBeGreaterThan(0)
     const geojson = (await apiJson(page, 'GET', '/geo/garages/geojson/')).data as {
       features: Array<{ id: string }>
@@ -204,22 +223,18 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
     expect(geojson.features.map((f) => f.id)).toContain(garageId)
 
     // 6) assign it as the primary garage; the garage owner is the vehicle owner. The vehicle
-    // page offers only approved garages (audit X1), so DSCC approves it first
-    const approved = await apiJson(page, 'POST', `/geo/garages/${garageId}/status/`, {
-      status: 'APPROVED',
-    })
-    expect(approved.status, JSON.stringify(approved.data)).toBe(200)
+    // page offers only approved garages (audit X1)
     await page.goto(vehicleUrl)
     await page.getByRole('button', { name: 'গ্যারেজ নির্ধারণ করুন' }).click()
     await page.getByRole('dialog').getByLabel('গ্যারেজ', { exact: true }).selectOption(garageId)
     await page.getByRole('dialog').getByRole('button', { name: 'নিযুক্ত করুন' }).click()
     await expect(page.getByText('গ্যারেজের মালিক = গাড়ির মালিক')).toBeVisible({ timeout: 15_000 })
   } finally {
+    // X7.3: the garage is one the seed licensed, not a row this run made, so it is **not**
+    // closed here — closing it would take it out of the picker for the other specs. The owner
+    // link is cleared instead, so the next run starts from the seed's state.
     if (garageId) {
-      await apiJson(page, 'POST', `/geo/garages/${garageId}/status/`, {
-        status: 'CLOSED',
-        reason: 'E2E cleanup',
-      })
+      await apiJson(page, 'PATCH', `/geo/garages/${garageId}/`, { owner_person: null })
     }
     await apiJson(page, 'DELETE', `/iam/users/${me.id}/roles/${assignmentId}/`)
   }

@@ -41,6 +41,25 @@ def _sections(app: Any) -> dict[str, Any]:
     return (getattr(app, "form_data", None) or {}).get("sections") or {}
 
 
+def _day(value: Any) -> str | None:
+    """A day as its text (an audit row is JSON: a date is not a JSON value)."""
+    return value.isoformat() if value is not None else None
+
+
+def _entity_of(place: Any) -> str:
+    """The audit entity of a geo place (``geo.garage``, ``geo.charging_point``).
+
+    The geo module owns the names (``geo.place_services.ENTITY``); the class is the kind, so
+    the audit rows of this module speak the same language as the place service's."""
+    from apps.geo.place_services import ENTITY
+
+    name = type(place).__name__.lower()
+    for kind, entity in ENTITY.items():
+        if name == kind or name == kind.replace("_", ""):
+            return entity
+    return f"geo.{name}"
+
+
 def licences_of(app: Any) -> list[Any]:
     """The licences this application has issued (the garage one and the charging one)."""
     from apps.licensing.models import Licence
@@ -111,6 +130,9 @@ def _make_garage(*, app: Any, actor: Any, request: Any = None) -> Any:
         ward_override_reason=str(premises.get("ward_override_reason") or ""),
         owner_person_id=getattr(app.applicant_person, "pk", None),
         request=request,
+        # the place is the **subject** of the licence this module is issuing, so it comes with
+        # one (REVISION_X §2 item 6; ADR-X59 point 1)
+        by_licence=True,
         name_bn=str(premises.get("name_bn") or ""),
         name_en=str(premises.get("name_en") or ""),
         address_bn=str(premises.get("address") or ""),
@@ -141,6 +163,7 @@ def _make_charging(*, app: Any, actor: Any, request: Any = None) -> Any:
         lat=premises.get("lat"),
         ward_id=premises.get("ward_id") or None,
         ward_override_reason=str(premises.get("ward_override_reason") or ""),
+        owner_person_id=getattr(app.applicant_person, "pk", None),
         request=request,
         name_bn=str(premises.get("name_bn") or ""),
         name_en=str(premises.get("name_en") or ""),
@@ -179,22 +202,66 @@ def _link_licence_place(*, licence: Any, place: Any, actor: Any) -> None:
 
 
 def _write_place_licence(*, place: Any, licence: Any, actor: Any) -> None:
-    """The place carries its own licence's number and last day."""
+    """The place carries its own licence's number and last day.
+
+    The write is audited (the prompt's rule "every write is audited"): the place's two licence
+    columns are the mirror of the licence, so the row shows what the licence was when the
+    place was written."""
+    from apps.core import audit
+    from apps.core.enums import AuditAction
+
+    before = {
+        "licence_no": place.licence_no,
+        "licence_valid_to": _day(place.licence_valid_to),
+    }
     place.licence_no = licence.licence_no
     place.licence_valid_to = licence.valid_until
     place.stamp(actor)
     place.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity=_entity_of(place),
+        entity_id=place.pk,
+        before=before,
+        after={
+            "licence_no": place.licence_no,
+            "licence_valid_to": _day(place.licence_valid_to),
+        },
+    )
 
 
 def _write_charging_on_garage(*, garage: Any, licence: Any, actor: Any) -> None:
     """A garage that also has a charging point carries the charging licence's number and last
     day in its two charging columns (the link between the two places is these columns, not a
-    foreign key)."""
+    foreign key).
+
+    The write is audited: the charging columns say which charging licence the garage holds."""
+    from apps.core import audit
+    from apps.core.enums import AuditAction
+
+    before = {
+        "has_charging": garage.has_charging,
+        "charging_licence_no": garage.charging_licence_no,
+        "charging_licence_valid_to": _day(garage.charging_licence_valid_to),
+    }
     garage.has_charging = True
     garage.charging_licence_no = licence.licence_no
     garage.charging_licence_valid_to = licence.valid_until
     garage.stamp(actor)
     garage.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity="geo.garage",
+        entity_id=garage.pk,
+        before=before,
+        after={
+            "has_charging": garage.has_charging,
+            "charging_licence_no": garage.charging_licence_no,
+            "charging_licence_valid_to": _day(garage.charging_licence_valid_to),
+        },
+    )
 
 
 def _issue_one(*, app: Any, kind: str, actor: Any, request: Any = None) -> tuple[Any, Any]:

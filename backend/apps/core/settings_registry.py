@@ -819,9 +819,13 @@ _DEFS: list[SettingDef] = [
                     "trade_licence",
                     "premises_deed",
                     "fire_safety",
-                    # X7.1: the four photos the officer compares with the site on the visit
+                    # X7.1: the four photos the officer compares with the site on the visit: the
+                    # garage's own two, and the charging station's two (the latter are required
+                    # only when the application asks for a charging point)
                     "garage_photo_front",
                     "garage_photo_inside",
+                    "garage_photo_chargers",
+                    "garage_photo_meter",
                     # the charging station's own papers (required only when it is ticked)
                     "electricity_meter",
                     "government_approval",

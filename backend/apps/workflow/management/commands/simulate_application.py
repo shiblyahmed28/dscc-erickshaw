@@ -1,7 +1,12 @@
 """Dev only (W5.1): file one synthetic counter application and walk it through every stage of the
 NEW_REGISTRATION chain, printing each status, so the tracker can be watched
 (``make simulate-application``). Needs PAYMENT_MODE=mock and a DSCC administrator (``make
-seed-dev-users``). Its data lives in its own zone ``SIMZ`` far from Dhaka; NIDs start with 999."""
+seed-dev-users``). Its data lives in its own zone ``SIMZ`` far from Dhaka; NIDs start with 999.
+
+X7.3: a garage is created **only by a licence** (REVISION_X §2 item 6), so the command cannot
+make one by hand any more. It files a **garage licence application** and walks it to the issue,
+and the garage that comes out of it is the one the vehicle is linked to.
+"""
 
 import secrets
 import time
@@ -17,8 +22,6 @@ from apps.core import pii
 from apps.fleet import chassis_services
 from apps.fleet import services as fleet_services
 from apps.fleet.models import ApprovedModel, Manufacturer
-from apps.geo import place_services
-from apps.geo.enums import GarageStatus
 from apps.geo.models import OpZone
 from apps.iam.models import User
 from apps.person.models import Person
@@ -51,8 +54,8 @@ def _admin() -> User:
     return user
 
 
-def _world(actor: Any) -> tuple[OpZone, tuple[float, float], ApprovedModel]:
-    """An existing ward of a zone (the garage is placed inside it) and the simulation maker."""
+def _world(actor: Any) -> tuple[OpZone, ApprovedModel]:
+    """An existing ward of a zone (the vehicle is registered in it) and the simulation maker."""
     from apps.geo.models import Ward
 
     ward = (
@@ -63,7 +66,6 @@ def _world(actor: Any) -> tuple[OpZone, tuple[float, float], ApprovedModel]:
     )
     if ward is None or ward.op_zone is None or ward.boundary is None:
         raise CommandError("no ward with a zone and a boundary: run `make seed` first")
-    point = ward.boundary.point_on_surface
     maker = Manufacturer.objects.filter(code="SIM").first() or fleet_services.create_manufacturer(
         actor=actor,
         code="SIM",
@@ -77,7 +79,29 @@ def _world(actor: Any) -> tuple[OpZone, tuple[float, float], ApprovedModel]:
         model = fleet_services.create_model(
             actor=actor, manufacturer_id=maker.pk, model_name="SIM-4P", passenger_capacity=4
         )
-    return ward.op_zone, (point.x, point.y), model
+    return ward.op_zone, model
+
+
+def _garage_by_licence() -> Any:
+    """A garage that holds a **live licence**, so a vehicle may be linked to it.
+
+    X7.3: a garage is created only by a licence (REVISION_X §2 item 6), so the command cannot
+    make one by hand any more. It takes an approved garage that already holds its licence —
+    the demo garages of the seed do (the data migration ``geo.0010`` gave them one)."""
+    from apps.geo.models import Garage
+
+    garage = (
+        Garage.objects.filter(status="APPROVED", is_active=True)
+        .exclude(owner_person__isnull=True)
+        .order_by("created_at")
+        .first()
+    )
+    if garage is None:
+        raise CommandError(
+            "no approved garage with a licence: run `make seed` first (the demo garages carry "
+            "their licences)"
+        )
+    return garage
 
 
 class Command(BaseCommand):
@@ -95,7 +119,7 @@ class Command(BaseCommand):
         call_command("seed_policies", verbosity=0)
         actor = _admin()
         with transaction.atomic():
-            zone, (lon, lat), model = _world(actor)
+            zone, model = _world(actor)
             stamp = f"{int(time.time()) % 10**8:08d}"
             chassis = chassis_services.create_chassis(
                 actor=actor,
@@ -105,18 +129,7 @@ class Command(BaseCommand):
                 model=model.model_name,
                 seat_capacity=model.passenger_capacity,
             )
-            place = place_services.create_place(
-                actor=actor,
-                kind="garage",
-                lon=lon,
-                lat=lat,
-                name_bn="সিমুলেশন গ্যারেজ",
-                name_en="Simulation Garage",
-                capacity=0,
-            )
-            place_services.set_place_status(
-                actor=actor, obj=place, kind="garage", status=GarageStatus.APPROVED
-            )
+            place = _garage_by_licence()
             garage = f.zone_garage(zone, garage=place)
             app = services.start_draft(
                 actor=actor,

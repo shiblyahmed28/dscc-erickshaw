@@ -312,7 +312,11 @@ def test_a_pin_outside_the_city_is_refused(officer, applicant):
 
 
 def test_an_overridden_ward_needs_a_reason(officer, applicant, ward, other_ward):
-    """The ward the pin gives may be overridden, but only with a reason (an audited override)."""
+    """The ward the pin gives may be overridden, but only with a reason (an audited override).
+
+    The refusal is the garage module's own code — ``GAR_WARD_OVERRIDE_REASON_REQUIRED`` — and it
+    names the field (the audit finding F8: the code was registered and documented but never
+    raised, so the client could not point at the reason field)."""
     app = started(officer, applicant)
     with pytest.raises(BusinessRuleError) as caught:
         licence_apps.save_form(
@@ -320,7 +324,8 @@ def test_an_overridden_ward_needs_a_reason(officer, applicant, ward, other_ward)
             application=app,
             sections={"premises": premises_section(ward_id=str(other_ward.pk))},
         )
-    assert caught.value.code == "GAR_FORM_INVALID"
+    assert caught.value.code == "GAR_WARD_OVERRIDE_REASON_REQUIRED"
+    assert caught.value.data["fields"] == ["premises.ward_override_reason"]
 
     licence_apps.save_form(
         actor=officer,
@@ -410,6 +415,45 @@ def test_the_charging_station_papers_are_required_only_when_the_charging_point_i
     }
     assert with_charging["electricity_meter"]
     assert with_charging["government_approval"]
+
+
+def test_the_four_photos_of_the_prompt_are_asked_for(officer):
+    """The audit finding F6: the prompt asks for "photos (front, inside, chargers, meter)", but
+    only the two garage photos were in the required list, so the two charging ones were never
+    asked for. The charging photos follow the charging point's tick, like the meter and the
+    Government's approval."""
+    from apps.core import settings_registry
+    from apps.workflow import required_documents
+
+    # the default the DSCC gets: all four photos
+    default = list(settings_registry.get_def("LICENCE_DOCS_GARAGE_LICENCE").default)
+    for key in (
+        "garage_photo_front",
+        "garage_photo_inside",
+        "garage_photo_chargers",
+        "garage_photo_meter",
+    ):
+        assert key in default, f"{key} is not in the default list"
+
+    setting.change_setting(actor=officer, key="LICENCE_DOCS_GARAGE_LICENCE", value=default)
+    with_charging = {
+        d.key: d.required
+        for d in required_documents.documents_for(T.GARAGE_LICENCE, wants_charging=True)
+    }
+    assert with_charging["garage_photo_front"]
+    assert with_charging["garage_photo_inside"]
+    assert with_charging["garage_photo_chargers"]
+    assert with_charging["garage_photo_meter"]
+
+    # the garage's own two are always asked for; the charging station's two only with the tick
+    garage_only = {
+        d.key: d.required
+        for d in required_documents.documents_for(T.GARAGE_LICENCE, wants_charging=False)
+    }
+    assert garage_only["garage_photo_front"]
+    assert garage_only["garage_photo_inside"]
+    assert not garage_only["garage_photo_chargers"]
+    assert not garage_only["garage_photo_meter"]
 
 
 def test_the_submit_is_refused_while_a_required_paper_is_missing(officer, applicant):

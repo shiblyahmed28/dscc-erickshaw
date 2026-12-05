@@ -166,7 +166,12 @@ def _premises(data: dict[str, Any], *, complete: bool) -> dict[str, Any]:
             ward, extra = place_services.resolve_ward(point, ward_id, reason)
         except BusinessRuleError as exc:
             if exc.code == "WARD_OVERRIDE_REASON_REQUIRED":
-                raise _invalid({"premises": {"ward_override_reason": ["required"]}}) from None
+                # the garage module's own code (the audit finding F8): the docs promise it, so
+                # the refusal names it and carries the offending field
+                raise BusinessRuleError.from_code(
+                    "GAR_WARD_OVERRIDE_REASON_REQUIRED",
+                    data={"fields": ["premises.ward_override_reason"]},
+                ) from None
             raise _invalid({"premises": {"lat": ["invalid"], "lon": ["invalid"]}}) from None
         out["ward_id"] = str(ward.pk)
         out["ward_number"] = ward.number

@@ -114,6 +114,8 @@ def test_garage_stores_the_area_and_the_display_address(actor, area, two_wards):
         name_en="G",
         area=area.pk,
         address_line="Road 2",
+        # the garage comes from a licence (ADR-X59 point 1)
+        by_licence=True,
     )
     assert g.area_id == area.pk and g.ward == ward
     assert "Road 2" in g.address_en and "Test Para" in g.address_en

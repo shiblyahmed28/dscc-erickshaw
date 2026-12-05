@@ -442,6 +442,8 @@ def test_garage_api_with_ward_detection_status_and_geojson(staff):
         has_charging=True,
         uses_solar=True,
         capacity=10,
+        # the garage comes from a licence (ADR-X59 point 1); the endpoint no longer creates one
+        by_licence=True,
     )
     d = api(reader).get(f"{G}garages/{garage.pk}/").json()
     assert d["ward"] == str(ward.pk) and d["ward_number"] == 1 and d["garage_no"].startswith("GAR-")
@@ -479,7 +481,13 @@ def test_a_pin_outside_every_ward_is_refused(staff):
 
     with pytest.raises(BusinessRuleError) as exc:
         place_services.create_place(
-            actor=None, kind="garage", lon=90.49, lat=23.77, name_bn="গ্যারেজ", name_en="Garage"
+            actor=None,
+            kind="garage",
+            lon=90.49,
+            lat=23.77,
+            name_bn="গ্যারেজ",
+            name_en="Garage",
+            by_licence=True,
         )
     assert exc.value.code == "WARD_NOT_FOUND"
 

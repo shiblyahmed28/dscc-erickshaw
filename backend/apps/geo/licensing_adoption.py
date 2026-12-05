@@ -16,6 +16,10 @@ The number and the validity come from the settings, like every other licence:
 * ``LICENCE_NUMBER_PATTERN_GARAGE`` — ``{CITY}-GRL-{YYYY}-{SEQ:5}``
 * ``LICENCE_VALIDITY_GARAGE`` — ``12M``
 
+The number is taken from the **canonical series** (``core.numbering``: ``LIC-GARAGE-2026``), the
+same counter every real licence of the kind uses — so the demo licences and the real ones share
+one sequence and never collide (the audit finding F1).
+
 A garage licence needs a **person** as its holder (``licensing_person_kinds_have_person``), and
 the demo places have no owner. So a **demo owner** is made for them: one person per city, reused
 by every demo place that needs one.
@@ -26,6 +30,7 @@ import secrets
 from datetime import date, timedelta
 from typing import Any
 
+from django.db import transaction
 from django.utils import timezone
 
 # the marker on the licence event: this module's licences are the ones it wrote
@@ -37,13 +42,27 @@ DEMO_OWNER_MARK = "demo-garage-owner"
 
 
 def _numbers(kind: str) -> tuple[str, int, str]:
-    """The number pattern and the validity of a licence kind, from the settings."""
-    from apps.core import settings_store
+    """The number pattern and the validity of a licence kind, from the settings.
 
+    Both come from the registry (``settings_registry``), not from a constant written here: the
+    officers may change the pattern and the validity, and the demo licences follow the same
+    rules as the real ones."""
+    from apps.core import settings_registry, settings_store
+
+    definition = settings_registry.get_def(f"LICENCE_NUMBER_PATTERN_{kind}")
     pattern = str(
-        settings_store.get_value(f"LICENCE_NUMBER_PATTERN_{kind}") or "{CITY}-GRL-{YYYY}-{SEQ:5}"
+        settings_store.get_value(f"LICENCE_NUMBER_PATTERN_{kind}")
+        or (definition.default if definition is not None else "")
     )
-    raw = str(settings_store.get_value(f"LICENCE_VALIDITY_{kind}") or "12M").strip().upper()
+    validity_definition = settings_registry.get_def(f"LICENCE_VALIDITY_{kind}")
+    raw = (
+        str(
+            settings_store.get_value(f"LICENCE_VALIDITY_{kind}")
+            or (validity_definition.default if validity_definition is not None else "")
+        )
+        .strip()
+        .upper()
+    )
     unit = raw[-1:] if raw else "M"
     amount = int(raw[:-1] or 0)
     return pattern, amount, unit
@@ -129,7 +148,7 @@ def adopt_places(apps: Any, today: date | None = None) -> int:
     ):
         pattern, amount, unit = _numbers(kind)
         # the sequence continues after the numbers that are already taken
-        taken = _last_sequence(Licence, kind, pattern)
+        taken = _last_sequence(Licence, kind, pattern, today.year)
         for place in model.objects.filter(is_sample=True).order_by("created_at"):
             if Licence.objects.filter(
                 kind=kind, subject_type=subject_type, subject_id=place.pk
@@ -162,20 +181,57 @@ def adopt_places(apps: Any, today: date | None = None) -> int:
             # the place carries the mirror of its licence's number and last day
             model.objects.filter(pk=place.pk).update(licence_no=number, licence_valid_to=until)
             made += 1
+        # the demo licences are numbered by this module, not by
+        # ``licensing.numbers.next_licence_no``, so the canonical series would hand the same
+        # numbers out again to the first **real** licence of the year (the audit finding F1).
+        # The counter is put past every number of this year that is taken.
+        _advance_series(kind, pattern, today.year, taken)
     return made
 
 
-def _last_sequence(Licence: Any, kind: str, pattern: str) -> int:
-    """The highest sequence already used for a kind — the adopted numbers do not collide."""
+def _series_key(kind: str, pattern: str, year: int) -> str:
+    """The canonical series key of a licence kind (``LIC-GARAGE-2026`` when the pattern has a
+    year, ``LIC-GARAGE`` when it has not) — the same key ``licensing.numbers`` uses."""
+    return f"LIC-{kind}-{year}" if "{YYYY}" in pattern else f"LIC-{kind}"
+
+
+def _advance_series(kind: str, pattern: str, year: int, sequence: int) -> None:
+    """Move the canonical series of a kind past the numbers the adoption took.
+
+    The demo licences are numbered by this module, not by ``licensing.numbers.next_licence_no``,
+    so the series would hand the same numbers out again to the first real licence of the year.
+    This puts the counter where it must be: the next number is one past the last taken. The
+    counter is never moved back — a series that is already further on stays there."""
+    from apps.core.models import NumberSequence
+
+    key = _series_key(kind, pattern, year)
+    with transaction.atomic():
+        sequence_row, created = NumberSequence.objects.select_for_update().get_or_create(
+            key=key, defaults={"next_value": sequence + 1}
+        )
+        if not created and sequence_row.next_value <= sequence:
+            sequence_row.next_value = sequence + 1
+            sequence_row.save(update_fields=["next_value", "updated_at"])
+
+
+def _last_sequence(Licence: Any, kind: str, pattern: str, year: int) -> int:
+    """The highest sequence already used for a kind **in that year** — the adopted numbers do
+    not collide with the numbers of the same series.
+
+    A pattern with a year counts from 1 every year, so only the numbers of that year count: a
+    licence of last year must not push this year's numbers up."""
     numbers = Licence.objects.filter(kind=kind).values_list("licence_no", flat=True)
     match = re.search(r"\{SEQ(?::(\d+))?\}", pattern)
     width = int(match.group(1) or 6) if match else 6
-    tail = re.compile(rf"(\d{{{width}}})$")
+    # the number up to the sequence: the prefix that decides which series the number belongs to
+    prefix = pattern.replace("{CITY}", _city_code()).replace("{YYYY}", str(year))
+    prefix = prefix[: match.start()] if match else prefix
+    tail = re.compile(rf"^({re.escape(prefix)})(\d{{{width}}})$")
     highest = 0
     for number in numbers:
-        found = tail.search(number or "")
+        found = tail.match(number or "")
         if found:
-            highest = max(highest, int(found.group(1)))
+            highest = max(highest, int(found.group(2)))
     return highest
 
 

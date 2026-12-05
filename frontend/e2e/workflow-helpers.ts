@@ -2,7 +2,6 @@ import { randomInt } from 'node:crypto'
 import { expect, type Browser, type Page } from '@playwright/test'
 import {
   apiJson,
-  banglaTag,
   CITIZEN_PASSWORD,
   CITIZEN_URL,
   MAILPIT,
@@ -69,7 +68,7 @@ export async function submitCounterApplication(
     id: string
   }>
   const chassis = await makeChassis(page, tag)
-  const garageId = await makeGarage(page, tag)
+  const garageId = await makeGarage(page)
   const items = [
     { key: 'nid_copy', file_id: await upload(page, 'APPLICATION_DOC') },
     { key: 'photo', file_id: await upload(page, 'APPLICATION_DOC') },
@@ -138,30 +137,22 @@ export async function makeChassis(
   return { id: (made.data as { id: string }).id, number: `${label}-CH-${tag}`, saleCode }
 }
 
-/** X2.2: an approved garage inside the first ward (a form only picks one). Returns its id. */
-export async function makeGarage(page: Page, tag: string, label = 'E5'): Promise<string> {
-  const wards = (await apiJson(page, 'GET', '/workflow/wizard/wards/')).data as {
-    features: Array<{ geometry: { type: string; coordinates: number[][][] | number[][][][] } }>
-  }
-  const g = wards.features[0]?.geometry
-  const ring =
-    (g?.type === 'MultiPolygon'
-      ? (g.coordinates as number[][][][])[0]?.[0]
-      : (g?.coordinates as number[][][])[0]) ?? []
-  const lon = ring.reduce((s, p) => s + (p[0] ?? 0), 0) / ring.length
-  const lat = ring.reduce((s, p) => s + (p[1] ?? 0), 0) / ring.length
-  const made = await apiJson(page, 'POST', '/geo/garages/', {
-    name_bn: `গ্যারেজ ${banglaTag(tag)}`,
-    name_en: `${label} Garage ${tag}`,
-    lon,
-    lat,
-    capacity: 5,
-  })
-  expect(made.status, JSON.stringify(made.data)).toBe(201)
-  const id = (made.data as { id: string }).id
-  const approved = await apiJson(page, 'POST', `/geo/garages/${id}/status/`, { status: 'APPROVED' })
-  expect(approved.status, JSON.stringify(approved.data)).toBe(200)
-  return id
+/**
+ * X7.3: a garage is created only by a licence (REVISION_X §2 item 6), so the e2e cannot make one
+ * by hand any more — it picks one the seed already licensed. The picker holds the garages that
+ * may be linked to: approved, active, with a live licence and a free place (REVISION_X §8.6).
+ *
+ * Returns the id of a garage with a free place.
+ */
+export async function makeGarage(page: Page): Promise<string> {
+  const rows = (await apiJson(page, 'GET', '/workflow/wizard/garages/')).data as Array<{
+    id: string
+    free_places: number
+    capacity: number
+  }>
+  const free = rows.find((g) => g.free_places > 0) ?? rows[0]
+  expect(free, 'the seed has a licensed garage with a free place').toBeTruthy()
+  return free?.id ?? ''
 }
 
 const POLICE_ROLES = new Set([

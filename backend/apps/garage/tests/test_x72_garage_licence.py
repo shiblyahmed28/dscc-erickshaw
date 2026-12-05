@@ -158,11 +158,19 @@ def visited(officer, app):
         address_en="Office",
         purposes=["SITE_VISIT"],
     )
+    # The slot must be bookable (its start must not have passed yet) **and** the visit must be
+    # markable as done (which only the day of the visit allows), so the slot is today at an
+    # hour that has not passed yet. A fixed hour would make the test fail once the day moved
+    # past it.
+    now = timezone.localtime()
+    start = (now + timedelta(hours=1)).time()
+    if start.hour >= 23:  # the hour before midnight would run into the next day
+        start = timezone.datetime.strptime("10:00", "%H:%M").time()
     slot = appointments.AppointmentSlot.objects.create(
         place=place,
         date=timezone.localdate(),
-        start_time=timezone.datetime.strptime("10:00", "%H:%M").time(),
-        end_time=timezone.datetime.strptime("11:00", "%H:%M").time(),
+        start_time=start,
+        end_time=timezone.datetime.strptime("23:00", "%H:%M").time(),
         capacity=5,
         is_open=True,
     )
@@ -351,6 +359,88 @@ def test_both_licences_and_both_places_are_issued(officer, applicant):
     assert garage.charging_licence_no == charging_licence.licence_no
 
 
+def test_every_write_of_the_issue_is_audited(officer, applicant):
+    """The audit finding F5: two write paths were not audited — the place's own licence columns
+    and the garage's charging columns. The prompt's rule is "every write is audited", so the
+    mirror of the licence is an audit row like any other."""
+    from apps.core.enums import AuditAction
+    from apps.core.models import AuditLog
+
+    app = submitted(officer, applicant, charging=True)
+    approvals.approve(actor=officer, task=open_task(app, "VERIFICATION"), comment="ok")
+    app.refresh_from_db()
+    visited(officer, app)
+    approvals.approve(actor=officer, task=open_task(app, "SITE_VISIT"), comment="ok")
+    app.refresh_from_db()
+    approvals.approve(actor=officer, task=open_task(app, "DECISION"), comment="ok")
+    app.refresh_from_db()
+    pay_licence_fee(officer, app)
+    app.refresh_from_db()
+
+    garage = Garage.objects.get()
+    charging = ChargingPoint.objects.get()
+    rows = AuditLog.objects.filter(action=AuditAction.UPDATE, entity="geo.garage")
+    # the garage's own licence columns
+    mirror = rows.filter(entity_id=str(garage.pk)).filter(
+        after__licence_no=garage.licence_no,
+        after__licence_valid_to=garage.licence_valid_to.isoformat(),
+    )
+    assert mirror.exists(), "the place's licence columns are not audited"
+    # the charging columns the garage carries for the charging point
+    charging_row = rows.filter(entity_id=str(garage.pk)).filter(
+        after__charging_licence_no=charging.licence_no
+    )
+    assert charging_row.exists(), "the garage's charging columns are not audited"
+    # the charging point's own licence columns
+    point_row = AuditLog.objects.filter(
+        action=AuditAction.UPDATE,
+        entity="geo.charging_point",
+        entity_id=str(charging.pk),
+        after__licence_no=charging.licence_no,
+    )
+    assert point_row.exists(), "the charging point's licence columns are not audited"
+
+
+def test_the_charging_point_carries_its_owner(officer, applicant):
+    """The audit finding F2: the charging point the licence creates had no owner, so it never
+    counted against the per-NID limit of the charging licences (``person.counters.charging``
+    counts the points a person owns). The owner is the applicant, the holder of the licence."""
+    app = submitted(officer, applicant, charging=True)
+    approvals.approve(actor=officer, task=open_task(app, "VERIFICATION"), comment="ok")
+    app.refresh_from_db()
+    visited(officer, app)
+    approvals.approve(actor=officer, task=open_task(app, "SITE_VISIT"), comment="ok")
+    app.refresh_from_db()
+    approvals.approve(actor=officer, task=open_task(app, "DECISION"), comment="ok")
+    app.refresh_from_db()
+    pay_licence_fee(officer, app)
+    app.refresh_from_db()
+
+    garage = Garage.objects.get()
+    charging = ChargingPoint.objects.get()
+    assert garage.owner_person_id == applicant.person.pk
+    assert charging.owner_person_id == applicant.person.pk
+
+
+def test_the_charging_point_counts_against_the_per_nid_limit(officer, applicant):
+    """The limit is only countable because the point has an owner: the counter counts the
+    points this person owns."""
+    from apps.person import counters
+
+    app = submitted(officer, applicant, charging=True)
+    approvals.approve(actor=officer, task=open_task(app, "VERIFICATION"), comment="ok")
+    app.refresh_from_db()
+    visited(officer, app)
+    approvals.approve(actor=officer, task=open_task(app, "SITE_VISIT"), comment="ok")
+    app.refresh_from_db()
+    approvals.approve(actor=officer, task=open_task(app, "DECISION"), comment="ok")
+    app.refresh_from_db()
+    pay_licence_fee(officer, app)
+    app.refresh_from_db()
+
+    assert counters.charging(applicant.person)["active"] == 1
+
+
 def test_a_garage_only_application_gets_one_licence_and_one_place(officer, applicant):
     """One checklist, one line, one licence, one place."""
     app = submitted(officer, applicant)
@@ -389,6 +479,47 @@ def test_the_issue_is_idempotent(officer, applicant):
     assert after.pk == before.pk
     assert Licence.objects.filter(source_application=app).count() == 1
     assert Garage.objects.count() == 1
+
+
+def test_the_issue_is_atomic(officer, applicant, monkeypatch):
+    """The prompt: the issue is **one transaction** — "a failure anywhere leaves neither a
+    licence nor a place behind" (ADR-X58 point 2).
+
+    The **second** place (the charging point) is made to fail, so the first one (the garage) and
+    its licence have already been written when the failure happens. The engine catches the
+    refusal and does not move the application on — and, the point of this test, **nothing the
+    issue had already written survives**: the whole issue rolls back."""
+    from apps.geo import place_services
+
+    app = submitted(officer, applicant, charging=True)
+    approvals.approve(actor=officer, task=open_task(app, "VERIFICATION"), comment="ok")
+    app.refresh_from_db()
+    visited(officer, app)
+    approvals.approve(actor=officer, task=open_task(app, "SITE_VISIT"), comment="ok")
+    app.refresh_from_db()
+    approvals.approve(actor=officer, task=open_task(app, "DECISION"), comment="ok")
+    app.refresh_from_db()
+
+    # the charging point's creation fails, after the garage's licence and place are written
+    real_create = place_services.create_place
+
+    def failing_create(*, kind: str, **kw: Any):
+        if kind == "charging_point":
+            raise BusinessRuleError.from_code("LOCATION_INVALID")
+        return real_create(kind=kind, **kw)
+
+    monkeypatch.setattr(place_services, "create_place", failing_create)
+
+    # the issue runs when the licence fee is paid
+    pay_licence_fee(officer, app)
+
+    # nothing is left behind: no licence, no place
+    assert Licence.objects.filter(source_application=app).count() == 0
+    assert Garage.objects.count() == 0
+    assert ChargingPoint.objects.count() == 0
+    # and the application did not move on: it is still waiting for its licences
+    app.refresh_from_db()
+    assert app.state != S.ISSUED
 
 
 def test_the_licence_is_not_issued_while_the_fee_is_unpaid(officer, applicant):
@@ -596,6 +727,29 @@ def _expire(licence: Licence, garage: Garage) -> None:
     Garage.objects.filter(pk=garage.pk).update(licence_valid_to=yesterday)
 
 
+def test_the_garage_licence_carries_its_paper_and_its_qr(officer, applicant):
+    """The audit finding T2: the licence's own paper was never checked for a garage licence.
+
+    The prompt asks for a licence with a **photo** and a **QR**; the shared PDF engine draws
+    them, but nothing asserted that a garage licence really carries them. The QR must resolve
+    to the licence profile (the fleet's resolver), and the paper must name the garage."""
+    from apps.fleet import qr_services
+    from apps.licensing import documents as licensing_documents
+
+    app = issued(officer, applicant, charging=True)
+    licence = Licence.objects.get(source_application=app, kind="GARAGE")
+
+    context = licensing_documents.context(licence)
+    assert context["qr"], "the garage licence carries no QR"
+    assert context["licence_no"] == licence.licence_no
+    assert context["title_bn"], "the garage licence has no title"
+
+    # the QR resolves to the licence's own profile
+    token = qr_services.live_target_token("LICENCE", licence.pk)
+    assert token is not None
+    assert token.target_id == licence.pk
+
+
 def test_the_expired_garage_is_hidden_from_new_applications(officer, applicant):
     """REVISION_X §8.4 item 5: expiry hides the garage from new applications."""
     from apps.geo import selectors as geo_selectors
@@ -607,6 +761,46 @@ def test_the_expired_garage_is_hidden_from_new_applications(officer, applicant):
 
     # the licence ends yesterday: the garage is no longer offered
     _expire(licence, garage)
+    assert garage not in geo_selectors.pickable_garages()
+
+
+def test_the_expired_licence_alone_hides_the_garage(officer, applicant):
+    """The audit finding T3: the old expiry test expired the licence **and** the place's mirror
+    column together, so it passed for the wrong reason — it showed that the *date* hides the
+    garage, not that the **licence** does.
+
+    X7.3: the licence decides. So the licence alone must hide the garage: the mirror column
+    still shows a free day here, and the garage is out of the picker all the same."""
+    from apps.geo import selectors as geo_selectors
+
+    app = issued(officer, applicant)
+    licence = Licence.objects.get(source_application=app, kind="GARAGE")
+    garage = Garage.objects.get(pk=licence.subject_id)
+    assert garage in geo_selectors.pickable_garages()
+
+    # only the licence ends: the place's mirror column still shows the future day
+    yesterday = timezone.localdate() - timedelta(days=1)
+    Licence.objects.filter(pk=licence.pk).update(
+        valid_from=yesterday - timedelta(days=365), valid_until=yesterday
+    )
+    garage.refresh_from_db()
+    assert garage.licence_valid_to >= timezone.localdate(), "the mirror must still show the day"
+
+    assert garage not in geo_selectors.pickable_garages()
+
+
+def test_a_suspended_licence_hides_the_garage(officer, applicant):
+    """The other half of the same rule: a **suspended** licence has a future last day, so only
+    the licence's status can hide the garage. The mirror column still says it is fine."""
+    from apps.geo import selectors as geo_selectors
+
+    app = issued(officer, applicant)
+    licence = Licence.objects.get(source_application=app, kind="GARAGE")
+    garage = Garage.objects.get(pk=licence.subject_id)
+    Licence.objects.filter(pk=licence.pk).update(status="SUSPENDED")
+
+    garage.refresh_from_db()
+    assert garage.licence_valid_to >= timezone.localdate(), "the mirror must still show the day"
     assert garage not in geo_selectors.pickable_garages()
 
 

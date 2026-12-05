@@ -60,7 +60,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
   const assignmentId = (grant.data as Id).id
 
   const chassis = await makeChassis(page, tag, 'E3')
-  const garageId = await makeGarage(page, tag, 'E3')
+  const garageId = await makeGarage(page)
   try {
     // 1) start a NEW counter application
     await page.goto('/officer/applications')
@@ -125,7 +125,11 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     ).toHaveCount(1)
     // X2.2: a garage is only picked, from the approved ones with a free place; none can be added
     await expect(page.getByRole('button', { name: 'নতুন গ্যারেজ' })).toHaveCount(0)
-    await expect(page.getByTestId(`garage-free-${garageId}`)).toContainText('৫টি ফাঁকা জায়গা')
+    // X7.3: the garage is one the seed licensed, so its free places are the ones it has left —
+    // the count is not fixed, but there must be at least one
+    await expect(page.getByTestId(`garage-free-${garageId}`)).toContainText(
+      /[১-৯][০-৯]*টি ফাঁকা জায়গা/,
+    )
     await page
       .getByRole('list', { name: 'বিদ্যমান গ্যারেজ বাছুন' })
       .locator('li', { has: page.getByTestId(`garage-free-${garageId}`) })

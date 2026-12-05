@@ -53,6 +53,10 @@ ENTITY = {
     "charging_point": "geo.charging_point",
     "parking_area": "geo.parking_area",
 }
+# the kinds that carry an owner person: the link is what makes the per-NID limit of the kind
+# countable (``person.counters`` counts the places a person owns). A garage and a charging
+# point have one; a parking area has none (X7.1).
+OWNER_KINDS = ("garage", "charging_point")
 
 
 _SAME_PIN = 1e-6  # degrees, about 10 cm: the API sends 6 decimals, so an echo has not moved
@@ -62,7 +66,9 @@ def _snap(obj: Any, kind: str) -> dict[str, Any]:
     wanted = [*(f for f in FIELDS[kind] if f != "area"), "status", "ward_id", "is_active"]
     wanted.append("ward_overridden")
     if kind == "garage":
-        wanted += ["garage_no", "owner_person_id", "area_id"]
+        wanted += ["garage_no", "area_id"]
+    if kind in OWNER_KINDS:
+        wanted.append("owner_person_id")
     data = audit.snapshot(obj, wanted)
     data["location"] = [obj.location.x, obj.location.y]
     return data
@@ -180,8 +186,20 @@ def create_place(
     ward_override_reason: str = "",
     owner_person_id: Any = None,
     request: Any = None,
+    by_licence: bool = False,
     **fields: Any,
 ) -> Any:
+    """Make a place of ``kind``.
+
+    A **garage** is created only by a licence (REVISION_X §2 item 6; ADR-X59 point 1), so this
+    service refuses a hand-made garage — the rule is not only at the HTTP edge. The two paths
+    that carry a licence say so with ``by_licence=True``: the licence module
+    (``garage.issue``), which makes the place as the **subject** of the licence it is issuing,
+    and the seed's demo places, which the adoption (``geo.licensing_adoption``) gives a licence
+    to right after.
+    """
+    if kind == "garage" and not by_licence:
+        raise BusinessRuleError.from_code("GARAGE_CREATION_RETIRED", status=403)
     model = KINDS[kind]
     clean = _clean(kind, fields)
     point = make_point(lon, lat)
@@ -189,9 +207,13 @@ def create_place(
         ward, extra = resolve_ward(point, ward_id, ward_override_reason)
         extras: dict[str, Any] = {}
         if kind == "garage":
+            extras["garage_no"] = numbering.garage_no()
+        if kind in OWNER_KINDS:
+            # the owner link is what makes the per-NID limit of the kind countable
+            # (``person.counters``): a garage and a charging point both have one (X7.1).
             if owner_person_id is not None:
                 _check_owner(owner_person_id)
-            extras = {"garage_no": numbering.garage_no(), "owner_person_id": owner_person_id}
+            extras["owner_person_id"] = owner_person_id
         if kind == "garage":
             _check_photo(actor, clean.get("photo_file_id"))
             clean = _garage_address(clean, ward, actor, "garage:new")
@@ -247,7 +269,7 @@ def update_place(
             locked.ward_overridden = _chose_ward(locked.location, ward, ward_id)
         if kind == "garage" and "photo_file_id" in clean:
             _check_photo(actor, clean["photo_file_id"], locked.photo_file_id)
-        if kind == "garage" and owner_person_id is not ...:
+        if kind in OWNER_KINDS and owner_person_id is not ...:
             if owner_person_id is not None:
                 _check_owner(owner_person_id)
             locked.owner_person_id = owner_person_id

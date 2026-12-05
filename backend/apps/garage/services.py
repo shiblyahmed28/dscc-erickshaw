@@ -8,7 +8,6 @@ X7.2; this sub-phase builds the application, the verification and the limits.
 from typing import Any
 
 from apps.core import settings_store
-from apps.core.exceptions import BusinessRuleError
 from apps.workflow.enums import Flag
 
 from . import enums
@@ -38,23 +37,6 @@ def limit_limit(kind: str) -> tuple[int, str]:
     from apps.person.nid_limits import limit_of
 
     return limit_of(kind)
-
-
-def check_limits(application: Any) -> list[str]:
-    """Whether the applicant is over the limit of either kind: the kinds are read at use time and
-    the answer is a list of the kinds that are over (the refusal itself is the engine's)."""
-    person = getattr(application, "applicant_person", None)
-    if person is None:
-        return []
-    from apps.person.nid_limits import NidLimitService
-
-    sections = (application.form_data or {}).get("sections") or {}
-    over: list[str] = []
-    for kind in limit_kinds_of(sections):
-        result = NidLimitService.check(person, kind, exclude_application=application.pk)
-        if result.exceeds:
-            over.append(kind)
-    return over
 
 
 def required_document_keys(wants_charging: bool | None = None) -> list[str]:
@@ -205,25 +187,6 @@ def applicant_from_counter(*, actor: Any, data: dict[str, Any], request: Any = N
             email=data.get("email", ""),
             request=request,
         )
-
-
-def assert_licence_kinds(sections: dict[str, Any]) -> None:
-    """The application must ask for at least one licence kind (a garage, a charging point, or
-    both). It is the first thing the form checks, so the refusal is one line."""
-    from .application_form import wanted_of
-
-    wants = wanted_of(sections)
-    if not (wants["wants_garage"] or wants["wants_charging"]):
-        raise BusinessRuleError.from_code("GAR_NO_LICENCE_KIND_REQUESTED")
-
-
-def capacity_of(sections: dict[str, Any]) -> int:
-    """The capacity the applicant declares for the garage (0 when there is no garage)."""
-    garage = sections.get("garage") or {}
-    try:
-        return int(garage.get("capacity") or 0)
-    except TypeError, ValueError:
-        return 0
 
 
 def setting(name: str, default: Any = None) -> Any:

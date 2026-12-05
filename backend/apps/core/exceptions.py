@@ -46,10 +46,16 @@ class BusinessRuleError(drf.APIException):
 
     @classmethod
     def from_code(
-        cls, code: str, /, *, data: dict[str, Any] | None = None, **fmt: object
+        cls,
+        code: str,
+        /,
+        *,
+        data: dict[str, Any] | None = None,
+        status: int | None = None,
+        **fmt: object,
     ) -> BusinessRuleError:
         bn, en = message_pair(code, **fmt)
-        return cls(code, bn, en, data=data)
+        return cls(code, bn, en, data=data, status=status)
 
 
 class ConflictError(BusinessRuleError):

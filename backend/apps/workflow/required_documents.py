@@ -123,6 +123,16 @@ GARAGE_DOCUMENTS: dict[str, RequiredDocument] = {
         _other("government_approval", "GOVERNMENT_APPROVAL"),
     )
 }
+# The papers that belong to the **charging station**, not to the garage: they are required only
+# when the application asks for a charging point (X7.1; the audit finding F6). The two photos
+# of the chargers and of the meter belong here, next to the electricity meter and the
+# Government's approval.
+CHARGING_ONLY_DOCUMENTS = (
+    "garage_photo_chargers",
+    "garage_photo_meter",
+    "electricity_meter",
+    "government_approval",
+)
 LICENCE_DOC_TYPES = (
     ApplicationType.MANUFACTURER_LICENCE,
     ApplicationType.MODEL_APPROVAL,
@@ -157,10 +167,16 @@ def _licence_documents(
         # X7.1: the garage's own papers join the list; the charging station's are required only
         # when the application asks for a charging point (Rule 11(6)-(7)). Before the form is
         # filled the tick is unknown, so both sets are required (``wants_charging=None``).
+        #
+        # The prompt's four photos are "front, inside, chargers, meter": the first two show the
+        # garage, the last two show the **charging station**, so they follow the charging
+        # point's tick exactly like the meter and the Government's approval (the audit finding
+        # F6: only the two garage photos were required, so the two charging ones were never
+        # asked for).
         papers.update(GARAGE_DOCUMENTS)
         if wants_charging is False:
-            wanted.discard("electricity_meter")
-            wanted.discard("government_approval")
+            for key in CHARGING_ONLY_DOCUMENTS:
+                wanted.discard(key)
     if (
         application_type == ApplicationType.LICENCE_RENEWAL
         and kind == "DRIVING"
