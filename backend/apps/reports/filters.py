@@ -87,7 +87,10 @@ def _many(params: Mapping[str, Any], key: str) -> tuple[str, ...]:
     raw = getlist(key) if getlist else [params.get(key)] if params.get(key) else []
     out: list[str] = []
     for item in raw:
-        out.extend(p for p in str(item).split(",") if p)
+        # a stored filter's value is a list (the echo of the filters), a query string's is a
+        # string — either may hold comma-separated values
+        parts = item if isinstance(item, (list, tuple)) else str(item).split(",")
+        out.extend(str(p).strip() for p in parts if p)
     return tuple(out)
 
 

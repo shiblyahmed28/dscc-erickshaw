@@ -115,7 +115,11 @@ class ReportDefinition(BaseModel):
 
 class ReportExport(BaseModel):
     """An exported report file (W11.1): generated asynchronously from a saved definition, stored
-    privately in MinIO and handed out through a short-lived presigned URL."""
+    privately in MinIO and handed out through a short-lived presigned URL.
+
+    X8.1: the export may also be one of the **thirteen pre-built reports** — then
+    ``report_key`` names it and ``definition`` is empty. One row covers both, so the export
+    queue, the download link and the purge job do not need a second path."""
 
     definition = models.ForeignKey(
         ReportDefinition,
@@ -124,6 +128,12 @@ class ReportExport(BaseModel):
         on_delete=models.PROTECT,
         related_name="exports",
     )
+    # X8.1: the key of the pre-built report this export is of (empty for a saved definition).
+    # Exactly one of ``definition`` and ``report_key`` is set.
+    report_key = models.CharField(max_length=60, blank=True, default="")
+    # X8.1: the filters the export was asked for, kept so the worker builds the file from the
+    # same rows the screen showed. Empty for a saved definition (its own filters are on it).
+    filters = models.JSONField(default=dict, blank=True)
     format = models.CharField(max_length=10, choices=ExportFormat.choices)
     status = models.CharField(
         max_length=10, choices=ExportStatus.choices, default=ExportStatus.PENDING

@@ -36,6 +36,23 @@ urlpatterns: list[URLPattern | URLResolver] = [
         views.ChassisRegistrationsReport.as_view(),
         name="reports-fixed-chassis-registrations",
     ),
+    # X8.1: the thirteen pre-built reports — the list and one report's run
+    path(
+        "fixed/reports/",
+        views.FixedReportCatalogView.as_view(),
+        name="reports-fixed-catalog",
+    ),
+    path(
+        "fixed/reports/<str:key>/",
+        views.FixedReportView.as_view(),
+        name="reports-fixed-report",
+    ),
+    # X8.1: the export of a pre-built report
+    path(
+        "fixed/reports/<str:key>/export/",
+        views.FixedExportCreate.as_view(),
+        name="reports-fixed-export",
+    ),
     path("zone/<str:code>/", views.ZonePageView.as_view(), name="reports-zone"),
     path("drilldown/<str:kpi>/", views.DrilldownView.as_view(), name="reports-drilldown"),
     # ------------------------------------------------------------------ saved report defs (W11.1)

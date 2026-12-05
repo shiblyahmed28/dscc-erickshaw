@@ -24,7 +24,7 @@ from apps.geo.models import OpZone
 from apps.iam.models import User, organisation_kind_of
 from apps.iam.selectors import is_super_admin
 
-from . import cache, dashboard, datasets, filters, revenue, selectors, services
+from . import cache, catalogue, dashboard, datasets, filters, revenue, selectors, services
 from . import map as map_reads
 from .enums import ExportStatus
 from .models import ReportDefinition, ReportExport
@@ -35,6 +35,9 @@ from .serializers import (
     ExportInputSerializer,
     ExportSerializer,
     FilterParams,
+    FixedExportInputSerializer,
+    FixedReportCatalogSerializer,
+    FixedReportSerializer,
     ReportDefinitionInputSerializer,
     ReportDefinitionSerializer,
     ReportRunSerializer,
@@ -376,6 +379,48 @@ def manufacturing_makers(user: User) -> QuerySet[Manufacturer]:
     return datasets._makers_of(user, {})
 
 
+# ------------------------------------------------------------------ the thirteen fixed reports
+
+
+class FixedReportCatalogView(APIView):
+    """``GET /reports/fixed/``: the thirteen pre-built reports the caller may run.
+
+    The list is **scoped**: a report whose permission the caller does not hold is not in the
+    list at all, so the menu and the endpoint cannot offer something that would be refused."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": "page.reports"}
+
+    @extend_schema(responses={200: FixedReportCatalogSerializer})
+    def get(self, request: Request) -> Response:
+        return Response({"reports": catalogue.catalogue(_user(request))})
+
+
+class FixedReportView(APIView):
+    """``GET /reports/fixed/{key}/``: run one pre-built report.
+
+    The report's own permission opens it — not the dashboard's — so a report with money in it
+    needs the revenue permission and a report with NIDs in it needs the audience of ADR-X49."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": "page.reports"}
+
+    @extend_schema(parameters=[FilterParams], responses={200: FixedReportSerializer})
+    def get(self, request: Request, key: str) -> Response:
+        spec = catalogue.get_report(key)
+        if spec is None:
+            raise NotFound()
+        user = _user(request)
+        if not spec.may_run(user):
+            raise PermissionDenied()
+        f = _filters(request)
+        result = catalogue.run(key, user, f)
+        result["title_bn"] = spec.title_bn
+        result["title_en"] = spec.title_en
+        result["filters"] = f.as_dict()
+        return Response(result)
+
+
 # ------------------------------------------------------------------ saved report defs (W11.1)
 
 
@@ -394,6 +439,20 @@ def _can_access_definition(user: User, definition: ReportDefinition) -> bool:
     return datasets.can_access_dataset(user, definition.dataset) and (
         definition.is_shared or definition.created_by_id == user.pk
     )
+
+
+def _may_read_export(user: User, export: ReportExport) -> bool:
+    """May the caller read this export row?
+
+    A saved definition's export needs the dataset's access; a pre-built report's export needs the
+    **report's own** permission — so a caller who lost the revenue permission cannot still
+    download a revenue export they queued earlier."""
+    if export.definition is not None:
+        return datasets.can_access_dataset(user, export.definition.dataset)
+    if export.report_key:
+        spec = catalogue.get_report(export.report_key)
+        return spec is not None and spec.may_run(user)
+    return False
 
 
 def _definition_audit_data(definition: ReportDefinition) -> dict[str, Any]:
@@ -656,6 +715,37 @@ class ExportCreate(APIView):
         return Response(ExportSerializer(export).data, status=status.HTTP_201_CREATED)
 
 
+class FixedExportCreate(APIView):
+    """X8.1: queue an export of one of the thirteen pre-built reports.
+
+    The report's **own** permission opens the export, not just ``report.export`` — a report with
+    money in it needs the revenue permission here too, or a caller could export what they may
+    not see."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": "report.export"}
+
+    @extend_schema(request=FixedExportInputSerializer, responses={201: ExportSerializer})
+    def post(self, request: Request, key: str) -> Response:
+        actor = _user(request)
+        spec = catalogue.get_report(key)
+        if spec is None:
+            raise NotFound()
+        if not spec.may_run(actor):
+            raise PermissionDenied()
+        ser = FixedExportInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        export = services.create_fixed_export(
+            report_key=spec.key,
+            actor=actor,
+            fmt=d["format"],
+            filters=d.get("filters") or {},
+            request=request,
+        )
+        return Response(ExportSerializer(export).data, status=status.HTTP_201_CREATED)
+
+
 class ExportDetail(APIView):
     """Get the status of an export."""
 
@@ -670,10 +760,7 @@ class ExportDetail(APIView):
             .filter(created_by=actor, pk=pk)
             .first()
         )
-        if export is None or (
-            export.definition is not None
-            and not datasets.can_access_dataset(actor, export.definition.dataset)
-        ):
+        if export is None or not _may_read_export(actor, export):
             raise NotFound()
         return Response(ExportSerializer(export).data)
 
@@ -693,10 +780,7 @@ class ExportDownload(APIView):
             .filter(created_by=actor, pk=pk)
             .first()
         )
-        if export is None or (
-            export.definition is not None
-            and not datasets.can_access_dataset(actor, export.definition.dataset)
-        ):
+        if export is None or not _may_read_export(actor, export):
             raise NotFound()
         if export.status == ExportStatus.READY and (
             export.expires_at <= timezone.now() or export.file is None
@@ -712,6 +796,7 @@ class ExportDownload(APIView):
             entity_id=export.pk,
             after={
                 "dataset": export.definition.dataset if export.definition else None,
+                "report_key": export.report_key or None,
                 "format": export.format,
                 "file_id": str(export.file_id),
             },

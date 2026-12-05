@@ -62,8 +62,17 @@ def test_pdf_headings_follow_the_saved_column_order(actor, monkeypatch):
 
     monkeypatch.setattr(services, "render_to_string", capture)
     definition = saved(actor, "APPLICATIONS", ["state", "application_no"])
+    # X8.1: the headings are worked out by the caller (a saved definition reads them from the
+    # dataset's registry, a pre-built report from its own columns) and handed to the builder —
+    # in the **saved column order**, which is the whole point of this test
+    labels = {cid: (bn, en) for cid, bn, en in datasets.column_labels("APPLICATIONS")}
+    headings = [labels[cid] for cid in ("state", "application_no")]
     services._build_pdf(
-        definition, ("state", "application_no"), [{"state": "DRAFT", "application_no": "APP-1"}]
+        definition.name_bn,
+        definition.name_en,
+        headings,
+        ("state", "application_no"),
+        [{"state": "DRAFT", "application_no": "APP-1"}],
     )
     assert [en for _, en in seen["headings"]] == ["State", "Application no."]
     assert seen["rows"] == [["DRAFT", "APP-1"]]

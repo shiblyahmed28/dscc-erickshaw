@@ -3,6 +3,7 @@
 import csv
 import io
 import logging
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -21,6 +22,7 @@ from apps.core.models import File
 from apps.iam.models import User
 
 from . import datasets
+from . import filters as report_filters
 from .enums import ExportFormat, ExportStatus
 from .models import ReportDefinition, ReportExport
 from .tasks import generate_export_task
@@ -77,22 +79,22 @@ def _build_csv(columns: tuple[str, ...], rows: list[dict[str, Any]]) -> bytes:
 
 
 def _build_pdf(
-    definition: ReportDefinition,
+    title_bn: str,
+    title_en: str,
+    headings: list[tuple[str, str]],
     columns: tuple[str, ...],
     rows: list[dict[str, Any]],
 ) -> bytes:
-    # the headings in the order of the cells (the saved order), not of the column registry
-    labels = {cid: (bn, en) for cid, bn, en in datasets.column_labels(definition.dataset)}
     html = render_to_string(
         "pdf/report_export.html",
         {
             "font_dir": settings.BASE_DIR / "static" / "fonts",
-            "title_bn": definition.name_bn,
-            "title_en": definition.name_en,
+            "title_bn": title_bn,
+            "title_en": title_en,
             "generated_on": timezone.localtime().strftime("%d %B %Y, %I:%M %p"),
             "column_count": len(columns),
             "row_count": len(rows),
-            "headings": [labels[cid] for cid in columns],
+            "headings": headings,
             "rows": [[_text(row.get(cid)) for cid in columns] for row in rows],
         },
     )
@@ -132,19 +134,107 @@ def generate_export(
     if len(rows) > datasets.EXPORT_MAX_ROWS:
         raise BusinessRuleError.from_code("REPORT_TOO_LARGE", max_rows=datasets.EXPORT_MAX_ROWS)
 
+    # the headings in the order of the cells (the saved order), not of the column registry
+    labels = {cid: (bn, en) for cid, bn, en in datasets.column_labels(dataset)}
+    return _write_export(
+        rows=rows,
+        columns=columns,
+        headings=[labels[cid] for cid in columns],
+        title_bn=definition.name_bn,
+        title_en=definition.name_en,
+        fmt=fmt,
+        actor=actor,
+        request=request,
+    )
+
+
+def generate_fixed_export(
+    *,
+    report_key: str,
+    actor: User,
+    fmt: str,
+    filters: Mapping[str, Any] | None = None,
+    request: Any = None,
+) -> File:
+    """X8.1: build an export file from one of the thirteen pre-built reports.
+
+    The rows come from the catalogue, so the exported file is exactly what the screen shows —
+    the same builder, the same filters and the same scope."""
+    from . import catalogue
+
+    spec = catalogue.get_report(report_key)
+    if spec is None:
+        raise BusinessRuleError.from_code("REPORT_DEFINITION_NOT_FOUND")
+    if not spec.may_run(actor):
+        raise BusinessRuleError.from_code("REPORT_FORBIDDEN")
+    # the stored filters are the echo of the filters the screen used; a period of "today" is the
+    # default only when the caller gave none. A bad stored filter is a business error, not a
+    # crash — the export row is marked FAILED with a code.
+    try:
+        parsed = report_filters.parse({"period": "today", **(filters or {})})
+    except ValueError as exc:
+        raise BusinessRuleError.from_code("REPORT_FILTER_INVALID") from exc
+    result = catalogue.run(report_key, actor, parsed)
+    rows = list(result.get("rows") or [])
+    columns = tuple(spec.columns)
+    if not rows:
+        raise BusinessRuleError.from_code("EMPTY_EXPORT")
+    if len(rows) > datasets.EXPORT_MAX_ROWS:
+        raise BusinessRuleError.from_code("REPORT_TOO_LARGE", max_rows=datasets.EXPORT_MAX_ROWS)
+    headings = _fixed_headings(spec, columns)
+    return _write_export(
+        rows=rows,
+        columns=columns,
+        headings=headings,
+        title_bn=spec.title_bn,
+        title_en=spec.title_en,
+        fmt=fmt,
+        actor=actor,
+        request=request,
+    )
+
+
+def _fixed_headings(spec: Any, columns: tuple[str, ...]) -> list[tuple[str, str]]:
+    """The headings of a pre-built report's columns.
+
+    The report's own columns have no registry (they are the report's, not a dataset's), so the
+    headings are the **column id in a readable form** — the same word in both languages, which is
+    what a saved definition's PDF shows for a column it has no label for."""
+    labels: dict[str, tuple[str, str]] = {}
+    for cid in columns:
+        labels[cid] = (cid.replace("_", " ").capitalize(), cid.replace("_", " ").capitalize())
+    # a row's own module and status have a real label
+    labels["module"] = ("মডিউল", "Module")
+    labels["status"] = ("অবস্থা", "Status")
+    return [labels.get(cid, (cid, cid)) for cid in columns]
+
+
+def _write_export(
+    *,
+    rows: list[dict[str, Any]],
+    columns: tuple[str, ...],
+    headings: list[tuple[str, str]],
+    title_bn: str,
+    title_en: str,
+    fmt: str,
+    actor: User,
+    request: Any = None,
+) -> File:
+    """Write the rows as XLSX, CSV or PDF and store the file."""
+    name_base = title_en or title_bn or "report"
     if fmt == ExportFormat.XLSX:
         data = _build_xlsx(columns, rows)
-        name = f"{definition.name_en or definition.name_bn or 'report'}.xlsx"
+        name = f"{name_base}.xlsx"
     elif fmt == ExportFormat.CSV:
         data = _build_csv(columns, rows)
-        name = f"{definition.name_en or definition.name_bn or 'report'}.csv"
+        name = f"{name_base}.csv"
     elif fmt == ExportFormat.PDF:
-        data = _build_pdf(definition, columns, rows)
-        name = f"{definition.name_en or definition.name_bn or 'report'}.pdf"
+        data = _build_pdf(title_bn, title_en, headings, columns, rows)
+        name = f"{name_base}.pdf"
     else:
         raise BusinessRuleError.from_code("UNKNOWN_EXPORT_FORMAT", data={"format": fmt})
 
-    file_row = files.store_generated(
+    return files.store_generated(
         actor=actor,
         data=data,
         name=name,
@@ -152,7 +242,6 @@ def generate_export(
         app="reports",
         request=request,
     )
-    return file_row
 
 
 def create_export(
@@ -195,6 +284,49 @@ def create_export(
     return export
 
 
+def create_fixed_export(
+    *,
+    report_key: str,
+    actor: User,
+    fmt: str,
+    filters: Mapping[str, Any] | None = None,
+    request: Any = None,
+) -> ReportExport:
+    """X8.1: queue an export of one of the thirteen pre-built reports.
+
+    The **filters are kept on the row** so the worker builds the file from the same rows the
+    screen showed — the export is not "today" and the export is not the whole report either."""
+    from . import catalogue
+
+    spec = catalogue.get_report(report_key)
+    if spec is None:
+        raise BusinessRuleError.from_code("REPORT_DEFINITION_NOT_FOUND")
+    if not spec.may_run(actor):
+        raise BusinessRuleError.from_code("REPORT_FORBIDDEN")
+
+    export = ReportExport(
+        definition=None,
+        report_key=spec.key,
+        filters=dict(filters or {}),
+        format=fmt,
+        status=ExportStatus.PENDING,
+        expires_at=timezone.now() + EXPORT_KEPT_FOR,
+        created_by=actor,
+    )
+    export.stamp(actor)
+    export.save()
+    audit.record(
+        actor=actor,
+        action=AuditAction.CREATE,
+        entity="reports.export",
+        entity_id=export.pk,
+        after={"report_key": spec.key, "format": fmt, "status": export.status},
+        request=request,
+    )
+    transaction.on_commit(lambda: generate_export_task.delay(str(export.pk), fmt))
+    return export
+
+
 def finalize_export(export_id: Any, fmt: str) -> None:
     """Celery task body: build the file, store it, mark READY, emit ``export.ready``."""
 
@@ -203,12 +335,26 @@ def finalize_export(export_id: Any, fmt: str) -> None:
         return  # already done (the task may be delivered twice)
     definition = export.definition
     actor = export.created_by
-    if definition is None:
+    if definition is None and not export.report_key:
         raise BusinessRuleError.from_code("REPORT_DEFINITION_NOT_FOUND")
     if actor is None:
         raise RuntimeError("Report export has no requester")
 
-    file_row = generate_export(definition=definition, actor=actor, fmt=fmt, request=None)
+    if export.report_key:
+        file_row = generate_fixed_export(
+            report_key=export.report_key,
+            actor=actor,
+            fmt=fmt,
+            filters=export.filters,
+            request=None,
+        )
+        name = export.report_key
+    elif definition is not None:
+        file_row = generate_export(definition=definition, actor=actor, fmt=fmt, request=None)
+        name = definition.name_en or definition.name_bn
+    else:  # pragma: no cover — the guard above already refused this
+        raise BusinessRuleError.from_code("REPORT_DEFINITION_NOT_FOUND")
+
     export.file = file_row
     export.status = ExportStatus.READY
     export.expires_at = timezone.now() + EXPORT_KEPT_FOR
@@ -231,8 +377,9 @@ def finalize_export(export_id: Any, fmt: str) -> None:
         "export.ready",
         payload={
             "export_id": str(export.pk),
-            "definition_id": str(definition.pk),
-            "definition_name": definition.name_en or definition.name_bn,
+            "definition_id": str(definition.pk) if definition else "",
+            "definition_name": name,
+            "report_key": export.report_key,
             "format": fmt,
             "file_id": str(file_row.pk),
             "requester_id": str(actor.pk),

@@ -144,6 +144,8 @@ class ExportInputSerializer(s.Serializer[Any]):
 class ExportSerializer(s.Serializer[Any]):
     id = s.UUIDField(read_only=True)
     definition_id = s.UUIDField(read_only=True, allow_null=True)
+    # X8.1: the pre-built report this export is of (empty for a saved definition).
+    report_key = s.CharField(read_only=True, allow_blank=True)
     format = s.CharField(read_only=True)
     status = s.SerializerMethodField()
     expires_at = s.DateTimeField(read_only=True)
@@ -180,12 +182,56 @@ class DownloadLinkSerializer(s.Serializer[Any]):
     expires_at = s.DateTimeField()
 
 
+# ------------------------------------------------------------------ the thirteen fixed reports
+
+
+class FixedReportCatalogEntrySerializer(s.Serializer[Any]):
+    """One entry of the pre-built report list."""
+
+    key = s.CharField()
+    number = s.IntegerField()
+    title_bn = s.CharField()
+    title_en = s.CharField()
+    description_bn = s.CharField()
+    description_en = s.CharField()
+    permissions = s.ListField(child=s.CharField())
+    filters = s.ListField(child=s.CharField())
+    columns = s.ListField(child=s.CharField())
+    export_formats = s.ListField(child=s.CharField())
+
+
+class FixedReportCatalogSerializer(s.Serializer[Any]):
+    reports = FixedReportCatalogEntrySerializer(many=True)
+
+
+class FixedReportSerializer(s.Serializer[Any]):
+    """The run of one pre-built report."""
+
+    key = s.CharField()
+    title_bn = s.CharField()
+    title_en = s.CharField()
+    columns = s.ListField(child=s.CharField())
+    rows = s.ListField(child=s.DictField())
+    totals = s.DictField()
+    filters = s.DictField()
+
+
+class FixedExportInputSerializer(s.Serializer[Any]):
+    """X8.1: queue an export of a pre-built report — the format and the filters."""
+
+    format = s.ChoiceField(choices=ExportFormat.choices)
+    filters = s.DictField(required=False, default=dict)
+
+
 __all__ = [
     "DRILLDOWNS",
     "DatasetSerializer",
     "ExportInputSerializer",
     "ExportSerializer",
     "FilterParams",
+    "FixedExportInputSerializer",
+    "FixedReportCatalogSerializer",
+    "FixedReportSerializer",
     "ReportDefinitionInputSerializer",
     "ReportDefinitionSerializer",
     "ReportRunSerializer",
