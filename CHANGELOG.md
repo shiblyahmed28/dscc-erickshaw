@@ -150,6 +150,58 @@ Entry template:
   end-to-end check) and X9.2 (the starter data and the final documents) are all still owed and
   are recorded in `TODO.md` under "Deferred by the human".
 
+## [M pack] — 2026-12-05 — The Phase M pack: the officer app's documents, prompts and commands
+
+### Added
+- **`mobileapp/`** — the DSCC Officer mobile app's documents: `ABOUT.md`, `AGENTS.md`, `API.md`,
+  `ARCHITECTURE.md`, `CHANGELOG.md`, `DATABASE.md`, `DECISIONS.md`, `INDEX_FILE.md`,
+  `INSTRUCTIONS.md`, `README.md`, `STATUS.md`, `STRUCTURE.md`, `TESTING.md`, `TODO.md`,
+  `UI_GUIDE.md`, and the eleven prompts under `mobileapp/docs/prompts/` (M0.1 to M4.1).
+  `mobileapp/TODO.md` is the memory between the chats; `mobileapp/INDEX_FILE.md` is the index.
+- **`.kilo/commands/`** — the four Kilo Code commands: `/m-where` (where the work is),
+  `/m-subphase` (run one sub-phase), `/m-check` (check the work) and `/m-audit` (audit the phase).
+- **`README_MOBILE.md`** — the install note, and what to delete if the earlier mobile pack
+  (`dscc-revision-M-pack.zip`, 29 Nov) was unzipped.
+
+### Changed
+Nothing in the running system: **no application code comes with the pack.**
+
+### Database
+None.
+
+### Docs
+- `TODO.md` — the Phase M block: the order (M0.1 → M4.1), what Phase M expects the back office to
+  have finished first, and why it is not built here.
+
+### Known gaps
+- **Nothing is built.** The Flutter project is created in M0.1, and it is created by the human, in
+  Kilo Code, on the phone, with a free model, the Flutter toolchain, `adb` and a physical device —
+  none of which this environment has. The prompts and the commands are written for that workflow,
+  so building them here would be the wrong shape of the work, not a faster one.
+- **Phase M is not in Revision X**; it comes after the tag `revision-X`.
+
+## [Tests] — 2026-12-06 — The full backend suite is order-dependent
+
+### Changed
+- **`docs/prompts/X9.1-end-to-end.md` was rewritten** so it can be handed to another session or
+  another model. It now names the ten modules and the chain each spec must walk, the rules for the
+  specs (one seeded user per spec, wait on the outcome not on a timeout, the Node-library
+  constraint on the Playwright files), the state of both suites, and the blocker below as the
+  first task.
+
+### Known gaps
+- **The backend suite passes in pieces and fails together.** The full run on 2026-12-06
+  (1h28m) gave `28 failed, 3353 passed, 4 skipped, 11 errors`. Every failing file passes **in
+  isolation** — `apps/person/tests/test_x26_nid_limits.py` (10),
+  `apps/person/tests/test_nid_check.py` (6), `apps/iam/tests/test_keycloak_admin.py` (1 failed +
+  11 errors) and `apps/workflow/tests/test_services.py` (1). The cause is **shared state leaking
+  between apps**, not broken code. Until the leak is found and fixed, a red suite cannot be told
+  apart from a real regression, so this is X9.1's first task.
+- **The e2e suite is thin** — 30 spec files, but 19 of them hold a single test. The deep chains
+  (the manufacturer's committee stage, the driving exam's fail/retake/pass, a case filed by QR,
+  the licensing engine's appointments and committees) have no coverage at all.
+- **`make ci` and `make e2e` have never been run green by a human.** They remain the gate.
+
 ## [H1] — 2026-12-05 — The public homepage: a government-portal site for the citizens, in Bangla and English
 
 ### Added

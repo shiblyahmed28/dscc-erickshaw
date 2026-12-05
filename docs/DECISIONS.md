@@ -150,6 +150,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X67 | The public homepage is static files, not an app: no framework, no build step, no third-party host | Accepted (H1, 2026-12-05) |
 | ADR-X68 | The homepage's configuration is generated at container start, never hand-edited | Accepted (H1, 2026-12-05) |
 | ADR-X69 | One set of homepage files serves `/` and `/erickshaw/`: relative links, and the prefix is a build variable for the apps | Accepted (H1, 2026-12-05) |
+| ADR-X70 | The order-dependent test suite is fixed before any new spec is written, and the fix is the leak, not a mask | Accepted (2026-12-06) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -2105,3 +2106,44 @@ value each one must have and the check that proves it.
 The prompt for H1 says to work on `master`; the standing instruction for this repository is to
 work on `puku`, and the human's decision of 2026-12-05 kept that. The homepage therefore lives on
 `puku` like every other piece of work.
+
+### ADR-X70 The order-dependent test suite is fixed before any new spec is written, and the fix is the leak (2026-12-06)
+
+**Context.** The whole backend suite ran on 2026-12-06 in Docker:
+
+```
+28 failed, 3353 passed, 4 skipped, 2 warnings, 11 errors in 5284.47s (1:28:04)
+```
+
+Every failing file **passes in isolation** — `apps/person/tests/test_x26_nid_limits.py` (10),
+`apps/person/tests/test_nid_check.py` (6), `apps/iam/tests/test_keycloak_admin.py` (1 failed + 11
+errors) and `apps/workflow/tests/test_services.py` (1) were each re-run alone and are green. The
+cause is therefore **not** broken code: it is **shared state leaking between the apps** — a fixture
+that is not cleaned up, a cache that is not reset, a setting written into the database and not
+restored.
+
+**Decision.**
+
+1. **The leak is fixed first, before any new spec is written.** A red suite is untrustworthy: a
+   failure cannot be told apart from a real regression, so every later result — a new spec's, a
+   bug fix's — is judged against noise. X9.1 therefore begins with the leak, not with a spec.
+2. **The fix is the leak, not a mask.** A `beforeEach` that wipes the database would make the
+   suite green while leaving the leak in place, and the leak would then surface in production,
+   where no test runs. The polluting test is found by bisecting the app list (`-p no:randomly`) and
+   the offending state is cleaned at its source. The guard is a test that fails when the leak is
+   put back.
+3. **The suite must be order-independent.** It must pass with `-p randomly` and with
+   `-p no:randomly`, and the same files must pass together and alone. That is the definition of
+   "done" for this work.
+4. **No test is weakened to get there** (AGENTS.md rule 14). If an expectation is genuinely wrong,
+   it is updated to the new, more specific truth, with a docstring naming the ADR that governs it.
+5. **The X9.1 prompt was rewritten** to name the ten modules, the chain each spec must walk, the
+   rules for the specs and the state of both suites, so the work can be handed to **another
+   session or another model** without rediscovery.
+
+**Consequences.** X9.1 starts with a day of diagnosis instead of with a browser spec. The e2e
+suite's thinness (30 spec files, but 19 hold a single test; the deep chains have no coverage at
+all) is now explicit in the prompt rather than discovered module by module. And the e2e specs are
+written to the same standard: **one seeded user per spec, no shared state between specs, and a
+wait on the outcome rather than on a timeout** — a `waitForTimeout` in a spec is a defect, and a
+spec that fails twice is a real fault, not a flake to retry.

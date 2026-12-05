@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why) · ★ = Opus and an independent review in a fresh session (either account, ADR-X20).
 
-**Current sub-phase: H1 — Public homepage for the DSCC E-Rickshaw system (`docs/prompts/H1-public-homepage.md`) — BUILT 2026-12-05 (the human's decision of 2026-12-05: after X8.2 is committed, the public homepage comes next; `/audit-phase X8`, X9.1 and X9.2 are deferred — see "Deferred by the human" below).** **H1 is built**: the static public homepage in `homepage/` (nine pages, Bangla and English, one shared shell, the content in JSON, the fonts bundled, no framework and no third-party host), the runtime configuration generated when the container starts, the nginx changes on the citizen origin, the `/erickshaw/` prefix support through `VITE_BASE_PATH`, the local prefix simulation and `docs/DEPLOY_SPECTRUMBD.md`; ADR-X67, ADR-X68, ADR-X69. **The human's manual tests and `make ci` are the gate.** **X8.2 is built** (2026-12-05): the real sendmysms.net gateway behind the provider interface (the outcome contract `OK` / `PROVIDER_FAULT` / `PERMANENT` / `RETRY`; the key only in the POST body and never in a log), the one-time code at registration by SMS **or** e-mail as the citizen chooses, the short English text next to every e-mail (85 texts in one place), the SMS outbox with its retries and its statuses, the SMS log page and the `make sms-test` target; ADR-X64, ADR-X65, ADR-X66. **X8.1 is built** (2026-12-04): the thirteen pre-built reports, their catalogue, the seven common filters, their exports and the officer's screen; ADR-X62. **X7.3 is built** (2026-12-04): the registration picks only licensed garages (the licence decides, not the mirror column), no manual garage creation anywhere, the licence number shown where the approval number was, and the demo places got their demo licences (the data migration `geo.0010`); ADR-X59. **X7.2 is built** (2026-12-04): the site visit, the CRO's decision, the licence fee (one invoice, the lines `GAR_LIC` and/or `CHG_LIC`), the licences and the places (the geo `Garage` and the geo `ChargingPoint` are created with them), the renewal and the expiry (the garage is hidden, its vehicles are flagged, its owner is told); ADR-X58. **X7.1 is built** (2026-12-04): the garage and charging point licence application and its verification — the module `backend/apps/garage`, the chain `SUBMIT → VERIFICATION → SITE_VISIT`, the module's own five-section form, the papers, the per-NID limits (garage and/or charging), the counter entry and the three notifications; ADR-X56. **X6 is built (3/3), closed and audited** (2026-12-04, tags `phase-X6` and `phase-X6-audited`; the report is `docs/reports/audit-phase-X6.md`): 75 items checked, 7 gaps built, 18 bugs fixed, pass with deferred items. The human's manual tests of X6.1, X6.2 and X6.3 and `make ci` are the gate. X5 is built, closed (2026-12-04, tag `phase-X5`) and **audited** (tag `phase-X5-audited`; the report is `docs/reports/audit-phase-X5.md`): 4 bugs and 1 gap fixed, pass with deferred items. The human's manual tests of X2 to X8.2 are pending, and the human's `make ci` is the gate for the phase (the X5 audit re-ran the X5.5 apps in Docker, not the whole suite).
+**Current sub-phase: H1 — Public homepage for the DSCC E-Rickshaw system (`docs/prompts/H1-public-homepage.md`) — BUILT and COMMITTED 2026-12-05 (the human's decision of 2026-12-05: after X8.2 is committed, the public homepage comes next; `/audit-phase X8`, X9.1 and X9.2 are deferred — see "Deferred by the human" below).** **H1 is built**: the static public homepage in `homepage/` (nine pages, Bangla and English, one shared shell, the content in JSON, the fonts bundled, no framework and no third-party host), the runtime configuration generated when the container starts, the nginx changes on the citizen origin, the `/erickshaw/` prefix support through `VITE_BASE_PATH`, the local prefix simulation and `docs/DEPLOY_SPECTRUMBD.md`; ADR-X67, ADR-X68, ADR-X69. **Committed** as `d0363c8` and **pushed** to `origin/puku` on 2026-12-05, together with X8.2 (`9ab4928`) and the Phase M pack (`790ea62`). **Verified after the commit:** the eleven homepage Playwright tests and the three two-ports tests pass against the running stack, every route answers 200, the four security headers and the CSP are present, and the runtime `config.js` renders. **The human's manual tests and `make ci` are the gate.** **The next thing to fix is the order-dependent backend suite** — see "Findings of 2026-12-06" below. **X8.2 is built** (2026-12-05): the real sendmysms.net gateway behind the provider interface (the outcome contract `OK` / `PROVIDER_FAULT` / `PERMANENT` / `RETRY`; the key only in the POST body and never in a log), the one-time code at registration by SMS **or** e-mail as the citizen chooses, the short English text next to every e-mail (85 texts in one place), the SMS outbox with its retries and its statuses, the SMS log page and the `make sms-test` target; ADR-X64, ADR-X65, ADR-X66. **X8.1 is built** (2026-12-04): the thirteen pre-built reports, their catalogue, the seven common filters, their exports and the officer's screen; ADR-X62. **X7.3 is built** (2026-12-04): the registration picks only licensed garages (the licence decides, not the mirror column), no manual garage creation anywhere, the licence number shown where the approval number was, and the demo places got their demo licences (the data migration `geo.0010`); ADR-X59. **X7.2 is built** (2026-12-04): the site visit, the CRO's decision, the licence fee (one invoice, the lines `GAR_LIC` and/or `CHG_LIC`), the licences and the places (the geo `Garage` and the geo `ChargingPoint` are created with them), the renewal and the expiry (the garage is hidden, its vehicles are flagged, its owner is told); ADR-X58. **X7.1 is built** (2026-12-04): the garage and charging point licence application and its verification — the module `backend/apps/garage`, the chain `SUBMIT → VERIFICATION → SITE_VISIT`, the module's own five-section form, the papers, the per-NID limits (garage and/or charging), the counter entry and the three notifications; ADR-X56. **X6 is built (3/3), closed and audited** (2026-12-04, tags `phase-X6` and `phase-X6-audited`; the report is `docs/reports/audit-phase-X6.md`): 75 items checked, 7 gaps built, 18 bugs fixed, pass with deferred items. The human's manual tests of X6.1, X6.2 and X6.3 and `make ci` are the gate. X5 is built, closed (2026-12-04, tag `phase-X5`) and **audited** (tag `phase-X5-audited`; the report is `docs/reports/audit-phase-X5.md`): 4 bugs and 1 gap fixed, pass with deferred items. The human's manual tests of X2 to X8.2 are pending, and the human's `make ci` is the gate for the phase (the X5 audit re-ran the X5.5 apps in Docker, not the whole suite).
 
 
 **Removed in X0.3:** all P and R prompts (built, or superseded by Revision W or X) and the W9.1, W9.2, W10.1, W10.2, W12.1, W12.2 prompts (replaced by X4, X6, X7 and X9.2; X9.1 does the end-to-end check). They are in git at tag `pre-X`. W0.1–W8.2 and W11.1 prompts are kept.
@@ -248,6 +248,7 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ### X9 Final check and documents
 - [ ] **X9.1** End-to-end check of every module ★ (Opus) — `docs/prompts/X9.1-end-to-end.md`
+  - **The prompt was rewritten on 2026-12-06** to be handed to another session or another model: it now names the ten modules, the chain each spec must walk, the rules for the specs (one seeded user per spec, wait on the outcome, the Node library constraint), the current state of the suites and the known blocker. **Read it before starting** — it is not the generic brief any more.
 - [ ] **X9.2** Starter data, manuals and final documents (Sonnet) — `docs/prompts/X9.2-starter-data-manuals-docs.md`
 
 ### Deferred by the human (2026-12-05) — still to do
@@ -257,6 +258,40 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [ ] **The independent X8.2 review** (★, a fresh session, ADR-X20/ADR-X38) — skipped for now with the audit (same decision).
 
 These four are **owed**, not dropped: they are the last checks before the system can be called finished.
+
+### Findings of 2026-12-06 — the backend suite is **order-dependent** (this is the first thing X9.1 must fix)
+
+The full backend suite was run on 2026-12-06 (started 00:39, finished 02:07 — 1h28m):
+
+```
+28 failed, 3353 passed, 4 skipped, 2 warnings, 11 errors in 5284.47s (1:28:04)
+```
+
+**Every failing file passes in isolation** (each was re-run alone and is green). The failures are
+therefore **not** broken code — they are **shared state leaking between apps**, which makes the
+whole suite untrustworthy: a red result cannot be told apart from a real regression.
+
+| Failing file | Count |
+| --- | --- |
+| `apps/person/tests/test_x26_nid_limits.py` | 10 |
+| `apps/person/tests/test_nid_check.py` | 6 |
+| `apps/iam/tests/test_keycloak_admin.py` | 1 failed + 11 errors |
+| `apps/workflow/tests/test_services.py` | 1 |
+
+- [ ] **Find the polluting test and fix the leak.** Bisect with `-p no:randomly` over the app list.
+  The fix is the **leak** (a fixture that is not cleaned up, a cache that is not reset, a setting
+  written into the database and not restored) — **not** a `beforeEach` that wipes the database, which
+  would only mask it. Add the test that fails without the fix.
+- [ ] **Make the suite order-independent:** it must pass with `-p randomly` and with `-p no:randomly`,
+  and the same files must pass together and alone. This is X9.1's first task.
+- **Note:** `apps/reports` was edited (the mypy `UUID` type fixes) **while** this suite was running,
+  so its `apps/reports` result is not valid — the app must be re-run once the suite is stable.
+
+**The e2e suite is thin:** 30 spec files, but **19 of them hold a single test**. The deep chains
+(the manufacturer's committee stage, the driving exam's fail/retake/pass, a case filed by QR, the
+licensing engine's appointments and committees) have **no coverage at all**. The homepage (H1) is
+the exception: 11 specs, all green.
+
 
 ### H1 Public homepage — **built 2026-12-05** (`docs/prompts/H1-public-homepage.md`; ADR-X67, ADR-X68, ADR-X69)
 - [x] **H1** Public homepage for the DSCC E-Rickshaw system — a static, government-portal style site in `homepage/`, served by the existing nginx container on the citizen origin (the port 8080) at `/`, and under `/erickshaw/` in production.
