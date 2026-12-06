@@ -907,10 +907,6 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 | SIGNATURE_MIN_WIDTH_PX / _HEIGHT_PX | int | 200 / 60 |
 | DOC_BLUR_MIN_SCORE | int 0–1000 | 20 |
 | NID_OCR_HINT | bool | false |
-| CHASSIS_MAX_SPEED_LIMITER_KMH | decimal | 25 |
-| CHASSIS_MAX_HORN_DB | decimal | 40 |
-| REFUND_ENABLED_TREASURY | bool | false |
-| REFUND_REQUIRES_TWO_PEOPLE | bool | true |
 | REG_FEE_DEADLINE_DAYS | int | 0 (no deadline) |
 | REG_FEE_REMINDER_DAYS | int | 3 |
 | REG_FEE_AUTO_CANCEL | bool | false |
@@ -920,6 +916,25 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 | FORM_EXPIRY_DAYS | int | 0 (no expiry) |
 | DECISION_WARN_DAYS | list | [15, 7, 5] |
 | DECISION_ESCALATE_ON_DUE | bool | false |
+
+**DSCC · chassis** (`settings.dscc.chassis`; **X9.1 H.4 (4)** — moved out of the registration group: the
+code that reads these lives in the Manufacturer module)
+
+| Key | Type | Value |
+| --- | --- | --- |
+| CHASSIS_MAX_SPEED_LIMITER_KMH | decimal | 25 |
+| CHASSIS_MAX_HORN_DB | decimal | 40 |
+| CHASSIS_FAILED_ATTEMPTS_FREEZE | int | 5 |
+| CHASSIS_FAILED_WINDOW_HOURS | int | 24 |
+| CHASSIS_SALE_CODE_LENGTH | int | 10 |
+
+**DSCC · refund** (`settings.dscc.refund`; **X9.1 H.4 (4)** — moved out of the registration group:
+`finance/refunds.py` reads these)
+
+| Key | Type | Value |
+| --- | --- | --- |
+| REFUND_ENABLED_TREASURY | bool | false |
+| REFUND_REQUIRES_TWO_PEOPLE | bool | true |
 
 **DSCC · citizen** (`settings.dscc.citizen`)
 

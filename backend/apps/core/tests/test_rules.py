@@ -153,9 +153,11 @@ def test_seed_all_runs_rules_and_calendar_and_is_a_noop_the_second_time(capsys):
 
     call_command("seed_all")
     first = (RegulatoryRule.objects.count(), WorkingDay.objects.count())
-    assert first[0] == 23 and first[1] >= 1
+    # 22 rules: X9.1 H.4 (2) retired FITNESS_VALIDITY_MONTHS from the rule table — the fitness
+    # validity is a Police setting, not a rule (ADR-X71).
+    assert first[0] == 22 and first[1] >= 1
     out = capsys.readouterr().out
-    assert "seed_rules: 23 created" in out and "seed_all: done" in out
+    assert "seed_rules: 22 created" in out and "seed_all: done" in out
     call_command("seed_all")
     assert (RegulatoryRule.objects.count(), WorkingDay.objects.count()) == first
     assert "seed_rules: 0 created, 0 updated" in capsys.readouterr().out

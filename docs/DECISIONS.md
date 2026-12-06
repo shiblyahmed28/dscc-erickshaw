@@ -2171,3 +2171,41 @@ rule list to the police admins' settings page, where the police can actually cha
 where it is audited with a reason like every other setting. The guards are
 `apps/core/tests/test_rule_services.py` (the code is not a rule) and
 `apps/compliance/tests/test_fitness.py` (the validity follows the setting).
+
+### ADR-X72 A setting shows under the module that reads it (2026-12-06)
+
+**Context.** The X3 audit found a medium: *"some settings sit in an unexpected module tab (refund
+switches and chassis limits under Registration, driving-exam settings under Licensing)"*. The
+module of a setting is not decoration — it decides the **tab** the setting shows under and the
+**permission** that may change it (`settings.<owner>.<group>`), so a setting in the wrong group is
+governed by the wrong people.
+
+The audit named three. One was already fixed: the driving-exam settings moved to the `driving`
+group in X6.1/X6.2 (`DL_EXAM_PASS_PERCENT` in migration `0017_x62_exam_pass_percent_group.py`).
+The other two were still wrong.
+
+**Decision.** The chassis limits move to the **Manufacturer** module and the refund switches to the
+**Finance** module — the modules whose code reads them.
+
+1. The **chassis limits** (`CHASSIS_MAX_SPEED_LIMITER_KMH`, `CHASSIS_MAX_HORN_DB`,
+   `CHASSIS_FAILED_ATTEMPTS_FREEZE`, `CHASSIS_FAILED_WINDOW_HOURS`, `CHASSIS_SALE_CODE_LENGTH`)
+   are read by `manufacturing/application_form.py`, `manufacturing/views.py`,
+   `fleet/submissions.py`, `fleet/protection.py` and `fleet/sales.py` — the Manufacturer module.
+   They get the group `chassis` (`settings.dscc.chassis`).
+2. The **refund switches** (`REFUND_ENABLED_TREASURY`, `REFUND_REQUIRES_TWO_PEOPLE`) are read by
+   `finance/refunds.py` — the Finance module. They get the group `refund`
+   (`settings.dscc.refund`).
+3. **Only the group moves.** The value, the type, the default, the reason and everything an
+   administrator saved are untouched: a group is a UI grouping, and the code reads every one of
+   these settings by its key. Migration `0018_x91_settings_module_tabs.py` moves the stored
+   `core_setting.group` column, exactly as `0017` did for the driving-exam pass mark.
+4. The two new groups come with **their own permissions**, because a group's permission *is* its
+   group name. Both land in `dscc_admin` (which holds every permission but the Police and System
+   ones) and in `super_admin`.
+
+**Consequences.** The settings hub now shows the chassis limits under Manufacturer and the refund
+switches under Finance — with the people who use them. The value of a setting is no longer
+confined to a tab chosen by accident. The guards are `apps/core/tests/test_settings.py` (each
+setting is in the module that reads it; the moved values are unchanged; the new groups have a
+permission in their module) and `apps/iam/tests/test_registry.py` (the permission of a group sits
+in the group's module).

@@ -33,11 +33,13 @@ GROUP_MODULES: dict[tuple[str, str], str] = {
     ("DSCC", "plate"): m.REGISTRATION,
     ("DSCC", "number_format"): m.REGISTRATION,
     ("DSCC", "fleet"): m.MANUFACTURER,
+    ("DSCC", "chassis"): m.MANUFACTURER,  # X9.1 H.4 (4): the chassis limits are the manufacturer's
     ("DSCC", "garage"): m.GARAGE,
     ("DSCC", "licence"): m.LICENSING,
     ("DSCC", "nid_limits"): m.LICENSING,
     ("DSCC", "driving"): m.DRIVING,  # X6.1: the driving licence module's own settings
     ("DSCC", "mushak"): m.FINANCE,
+    ("DSCC", "refund"): m.FINANCE,  # X9.1 H.4 (4): the refund switches are the finance module's
     ("DSCC", "city"): m.ADMINISTRATION,
     ("DSCC", "signatory"): m.ADMINISTRATION,
     ("POLICE", "fitness"): m.POLICE_FITNESS,
@@ -126,6 +128,8 @@ _DSCC_GAR = "garage"
 _DSCC_CITY = "city"  # X2.5: the city corporation that runs the system
 _DSCC_NID = "nid_limits"  # X2.6: per-NID limits of the licence kinds
 _DSCC_DRV = "driving"  # X6.1: the driving licence module's own settings
+_DSCC_CHASSIS = "chassis"  # X9.1 H.4 (4): the chassis limits (manufacturer's own module)
+_DSCC_REFUND = "refund"  # X9.1 H.4 (4): the refund switches (the finance module's)
 # X3.2: the document keys a licence application may carry (workflow.required_documents)
 _LICENCE_DOC_KEYS = (
     "nid_copy",
@@ -419,10 +423,14 @@ _DEFS: list[SettingDef] = [
         "চালু করলেও এখন কোনো ওসিআর ইঞ্জিন নেই; পরে যুক্ত হবে।",
         "No OCR engine is installed yet, so this has no effect until one is added.",
     ),
+    # ---- X9.1 H.4 (4): the chassis limits are the **manufacturer's** own settings. They sat in
+    # the registration group, so they showed under the Registration tab while the code that reads
+    # them (manufacturing, fleet) lives in the Manufacturer module. The value is untouched; only
+    # the group — and with it the tab and the permission — moves.
     _d(
         "CHASSIS_MAX_SPEED_LIMITER_KMH",
         "DSCC",
-        _DSCC_REG,
+        _DSCC_CHASSIS,
         DECIMAL,
         "25",
         "গতি সীমাবদ্ধকের সর্বোচ্চ রেটিং (কিমি/ঘণ্টা)",
@@ -433,7 +441,7 @@ _DEFS: list[SettingDef] = [
     _d(
         "CHASSIS_MAX_HORN_DB",
         "DSCC",
-        _DSCC_REG,
+        _DSCC_CHASSIS,
         DECIMAL,
         "40",
         "হর্নের সর্বোচ্চ রেটিং (ডেসিবেল)",
@@ -444,7 +452,7 @@ _DEFS: list[SettingDef] = [
     _d(
         "CHASSIS_FAILED_ATTEMPTS_FREEZE",
         "DSCC",
-        _DSCC_REG,
+        _DSCC_CHASSIS,
         INT,
         5,
         "কতবার ভুল যাচাইয়ে চেসিস স্থগিত হবে",
@@ -457,7 +465,7 @@ _DEFS: list[SettingDef] = [
     _d(
         "CHASSIS_FAILED_WINDOW_HOURS",
         "DSCC",
-        _DSCC_REG,
+        _DSCC_CHASSIS,
         INT,
         24,
         "ভুল যাচাই গণনার সময়সীমা (ঘণ্টা)",
@@ -468,7 +476,7 @@ _DEFS: list[SettingDef] = [
     _d(
         "CHASSIS_SALE_CODE_LENGTH",
         "DSCC",
-        _DSCC_REG,
+        _DSCC_CHASSIS,
         INT,
         10,
         "বিক্রয় কোডের দৈর্ঘ্য",
@@ -476,10 +484,12 @@ _DEFS: list[SettingDef] = [
         minimum=8,
         maximum=20,
     ),
+    # ---- X9.1 H.4 (4): the refund switches are read by finance/refunds.py, so they belong to the
+    # Finance module — the same move as the chassis limits above.
     _d(
         "REFUND_ENABLED_TREASURY",
         "DSCC",
-        _DSCC_REG,
+        _DSCC_REFUND,
         BOOL,
         False,
         "সরকারি কোষাগারের ফি ফেরত চালু",
@@ -490,7 +500,7 @@ _DEFS: list[SettingDef] = [
     _d(
         "REFUND_REQUIRES_TWO_PEOPLE",
         "DSCC",
-        _DSCC_REG,
+        _DSCC_REFUND,
         BOOL,
         True,
         "ফেরত: দুই জন লাগবে",

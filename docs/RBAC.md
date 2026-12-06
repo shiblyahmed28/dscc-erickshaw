@@ -178,7 +178,13 @@ Source: `docs/REVISION_W.md` §1, ADR-W-001, ADR-W-008.
 
 ### 9.2 Settings permissions (W1.2)
 
-`settings.dscc.registration`, `settings.dscc.citizen`, `settings.dscc.licence`, `settings.dscc.garage` (X1.2), `settings.dscc.city` (X2.5) (DSCC), `settings.police.fitness`, `settings.police.countersign`, `settings.police.assignment` (Police) and `settings.system` (System) control the generic master settings (registry in `core/settings_registry.py`). `dscc_admin` now holds every permission **except the Police and System ones** (ADR-R-020 narrowed by ADR-W-015); `police_admin` holds the Police groups; `super_admin` holds all. Police admins do not hold `page.settings`, so the DSCC pages stay closed to them and the hub shows only the tabs of the Police settings (Police fitness, Traffic enforcement). Structured settings keep their own permissions (`settings.number_format_manage`, `settings.plate_manage`, `settings.card_manage`, `settings.signatory_manage`, `finance.tax_manage`, `settings.fleet_masters_manage`).
+`settings.dscc.registration`, `settings.dscc.citizen`, `settings.dscc.licence`, `settings.dscc.garage` (X1.2), `settings.dscc.city` (X2.5), `settings.dscc.driving` (X6.1), `settings.dscc.chassis` and `settings.dscc.refund` (X9.1 H.4 (4) — the two groups that moved to the module that reads them) (DSCC), `settings.police.fitness`, `settings.police.countersign`, `settings.police.assignment` (Police) and `settings.system` (System) control the generic master settings (registry in `core/settings_registry.py`). `dscc_admin` now holds every permission **except the Police and System ones** (ADR-R-020 narrowed by ADR-W-015); `police_admin` holds the Police groups; `super_admin` holds all. Police admins do not hold `page.settings`, so the DSCC pages stay closed to them and the hub shows only the tabs of the Police settings (Police fitness, Traffic enforcement). Structured settings keep their own permissions (`settings.number_format_manage`, `settings.plate_manage`, `settings.card_manage`, `settings.signatory_manage`, `finance.tax_manage`, `settings.fleet_masters_manage`).
+
+**A settings group decides the tab and the permission.** The group a setting sits in gives it its
+module (the tab it shows under) and its permission (`settings.<owner>.<group>`). Moving a setting
+to another group therefore changes **who may change it** — which is why the two groups added in
+X9.1 H.4 (4) (`chassis` → the Manufacturer module, `refund` → the Finance module) came with their
+own permissions.
 
 ### 9.3 Application stages (W5.1)
 
@@ -360,6 +366,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `invoice.cancel` | finance | ACTION | Cancel invoice | dscc_admin, finance_officer |
 | `invoice.create` | finance | ACTION | Create invoice | dscc_admin, finance_officer |
 | `page.revenue` | finance | PAGE | Fees & revenue | auditor, collection_desk, data_entry_operator, dscc_admin, finance_officer, officer, police_admin, police_operator |
+| `settings.dscc.refund` | finance | ACTION | Refund settings | dscc_admin |
 | `payment.record_counter` | finance | ACTION | Record counter payment | collection_desk, data_entry_operator, dscc_admin, finance_officer, officer, police_admin, police_operator |
 | `payment.record_dscc` | finance | ACTION | Record DSCC payments | collection_desk, data_entry_operator, dscc_admin, finance_officer, officer |
 | `payment.record_police` | finance | ACTION | Record treasury payments | dscc_admin, police_admin, police_operator |
@@ -392,6 +399,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `chassis.unfreeze` | manufacturer | ACTION | Unfreeze a chassis | cro, dscc_admin, verification_officer |
 | `chassis.verify` | manufacturer | ACTION | Verify submitted chassis | dscc_admin, verification_officer |
 | `chassis.view` | manufacturer | ACTION | View chassis information | auditor, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_operator, police_viewer, verification_officer |
+| `settings.dscc.chassis` | manufacturer | ACTION | Chassis settings | dscc_admin |
 | `manufacturer.apply` | manufacturer | ACTION | Apply for renewal, models and quota | dscc_admin, manufacturer_admin |
 | `manufacturer.chassis_manage` | manufacturer | ACTION | Prepare and submit chassis | dscc_admin, manufacturer_admin, manufacturer_user |
 | `manufacturer.issue_licence` | manufacturer | ACTION | Issue a manufacturer licence | dscc_admin, licence_issuer |

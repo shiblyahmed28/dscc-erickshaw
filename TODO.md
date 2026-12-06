@@ -473,9 +473,29 @@ verified** (H.2 (a)). The rest, in order:
       the citizen's receipt SMS/e-mail, but **neither nginx nor the frontend has that route** —
       the link 404s. Either add the route (a public receipt-verification page) or stop generating
       the link. Decide, then fix, then test.
-- [ ] **(4) The X3 audit medium — settings in an unexpected module tab.** A setting of module A
-      shows under module B's tab. Find it in the settings registry (`GROUP_MODULES`) and fix the
-      mapping; add a test.
+- [x] **(4) The X3 audit medium — settings in an unexpected module tab.** **Done** — ADR-X72 in
+      `docs/DECISIONS.md`.
+      - The audit named three. The **driving-exam settings** were already moved to the `driving`
+        group (X6.1/X6.2, migration `0017_x62_exam_pass_percent_group.py`). The other two were
+        still wrong and are now fixed:
+      - The **chassis limits** (`CHASSIS_MAX_SPEED_LIMITER_KMH`, `CHASSIS_MAX_HORN_DB`,
+        `CHASSIS_FAILED_ATTEMPTS_FREEZE`, `CHASSIS_FAILED_WINDOW_HOURS`,
+        `CHASSIS_SALE_CODE_LENGTH`) are read by `manufacturing/` and `fleet/` — they now sit in
+        the group `chassis`, under the **Manufacturer** module.
+      - The **refund switches** (`REFUND_ENABLED_TREASURY`, `REFUND_REQUIRES_TWO_PEOPLE`) are read
+        by `finance/refunds.py` — they now sit in the group `refund`, under the **Finance** module.
+      - **Only the group moves** — the value, the type, the default and what an administrator
+        saved are untouched. Migration `0018_x91_settings_module_tabs.py` moves the stored
+        `core_setting.group`, exactly as `0017` did.
+      - The two new groups come with **their own permissions** (`settings.dscc.chassis`,
+        `settings.dscc.refund`), because a group's permission *is* its group name. Both land in
+        `dscc_admin` and `super_admin` automatically.
+      - **Guards:** `apps/core/tests/test_settings.py` (three tests: each setting is in the module
+        that reads it, the moved values are unchanged, the new groups have a permission in their
+        module). The registry itself refuses to load if a group has no module.
+      - Docs: `docs/RBAC.md` (§9.2 and the permission table), `docs/DECISIONS.md` (ADR-X72),
+        `docs/reports/SYSTEM_INVENTORY.md` (the settings groups),
+        `docs/reports/audit-phase-X3.md` (the deferred item is now fixed).
 - [ ] **(5) The X3 audit medium — citizens cannot appeal a rejected licence application online.**
       The appeal exists at the counter (`MANUALS.md` §12) but not in the citizen portal. Build the
       citizen-side appeal, or record a formal decision that it stays counter-only.

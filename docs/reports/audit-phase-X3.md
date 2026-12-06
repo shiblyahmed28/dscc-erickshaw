@@ -45,7 +45,7 @@ Tests moved to a new rule (not loosened): the list of roles that may scan a QR (
 
 Listed in `TODO.md`, "New from the X3 audit". The two mediums:
 - **Citizens cannot appeal a rejected licence application online** (the notice tells them to appeal; only a counter filing works). The rejection letter and the module pages come with X5–X7.
-- **Some settings sit in an unexpected module tab** (refund switches and chassis limits under Registration, driving-exam settings under Licensing): the module belongs to the settings group, and moving a setting changes who may change it.
+- **Some settings sit in an unexpected module tab** (refund switches and chassis limits under Registration, driving-exam settings under Licensing): the module belongs to the settings group, and moving a setting changes who may change it. **Fixed in X9.1 H.4 (4)** (ADR-X72): the chassis limits moved to the Manufacturer module, the refund switches to the Finance module, and the driving-exam settings had already moved to the driving group in X6.1/X6.2.
 
 Waiting on the human: the manual tests of X3.1–X3.5 (all pending); nothing of this phase was looked at by hand in a browser.
 

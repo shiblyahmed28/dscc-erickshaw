@@ -109,6 +109,74 @@ def test_lists_are_normalised():
     assert reg.validate_value(reg.REGISTRY["DECISION_WARN_DAYS"], [5, 15, 7, 7]) == [15, 7, 5]
 
 
+# ------------------------------------------------------------------ X9.1 H.4 (4): the module tabs
+
+
+def test_a_setting_shows_under_the_module_that_uses_it():
+    """A setting of module A must not sit under module B's tab (the X3 audit medium).
+
+    The three the audit named, and the module each belongs to:
+
+    * the **chassis limits** — read by ``manufacturing`` and ``fleet`` (the Manufacturer module),
+    * the **refund switches** — read by ``finance/refunds.py`` (the Finance module),
+    * the **driving-exam settings** — the driving licence module (X6.1/X6.2 moved them).
+
+    The module decides the tab the setting shows under **and** the permission that may change it
+    (``settings.dscc.<group>``), so a setting that sits in the wrong group is governed by the wrong
+    people.
+    """
+    from apps.core import modules as m
+
+    for key in (
+        "CHASSIS_MAX_SPEED_LIMITER_KMH",
+        "CHASSIS_MAX_HORN_DB",
+        "CHASSIS_FAILED_ATTEMPTS_FREEZE",
+        "CHASSIS_FAILED_WINDOW_HOURS",
+        "CHASSIS_SALE_CODE_LENGTH",
+    ):
+        definition = reg.REGISTRY[key]
+        assert definition.module == m.MANUFACTURER, key
+        assert definition.group == "chassis" and definition.permission == "settings.dscc.chassis"
+
+    for key in ("REFUND_ENABLED_TREASURY", "REFUND_REQUIRES_TWO_PEOPLE"):
+        definition = reg.REGISTRY[key]
+        assert definition.module == m.FINANCE, key
+        assert definition.group == "refund" and definition.permission == "settings.dscc.refund"
+
+    for key in ("DL_EXAM_PASS_PERCENT", "DL_MAX_ATTEMPTS", "DL_RETAKE_WAIT_DAYS"):
+        assert reg.REGISTRY[key].module == m.DRIVING, key
+
+
+def test_the_moved_settings_keep_their_values_and_their_reader():
+    """Moving a setting changes the tab and the permission — **not** the value it holds."""
+    from apps.core import modules as m
+
+    assert reg.REGISTRY["CHASSIS_MAX_SPEED_LIMITER_KMH"].default == "25"
+    assert reg.REGISTRY["CHASSIS_MAX_HORN_DB"].default == "40"
+    assert reg.REGISTRY["CHASSIS_FAILED_ATTEMPTS_FREEZE"].default == 5
+    assert reg.REGISTRY["CHASSIS_FAILED_WINDOW_HOURS"].default == 24
+    assert reg.REGISTRY["CHASSIS_SALE_CODE_LENGTH"].default == 10
+    assert reg.REGISTRY["REFUND_ENABLED_TREASURY"].default is False
+    assert reg.REGISTRY["REFUND_REQUIRES_TWO_PEOPLE"].default is True
+    # the reader of every moved setting is in the module the setting now belongs to
+    assert reg.REGISTRY["CHASSIS_MAX_HORN_DB"].module == m.MANUFACTURER
+    assert reg.REGISTRY["REFUND_ENABLED_TREASURY"].module == m.FINANCE
+
+
+def test_the_new_groups_have_a_permission_and_a_module():
+    """Every group needs its own permission, and that permission sits in the group's module."""
+    from apps.core.modules import MODULE_CODES
+    from apps.iam.registry import PERMISSIONS
+
+    by_code = {p.code: p.module for p in PERMISSIONS}
+    for code, module in (
+        ("settings.dscc.chassis", "manufacturer"),
+        ("settings.dscc.refund", "finance"),
+    ):
+        assert code in by_code, code
+        assert by_code[code] == module and module in MODULE_CODES
+
+
 def test_seed_settings_is_idempotent_and_leaves_changes_alone():
     call_command("seed_settings", verbosity=0)
     first = Setting.objects.count()

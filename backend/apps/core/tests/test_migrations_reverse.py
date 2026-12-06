@@ -54,6 +54,7 @@ def _latest(app: str) -> str:
         ("iam", "0020"),  # X5.3 model.review leaves the registry
         ("licensing", "0008"),  # X6.3 the legacy driver card mapping
         ("core", "0017"),  # X6.2 the driving exam pass mark moves to the driving group
+        ("core", "0018"),  # X9.1 H.4 (4) the chassis limits and the refund switches move group
         ("geo", "0007"),  # X7.1 the charging point's owner
         ("reports", "0005"),  # X8.1 the fixed report's export key and filters
     ],

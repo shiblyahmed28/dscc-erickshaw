@@ -447,7 +447,9 @@
       "system": "System",
       "garage": "Garage",
       "city": "City identity",
-      "nid_limits": "Per-NID limits"
+      "nid_limits": "Per-NID limits",
+      "chassis": "Chassis limits",
+      "refund": "Refunds"
     },
     "choice": {
       "BLOCK": "Refuse",
