@@ -130,23 +130,55 @@ def test_the_chain_is_submit_fee_verification_issue(officer, applicant):
 # ------------------------------------------------------------------ the age check
 
 
+def _made_young(person, born=date(2015, 5, 1)):
+    """The register's date of birth is corrected after the application was started (XR-2: an
+    under-age applicant is refused at the creation, so the submit's own check needs this)."""
+    from apps.person.models import Person
+
+    Person.objects.filter(pk=person.pk).update(date_of_birth=born)
+    person.refresh_from_db()
+    return person
+
+
 def test_the_age_check_refuses_an_applicant_below_the_minimum_age(officer, applicant):
-    """``DL_MIN_AGE`` (18) against the person's own date of birth — never the NID digits."""
-    young = make_person(officer, date_of_birth=date(2015, 5, 1))
-    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=young)
+    """``DL_MIN_AGE`` (18) against the person's own date of birth — never the NID digits.
+
+    The submit checks it again (the register may change between the creation and the submit)."""
+    grown = make_person(officer, date_of_birth=date(1990, 5, 1))
+    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=grown)
     licence_apps.save_form(actor=officer, application=app, sections=sections())
+    _made_young(grown)
     with pytest.raises(BusinessRuleError) as caught:
         licence_apps.submit(actor=officer, application=app)
     assert caught.value.code == "DL_TOO_YOUNG"
-    assert caught.value.data is None or "18" in str(caught.value.message_bn)
+    assert "18" in str(caught.value.message_en), caught.value.message_en
+
+
+def test_the_age_check_refuses_at_the_creation(officer, applicant):
+    """XR-2: the age is checked when the application is started, so an under-age applicant never
+    holds the per-NID DRIVING place (it was checked at the submit only)."""
+    from apps.workflow.models import Application
+
+    young = make_person(officer, date_of_birth=date(2015, 5, 1))
+    with pytest.raises(BusinessRuleError) as caught:
+        licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=young)
+    assert caught.value.code == "DL_TOO_YOUNG"
+    assert not Application.objects.filter(applicant_person=young).exists()
 
 
 def test_the_minimum_age_is_read_from_the_setting(officer, applicant):
     """The setting decides, not the code (REVISION_X §3)."""
-    setting.change_setting(actor=officer, key="DL_MIN_AGE", value=21)
     grown = make_person(officer, date_of_birth=date(2006, 5, 1))  # 20 in 2026
     app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=grown)
     licence_apps.save_form(actor=officer, application=app, sections=sections())
+    setting.change_setting(actor=officer, key="DL_MIN_AGE", value=21)
+    with pytest.raises(BusinessRuleError) as made:
+        licence_apps.create(
+            actor=officer,
+            type=T.DRIVING_LICENCE,
+            applicant=make_person(officer, date_of_birth=date(2006, 5, 1)),
+        )
+    assert made.value.code == "DL_TOO_YOUNG"  # at the creation too
     with pytest.raises(BusinessRuleError) as caught:
         licence_apps.submit(actor=officer, application=app)
     assert caught.value.code == "DL_TOO_YOUNG"
@@ -156,8 +188,9 @@ def test_the_age_check_leaves_the_flag_on_the_application(officer, applicant):
     """``Flag.AGE_CHECK`` is raised on the application (the officer sees it)."""
     from apps.workflow.enums import Flag
 
-    young = make_person(officer, date_of_birth=date(2015, 5, 1))
+    young = make_person(officer, date_of_birth=date(1990, 5, 1))
     app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=young)
+    _made_young(young)
     licence_apps.save_form(actor=officer, application=app, sections=sections())
     with pytest.raises(BusinessRuleError):
         licence_apps.submit(actor=officer, application=app)

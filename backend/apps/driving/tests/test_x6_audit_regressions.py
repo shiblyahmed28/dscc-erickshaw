@@ -90,13 +90,14 @@ def _sections() -> dict:
     return sections()
 
 
-def photo_file(actor) -> File:
+def photo_file(actor, *, purpose: str = "APPLICATION_DOC") -> File:
     """A small PNG file row (the object itself is written by the store fixture).
 
     The purpose is ``APPLICATION_DOC`` — the purpose the **upload** gives it. The file used to
     be made as a ``PERSON_DOC``, which is why the copy onto the person worked in the test and
     failed in production: every photo a citizen or a counter sends is an application document
-    (X9.1, ADR-X76)."""
+    (X9.1, ADR-X76). A photo the person already holds in the register is a ``PERSON_DOC``
+    (``purpose="PERSON_DOC"``): that is the purpose ``person.services.add_document`` accepts."""
     n = File.objects.count() + 1
     return File.objects.create(
         bucket="b",
@@ -105,7 +106,7 @@ def photo_file(actor) -> File:
         mime_type="image/png",
         size_bytes=8,
         sha256="0" * 64,
-        purpose="APPLICATION_DOC",
+        purpose=purpose,
         uploaded_by=actor,
     )
 
@@ -189,7 +190,7 @@ def test_a_person_who_already_has_a_photo_keeps_it(officer, applicant, object_st
     """The copy never overwrites the person's own photo (their photo is the one that counts)."""
     from apps.person import services as person_services
 
-    own = photo_file(officer)
+    own = photo_file(officer, purpose="PERSON_DOC")
     object_store[own.object_key] = b"\x89PNG\r\n\x1a\n"
     person_services.add_document(
         actor=officer, person=applicant, doc_type=DocumentType.PHOTO, file_id=own.pk
@@ -292,13 +293,16 @@ def test_the_age_flag_is_audited(officer, applicant):
     The flag is raised when the form is saved (the submit refuses the applicant afterwards), so
     the save is where the audit row is written.
     """
+    from apps.person.models import Person
     from apps.person.tests.factories import make_person
     from apps.workflow import licence_apps as la
 
     young = make_person(
-        officer, name_bn="ছোট্ট রাফি", name_en="SHAPTO RAFI", date_of_birth=date(2015, 5, 1)
+        officer, name_bn="ছোট্ট রাফি", name_en="SHAPTO RAFI", date_of_birth=date(1990, 5, 1)
     )
     app = la.create(actor=officer, type=T.DRIVING_LICENCE, applicant=young)
+    # the register's date of birth is corrected after the creation (XR-2 refuses it there)
+    Person.objects.filter(pk=young.pk).update(date_of_birth=date(2015, 5, 1))
     la.save_form(actor=officer, application=app, sections=_sections(), request=None)
     app.refresh_from_db()
     assert "AGE_CHECK" in (app.flags or []), app.flags

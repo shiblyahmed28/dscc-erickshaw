@@ -93,6 +93,9 @@ class ModuleForm:
     # the sections of one save, ready to store
     clean: Callable[[dict[str, Any], Any], dict[str, Any]]
     check: Callable[[dict[str, Any], Any], None]  # all stored sections, at submit and resubmit
+    # the applicant may start this type at all (XR-2: the driving age at create, not only at
+    # the submit, so an under-age application never holds a per-NID place)
+    eligible: Callable[[Any], None] | None = None
 
 
 _forms: dict[str, ModuleForm] = {}
@@ -103,9 +106,10 @@ def register_form(
     *,
     clean: Callable[[dict[str, Any], Any], dict[str, Any]],
     check: Callable[[dict[str, Any], Any], None],
+    eligible: Callable[[Any], None] | None = None,
 ) -> None:
     """A module higher up says how its form is checked (in its ``AppConfig.ready``)."""
-    _forms[str(application_type)] = ModuleForm(clean, check)
+    _forms[str(application_type)] = ModuleForm(clean, check, eligible)
 
 
 def _check_form(app: Application) -> None:
@@ -278,6 +282,9 @@ def create(
             licence_part = _renewal_part(licence)
         else:
             licence_part = {"kind": LICENCE_KIND[type]}
+            form = _forms.get(str(type))
+            if form is not None and form.eligible is not None:
+                form.eligible(applicant)
         raised = _reserve_kinds(
             limit_kinds(type, {"licence": licence_part}), applicant, actor=actor
         )

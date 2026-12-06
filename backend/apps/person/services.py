@@ -414,7 +414,7 @@ def copy_photo_from_application(
         .order_by("-created_at")
         .first()
     )
-    if app_doc is None:
+    if app_doc is None or app_doc.file is None:  # the query excludes a missing file (mypy)
         return None
     return _link_document(
         actor=actor,

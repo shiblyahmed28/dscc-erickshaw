@@ -22,7 +22,7 @@ REQUIRE_TRAINING_SETTING = "DL_REQUIRE_TRAINING"
 
 def minimum_age() -> int:
     """The least age a driving licence applicant may have (the ``DL_MIN_AGE`` setting)."""
-    return int(settings_store.get_value(MIN_AGE_SETTING, default=18))
+    return int(settings_store.get_value(MIN_AGE_SETTING))
 
 
 def age_of(person: Any, on: Any = None) -> int:
@@ -43,7 +43,11 @@ def too_young(application: Any) -> bool:
 def assert_eligible(application: Any) -> None:
     """The applicant must be old enough (the ``DL_MIN_AGE`` setting). The refusal is one line
     and says nothing else about the person."""
-    person = getattr(application, "applicant_person", None)
+    assert_person_eligible(getattr(application, "applicant_person", None))
+
+
+def assert_person_eligible(person: Any) -> None:
+    """The age check on the person, at the creation as at the submit (XR-2)."""
     if person is None:
         return
     minimum = minimum_age()

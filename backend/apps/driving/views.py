@@ -15,6 +15,7 @@ Nothing of another person's is shown, and nothing is masked on the staff screens
 
 from typing import Any, cast
 
+from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
@@ -104,19 +105,22 @@ class CounterApplicationView(APIView):
         body.is_valid(raise_exception=True)
         applicant = body.validated_data["applicant"]
         sections = body.validated_data["sections"]
-        person = services.applicant_from_counter(
-            actor=_user(request), data=applicant, request=request
-        )
-        app = licence_apps.create(
-            actor=_user(request),
-            type=enums.TYPE,
-            applicant=person,
-            channel=Channel.COUNTER,
-            request=request,
-        )
-        licence_apps.save_form(
-            actor=_user(request), application=app, sections=sections, request=request
-        )
+        # one transaction: a refused form leaves no person, no application and no per-NID place
+        # behind (XR-2 — the operator's corrected retry was refused by the limit)
+        with transaction.atomic():
+            person = services.applicant_from_counter(
+                actor=_user(request), data=applicant, request=request
+            )
+            app = licence_apps.create(
+                actor=_user(request),
+                type=enums.TYPE,
+                applicant=person,
+                channel=Channel.COUNTER,
+                request=request,
+            )
+            licence_apps.save_form(
+                actor=_user(request), application=app, sections=sections, request=request
+            )
         return Response(_payload(app), status=status.HTTP_201_CREATED)
 
 

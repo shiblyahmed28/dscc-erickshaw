@@ -121,20 +121,26 @@ def test_the_counter_submit_invoices_the_learner_fee(seeds, admin_user):
 
 
 def test_the_counter_entry_refuses_an_applicant_below_the_minimum_age(seeds, admin_user):
-    """The same age check as the citizen's, with a neutral message."""
+    """The same age check as the citizen's, with a neutral message.
+
+    XR-2: refused at the entry itself (it was accepted and refused only at the submit, so the
+    child's application held the per-NID place), and nothing is left behind."""
+    from apps.person.models import Person
+    from apps.workflow.models import Application
+
     c = api(admin_user)
     applicant = applicant_body()
     applicant["date_of_birth"] = date(2015, 5, 1).isoformat()
-    made = c.post(
+    people = Person.objects.count()
+    refused = c.post(
         D + "counter/applications/",
         {"applicant": applicant, "sections": form_body()},
         format="json",
     )
-    assert made.status_code == 201
-    app_id = made.json()["id"]
-    refused = c.post(D + f"counter/applications/{app_id}/submit/", {}, format="json")
-    assert refused.status_code == 422
+    assert refused.status_code == 422, refused.content
     assert refused.json()["code"] == "DL_TOO_YOUNG"
+    assert not Application.objects.filter(type="DRIVING_LICENCE").exists()
+    assert Person.objects.count() == people
 
 
 def test_the_counter_entry_needs_the_permission(seeds, django_user_model):
