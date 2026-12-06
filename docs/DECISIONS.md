@@ -2209,3 +2209,44 @@ confined to a tab chosen by accident. The guards are `apps/core/tests/test_setti
 setting is in the module that reads it; the moved values are unchanged; the new groups have a
 permission in their module) and `apps/iam/tests/test_registry.py` (the permission of a group sits
 in the group's module).
+
+### ADR-X73 A citizen link carries the `/citizen` prefix (2026-12-06)
+
+**Context.** TODO.md H.4 (3) said: *"The receipt verify link has no route. `PUBLIC_BASE_URL/receipt/<token>`
+is put in the citizen's receipt SMS/e-mail, but neither nginx nor the frontend has that route —
+the link 404s."* That was found in the W1 audit and never fixed.
+
+The gap was **not** only a missing frontend page. The citizen SPA is mounted under the **`/citizen`
+basename** (`frontend/src/apps/citizen/main.tsx` → `mountApp('/citizen', …)`), nginx proxies only
+`^~ /citizen(/|$)` to it (`infra/nginx/dev.conf.template`), and Keycloak registers the citizen
+client's redirect URI as `{CITIZEN_BASE_URL}/citizen/*` (`infra/keycloak/configure.sh`). The
+backend, however, built the receipt's link from `PUBLIC_BASE_URL` alone:
+
+```python
+return f"{str(settings.PUBLIC_BASE_URL).rstrip('/')}/receipt/{token}"
+```
+
+So the QR on **every receipt PDF** pointed at a URL nginx does not serve. Measured on the running
+stack: `GET /receipt/<token>` → **404**, `GET /citizen/receipt/<token>` → **200**.
+
+`apps/finance/receipts.py` was the **only** place in the backend that bypassed
+`apps/core/links.py`. Every other citizen link already used the right shape:
+`iam/otp.py:328`, `finance/documents.py:44`, `finance/payment_views.py:382`,
+`citizen/payment_views.py:85` and the ten `notify/catalogue.py` call sites.
+
+**Decision.** A link to a page of the citizen portal carries the **`/citizen`** prefix, and is built
+from `links.citizen_base()`.
+
+1. `finance/receipts.verify_url` returns `{CITIZEN_BASE_URL}/citizen/receipt/{token}`.
+2. `core/links.portal_base` sends `/receipt/...` to the **citizen** origin, like `/citizen/...`.
+   It used to send it to the public origin.
+3. `PUBLIC_BASE_URL` stays what its name says: the origin of the **API** and of the payment
+   callbacks. It is not the origin of a portal page.
+
+**Consequences.** The QR on every receipt PDF now opens a page that exists, and the link follows
+the citizen origin when the citizen portal runs on its own (W1.3, ADR-W-010). The guards are
+`apps/finance/tests/test_payments.py` (the link, the QR built from it, and the citizen origin) and
+`apps/core/tests/test_links.py` (the classification). The frontend test
+`frontend/src/features/finance/receipt.test.tsx` mounts the **real** citizen routes with the
+**real** basename, so a wrong path now fails the test — the old test mounted the page on a route of
+its own and passed while production 404ed.

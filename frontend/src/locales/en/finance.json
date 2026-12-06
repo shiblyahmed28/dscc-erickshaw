@@ -376,5 +376,22 @@
     "record": "Record payment",
     "receipts": "Receipts",
     "noReceipt": "No receipt was issued for this invoice."
+  },
+  "receipt": {
+    "title": "Payment receipt",
+    "subtitle": "Check a payment receipt of {{cityShort}}.",
+    "notFound": "This receipt was not found. Check the link, or ask at the counter.",
+    "receiptNo": "Receipt number",
+    "issuedOn": "Issued on",
+    "amount": "Amount",
+    "channel": "Paid by",
+    "payee": "Paid to",
+    "invoiceNo": "Invoice number",
+    "payer": "Paid by (name)",
+    "status": "State",
+    "state": {
+      "VALID": "Valid",
+      "REVERSED": "Reversed"
+    }
   }
 }

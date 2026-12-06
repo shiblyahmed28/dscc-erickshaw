@@ -24,6 +24,7 @@ const CitizenCasesPage = lazy(() => import('@/features/enforcement/pages/Citizen
 const PayInvoicePage = lazy(() => import('@/features/finance/pages/PayInvoicePage'))
 const PaymentReturnPage = lazy(() => import('@/features/finance/pages/PaymentReturnPage'))
 const MyPaymentsPage = lazy(() => import('@/features/finance/pages/MyPaymentsPage'))
+const ReceiptVerifyPage = lazy(() => import('@/features/finance/pages/ReceiptVerifyPage'))
 const NotificationsPage = lazy(() => import('@/features/notify/pages/NotificationsPage'))
 const MyLicencesPage = lazy(() => import('@/features/licences/pages/MyLicencesPage'))
 const MineTabPage = lazy(() => import('@/features/citizen/pages/MineTabPage'))
@@ -55,6 +56,9 @@ export const routes: RouteObject[] = [
       { path: 'set-password', element: <SetPasswordPage /> },
       { path: 'auth/callback', element: <CallbackPage fallback="/home" /> },
       { path: 'signed-out', element: <SignedOutPage /> },
+      // X9.1 H.4 (3): the page a receipt's QR opens — {CITIZEN_BASE_URL}/citizen/receipt/<token>
+      // (the router's basename supplies the /citizen). No login.
+      { path: 'receipt/:token', element: <ReceiptVerifyPage /> },
       {
         element: <ProtectedArea />,
         children: [

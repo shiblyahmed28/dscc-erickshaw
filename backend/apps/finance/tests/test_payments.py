@@ -581,6 +581,41 @@ def test_receipts_are_numbered_in_order_with_a_bilingual_pdf_and_a_public_page(
     assert api().get("/api/v1/public/receipts/nope/").status_code == 404
 
 
+def test_the_receipt_qr_opens_a_page_the_citizen_portal_actually_serves(actor, invoice, _env):
+    """The QR on the receipt PDF opens the receipt page, so the link must be one the citizen
+    portal serves (X9.1 H.4 (3), ADR-X73).
+
+    The citizen SPA is mounted under ``/citizen`` (frontend/src/apps/citizen/main.tsx) and nginx
+    proxies only ``^~ /citizen(/|$)`` to it — the bare ``/receipt/<token>`` 404s. The link used
+    to be built from ``PUBLIC_BASE_URL`` alone, so every receipt PDF carried a dead link."""
+    import segno
+
+    from apps.finance import receipts
+
+    url = receipts.verify_url("tok-123")
+    assert url == "http://testserver/citizen/receipt/tok-123"
+
+    # The QR is a matrix, not text, so the proof is that it is built from that very URL: a QR
+    # of the old (dead) link is a different matrix.
+    correct = segno.make(url, error="m").matrix
+    wrong = segno.make("http://testserver/receipt/tok-123", error="m").matrix
+    assert correct != wrong
+    # and the QR the PDF carries is the one of that URL
+    assert receipts._qr("tok-123") == segno.make(url, error="m").svg_data_uri(
+        scale=3, border=1, dark="#000000", light="#ffffff", xmldecl=False
+    )
+
+
+def test_the_receipt_link_follows_the_citizen_origin_not_the_public_one(settings):
+    """Two origins: the citizen portal may live on its own (W1.3, ADR-W-010). The receipt page
+    is a page of the citizen portal, so its link uses the citizen origin (ADR-X73)."""
+    from apps.finance import receipts
+
+    settings.PUBLIC_BASE_URL = "http://public.test"
+    settings.CITIZEN_BASE_URL = "http://citizen.test:8080"
+    assert receipts.verify_url("tok") == "http://citizen.test:8080/citizen/receipt/tok"
+
+
 # ------------------------------------------------------------------ secrets
 
 

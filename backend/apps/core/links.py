@@ -27,11 +27,14 @@ def officer_base() -> str:
 
 def portal_base(path: str) -> str:
     """The origin a path belongs to: ``/officer/...``, ``/field/...`` and ``/q/...`` are the
-    officer portal's, ``/citizen/...`` the citizen portal's, everything else (API, receipts) the
-    public one."""
+    officer portal's, ``/citizen/...`` and ``/receipt/...`` the citizen portal's, everything else
+    (the API) the public one.
+
+    The receipt page belongs to the citizen portal: it is a page of the citizen SPA (X9.1 H.4 (3),
+    ADR-X73)."""
     if path.startswith(("/officer", "/field", "/q/")):
         return officer_base()
-    if path.startswith("/citizen"):
+    if path.startswith(("/citizen", "/receipt")):
         return citizen_base()
     return public_base()
 

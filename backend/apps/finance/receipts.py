@@ -8,12 +8,11 @@ import logging
 from typing import Any
 
 import segno
-from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
 from apps.compliance.documents import date_bn, date_en
-from apps.core import numbering, pdf, pii
+from apps.core import links, numbering, pdf, pii
 from apps.core.models import File
 from apps.fleet import qr as fleet_qr
 
@@ -46,7 +45,13 @@ CHANNEL_LABELS = {
 
 
 def verify_url(token: str) -> str:
-    return f"{str(settings.PUBLIC_BASE_URL).rstrip('/')}/receipt/{token}"
+    """The link the receipt's QR opens: the citizen portal's public receipt page.
+
+    The citizen SPA is mounted under ``/citizen`` (frontend/src/apps/citizen/main.tsx), so the
+    bare ``/receipt/<token>`` 404s at nginx. The link goes through ``links.citizen_base()`` like
+    every other citizen link (iam/otp.py, finance/documents.py, notify/catalogue.py) — ADR-X73.
+    """
+    return f"{links.citizen_base()}/citizen/receipt/{token}"
 
 
 def issue(payment: Payment, *, actor: Any) -> Receipt:

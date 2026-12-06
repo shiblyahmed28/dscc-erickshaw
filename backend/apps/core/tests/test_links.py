@@ -19,7 +19,10 @@ def test_each_path_goes_to_its_own_portal():
     assert links.portal_base("/q/tok") == "http://a.test:8090"
     assert links.portal_base("/field/") == "http://a.test:8090"
     assert links.portal_base("/citizen/dues") == "http://a.test:8080"
-    assert links.portal_base("/receipt/x") == "http://a.test"
+    # The receipt page is a page of the citizen SPA, so it belongs to the citizen origin
+    # (X9.1 H.4 (3), ADR-X73). It used to be the public one, which sent the QR of every
+    # receipt to a URL nginx does not serve.
+    assert links.portal_base("/receipt/x") == "http://a.test:8080"
     assert links.allowed_origins() == ["http://a.test", "http://a.test:8080", "http://a.test:8090"]
 
 

@@ -469,10 +469,34 @@ verified** (H.2 (a)). The rest, in order:
         Police setting — 12 months, then 6, then 24).
       - Docs: `docs/BUSINESS_RULES.md` §2 (the "retired" row), `docs/DECISIONS.md` (ADR-X71),
         `docs/reports/SYSTEM_INVENTORY.md` (the rule table).
-- [ ] **(3) The receipt verify link has no route.** `PUBLIC_BASE_URL/receipt/<token>` is put in
-      the citizen's receipt SMS/e-mail, but **neither nginx nor the frontend has that route** —
-      the link 404s. Either add the route (a public receipt-verification page) or stop generating
-      the link. Decide, then fix, then test.
+- [x] **(3) The receipt verify link has no route.** **Done** — ADR-X73 in
+      `docs/DECISIONS.md`.
+      - The gap was **not** only a missing frontend page. The citizen SPA is mounted under the
+        **`/citizen` basename** (`frontend/src/apps/citizen/main.tsx`), nginx proxies only
+        `^~ /citizen(/|$)` to it (`infra/nginx/dev.conf.template`), and Keycloak registers the
+        citizen client's redirect URI as `{CITIZEN_BASE_URL}/citizen/*`
+        (`infra/keycloak/configure.sh`). The backend built the link from `PUBLIC_BASE_URL` alone,
+        so **the QR on every receipt PDF pointed at a URL nginx does not serve**: measured on the
+        running stack, `GET /receipt/<token>` → **404**, `GET /citizen/receipt/<token>` → **200**.
+      - `apps/finance/receipts.py` was the **only** place in the backend that bypassed
+        `apps/core/links.py`; every other citizen link already used the right shape
+        (`iam/otp.py`, `finance/documents.py`, `finance/payment_views.py`,
+        `citizen/payment_views.py`, the ten `notify/catalogue.py` call sites).
+      - **Fixed:** `finance/receipts.verify_url` returns
+        `{CITIZEN_BASE_URL}/citizen/receipt/{token}` and `core/links.portal_base` sends
+        `/receipt/...` to the **citizen** origin. `PUBLIC_BASE_URL` stays what its name says — the
+        origin of the API and the payment callbacks.
+      - **The frontend page** (a public receipt-verification page, no login — ADR-X12):
+        `frontend/src/features/finance/pages/ReceiptVerifyPage.tsx`, its api
+        (`frontend/src/features/finance/api/receiptApi.ts`), the route
+        (`frontend/src/apps/citizen/routes.tsx`, **outside** `ProtectedArea` so no login is
+        needed) and the `receipt.*` locale strings in `en/bn/finance.json`. The backend half
+        (`GET /public/receipts/{token}/`, `PublicReceiptView`) already existed.
+      - **Guards:** `apps/finance/tests/test_payments.py` (the link, the QR built from it, the
+        citizen origin) and `apps/core/tests/test_links.py` (the classification). The frontend
+        test `frontend/src/features/finance/receipt.test.tsx` mounts the **real** citizen routes
+        with the **real** basename — the old test mounted the page on a route of its own and
+        passed while production 404ed.
 - [x] **(4) The X3 audit medium — settings in an unexpected module tab.** **Done** — ADR-X72 in
       `docs/DECISIONS.md`.
       - The audit named three. The **driving-exam settings** were already moved to the `driving`
