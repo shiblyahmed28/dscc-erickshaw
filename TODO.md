@@ -249,9 +249,19 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
     rows as "OTP (hidden)".
 
 ### X9 Final check and documents
+Order (playbook Part C, 2026-12-07): **XR-0 → XR-6 → X9.1 → X9.3 → X9.4 → X9.2**. Each XR block is one session: `/subphase XR-<n>` runs block n of `docs/prompts/XR-review-puku-work.md` and keeps its report in `docs/reports/review-XR-<n>.md`.
+- [ ] **XR-0** Test suite leaks #2 and #3 (X9.1 part 1, `docs/prompts/X9.1-PLAN.md` §6) (Sonnet) — commit `Refs: X9.1`
+- [ ] **XR-1** Review X5.5; re-check the X5 audit's four fixes (Sonnet)
+- [ ] **XR-2** Review X6.1, X6.2, X6.3 (Opus for X6.1 — its ★ independent review is owed; Sonnet for the rest)
+- [ ] **XR-3** Review X7.1, X7.2, X7.3 (Sonnet)
+- [ ] **XR-4** Review X8.1, X8.2 ★ and the X8 phase audit (`docs/reports/audit-phase-X8.md`) (Sonnet)
+- [ ] **XR-5** Review H1 (Sonnet)
+- [ ] **XR-6** Close: full `make ci` + `make e2e`, docs, tag `xr-reviewed` (Sonnet)
 - [ ] **X9.1** End-to-end check of every module ★ (Opus) — `docs/prompts/X9.1-end-to-end.md`
   - **The prompt was rewritten on 2026-12-06** to be handed to another session or another model: it now names the ten modules, the chain each spec must walk, the rules for the specs (one seeded user per spec, wait on the outcome, the Node library constraint), the current state of the suites and the known blocker. **Read it before starting** — it is not the generic brief any more.
-- [ ] **X9.2** Starter data, manuals and final documents (Sonnet) — `docs/prompts/X9.2-starter-data-manuals-docs.md`
+- [ ] **X9.3** Citizen account management (officer side) ★ (Sonnet + independent review) — `docs/prompts/X9.3-citizen-account-management.md`
+- [ ] **X9.4** Citizens see the status of every application and what to do next (Sonnet) — `docs/prompts/X9.4-citizen-status-next-steps.md`
+- [ ] **X9.2** Starter data, manuals and final documents (Sonnet; needs X9.4) — `docs/prompts/X9.2-starter-data-manuals-docs.md`
 
 ### Deferred by the human (2026-12-05) — still to do
 - [ ] **`/audit-phase X8`** — the phase audit of X8 (the reports of X8.1 and the SMS of X8.2). **Skipped for now** by the human's decision of 2026-12-05, in favour of the public homepage (H1). The report is owed: `docs/reports/audit-phase-X8.md`.
@@ -445,7 +455,7 @@ day), then `docs/prompts/X9.1-end-to-end.md` (the brief).
 
 | | |
 | --- | --- |
-| Branch | `puku` (never branch; the remote is `origin`) |
+| Branch | `master` (never branch; the remote is `origin`; `puku` was fast-forwarded into `master` and deleted on 2026-12-07, tag `pre-review`) |
 | Last commit | `0203272` — "docs: the X9.1 handover, the working plan and the running-system manual" |
 | Pushed? | **Yes** — `origin/puku` is at `0203272`. The X9.1 work so far is on the remote: `0b854d8` (the leak-#1 fix and the profile's twenty-application cap) and `0203272` (the handover, the plan and the manual). |
 | The stack | **running** — `backend, beat, db, frontend, keycloak, keycloak-db, mailpit, minio, nginx, nidmock, redis, worker` all up. |
@@ -746,7 +756,7 @@ test-be-path: ## Backend tests for one path only (make test-be-path P=apps/workf
 4. **Poll the long processes** for errors and stalls, not just for completion.
 5. **ruff and mypy run inside the container**, never on the host.
 6. **`sg docker -c '…'` for every docker command.**
-7. **Work only on `puku`. Never create a branch.**
+7. **Work only on `master`. Never create a branch.** (`puku` was merged into `master` and deleted on 2026-12-07, tag `pre-review`.)
 8. **The sendmysms.net username and API key are typed by the human into `.env`** — never paste
    them into a chat, never commit them.
 9. **`make ci` and `make e2e` are owed by the human** — but they must be *runnable*. Leave the

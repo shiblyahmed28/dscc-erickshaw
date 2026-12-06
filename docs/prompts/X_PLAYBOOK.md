@@ -44,7 +44,7 @@ Never run both accounts at the same time. Every session starts with `/catchup` (
 
 ## Part C — Sub-phases
 
-**Execution order:** X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 → X2.2 → X2.3 → X2.4 → X2.5 → X2.6 → X3.1 → X3.2 → X3.3 → X3.4 → X3.5 → X4.1 → X4.2 → X5.1 → X5.2 → X5.3 → X5.4 → X5.5 → X6.1 → X6.2 → X6.3 → X7.1 → X7.2 → X7.3 → X8.1 → X8.2 → X9.1 → X9.2.
+**Execution order:** X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 → X2.2 → X2.3 → X2.4 → X2.5 → X2.6 → X3.1 → X3.2 → X3.3 → X3.4 → X3.5 → X4.1 → X4.2 → X5.1 → X5.2 → X5.3 → X5.4 → X5.5 → X6.1 → X6.2 → X6.3 → X7.1 → X7.2 → X7.3 → X8.1 → X8.2 → **XR (review blocks XR-0 … XR-6)** → X9.1 → **X9.3 → X9.4** → X9.2.
 
 ★ = Opus and an independent review by account B.
 
@@ -845,6 +845,20 @@ In Messages 1–5 use `X8.2`. Commit footer `Refs: X8.2`.
 
 ### Phase X9 Final check and documents
 
+#### XR. Review blocks XR-0 … XR-6 (not counted in the 36)
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/XR-review-puku-work.md` (one block per session; §3 lists the blocks) |
+| Model | Sonnet; Opus for X6.1 in XR-2 |
+| Needs done | X8.2, H1 (and `puku` merged into `master`, done 2026-12-07, tag `pre-review`) |
+| Extra instruction | Ticks and reports are claims, not evidence; fixes come with regression tests. Run with `/subphase XR-<n>`. |
+| Say no to | Trusting a green claim; weakening tests; building what a later sub-phase owns. |
+| You check | The block's report `docs/reports/review-XR-<n>.md`. |
+| Independent review | It is the review |
+
+Commit footer `Refs: <ID> review` (XR-0: `Refs: X9.1`).
+
 #### 35. X9.1 — End-to-end check of every module ★ review required
 
 | | |
@@ -868,13 +882,41 @@ make ci
 
 In Messages 1–5 use `X9.1`. Commit footer `Refs: X9.1`.
 
+#### 37. X9.3 — Citizen account management (officer side) ★ review required
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X9.3-citizen-account-management.md` |
+| Model | Sonnet (independent review in a fresh session) |
+| Needs done | X9.1 |
+| Extra instruction | Keycloak and the database must never disagree; temporary password shown once, never stored or logged. |
+| Say no to | Deleting or merging accounts; managing staff accounts from this page; masking. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Yes — a fresh session runs `phase-reviewer` on the commits `Refs: X9.3` |
+
+In Messages 1–5 use `X9.3`. Commit footer `Refs: X9.3`.
+
+#### 38. X9.4 — Citizens see the status of every application and what to do next
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X9.4-citizen-status-next-steps.md` |
+| Model | Sonnet |
+| Needs done | X9.3 |
+| Extra instruction | One `next_action` function from the workflow state; no status lists in the UI. |
+| Say no to | Changing workflow policies; new steps. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+In Messages 1–5 use `X9.4`. Commit footer `Refs: X9.4`.
+
 #### 36. X9.2 — Starter data, manuals and final documents
 
 | | |
 | --- | --- |
 | Prompt file | `docs/prompts/X9.2-starter-data-manuals-docs.md` |
 | Model | Sonnet |
-| Needs done | X9.1 |
+| Needs done | X9.4 |
 | Extra instruction | Follow docs/REVISION_X.md; reuse existing code. |
 | Say no to | Rebuilding what exists; hard-coded values; masking; revealing data to citizens; skipping tests. |
 | You check | Do the Manual test section of the prompt. |
@@ -957,6 +999,7 @@ In Messages 1–5 use `X9.2`. Commit footer `Refs: X9.2`.
 ### X9 Final check and documents
 
 - [ ] `make ci` and `make e2e` green twice; starter data; manuals; tag `revision-X`.
+- [ ] Citizen accounts manageable with Keycloak and the database in step (X9.3); every application type shows a tracker and a next step (X9.4).
 - [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
 - [ ] Tag `phase-X9` pushed.
 

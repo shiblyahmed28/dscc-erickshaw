@@ -125,7 +125,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X42 | The manufacturer committee, the licence and the company login | Accepted (X5.2) |
 | ADR-X43 | Company renewal, further models and larger quotas | Accepted (X5.3) |
 | ADR-X44 | Chassis protection: quota, part numbers, sale code, silent check, freeze | Accepted (X5.4) |
-| ADR-X45 | The single working branch is `puku`, not `master` | Accepted (the human, 2026-12-03) |
+| ADR-X45 | The single working branch is `puku`, not `master` | Superseded (the human, 2026-12-07: `puku` merged into `master` and deleted; work is on `master` again) |
 | ADR-X46 | The manufacturer's production against quota, and the chassis ↔ registration list | Accepted (X5.5) |
 | ADR-X47 | Every test run uses the whole machine (CPU, RAM and shared memory) | Accepted (the human, 2026-12-04) |
 | ADR-X48 | The app containers stay without a CPU or memory limit (AGENTS.md §10a) | Accepted (the X5 audit, 2026-12-04) |
@@ -1096,6 +1096,8 @@ _Infrastructure images (P0.1, verified to exist 2026-11-20):_
 **Consequences.** Servers run `migrate`, `seed_permissions`, `seed_roles --add-missing`, `seed_settings`, `seed_templates` and restart the worker. Existing tests that pass an application's inspection now answer the part numbers; tests that added manufacturer chassis now give a model licence and the part numbers. Known cost: anyone who knows an approved chassis number can freeze it with wrong codes (`REVISION_X.md` §8.2.3 asks for exactly this); the citizen check stays rate limited.
 
 ### ADR-X45 The single working branch is `puku`, not `master` (2026-12-03)
+
+> **Superseded 2026-12-07 (the human):** `puku` was fast-forwarded into `master` and deleted (tag `pre-review`). `master` is the single working branch again; `AGENTS.md` §8 and the commands say so. The text below is history.
 
 **Context.** `AGENTS.md` §8 has said since the start that all work happens directly on `master`, and every command in `.claude/commands/` checks the branch name and pushes to `origin master`. The human now works on the branch `puku` and uses it for the whole session and afterwards. At the time of the decision `puku`, `master`, `origin/master` and `origin/puku` all pointed at the same commit (`0d1a2ce`), so nothing was lost by the change.
 

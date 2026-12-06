@@ -91,6 +91,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 - Do not pass a `migrations/` folder to `ruff format`: the exclude does not apply to explicit paths.
 - An app that sorts before `iam` must not depend on a `licensing` migration: reversing `iam` past 0019 then fails (X4.1). Only a fresh test database shows it (`--create-db`); a reused one may have lost the Committee organisation. A migration changed before its commit also leaves reused test databases stale: run once with `--create-db`.
 - Older documents can claim more than the code does: check `docs/reports/DISCOVERY-1-state.md` and `DISCOVERY-2-code.md` (30 Nov 2026), then the code.
+- **One branch, `master`** (2026-12-07): `puku` was fast-forwarded into `master` and deleted (tag `pre-review`); ADR-X45 is reversed. Handoff entries below that say `puku` are history.
 - `stash@{0}` is local only and holds work not in `master` (`TODO.md`, X0.1). Never `git stash clear`.
 
 ## Handoff log (newest first; keep 30, move older entries to `docs/archive/handoff-log.md`)

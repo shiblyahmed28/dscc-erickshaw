@@ -1,6 +1,6 @@
 ---
-description: Build one DSCC sub-phase end to end on the puku branch (plan, build, verify, review, track, commit)
-argument-hint: <sub-phase, e.g. X1.1 | next (older: W1.1 | P7.1 | R1.1)>
+description: Build one DSCC sub-phase end to end on the master branch (plan, build, verify, review, track, commit)
+argument-hint: <sub-phase, e.g. X9.3 | XR-2 | next (older: W1.1 | P7.1 | R1.1)>
 ---
 
 # Run sub-phase: $ARGUMENTS
@@ -11,11 +11,14 @@ You are running one whole sub-phase of the DSCC E-Rickshaw project **without ste
 
 ## 0. Work out which sub-phase
 
-- X IDs: `X0.1`, `x01` → **X0.1**; `x11` → **X1.1**; `X10` → phase X1 has no sub-phase 0, so read it as **X1.0** only if that prompt exists, otherwise ask. `next` or empty → the "Next sub-phase" in `STATUS.md`, following the order in `docs/REVISION_X.md` §11.
+- X IDs: `X0.1`, `x01` → **X0.1**; `x11` → **X1.1**; `X10` → phase X1 has no sub-phase 0, so read it as **X1.0** only if that prompt exists, otherwise ask. `next` or empty → the "Next sub-phase" in `STATUS.md`, following the order in `docs/REVISION_X.md` §11 and `docs/prompts/X_PLAYBOOK.md` Part C.
+- **Order since 2026-12-07** (playbook Part C): … → X8.2 → **XR-0 … XR-6** → X9.1 → **X9.3 → X9.4** → X9.2. Revision X has **38** sub-phases (the 36 plus X9.3 and X9.4); the XR blocks are review work and are not counted.
+- **X9.3** → `docs/prompts/X9.3-citizen-account-management.md` (★: in-session `phase-reviewer`, then an independent review in a fresh session on `Refs: X9.3`). **X9.4** → `docs/prompts/X9.4-citizen-status-next-steps.md` (self-review). Both are ordinary X sub-phases: everything below applies.
+- **XR blocks:** `XR-0` … `XR-6` (also `xr2`, `XR2`, `xr-2`) → block n of `docs/prompts/XR-review-puku-work.md` (its §3 table and §6.n checks). For an XR block, the prompt's §4 and §5 **replace** steps 3–7 below: resume or create `docs/reports/review-XR-<n>.md`, run `subphase-auditor` per sub-phase of the block (tell it not to run tests), fix with regression tests, commit `fix(<area>): review <ID> — <summary>` with footer `Refs: <ID> review` (XR-0: `Refs: X9.1`), tick the block in `TODO.md`, report in the prompt's §7 format, then `/handoff`. Pre-flight for an XR block: the previous block is ticked in `TODO.md` (XR-0 needs X8.2 and H1); suggested model from the §3 table (XR-2: Opus for X6.1). A full `make ci` and `make e2e` run only in XR-6.
 - For X IDs: the source of truth is `docs/REVISION_X.md` (it wins over `REVISION_W.md` and older docs), the prompt is `docs/prompts/<ID>-*.md`, and the playbook is `docs/prompts/X_PLAYBOOK.md` Part C (not `CLAUDE_CODE_PLAYBOOK.md`).
 - Older IDs. Turn the argument into an ID: `P0.2`, `0.2`, `02` → **P0.2**; `13` → **P1.3**; `R1.1`, `r11` → **R1.1** (Revision R); `W1.1`, `w11`, `W10.1` → **W…** (Revision W; its order is in `docs/REVISION_W.md` §9).
 - Prompt file: `docs/prompts/<ID>-*.md`. For original prompts, apply their section 0 "Amendments from Revision R" first; for R prompts, `docs/REVISION_R.md`; for W prompts, `docs/REVISION_W.md` (wins over everything older). Never build a prompt marked "Superseded by Revision W".
-- If the result does not exist in its playbook's Part C (`X_PLAYBOOK.md` for X IDs, `docs/archive/CLAUDE_CODE_PLAYBOOK.md` for older ones), or the argument is ambiguous, ask the human (one question) and stop.
+- If the result (other than an XR block) does not exist in its playbook's Part C (`X_PLAYBOOK.md` for X IDs, `docs/archive/CLAUDE_CODE_PLAYBOOK.md` for older ones), or the argument is ambiguous, ask the human (one question) and stop.
 
 ## 1. Load context (no output to the human yet)
 
@@ -23,7 +26,7 @@ Read in this order: `CONTEXT_CLAUDE.md` (system map, newest 3 handoff entries), 
 
 ## 2. Pre-flight checks — stop and ask only if one fails
 
-- On branch `puku` (`git branch --show-current`). Never create or switch branches.
+- On branch `master` (`git branch --show-current`). Never create or switch branches.
 - `git status` clean. If not: show the changes and ask whether they belong to an unfinished sub-phase (`STATUS.md` "In progress") — continue it — or should be discarded.
 - Every "Needs done" sub-phase is ticked in `TODO.md` and listed as completed in `STATUS.md`. If not, say which is missing and stop.
 - If this sub-phase is already marked done, say so and stop.
@@ -56,14 +59,14 @@ Run the commands in the prompt's **Verify** section and the automatable **Done w
 - `TODO.md`: tick items, sub-phase `[x]`, "Current sub-phase" → next one.
 - `STATUS.md` per `AGENTS.md` §10b: Now table, Next to-do (top 3), Completed row (date, commit, review: self / reviewer), Phases table, blockers, decisions, gaps, clear "In progress", one session-log line.
 - For a code change `make ci` must be green: run it once, at the end, after targeted tests are green. For documents only, follow `AGENTS.md` §10a "Which checks to run".
-- One commit on `puku` (a few if very large), conventional message, footer `Refs: <ID>`. Push if a remote exists. Never force-push, never tag here (tags happen in `/phase-done`).
+- One commit on `master` (a few if very large), conventional message, footer `Refs: <ID>`. Push if a remote exists. Never force-push, never tag here (tags happen in `/phase-done`).
 - Finish by doing the `/handoff` steps (`.claude/commands/handoff.md`).
 
 ## 8. Report
 
 Start with:
 ```
-✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> · `Revision X: <done>/36`; older revisions: overall <x>/41)
+✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> · `Revision X: <done>/38`; older revisions: overall <x>/41)
 ➡️ Next sub-phase: <ID> — <name> (docs/prompts/<file>) · suggested model: <model>
 📋 Next to-do: 1) … 2) … 3) …
 ⚠️ Needs you: the "You check" items from the playbook + anything pending from DSCC
