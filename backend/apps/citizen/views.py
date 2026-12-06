@@ -51,6 +51,15 @@ def _app(request: Request, pk: str) -> Application:
     return app
 
 
+def _appealable_app(request: Request, pk: str) -> Application:
+    """The citizen's own application for the appeal and the letters — licence ones included
+    (X9.1 H.4 (5), ADR-X74). A rejected licence application is appealed the same way."""
+    app = selectors.get_appealable_application(_user(request), pk)
+    if app is None:
+        raise NotFound()
+    return app
+
+
 def _draft(request: Request, pk: str) -> Application:
     app = selectors.get_draft(_user(request), pk)
     if app is None:
@@ -529,7 +538,12 @@ class DefectNoticeView(_CitizenView):
 
 
 class AppealView(_CitizenView):
-    """The applicant's own appeal against a rejection: the deadline and status, and filing."""
+    """The applicant's own appeal against a rejection: the deadline and status, and filing.
+
+    A **licence** application is appealed here too (X9.1 H.4 (5), ADR-X74): it is rejected the
+    same way, with the same deadline and the same appeal — only the applicant's own list keeps
+    the licence applications apart.
+    """
 
     def _state(self, app: Application) -> dict[str, Any]:
         from apps.workflow import letters
@@ -560,13 +574,13 @@ class AppealView(_CitizenView):
 
     @extend_schema(responses={200: dict})
     def get(self, request: Request, pk: str) -> Response:
-        return Response(self._state(_app(request, pk)))
+        return Response(self._state(_appealable_app(request, pk)))
 
     @extend_schema(request=dict, responses={201: dict})
     def post(self, request: Request, pk: str) -> Response:
         from apps.workflow import appeal_serializers, appeals
 
-        app = _app(request, pk)
+        app = _appealable_app(request, pk)
         body = appeal_serializers.FileAppealSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         appeals.file_appeal(
@@ -576,17 +590,21 @@ class AppealView(_CitizenView):
             file_ids=body.validated_data["file_ids"],
             request=request,
         )
-        return Response(self._state(_app(request, pk)), status=status.HTTP_201_CREATED)
+        return Response(self._state(_appealable_app(request, pk)), status=status.HTTP_201_CREATED)
 
 
 class CitizenLetterView(_CitizenView):
-    """5-minute links to the applicant's own rejection letter or appeal decision letter."""
+    """5-minute links to the applicant's own rejection letter or appeal decision letter.
+
+    The rejection letter of a **licence** application is here too (X9.1 H.4 (5), ADR-X74): the
+    appeal page shows it, so the letter must be reachable for the same applications.
+    """
 
     @extend_schema(responses={200: dict})
     def get(self, request: Request, pk: str, kind: str) -> Response:
         from apps.workflow.models import Appeal
 
-        app = _app(request, pk)
+        app = _appealable_app(request, pk)
         if kind == "rejection":
             file = app.rejection_letter_file
         elif kind == "appeal":

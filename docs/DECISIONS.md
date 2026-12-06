@@ -2250,3 +2250,44 @@ the citizen origin when the citizen portal runs on its own (W1.3, ADR-W-010). Th
 `frontend/src/features/finance/receipt.test.tsx` mounts the **real** citizen routes with the
 **real** basename, so a wrong path now fails the test — the old test mounted the page on a route of
 its own and passed while production 404ed.
+
+### ADR-X74 A citizen may appeal a rejected licence application from the portal (2026-12-06)
+
+**Context.** The X3 audit found a medium: *"Citizens cannot appeal a rejected licence application
+online (the notice tells them to appeal; only a counter filing works)."* It was deferred to X9.1
+as TODO.md H.4 (5).
+
+The chain below the citizen's entry point was **already licence-aware**. The `REJECTED` state is
+shared with the registrations (`workflow/enums.py`: *"RETURNED, REJECTED and WITHDRAWN are
+shared"*), `letters.appeal_deadline` reads no kind of application, and `appeals.file_appeal` has
+no registration assumption — its two registration-specific steps (`_reserve_chassis_again`,
+`_take_garage_again`) are conditional and do nothing for a licence application. The X3.2 fix
+`6976ca2` even added the licence-specific `licence_apps.reserve_again` to the overturn path.
+
+The chain broke in exactly **two** places:
+
+1. `citizen/selectors.py` — `my_applications` excludes `LICENCE_TYPES`, because the licence
+   applications have their own endpoints and pages (X3.2). The citizen's *own* appeal went
+   through that lookup, so `GET/POST /citizen/applications/<licence-pk>/appeal/` answered
+   **404** — the application was invisible before the appeal logic ever ran.
+2. `frontend/src/features/licenceApps/pages/LicenceApplicationPage.tsx` — the licence
+   application's page had no appeal block at all.
+
+**Decision.** The citizen's **appeal** reaches every application of their own; only their
+**list** keeps the licence applications apart.
+
+1. `citizen/selectors.py` gains `my_appealable_applications` and `get_appealable_application` —
+   the same ownership rule, without the licence exclusion. `my_applications` is unchanged, so the
+   citizen's list still shows the licence applications in their own section.
+2. `citizen/views.py` — `AppealView` and `CitizenLetterView` look the application up through the
+   new selector. The rejection letter is reachable for the same applications, because the appeal
+   page shows it.
+3. The frontend renders the existing, generic `CitizenAppeal` component on the licence
+   application's page, exactly as `ApplicationDetailPage` does for a registration.
+
+**Consequences.** A rejected licence application is appealed from the portal, on the same deadline
+and with the same officer decision as a registration — the counter filing stays available but is
+no longer the only way. `MANUALS.md` §12 describes the citizen flow, and it is now true for the
+licence applications too. The guards are `apps/citizen/tests/test_licence_appeal.py` (the appeal,
+the list still apart, another person's application still not found, the rejection letter) and
+`frontend/src/features/licenceApps/licenceApps.test.tsx` (the appeal form on the licence page).

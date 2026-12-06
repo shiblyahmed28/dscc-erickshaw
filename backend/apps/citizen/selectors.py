@@ -25,9 +25,32 @@ def my_applications(user: Any) -> QuerySet[Application]:
     return workflow_selectors.application_queryset().filter(cond).exclude(type__in=LICENCE_TYPES)
 
 
+def my_appealable_applications(user: Any) -> QuerySet[Application]:
+    """The citizen's own applications, **including the licence ones** (X9.1 H.4 (5), ADR-X74).
+
+    The citizen's *list* keeps the licence applications apart — they have their own pages (X3.2).
+    The appeal, though, is the citizen's own right on a rejection and does not care what kind of
+    application it is: a licence application is rejected the same way, with the same deadline and
+    the same appeal, so it must be appealable from the portal like any other."""
+    cond = Q(created_by=user, applicant_person__isnull=True)
+    if user.person_id:
+        cond |= Q(applicant_person_id=user.person_id)
+    return workflow_selectors.application_queryset().filter(cond)
+
+
 def get_application(user: Any, pk: Any) -> Application | None:
     try:
         return my_applications(user).filter(pk=pk).first()
+    except ValueError, TypeError:  # not a UUID
+        return None
+    except Exception:  # django ValidationError for a malformed UUID
+        return None
+
+
+def get_appealable_application(user: Any, pk: Any) -> Application | None:
+    """The citizen's own application, licence or not — what an appeal and a letter look up."""
+    try:
+        return my_appealable_applications(user).filter(pk=pk).first()
     except ValueError, TypeError:  # not a UUID
         return None
     except Exception:  # django ValidationError for a malformed UUID

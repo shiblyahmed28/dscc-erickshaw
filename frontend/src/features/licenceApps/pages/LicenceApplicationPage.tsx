@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { CitizenAppeal } from '@/features/appeals/components/CitizenAppeal'
 import { DrivingForm, DrivingSections } from '@/features/driving/components/DrivingForm'
 import { GarageForm, GarageSections } from '@/features/garage/components/GarageForm'
 import { ManufacturerForm } from '@/features/manufacturing/components/ManufacturerForm'
@@ -217,6 +218,12 @@ export default function LicenceApplicationPage() {
       ) : null}
 
       <AppHistory app={app} />
+
+      {/* X9.1 H.4 (5): a rejected licence application is appealed from the portal too, like any
+      other rejection (ADR-X74) */}
+      {app.state === 'REJECTED' || app.state === 'APPEALED' ? (
+        <CitizenAppeal applicationId={app.id} />
+      ) : null}
 
       {app.can_withdraw && !inPortal ? (
         <Button

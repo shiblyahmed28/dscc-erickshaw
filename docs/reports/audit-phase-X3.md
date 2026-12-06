@@ -15,7 +15,7 @@ Tested commit `a828683`. Since then only `*.md` files changed.
 | Sub-phase | Items checked | Gaps | Bugs | Fixed | Deferred (human / DSCC / later phase) | Result |
 | --- | --- | --- | --- | --- | --- | --- |
 | X3.1 Licence core ★ | 28 | licence profile had no documents section; no signatory on the paid path | 3 medium | both gaps, all 3 medium, 2 low, stale docs | police opening a licence from its QR (X4.1); lows | pass, deferred items |
-| X3.2 Licence applications ★ | 24 | WARN flags never stored; no citizen appeal | 1 high, 6 medium (+1 raised from low) | the high, 6 medium, 2 low, stale docs | **citizen appeal for licence applications** (medium); lows | pass, deferred items |
+| X3.2 Licence applications ★ | 24 | WARN flags never stored; no citizen appeal | 1 high, 6 medium (+1 raised from low) | the high, 6 medium, 2 low, stale docs | **citizen appeal for licence applications** — **Fixed in X9.1 H.4 (5)** (ADR-X74); lows | pass, deferred items |
 | X3.3 Appointments and checklists ★ | 35 | none in scope | 1 medium | the medium, 3 low | lows | pass |
 | X3.4 Committees ★ | 36 | waiting rounds notified nobody | 2 medium | both, 1 low | lows | pass |
 | X3.5 Modules | 23 | auditor lost the way to the settings pages | 1 high, 3 medium | the high, 2 medium, stale docs | **settings that sit in the wrong module tab** (medium); lows | pass, deferred items |

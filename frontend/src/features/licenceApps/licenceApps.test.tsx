@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import appeals from '@/locales/bn/appeals.json'
 import gar from '@/locales/bn/garage.json'
 import lic from '@/locales/bn/licences.json'
 import man from '@/locales/bn/manufacturer.json'
@@ -205,6 +206,41 @@ describe('licence applications (X3.2)', () => {
     await user.type(within(company).getByLabelText(man.application.field.name_en), 'P')
     expect(submit).toBeDisabled()
     expect(screen.getByText(new RegExp(man.application.saveFirst))).toBeInTheDocument()
+  })
+
+  it('lets the citizen appeal a rejected licence application (X9.1 H.4 (5))', async () => {
+    // a licence application that was rejected: the appeal form must be on its page
+    const rejected = {
+      ...APP,
+      type: 'LICENCE_RENEWAL',
+      state: 'REJECTED',
+      state_label: { bn: 'প্রত্যাখ্যাত', en: 'Rejected' },
+      next_action: { bn: 'আপিল করুন', en: 'Appeal' },
+      form_open: false,
+      can_withdraw: false,
+      invoices: [],
+      required_documents: [],
+    }
+    const appealState = {
+      can_appeal: true,
+      deadline: '2026-12-20',
+      has_rejection_letter: false,
+      appeal: null,
+    }
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path.includes('/appeal/')) return Promise.resolve(appealState)
+      return Promise.resolve(rejected)
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/a1' },
+    )
+    expect(await screen.findByRole('heading', { name: appeals.citizen.title })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: appeals.citizen.file })).toBeInTheDocument()
+    // and it asks the server about this application, not about another one
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/applications/a1/appeal/')
   })
 
   it('gives the officer the applicant in full, the form and the task moves', async () => {

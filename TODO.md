@@ -520,9 +520,27 @@ verified** (H.2 (a)). The rest, in order:
       - Docs: `docs/RBAC.md` (§9.2 and the permission table), `docs/DECISIONS.md` (ADR-X72),
         `docs/reports/SYSTEM_INVENTORY.md` (the settings groups),
         `docs/reports/audit-phase-X3.md` (the deferred item is now fixed).
-- [ ] **(5) The X3 audit medium — citizens cannot appeal a rejected licence application online.**
-      The appeal exists at the counter (`MANUALS.md` §12) but not in the citizen portal. Build the
-      citizen-side appeal, or record a formal decision that it stays counter-only.
+- [x] **(5) The X3 audit medium — citizens cannot appeal a rejected licence application online.**
+      **Done** — ADR-X74 in `docs/DECISIONS.md`.
+      - The chain below the citizen's entry point was **already licence-aware**: the `REJECTED`
+        state is shared with the registrations (`workflow/enums.py`), `letters.appeal_deadline`
+        reads no kind of application, and `appeals.file_appeal` has no registration assumption
+        (its two registration-specific steps are conditional and do nothing for a licence). The
+        X3.2 fix `6976ca2` even added the licence-specific `licence_apps.reserve_again` to the
+        overturn path.
+      - The chain broke in exactly **two** places: (1) `citizen/selectors.py` — `my_applications`
+        excludes `LICENCE_TYPES` (the licence applications have their own endpoints and pages,
+        X3.2), and the citizen's own appeal went through that lookup, so the appeal answered
+        **404**; (2) `frontend/src/features/licenceApps/pages/LicenceApplicationPage.tsx` — no
+        appeal block at all.
+      - **Fixed:** the citizen's **appeal** reaches every application of their own
+        (`my_appealable_applications` / `get_appealable_application`, used by `AppealView` and
+        `CitizenLetterView`); only their **list** keeps the licence applications apart. The
+        frontend renders the existing, generic `CitizenAppeal` component on the licence page.
+      - **Guards:** `apps/citizen/tests/test_licence_appeal.py` (four tests: the appeal, the list
+        still apart, another person's application still not found, the rejection letter) and
+        `frontend/src/features/licenceApps/licenceApps.test.tsx` (the appeal form on the licence
+        page). Each was watched to fail without its fix.
 
 For each of these, the rule from `AGENTS.md` applies: **never weaken or delete a test to make it
 pass.** Update every changed expectation to the *new, more specific truth*, with a docstring citing
