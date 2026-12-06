@@ -110,6 +110,12 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-07 — XR-5 done: H1 reviewed
+- Done: review of the homepage and prefix work, `docs/reports/review-XR-5.md` (PASS WITH FIXES, 8 fixed).
+- Changed: `ApplyChooserPage` (`?kind=`), `homepage/js/site.js` (track card), `infra/nginx/{test.sh,10-homepage-config.sh,dev.conf.template,nginx.prod.conf.template}`, `docker-compose.prod.yml` (`VITE_API_BASE`), `docs/DEPLOY_SPECTRUMBD.md` §4.
+- Gotcha: after a checkout that replaces `homepage/`, the nginx bind mount goes stale (empty folder, `/` is 404): `docker compose up -d --force-recreate nginx`.
+- Next: XR-6 (full `make ci` + `make e2e`, tag `xr-reviewed`).
+
 ### 2026-12-07 — account unknown (env unset) — XR-4 done: X8.1, X8.2 ★ reviewed, X8 audited
 - State: done, PASS WITH FIXES; X8.2 ★ independent review done (`phase-reviewer`). Touched apps 729 passed; ruff, mypy clean on touched files. `make ci` runs in XR-6.
 - Last commit: 91b1e41 fix(garage): review X7.1–X7.3 (the commit before this review)

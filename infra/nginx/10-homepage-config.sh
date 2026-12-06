@@ -28,7 +28,10 @@ mkdir -p /etc/nginx/homepage-out
 : "${HOME_CITIZEN_URL:=http://localhost:8080/citizen/}"
 : "${HOME_OFFICER_URL:=http://localhost:8090/officer/}"
 : "${HOME_SIGNUP_PATH:=register}"
-: "${HOME_APPLY_URL_TEMPLATE:=\{citizen}apply?kind=\{kind\}}"
+# (a "}" inside ${VAR:=...} ends the expansion early, so this default is set by hand)
+if [ -z "${HOME_APPLY_URL_TEMPLATE:-}" ]; then
+  HOME_APPLY_URL_TEMPLATE='{citizen}apply?kind={kind}'
+fi
 : "${HOME_DEFAULT_LANG:=bn}"
 export HOME_BASE_PATH HOME_CITIZEN_URL HOME_OFFICER_URL HOME_SIGNUP_PATH \
   HOME_APPLY_URL_TEMPLATE HOME_DEFAULT_LANG

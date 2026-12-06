@@ -120,16 +120,16 @@ unchanged, so a local `docker compose up` needs none of them.
 | 7 | the field app's build | Vite `base` | `/erickshaw/field/` |
 | 8 | both apps' build | `VITE_API_BASE` | `/erickshaw/api/v1` |
 | 9 | both apps' build | `VITE_KEYCLOAK_URL` | `https://spectrumbd.net/erickshaw/auth` |
-| 10 | Django | `FORCE_SCRIPT_NAME` | `/erickshaw` |
+| 10 | Django | `FORCE_SCRIPT_NAME` | not set (not needed behind a stripping proxy, §4 item 4) |
 | 11 | Django | `USE_X_FORWARDED_HOST` | `True` |
 | 12 | Django | `SECURE_PROXY_SSL_HEADER` | `("HTTP_X_FORWARDED_PROTO", "https")` |
 | 13 | Django | `ALLOWED_HOSTS` | `spectrumbd.net` |
 | 14 | Django | `CSRF_TRUSTED_ORIGINS` | `https://spectrumbd.net` |
 | 15 | Django | `CORS_ALLOWED_ORIGINS` | `https://spectrumbd.net` |
-| 16 | Django | the cookie `Path` | `/erickshaw` |
+| 16 | Django | the cookie `Path` | not set (the API uses bearer tokens; §4 item 4) |
 | 17 | Django | the session cookie `Secure` | `True` |
 | 18 | Keycloak | `KC_HOSTNAME` | `spectrumbd.net` |
-| 19 | Keycloak | `KC_HTTP_RELATIVE_PATH` | `/erickshaw/auth` |
+| 19 | Keycloak | `KC_HTTP_RELATIVE_PATH` | `/auth` (the proxy strips `/erickshaw`; `KC_HOSTNAME` then carries `/erickshaw/auth`, §4 item 1) |
 | 20 | Keycloak | the proxy headers | `KC_PROXY_HEADERS=xforwarded` |
 | 21 | Keycloak | the client's redirect URIs | `https://spectrumbd.net/erickshaw/citizen/auth/callback` and the officer's |
 | 22 | Keycloak | the clients' web origins | `https://spectrumbd.net/erickshaw/citizen` and `https://spectrumbd.net/erickshaw/officer` |
@@ -238,21 +238,32 @@ Stop the proxy with `make down-prefix`.
 
 ## 4. Blockers
 
-None that need a code change. Every item below is a configuration step, and each one is listed
-with its setting in §2.
+Reviewed in XR-5 (2026-12-07) against the code; the earlier text said "none", which was wrong. The
+homepage itself is complete and works at `/` and under `/erickshaw/` (relative links). The rest is
+**not proven**: nothing in this repository has been run behind the prefix with a real login.
 
-1. **The Vite `base` is compiled into the bundle.** Changing the prefix needs a **rebuild** of the
-   three apps, not just a restart. The build arguments are in `docker-compose.prod.yml`
-   (`VITE_API_BASE`, `VITE_KEYCLOAK_URL`); the `base` itself is set in
-   `frontend/vite.config.ts` and currently has no env override — **it must be made configurable**
-   before the prefix can be deployed. (Tracked in `TODO.md` as a follow-up.)
-2. **Keycloak's `KC_HOSTNAME` and `KC_HTTP_RELATIVE_PATH`** must be changed together; a mismatch
-   makes the realm unreachable and the sign-in fails with a redirect loop.
-3. **The session cookie's `Path`** must be `/erickshaw`, or the browser refuses to send it back.
-4. **Django's `FORCE_SCRIPT_NAME`** must be `/erickshaw`, or the API's own URLs (in the e-mails and
-   in the PDFs) come out without the prefix.
-5. **The MinIO bucket's public URL** must carry the prefix, or the downloads from the e-mails are
-   broken.
+1. **Keycloak under the prefix is unproven.** `docker-compose.prod.yml` sets
+   `KC_HTTP_RELATIVE_PATH=/auth` and `KC_HOSTNAME=${PUBLIC_BASE_URL}/auth`, and the bundle gets
+   `VITE_KEYCLOAK_URL=${PUBLIC_BASE_URL}/auth`. Behind a prefix-stripping proxy this works only if
+   `PUBLIC_BASE_URL` itself carries the prefix (`https://spectrumbd.net/erickshaw`). Then the
+   `HOME_CITIZEN_URL` / `HOME_OFFICER_URL` defaults (`${PUBLIC_BASE_URL}/erickshaw/...`) **double the
+   prefix**: set both explicitly in `.env`. Try one login under the prefix before trusting it.
+2. **Keycloak client redirect URIs.** `infra/keycloak/configure.sh` builds them as
+   `$ORIGIN/<app>/*` from `CITIZEN_BASE_URL` / `OFFICER_BASE_URL`. They carry the prefix only if those
+   two variables do (`https://spectrumbd.net/erickshaw`). The `officer-mobile` client is not touched by
+   that loop and was not checked.
+3. **MinIO public URL.** `S3_PUBLIC_ENDPOINT=${PUBLIC_BASE_URL}` has no separate prefix hook; the
+   presigned links work only if `PUBLIC_BASE_URL` carries the prefix and the proxy forwards it.
+4. **Django has no `FORCE_SCRIPT_NAME` or cookie `Path` setting, and none is needed** while the front
+   proxy strips the prefix: every absolute URL the backend writes (QR, e-mail, PDF) comes from
+   `PUBLIC_BASE_URL`, `CITIZEN_BASE_URL` and `OFFICER_BASE_URL`, so the prefix must be inside those
+   values. (Earlier versions of this file said otherwise.)
+5. **The Vite `base` is compiled into the bundle** (`VITE_BASE_PATH`, from `PUBLIC_BASE_PATH`), and so
+   is the API base (`VITE_API_BASE=${PUBLIC_BASE_PATH}/api/v1`, XR-5): a change of the prefix needs a
+   **rebuild**, not a restart.
+6. **`make up-prefix` proves the homepage only.** The development Vite apps are not built with a
+   prefix (the dev compose passes no `VITE_BASE_PATH`) and Keycloak is not proxied there, so the
+   login redirects under the prefix can be tested only on a production-style build.
 
 ---
 

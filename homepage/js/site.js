@@ -366,6 +366,12 @@
       .replace("{kind}", kind);
   }
 
+  /** The link to the citizen's own applications (the "track" card). */
+  function trackUrl() {
+    var citizen = CONFIG.CITIZEN_URL || base("citizen/");
+    return citizen + "applications";
+  }
+
   /** The citizen sign-up link. */
   function signupUrl() {
     var citizen = CONFIG.CITIZEN_URL || base("citizen/");
@@ -381,8 +387,10 @@
       el("div", { class: "card-actions" }, [
         el("a", {
           class: "btn btn-green",
-          href: applyUrl(kind),
-          text: t("services.apply"),
+          // the track card opens the citizen's applications, not a new application
+          href: kind === "track" ? trackUrl() : applyUrl(kind),
+          text:
+            kind === "track" ? t("services.track_open") : t("services.apply"),
         }),
         el("a", {
           class: "btn btn-quiet",

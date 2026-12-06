@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -12,6 +12,15 @@ const LICENCE_CARDS: CitizenLicenceAppType[] = [
   'MANUFACTURER_LICENCE',
 ]
 
+/** The `?kind=` of a link from the public homepage (H1) → the licence card it points at. A licence
+ * is never started by a link (starting one creates a record and an invoice): the card is only
+ * marked, and the citizen presses its button. */
+const KIND_TO_TYPE: Record<string, CitizenLicenceAppType> = {
+  driving: 'DRIVING_LICENCE',
+  garage: 'GARAGE_LICENCE',
+  manufacturer: 'MANUFACTURER_LICENCE',
+}
+
 /** Citizen "নতুন আবেদন" (X3.2): e-rickshaw registration or one of three licences. A licence
  * application starts with its fee (the form opens after payment). */
 export default function ApplyChooserPage() {
@@ -19,6 +28,11 @@ export default function ApplyChooserPage() {
   const apiError = useApiError()
   const navigate = useNavigate()
   const start = useStartLicenceApp()
+  const [params] = useSearchParams()
+  const kind = params.get('kind')
+  // the homepage's e-rickshaw card goes straight to the e-rickshaw registration
+  if (kind === 'erickshaw') return <Navigate to="/apply/erickshaw" replace />
+  const chosen = kind ? KIND_TO_TYPE[kind] : undefined
   const card = 'grid content-between gap-3 rounded-xl border border-line bg-surface p-4'
 
   return (
@@ -37,7 +51,11 @@ export default function ApplyChooserPage() {
           </Button>
         </li>
         {LICENCE_CARDS.map((type) => (
-          <li key={type} className={card}>
+          <li
+            key={type}
+            className={type === chosen ? `${card} ring-2 ring-ring` : card}
+            data-chosen={type === chosen ? 'true' : undefined}
+          >
             <div>
               <h2 className="m-0 text-base font-semibold">
                 {t(`apps.chooser.cards.${type}.title`)}

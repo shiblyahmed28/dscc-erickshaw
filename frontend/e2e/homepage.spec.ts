@@ -92,6 +92,12 @@ test.describe('the public homepage', () => {
       await expect(link).toHaveAttribute('href', new RegExp(`kind=${kind}`))
       await expect(link).toHaveAttribute('href', /\/citizen\//)
     }
+    // the track card opens the citizen's applications, not a new application
+    const track = page.locator('#service-cards .card', { hasText: 'আবেদনের অবস্থা দেখুন' })
+    await expect(track.getByRole('link').first()).toHaveAttribute(
+      'href',
+      /\/citizen\/applications$/,
+    )
   })
 
   test('the sign-in page offers the citizen and the officer portal', async ({ page }) => {
@@ -134,6 +140,9 @@ test.describe('the public homepage', () => {
   test('an unknown path gives the 404 page', async ({ page }) => {
     const response = await page.goto(`${HOME_URL}/pages/does-not-exist.html`)
     expect(response?.status()).toBe(404)
+    // the homepage's own page (not nginx's bare one), with the site header
+    await expect(page.locator('body[data-page="notfound"]')).toBeVisible()
+    await expect(page.locator('#site-header a').first()).toBeVisible()
   })
 
   test('a phone of 360 px has no sideways scroll', async ({ page }) => {

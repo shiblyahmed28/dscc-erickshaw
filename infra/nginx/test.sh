@@ -11,6 +11,7 @@ docker run --rm -e CITIZEN_PORT=8080 -e OFFICER_PORT=8090 \
   -v "$PWD/dev_common.conf:/etc/nginx/dev_common.conf:ro" \
   -v "$PWD/proxy_params.conf:/etc/nginx/proxy_params.conf:ro" \
   -v "$PWD/proxy_params_ws.conf:/etc/nginx/proxy_params_ws.conf:ro" \
+  -v "$PWD/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro" \
   "$IMG" nginx -t 2>&1 | tail -2
 
 echo "== prod (citizen/all :80/:443, officer :8090/:8453)"
@@ -19,9 +20,33 @@ docker run --rm -e NGINX_ENVSUBST_FILTER='^WEB_' -e WEB_S3_BUCKET=dscc-er -e WEB
   -v "$PWD/nginx.prod.conf.template:/etc/nginx/templates/default.conf.template:ro" \
   -v "$PWD/nginx.prod.common.inc.template:/etc/nginx/templates/common.inc.template:ro" \
   -v "$PWD/proxy_params.conf:/etc/nginx/proxy_params.conf:ro" \
+  -v "$PWD/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro" \
   --entrypoint sh "$IMG" -c '
     apk add -q openssl >/dev/null 2>&1; mkdir -p /etc/nginx/certs
     openssl req -x509 -newkey rsa:2048 -nodes -keyout /etc/nginx/certs/tls.key \
       -out /etc/nginx/certs/tls.crt -subj /CN=x -days 1 2>/dev/null
     /docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null
     nginx -t' 2>&1 | tail -2
+
+# H1: the homepage's runtime configuration (10-homepage-config.sh renders config.template.js).
+# With the variables set, the file carries them; with none set, the development defaults.
+echo "== homepage config.js (envsubst)"
+ROOT="$(cd ../.. && pwd)"
+render() {
+  docker run --rm "$@" \
+    -v "$PWD/10-homepage-config.sh:/docker-entrypoint.d/10-homepage-config.sh:ro" \
+    -v "$ROOT/homepage/config.template.js:/etc/nginx/templates/config.js.template:ro" \
+    --entrypoint sh "$IMG" -c '/docker-entrypoint.d/10-homepage-config.sh >/dev/null && cat /etc/nginx/homepage-out/config.js'
+}
+set_out="$(render -e HOME_BASE_PATH=/erickshaw/ -e HOME_CITIZEN_URL=/erickshaw/citizen/ \
+  -e HOME_OFFICER_URL=/erickshaw/officer/ -e HOME_SIGNUP_PATH=sign-up -e HOME_DEFAULT_LANG=en)"
+echo "$set_out" | grep -q 'BASE_PATH: "/erickshaw/"' || { echo "FAIL: base path"; exit 1; }
+echo "$set_out" | grep -q 'CITIZEN_URL: "/erickshaw/citizen/"' || { echo "FAIL: citizen url"; exit 1; }
+echo "$set_out" | grep -q 'OFFICER_URL: "/erickshaw/officer/"' || { echo "FAIL: officer url"; exit 1; }
+echo "$set_out" | grep -q 'SIGNUP_PATH: "sign-up"' || { echo "FAIL: signup"; exit 1; }
+echo "$set_out" | grep -q 'DEFAULT_LANG: "en"' || { echo "FAIL: lang"; exit 1; }
+unset_out="$(render)"
+echo "$unset_out" | grep -q 'BASE_PATH: "/"' || { echo "FAIL: default base path"; exit 1; }
+echo "$unset_out" | grep -q 'OFFICER_URL: "http://localhost:8090/officer/"' || { echo "FAIL: default officer url"; exit 1; }
+echo "$unset_out" | grep -q 'APPLY_URL_TEMPLATE: "{citizen}apply?kind={kind}"' || { echo "FAIL: default apply template"; exit 1; }
+echo "homepage config: ok (set and default)"

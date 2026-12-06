@@ -51,6 +51,8 @@ server {
     include /etc/nginx/homepage_headers.conf;
     add_header Cache-Control "no-cache" always;
     try_files $uri $uri/ =404;
+    # an unknown page shows the homepage's own 404 page (the status stays 404)
+    error_page 404 /pages/404.html;
   }
 
   # the stylesheet, the script and the fonts

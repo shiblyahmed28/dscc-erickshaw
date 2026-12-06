@@ -348,7 +348,8 @@ services:
       context: .
       dockerfile: frontend/Dockerfile.prod
       args:
-        VITE_API_BASE: /api/v1
+        # under a stripping front proxy the browser must call /erickshaw/api/v1 (XR-5); empty prefix = /api/v1
+        VITE_API_BASE: ${PUBLIC_BASE_PATH:-}/api/v1
         VITE_KEYCLOAK_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL}/auth
         VITE_KEYCLOAK_REALM: ${KEYCLOAK_REALM:-dscc}
         VITE_MAP_TILE_URL: ${VITE_MAP_TILE_URL:?set VITE_MAP_TILE_URL}

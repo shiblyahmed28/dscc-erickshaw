@@ -145,6 +145,35 @@ describe('licence applications (X3.2)', () => {
     expect(await screen.findByText('opened')).toBeInTheDocument()
   })
 
+  it('follows the homepage link: kind=erickshaw opens the registration, a licence kind only marks its card (H1)', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/apply" element={<ApplyChooserPage />} />
+        <Route path="/apply/erickshaw" element={<p>registration page</p>} />
+      </Routes>,
+      { route: '/apply?kind=erickshaw' },
+    )
+    expect(await screen.findByText('registration page')).toBeInTheDocument()
+  })
+
+  it('marks the garage card for kind=garage and starts nothing (H1)', () => {
+    mocks.apiFetch.mockClear()
+    const { container } = renderWithProviders(
+      <Routes>
+        <Route path="/apply" element={<ApplyChooserPage />} />
+      </Routes>,
+      { route: '/apply?kind=garage' },
+    )
+    const marked = container.querySelectorAll('[data-chosen="true"]')
+    expect(marked).toHaveLength(1)
+    expect(
+      within(marked[0] as HTMLElement).getByRole('button', {
+        name: lic.apps.chooser.cards.GARAGE_LICENCE.title,
+      }),
+    ).toBeInTheDocument()
+    expect(mocks.apiFetch).not.toHaveBeenCalled()
+  })
+
   it('opens the manufacturer card (X5.1)', () => {
     renderWithProviders(<ApplyChooserPage />)
     expect(

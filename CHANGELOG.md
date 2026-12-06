@@ -5,6 +5,10 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [XR-5] — 2026-12-07 — Review of H1 (public homepage, `/erickshaw/` prefix)
+
+PASS WITH FIXES (`docs/reports/review-XR-5.md`). **Fixed:** the citizen chooser honours the homepage card's `kind` (e-rickshaw → its page; a licence card is marked, never started); the track card opens the citizen's applications; `make nginx-test` works again and tests the generated `config.js` (set and default); the default `HOME_APPLY_URL_TEMPLATE` was mangled; unknown homepage pages show the homepage's own 404; the production bundle's API base follows `PUBLIC_BASE_PATH`; the Blockers in `docs/DEPLOY_SPECTRUMBD.md` are now honest. **Gaps:** no Medium font weight; inline styles on the 404 page blocked by the CSP; a prefixed production build and a login under the prefix are unproven. **Bugs:** 8 fixed. **Manual tests:** H1 §10 are the human's, plus one login under `make up-prefix`/a prefixed build.
+
 ## [XR-4] — 2026-12-07 — Review of X8.1, X8.2 ★ (reports, SMS) and the X8 audit
 
 PASS WITH FIXES (`docs/reports/review-XR-4.md`, `docs/reports/audit-phase-X8.md`). **Fixed:** a one-time code (or set-password token) is erased from the SMS outbox once its row is final; the provider-fault alert hour counts from now and is claimed under a lock; OTP limits are counted and written under a per-contact lock; no SMS `Message` says SENT when SMS is switched off; production refuses `SMS_PROVIDER=mock` unless `SMS_ALLOW_MOCK=true`, an unknown provider and a non-https gateway URL; XLSX and CSV exports carry the Bangla headings. One X8.2 test moved to the new rule (it asserted the code stayed in the outbox after sending: rule 17). **Gaps:** see the report's Deferred list (per-event SMS setting not registered; X8.1 ignored filters, report 13 refunds). **Bugs:** 6 fixed, none open that is new. **Manual tests:** X8.2 §10 are the human's.
