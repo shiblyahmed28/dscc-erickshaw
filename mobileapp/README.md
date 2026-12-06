@@ -41,6 +41,10 @@ In the app: Settings → Server → "USB cable" → Test connection → OK. With
 3. In the app: Settings → Server → "Wi-Fi" → type the IP → Test connection.
 4. Or build an APK with the IP inside: `make mobile-apk-wifi IP=192.168.1.20` (M4.1).
 
+## 4b. Live server (after M5.1)
+
+Build `make mobile-apk-live` and install it: the app talks to `https://spectrumbd.net/erickshaw/` (the VM). Officers use their accounts on the VM. Details: M5.1 and `docs/DEPLOY_VM_GUIDE.md`.
+
 ## 5. Make targets (repo root)
 
 | Target | Does |
@@ -50,6 +54,7 @@ In the app: Settings → Server → "USB cable" → Test connection → OK. With
 | `make mobile-run` | run on the connected phone or emulator |
 | `make mobile-apk` | release APK (demo signing) |
 | `make mobile-apk-wifi IP=…` | APK pointing at the laptop over Wi-Fi |
+| `make mobile-apk-live` | APK pointing at the live server (M5.1) |
 
 ## 6. Accounts
 

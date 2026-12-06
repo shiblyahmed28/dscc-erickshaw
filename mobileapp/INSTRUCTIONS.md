@@ -44,7 +44,7 @@ Advice:
 | 7 | When the last sub-phase of a phase is checked: **new chat**, checking model | `/m-audit M0` |
 | 8 | Do the manual tests listed in `mobileapp/docs/audits/audit-M0.md`. The phase is done when the audit says PASSED | – |
 
-Order: M0.1 → M0.2 → M0.3 → **audit M0** → M1.1 → M1.2 → M1.3 → **audit M1** (now the demo core works) → M2.1 → M2.2 → **audit M2** → M3.1 → M3.2 → **audit M3** → M4.1 → **audit M4**.
+Order: M0.1 → M0.2 → M0.3 → **audit M0** → M1.1 → M1.2 → M1.3 → **audit M1** (now the demo core works) → M2.1 → M2.2 → **audit M2** → M3.1 → M3.2 → **audit M3** → M4.1 → **audit M4** → (deploy the system on the VM with X10.6) → M5.1 → **audit M5**.
 
 `TODO.md` is the memory between chats. Every command reads it at the start and updates it at the end. If a chat dies, open a new one and run `/m-where`.
 

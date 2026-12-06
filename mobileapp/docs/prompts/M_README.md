@@ -15,5 +15,6 @@ Run them in this order. How: `../../INSTRUCTIONS.md`.
 | 9 | M3.1 | Search by registration number, NID, mobile or licence number | app + backend | [M3.1-search.md](M3.1-search.md) |
 | 10 | M3.2 | Home screen, recent scans and settings | app + backend | [M3.2-home-and-settings.md](M3.2-home-and-settings.md) |
 | 11 | M4.1 | Icon, splash, demo APK and demo script | app | [M4.1-demo-release.md](M4.1-demo-release.md) |
+| 12 | M5.1 | Connect the app to the live server (spectrumbd.net) | app + backend | [M5.1-live-server-spectrumbd.md](M5.1-live-server-spectrumbd.md) |
 
 After each sub-phase: new chat → `/m-check <ID>`. After the last sub-phase of a phase: new chat → `/m-audit M<n>`.

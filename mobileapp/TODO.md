@@ -231,6 +231,31 @@ Prompt: `docs/prompts/M4.1-demo-release.md`
 - [ ] `/m-audit M4` passed (report `docs/audits/audit-M4.md`)
 - [ ] Phase M4 marked done in STATUS.md
 
+## Phase M5 Live server (spectrumbd.net)
+
+### [ ] M5.1 — Connect the app to the live server (spectrumbd.net)
+
+Prompt: `docs/prompts/M5.1-live-server-spectrumbd.md`
+
+- [ ] **M5.1-1** `mobileapp/API.md` and README hold the real live URLs (taken from the VM, not guessed).
+- [ ] **M5.1-2** Server settings has the Live preset; the live APK uses it by default.
+- [ ] **M5.1-3** 📱 Login on a phone with a VM officer account works (password + authenticator).
+- [ ] **M5.1-4** 📱 Scanning a QR printed from the VM opens that profile with the VM's data.
+- [ ] **M5.1-5** 📱 A case filed from the phone appears on the VM's officer web portal and the owner's citizen page.
+- [ ] **M5.1-6** 📱 Search by registration number finds a VM vehicle.
+- [ ] **M5.1-7** No certificate check is disabled; HTTP is allowed only for local issuers.
+- [ ] **M5.1-8** `make mobile-check` passes; `make mobile-apk-live` builds.
+
+- **Built by / checked by:** – / –
+- **Gaps:** –
+- **Bugs found / fixed / open:** –
+- **Manual test:** waiting
+
+### Phase M5 audit
+
+- [ ] `/m-audit M5` passed (report `docs/audits/audit-M5.md`)
+- [ ] Phase M5 marked done in STATUS.md
+
 ## Follow-ups (found during work, outside the current sub-phase)
 
 - none yet

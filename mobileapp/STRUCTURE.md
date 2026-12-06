@@ -6,7 +6,7 @@ mobileapp/
 ├── ARCHITECTURE.md  STRUCTURE.md  API.md  DATABASE.md  UI_GUIDE.md  TESTING.md
 ├── DECISIONS.md  TODO.md  STATUS.md  CHANGELOG.md  DEMO.md (M4.1)
 ├── docs/
-│   ├── prompts/        M0.1 … M4.1 prompts, M_README.md
+│   ├── prompts/        M0.1 … M5.1 prompts, M_README.md
 │   └── audits/         audit-M0.md … (written by /m-audit)
 ├── pubspec.yaml  analysis_options.yaml  l10n.yaml
 ├── assets/

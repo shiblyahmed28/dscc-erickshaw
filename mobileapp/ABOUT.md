@@ -24,6 +24,10 @@ The server decides what each officer may do, using the roles and permissions fro
 6. Search by registration number, NID, mobile or licence number.
 7. Home with today's numbers, recent scans and cases; settings for language, theme and server.
 
+## Live server
+
+The app is built and tested on the laptop first (M0–M4). M5.1 points it at the live system at `https://spectrumbd.net/erickshaw/` (VM 36.255.69.12), so officers scan real QR codes and see the data stored on the VM.
+
 ## Not in the demo app
 
 These items are left out on purpose:
@@ -32,7 +36,7 @@ These items are left out on purpose:
 - biometric lock
 - accident reports
 - maps
-- the citizen app
+- the citizen app (a separate project later; this app is for officers only)
 - Play Store release
 - the AI chatbot
 

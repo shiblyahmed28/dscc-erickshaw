@@ -1,5 +1,7 @@
 # Phase M pack (DSCC Officer app) — install
 
+**Update of 7 Dec 2026:** replace the whole `mobileapp/` folder and `.kilo/commands/` with this pack's copies (nothing was built yet, so nothing is lost). New: M5.1 (live server), officer-only rule, HTTPS rules.
+
 This pack replaces the earlier mobile pack (`dscc-revision-M-pack.zip`, 29 Nov). That pack was never used; if you unzipped it, delete these before you continue:
 
 - `mobileapp/`
@@ -28,7 +30,7 @@ Then read `mobileapp/INSTRUCTIONS.md` and start with `/m-where` in Kilo Code.
 
 ## Before you start
 
-Phase M expects Revision X to be finished, with these in place:
+Phase M expects Revision X **and X10.1–X10.7** to be finished (roles reorganised in X10.1, ports from `.env` in X10.2, starter data in X10.4), and M5.1 needs the system deployed on the VM (X10.6), with these in place:
 - the licence QR (X3.1)
 - cases and fines with payer rules (X4.1)
 - the offence master (X1.3)

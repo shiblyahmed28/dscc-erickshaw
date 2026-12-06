@@ -78,7 +78,7 @@ Update the docs the prompt lists in "Update docs":
   - set "Current sub-phase" to the next one
 - `mobileapp/STATUS.md`:
   - the Now table
-  - the progress `n/11`
+  - the progress `n/12`
   - one session-log line
 - `mobileapp/CHANGELOG.md`
 - `mobileapp/DECISIONS.md` (only if you decided something)

@@ -19,7 +19,7 @@
 | `CHANGELOG.md` | What changed per sub-phase | everyone |
 | `DEMO.md` | The 10-minute demo script (written in M4.1) | you |
 | `docs/prompts/M_README.md` | Prompt index | you |
-| `docs/prompts/M*.md` | The 11 sub-phase prompts | the AI |
+| `docs/prompts/M*.md` | The 12 sub-phase prompts | the AI |
 | `docs/audits/audit-M*.md` | Phase audit reports (written by `/m-audit`) | you |
 | `../.kilo/commands/m-where.md` | `/m-where`: where are we, next command | Kilo Code |
 | `../.kilo/commands/m-subphase.md` | `/m-subphase <ID>`: build → check → test → fix → verify → record → commit | Kilo Code |
