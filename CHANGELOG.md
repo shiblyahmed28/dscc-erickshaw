@@ -5,6 +5,19 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [XR-2] — 2026-12-07 — Review of X6.1 ★, X6.2, X6.3 (driving licence)
+### Fixed
+- X6.1: the counter entry is one transaction (a refused form left a person and an application holding the per-NID place); the driving age is checked at the creation as well as the submit (ADR-X77; the counter test that expected 201 for a child now expects 422 — the rule changed, not the test's strictness); `DL_MIN_AGE` has no code default.
+- X6.2: a recorded sitting ends its booking `DONE` (the retake could not be booked); a retake booking is `EXAM_SCHEDULED` again and a cancelled one goes back to `EXAM_FAILED`; the exam writes lock the application first (two sheets at once broke the cap); the exam date is bounded (`DL_EXAM_DATE_INVALID`); the exam is scoped by every exam permission; the outcome is translated.
+- X6.3: migration `licensing/0009_xr2_legacy_card_validity` — a mapped old driver card keeps its own last day and is `EXPIRED` when it has passed (it had five new years and stayed ACTIVE).
+- Tests that could not fail were tightened (the retired type, the old rows readable, the age message, the migration-reverse case `licensing → 0007`). The photo test's setup after ADR-X76; a `mypy` guard in `person.services`. The RBAC generated section regenerated.
+### Added
+- `apps/driving/tests/test_xr2_review.py` (17): the wrong role on verification, the resubmit's one invoice, the neutral DRIVING-limit refusal, the exam API's 403/404 cases, the concurrency of two sheets, the validity setting, the assignment rule with an expired and a suspended licence.
+### Gaps
+- See TODO "New from XR-2" (QR for mapped cards, Blue Book, NID date-of-birth mismatch, double SMS to check in XR-4).
+### Manual tests
+- Repeat X6.2's: fail, then book the retake from the exam page. X6.1: a counter entry with a wrong field, then corrected, is accepted.
+
 ## [XR-1] — 2026-12-07 — Review of X5.5 (manufacturer reports)
 ### Fixed
 - Tests: production counts compared with independent database counts (sold, registered, frozen present); the row cap and `truncated` flag; citizen and permissionless-role refusals on both endpoints. Page: approved and frozen columns, translated model status.

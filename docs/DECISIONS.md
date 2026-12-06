@@ -157,6 +157,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X74 | A citizen may appeal a rejected licence application from the portal | Accepted (2026-12-06) |
 | ADR-X75 | A receipt's link carries the public page its QR opens | Accepted (2026-12-06) |
 | ADR-X76 | A person's photo may come from their own application's document | Accepted (2026-12-06) |
+| ADR-X77 | The driving age is checked at the creation as well as the submit; a sitting closes its booking; the exam date is bounded; a mapped old card keeps its own last day | Accepted (XR-2, 2026-12-07) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -2366,3 +2367,35 @@ audit test would fail without this fix.
 `apps/driving/tests/test_x6_audit_regressions.py` **error together** when run in one pytest
 session and **pass alone**. That is a leak between them, of the same shape as the old leaks
 #1/#2/#3 (H.3), and it must be found before the suite is called green.
+
+### ADR-X77 The driving age is checked at the creation as well as the submit; a sitting closes its booking; the exam date is bounded; a mapped old card keeps its own last day (XR-2, 2026-12-07)
+
+**Context.** The XR-2 review of X6.1–X6.3 (`docs/reports/review-XR-2.md`) found four places where
+the built behaviour and the rules disagreed. The review prompt (`docs/prompts/XR-review-puku-work.md`
+§6.2) asks for "minimum age and per-NID limit at create **and** submit"; the age was checked at the
+submit only (ADR-X52), so an under-age application held the person's DRIVING place. A recorded
+exam left its booking `SCHEDULED`, so the retake could not be booked (`APPOINTMENT_EXISTS`) and a
+retake booking left the application `EXAM_FAILED`. The examiner's exam date was taken on trust. And
+`licensing/0008` gave every mapped W9.2 driver card the five years of a new DRIVING licence and
+copied `ACTIVE`, so a card that ended in 2025 was valid to 2029.
+
+**Decision.**
+1. **The age is checked when the application is started** (`licence_apps.register_form(…,
+   eligible=…)`, driving's `services.assert_person_eligible`) **and again at the submit and the
+   resubmit** (the register may change in between). ADR-X52's flag at the save stays for a date of
+   birth corrected after the creation. The counter entry is **one transaction**: a refusal leaves no
+   person, no application and no per-NID place behind.
+2. **A recorded sitting ends its booking `DONE`** (the score sheet's own appointment, or the one
+   booked for that day); a booking in the future cannot be closed by an attempt. A retake booking
+   moves the application to `EXAM_SCHEDULED`; a booking that ends without an attempt returns it to
+   `EXAM_FAILED` when there was one before. The application row is locked first by every exam write.
+3. **The exam date is today or a day in the past that is not before the learner permit began**
+   (`DL_EXAM_DATE_INVALID`); the rules are judged on that day as well as today.
+4. **A mapped old card keeps its own `expiry_date`, and a card whose day has passed is `EXPIRED`**
+   (`licensing/0009_xr2_legacy_card_validity`; `0008` is committed and not edited, AGENTS.md rule 12).
+   The mapped rows still have no QR token and serve the old card's PDF (a follow-up).
+
+**Consequences.** Tests that started an under-age application to test the submit's refusal now
+correct the register's date of birth after the creation (`test_x61_*`, `test_x6_audit_regressions`);
+the counter test that expected 201 for a child now expects 422 and nothing left behind. The
+migration-reverse case for `licensing` goes back to `0007` (back to `0008` was a no-op).

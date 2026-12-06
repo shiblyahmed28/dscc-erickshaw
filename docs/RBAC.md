@@ -286,7 +286,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 146 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 148 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 12 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
@@ -308,9 +308,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 151 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 153 |
 
-### Permissions (151) and the default roles that hold them
+### Permissions (153) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -366,12 +366,12 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `invoice.cancel` | finance | ACTION | Cancel invoice | dscc_admin, finance_officer |
 | `invoice.create` | finance | ACTION | Create invoice | dscc_admin, finance_officer |
 | `page.revenue` | finance | PAGE | Fees & revenue | auditor, collection_desk, data_entry_operator, dscc_admin, finance_officer, officer, police_admin, police_operator |
-| `settings.dscc.refund` | finance | ACTION | Refund settings | dscc_admin |
 | `payment.record_counter` | finance | ACTION | Record counter payment | collection_desk, data_entry_operator, dscc_admin, finance_officer, officer, police_admin, police_operator |
 | `payment.record_dscc` | finance | ACTION | Record DSCC payments | collection_desk, data_entry_operator, dscc_admin, finance_officer, officer |
 | `payment.record_police` | finance | ACTION | Record treasury payments | dscc_admin, police_admin, police_operator |
 | `payment.reverse` | finance | ACTION | Reverse payment | dscc_admin, finance_officer |
 | `reconciliation.manage` | finance | ACTION | Manage reconciliation | dscc_admin, finance_officer |
+| `settings.dscc.refund` | finance | ACTION | Refund settings | dscc_admin |
 | `settings.fees_manage` | finance | ACTION | Manage fees | dscc_admin |
 | `garage.manage` | garage | ACTION | Manage garages | dscc_admin, officer |
 | `page.garages` | garage | PAGE | Garages & charging | auditor, dscc_admin, garage_inspector, officer |
@@ -399,7 +399,6 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `chassis.unfreeze` | manufacturer | ACTION | Unfreeze a chassis | cro, dscc_admin, verification_officer |
 | `chassis.verify` | manufacturer | ACTION | Verify submitted chassis | dscc_admin, verification_officer |
 | `chassis.view` | manufacturer | ACTION | View chassis information | auditor, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_operator, police_viewer, verification_officer |
-| `settings.dscc.chassis` | manufacturer | ACTION | Chassis settings | dscc_admin |
 | `manufacturer.apply` | manufacturer | ACTION | Apply for renewal, models and quota | dscc_admin, manufacturer_admin |
 | `manufacturer.chassis_manage` | manufacturer | ACTION | Prepare and submit chassis | dscc_admin, manufacturer_admin, manufacturer_user |
 | `manufacturer.issue_licence` | manufacturer | ACTION | Issue a manufacturer licence | dscc_admin, licence_issuer |
@@ -407,6 +406,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `page.chassis_review` | manufacturer | PAGE | Chassis review | auditor, cro, dscc_admin, verification_officer |
 | `page.manufacturer` | manufacturer | PAGE | Manufacturer portal | auditor, dscc_admin, manufacturer_admin, manufacturer_user |
 | `page.speedometers` | manufacturer | PAGE | BUET-approved speedometers | auditor, dscc_admin, licence_verification_officer |
+| `settings.dscc.chassis` | manufacturer | ACTION | Chassis settings | dscc_admin |
 | `settings.fleet_masters_manage` | manufacturer | ACTION | Manage fleet masters | dscc_admin |
 | `speedometer.manage` | manufacturer | ACTION | Manage speedometers | dscc_admin |
 | `booking.manage` | police_fitness | ACTION | Manage bookings | dscc_admin, police_admin, police_inspector, police_operator |
