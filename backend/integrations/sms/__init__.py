@@ -34,9 +34,22 @@ def sender_name() -> str:
     return str(settings_store.get_value("SMS_SENDER_NAME", default="") or city.get_city().code)
 
 
-def validate_sms_mode(mode: str) -> None:
+def validate_sms_mode(mode: str, *, allow_mock: bool = True) -> None:
     """The real gateway needs its URL, its user and its key. Refuse to start without them: a
-    half-configured gateway would fail every message at the moment it is needed."""
+    half-configured gateway would fail every message at the moment it is needed.
+
+    XR-4: an unknown provider name is refused; the key travels only over ``https://``; production
+    passes ``allow_mock=False`` unless ``SMS_ALLOW_MOCK=true`` (the mock keeps one-time codes in
+    a table and sends no SMS, so a real install must not run it by accident, rule 18)."""
+    if mode not in ("mock", "sendmysms", "bulksmsbd"):
+        raise ValueError(f"SMS_PROVIDER must be 'mock' or 'sendmysms', not {mode!r}")
+    if mode == "mock":
+        if not allow_mock:
+            raise ValueError(
+                "SMS_PROVIDER=mock sends no text message: use SMS_PROVIDER=sendmysms, or set "
+                "SMS_ALLOW_MOCK=true for a demo install."
+            )
+        return
     if mode != "sendmysms":
         return
     missing = [
@@ -49,6 +62,8 @@ def validate_sms_mode(mode: str) -> None:
             f"SMS_PROVIDER=sendmysms needs {', '.join(missing)} in the environment: the gateway "
             "cannot be reached without them."
         )
+    if not str(getattr(settings, "SMS_API_URL", "")).strip().lower().startswith("https://"):
+        raise ValueError("SMS_API_URL must start with https:// (the key is sent to it).")
 
 
 __all__ = [

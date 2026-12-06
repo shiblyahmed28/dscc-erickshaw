@@ -408,13 +408,14 @@ def test_without_an_alert_address_nobody_is_mailed(
     assert row.status == SmsStatus.FAILED_PROVIDER  # the row still says what happened
 
 
-def test_the_otp_row_keeps_the_text_for_a_retry_but_the_log_hides_it():
-    """The code must survive a retry, but the SMS log never shows it."""
+def test_the_otp_row_is_marked_and_keeps_no_code_once_sent():
+    """XR-4: the row is marked ``is_otp`` and, once sent, no longer holds the code at all (the
+    retry case is in ``test_an_otp_row_keeps_its_text_while_a_retry_is_pending…``)."""
     from apps.iam import otp
 
     otp.issue(purpose="SIGNUP", channel="SMS", target="+8801712345678")
     row = SmsMessage.objects.get(is_otp=True)
-    assert row.text  # a retry can go out
+    assert row.text == ""  # sent: nothing left to retry, so nothing is kept
     assert row.to_number == "+8801712345678"
     assert row.is_otp is True
 
@@ -455,3 +456,111 @@ def test_the_event_message_and_the_outbox_row_never_disagree(admin, world, app, 
     assert row.status == SmsStatus.SENT
     assert message.status == "SENT"
     assert message.sent_at is not None
+
+
+# ------------------------------------------------------------------ XR-4: no code left in the log
+
+
+def test_a_sent_otp_row_keeps_no_code_but_an_event_row_keeps_its_text(settings):
+    """The one-time code (or a set-password link) is erased from the outbox once the row is final;
+    an event text is kept (the log shows it). Fails if ``_scrub`` is removed."""
+    settings.SMS_PROVIDER = "mock"
+    otp = sms_service.queue(to_number="+8801712345678", text="Code 482913.", is_otp=True)
+    event = sms_service.queue(to_number="+8801712345678", text="App approved.")
+    assert otp is not None and event is not None
+    otp.refresh_from_db()
+    event.refresh_from_db()
+    assert otp.status == SmsStatus.SENT and otp.is_otp
+    assert otp.text == ""
+    assert "482913" not in otp.text
+    assert "approved" in event.text
+
+
+def test_an_otp_row_keeps_its_text_while_a_retry_is_pending_and_loses_it_after(
+    settings, monkeypatch
+):
+    settings.SMS_PROVIDER = "sendmysms"
+    settings.SMS_API_URL = "https://sendmysms.net/api.php"
+    settings.SMS_API_USER = "shibly"
+    settings.SMS_API_KEY = API_KEY
+    answers = [requests.Timeout("too slow"), _error("Incorrect phone number")]
+
+    def _http(url, **kwargs):
+        reply = answers.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(providers_module.requests, "post", _http)
+    row = _row(text="DSCC: code 482913", is_otp=True)
+    assert sms_service.send(row.pk) == SmsStatus.PENDING
+    row.refresh_from_db()
+    assert row.text == "DSCC: code 482913"  # the retry still needs it
+    row.next_attempt_at = timezone.now() - timedelta(seconds=1)
+    row.save(update_fields=["next_attempt_at"])
+    assert sms_service.send(row.pk) == SmsStatus.FAILED_PERMANENT
+    row.refresh_from_db()
+    assert row.text == ""
+
+
+def test_a_switched_off_sms_creates_no_message_that_says_sent(admin, world, app, settings, seeded):
+    """XR-4: with ``SMS_ENABLED`` off, no SMS ``Message`` exists at all (before: it was marked
+    SENT for a text that never went out)."""
+    from apps.core import events, settings_store
+    from apps.notify import matrix, services
+    from apps.notify.models import Message
+
+    app.applicant_person.mobile = "01712344521"
+    app.applicant_person.save()
+    matrix.set_cell(
+        actor=admin, event_code="application.approved", audience="APPLICANT", channels=["SMS"]
+    )
+    settings.SMS_PROVIDER = "mock"
+    settings_store.save_current("SMS_ENABLED", False, group="system")
+    log = events.emit("application.approved", payload={"application_id": app.pk})
+    services.handle_event(log.pk)
+    assert not Message.objects.filter(event=log, channel="SMS").exists()
+    assert not SmsMessage.objects.filter(event=log).exists()
+
+
+def test_the_fault_alert_hour_is_counted_from_now_not_from_the_row(settings):
+    """XR-4: an old row failing now is judged against the clock, so a fresh alert an hour and a
+    half ago does not silence a new outage, and one ten minutes ago does."""
+    old = _row(status=SmsStatus.PENDING)
+    SmsMessage.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=3))
+    old.refresh_from_db()
+
+    def alerts() -> int:
+        return EventLog.objects.filter(code=sms_service.FAULT_ALERT_EVENT).count()
+
+    sms_service._alert_fault(old)
+    assert alerts() == 1
+    sms_service._alert_fault(old)  # inside the hour: silent, although the row is 3 days old
+    assert alerts() == 1
+    EventLog.objects.filter(code=sms_service.FAULT_ALERT_EVENT).update(
+        at=timezone.now() - timedelta(minutes=90)
+    )
+    sms_service._alert_fault(old)
+    assert alerts() == 2
+
+
+def test_the_startup_check_refuses_an_unknown_provider_http_and_the_mock_in_production():
+    from integrations.sms import validate_sms_mode
+
+    with pytest.raises(ValueError):
+        validate_sms_mode("sendmysm")
+    with pytest.raises(ValueError):
+        validate_sms_mode("mock", allow_mock=False)
+    validate_sms_mode("mock", allow_mock=True)
+
+
+def test_the_gateway_url_must_be_https(settings):
+    from integrations.sms import validate_sms_mode
+
+    settings.SMS_API_USER = "u"
+    settings.SMS_API_KEY = "k"
+    settings.SMS_API_URL = "http://sendmysms.net/api.php"
+    with pytest.raises(ValueError, match="https"):
+        validate_sms_mode("sendmysms")
+    settings.SMS_API_URL = "https://sendmysms.net/api.php"
+    validate_sms_mode("sendmysms")

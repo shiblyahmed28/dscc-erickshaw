@@ -361,3 +361,23 @@ def test_the_catalogue_endpoint_carries_the_status_options(full, admin):
     body = api(admin).get(R + "fixed/reports/").json()
     entry = next(e for e in body["reports"] if e["key"] == "fines")
     assert "FILED" in entry["status_options"]
+
+
+def test_an_xlsx_and_a_csv_export_have_bangla_headings_not_column_ids():
+    """XR-4: the first row of an XLSX or CSV carries the Bangla heading (the PDF always did)."""
+    import io
+
+    from openpyxl import load_workbook
+
+    from apps.reports import labels as report_labels
+    from apps.reports.services import _build_csv, _build_xlsx
+
+    columns = ("registration_no", "ward")
+    headings = [report_labels.label(c) for c in columns]
+    assert headings[0][0] != "registration_no"
+    sheet = load_workbook(io.BytesIO(_build_xlsx(columns, [], headings))).active
+    assert [c.value for c in sheet[1]] == [h[0] for h in headings]
+    first = _build_csv(columns, [], headings).decode("utf-8-sig").splitlines()[0]
+    assert first.split(",")[0] == headings[0][0]
+    # without headings the id is the fallback (older callers)
+    assert _build_csv(columns, []).decode("utf-8-sig").splitlines()[0] == "registration_no,ward"

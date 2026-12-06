@@ -5,6 +5,10 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [XR-4] — 2026-12-07 — Review of X8.1, X8.2 ★ (reports, SMS) and the X8 audit
+
+PASS WITH FIXES (`docs/reports/review-XR-4.md`, `docs/reports/audit-phase-X8.md`). **Fixed:** a one-time code (or set-password token) is erased from the SMS outbox once its row is final; the provider-fault alert hour counts from now and is claimed under a lock; OTP limits are counted and written under a per-contact lock; no SMS `Message` says SENT when SMS is switched off; production refuses `SMS_PROVIDER=mock` unless `SMS_ALLOW_MOCK=true`, an unknown provider and a non-https gateway URL; XLSX and CSV exports carry the Bangla headings. One X8.2 test moved to the new rule (it asserted the code stayed in the outbox after sending: rule 17). **Gaps:** see the report's Deferred list (per-event SMS setting not registered; X8.1 ignored filters, report 13 refunds). **Bugs:** 6 fixed, none open that is new. **Manual tests:** X8.2 §10 are the human's.
+
 ## [XR-3] — 2026-12-07 — Review of X7.1, X7.2, X7.3 (garage and charging licence)
 
 PASS WITH FIXES (`docs/reports/review-XR-3.md`). **Fixed:** the vehicle "garage licence ended" flag now follows the licence (suspended, cancelled or ended), not the mirror column (ADR-X59 point 3); the holder gets one expiry message, not two; two missing X7.1 tests (charging ticked without its section; limits per kind). **Tests:** garage, notify, fleet, geo, licensing apps — 832 passed. **Gaps:** hand-made charging points (decision for the human), Rule 11(7) not enforced, N+1 queries on the garage map. **Bugs:** 2 fixed, none open. **Manual tests:** none new.

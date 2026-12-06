@@ -15,10 +15,12 @@ import hashlib
 import hmac
 import secrets
 from datetime import timedelta
+from typing import Any
 from uuid import UUID
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db import connection, transaction
 from django.db.models import F
 from django.utils import timezone
 
@@ -203,6 +205,36 @@ def issue(
     """
     now = timezone.now()
     thash = target_hash(channel, target)
+    # XR-4 (hard rule 5): the limits are counted and the row written under one lock per contact, so
+    # parallel requests cannot all see "none yet" and each send a paid SMS
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [thash])
+        return _issue_locked(
+            purpose=purpose,
+            channel=channel,
+            target=target,
+            ip=ip,
+            user=user,
+            send=send,
+            lang=lang,
+            now=now,
+            thash=thash,
+        )
+
+
+def _issue_locked(
+    *,
+    purpose: str,
+    channel: str,
+    target: str,
+    ip: str | None,
+    user: User | None,
+    send: bool,
+    lang: str,
+    now: Any,
+    thash: str,
+) -> Otp:
     _check_limits(thash=thash, purpose=purpose, ip=ip, now=now, channel=channel, target=target)
     code = "".join(str(secrets.randbelow(10)) for _ in range(settings.OTP_LENGTH))
     otp = Otp(

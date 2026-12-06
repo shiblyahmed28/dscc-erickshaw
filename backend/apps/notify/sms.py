@@ -6,8 +6,9 @@ the gateway is called, so a message that never arrives can be seen and explained
 
 Three things are worth knowing:
 
-* **The code of a one-time message is never stored.** Such a row carries ``is_otp`` and no text;
-  the log shows "OTP (hidden)".
+* **The code of a one-time message is not kept.** Such a row carries ``is_otp``; its text is
+  needed only while a retry may still go out, and is erased the moment the row reaches a final
+  status (sent or failed for good). The log shows "OTP (hidden)" either way.
 * **A retry never sends twice.** The row is locked while it is being sent and the status moves
   from ``PENDING`` only after the gateway has answered, so two workers cannot both send.
 * **A fault of the gateway is not our fault.** A wrong key or an empty account stops the retrying
@@ -21,7 +22,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
@@ -39,6 +40,7 @@ BACKOFF_MINUTES = (1, 5, 15)
 #: the reason the administrator is told about a broken gateway, at most once an hour
 FAULT_ALERT_EVENT = "sms.provider_fault"
 FAULT_ALERT_INTERVAL = timedelta(hours=1)
+_FAULT_LOCK = 8_200_001  # the advisory-lock key of the alert claim
 
 
 # ------------------------------------------------------------------ the outbox
@@ -90,9 +92,9 @@ def queue(
     Returns the row (its status says what happened) or ``None`` when SMS is switched off or the
     recipient has no number.
 
-    An OTP row carries the text too — a retry needs it — but the row is marked ``is_otp``, so the
-    SMS log shows "OTP (hidden)" and never the code. The authoritative copy of the code is the
-    hash in ``iam_otp``; this one is the delivery log.
+    An OTP row carries the text only until its last attempt (a retry needs it) and is erased then
+    (``_scrub``); the row is marked ``is_otp``, so the SMS log shows "OTP (hidden)" and never the
+    code. The authoritative copy of the code is the hash in ``iam_otp``.
 
     ``max_chars`` raises the limit for this message only — the set-password link needs room for
     its URL, and a cut URL is a broken link.
@@ -162,6 +164,7 @@ def send(row_id: Any) -> str:
             row.attempts += 1  # the count of tries, so the log shows "1" for a first-try success
             row.provider_response = result.text[:500]
             row.error = ""
+            _scrub(row)
             row.save(
                 update_fields=[
                     "status",
@@ -169,6 +172,7 @@ def send(row_id: Any) -> str:
                     "attempts",
                     "provider_response",
                     "error",
+                    "text",
                     "updated_at",
                 ]
             )
@@ -203,6 +207,7 @@ def _fail(row: SmsMessage, outcome: SmsOutcome, message: str) -> str:
             row.next_attempt_at = timezone.now() + timedelta(minutes=wait)
             row.status = SmsStatus.PENDING
             row.error = row.provider_response
+    _scrub(row)
     row.save(
         update_fields=[
             "attempts",
@@ -210,10 +215,18 @@ def _fail(row: SmsMessage, outcome: SmsOutcome, message: str) -> str:
             "error",
             "provider_response",
             "next_attempt_at",
+            "text",
             "updated_at",
         ]
     )
     return str(row.status)
+
+
+def _scrub(row: SmsMessage) -> None:
+    """Erase the text of a one-time message once no retry can need it (hard rule 17: a code or a
+    set-password token is not kept in the clear in the delivery log)."""
+    if row.is_otp and row.status != SmsStatus.PENDING:
+        row.text = ""
 
 
 # ------------------------------------------------------------------ the provider-fault alert
@@ -228,8 +241,12 @@ def _alert_fault(row: SmsMessage) -> None:
     from apps.core import events
     from apps.core.models import EventLog
 
+    # one claim at a time (two workers failing two rows at once must send one alert), and the
+    # hour is counted from NOW, not from the age of the row that failed (XR-4)
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_FAULT_LOCK])
     last_alert = EventLog.objects.filter(code=FAULT_ALERT_EVENT).order_by("-at").first()
-    if last_alert is not None and row.created_at - last_alert.at < FAULT_ALERT_INTERVAL:
+    if last_alert is not None and timezone.now() - last_alert.at < FAULT_ALERT_INTERVAL:
         return  # already told within the hour
     try:
         events.emit(

@@ -110,6 +110,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-07 — account unknown (env unset) — XR-4 done: X8.1, X8.2 ★ reviewed, X8 audited
+- State: done, PASS WITH FIXES; X8.2 ★ independent review done (`phase-reviewer`). Touched apps 729 passed; ruff, mypy clean on touched files. `make ci` runs in XR-6.
+- Last commit: 91b1e41 fix(garage): review X7.1–X7.3 (the commit before this review)
+- Changed: `notify/sms.py` (`_scrub`, alert clock + lock), `iam/otp.py` (issue under a per-contact lock), `notify/services.py` (no SMS message when off), `integrations/sms/__init__.py` + `config/settings/prod.py` (`SMS_ALLOW_MOCK`, https, provider name), `reports/services.py` (Bangla XLSX/CSV headings); reports `review-XR-4.md`, `audit-phase-X8.md`.
+- Next: `/clear`, then `/subphase XR-5` (Sonnet; review H1).
+- Open questions: register `SMS_ENABLED_<EVENT>` settings (84, or one list)? See the report's Deferred list.
+- Traps: production now needs `SMS_ALLOW_MOCK=true` for the mock SMS (a demo install); a code in `is_otp` rows is erased after sending, so the SMS log cannot show it by design.
+
 ### 2026-12-07 03:41 — account unknown (env unset) — XR-2 done: X6.1 ★, X6.2, X6.3 reviewed
 - State: done, PASS WITH FIXES; the X6.1 ★ independent review is done (`phase-reviewer`). Touched apps 1710 passed; driving vitest 11; lint clean.
 - Last commit: cce1dcc test(driving): review XR-2 — regression tests, ADR-X77, the report

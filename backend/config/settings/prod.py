@@ -32,3 +32,13 @@ try:
     validate_payment_mode(PAYMENT_MODE, allow_mock=env.bool("PAYMENT_ALLOW_MOCK", default=False))
 except ValueError as exc:
     raise ImproperlyConfigured(str(exc)) from exc
+
+from integrations.sms import validate_sms_mode  # noqa: E402
+
+try:
+    validate_sms_mode(
+        env.str("SMS_PROVIDER", default="mock"),
+        allow_mock=env.bool("SMS_ALLOW_MOCK", default=False),
+    )
+except ValueError as exc:
+    raise ImproperlyConfigured(str(exc)) from exc

@@ -58,11 +58,23 @@ def _cell(value: Any) -> Any:
     return value
 
 
-def _build_xlsx(columns: tuple[str, ...], rows: list[dict[str, Any]]) -> bytes:
+def _header_row(columns: tuple[str, ...], headings: list[tuple[str, str]] | None) -> list[str]:
+    """The first row of an XLSX or CSV: the Bangla heading of each column (English when a column
+    has no Bangla one), not the column's id. XR-4: only the PDF used the headings before."""
+    if not headings or len(headings) != len(columns):
+        return list(columns)
+    return [bn or en or cid for (bn, en), cid in zip(headings, columns, strict=True)]
+
+
+def _build_xlsx(
+    columns: tuple[str, ...],
+    rows: list[dict[str, Any]],
+    headings: list[tuple[str, str]] | None = None,
+) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Report"
-    ws.append(list(columns))
+    ws.append(_header_row(columns, headings))
     for row in rows:
         ws.append([_cell(row.get(cid)) for cid in columns])
     buf = io.BytesIO()
@@ -70,10 +82,14 @@ def _build_xlsx(columns: tuple[str, ...], rows: list[dict[str, Any]]) -> bytes:
     return buf.getvalue()
 
 
-def _build_csv(columns: tuple[str, ...], rows: list[dict[str, Any]]) -> bytes:
+def _build_csv(
+    columns: tuple[str, ...],
+    rows: list[dict[str, Any]],
+    headings: list[tuple[str, str]] | None = None,
+) -> bytes:
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(list(columns))
+    writer.writerow(_header_row(columns, headings))
     for row in rows:
         writer.writerow([_cell(row.get(cid)) for cid in columns])
     return buf.getvalue().encode("utf-8-sig")  # a BOM so Excel reads the Bangla (X1.5)
@@ -218,10 +234,10 @@ def _write_export(
     """Write the rows as XLSX, CSV or PDF and store the file."""
     name_base = title_en or title_bn or "report"
     if fmt == ExportFormat.XLSX:
-        data = _build_xlsx(columns, rows)
+        data = _build_xlsx(columns, rows, headings)
         name = f"{name_base}.xlsx"
     elif fmt == ExportFormat.CSV:
-        data = _build_csv(columns, rows)
+        data = _build_csv(columns, rows, headings)
         name = f"{name_base}.csv"
     elif fmt == ExportFormat.PDF:
         data = _build_pdf(title_bn, title_en, headings, columns, rows)
