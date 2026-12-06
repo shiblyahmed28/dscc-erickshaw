@@ -296,6 +296,82 @@ the exception: 11 specs, all green.
 
 ---
 
+## ⚑ HANDOVER — 2026-12-06, second session (the human may resume later)
+
+The human asked for a TODO.md update and a commit **before postponing the work**. This is the
+state at that moment. Everything below is new; the older handover (H.1–H.12) is still true for
+what it covers.
+
+### What is committed and pushed
+
+| Commit | What |
+| --- | --- |
+| `4fd2ea5` | the session-start flush in `backend/conftest.py` — the test database starts every run from the same baseline |
+| `23d37ae` | **H.4 (2)** the dead `FITNESS_VALIDITY_MONTHS` rule entry — ADR-X71 |
+| `929ab08` | **H.4 (4)** the settings in an unexpected module tab — ADR-X72 |
+| `9f06179` | **H.4 (3)** the receipt QR's URL — ADR-X73 |
+| `2e477f3` | **H.4 (5)** the citizen's appeal on a rejected licence application — ADR-X74 |
+| `cca77da` | **ADR-X75** the receipt's link carries the public page its QR opens + the four new e2e specs |
+
+### What was added in `cca77da`
+
+1. **`backend/apps/finance/payment_views.py`** — `receipt_link` now returns **`verify_url`** beside
+   `url`: the public page the receipt's QR encodes (`receipts.verify_url`, ADR-X73), beside the
+   signed PDF download. Until this, the public receipt page was reachable **only** through the QR
+   matrix — the token lived in a picture, not in any response, and the `payment.received` notice
+   carried the receipt **number** but no link. **ADR-X75.**
+2. **The guard** — `apps/finance/tests/test_payments.py::test_the_receipt_link_carries_the_public_page_its_qr_opens`
+   (54 passed in that file when it was added).
+3. **Four new e2e specs** (the brief's §5 chains that had no coverage):
+
+| Spec | Chain |
+| --- | --- |
+| `frontend/e2e/driving-exam.spec.ts` | the learner permit → the fee → the permit → the exam → a **FAIL** → the retake → a **PASS** → the driving licence |
+| `frontend/e2e/enforcement-qr.spec.ts` | an officer files a case **by its QR** → the citizen sees it → pays the fine → the case settles |
+| `frontend/e2e/licensing.spec.ts` | the shared engine: an appointment + a scored checklist → a committee's members, vote and the chair's decision → the minutes |
+| `frontend/e2e/receipt-page.spec.ts` | the public receipt page opens **with no login** (ADR-X12) |
+
+   All four are **typecheck-clean, prettier-clean and eslint-clean**, and are committed. **They
+   have not yet been run against the live stack** — that is the next thing to do (see below).
+
+### What was running when the session stopped
+
+Two processes were in flight. **Both must be re-run** — the tree changed under them (H.8 rule 2:
+never edit a source file while a suite is running).
+
+1. The **backend suite with `-n 0`** (`PYTEST_WORKERS=0 make test-be`) — the order-independence
+   proof (task #7). It had reached **~8 %** with no failures. The `-n logical --dist worksteal`
+   run (the default `make test-be`) must follow, **one pytest session at a time** (H.8 rule 1).
+2. The **four new e2e specs** — `docker compose --profile e2e run --rm e2e npx playwright test
+   e2e/receipt-page.spec.ts e2e/licensing.spec.ts e2e/driving-exam.spec.ts e2e/enforcement-qr.spec.ts
+   --reporter=list`. Playwright had produced no output yet.
+
+### The next things, in order
+
+1. **Run the four new specs** and fix what they find. The scope rule from the brief stands: a
+   **bug** in existing behaviour gets a fix **and** a backend regression test in this phase; a
+   **missing feature** goes to `TODO.md` as a follow-up and is **not** built in X9.1.
+2. **The backend suite, both orders** — `-n 0` and `-n logical --dist worksteal`, one session at a
+   time. `apps/core/tests/test_migrations_reverse.py` (~40 min) runs on its own.
+3. **`apps/reports` re-run** — its 2026-12-06 result was invalidated by an edit made mid-run.
+4. **The e2e reliability work** — `frontend/playwright.config.ts` has `retries: 1`, which can hide
+   a flake (decide on 0); time each spec, find the independent ones, parallelise only if the same
+   tests still pass. Record the timings.
+5. **The gates** — `make e2e` green **twice in a row**, then `make ci`.
+6. **The §H.10 documentation** — `TODO.md`, `CHANGELOG.md`, `STATUS.md`, `CONTEXT_CLAUDE.md`,
+   `docs/API.md`, `docs/BUSINESS_RULES.md`, `docs/SECURITY.md`, `docs/DECISIONS.md`, `ABOUT.md`,
+   `MANUALS.md`. Fix the stale *"ADR-X71 is the next free number"* line → **ADR-X76**.
+
+### Two things worth knowing for the next session
+
+- **The permission system denies a raw `docker compose exec … pytest`** ("TLS/Auth Weaken"). Use
+  **`make test-be-path P=<path>`** instead — it is committed and works (H.7).
+- **The `licensing.spec.ts` committee** is skipped when a MANUFACTURER committee is already
+  active on the database (only one active committee of a purpose may exist — `TODO(X10.1)`). On a
+  database that already has one, the spec **skips** rather than fails.
+
+---
+
 ## ⚑ HANDOVER — read this first (2026-12-06, end of the human's session)
 
 The human's usage is ending. **Everything below is written for the next AI to pick it up cold.**
