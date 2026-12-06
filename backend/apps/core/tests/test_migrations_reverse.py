@@ -52,7 +52,9 @@ def _latest(app: str) -> str:
         ("fleet", "0022"),  # X5.3 retiring the interim model review
         ("fleet", "0023"),  # X5.4 the chassis protection fields
         ("iam", "0020"),  # X5.3 model.review leaves the registry
-        ("licensing", "0008"),  # X6.3 the legacy driver card mapping
+        # X6.3 the legacy driver card mapping and XR-2 its validity fix (back to 0007: "0008" was
+        # the latest migration, so that case reversed nothing)
+        ("licensing", "0007"),
         ("core", "0017"),  # X6.2 the driving exam pass mark moves to the driving group
         ("core", "0018"),  # X9.1 H.4 (4) the chassis limits and the refund switches move group
         ("geo", "0007"),  # X7.1 the charging point's owner

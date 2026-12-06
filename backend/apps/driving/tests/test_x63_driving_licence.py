@@ -532,16 +532,30 @@ def test_the_driver_card_type_cannot_be_created_any_more(officer, applicant):
     """The prompt's third test: the retired type cannot be created."""
     with pytest.raises(BusinessRuleError) as caught:
         licence_apps.create(actor=officer, type=T.DRIVER_CARD, applicant=applicant)
-    assert caught.value.code in ("APPLICATION_TYPE_RETIRED", "APPLICATION_TYPE_INVALID")
+    # XR-2: only the retirement's own refusal; "INVALID" would pass with the retirement removed
+    assert caught.value.code == "APPLICATION_TYPE_RETIRED"
 
 
 def test_the_old_driver_licence_rows_stay_readable(officer, applicant):
     """Old cards stay readable: the rows of the retired table are still there to read."""
-    from apps.person.models import DriverLicence
+    from datetime import date
+
+    from apps.person.models import DriverLicence, DriverProfile
 
     # nothing of the retired system is written any more, but the table and its rows remain
     assert DriverLicence._meta.db_table == "person_driver_licence"
-    assert DriverLicence.objects.count() >= 0
+    # XR-2: an old row is read back (the count ">= 0" could never fail)
+    profile = DriverProfile.objects.create(person=applicant, driver_no="OLD-DRV-READ")
+    old = DriverLicence.objects.create(
+        driver_profile=profile,
+        licence_no="OLD-DL-READ",
+        issue_date=date(2024, 3, 1),
+        expiry_date=date(2025, 3, 1),
+        status="ACTIVE",
+    )
+    read = DriverLicence.objects.get(pk=old.pk)
+    assert read.licence_no == "OLD-DL-READ"
+    assert read.driver_profile.person_id == applicant.pk
 
 
 def test_the_retired_type_gets_no_new_policy_and_a_leftover_one_is_closed(officer):
