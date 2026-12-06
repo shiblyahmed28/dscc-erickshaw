@@ -110,6 +110,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-07 02:39 — account unknown (env unset) — XR housekeeping: back to master, XR / X9.3 / X9.4 planned
+- State: done (documents only; `make hygiene` green, relative links checked).
+- Last commit: `8e8cb54` docs: back to master; XR review, X9.3, X9.4 planned (`Refs: XR`).
+- Changed: `puku` was fast-forwarded into `master` and deleted by the human (tag `pre-review`); `AGENTS.md` §8/§10, `CLAUDE.md`, the five commands, `STATUS.md`, `TODO.md` and this file now say `master`; ADR-X45 marked superseded. `X_PLAYBOOK.md` Part C has the XR row, X9.3 (#37) and X9.4 (#38), the new order (… X8.2 → XR-0…XR-6 → X9.1 → X9.3 → X9.4 → X9.2), X9.2 needs X9.4; Part D's X9 exit check extended; `X_PLAYBOOK_ADDITIONS.md` removed. `TODO.md` lists XR-0…XR-6, X9.3, X9.4. `/subphase`, `/where`, `/audit-phase` know XR-<n> (block n of `docs/prompts/XR-review-puku-work.md`), X9.3, X9.4; Revision X count is now /38.
+- Next: `/clear`, `/catchup`, then `/subphase XR-0` (Sonnet; test-suite leaks #2 and #3, `docs/prompts/X9.1-PLAN.md` §6).
+- Open questions: `.claude/settings.json` still allows `git push origin puku` and denies force-pushes to `puku` only by name (the generic `git push --force`/`-f` denials cover `master`); the human may want the allow rule changed to `git push origin master` — not edited here (it changes the agent's own permissions).
+- Traps: older handoff entries, reports and prompts that say `puku` mean `master` now. XR blocks are not counted in the 38.
+
 ### 2026-12-06 04:00 — account unknown (env unset) — H1 and the Phase M pack committed and pushed; the suite is order-dependent
 - State: **H1 committed** (`d0363c8`, `Refs: H1`, 50 files, 4263 insertions) and **pushed** to `origin/puku`, together with **X8.2** (`9ab4928`) and the **Phase M pack** (`790ea62`, `Refs: M`). The Phase M pack is **documentation only** — the officer app's fifteen documents, the eleven prompts under `mobileapp/docs/prompts/` and the four Kilo Code commands (`.kilo/commands/`) — because the Flutter project is created in M0.1 by the human, in Kilo Code, with the Flutter toolchain, `adb` and a phone. **No application code comes with it.**
 - Last commit: `790ea62` (`docs(mobile): the Phase M pack`). The branch `puku` is pushed and in step with `origin/puku`.
