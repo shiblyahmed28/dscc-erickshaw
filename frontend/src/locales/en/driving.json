@@ -103,6 +103,11 @@
     "recordResult": "The result",
     "scoreSheet": "The score sheet",
     "recordAttempt": "Record the attempt",
-    "recordAbsence": "Record an absence"
+    "recordAbsence": "Record an absence",
+    "outcome": {
+      "PASS": "Passed",
+      "FAIL": "Failed",
+      "ABSENT": "Absent"
+    }
   }
 }

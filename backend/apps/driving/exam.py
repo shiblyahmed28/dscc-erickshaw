@@ -315,6 +315,9 @@ def record_attempt(
     """
     from apps.licensing.enums import ChecklistResult, ChecklistRunStatus
 
+    # the application row first (the lock order of the appointment engine): two score sheets
+    # posted at once must not both pass the cap and take the same attempt number (XR-2)
+    _lock_application(app)
     locked = (
         DrivingExamAttempt.objects.select_for_update()
         .filter(run=run)
@@ -324,20 +327,29 @@ def record_attempt(
     if locked is not None:
         raise ConflictError.from_code("DL_EXAM_ALREADY_RECORDED")
     assert_can_attempt(app)
+    day = _exam_day(app, exam_date)
     if run.application_id != app.pk:
         raise BusinessRuleError.from_code("DL_EXAM_NOT_ELIGIBLE")
     if run.status != ChecklistRunStatus.SIGNED:
         raise BusinessRuleError.from_code("CHECKLIST_INCOMPLETE")
     if run.template.kind != CHECKLIST:
         raise BusinessRuleError.from_code("CHECKLIST_KIND_INVALID")
+    # the booking the sitting was held at: the score sheet's own, or the one booked for that day
+    appointment = run.appointment
+    if appointment is None:
+        booked = booked_appointment(app)
+        appointment = booked if booked is not None and booked.date <= day else None
+    if appointment is not None and (
+        appointment.application_id != app.pk or appointment.purpose != PURPOSE
+    ):
+        raise BusinessRuleError.from_code("DL_EXAM_NOT_ELIGIBLE")
 
     outcome = (
         enums.ExamOutcome.PASS if run.result == ChecklistResult.PASS else enums.ExamOutcome.FAIL
     )
-    day = exam_date or timezone.localdate()
     attempt = DrivingExamAttempt(
         application=app,
-        appointment=run.appointment,
+        appointment=appointment,
         run=run,
         attempt_no=next_attempt_no(app),
         outcome=outcome,
@@ -352,6 +364,7 @@ def record_attempt(
     )
     attempt.stamp(actor)
     attempt.save()
+    _close_booking(appointment, actor=actor)
     audit_record(
         actor=actor,
         action=AuditAction.SUBMIT,
@@ -385,6 +398,7 @@ def record_absence(
     """
     from apps.licensing import appointments
 
+    _lock_application(app)
     if not missed_counts_as_attempt():
         appointments.record_outcome(
             actor=actor, appointment=appointment, status=AppointmentStatus.MISSED
@@ -393,7 +407,7 @@ def record_absence(
         return None
 
     assert_can_attempt(app)
-    day = exam_date or appointment.date or timezone.localdate()
+    day = _exam_day(app, exam_date or appointment.date)
     attempt = DrivingExamAttempt(
         application=app,
         appointment=appointment,
@@ -423,6 +437,42 @@ def record_absence(
     )
     _after_attempt(app, actor=actor, attempt=attempt)
     return attempt
+
+
+def _lock_application(app: Any) -> None:
+    """Lock the application row (the first lock of every exam write)."""
+    from apps.workflow.models import Application
+
+    Application.objects.select_for_update().get(pk=app.pk)
+
+
+def _exam_day(app: Any, exam_date: date | None) -> date:
+    """The day of the sitting: today, or a day the examiner gives that is not in the future and
+    not before the learner permit began. The rules (the permit, the wait, the cap) are judged on
+    that day, so a late entry can neither shorten the next wait nor slip past the permit (XR-2).
+    """
+    today = timezone.localdate()
+    day = exam_date or today
+    permit = permit_of(app)
+    if day > today or (permit is not None and permit.valid_from and day < permit.valid_from):
+        raise BusinessRuleError.from_code("DL_EXAM_DATE_INVALID")
+    if day != today:
+        # the rules are judged on the day of the sitting as well as today
+        assert_can_attempt(app, day)
+    return day
+
+
+def _close_booking(appointment: Any, *, actor: Any) -> None:
+    """The sitting is over: the booking it was held at is DONE, so the retake can be booked.
+
+    It stayed SCHEDULED, and the next booking was refused with ``APPOINTMENT_EXISTS`` (XR-2).
+    """
+    from apps.licensing import appointments
+
+    if appointment is not None and appointment.status == AppointmentStatus.SCHEDULED:
+        appointments.record_outcome(
+            actor=actor, appointment=appointment, status=AppointmentStatus.DONE
+        )
 
 
 def _after_attempt(app: Any, *, actor: Any, attempt: DrivingExamAttempt) -> None:
@@ -460,15 +510,19 @@ def sync_state(app: Any, *, actor: Any) -> Any:
     from apps.workflow.enums import ApplicationState
 
     app.refresh_from_db()
-    if app.state in (
-        ApplicationState.EXAM_PASSED,
-        ApplicationState.EXAM_FAILED,
-        ApplicationState.REJECTED,
-    ):
+    if app.state in (ApplicationState.EXAM_PASSED, ApplicationState.REJECTED):
         return app
-    if booked_appointment(app) is None:
+    booked = booked_appointment(app) is not None
+    if booked:
+        # a retake booked after a failure is scheduled again (XR-2: it stayed EXAM_FAILED)
+        if app.state != ApplicationState.EXAM_SCHEDULED:
+            transitions.set_state(app, ApplicationState.EXAM_SCHEDULED, actor=actor)
         return app
-    transitions.set_state(app, ApplicationState.EXAM_SCHEDULED, actor=actor)
+    last = last_attempt(app)
+    if app.state == ApplicationState.EXAM_SCHEDULED and last is not None:
+        # the booking ended without an attempt (cancelled, or an absence that does not count):
+        # the application is back where the last attempt left it
+        transitions.set_state(app, ApplicationState.EXAM_FAILED, actor=actor)
     return app
 
 

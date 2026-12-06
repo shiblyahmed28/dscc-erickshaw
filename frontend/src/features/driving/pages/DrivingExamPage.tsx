@@ -152,7 +152,7 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
               <span className="font-mono">#{a.attempt_no}</span>
               <span>{formatDate(a.exam_date, lang)}</span>
               <StatusChip variant={a.outcome === 'PASS' ? 'good' : 'critical'}>
-                {a.outcome}
+                {t(`exam.outcome.${a.outcome}`, { defaultValue: a.outcome })}
               </StatusChip>
             </li>
           ))}

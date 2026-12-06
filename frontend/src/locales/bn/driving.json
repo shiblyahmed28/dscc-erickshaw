@@ -103,6 +103,11 @@
     "recordResult": "ফলাফল",
     "scoreSheet": "স্কোরশিট",
     "recordAttempt": "চেষ্টা লিখে রাখুন",
-    "recordAbsence": "অনুপস্থিতি লিখে রাখুন"
+    "recordAbsence": "অনুপস্থিতি লিখে রাখুন",
+    "outcome": {
+      "PASS": "উত্তীর্ণ",
+      "FAIL": "অনুত্তীর্ণ",
+      "ABSENT": "অনুপস্থিত"
+    }
   }
 }

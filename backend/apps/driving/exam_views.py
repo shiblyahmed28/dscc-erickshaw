@@ -46,9 +46,26 @@ def _user(request: Request) -> User:
     return cast(User, request.user)
 
 
+def _scoped(request: Request) -> Any:
+    """The driving applications the examiner may reach, scoped by the exam permission they hold.
+
+    It was scoped by ``page.checklists`` alone, so a custom role holding only
+    ``appointment.schedule`` fell back to its own records and got a 404 (XR-2).
+    """
+    from apps.iam.selectors import effective_access
+
+    user = _user(request)
+    access = effective_access(user)
+    held = [perm for perm in (PAGE, FILL, SCHEDULE) if access.scopes_for(perm)]
+    qs = workflow_selectors.scope_applications(user, held[0] if held else PAGE)
+    for perm in held[1:]:
+        qs = qs | workflow_selectors.scope_applications(user, perm)
+    return qs.filter(type=enums.TYPE).distinct()
+
+
 def _app(request: Request, pk: str) -> Any:
     """The driving application of this id, as far as the examiner may reach it."""
-    qs = workflow_selectors.scope_applications(_user(request), PAGE)
+    qs = _scoped(request)
     app = qs.filter(pk=pk, type=enums.TYPE).first()
     if app is None:
         raise NotFound()
@@ -185,7 +202,7 @@ class ExamListView(APIView):
 
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
-        qs = workflow_selectors.scope_applications(_user(request), PAGE).filter(type=enums.TYPE)
+        qs = _scoped(request)
         rows = [
             {
                 "id": str(app.pk),

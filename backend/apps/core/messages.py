@@ -2317,6 +2317,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "শিক্ষানবিশ অনুমতিপত্রের মেয়াদ শেষ, তাই পরীক্ষা দেওয়া যাবে না।",
         "The learner permit has expired, so the exam cannot be sat.",
     ),
+    "DL_EXAM_DATE_INVALID": (
+        "পরীক্ষার তারিখ ভবিষ্যতের বা শিক্ষানবিশ অনুমতিপত্রের আগের হতে পারে না।",
+        "The exam date cannot be in the future or before the learner permit began.",
+    ),
     "DL_EXAM_NOT_BOOKED": (
         "পরীক্ষার সময় নির্ধারিত না হওয়ায় পরীক্ষা দেওয়া যাবে না।",
         "The exam cannot be taken because no time has been set.",

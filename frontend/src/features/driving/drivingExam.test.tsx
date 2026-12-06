@@ -95,6 +95,33 @@ beforeEach(() => {
 })
 
 describe('the driving exam (X6.2)', () => {
+  it('shows an attempt outcome in words, not as its code (XR-2)', async () => {
+    const user = userEvent.setup()
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path === '/driving/exam/applications/') return Promise.resolve(LIST)
+      if (path.startsWith('/driving/exam/applications/'))
+        return Promise.resolve({
+          ...SUMMARY,
+          state: 'EXAM_FAILED',
+          attempts_made: 1,
+          attempts: [
+            { id: 'a1', attempt_no: 1, outcome: 'FAIL', exam_date: '2026-12-01', details: {} },
+          ],
+          last_outcome: 'FAIL',
+        })
+      return Promise.resolve([])
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/driving/exam" element={<DrivingExamPage />} />
+      </Routes>,
+      { route: '/driving/exam' },
+    )
+    await user.click(await screen.findByRole('button', { name: drv.exam.open }))
+    expect(await screen.findByText(drv.exam.outcome.FAIL)).toBeInTheDocument()
+    expect(screen.queryByText('FAIL')).not.toBeInTheDocument()
+  })
+
   it('lists the driving applications waiting for an exam', async () => {
     renderWithProviders(
       <Routes>
