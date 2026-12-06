@@ -37,7 +37,6 @@ EXAMPLES = {
     "MAX_REG_PER_NID": ({"limit": 6, "mode": "BLOCK"}, {"limit": 6, "mode": "STOP"}),
     "REG_VALIDITY_YEARS": (10, -1),
     "ECONOMIC_LIFE_YEARS": (11, 1.5),
-    "FITNESS_VALIDITY_MONTHS": (6, 0),
     "DECISION_SLA_WD": (20, True),
     "REJECTION_NOTICE_WD": (5, None),
     "APPEAL_WINDOW_WD": (15, "10"),
@@ -59,6 +58,28 @@ EXAMPLES = {
 
 def test_examples_cover_every_rule_code():
     assert set(EXAMPLES) == set(rule_schemas.SCHEMAS)
+
+
+def test_the_fitness_validity_is_a_police_setting_and_not_a_rule(admin_user):
+    """The fitness validity has **one** source: the Police master setting (ADR-W-015, X9.1 H.4 (2)).
+
+    The rule-table copy of ``FITNESS_VALIDITY_MONTHS`` was dead — nothing read it, and the
+    certificate's validity comes from ``settings_store.get_value`` (compliance/services.py). The
+    rule editor used to offer it, so a super administrator could change a copy that had no effect.
+    """
+    assert "FITNESS_VALIDITY_MONTHS" not in rule_schemas.SCHEMAS
+    assert not RegulatoryRule.objects.filter(code="FITNESS_VALIDITY_MONTHS").exists()
+    # the rule table refuses the code outright — it is not a rule at all
+    with pytest.raises(BusinessRuleError) as e:
+        change_rule(
+            actor=admin_user,
+            code="FITNESS_VALIDITY_MONTHS",
+            value=6,
+            effective_from=days(30),
+            gazette_ref=REF,
+            reason="test",
+        )
+    assert e.value.code == "RULE_UNKNOWN"
 
 
 @pytest.mark.parametrize("code", sorted(EXAMPLES))

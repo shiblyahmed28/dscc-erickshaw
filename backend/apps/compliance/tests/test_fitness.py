@@ -297,6 +297,31 @@ def test_validity_end_handles_leap_years():
     assert services.validity_end(date(2028, 3, 1)) == date(2029, 2, 28)
 
 
+def test_the_validity_follows_the_police_setting_and_not_the_rule_table(case):
+    """The fitness validity has **one** source: the Police master setting (ADR-W-015, X9.1 H.4 (2)).
+
+    The rule table used to carry a second, dead copy of ``FITNESS_VALIDITY_MONTHS``; a super
+    administrator could change it there and nothing would happen. The certificate must follow the
+    setting the police admins edit — and nothing else.
+
+    The setting is read **on the issue date**, so the dates here are today and later: a change
+    made today does not reach back to a certificate issued before it.
+    """
+    from django.utils import timezone
+
+    from apps.compliance.tests.helpers import police_setting
+
+    today = timezone.localdate()
+    assert services.validity_end(today) == date(today.year + 1, today.month, today.day) - (
+        timedelta(days=1)
+    )  # 12 months, the default
+
+    police_setting("FITNESS_VALIDITY_MONTHS", 6)
+    assert services.validity_end(today) == services.add_months(today, 6) - timedelta(days=1)
+    police_setting("FITNESS_VALIDITY_MONTHS", 24)
+    assert services.validity_end(today) == services.add_months(today, 24) - timedelta(days=1)
+
+
 def test_only_the_traffic_division_may_countersign_and_only_a_pending_certificate(case):
     cert = run(case).certificate
     with pytest.raises(BusinessRuleError) as e:

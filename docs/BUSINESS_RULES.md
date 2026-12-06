@@ -48,7 +48,6 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | `MAX_REG_PER_NID` | `{"limit": 5, "mode": "WARN"}` | Rule 4(8); mode = DSCC decision |
 | `REG_VALIDITY_YEARS` | 5 until 2026-11-01 (original S.R.O. 384), then 12 from 2026-11-01 (S.R.O. 392): **two rows** with `effective_to`/`effective_from`, so a registration is checked against the rule in force on its `valid_from` | Rule 4(5) as amended |
 | `ECONOMIC_LIFE_YEARS` | 12 | Rule 5(2) |
-| `FITNESS_VALIDITY_MONTHS` | 12 | DSCC practice (annual check) |
 | `DECISION_SLA_WD` | 30 | Rule 4(3) |
 | `REJECTION_NOTICE_WD` | 7 | Rule 4(6) |
 | `APPEAL_WINDOW_WD` | 10 | Rule 4(7) |
@@ -66,6 +65,7 @@ Legal source: S.R.O. 384-Law/2026 (29 Oct 2026) as amended by S.R.O. 392-Law/202
 | `REFUNDABLE_FEE_CODES` | `["REG_2P","REG_4P","RENEW_2P","RENEW_4P"]` | DSCC decision pending (W3.2) |
 | `NID_VERIFY_MODE` | `"manual"` | DSCC decision (optional EC check) |
 | *(retired in W0.2)* | | `FIRST_ISSUE_PRINT_FEES`, `RENEWAL_INCLUDES_PRINT_FEES` and `SEAT_CAPACITY_DEFAULT` no longer exist: first plate, card and Blue Book are free, renewals carry no print fees, and seats must be given (2 or 4) |
+| *(retired in X9.1 H.4 (2))* | | `FITNESS_VALIDITY_MONTHS` is **not** a regulatory rule: it is a **Police master setting** (`settings.police.fitness`, 12 months) and the certificate's validity is read from it. The dead rule-table copy is gone (ADR-W-015) |
 
 ## 3. Fee seed (`finance_fee_type`, Schedule II)
 

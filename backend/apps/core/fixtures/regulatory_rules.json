@@ -57,15 +57,6 @@
     "effective_to": null
   },
   {
-    "code": "FITNESS_VALIDITY_MONTHS",
-    "value": 12,
-    "description_bn": "ফিটনেস সনদের মেয়াদ (মাস)",
-    "description_en": "Fitness certificate validity (months)",
-    "gazette_ref": "DSCC practice (annual check)",
-    "effective_from": "2026-10-29",
-    "effective_to": null
-  },
-  {
     "code": "DECISION_SLA_WD",
     "value": 30,
     "description_bn": "আবেদনের সিদ্ধান্ত (কার্যদিবস)",

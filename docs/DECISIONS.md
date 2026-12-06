@@ -2147,3 +2147,27 @@ all) is now explicit in the prompt rather than discovered module by module. And 
 written to the same standard: **one seeded user per spec, no shared state between specs, and a
 wait on the outcome rather than on a timeout** — a `waitForTimeout` in a spec is a defect, and a
 spec that fails twice is a real fault, not a flake to retry.
+
+### ADR-X71 The fitness validity has one source: the Police setting, not the rule table (2026-12-06)
+
+**Context.** ADR-W-015 (W1.2) said that `FITNESS_VALIDITY_MONTHS` existed **twice** — as a
+settings-registry key (POLICE / `fitness`, 12 months) and as a regulatory rule
+(`core_regulatory_rule`) — and that one of the two had to go. W6.2 decided which one: the
+**Police setting** is read (`settings_store.get_value("FITNESS_VALIDITY_MONTHS", issued_on)` in
+`compliance/services.py`), and the rule-table copy was **left in place, dead**. It was not merely
+redundant: the rule editor offered it, so a super administrator could change a copy that had no
+effect at all and believe the fitness validity had moved.
+
+**Decision.** The rule-table copy goes. (1) `FITNESS_VALIDITY_MONTHS` is removed from
+`core/rule_schemas.py` and from `core/fixtures/regulatory_rules.json`, so the rule editor no
+longer lists it and the rule table refuses the code with `RULE_UNKNOWN`. (2) The **Police master
+setting** stays the single source; the certificate's `valid_until` is `issued_on` + that setting
+− 1 day, read on the issue date. (3) `docs/BUSINESS_RULES.md` §2 records the retirement in the
+"retired" row, so the seed table and the settings registry do not drift apart again.
+
+**Consequences.** The rule table holds only the values the Gazette or a DSCC decision fixes
+**and** that the code reads through `rules.get(...)`. The fitness validity moves from the DSCC
+rule list to the police admins' settings page, where the police can actually change it — and
+where it is audited with a reason like every other setting. The guards are
+`apps/core/tests/test_rule_services.py` (the code is not a rule) and
+`apps/compliance/tests/test_fitness.py` (the validity follows the setting).

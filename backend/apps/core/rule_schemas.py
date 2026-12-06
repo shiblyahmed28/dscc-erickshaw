@@ -25,7 +25,9 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "REG_VALIDITY_YEARS": _POSITIVE_INT,
     "ECONOMIC_LIFE_YEARS": _POSITIVE_INT,
-    "FITNESS_VALIDITY_MONTHS": _POSITIVE_INT,
+    # FITNESS_VALIDITY_MONTHS is **not** here: it is a Police master setting (ADR-W-015, decided in
+    # "docs/DECISIONS.md" — X9.1 H.4 (2)). The rule-table copy was dead: nothing read it, the
+    # certificate's validity comes from ``settings_store.get_value`` (compliance/services.py).
     "DECISION_SLA_WD": _POSITIVE_INT,
     "REJECTION_NOTICE_WD": _POSITIVE_INT,
     "APPEAL_WINDOW_WD": _POSITIVE_INT,

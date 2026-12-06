@@ -1030,7 +1030,7 @@ Values read from the dev database on 2026-11-30 (read-only queries). Settings li
 | REJECTION_NOTICE_WD | 7 | Rule 4(6) |
 | APPEAL_WINDOW_WD | 10 | Rule 4(7) |
 | MAX_SPEED_KMH / SLOW_AREA_SPEED_KMH / HORN_MAX_DB | 25 / 15 / 40 | Rules 2(d), 8(4), 8(3) |
-| FITNESS_VALIDITY_MONTHS | 12 | DSCC practice ⚠ also a Police setting (both 12) |
+| FITNESS_VALIDITY_MONTHS | 12 | *(retired in X9.1 H.4 (2)) — the **Police setting** is the only source (ADR-X71); not a rule any more |
 | FITNESS_FEE_BEFORE_INSPECTION | true | DSCC practice |
 | RENEWAL_REMINDER_DAYS / RENEWAL_GRACE_DAYS | [60, 30, 7] / 0 | DSCC (grace pending) |
 | INSURANCE_REQUIRED | false | Rule 4(14) |

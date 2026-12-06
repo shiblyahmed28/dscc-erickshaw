@@ -403,19 +403,34 @@ file passes in isolation, and why the failure count moves between runs. **You ca
 by running the files "in order"** — you must reproduce it by putting the polluter and the victim on
 the same worker.
 
-**Done:**
+**Done — all three leaks are closed:**
 - **Leak #1 — `requests.post` deleted from the shared module.** Fixed and **verified** (see H.2 (b)).
   Explains the `apps/person` cluster (16 failures).
-- **Leak #2 — the `transaction=True` flush.** Mechanism confirmed: `apps/workflow/tests/test_engine.py:799`
-  flushes the whole database, and `apps/workflow/tests/test_services.py` has **no `masters`
-  fixture**, so it runs against an empty database with no roles, policies, fees or settings.
-  **The fix is NOT yet applied.** It is PLAN §2.2.
+- **Leak #2 — the test database carried the rows of the run before it.** Fixed in commit `4fd2ea5`:
+  a **session-scoped autouse fixture** in `backend/conftest.py` flushes the database **once**,
+  before the first test, so every run starts from the same baseline. Guarded by
+  `backend/apps/core/tests/test_x91_leak_guards.py` (five tests; two fail without the fix).
+  **The earlier diagnosis — "a `transaction=True` test flushes the database" — was wrong.** The
+  suite's contract is "a test seeds what it needs", and Django rolls each test back, so what a
+  test seeds never reaches the next test. The rows that broke it were the ones the **previous
+  run** committed, inherited because `--reuse-db` does not rebuild the database. The proof, the
+  rejected alternatives and the whole reasoning are in PLAN §2.2.
+- **Leak #3 — the `apps/iam` cluster** (1 failed + 11 errors in `apps/iam/tests/test_keycloak_admin.py`)
+  was **leak #1 again**: the same `requests.post` signature. `--dist worksteal` assigns workers
+  non-deterministically, so `apps/notify` can land before `apps/iam` on the same worker — "the
+  app that sorts before" is not a thing. **Verified:** `pytest -q -n logical --dist worksteal
+  apps/iam apps/notify apps/person` → **609 passed**.
 
-**Open:**
-- **Leak #3 — the `apps/iam` cluster** (1 failed + 11 errors in `apps/iam/tests/test_keycloak_admin.py`).
-  The same signature as leak #1, but the polluter is in an app that sorts **before** `iam` and has
-  not been found. **Do PLAN §2.3 first.**
-- The full-suite failure list is **not authoritative** — the run in flight predates the fixes.
+**Open:** nothing in the backend investigation. **The full suite is green** (PLAN §2.4):
+
+```
+pytest -q -n logical --dist worksteal --ignore=apps/core/tests/test_migrations_reverse.py
+3375 passed, 4 skipped, 9 warnings in 1258.80s (0:20:58)
+```
+
+Before the fix it was **28 failed, 3353 passed, 4 skipped, 11 errors in 5284.47s (1:28:04)** — the
+same suite, the same code, red because of the leaks. The migration-reverse file (24 cases × ~90 s)
+is the only thing left out of this number; it is green on its own and takes ~40 minutes.
 
 **How to prove the suite is green and order-independent** (PLAN §2.5): the same files must pass
 together and alone; the suite must pass with `-n 0` (one worker, deterministic order) and with the
@@ -441,14 +456,19 @@ recreated between runs.
 The human said *"stop all and lets fix one by one"*. Item 1 (the 20-application cap) is **done and
 verified** (H.2 (a)). The rest, in order:
 
-- [ ] **(2) `FITNESS_VALIDITY_MONTHS` is a dead rule entry.** It exists **twice**: as a settings
-      key (`backend/apps/core/settings_registry.py:1071`, read by
-      `backend/apps/compliance/services.py:58` via `settings_store.get_value`) and as a **dead**
-      entry in the rule schema table (`backend/apps/core/rule_schemas.py:28`). ADR-W-015 says one
-      of them must go; the rule-table copy is the dead one ("the Police setting is" — ADR-X
-      decision 5 in `docs/DECISIONS.md:445`). **Fix:** delete the line from `rule_schemas.py`,
-      check nothing reads it (`grep -rn FITNESS_VALIDITY_MONTHS`), add a test that the settings
-      key governs the fitness validity, and record the change in `docs/DECISIONS.md`.
+- [x] **(2) `FITNESS_VALIDITY_MONTHS` is a dead rule entry.** **Done** — the rule-table copy is
+      gone, the **Police setting** is the single source. ADR-X71 in `docs/DECISIONS.md`.
+      - Removed from `backend/apps/core/rule_schemas.py` and from
+        `backend/apps/core/fixtures/regulatory_rules.json`, so the rule editor no longer lists it
+        and the rule table refuses the code with `RULE_UNKNOWN`.
+      - **Nothing read the rule copy** — the certificate's validity comes from
+        `settings_store.get_value("FITNESS_VALIDITY_MONTHS", issued_on)`
+        (`backend/apps/compliance/services.py:58`).
+      - **Guards:** `apps/core/tests/test_rule_services.py` (the code is not a rule, and the rule
+        table refuses it) and `apps/compliance/tests/test_fitness.py` (the validity follows the
+        Police setting — 12 months, then 6, then 24).
+      - Docs: `docs/BUSINESS_RULES.md` §2 (the "retired" row), `docs/DECISIONS.md` (ADR-X71),
+        `docs/reports/SYSTEM_INVENTORY.md` (the rule table).
 - [ ] **(3) The receipt verify link has no route.** `PUBLIC_BASE_URL/receipt/<token>` is put in
       the citizen's receipt SMS/e-mail, but **neither nginx nor the frontend has that route** —
       the link 404s. Either add the route (a public receipt-verification page) or stop generating
