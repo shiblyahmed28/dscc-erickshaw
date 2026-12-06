@@ -2291,3 +2291,28 @@ no longer the only way. `MANUALS.md` §12 describes the citizen flow, and it is 
 licence applications too. The guards are `apps/citizen/tests/test_licence_appeal.py` (the appeal,
 the list still apart, another person's application still not found, the rejection letter) and
 `frontend/src/features/licenceApps/licenceApps.test.tsx` (the appeal form on the licence page).
+
+### ADR-X75 A receipt's link carries the public page its QR opens (2026-12-06)
+
+**Context.** ADR-X73 fixed the receipt QR's **URL**. It left the page itself unreachable by
+anyone but a QR scanner: the receipt's token lived only inside the QR **matrix** in the PDF (a QR
+is a picture of the URL, not the URL in text), and no endpoint handed the URL out.
+
+`GET /finance/receipts/{id}/pdf/` returned only the **signed file link** to the PDF — a short-lived
+link for the payer's own download. The `payment.received` notification carried the receipt
+**number** but no link (`apps/notify/catalogue.py`, `PAYMENT_VARS`). So the public receipt page
+(`GET /public/receipts/{token}/`, ADR-X12) had exactly one caller: a scanner.
+
+**Decision.** The receipt's own link carries **both** links, because they are two different things
+for two different readers:
+
+1. `url` — the signed link to the PDF (the officer's or the payer's download). Unchanged.
+2. `verify_url` — the **public** page the receipt's QR points at, the very URL the QR encodes
+   (`receipts.verify_url`, ADR-X73). It needs no login (ADR-X12), so it is safe to hand out
+   beside the PDF link.
+
+**Consequences.** A payer who has the receipt can open the page without a scanner, and the e2e
+spec walks the real path: pay → read the receipt's link → open the page in a browser that has
+never signed in → read the summary. The guard is
+`apps/finance/tests/test_payments.py::test_the_receipt_link_carries_the_public_page_its_qr_opens`
+and the spec is `frontend/e2e/receipt-page.spec.ts`.

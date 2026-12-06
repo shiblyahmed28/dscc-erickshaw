@@ -616,6 +616,30 @@ def test_the_receipt_link_follows_the_citizen_origin_not_the_public_one(settings
     assert receipts.verify_url("tok") == "http://citizen.test:8080/citizen/receipt/tok"
 
 
+def test_the_receipt_link_carries_the_public_page_its_qr_opens(
+    django_user_model, grant, actor, invoice, _env
+):
+    """The receipt's own link hands out the **public** page its QR points at (X9.1 H.4 (3)).
+
+    The PDF link (``url``) is a signed file link for the payer's download; the QR's page
+    (``verify_url``) is the citizen portal's public receipt page, and it was reachable only
+    through the QR matrix — so nobody but a QR scanner could open it. The link now carries it.
+    """
+    from apps.finance import receipts
+
+    p = through_checkout(start(actor, invoice), "SUCCESS")
+    receipt = p.receipt
+    assert receipt is not None
+    revenue = staff(django_user_model, grant, "page.revenue")
+    body = api(revenue).get(f"/api/v1/finance/receipts/{receipt.pk}/pdf/").json()
+    assert body["verify_url"] == receipts.verify_url(receipt.token)
+    assert body["verify_url"].endswith(f"/citizen/receipt/{receipt.token}")
+    # and it is the very page the summary answers for, with no login
+    public = api().get(f"/api/v1/public/receipts/{receipt.token}/")
+    assert public.status_code == 200
+    assert public.json()["receipt_no"] == receipt.receipt_no
+
+
 # ------------------------------------------------------------------ secrets
 
 

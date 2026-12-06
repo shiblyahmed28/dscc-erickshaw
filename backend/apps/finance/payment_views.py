@@ -56,6 +56,13 @@ def visible_payments(user: User) -> QuerySet[Payment]:
 
 
 def receipt_link(receipt: Receipt, *, actor: Any, request: Request | None = None) -> dict[str, Any]:
+    """The receipt's PDF link, and the public page its QR opens.
+
+    The two links are different on purpose: ``url`` is the signed link to the PDF (a short-lived
+    file link, for the officer's own download), while ``verify_url`` is the **public** page the
+    receipt's QR points at — the same URL the PDF's QR encodes (X9.1 H.4 (3), ADR-X73). The
+    payer may open it without a login (ADR-X12), so it is handed out with the PDF link.
+    """
     file = receipts.ensure_pdf(receipt, actor=actor)
     url, expires = storage.presign_get(file.object_key, file.original_name)
     audit.record(
@@ -66,7 +73,12 @@ def receipt_link(receipt: Receipt, *, actor: Any, request: Request | None = None
         after={"document": "receipt_pdf", "receipt_no": receipt.receipt_no},
         request=request,
     )
-    return {"url": url, "expires_at": expires.isoformat(), "receipt_no": receipt.receipt_no}
+    return {
+        "url": url,
+        "expires_at": expires.isoformat(),
+        "receipt_no": receipt.receipt_no,
+        "verify_url": receipts.verify_url(receipt.token),
+    }
 
 
 class PaymentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):

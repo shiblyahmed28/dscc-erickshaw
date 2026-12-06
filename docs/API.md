@@ -229,7 +229,7 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/finance/payments/{id}/verify/` | POST | needs `payment.record_counter` **and** `reconciliation.manage`: `{approve, reason?}` | P4.2 |
 | `/finance/payments/{id}/requery/` | POST | ask the provider again | P4.2 |
 | `/finance/payments/{id}/reverse/` | POST | `payment.reverse`: `{reason}` | P4.2 |
-| `/finance/receipts/{id}/pdf/` | GET | `page.revenue`: 5-minute link, audited | P4.2 |
+| `/finance/receipts/{id}/pdf/` | GET | `page.revenue`: 5-minute link, audited; the body carries `url` (the PDF) **and** `verify_url` (the public page the receipt's QR opens — ADR-X73, ADR-X75) | P4.2 |
 | `/finance/callbacks/{channel}/` | POST | public, no CSRF, throttled (`payment_callback` 120/min), optional IP allow-list; verified by the gateway then confirmed by `query()` | P4.2 |
 | `/finance/return/{channel}/` | GET | public: the browser's return; confirms, then redirects to the page the payer started from (own host only) | P4.2 |
 | `/finance/mock-gateway/checkout/{payment_no}/` | GET POST | mock hosted checkout (`PAYMENT_MODE=mock` only) | P4.2 |
