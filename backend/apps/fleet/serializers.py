@@ -1,9 +1,7 @@
 """Fleet serializers. Owners are shown by name and NID, in full (ADR-X01)."""
 
-from datetime import date
 from typing import Any
 
-from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
@@ -214,8 +212,9 @@ class VehicleListSerializer(s.ModelSerializer[Vehicle]):
     def get_garage_licence_expired(self, obj: Vehicle) -> bool:
         """True when the garage this vehicle is linked to today has a licence that has ended
         (X7.2: the officer lists flag those vehicles)."""
-        last_day: date | None = getattr(obj, "garage_licence_valid_to", None)
-        return last_day is not None and last_day < timezone.localdate()
+        if getattr(obj, "linked_garage_id", None) is None:
+            return False
+        return not getattr(obj, "garage_licence_live", True)
 
     def get_owner_name_bn(self, obj: Vehicle) -> str:
         owner = self._owner(obj)

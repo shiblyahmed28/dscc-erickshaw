@@ -5,6 +5,10 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [XR-3] — 2026-12-07 — Review of X7.1, X7.2, X7.3 (garage and charging licence)
+
+PASS WITH FIXES (`docs/reports/review-XR-3.md`). **Fixed:** the vehicle "garage licence ended" flag now follows the licence (suspended, cancelled or ended), not the mirror column (ADR-X59 point 3); the holder gets one expiry message, not two; two missing X7.1 tests (charging ticked without its section; limits per kind). **Tests:** garage, notify, fleet, geo, licensing apps — 832 passed. **Gaps:** hand-made charging points (decision for the human), Rule 11(7) not enforced, N+1 queries on the garage map. **Bugs:** 2 fixed, none open. **Manual tests:** none new.
+
 ## [XR-2] — 2026-12-07 — Review of X6.1 ★, X6.2, X6.3 (driving licence)
 ### Fixed
 - X6.1: the counter entry is one transaction (a refused form left a person and an application holding the per-NID place); the driving age is checked at the creation as well as the submit (ADR-X77; the counter test that expected 201 for a child now expects 422 — the rule changed, not the test's strictness); `DL_MIN_AGE` has no code default.

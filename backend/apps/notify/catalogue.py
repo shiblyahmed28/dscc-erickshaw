@@ -1233,7 +1233,21 @@ def _licence_context(payload: dict[str, Any]) -> EventContext | None:
 
 
 event("licence.expiring", LICENCE_VARS)(_licence_context)
-event("licence.expired", LICENCE_VARS)(_licence_context)
+
+
+def _licence_expired_context(payload: dict[str, Any]) -> EventContext | None:
+    """The generic expiry message, except for the garage and charging licences: the garage module
+    sends its own (``garage.licence_expired``, which names the garage), so the holder gets one
+    message, not two (XR-3 review)."""
+    from apps.licensing.models import Licence
+
+    kind = Licence.objects.filter(pk=_id(payload, "licence")).values_list("kind", flat=True).first()
+    if kind in ("GARAGE", "CHARGING"):
+        return None
+    return _licence_context(payload)
+
+
+event("licence.expired", LICENCE_VARS)(_licence_expired_context)
 
 
 def _cycle_context(payload: dict[str, Any]) -> EventContext | None:

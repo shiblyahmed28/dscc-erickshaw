@@ -5,6 +5,7 @@ users and to the user who created them."""
 from datetime import date
 from typing import Any
 
+from django.contrib.contenttypes.models import ContentType
 from django.db.models import Exists, OuterRef, Q, QuerySet, Subquery
 from django.utils import timezone
 
@@ -32,6 +33,10 @@ def _today() -> date:
 def vehicle_queryset() -> QuerySet[Vehicle]:
     """Every vehicle, with the last day of the licence of the garage it is linked to today
     (X7.2: an officer list flags the vehicles of a garage whose licence has ended)."""
+    from apps.geo.models import Garage
+    from apps.licensing.enums import LicenceKind
+    from apps.licensing.models import Licence
+
     today = _today()
     garage_valid_to = Subquery(
         VehicleGarage.objects.filter(
@@ -40,9 +45,26 @@ def vehicle_queryset() -> QuerySet[Vehicle]:
             period__contains=today,
         ).values("garage__licence_valid_to")[:1]
     )
+    linked_garage = Subquery(
+        VehicleGarage.objects.filter(
+            vehicle=OuterRef("pk"),
+            is_primary=True,
+            period__contains=today,
+        ).values("garage_id")[:1]
+    )
+    # the licence decides (ADR-X59 point 3), not the mirror column: a suspended or cancelled
+    # licence, or one whose dates ended, flags the vehicle too
+    live = Licence.objects.filter(
+        subject_type=ContentType.objects.get_for_model(Garage),
+        subject_id=OuterRef("linked_garage_id"),
+        kind=LicenceKind.GARAGE,
+        status="ACTIVE",
+        valid_from__lte=today,
+    ).filter(Q(valid_until__isnull=True) | Q(valid_until__gte=today))
     return (
         Vehicle.objects.select_related("model__manufacturer", "op_zone")
-        .annotate(garage_licence_valid_to=garage_valid_to)
+        .annotate(garage_licence_valid_to=garage_valid_to, linked_garage_id=linked_garage)
+        .annotate(garage_licence_live=Exists(live))
         .order_by("-created_at")
     )
 

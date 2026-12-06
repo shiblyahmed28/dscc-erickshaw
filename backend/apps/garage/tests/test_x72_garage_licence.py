@@ -847,12 +847,35 @@ def test_the_vehicles_of_an_expired_garage_are_flagged(officer, applicant):
     row = _vehicle_row(fleet_selectors, fleet_serializers, vehicle)
     assert row["garage_licence_expired"] is False
 
+    # the licence decides (XR-3 review): the mirror column alone does not flag the vehicle ...
     Garage.objects.filter(pk=garage.pk).update(
         licence_valid_to=timezone.localdate() - timedelta(days=1)
     )
     row = _vehicle_row(fleet_selectors, fleet_serializers, vehicle)
-    assert row["garage_licence_expired"] is True
+    assert row["garage_licence_expired"] is False
     assert row["garage_licence_valid_to"] == str(timezone.localdate() - timedelta(days=1))
+    # ... the licence ending does
+    Licence.objects.filter(pk=licence.pk).update(
+        valid_from=timezone.localdate() - timedelta(days=400),
+        valid_until=timezone.localdate() - timedelta(days=1),
+    )
+    assert _vehicle_row(fleet_selectors, fleet_serializers, vehicle)["garage_licence_expired"]
+
+
+def test_a_suspended_licence_flags_the_vehicles_of_its_garage(officer, applicant):
+    from apps.fleet import selectors as fleet_selectors
+    from apps.fleet import serializers as fleet_serializers
+
+    app = issued(officer, applicant)
+    licence = Licence.objects.get(source_application=app, kind="GARAGE")
+    vehicle = _vehicle_in_garage(Garage.objects.get(pk=licence.subject_id))
+    assert (
+        _vehicle_row(fleet_selectors, fleet_serializers, vehicle)["garage_licence_expired"] is False
+    )
+    Licence.objects.filter(pk=licence.pk).update(status="SUSPENDED")
+    assert (
+        _vehicle_row(fleet_selectors, fleet_serializers, vehicle)["garage_licence_expired"] is True
+    )
 
 
 def _vehicle_row(fleet_selectors, fleet_serializers, vehicle):
@@ -881,6 +904,16 @@ def test_the_owner_is_told_when_the_licence_expires(
     assert licence.status == "EXPIRED"
     # the module's own event went out (the owner is the APPLICANT audience of it)
     assert EventLog.objects.filter(code=expiry.LICENCE_EXPIRED).exists()
+
+
+def test_the_holder_gets_one_expiry_message_not_two(officer, applicant):
+    """The generic ``licence.expired`` message stays silent for a garage licence: the module's own
+    event names the garage (XR-3 review: the owner was told twice)."""
+    from apps.notify.catalogue import _licence_expired_context
+
+    app = issued(officer, applicant)
+    licence = Licence.objects.get(source_application=app, kind="GARAGE")
+    assert _licence_expired_context({"licence": str(licence.pk)}) is None
 
 
 def _vehicle_in_garage(garage):

@@ -216,7 +216,38 @@ def test_the_charging_section_may_not_be_filled_when_the_charging_point_is_not_t
     assert app.state == S.UNDER_VERIFICATION
 
 
+def test_a_ticked_charging_point_without_its_charging_section_is_refused(officer, applicant):
+    """The negative of the prompt's second test (XR-3 review): the charging facts ARE required
+    when the charging point is ticked."""
+    app = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=applicant)
+    pay_app_fee(app, officer)
+    licence_apps.save_form(
+        actor=officer,
+        application=app,
+        sections=garage_form(request=request_section(wants_garage=False, wants_charging=True)),
+    )
+    app.refresh_from_db()
+    with pytest.raises(BusinessRuleError) as caught:
+        licence_apps.submit(actor=officer, application=app)
+    assert caught.value.code in {"GAR_FORM_INCOMPLETE", "GAR_FORM_INVALID"}
+    app.refresh_from_db()
+    assert app.state != S.UNDER_VERIFICATION
+
+
 # ------------------------------------------------------------------ the limits
+
+
+def test_a_garage_only_application_leaves_the_charging_limit_free(officer, applicant):
+    """Limits per kind (XR-3 review): once the ticks are known a garage-only application holds
+    a place of the GARAGE limit only, so a second application is not refused by a full
+    CHARGING limit."""
+    setting.change_setting(actor=officer, key="NID_LIMIT_GARAGE", value=5)
+    setting.change_setting(actor=officer, key="NID_LIMIT_CHARGING", value=1)
+    setting.change_setting(actor=officer, key="NID_LIMIT_CHARGING_MODE", value="BLOCK")
+    submitted(officer, applicant, form=garage_form())
+    # the charging limit holds nobody: a charging-only application can still be created
+    again = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=applicant)
+    assert again.pk is not None
 
 
 def test_the_per_nid_limit_of_the_garage_kind_blocks_a_second_application(officer, applicant):
