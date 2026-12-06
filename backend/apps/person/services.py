@@ -351,10 +351,17 @@ def _person_file(file_id: Any) -> File:
     return file
 
 
-def add_document(
-    *, actor: Any, person: Person, doc_type: str, file_id: Any, request: Any = None
+def _link_document(
+    *, actor: Any, person: Person, doc_type: str, file: File, request: Any = None
 ) -> PersonDocument:
-    file = _person_file(file_id)
+    """The person's own document of ``doc_type``, pointing at ``file``.
+
+    The file is **given**, not looked up: the caller has already established that the file is the
+    one it should attach (it was uploaded for this person, or it is this application's own
+    document). ``add_document`` is the public path, which looks the file up and checks the
+    purpose; this one is for the paths that copy an **application** document onto the person
+    (the licence PDFs print the person's photo — X9.1, ADR-X76).
+    """
     doc = PersonDocument(person=person, doc_type=DocumentType(doc_type), file=file)
     doc.stamp(actor)
     with transaction.atomic():
@@ -370,6 +377,13 @@ def add_document(
     return doc
 
 
+def add_document(
+    *, actor: Any, person: Person, doc_type: str, file_id: Any, request: Any = None
+) -> PersonDocument:
+    file = _person_file(file_id)
+    return _link_document(actor=actor, person=person, doc_type=doc_type, file=file, request=request)
+
+
 def copy_photo_from_application(
     *, actor: Any, person: Person, application: Any, request: Any = None
 ) -> PersonDocument | None:
@@ -379,6 +393,12 @@ def copy_photo_from_application(
     A licence application carries the photo as an **application** document; the person has no
     photo document of their own until one is created here. The newest photo wins, and a person
     who already has one is left alone (their own photo is the one that counts).
+
+    The file is the **application's own** photo file, whose purpose is ``APPLICATION_DOC`` — the
+    public ``add_document`` path only accepts a ``PERSON_DOC`` file, so the copy is made through
+    ``_link_document`` (which takes the file it is given). It did not go through the public path
+    before: the copy raised ``DOCUMENT_NOT_FOUND`` for every photo uploaded the normal way, so
+    the learner permit could never be issued (X9.1, ADR-X76).
     """
     doc_type = DocumentType.PHOTO
     if PersonDocument.objects.filter(person=person, doc_type=doc_type).exists():
@@ -396,11 +416,11 @@ def copy_photo_from_application(
     )
     if app_doc is None:
         return None
-    return add_document(
+    return _link_document(
         actor=actor,
         person=person,
         doc_type=doc_type,
-        file_id=app_doc.file_id,
+        file=app_doc.file,
         request=request,
     )
 

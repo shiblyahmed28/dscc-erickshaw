@@ -91,7 +91,12 @@ def _sections() -> dict:
 
 
 def photo_file(actor) -> File:
-    """A small PNG file row (the object itself is written by the store fixture)."""
+    """A small PNG file row (the object itself is written by the store fixture).
+
+    The purpose is ``APPLICATION_DOC`` — the purpose the **upload** gives it. The file used to
+    be made as a ``PERSON_DOC``, which is why the copy onto the person worked in the test and
+    failed in production: every photo a citizen or a counter sends is an application document
+    (X9.1, ADR-X76)."""
     n = File.objects.count() + 1
     return File.objects.create(
         bucket="b",
@@ -100,7 +105,7 @@ def photo_file(actor) -> File:
         mime_type="image/png",
         size_bytes=8,
         sha256="0" * 64,
-        purpose="PERSON_DOC",
+        purpose="APPLICATION_DOC",
         uploaded_by=actor,
     )
 

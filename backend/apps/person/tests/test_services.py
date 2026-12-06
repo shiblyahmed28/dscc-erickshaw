@@ -346,3 +346,72 @@ def test_update_changing_the_ward_sets_the_override_flag(actor, seeded_geo):
     p = services.update_person(actor=actor, person=p, present_ward=other)
     assert p.present_ward == other and p.present_ward_overridden
     assert p.present_op_zone == ward.op_zone
+
+
+# ------------------------------------------------------------------ the photo copy (X9.1)
+
+
+def test_the_photo_of_an_application_is_copied_onto_the_person(actor):
+    """The learner permit and the driving licence print the **person's** photo, so the photo of
+    the application has to become the person's own photo document (X6.1 audit bug 1).
+
+    The file is the one the applicant **uploaded**: its purpose is ``APPLICATION_DOC``. The copy
+    used to go through the public ``add_document`` path, which only accepts a ``PERSON_DOC``
+    file — so every real photo raised ``DOCUMENT_NOT_FOUND`` and the permit could never be
+    issued (X9.1, ADR-X76)."""
+    from apps.core.models import File
+    from apps.workflow.models import Application, ApplicationDocument
+
+    person = make_person(actor, name_en="PHOTO OWNER")
+    app = Application.objects.create(
+        application_no="PHO-2026-000001", type="DRIVING_LICENCE", applicant_person=person
+    )
+    n = File.objects.count() + 1
+    photo = File.objects.create(
+        bucket="b",
+        object_key=f"person/photo{n}.png",
+        original_name="photo.png",
+        mime_type="image/png",
+        size_bytes=8,
+        sha256="0" * 64,
+        purpose="APPLICATION_DOC",
+        uploaded_by=actor,
+    )
+    ApplicationDocument.objects.create(
+        application=app, doc_type="PHOTO", file=photo, status="VERIFIED"
+    )
+
+    doc = services.copy_photo_from_application(actor=actor, person=person, application=app)
+    assert doc is not None, "the application's photo was never copied onto the person"
+    assert doc.doc_type == DocumentType.PHOTO
+    assert doc.file_id == photo.pk
+
+    # and it is not copied twice
+    assert services.copy_photo_from_application(actor=actor, person=person, application=app) is None
+
+
+def test_the_photo_copy_refuses_a_rejected_photo(actor):
+    """A rejected photo is not copied onto the person: the copy takes the newest photo that was
+    **not** rejected."""
+    from apps.core.models import File
+    from apps.workflow.models import Application, ApplicationDocument
+
+    person = make_person(actor, name_en="REJECTED PHOTO")
+    app = Application.objects.create(
+        application_no="PHO-2026-000002", type="DRIVING_LICENCE", applicant_person=person
+    )
+    n = File.objects.count() + 1
+    photo = File.objects.create(
+        bucket="b",
+        object_key=f"person/photo{n}.png",
+        original_name="photo.png",
+        mime_type="image/png",
+        size_bytes=8,
+        sha256="0" * 64,
+        purpose="APPLICATION_DOC",
+        uploaded_by=actor,
+    )
+    ApplicationDocument.objects.create(
+        application=app, doc_type="PHOTO", file=photo, status="REJECTED"
+    )
+    assert services.copy_photo_from_application(actor=actor, person=person, application=app) is None

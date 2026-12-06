@@ -100,7 +100,9 @@ test('the driving chain: the permit, a failed exam, the retake, the pass and the
 }) => {
   test.setTimeout(600_000)
   const tag = randomBytes(3).toString('hex')
-  const nid = `9${String(randomInt(1_000_000_000, 9_999_999_999)).padStart(9, '0')}`
+  // A NID of exactly ten digits (the rule allows 10, 13 or 17 — apps/core/pii.py): the random
+  // part is nine digits, so the whole number is ten.
+  const nid = `9${String(randomInt(100_000_000, 999_999_999))}`
 
   await page.goto('/officer/')
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
@@ -172,9 +174,12 @@ test('the driving chain: the permit, a failed exam, the retake, the pass and the
       documents[doc.key] = [await upload(page, '/core/files/', 'APPLICATION_DOC')]
     await call(page, 'POST', `/driving/counter/applications/${appId}/documents/`, { documents })
     await call(page, 'POST', `/driving/counter/applications/${appId}/submit/`)
-    await expect.poll(() => stateOf(page, appId), { timeout: 30_000 }).toBe('LEARNER_FEE_DUE')
+    // the learner permit fee is a stage of its own (X6.1): the form opens at once and the fee is
+    // invoiced after the submit. Its entry state is LICENCE_FEE_DUE (the driving policy's
+    // LEARNER_FEE stage — seed_policies._driving_chain).
+    await expect.poll(() => stateOf(page, appId), { timeout: 30_000 }).toBe('LICENCE_FEE_DUE')
 
-    // ---- the learner fee
+    // ---- the learner fee: the application moves on to the verification
     await call(page, 'POST', `/finance/invoices/${await openInvoice(page, appId)}/mock-pay/`)
     await expect.poll(() => stateOf(page, appId), { timeout: 60_000 }).toBe('UNDER_VERIFICATION')
 

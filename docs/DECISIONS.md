@@ -151,6 +151,12 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X68 | The homepage's configuration is generated at container start, never hand-edited | Accepted (H1, 2026-12-05) |
 | ADR-X69 | One set of homepage files serves `/` and `/erickshaw/`: relative links, and the prefix is a build variable for the apps | Accepted (H1, 2026-12-05) |
 | ADR-X70 | The order-dependent test suite is fixed before any new spec is written, and the fix is the leak, not a mask | Accepted (2026-12-06) |
+| ADR-X71 | The fitness validity has one source: the Police setting, not the rule table | Accepted (2026-12-06) |
+| ADR-X72 | A setting shows under the module that reads it | Accepted (2026-12-06) |
+| ADR-X73 | A citizen link carries the `/citizen` prefix | Accepted (2026-12-06) |
+| ADR-X74 | A citizen may appeal a rejected licence application from the portal | Accepted (2026-12-06) |
+| ADR-X75 | A receipt's link carries the public page its QR opens | Accepted (2026-12-06) |
+| ADR-X76 | A person's photo may come from their own application's document | Accepted (2026-12-06) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
 ---
 
@@ -2316,3 +2322,45 @@ spec walks the real path: pay → read the receipt's link → open the page in a
 never signed in → read the summary. The guard is
 `apps/finance/tests/test_payments.py::test_the_receipt_link_carries_the_public_page_its_qr_opens`
 and the spec is `frontend/e2e/receipt-page.spec.ts`.
+
+### ADR-X76 A person's photo may come from their own application's document (2026-12-06)
+
+**Context.** The driving licence's issue stage prints the applicant's photo on the permit and on
+the licence (`apps/driving/issue.py::_put_photo_on_person`). The photo is not uploaded to the
+person directly: it comes from the **application's** own photo document — the file the counter or
+the citizen uploaded with the application, whose `purpose` is `APPLICATION_DOC`.
+
+`apps/person/services.py::copy_photo_from_application` copied that document onto the person by
+calling the public `add_document`, which looks the file up with
+`File.objects.filter(pk=file_id, purpose=FilePurpose.PERSON_DOC)`. An `APPLICATION_DOC` file is
+not a `PERSON_DOC` file, so the lookup found nothing and the copy raised `DOCUMENT_NOT_FOUND` —
+**every** time. The learner permit could therefore never be issued: the ISSUE_LICENCE stage
+failed on the photo copy, and the whole driving chain stopped at the permit.
+
+The X6.1 audit's own regression test had passed for the **wrong reason**: its fixture made the
+photo file with `purpose="PERSON_DOC"`, a shape the upload path never produces. The test proved
+the copy works on a file the application could never carry.
+
+**Decision.** The copy links the file it is **given**; it does not look one up.
+
+1. `apps/person/services.py` gains `_link_document` — the internal path that attaches a file the
+   caller has already established belongs to the person (it was uploaded for them, or it is their
+   application's own document). It checks the `doc_type`, stamps the actor and records the audit
+   row, exactly as `add_document` does.
+2. `add_document` keeps its lookup and its `PERSON_DOC` purpose check — it is the **public** path,
+   where the caller names a file id and the purpose is the guard.
+3. `copy_photo_from_application` goes through `_link_document`, because the file is the
+   application's own photo, not a file the caller chose by id.
+
+**Consequences.** The learner permit can be issued, and the photo on it is the photo the applicant
+actually sent. The guards are
+`apps/person/tests/test_services.py::test_the_photo_of_an_application_is_copied_onto_the_person`
+(the copy happens, the right file and `doc_type`; a second copy returns `None`) and
+`test_the_photo_copy_refuses_a_rejected_photo` (a rejected photo is not copied). The X6.1 audit
+fixture now makes the file the way the upload makes it — `purpose="APPLICATION_DOC"` — so the
+audit test would fail without this fix.
+
+**Open.** `apps/person/tests/test_services.py` and
+`apps/driving/tests/test_x6_audit_regressions.py` **error together** when run in one pytest
+session and **pass alone**. That is a leak between them, of the same shape as the old leaks
+#1/#2/#3 (H.3), and it must be found before the suite is called green.

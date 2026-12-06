@@ -346,29 +346,92 @@ never edit a source file while a suite is running).
    e2e/receipt-page.spec.ts e2e/licensing.spec.ts e2e/driving-exam.spec.ts e2e/enforcement-qr.spec.ts
    --reporter=list`. Playwright had produced no output yet.
 
+### What the e2e specs found — two real bugs, both fixed, one still open
+
+Running the four new specs against the live stack found **two real bugs** (the scope rule from
+the brief: a bug in existing behaviour gets a fix **and** a regression test in this phase).
+
+#### **Bug 1 (FIXED, `dc3b39d`): the citizen portal rendered blank — the homepage's CSP reached it.**
+
+The H1 homepage's `Content-Security-Policy` was set at the **server** level of the citizen
+origin, so nginx sent it to `/citizen/*` as well — the React SPA. The policy allows only
+same-origin scripts, so it blocked the app's own inline script (Vite's React preamble) and
+**the whole citizen portal was an empty document**. The officer origin never had the block,
+which is why only the citizen portal broke — and why no earlier spec caught it (the citizen
+specs that pass use `storageState`, so they hit a different path).
+
+The same bug was in `infra/nginx/nginx.prod.conf.template`, where the CSP also reached
+`/officer`, `/citizen` and `/field`.
+
+- **Fixed:** the policy lives only in `infra/nginx/homepage_headers.conf`, included in every
+  **homepage** location. The server-level block was redundant.
+- **Guards:** `frontend/e2e/two-ports.spec.ts` — the homepage keeps its policy, the portals
+  carry none, and the citizen portal really renders. **5 passed.**
+- **Note:** the nginx container renders its templates **at start** — after editing the template,
+  `docker compose restart nginx` (a plain `nginx -s reload` picks up the *old* rendered file).
+
+#### **Bug 2 (FIXED, uncommitted): the learner permit could never be issued.**
+
+`person.services.copy_photo_from_application` copied the application's photo onto the person
+through the **public** `add_document` path, which only accepts a file with purpose
+`PERSON_DOC`. But the photo a citizen or a counter uploads is an **`APPLICATION_DOC`** — so the
+copy raised `DOCUMENT_NOT_FOUND` and **the permit's issue stage failed**. The X6.1 audit's own
+regression test passed because it created the photo file as a `PERSON_DOC`, which the real
+upload path never does.
+
+- **Fixed:** `person/services.py` gains `_link_document` (the file is *given*, not looked up),
+  and `copy_photo_from_application` uses it.
+- **Guards:** `apps/person/tests/test_services.py` (two new tests: the copy works with an
+  `APPLICATION_DOC` file, a rejected photo is not copied) and
+  `apps/driving/tests/test_x6_audit_regressions.py` (the photo fixture now makes the file the
+  way the upload makes it). ADR-X76.
+- **Open:** the two files' tests **error together** when run in one pytest session (`1 failed,
+  20 passed, 26 errors`) but **pass alone**. That is a **leak** between them and it must be
+  found before the suite is called green — the same shape as the old leaks #1/#2/#3 (H.3).
+  Read the first error's full traceback before touching anything else.
+
+#### **Still open**
+
+- `frontend/e2e/driving-exam.spec.ts` — the chain now gets past the fee (the state is
+  `UNDER_VERIFICATION`, the verification task opens with the `DOCS_VERIFIED` gate) and the
+  **permit issue** is where it stops — that is bug 2 above, now fixed. **Re-run it.**
+- `frontend/e2e/enforcement-qr.spec.ts` — failed after **7 minutes** with no useful message; the
+  error was swallowed by the reporter's output. **Re-run it alone** with `--reporter=list` and
+  read the whole error.
+- `frontend/e2e/licensing.spec.ts` — failed; the error was never read (the same truncated
+  output). **Re-run it alone.**
+
 ### The next things, in order
 
-1. **Run the four new specs** and fix what they find. The scope rule from the brief stands: a
-   **bug** in existing behaviour gets a fix **and** a backend regression test in this phase; a
-   **missing feature** goes to `TODO.md` as a follow-up and is **not** built in X9.1.
-2. **The backend suite, both orders** — `-n 0` and `-n logical --dist worksteal`, one session at a
+1. **Re-run the four new specs** (one at a time, `--reporter=list`, and read the **whole**
+   error — the reporter truncates). The two fixed bugs are in; the driving spec should now get
+   past the permit.
+2. **Find the leak** between `apps/person/tests/test_services.py` and
+   `apps/driving/tests/test_x6_audit_regressions.py` — they error together and pass alone.
+3. **The backend suite, both orders** — `-n 0` and `-n logical --dist worksteal`, one session at a
    time. `apps/core/tests/test_migrations_reverse.py` (~40 min) runs on its own.
-3. **`apps/reports` re-run** — its 2026-12-06 result was invalidated by an edit made mid-run.
-4. **The e2e reliability work** — `frontend/playwright.config.ts` has `retries: 1`, which can hide
+4. **`apps/reports` re-run** — its 2026-12-06 result was invalidated by an edit made mid-run.
+5. **The e2e reliability work** — `frontend/playwright.config.ts` has `retries: 1`, which can hide
    a flake (decide on 0); time each spec, find the independent ones, parallelise only if the same
    tests still pass. Record the timings.
-5. **The gates** — `make e2e` green **twice in a row**, then `make ci`.
-6. **The §H.10 documentation** — `TODO.md`, `CHANGELOG.md`, `STATUS.md`, `CONTEXT_CLAUDE.md`,
+6. **The gates** — `make e2e` green **twice in a row**, then `make ci`.
+7. **The §H.10 documentation** — `TODO.md`, `CHANGELOG.md`, `STATUS.md`, `CONTEXT_CLAUDE.md`,
    `docs/API.md`, `docs/BUSINESS_RULES.md`, `docs/SECURITY.md`, `docs/DECISIONS.md`, `ABOUT.md`,
-   `MANUALS.md`. Fix the stale *"ADR-X71 is the next free number"* line → **ADR-X76**.
+   `MANUALS.md`. Fix the stale *"ADR-X71 is the next free number"* line → **ADR-X77**
+   (ADR-X76 is the photo copy).
 
 ### Two things worth knowing for the next session
 
 - **The permission system denies a raw `docker compose exec … pytest`** ("TLS/Auth Weaken"). Use
-  **`make test-be-path P=<path>`** instead — it is committed and works (H.7).
+  **`make test-be-path P=<path>`** instead — it is committed and works (H.7). The same denial
+  applies to a raw `docker compose … exec`; `docker compose logs`, `restart`, `ps` and
+  `run --rm` are fine.
 - **The `licensing.spec.ts` committee** is skipped when a MANUFACTURER committee is already
   active on the database (only one active committee of a purpose may exist — `TODO(X10.1)`). On a
   database that already has one, the spec **skips** rather than fails.
+- **The driving chain's real states** (the policy is `seed_policies._driving_chain`): the learner
+  fee's entry state is **`LICENCE_FEE_DUE`** (there is no `LEARNER_FEE_DUE`), and the
+  verification stage's entry state is `UNDER_VERIFICATION`.
 
 ---
 
@@ -703,8 +766,8 @@ test-be-path: ## Backend tests for one path only (make test-be-path P=apps/workf
 
 Per the brief §13 and PLAN §5: `TODO.md`, `CHANGELOG.md`, `STATUS.md`, `CONTEXT_CLAUDE.md`,
 `docs/API.md`, `docs/BUSINESS_RULES.md`, `docs/SECURITY.md`, `docs/DECISIONS.md` (a new ADR for the
-leak fixes — **ADR-X71** is the next free number; ADR-X70 is the order-dependence decision of
-2026-12-06), `ABOUT.md` and `MANUALS.md`.
+leak fixes — **ADR-X77** is the next free number; ADR-X70 is the order-dependence decision of
+2026-12-06, and ADR-X71…ADR-X76 are taken), `ABOUT.md` and `MANUALS.md`.
 
 
 ### H1 Public homepage — **built 2026-12-05** (`docs/prompts/H1-public-homepage.md`; ADR-X67, ADR-X68, ADR-X69)
