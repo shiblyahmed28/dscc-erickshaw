@@ -103,10 +103,16 @@ export default function ManufacturerProductionPage() {
                   {t('reports.production.chassis_created')}
                 </th>
                 <th scope="col" className="p-2 text-end">
+                  {t('reports.production.chassis_approved')}
+                </th>
+                <th scope="col" className="p-2 text-end">
                   {t('reports.production.chassis_sold')}
                 </th>
                 <th scope="col" className="p-2 text-end">
                   {t('reports.production.chassis_registered')}
+                </th>
+                <th scope="col" className="p-2 text-end">
+                  {t('reports.production.chassis_frozen')}
                 </th>
               </tr>
             </thead>
@@ -117,7 +123,13 @@ export default function ManufacturerProductionPage() {
                     {lang === 'en' ? row.manufacturer_name_en : row.manufacturer_name_bn}
                   </td>
                   <td className="p-2">{row.model_name}</td>
-                  <td className="p-2">{row.model_status || '—'}</td>
+                  <td className="p-2">
+                    {row.model_status
+                      ? t(`reports.modelStatusValues.${row.model_status}`, {
+                          defaultValue: row.model_status,
+                        })
+                      : '—'}
+                  </td>
                   <td className="p-2">{row.licence_no || '—'}</td>
                   <td className="p-2">{row.licence_status || '—'}</td>
                   <td className="p-2">{row.valid_until ?? '—'}</td>
@@ -125,13 +137,15 @@ export default function ManufacturerProductionPage() {
                   <td className="p-2 text-end">{row.quota_used ?? '—'}</td>
                   <td className="p-2 text-end">{row.quota_remaining ?? '—'}</td>
                   <td className="p-2 text-end">{row.chassis_created}</td>
+                  <td className="p-2 text-end">{row.chassis_approved}</td>
                   <td className="p-2 text-end">{row.chassis_sold}</td>
                   <td className="p-2 text-end">{row.chassis_registered}</td>
+                  <td className="p-2 text-end">{row.chassis_frozen}</td>
                 </tr>
               ))}
               {production.data.rows.length === 0 ? (
                 <tr>
-                  <td className="p-3 text-muted" colSpan={12}>
+                  <td className="p-3 text-muted" colSpan={14}>
                     {t('reports.noRows')}
                   </td>
                 </tr>

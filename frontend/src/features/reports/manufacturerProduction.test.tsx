@@ -110,7 +110,7 @@ describe('ManufacturerProductionPage', () => {
     renderWithProviders(<ManufacturerProductionPage />)
 
     // a withdrawn model and an active licence are two different things
-    expect(await screen.findByText('APPROVED')).toBeInTheDocument()
+    expect(await screen.findByText(/^(অনুমোদিত|Approved)$/)).toBeInTheDocument()
     expect(screen.getByText('ACTIVE')).toBeInTheDocument()
   })
 

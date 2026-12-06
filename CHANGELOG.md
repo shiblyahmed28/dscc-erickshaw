@@ -5,6 +5,14 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [XR-1] — 2026-12-07 — Review of X5.5 (manufacturer reports)
+### Fixed
+- Tests: production counts compared with independent database counts (sold, registered, frozen present); the row cap and `truncated` flag; citizen and permissionless-role refusals on both endpoints. Page: approved and frozen columns, translated model status.
+### Gaps
+- Filters and export on the fixed lists: reports 10 and 11 of the X8.1 catalogue; verify in XR-4.
+### Manual tests
+- None new (the X5.5 manual test stays with the human).
+
 ## [P<n.m>] — YYYY-MM-DD — <sub-phase name>
 ### Added
 ### Changed
