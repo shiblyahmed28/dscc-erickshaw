@@ -33,3 +33,37 @@ test('both origins serve the API', async ({ request }) => {
     expect((await request.get(`${base}/api/v1/health/live/`)).ok()).toBe(true)
   }
 })
+
+test("the homepage's CSP reaches the homepage only, never the portals", async ({ request }) => {
+  // X9.1 H.4 (3): the homepage's Content-Security-Policy was set at the **server** level of the
+  // citizen origin, so it also reached ``/citizen/*`` — the React SPA. The policy allows only
+  // same-origin scripts, so it blocked the app's own inline script (Vite's React preamble) and
+  // **the whole citizen portal rendered blank**. The officer origin never had the block, which
+  // is why only the citizen portal broke.
+  //
+  // The policy belongs to the homepage: it is declared in ``homepage_headers.conf`` and included
+  // in every homepage location.
+  const home = await request.get(`${CITIZEN_URL}/`)
+  expect(home.headers()['content-security-policy']).toContain("script-src 'self'")
+
+  // the portals must not carry it
+  for (const path of ['/citizen/home', '/citizen/receipt/anything']) {
+    const res = await request.get(`${CITIZEN_URL}${path}`)
+    expect(
+      res.headers()['content-security-policy'],
+      `${path} must not carry the homepage's CSP`,
+    ).toBeUndefined()
+  }
+  // and the officer origin's own app never had one
+  const officer = await request.get(`${OFFICER_URL}/officer/`)
+  expect(officer.headers()['content-security-policy']).toBeUndefined()
+})
+
+test('the citizen portal renders (the CSP did not block its own script)', async ({ page }) => {
+  // The blank page the CSP caused: the SPA's shell loaded, but React never started, so the
+  // document stayed empty. This asserts the page is really there — the sign-in form the
+  // protected route sends an anonymous visitor to.
+  await page.goto(`${CITIZEN_URL}/citizen/home`)
+  await expect(page.getByRole('heading')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('body')).not.toBeEmpty()
+})

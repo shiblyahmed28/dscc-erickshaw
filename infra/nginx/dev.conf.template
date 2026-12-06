@@ -14,13 +14,18 @@ server {
   absolute_redirect off;
   resolver 127.0.0.11 valid=10s ipv6=off;
 
-  # H1: the homepage's security headers and compression. ``add_header`` with ``always`` puts them
-  # on the error responses too. The Content-Security-Policy allows only same-origin scripts, styles,
-  # fonts and images — the homepage has no inline script and no third-party request.
-  add_header X-Content-Type-Options nosniff always;
-  add_header Referrer-Policy strict-origin-when-cross-origin always;
-  add_header X-Frame-Options SAMEORIGIN always;
-  add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'" always;
+  # H1: the homepage's compression. The homepage's **security headers** (including its
+  # Content-Security-Policy) are declared in ``homepage_headers.conf`` and ``include``d in every
+  # homepage location — deliberately **not** here.
+  #
+  # A server-level ``add_header`` reaches **every** location of this server, including
+  # ``location ~ ^/citizen(/|$)`` — the React SPA. The homepage's CSP allows only same-origin
+  # scripts, so it blocked the SPA's own inline script (Vite's React preamble) and the **whole
+  # citizen portal rendered blank** (X9.1 H.4 (3), found by ``frontend/e2e/receipt-page.spec.ts``).
+  # The officer origin never had this block, which is why only the citizen portal was broken.
+  #
+  # nginx's ``add_header`` in a ``location`` **replaces** the inherited set, so the headers are
+  # declared once in the include file and reach the browser from every homepage location.
 
   gzip on;
   gzip_types text/css application/javascript application/json image/svg+xml;

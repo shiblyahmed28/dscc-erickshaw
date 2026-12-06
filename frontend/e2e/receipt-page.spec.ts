@@ -81,9 +81,15 @@ test('the receipt QR opens a public page that needs no login', async ({ page, br
     const body = await anon.locator('body').innerText()
     expect(body, 'the invoice number is on the page').toMatch(/INV-/)
     expect(body, 'the state is on the page').toMatch(/বৈধ|Valid/)
-    // no login was asked for: the page is the receipt, not a sign-in form
+    // no login was asked for: the page is the receipt, not a sign-in form. The header shows
+    // "সাইন ইন করা নেই" ("not signed in") as a **status**, which is not a request to sign in —
+    // so the proof is that there is no password field and no sign-in button.
     expect(anon.url(), 'the page stayed on the receipt').toContain('/citizen/receipt/')
-    expect(body, 'no sign-in was asked for').not.toMatch(/লগইন|সাইন ইন|পাসওয়ার্ড|Log in|Sign in/)
+    await expect(anon.locator('input[type=password]'), 'no password field').toHaveCount(0)
+    await expect(
+      anon.getByRole('button', { name: /লগইন|Sign in|সাইন ইন/ }),
+      'no sign-in button',
+    ).toHaveCount(0)
   } finally {
     await stranger.close()
     await revokeRoles(page, me, grants)

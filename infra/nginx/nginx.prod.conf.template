@@ -41,7 +41,15 @@ server {
   add_header X-Frame-Options SAMEORIGIN always;
   # H1: the homepage's policy — same-origin scripts, styles, fonts and images only. The homepage has
   # no inline script and makes no third-party request.
-  add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'" always;
+  #
+  # The policy is NOT set here. A server-level ``add_header`` reaches **every** location of this
+  # server, including ``location ~ ^/(officer|citizen|field)(/|$)`` — the React SPAs. The
+  # homepage's CSP allows only same-origin scripts, so it blocked the SPAs' own inline script and
+  # the apps rendered blank (X9.1 H.4 (3), found by ``frontend/e2e/receipt-page.spec.ts``). The
+  # policy is declared in ``homepage_headers.conf`` and ``include``d in every **homepage** location.
+  #
+  # The three headers above are harmless for the SPAs (they are the browser's defaults) and are
+  # kept at the server level on purpose: they are wanted on every response.
 
   gzip on;
   gzip_types text/css application/javascript application/json image/svg+xml;
