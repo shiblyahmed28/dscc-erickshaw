@@ -110,6 +110,14 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-07 03:41 — account unknown (env unset) — XR-2 done: X6.1 ★, X6.2, X6.3 reviewed
+- State: done, PASS WITH FIXES; the X6.1 ★ independent review is done (`phase-reviewer`). Touched apps 1710 passed; driving vitest 11; lint clean.
+- Last commit: cce1dcc test(driving): review XR-2 — regression tests, ADR-X77, the report
+- Changed: 16 bugs fixed (counter entry atomic, driving age at create, retake booking/state, attempt lock, exam date, exam scope, translated outcome, legacy card validity `licensing/0009`); ADR-X77; `test_xr2_review.py` (17); RBAC section regenerated. Report `docs/reports/review-XR-2.md`.
+- Next: `/clear`, then `/subphase XR-3` (Sonnet; review X7.1–X7.3).
+- Open questions: none. Deferred items: TODO "New from XR-2" (QR for mapped cards, Blue Book, NID DOB mismatch, possible double SMS — check in XR-4).
+- Traps: an under-age driving application is now refused at create — a test that needs the submit's refusal must correct the DOB after the creation. The migration-reverse case for `licensing` now goes back to `0007`.
+
 ### 2026-12-07 — account unknown (env unset) — XR-0 done: the test-suite leaks verified fixed
 - State: done (documents only; `make hygiene` green). 831 tests passed (leak guards, iam, notify, person, reports).
 - Changed: `docs/reports/review-XR-0.md` (new), `TODO.md`, `STATUS.md`, `CHANGELOG.md`. No code: the fixes were already in `4fd2ea5` and the X8.2 test file.
@@ -363,11 +371,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on **both** commits with `Refs: X3.4` (`a06d7e8`, `2fe7d4c`; tell it not to run tests); commit with footer `Refs: X3.4 review`; then `/subphase X3.5` (Sonnet).
 - Open questions: zone-less licence applications (X3.2 M1). Manual tests pending (X3.4 and earlier; the committee screens were not looked at in a browser).
 - Traps: a DSCC admin can reset a Committee member's password (intended, ADR-X34): the review should weigh it. A committee role gives permissions without scope: do not "fix" it. Two full e2e runs this evening (about 20:18 and 21:00): mind the 60-an-hour sign-up limit.
-
-### 2026-12-02 20:27 — account unknown (env unset) — X3.4 done (★ review due)
-- State: X3.4 built, checked and committed; nothing half built. Phase X3 4/5, `Revision X: 18/36`. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium, 11 low), high and mediums fixed before the commit. **The independent ★ review in a fresh session is still due** before X3.5. `make ci` 2742 / 711, coverage 93.97 %; e2e 45/45. Built on Sonnet (the playbook suggests Opus).
-- Last commit: `a06d7e8` feat(licensing): licence committees with votes, chair decision and minutes
-- Changed: committees in `licensing` (ADR-X34), stage kind `COMMITTEE`, organisation and role kind `COMMITTEE`, roles `committee_member`/`committee_chair`, 5 permissions (145), setting `COMMITTEE_QUORUM_PERCENT`, events `committee.*`, screens `/committee`, `/committee/rounds/:id`, `/admin/committees`; approvals reject/return shared with the chair; licence policies can be saved through the API again. Migrations `core/0015`, `iam/0017`–`0019`, `workflow/0019`, `licensing/0004` (dev DB migrated and seeded).
-- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X3.4` (tell it not to run tests); then `/subphase X3.5`.
-- Open questions: should the DSCC admin also create Committee accounts and grant committee roles (today: super admin only)? Is it intended that officers with `page.applications` see votes before the decision? Zone-less licence applications (X3.2 M1). Manual tests pending (X3.4 and earlier; X3.4 was not looked at in a browser).
-- Traps: a committee role gives permissions without scope (`iam/selectors._compute`): do not "fix" it. `register_access_rule` keeps one rule per purpose (X3.4 holds `APPLICATION_DOC`, `PERSON_DOC`, `COMMITTEE_FILE`). The full related-app test set takes over 10 minutes: run it in the background. The e2e sign-up limit: one full run at about 20:18.

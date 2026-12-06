@@ -1,5 +1,13 @@
 # Older handoff entries (moved unchanged from CONTEXT_CLAUDE.md)
 
+### 2026-12-02 20:27 — account unknown (env unset) — X3.4 done (★ review due)
+- State: X3.4 built, checked and committed; nothing half built. Phase X3 4/5, `Revision X: 18/36`. In-session `phase-reviewer`: PASS WITH FIXES (1 high, 5 medium, 11 low), high and mediums fixed before the commit. **The independent ★ review in a fresh session is still due** before X3.5. `make ci` 2742 / 711, coverage 93.97 %; e2e 45/45. Built on Sonnet (the playbook suggests Opus).
+- Last commit: `a06d7e8` feat(licensing): licence committees with votes, chair decision and minutes
+- Changed: committees in `licensing` (ADR-X34), stage kind `COMMITTEE`, organisation and role kind `COMMITTEE`, roles `committee_member`/`committee_chair`, 5 permissions (145), setting `COMMITTEE_QUORUM_PERCENT`, events `committee.*`, screens `/committee`, `/committee/rounds/:id`, `/admin/committees`; approvals reject/return shared with the chair; licence policies can be saved through the API again. Migrations `core/0015`, `iam/0017`–`0019`, `workflow/0019`, `licensing/0004` (dev DB migrated and seeded).
+- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on the commit `Refs: X3.4` (tell it not to run tests); then `/subphase X3.5`.
+- Open questions: should the DSCC admin also create Committee accounts and grant committee roles (today: super admin only)? Is it intended that officers with `page.applications` see votes before the decision? Zone-less licence applications (X3.2 M1). Manual tests pending (X3.4 and earlier; X3.4 was not looked at in a browser).
+- Traps: a committee role gives permissions without scope (`iam/selectors._compute`): do not "fix" it. `register_access_rule` keeps one rule per purpose (X3.4 holds `APPLICATION_DOC`, `PERSON_DOC`, `COMMITTEE_FILE`). The full related-app test set takes over 10 minutes: run it in the background. The e2e sign-up limit: one full run at about 20:18.
+
 ### 2026-12-02 19:01 — account unknown (env unset) — X3.3 independent review done
 - State: independent ★ review of X3.3 in a fresh session: PASS WITH FIXES (0 high, 4 medium, 11 low); all mediums and five lows fixed, checked and committed. Nothing half built; Phase X3 3/5, `Revision X: 17/36`. `make ci` 2706 / 703, coverage 94.01 %; e2e 45/45.
 - Last commit: `17ebbfe` fix(licensing): X3.3 review
