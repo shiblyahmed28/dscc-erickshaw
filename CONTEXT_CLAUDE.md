@@ -110,6 +110,12 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-07 — account unknown (env unset) — XR-0 done: the test-suite leaks verified fixed
+- State: done (documents only; `make hygiene` green). 831 tests passed (leak guards, iam, notify, person, reports).
+- Changed: `docs/reports/review-XR-0.md` (new), `TODO.md`, `STATUS.md`, `CHANGELOG.md`. No code: the fixes were already in `4fd2ea5` and the X8.2 test file.
+- Next: `/clear`, `/subphase XR-1` (Sonnet; review X5.5 and the X5 audit's four fixes).
+- Traps: `apps/workflow` and the full suite were not re-run (XR-6 does `make ci`).
+
 ### 2026-12-07 02:39 — account unknown (env unset) — XR housekeeping: back to master, XR / X9.3 / X9.4 planned
 - State: done (documents only; `make hygiene` green, relative links checked).
 - Last commit: `8e8cb54` docs: back to master; XR review, X9.3, X9.4 planned (`Refs: XR`).

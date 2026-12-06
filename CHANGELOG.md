@@ -13,6 +13,10 @@ Entry template:
 ### Known gaps
 ```
 
+## [XR-0] — 2026-12-07 — Review: test-suite leaks #2 and #3
+
+Verified, not rebuilt: the session-start database flush and the `requests.post` guard (`4fd2ea5`) are on `master`; 831 tests green across the guards, `iam`, `notify`, `person` and `reports`. **Gaps:** full-suite order-independence proof is XR-6. **Bugs:** none open. **Manual tests:** none. Report: `docs/reports/review-XR-0.md`.
+
 ## [X8.2] — 2026-12-05 — Real Bulk SMS (sendmysms.net), the OTP at registration and the text next to every e-mail
 
 ### Added
