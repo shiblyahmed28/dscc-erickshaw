@@ -3,6 +3,38 @@ from django.core.cache import cache
 from rest_framework.test import APIClient
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _a_clean_database_at_the_start(django_db_setup, django_db_blocker):
+    """Every run of the suite starts from the **same** database.
+
+    The suite's contract is: **a test seeds what it needs.** A file that needs the masters asks
+    for them — the ``masters`` fixture of ``apps/workflow/tests/test_engine.py`` seeds the
+    permissions, the roles and the approval policies, and the files that import it get them too.
+    A file that does not ask (say ``apps/workflow/tests/test_api.py``) expects a bare database:
+    its own comment says *"no policy is seeded in this module"*, and the application it files goes
+    to ``UNDER_DSCC_VERIFICATION`` because there is no chain to walk.
+
+    With ``addopts = "--ds=config.settings.test --reuse-db"`` the test database is **not** rebuilt
+    between runs, so the rows a previous run left behind were inherited by the next one. A run
+    that followed a seeding run therefore saw fifteen active approval policies where the test
+    wanted none, and failed — the same tests, the same code, a different answer depending on what
+    the run before had left in the database (X9.1).
+
+    Flushing once, here, at the start of the session, gives every run the same baseline. It is
+    **not** a "before each" wipe — that would hide what is really happening and would take the
+    masters away from the tests that seed them for themselves. It happens **once**, before the
+    first test, so the suite's own contract ("a test seeds what it needs") holds from the first
+    test to the last.
+
+    The flush is Django's own (``django.core.management.call_command("flush")``), the same one a
+    ``TransactionTestCase`` does in its teardown.
+    """
+    from django.core.management import call_command
+
+    with django_db_blocker.unblock():
+        call_command("flush", verbosity=0, interactive=False)
+
+
 @pytest.fixture(autouse=True)
 def _single_origin_links(settings):
     """Tests run on one origin (PUBLIC_BASE_URL); the two portal origins of a dev stack (W1.3) come
