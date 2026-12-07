@@ -116,7 +116,8 @@ Entry template (written by `/handoff`):
 - State: X9.2 done (self-review); `make ci` result in STATUS. X9.3 reviewed independently (fixes `494ac11`); X9.4 gaps closed (`69c0296`).
 - Last commit: see `git log` (Refs: X9.2)
 - Changed: `core/management/commands/seed_starter.py` (`make seed-starter`, compose profile `starter`; idempotent, dev only; ADR-X80), `MANUALS.md` §21 (seven roles), README/ABOUT/DEPLOY, `.gitignore` (`*.local.txt`).
-- Next: `/phase-done X9` then `/audit-phase X9` (tag `revision-X`); the human's manual tests (TODO.md).
+- Phase X9 closed 2026-12-08 (`2325b88`, tags `phase-X9`, `revision-X`; `make ci` green, `make e2e` 69 passed twice).
+- Next: `/audit-phase X9` in a fresh session; the human's manual tests (TODO.md). `.env` has `SIGNUP_MAX_PER_IP_PER_HOUR=60`: set 300 (dev only) before repeat e2e runs.
 - Traps: a garage cannot be created by hand, so the seed uses the licensed demo garages (5); chassis numbers are stored normalised (look them up with `fleet.services.normalise_serial`); a model has 2 or 4 seats; the committee has no members until a user holding the seat permission is seated.
 
 ### 2026-12-07 — account unknown — X9.4
