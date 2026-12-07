@@ -1521,3 +1521,9 @@ Each is also in the sub-phase record above; this list is the one to work from.
 ## Not in Revision X
 
 P and R sub-phases that were never built (P4.3, P5.4, P5.5, P6.x, P7.x, P8.x, P9.x, P10.1, R6.1, R07) are superseded or later phases; X0.3 removed their prompts and recorded why. After Revision X come M, D, C, I1, I2 and R (`docs/REVISION_X.md` §11). Per-sub-phase gaps of finished work are in the archive.
+
+### New from the X9 audit (2026-12-08, `docs/reports/audit-phase-X9.md`)
+- **X9.1 e2e gaps:** enforcement filed by search; a case against a driving licence by QR; the e-rickshaw per-NID limit; the charging-point leg; the renewal success leg in the browser; a sale code carried from the manufacturer spec into a citizen registration; slowest-ten timings; a randomised-order backend run (ADR-X81).
+- **X9.3 low:** `_spend_change` runs before validation in six actions (a refused request still spends a change); audit written after the Keycloak call without compensation in `set_temporary_password`, `send_reset_link`, `logout_all`; the old-email notice bypasses the notify outbox; no dedicated tests for the licences, payments and cases tabs.
+- **X9.4:** `next_action` shows no date/place for VISIT/EXAM_SCHEDULED on licence applications; N+1 queries per list row; thin per-type walk-throughs; e2e uses an officer's mock payment.
+- **X9.2:** manuals are English-only in their steps (Bangla titles only); regenerate `docs/reports/SYSTEM_INVENTORY.md`; `seed_starter._makers` uses `date.today()`.

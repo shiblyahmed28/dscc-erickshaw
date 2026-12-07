@@ -20,3 +20,15 @@ def test_the_default_is_sixty_an_hour():
 @override_settings(SIGNUP_MAX_PER_IP_PER_HOUR=300)
 def test_the_limit_follows_the_setting():
     assert _limit() == (300, 3600)
+
+
+def test_only_the_development_settings_read_the_limit_from_the_environment():
+    """Audit X9: production must not be able to loosen the sign-up limit by an environment value."""
+    from pathlib import Path
+
+    settings_dir = Path(__file__).resolve().parents[3] / "config" / "settings"
+    for name in ("base.py", "prod.py"):
+        source = (settings_dir / name).read_text()
+        assert 'env.int("SIGNUP_MAX_PER_IP_PER_HOUR"' not in source, name
+        assert 'env("SIGNUP_MAX_PER_IP_PER_HOUR"' not in source, name
+    assert "SIGNUP_MAX_PER_IP_PER_HOUR" in (settings_dir / "dev.py").read_text()
