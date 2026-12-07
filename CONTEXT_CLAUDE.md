@@ -112,6 +112,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-08 03:59 — account unknown — X10.2 (ports from `.env`, mock NID portal on 8030)
+- State: done and committed. `make ci` green (backend 3590 passed, 4 skipped, coverage 93.59 %; frontend 843 passed; build ok); `make e2e` 74 passed; `make e2e-ports` 35 passed; nidmock 37 passed.
+- Last commit: `dee1cb6` feat(infra): ports from .env and the mock NID portal on its own port
+- Changed: addresses built from the port variables (empty line in `.env` = localhost + port); `make ports`, `make e2e-ports`, `scripts/check_ports.py` in `compose-check`; nidmock published on `NIDMOCK_PORT`, served at `/`, new UI; ADR-X83; DEPLOY §20.
+- Next: `/subphase X10.3` (audit blocks A1–A6, one session each). The X10.1 ★ independent review is still owed at the end of phase X10.
+- Open questions: none.
+- Traps: a literal `localhost:<port>` in code now fails `make ci` (mark a fallback "default port"); an existing `.env` may hold old address lines that win over the ports (`make ports` warns; the human's has `PUBLIC_BASE_URL`); `docs/images/erickshaw.png` and `logo.png` are untracked, the human's, for X10.8.
+
 ### 2026-12-08 03:00 — account unknown — X10.1 ★ (roles, zones, menus, RBAC tests)
 - State: done and committed. `make ci` green (backend 3590 passed / 4 skipped, coverage 93.59 %, frontend 843, build); e2e `rbac-custom-role` and `rbac` green.
 - Last commit: `39144f2` docs: X10, X10.8 and X11 prompts… (before the X10.1 commit)
@@ -357,19 +365,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, then `/audit-phase X4` **and** the independent review of X4.1 (`phase-reviewer`, `Refs: X4.1`, commit `f812d79`; ADR-X38); then `/model opus`, `/subphase X5.1` (★, plan first).
 - Open questions: the ADR-X37 and ADR-X39 choices for the human.
 - Traps: all X4 manual tests are pending; no browser spec for the enforcement screens.
-
-### 2026-12-03 09:25 — account unknown (env unset) — X4.2 done (phase X4 all built)
-- State: X4.2 built, committed and pushed; nothing half built; `Revision X: 21/36`; phase X4 2/2 built, **not closed**. Self-review. `make ci` 2843 / 734, coverage 94.07 %; e2e 45/45.
-- Last commit: `2c4ecaa` feat(enforcement): accidents and enforcement records on profiles and reports
-- Changed: accident vehicles/people/photos rows (`enforcement/0008`–`0010`), `accident.manage`, `history.py` + four profile panels, inspector panel, police dashboard, datasets, ADR-X39; upload "Remove" no longer submits a form. Dev database migrated and seeded; `worker` and `beat` restarted.
-- Next: `/clear`, `/catchup`, `/phase-done X4`; then in a fresh session `/audit-phase X4` plus the independent review of X4.1 (`Refs: X4.1`, ADR-X38); then `/subphase X5.1` (★, Opus).
-- Open questions: ADR-X37 and ADR-X39 choices for the human.
-- Traps: not checked by hand in a browser; no browser spec for the enforcement screens. Test paths given to pytest must exist, or it collects nothing (exit 5).
-
-### 2026-12-03 — account unknown (env unset) — reviews move to the end of each phase (ADR-X38)
-- State: documents only; nothing half built.
-- Last commit: `d94816b` chore(handoff): X4.1 done, independent review due
-- Changed: the human decided that ★ independent reviews happen at the end of their phase, with the phase audit (ADR-X38; `AGENTS.md` §10; `TODO.md` "Reviews due at the end of the current phase").
-- Next: `/clear`, `/catchup`, `/subphase X4.2` (Sonnet); then `/phase-done X4`; then fresh session: `/audit-phase X4` plus the independent review of X4.1; then X5.1. Do not ask for the X4.1 review before X4.2, although `/catchup` and `/subphase` text still mentions it.
-- Open questions: the ADR-X37 choices for the human.
-- Traps: as in the X4.1 entry below.

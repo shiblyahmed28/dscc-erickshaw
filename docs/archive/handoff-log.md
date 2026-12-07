@@ -1,5 +1,21 @@
 # Older handoff entries (moved unchanged from CONTEXT_CLAUDE.md)
 
+### 2026-12-03 09:25 — account unknown (env unset) — X4.2 done (phase X4 all built)
+- State: X4.2 built, committed and pushed; nothing half built; `Revision X: 21/36`; phase X4 2/2 built, **not closed**. Self-review. `make ci` 2843 / 734, coverage 94.07 %; e2e 45/45.
+- Last commit: `2c4ecaa` feat(enforcement): accidents and enforcement records on profiles and reports
+- Changed: accident vehicles/people/photos rows (`enforcement/0008`–`0010`), `accident.manage`, `history.py` + four profile panels, inspector panel, police dashboard, datasets, ADR-X39; upload "Remove" no longer submits a form. Dev database migrated and seeded; `worker` and `beat` restarted.
+- Next: `/clear`, `/catchup`, `/phase-done X4`; then in a fresh session `/audit-phase X4` plus the independent review of X4.1 (`Refs: X4.1`, ADR-X38); then `/subphase X5.1` (★, Opus).
+- Open questions: ADR-X37 and ADR-X39 choices for the human.
+- Traps: not checked by hand in a browser; no browser spec for the enforcement screens. Test paths given to pytest must exist, or it collects nothing (exit 5).
+
+### 2026-12-03 — account unknown (env unset) — reviews move to the end of each phase (ADR-X38)
+- State: documents only; nothing half built.
+- Last commit: `d94816b` chore(handoff): X4.1 done, independent review due
+- Changed: the human decided that ★ independent reviews happen at the end of their phase, with the phase audit (ADR-X38; `AGENTS.md` §10; `TODO.md` "Reviews due at the end of the current phase").
+- Next: `/clear`, `/catchup`, `/subphase X4.2` (Sonnet); then `/phase-done X4`; then fresh session: `/audit-phase X4` plus the independent review of X4.1; then X5.1. Do not ask for the X4.1 review before X4.2, although `/catchup` and `/subphase` text still mentions it.
+- Open questions: the ADR-X37 choices for the human.
+- Traps: as in the X4.1 entry below.
+
 ### 2026-12-03 04:55 — account unknown (env unset) — X4.1 done (★ review due)
 - State: X4.1 built, committed and pushed; nothing half built; `Revision X: 20/36`. `make ci` 2829 / 729, coverage 94.01 %; e2e 45/45. In-session `phase-reviewer`: 2 high, 3 medium, 7 low, all fixed.
 - Last commit: `f812d79` feat(enforcement): file traffic cases, payer rules and the citizen's cases page
