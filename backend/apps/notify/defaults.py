@@ -1900,6 +1900,21 @@ NEXT_STEP_EVENTS = (
     "application.approved",
     "form.bought",
     "application.reg_fee_cancelled",
+    # the licence applications (driving, garage and charging) and the inspection bookings
+    "driving.fee_due",
+    "driving.returned",
+    "driving.approved",
+    "driving.exam_result",
+    "driving.licence_fee_due",
+    "driving.licence_issued",
+    "garage.fee_due",
+    "garage.returned",
+    "garage.approved",
+    "garage.licence_fee_due",
+    "garage.licence_issued",
+    "booking.confirmed",
+    "booking.rescheduled",
+    "booking.no_show",
 )
 for _code in NEXT_STEP_EVENTS:
     _audiences, _texts = DEFAULTS[_code]

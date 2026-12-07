@@ -219,6 +219,7 @@ for _code in (
 
 BOOKING_VARS = {
     **APP_VARS,
+    **NEXT_VARS,
     "division_name": ("Police division", "পুলিশ বিভাগ"),
     "place_name": ("Inspection place", "পরিদর্শনের স্থান"),
     "scheduled_on": ("Inspection date", "পরিদর্শনের তারিখ"),
@@ -1499,6 +1500,7 @@ event("manufacturer.model_licensed", MFR_MODEL_VARS)(_company_model_context)
 
 # ---- X6.1: the driving licence (the learner permit)
 DRIVING_VARS = {
+    **NEXT_VARS,
     "application_no": ("Application number", "আবেদন নম্বর"),
     "permit_kind": ("Kind of permit", "অনুমতিপত্রের ধরন"),
     "fee_amount": ("Amount to pay", "পরিশোধযোগ্য টাকা"),
@@ -1612,6 +1614,7 @@ event("driving.licence_issued", DRIVING_VARS)(_driving_licence_context)
 
 # ---- X7.1: the garage and charging point licence (the application and its verification)
 GARAGE_VARS = {
+    **NEXT_VARS,
     "application_no": ("Application number", "আবেদন নম্বর"),
     "licence_kind": ("Kind of licence applied for", "আবেদনের লাইসেন্সের ধরন"),
     "fee_amount": ("Amount to pay", "পরিশোধযোগ্য টাকা"),

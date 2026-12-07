@@ -141,3 +141,87 @@ def test_the_email_of_a_state_change_ends_with_the_next_step(online):
     assert body_en.endswith("Correct what was asked and submit again.")
     assert "Next step:" in body_en and "পরবর্তী ধাপ:" in body_bn
     assert "{{" not in body_en and "{{" not in body_bn
+
+
+# ---------------------------------------------------------------- every type, every state (review)
+
+ALL_TYPES = [t for t in __import__("apps.workflow.enums", fromlist=["x"]).ApplicationType.values]
+
+
+@pytest.mark.parametrize("app_type", ALL_TYPES)
+def test_every_application_type_has_a_next_step_and_a_tracker_in_every_state(app_type):
+    """The walk of X9.4 §8: each application type in each of its states answers with a mapped
+    code (never the fallback), a button only where the citizen has something to press, a target
+    in the right portal area, and a tracker that names who is waited for."""
+    from apps.workflow import tracker
+    from apps.workflow.enums import LICENCE_TYPES
+
+    for state in ApplicationState.values:
+        app = Application.objects.create(type=app_type, state=state)
+        step = next_actions.next_action(app)
+        code, party = next_actions.STATE_MAP[state]
+        if state == ApplicationState.DRAFT:
+            assert step["code"] == "FILL_FORM"
+        elif code == "PAY_FEE":  # no invoice is open here: the answer waits for the office
+            assert step["code"] == "WAIT_DSCC" and step["button"] is None
+        else:
+            assert step["code"] == code and step["blocking_party"] == party
+        assert step["text_bn"] and step["text_en"] and step["title_bn"] and step["title_en"]
+        if step["button"] is not None:
+            target = step["button"]["target"]
+            if step["code"] == "DOWNLOAD_LICENCE":
+                assert target == "/licences"
+            elif app_type in LICENCE_TYPES:
+                assert target == f"/licence-applications/{app.pk}"
+            else:
+                assert target in (f"/applications/{app.pk}", f"/apply/{app.pk}")
+        else:
+            assert step["blocking_party"] != "CITIZEN" or step["code"] == "WAIT_DSCC"
+        built = tracker.build(app, for_citizen=True)
+        assert built["next_step"]["code"] == step["code"]
+        assert built["waiting_for"]["party"] == step["blocking_party"]
+        assert {s["progress"] for s in built["steps"]} <= {
+            "DONE", "CURRENT", "PENDING", "SKIPPED", "FAILED",
+        }  # fmt: skip
+
+
+def test_a_submitted_draft_waits_for_its_service_fee_and_an_open_invoice_gives_the_button():
+    from apps.finance.models import Payee
+
+    payee = Payee.objects.create(code="X94", name_bn="ডিএসসিসি", name_en="DSCC")
+    from decimal import Decimal
+
+    from apps.finance.enums import InvoiceStatus
+    from apps.finance.models import Invoice
+
+    app = Application.objects.create(
+        type="OWNER_CHANGE", state=ApplicationState.DRAFT, submitted_at="2026-01-01T00:00:00Z"
+    )
+    assert next_actions.next_action(app)["code"] == "WAIT_DSCC"  # nothing open to pay yet
+    inv = Invoice.objects.create(
+        application=app,
+        invoice_no="INV-X94",
+        payee=payee,
+        issue_date="2026-12-01",
+        subtotal=Decimal("100.00"),
+        status=InvoiceStatus.UNPAID,
+        total=Decimal("100.00"),
+        due_date="2026-12-31",
+    )
+    step = next_actions.next_action(app)
+    assert step["code"] == "PAY_FEE" and step["amount"] == "100.00"
+    assert step["button"]["target"] == f"/dues/{inv.pk}/pay"
+    assert step["due_at"] == "2026-12-31" or str(step["due_at"]) == "2026-12-31"
+
+
+def test_every_event_that_gets_the_next_step_declares_it_and_shows_it_in_both_languages():
+    from apps.notify import catalogue, defaults
+
+    for code in defaults.NEXT_STEP_EVENTS:
+        assert "next_step" in catalogue.VARIABLES[code], code
+        mail = defaults.DEFAULTS[code][1]["EMAIL"]
+        assert "{{ next_step }}" in mail.body_en and "{{ next_step }}" in mail.body_bn, code
+    # the licence applications and the inspection bookings are covered, not only registration
+    assert {"driving.fee_due", "garage.licence_issued", "booking.confirmed"} <= set(
+        defaults.NEXT_STEP_EVENTS
+    )
