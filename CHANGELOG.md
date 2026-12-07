@@ -5,6 +5,14 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [Phase X9] — 2026-12-08 — Final check and documents (closed)
+
+Exit check: `make ci` green (backend 3540 passed, 4 skipped, coverage 93.57 %; frontend 831 passed; build ok, commit `33d8dd3`); `make e2e` run twice, 69 passed each (10 min). Tags `phase-X9` and `revision-X`.
+- **Delivered:** the end-to-end check of every module (X9.1), officer-side citizen account management (X9.3), the next step and tracker for every application (X9.4), the starter data, seven role manuals and the final documents (X9.2).
+- **Gaps:** 5 licensed demo garages, not 6; the starter committee has no members; manuals for seven roles; X9.4 has had a self-review and gap closing but no independent review (the phase audit covers it); `next_step` costs one query per list row; the low findings of the X9.3 review are in TODO.md; `SIGNUP_MAX_PER_IP_PER_HOUR` is 60 in `.env`, so a third e2e run within the hour fails with 429 (set 300, dev only).
+- **Bugs:** none open that block the phase.
+- **Manual tests:** pending (the human): X9.2 `seed-starter` on a test database, X9.3 account actions on a real citizen, X9.4 the four checks of its prompt.
+
 ## [X9.2] — 2026-12-07 — Starter data, manuals and final documents
 
 `make ci` green: backend 3540 passed (4 skipped), coverage 93.57 %, frontend 831 passed, build ok; `make e2e` not run (the change adds no screen). 3 new backend tests (`core/tests/test_x92_seed_starter.py`).
