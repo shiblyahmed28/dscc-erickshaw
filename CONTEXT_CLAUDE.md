@@ -88,6 +88,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 - `EMAIL_MODE=gmail` sends real mail; use `mailpit` for tests. The daily e-mail cap (`EMAIL_MAX_PER_DAY`, 400) applies to Mailpit too: after many test runs in a day, mail stays queued until 00:01 and `notifications.spec.ts` fails.
 - `.tools/`, the git hook and running containers keep absolute paths (this bit us after a folder rename; fixed 30 Nov). If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
 - Never edit a committed migration without asking (hard rule 12).
+- **Starter data (X9.2):** `core/management/commands/seed_starter.py` loads the demo data set through the real workflow (`make seed-starter`; dev only; ADR-X80).
 - **Next step (X9.4):** `apps/citizen/next_actions.next_action(app)` is the only place that says what happens next (list, tracker, dashboard, officer panel, e-mails); API field `next_step`. A new `ApplicationState` needs a row in `STATE_MAP` (a test fails otherwise).
 - **Citizen accounts (X9.3):** officer page `/citizen-accounts`, backend `apps/citizen/account_admin*.py`, routes `/api/v1/iam/citizen-accounts/`. Keycloak first, DB second, undo on failure (ADR-X78); the realm needs `editUsernameAllowed=true` (`make kc-config` on an existing server). Audience `ACCOUNT_HOLDER` for its four events.
 - Do not pass a `migrations/` folder to `ruff format`: the exclude does not apply to explicit paths.
@@ -111,6 +112,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-07 — account unknown — X9.2 (also: X9.3 independent review fixes, X9.4 gap closing)
+- State: X9.2 done (self-review); `make ci` result in STATUS. X9.3 reviewed independently (fixes `494ac11`); X9.4 gaps closed (`69c0296`).
+- Last commit: see `git log` (Refs: X9.2)
+- Changed: `core/management/commands/seed_starter.py` (`make seed-starter`, compose profile `starter`; idempotent, dev only; ADR-X80), `MANUALS.md` §21 (seven roles), README/ABOUT/DEPLOY, `.gitignore` (`*.local.txt`).
+- Next: `/phase-done X9` then `/audit-phase X9` (tag `revision-X`); the human's manual tests (TODO.md).
+- Traps: a garage cannot be created by hand, so the seed uses the licensed demo garages (5); chassis numbers are stored normalised (look them up with `fleet.services.normalise_serial`); a model has 2 or 4 seats; the committee has no members until a user holding the seat permission is seated.
+
 ### 2026-12-07 — account unknown — X9.4
 - State: done (self-review). `make ci` result in STATUS.
 - Last commit: see `git log` (Refs: X9.4)

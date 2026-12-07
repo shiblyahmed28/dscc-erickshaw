@@ -57,3 +57,4 @@ docs/geo/source/bdg_admin_boundaries.geojson/
 
 # not part of the product (W0.2)
 claude-code-autopilot/
+*.local.txt

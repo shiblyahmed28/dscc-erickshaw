@@ -559,3 +559,58 @@ token and do not depend on a key).
 | Revenue tiles are missing | Your role has no revenue permission |
 | "NID not recorded" / NID-missing flag | The owner was added without a NID; add it later from the owner profile to enable limit checks |
 | A page is missing from the menu | Your role has no permission for it; ask an administrator |
+
+---
+
+## 21. Role guides (Revision X, X9.2)
+
+Short step lists for seven roles. Each page named here is in the menu only when your role holds its permission (an administrator can build custom roles, so a menu may differ). Staff screens show the NID, mobile, e-mail and address in full; passwords, codes and tokens are never shown. The starter demo data (`make seed-starter`, development only) gives every list something to open: about 20 vehicles in different states, 10 drivers (one learner), two makers with models and chassis, a committee and four cases.
+
+### 21.1 Citizen (owner)
+*Bangla: নাগরিক — মালিক*
+1. Sign up with a mobile number or e-mail and the one-time code; add your NID in **Profile**.
+2. **Apply**: buy the form, then fill the steps (owner, vehicle from the maker's chassis list with the sale code, zone and garage, drivers, documents, declaration) and submit.
+3. The home page card **"আপনার করণীয় / What you do next"** lists every application waiting for you with one button (pay, fix a returned application, book the inspection, collect). Open an application to see the **step tracker** and the next-step box.
+4. **Dues and fines**: pay a fee or a fine from the button; a paid fee changes the next step at once.
+5. After registration: **Vehicles and licences** to renew, report changes or download documents. You only ever see your own records.
+
+### 21.2 Counter operator (office)
+*Bangla: কাউন্টার অপারেটর*
+1. **Applications → New** for a citizen at the counter: find or create the person (NID search is by form, never in the address bar), then enter the application.
+2. **Payments → Counter**: record cash, bank or pay-order payments with the receipt number; the counter-day page closes the day.
+3. **Citizen accounts** (if granted): find an account, send a password reset link by SMS or e-mail, or ask a senior officer for more.
+
+### 21.3 DSCC verification officer
+*Bangla: যাচাই কর্মকর্তা*
+1. **Approvals**: open a task from your zone's list; the review page shows the tracker, the documents and who is being waited for.
+2. Check each document, run the NID check, and tick *documents verified*. If something is wrong choose **Return** (with the reason the citizen will read) or **Request clarification**.
+3. **Approve** when the gates are green. A blocked button names the gate that is not met.
+4. Licence applications (garage, driving, manufacturer, model) have their own list under **Licences**.
+
+### 21.4 CRO and issuing officer
+*Bangla: সিআরও ও ইস্যুকারী কর্মকর্তা*
+1. **Approvals**: the final approval of a registration (zone quota and the per-owner limit are checked; a limit warning needs your reason) or the decision of a licence application.
+2. After the fee stands, the system issues the registration or licence; check the number and the PDF.
+3. **Handover**: the citizen collects with a one-time code; the application ends as *Collected*.
+4. **Appeals** and **Licences** (suspend, reinstate, cancel with a reason) are in the menu if your role holds them.
+
+### 21.5 Police inspector
+*Bangla: পুলিশ পরিদর্শক*
+1. **Police → Slots and bookings**: set the inspection slots of your division; see who booked.
+2. **Fitness**: record the inspection with the checklist; a passed certificate waits for the countersign.
+3. **Enforcement → New case**: choose the offence, the vehicle or driver, add evidence; the fine invoice goes to the Government treasury. **Accidents** records an accident with its vehicles and people. You see only your division.
+
+### 21.6 Manufacturer
+*Bangla: নির্মাতা প্রতিষ্ঠান*
+1. Sign in to the **Manufacturer portal** with the company login.
+2. **Models**: ask for a new model or a larger quota (a committee decides).
+3. **Chassis**: add chassis one by one or **Import** the Excel list with the pictures; record a **sale** to give the buyer a sale code (shown once; only its hash is kept).
+4. **Reports → Manufacturer production** shows what you made and sold.
+
+### 21.7 Administrators
+*Bangla: প্রশাসক*
+1. **Users** and **Roles**: create staff, give roles with a scope (zone or division) and dates; build a custom role from the permission list. Super admin: all; DSCC admin: DSCC; police admin: Police; manufacturer admin: the company.
+2. **Settings**: every fee, limit, pass mark, validity and deadline lives here or in the fee table, never in code. Only the matching administrator can change a group.
+3. **Citizen accounts**: search (NID by form), edit details, change the mobile, e-mail or username with a reason, send a reset link, set a temporary password (super admin only), lock or unlock, end all sessions, relink. Each action is audited and the citizen is told.
+4. **Admin → Audit**, **Login events**, **SMS log**: who did what, who signed in, what was sent (one-time codes are never shown).
+5. **Committees** (Administration): form a committee and seat its chair, secretary and members.

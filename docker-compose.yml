@@ -401,6 +401,22 @@ services:
       - ./backend:/app
     networks: [dscc_net]
 
+  # One-shot, opt-in (profile `starter`, X9.2): the starter demo data. Run it after `make up` has
+  # loaded the masters and the administrators (the command stops and says so if they are missing). `docker compose --profile starter run --rm seed-starter`, or `make
+  # seed-starter` on a running stack. Development only: the command refuses to run otherwise.
+  seed-starter:
+    <<: *restart
+    restart: "no"
+    profiles: ["starter"]
+    image: dscc/backend:dev
+    command: ["python", "manage.py", "seed_starter"]
+    depends_on:
+      db: {condition: service_healthy}
+    environment: *backend-env
+    volumes:
+      - ./backend:/app
+    networks: [dscc_net]
+
   worker:
     <<: *app
     profiles: ["app", "backend"]

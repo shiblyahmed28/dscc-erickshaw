@@ -213,7 +213,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 
 ## Demo data
 
-`make purge-demo` (dev only; needs `DJANGO_DEBUG=true`) deletes all people, vehicles, applications, registrations, invoices, files and audit rows and **keeps** roles, permissions, staff users, geography, fees, rules, calendar, checklists, policies, templates, manufacturers/models and inspection centres. Citizen accounts are removed from the database; their Keycloak logins can stay and re-link on the next sign-in. Demo data is rebuilt by P5.5.
+`make purge-demo` (dev only; needs `DJANGO_DEBUG=true`) deletes all people, vehicles, applications, registrations, invoices, files and audit rows and **keeps** roles, permissions, staff users, geography, fees, rules, calendar, checklists, policies, templates, manufacturers/models and inspection centres. Citizen accounts are removed from the database; their Keycloak logins can stay and re-link on the next sign-in. Demo data is rebuilt by `make seed-starter` (X9.2; development only, safe to repeat; about 20 vehicles at different steps, 10 drivers, 2 makers, a committee, 4 cases).
 
 ## Where to read more
 

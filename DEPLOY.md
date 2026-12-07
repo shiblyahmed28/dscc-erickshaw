@@ -602,3 +602,7 @@ python manage.py seed_templates           # the notice to the driver involved
 ```
 
 Restart `worker` and `beat`.
+
+## 19. Starter demo data (X9.2)
+
+`make seed-starter` (or `docker compose --profile starter run --rm seed-starter`) loads the starter data set through the real workflow. It is for a development or demonstration build only: it refuses to run unless `DJANGO_DEBUG=true` and `PAYMENT_MODE=mock`, so it never runs on a production server. Run `make seed` and make sure an administrator exists first. It is safe to repeat. The sale codes of the two sold chassis are written once to `backend/starter_sale_codes.local.txt` (git-ignored; keep it local).

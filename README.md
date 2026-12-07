@@ -55,7 +55,7 @@ make createsuperuser                 # optional: email-based Django admin user -
 make smoke                           # prove the stack works (API docs: http://localhost:8090/api/docs/)
 # Later phases:
 make seed                            # masters: regulatory rules + working calendar so far (zones, wards, fees, roles come with P1.2–P1.4); safe to repeat
-# `make seed-demo` is removed until W12.1 builds the `seed_demo` command
+make seed-starter                    # DEV ONLY (X9.2): the starter demo data (about 20 vehicles in different states, 10 drivers, 2 makers, a committee, 4 cases); safe to repeat; needs `make seed` and an administrator first
 ```
 
 `COMPOSE_PROFILES` in `.env` selects the app services: `backend` (P0.2, backend + worker + beat), `frontend` (P0.3), or `app` for all; the default `.env.example` value is `backend`. Backend code is bind-mounted, so edits reload without rebuilding (rebuild with `docker compose build backend` after changing requirements).
@@ -147,6 +147,7 @@ All published ports bind to `BIND_HOST` (default `127.0.0.1`). Mailpit shows log
 | `make setup-dev` | One-time: installs `pre-commit` into the git-ignored `.tools/` venv and its git hook (`make hygiene` and `make ci` need it; works where `pip install` is blocked by PEP 668) |
 | `docker compose exec backend python manage.py import_areas --file <xlsx\|csv> [--dry-run] [--skip-invalid]` | Load an area list (the Settings → Areas template); copy the file into the container first (`docker compose cp`). Reports rows, creates, updates and every skipped row with the reason |
 | `make kc-config` / `make kc-export` | Re-apply env-dependent Keycloak settings / export the realm for diffing |
+| `make seed-starter` | Dev only (X9.2): the starter data set through the real workflow (`seed_starter`): ~20 vehicles at different steps, 10 drivers with licences (one learner), 2 makers with models and chassis (two sold with codes, written to the git-ignored `backend/starter_sale_codes.local.txt`), a committee and 4 cases (two fines paid). Idempotent; refuses outside `DEBUG` + `PAYMENT_MODE=mock`. Opt-in compose service: `docker compose --profile starter run --rm seed-starter` |
 | `make seed-dev-users` | Dev users in Keycloak and Django (`DJANGO_DEBUG=true` only) |
 | `make purge-demo` | Dev only: delete all demo data (people, vehicles, applications, invoices, files, audit), keep masters; asks first (R0.1). W0.1: also removes every garage and the SAMPLE manufacturers, models and chassis, and restarts all number series; run `make seed` afterwards |
 | `make simulate-application` | Dev only (W5.1, `PAYMENT_MODE=mock`): files one synthetic counter application and walks it through every status to COLLECTED (the handover is recorded without a code), printing each; `PAUSE=2` waits between steps so the tracker can be watched. Needs a DSCC administrator (`make seed-dev-users`) and the W5.1 policy (`seed_policies`). Writes to the dev database |
