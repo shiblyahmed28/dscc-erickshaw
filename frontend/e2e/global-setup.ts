@@ -1,6 +1,7 @@
 import { chromium, type FullConfig } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
+import { OFFICER_URL, KEYCLOAK_PAGE, OFFICER_APP } from './helpers'
 
 /**
  * Signs in once as the e2e officer through the real Keycloak page and stores the cookies
@@ -8,7 +9,7 @@ import path from 'node:path'
  * its tokens through an instant SSO redirect instead of repeating the form.
  */
 export default async function globalSetup(config: FullConfig) {
-  const baseURL = config.projects[0]?.use.baseURL ?? 'http://localhost:8090'
+  const baseURL = config.projects[0]?.use.baseURL ?? OFFICER_URL
   const password = process.env.DEV_SEED_PASSWORD ?? ''
   if (!password) throw new Error('DEV_SEED_PASSWORD must be set (make seed-dev-users)')
   const out = process.env.E2E_AUTH_STATE ?? '/tmp/pw-auth/officer.json'
@@ -17,11 +18,11 @@ export default async function globalSetup(config: FullConfig) {
   const browser = await chromium.launch()
   const page = await browser.newPage({ baseURL })
   await page.goto('/officer/')
-  await page.waitForURL(/localhost:8081\/realms\/dscc/)
+  await page.waitForURL(KEYCLOAK_PAGE)
   await page.locator('input[name=username]').fill('e2e.officer@dscc.local')
   await page.locator('input[name=password]').fill(password)
   await page.locator('#kc-login').click()
-  await page.waitForURL(/localhost:8090\/officer\//)
+  await page.waitForURL(OFFICER_APP)
   // R1.3: the address forms need one listed area; create it once through the API. The app gets its
   // token from an SSO redirect after the page URL is already /officer/: wait until it is stored.
   await page.waitForFunction(

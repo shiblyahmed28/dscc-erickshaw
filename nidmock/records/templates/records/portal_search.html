@@ -1,31 +1,40 @@
 {% extends "records/portal_base.html" %}
 {% block main %}
+  <section aria-labelledby="overview-h">
+    <h2 id="overview-h">{{ t.overview }}</h2>
+    <dl class="stats">
+      {% for s in stats %}
+        <div class="stat" data-stat="{{ s.key }}"><dt>{{ s.label }}</dt><dd>{{ s.value }}</dd></div>
+      {% endfor %}
+    </dl>
+    <p class="links">{{ t.hub_admin }}:
+      <a href="{% url 'admin:hub_city_changelist' %}">{{ t.hub_cities }}</a>
+      <a href="{% url 'admin:hub_count_changelist' %}">{{ t.hub_totals }}</a>
+    </p>
+  </section>
   <form class="card" method="post" action="{% url 'portal-home' %}" role="search">{% csrf_token %}
     <label for="q">{{ t.search_label }}</label>
-    <div class="row">
-      <input type="search" id="q" name="q" value="{{ query }}" autocomplete="off" aria-describedby="q-hint" autofocus>
-      <button type="submit">{{ t.search }}</button>
+    <div class="searchrow">
+      <input type="search" id="q" name="q" value="{{ query }}" autocomplete="off" aria-describedby="q-hint">
+      <button type="submit" class="primary">{{ t.search }}</button>
     </div>
     <p class="hint" id="q-hint">{{ t.search_hint }}</p>
   </form>
   <section class="card" aria-labelledby="results-h">
-    <div class="meta">
-      <h2 id="results-h">{{ heading }}{% if count is not None %} ({{ count }}){% endif %}</h2>
-      <span class="sub">{{ t.total }}: {{ total }}</span>
-    </div>
+    <h2 id="results-h">{{ heading }}{% if count is not None %} ({{ count }}){% endif %}</h2>
     {% if rows %}
-      <table>
+      <table class="stack">
         <thead>
-          <tr><th scope="col">{{ t.nid }}</th><th scope="col">{{ t.name }}</th><th scope="col">{{ t.dob }}</th><th scope="col">{{ t.status }}</th><th scope="col"><span class="sub">{{ t.open }}</span></th></tr>
+          <tr><th scope="col">{{ t.nid }}</th><th scope="col">{{ t.name }}</th><th scope="col">{{ t.dob }}</th><th scope="col">{{ t.status }}</th><th scope="col">{{ t.open }}</th></tr>
         </thead>
         <tbody>
           {% for r in rows %}
             <tr>
-              <td class="mono">{{ r.nid }}</td>
-              <td>{{ r.name }}<br><span class="sub">{{ r.other_name }}</span></td>
-              <td class="mono">{{ r.dob }}</td>
-              <td><span class="chip {{ r.status }}">{{ r.status_label }}</span></td>
-              <td><a href="{% url 'portal-record' r.id %}">{{ t.open }}</a></td>
+              <td class="mono" data-label="{{ t.nid }}">{{ r.nid }}</td>
+              <td data-label="{{ t.name }}">{{ r.name }}<br><span class="sub">{{ r.other_name }}</span></td>
+              <td class="mono" data-label="{{ t.dob }}">{{ r.dob }}</td>
+              <td data-label="{{ t.status }}"><span class="chip {{ r.status }}">{{ r.status_label }}</span></td>
+              <td data-label="{{ t.open }}"><a class="open" href="{% url 'portal-record' r.id %}">{{ t.open }}</a></td>
             </tr>
           {% endfor %}
         </tbody>

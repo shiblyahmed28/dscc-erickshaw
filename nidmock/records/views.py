@@ -1,4 +1,5 @@
-"""``POST /api/v1/verify/`` with ``X-API-Key`` (seen from outside as /nidmock/api/v1/verify/)."""
+"""``POST /api/v1/verify/`` with ``X-API-Key`` (the main system calls it inside the
+Docker network)."""
 
 import hmac
 import json
@@ -27,10 +28,8 @@ def verify(request):
     given = request.headers.get("X-API-Key", "")
     if not given or not hmac.compare_digest(given.encode(), settings.API_KEY.encode()):
         return JsonResponse({"detail": "A valid X-API-Key is required."}, status=401)
-    caller = request.META.get(
-        "HTTP_X_FORWARDED_FOR", request.META.get("REMOTE_ADDR", "")
-    )
-    if _limited(caller.split(",")[0].strip()):
+    # nothing proxies this service (X10.2): a forwarded-for header would be the caller's own claim
+    if _limited(request.META.get("REMOTE_ADDR", "")):
         return JsonResponse({"detail": "Too many requests."}, status=429)
     try:
         body = json.loads(request.body or b"{}")

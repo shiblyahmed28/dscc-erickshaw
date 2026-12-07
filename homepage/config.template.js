@@ -1,7 +1,7 @@
 /* Runtime configuration for the public homepage (H1).
  *
  * This file is a **template**: the container renders it with envsubst when it starts, so one build
- * works in development (http://localhost:8080/) and in production
+ * works in development (the citizen portal's root) and in production
  * (https://spectrumbd.net/erickshaw/). It is **never** edited by hand — the generated `config.js`
  * is what the browser reads.
  *

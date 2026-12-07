@@ -212,7 +212,10 @@ S3_ACCESS_KEY = env.str("S3_ACCESS_KEY", default="")
 S3_SECRET_KEY = env.str("S3_SECRET_KEY", default="")
 # The browser follows presigned download links, so they are signed for an endpoint it can reach
 # (dev: MinIO published on the host); uploads use the internal S3_ENDPOINT.
-S3_PUBLIC_ENDPOINT = env.str("S3_PUBLIC_ENDPOINT", default="http://localhost:9002")
+S3_PUBLIC_ENDPOINT = env.str(
+    "S3_PUBLIC_ENDPOINT",
+    default=f"http://localhost:{env.str('MINIO_API_PORT', default='9002')}",
+)
 FILE_MAX_MB = env.int("FILE_MAX_MB", default=5)
 FILE_URL_EXPIRES_SECONDS = 300
 
@@ -248,7 +251,10 @@ STORAGES = {
 # --- Keycloak (token auth arrives in P0.4; health only checks reachability) ---
 # Internal URL (JWKS and Admin API fetched from here) vs public URL (the token issuer, KC_HOSTNAME).
 KEYCLOAK_URL = env.str("KEYCLOAK_URL", default="http://keycloak:8080")
-KEYCLOAK_PUBLIC_URL = env.str("KEYCLOAK_PUBLIC_URL", default="http://localhost:8081")
+KEYCLOAK_PUBLIC_URL = env.str(
+    "KEYCLOAK_PUBLIC_URL",
+    default=f"http://localhost:{env.str('KEYCLOAK_HOST_PORT', default='8081')}",
+)
 KEYCLOAK_REALM = env.str("KEYCLOAK_REALM", default="dscc")
 KEYCLOAK_API_AUDIENCE = env.str("KEYCLOAK_API_AUDIENCE", default="dscc-api")
 KEYCLOAK_OFFICER_CLIENT_ID = env.str("KEYCLOAK_OFFICER_CLIENT_ID", default="officer-portal")
@@ -260,7 +266,9 @@ KEYCLOAK_FIELD_CLIENT_ID = env.str("KEYCLOAK_FIELD_CLIENT_ID", default="field-ap
 KEYCLOAK_ADMIN_CLIENT_ID = env.str("KEYCLOAK_ADMIN_CLIENT_ID", default="backend-admin")
 KEYCLOAK_ADMIN_CLIENT_SECRET = env.str("KEYCLOAK_ADMIN_CLIENT_SECRET", default="")
 # DEV ONLY: create staff accounts on first valid token. Production must keep this False.
-PUBLIC_BASE_URL = env.str("PUBLIC_BASE_URL", default="http://localhost:8080")
+PUBLIC_BASE_URL = env.str(
+    "PUBLIC_BASE_URL", default=f"http://localhost:{env.str('CITIZEN_PORT', default='8080')}"
+)
 # W2.2: which SMS provider sends (mock | bulksmsbd | sendmysms); the sender name is a setting
 SMS_PROVIDER = env.str("SMS_PROVIDER", default="mock")
 # days the mock provider keeps its outbox rows (a development table: nothing real is sent)

@@ -1,6 +1,7 @@
 # Development portals (W1.3, ADR-W-010): one container, two origins. envsubst fills in
 # ${CITIZEN_PORT} and ${OFFICER_PORT} (the PUBLISHED ports) so one portal can send the browser to
-# the other. Nothing else in this file is a template variable.
+# the other, and ${NIDMOCK_PUBLIC_URL} (X10.2: the mock NID portal has its own port). Nothing else
+# in this file is a template variable.
 
 # H1: the public homepage. Its own files, served from the read-only mount; the runtime
 # configuration (config.js) is rendered with envsubst when the container starts.
@@ -102,6 +103,14 @@ server {
     return 302 $scheme://$host_only:${OFFICER_PORT}$request_uri;
   }
 
+  # X10.2: the mock NID portal moved to its own port; the old path answers 302 for one release
+  location = /nidmock {
+    return 302 ${NIDMOCK_PUBLIC_URL}/;
+  }
+  location ^~ /nidmock/ {
+    rewrite ^/nidmock/(.*)$ ${NIDMOCK_PUBLIC_URL}/$1 redirect;
+  }
+
   include /etc/nginx/dev_common.conf;
 
   location ~ ^/citizen(/|$) {
@@ -130,6 +139,14 @@ server {
 
   location ^~ /citizen/ {
     return 302 $scheme://$host_only:${CITIZEN_PORT}$request_uri;
+  }
+
+  # X10.2: the mock NID portal moved to its own port; the old path answers 302 for one release
+  location = /nidmock {
+    return 302 ${NIDMOCK_PUBLIC_URL}/;
+  }
+  location ^~ /nidmock/ {
+    rewrite ^/nidmock/(.*)$ ${NIDMOCK_PUBLIC_URL}/$1 redirect;
   }
 
   include /etc/nginx/dev_common.conf;

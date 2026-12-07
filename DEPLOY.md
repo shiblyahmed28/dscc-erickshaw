@@ -606,3 +606,14 @@ Restart `worker` and `beat`.
 ## 19. Starter demo data (X9.2)
 
 `make seed-starter` (or `docker compose --profile starter run --rm seed-starter`) loads the starter data set through the real workflow. It is for a development or demonstration build only: it refuses to run unless `DJANGO_DEBUG=true` and `PAYMENT_MODE=mock`, so it never runs on a production server. Run `make seed` and make sure an administrator exists first. It is safe to repeat. The sale codes of the two sold chassis are written once to `backend/starter_sale_codes.local.txt` (git-ignored; keep it local).
+
+## 20. Upgrading to the X10.2 code (ports from `.env`, the mock NID portal on its own port)
+
+**Production (`docker-compose.prod.yml`, `.env.prod`) is unchanged**: its ports are as before and the mock NID portal is not part of it.
+
+For a **development or demo** stack (`docker-compose.yml`):
+
+1. In `.env`, delete or empty the old literal address lines so they follow the ports: `PUBLIC_BASE_URL`, `CITIZEN_BASE_URL`, `OFFICER_BASE_URL`, `KEYCLOAK_PUBLIC_URL`, `HOME_CITIZEN_URL`, `HOME_OFFICER_URL`, `S3_PUBLIC_ENDPOINT`, `VITE_KEYCLOAK_URL`. Keep a line only where the browser reaches the service another way (a LAN address, a proxy). The old port names `POSTGRES_HOST_PORT`, `MINIO_API_HOST_PORT`, `MINIO_CONSOLE_HOST_PORT` and `MAILPIT_UI_HOST_PORT` still work; the new names win.
+2. `make down && make up` (no volume is deleted). `make ports` must print no warning.
+3. The mock NID portal is now at `http://localhost:8030/` (`NIDMOCK_PORT`). `/nidmock/…` on both portals answers 302 to it for one release. With `BIND_HOST=0.0.0.0` open that port too, set `NIDMOCK_PUBLIC_URL`, and change `NIDMOCK_API_KEY`: the mock's API is published on that port.
+4. Its sign-in cookie has a new name, so its users sign in once more.

@@ -15,6 +15,9 @@ x-app: &app
   restart: unless-stopped
   shm_size: "${APP_SHM_SIZE:-2g}"
 
+# X10.2: every published port is a variable (.env.example, "Ports"), and every browser-facing URL
+# left empty in .env is built from those ports, so changing one port is enough in development.
+# `make ports` prints the result. Only the container side of a port mapping is a fixed number.
 # Published ports bind to BIND_HOST (default 127.0.0.1). Set BIND_HOST=0.0.0.0 in .env only
 # for LAN/phone testing, and change the default passwords first. Postgres is always localhost-only.
 
@@ -33,10 +36,10 @@ x-beat-env: &beat-env
 
 x-backend-env: &backend-env
   <<: *beat-env
-  # W1.3: the API/callback origin and the two portal origins (citizen :8080, officer :8090)
-  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
-  CITIZEN_BASE_URL: ${CITIZEN_BASE_URL:-http://localhost:8080}
-  OFFICER_BASE_URL: ${OFFICER_BASE_URL:-http://localhost:8090}
+  # W1.3: the API/callback origin and the two portal origins
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:${CITIZEN_PORT:-8080}}
+  CITIZEN_BASE_URL: ${CITIZEN_BASE_URL:-http://localhost:${CITIZEN_PORT:-8080}}
+  OFFICER_BASE_URL: ${OFFICER_BASE_URL:-http://localhost:${OFFICER_PORT:-8090}}
   COUNTER_ACCOUNTS_ENABLED: ${COUNTER_ACCOUNTS_ENABLED:-true}
   OTP_MAX_PER_IP_PER_HOUR: ${OTP_MAX_PER_IP_PER_HOUR:-5}  # dev only (D7)
   SIGNUP_MAX_PER_IP_PER_HOUR: ${SIGNUP_MAX_PER_IP_PER_HOUR:-60}  # dev only (X9.1)
@@ -48,10 +51,10 @@ x-backend-env: &backend-env
   S3_BUCKET: ${S3_BUCKET}
   S3_ACCESS_KEY: ${S3_ACCESS_KEY}
   S3_SECRET_KEY: ${S3_SECRET_KEY}
-  S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9002}
+  S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:${MINIO_API_PORT:-${MINIO_API_HOST_PORT:-9002}}}
   FILE_MAX_MB: ${FILE_MAX_MB:-5}
   KEYCLOAK_URL: ${KEYCLOAK_URL}
-  KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL}
+  KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:${KEYCLOAK_HOST_PORT:-8081}}
   KEYCLOAK_REALM: ${KEYCLOAK_REALM}
   KEYCLOAK_OFFICER_CLIENT_ID: ${KEYCLOAK_OFFICER_CLIENT_ID}
   KEYCLOAK_CITIZEN_CLIENT_ID: ${KEYCLOAK_CITIZEN_CLIENT_ID}
@@ -113,7 +116,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     ports:
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${DB_HOST_PORT:-${POSTGRES_HOST_PORT:-5433}}:5432"
     networks: [dscc_net]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -164,8 +167,8 @@ services:
     volumes:
       - miniodata:/data
     ports:
-      - "${BIND_HOST:-127.0.0.1}:${MINIO_API_HOST_PORT:-9002}:9000"
-      - "${BIND_HOST:-127.0.0.1}:${MINIO_CONSOLE_HOST_PORT:-9001}:9001"
+      - "${BIND_HOST:-127.0.0.1}:${MINIO_API_PORT:-${MINIO_API_HOST_PORT:-9002}}:9000"
+      - "${BIND_HOST:-127.0.0.1}:${MINIO_CONSOLE_PORT:-${MINIO_CONSOLE_HOST_PORT:-9001}}:9001"
     networks: [dscc_net]
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:9000/minio/health/live || exit 1"]
@@ -196,7 +199,7 @@ services:
     <<: *restart
     image: axllent/mailpit:v1.34.0
     ports:
-      - "${BIND_HOST:-127.0.0.1}:${MAILPIT_UI_HOST_PORT:-8025}:8025"
+      - "${BIND_HOST:-127.0.0.1}:${MAILPIT_UI_PORT:-${MAILPIT_UI_HOST_PORT:-8025}}:8025"
     networks: [dscc_net]
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
@@ -226,7 +229,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_ENABLED: "true"
-      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:${KEYCLOAK_HOST_PORT:-8081}}
       KC_HOSTNAME_STRICT: "false"
     volumes:
       - ./infra/keycloak/realm:/opt/keycloak/data/import:ro
@@ -264,9 +267,9 @@ services:
       KEYCLOAK_REALM: ${KEYCLOAK_REALM}
       KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID}
       KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
-      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
-      CITIZEN_BASE_URL: ${CITIZEN_BASE_URL:-http://localhost:8080}
-      OFFICER_BASE_URL: ${OFFICER_BASE_URL:-http://localhost:8090}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:${CITIZEN_PORT:-8080}}
+      CITIZEN_BASE_URL: ${CITIZEN_BASE_URL:-http://localhost:${CITIZEN_PORT:-8080}}
+      OFFICER_BASE_URL: ${OFFICER_BASE_URL:-http://localhost:${OFFICER_PORT:-8090}}
       EMAIL_MODE: ${EMAIL_MODE}
       MAILPIT_SMTP_HOST: ${MAILPIT_SMTP_HOST}
       MAILPIT_SMTP_PORT: ${MAILPIT_SMTP_PORT}
@@ -283,15 +286,17 @@ services:
     image: nginx:1.27-alpine
     # W1.3: two origins from one container: the citizen portal on 80 (published as CITIZEN_PORT) and
     # the officer portal on 8090 (published as OFFICER_PORT). The image renders the template with
-    # envsubst (only these two variables) so each side can redirect to the other's published port.
+    # envsubst so each side can redirect to the other's published port, and the old /nidmock/ path
+    # to the mock NID portal's own address (X10.2).
     environment:
       CITIZEN_PORT: ${CITIZEN_PORT:-8080}
       OFFICER_PORT: ${OFFICER_PORT:-8090}
+      NIDMOCK_PUBLIC_URL: ${NIDMOCK_PUBLIC_URL:-http://localhost:${NIDMOCK_PORT:-8030}}
       # H1: the public homepage's runtime configuration. The template is rendered with envsubst when
       # the container starts, so one build works in dev and under the /erickshaw/ prefix.
       HOME_BASE_PATH: ${HOME_BASE_PATH:-/}
-      HOME_CITIZEN_URL: ${HOME_CITIZEN_URL:-http://localhost:8080/citizen/}
-      HOME_OFFICER_URL: ${HOME_OFFICER_URL:-http://localhost:8090/officer/}
+      HOME_CITIZEN_URL: ${HOME_CITIZEN_URL:-http://localhost:${CITIZEN_PORT:-8080}/citizen/}
+      HOME_OFFICER_URL: ${HOME_OFFICER_URL:-http://localhost:${OFFICER_PORT:-8090}/officer/}
       HOME_SIGNUP_PATH: ${HOME_SIGNUP_PATH:-register}
       HOME_APPLY_URL_TEMPLATE: ${HOME_APPLY_URL_TEMPLATE:-{citizen}apply?kind={kind}}
       HOME_DEFAULT_LANG: ${HOME_DEFAULT_LANG:-bn}
@@ -333,12 +338,16 @@ services:
       NIDMOCK_DB_HOST: db
       NIDMOCK_DB_PASSWORD: ${NIDMOCK_DB_PASSWORD:-nidmock-dev}
       NIDMOCK_API_KEY: ${NIDMOCK_API_KEY:-dev-key}
-      # X2.6: the hub's city keys and the national pepper (only seed_hub uses the pepper)
+      # X2.6: the hub's city keys and the national pepper (seed_hub, and the record page's hub
+      # reports, which hash the NID the same way every city does)
       NIDMOCK_HUB_CITY_KEYS: ${NIDMOCK_HUB_CITY_KEYS:-DSCC:dev-hub-dscc,DNCC:dev-hub-dncc,CCC:dev-hub-ccc}
       NATIONAL_NID_PEPPER: ${NATIONAL_NID_PEPPER:-dev-national-pepper-not-secret}
-      NIDMOCK_CSRF_TRUSTED_ORIGINS: ${PUBLIC_BASE_URL},${CITIZEN_BASE_URL:-http://localhost:8080},${OFFICER_BASE_URL:-http://localhost:8090}
+      # X10.2: the portal has its own origin (NIDMOCK_PORT) and is served at "/"
+      NIDMOCK_CSRF_TRUSTED_ORIGINS: ${NIDMOCK_PUBLIC_URL:-http://localhost:${NIDMOCK_PORT:-8030}}
     volumes:
       - ./nidmock:/app
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${NIDMOCK_PORT:-8030}:8000"
     depends_on:
       db: {condition: service_healthy}
     networks: [dscc_net]
@@ -465,7 +474,7 @@ services:
     environment:
       # Browser-exposed settings only; no server secrets here.
       VITE_API_BASE: ${VITE_API_BASE}
-      VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL}
+      VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-${KEYCLOAK_PUBLIC_URL:-http://localhost:${KEYCLOAK_HOST_PORT:-8081}}}
       VITE_KEYCLOAK_REALM: ${VITE_KEYCLOAK_REALM:-dscc}
       VITE_MAP_TILE_URL: ${VITE_MAP_TILE_URL}
       VITE_APP_VERSION: ${VITE_APP_VERSION:-dev}
@@ -493,16 +502,18 @@ services:
     # The browser is heavy: give it the whole machine and a big shared-memory segment (Chromium
     # renders through /dev/shm; Docker's default 64 MB makes it crash on big pages).
     <<: *app
-    # Host networking: the browser must reach Keycloak at its public URL (http://localhost:8081, the token
-    # issuer) and Nginx at http://localhost:8080 (citizen) / :8090 (officer), exactly like a real
-    # browser. Linux dev machines only.
+    # Host networking: the browser must reach Keycloak at its public URL (the token issuer) and the
+    # two portals at their published ports, exactly like a real browser. Linux dev machines only.
     network_mode: host
     entrypoint: ["sh", "-c", "(npm ls @playwright/test >/dev/null 2>&1 || npm ci --no-audit --no-fund) && npx playwright test \"$$@\"", "--"]
     environment:
       # W1.3: the officer origin is the default base; the citizen specs use E2E_CITIZEN_URL
-      E2E_BASE_URL: http://localhost:${OFFICER_PORT:-8090}
-      E2E_CITIZEN_URL: http://localhost:${CITIZEN_PORT:-8080}
-      E2E_MAILPIT_URL: http://localhost:8025
+      E2E_BASE_URL: ${OFFICER_BASE_URL:-http://localhost:${OFFICER_PORT:-8090}}
+      E2E_CITIZEN_URL: ${CITIZEN_BASE_URL:-http://localhost:${CITIZEN_PORT:-8080}}
+      E2E_KEYCLOAK_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:${KEYCLOAK_HOST_PORT:-8081}}
+      E2E_NIDMOCK_URL: ${NIDMOCK_PUBLIC_URL:-http://localhost:${NIDMOCK_PORT:-8030}}
+      E2E_S3_URL: ${S3_PUBLIC_ENDPOINT:-http://localhost:${MINIO_API_PORT:-${MINIO_API_HOST_PORT:-9002}}}
+      E2E_MAILPIT_URL: http://localhost:${MAILPIT_UI_PORT:-${MAILPIT_UI_HOST_PORT:-8025}}
       PW_OUTPUT_DIR: /tmp/pw-results
       DEV_SEED_PASSWORD: ${DEV_SEED_PASSWORD:-}
       # dev only: lets the auth e2e specs create and delete throwaway Keycloak users

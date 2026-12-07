@@ -18,11 +18,13 @@ CSRF_TRUSTED_ORIGINS = [
     o for o in env("NIDMOCK_CSRF_TRUSTED_ORIGINS", "").split(",") if o
 ]
 
-# Nginx passes /nidmock/... through unchanged and the URLs below carry the prefix themselves
-# (no script-name tricks: static files, the admin login and redirects all agree)
-STATIC_URL = "/nidmock/static/"
+# X10.2: the portal has its own origin (NIDMOCK_PORT) and is served at "/", with no proxy in front
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-USE_X_FORWARDED_HOST = True
+# Browsers share cookies between the ports of one host: names of its own, so signing in here does
+# not sign anyone out of the main system's admin (and the other way round)
+SESSION_COOKIE_NAME = "nidmock_sessionid"
+CSRF_COOKIE_NAME = "nidmock_csrftoken"
 
 # the key the main system sends in X-API-Key (a development placeholder; change it in .env)
 API_KEY = env("NIDMOCK_API_KEY", "dev-key")
@@ -35,13 +37,13 @@ HUB_CITY_KEYS = env("NIDMOCK_HUB_CITY_KEYS", "DSCC:dev-hub-dscc,DNCC:dev-hub-dnc
 NATIONAL_NID_PEPPER = env("NATIONAL_NID_PEPPER", "")
 
 INSTALLED_APPS = [
+    "records",  # before the admin, so that records/templates/admin/base_site.html is used
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "records",
     "hub",
 ]
 MIDDLEWARE = [
@@ -82,7 +84,8 @@ DATABASES = {
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LANGUAGE_CODE = "en"
-LOGIN_URL = "/nidmock/login/"
+LOGIN_URL = "/login/"
+LOGIN_REDIRECT_URL = "/"
 TIME_ZONE = "Asia/Dhaka"
 USE_TZ = True
 USE_I18N = True

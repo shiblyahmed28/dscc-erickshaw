@@ -11,6 +11,8 @@ import {
   pickE2eArea,
   registerCitizen,
   totp,
+  KEYCLOAK_PAGE,
+  OFFICER_APP,
 } from './helpers'
 import { grantRoles, revokeRoles } from './workflow-helpers'
 import { makePng } from './images'
@@ -357,7 +359,7 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     const maker = await browser.newContext({ storageState: EMPTY, baseURL: OFFICER_URL })
     const portal = await maker.newPage()
     await portal.goto('/officer/')
-    await portal.waitForURL(/localhost:8081/)
+    await portal.waitForURL(KEYCLOAK_PAGE)
     await portal.locator('input[name=username]').fill(companyEmail)
     await portal.locator('input[name=password]').fill(password)
     await portal.locator('#kc-login').click()
@@ -366,7 +368,7 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     await portal.waitForTimeout(31_000)
     await portal.locator('input[name=otp]').fill(totp(secret))
     await portal.locator('#kc-login').click()
-    await portal.waitForURL(/localhost:8090\/officer\//)
+    await portal.waitForURL(OFFICER_APP)
     await expect(portal.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
     // X5.4: a chassis comes with every part number and the plate photo, and takes a quota place
     const chassis = await call(portal, 'POST', '/fleet/portal/chassis/', {

@@ -1,6 +1,14 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
-import { apiStatus, deleteKeycloakUser, findKeycloakUserId, totp } from './helpers'
+import {
+  apiStatus,
+  deleteKeycloakUser,
+  findKeycloakUserId,
+  totp,
+  KEYCLOAK_PAGE,
+  OFFICER_URL,
+  OFFICER_APP,
+} from './helpers'
 
 // Journey E2 (docs/TESTING.md): an admin builds a role and a user; the user sees a restricted menu.
 // Runs as the e2e officer (role `admin`) through the Keycloak SSO cookies from global-setup.
@@ -57,19 +65,19 @@ test('admin creates a role and a user; the user sees only what the role allows',
   try {
     // 3) the new user signs in: forced password change, then authenticator enrolment
     const ctx = await browser.newContext({
-      baseURL: 'http://localhost:8090',
+      baseURL: OFFICER_URL,
       storageState: { cookies: [], origins: [] },
     })
     const clerk = await ctx.newPage()
     await clerk.goto('/officer/')
-    await clerk.waitForURL(/localhost:8081/)
+    await clerk.waitForURL(KEYCLOAK_PAGE)
     await clerk.locator('input[name=username]').fill(email)
     await clerk.locator('input[name=password]').fill(temporary)
     await clerk.locator('#kc-login').click()
     // Keycloak asks for the required actions in its own order: handle whichever page comes
-    for (let step = 0; step < 4 && !clerk.url().startsWith('http://localhost:8090'); step++) {
+    for (let step = 0; step < 4 && !clerk.url().startsWith(OFFICER_URL); step++) {
       await Promise.race([
-        clerk.waitForURL(/localhost:8090\/officer\//),
+        clerk.waitForURL(OFFICER_APP),
         clerk.locator('#password-new, #mode-manual').first().waitFor(),
       ]).catch(() => undefined)
       if (await clerk.locator('#password-new').isVisible()) {
@@ -84,7 +92,7 @@ test('admin creates a role and a user; the user sees only what the role allows',
         await clerk.locator('#saveTOTPBtn').click()
       }
     }
-    await clerk.waitForURL(/localhost:8090\/officer\//)
+    await clerk.waitForURL(OFFICER_APP)
 
     // only the permitted menu entries, nothing administrative
     const nav = clerk.getByRole('navigation')

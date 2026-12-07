@@ -111,7 +111,14 @@ Email defaults to Mailpit (`EMAIL_MODE=mailpit`, nothing leaves your machine). T
 
 Gmail limits daily sending (roughly 500 recipients/day on free Gmail); fine for the demo, revisit before go-live.
 
-| URL (local) | What |
+The addresses below use the **default** ports. Every published port is set in `.env` (block "Ports"
+in `.env.example`: `CITIZEN_PORT`, `OFFICER_PORT`, `KEYCLOAK_HOST_PORT`, `NIDMOCK_PORT`,
+`MAILPIT_UI_PORT`, `MINIO_CONSOLE_PORT`, `MINIO_API_PORT`, `DB_HOST_PORT`). To change one, edit it,
+then `make down && make up` (Keycloak's redirects follow, and the active addresses are printed;
+`make ports` prints them again and warns about an address line in `.env` that still names the old
+port). `make e2e-ports` runs the browser tests on other ports and puts the stack back.
+
+| URL (local, default ports) | What |
 | --- | --- |
 | http://localhost:8090/officer/ | Officer Portal (officer port, `OFFICER_PORT`) |
 | http://localhost:8080/citizen/ | Citizen Portal (citizen port, `CITIZEN_PORT`) |
@@ -119,6 +126,7 @@ Gmail limits daily sending (roughly 500 recipients/day on free Gmail); fine for 
 | http://localhost:8090/q/<token> | QR link (officer port; asks for the login) |
 | http://localhost:8080/api/docs/ | OpenAPI docs (both ports reach the API) |
 | http://localhost:8081/ | Keycloak admin console |
+| http://localhost:8030/ | Mock NID portal (dev/demo, synthetic data; `NIDMOCK_PORT`; own login, `make nidmock-admin`) |
 | http://localhost:8025/ | Mailpit (catches all outgoing email in dev, incl. login OTP codes) |
 | http://localhost:9001/ | MinIO console |
 | http://localhost:9002/ | MinIO S3 API (app uses `minio:9000` inside the network) |

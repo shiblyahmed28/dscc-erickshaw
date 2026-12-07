@@ -7,12 +7,13 @@ cd "$(dirname "$0")/../.."
 . infra/scripts/lib-env.sh
 CALLER_MODE="${EMAIL_MODE:-}"
 load_env .env || exit 1
+resolve_ports
 [ -z "$CALLER_MODE" ] || EMAIL_MODE="$CALLER_MODE"
 
 G=$'\033[32m'; R=$'\033[31m'; N=$'\033[0m'; FAILS=0
 pass() { echo "${G}PASS${N} $1"; }
 fail() { echo "${R}FAIL${N} $1"; FAILS=$((FAILS+1)); }
-KC="http://localhost:8081"
+KC="http://localhost:${KEYCLOAK_HOST_PORT}"
 REALM="${KEYCLOAK_REALM:-dscc}"
 DCA="docker compose --profile backend --profile frontend"
 json() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)" 2>/dev/null; }
@@ -59,7 +60,7 @@ r = requests.get('http://keycloak:8080/realms/$REALM/protocol/openid-connect/cer
 sys.exit(0 if r.ok and r.json().get('keys') else 1)" && pass "JWKS reachable from the backend container" || fail "JWKS reachable from the backend container"
 
 # 6. API without a token -> 401 envelope
-body=$(curl -s -o /tmp/smoke-p04.json -w '%{http_code}' http://localhost:8080/api/v1/iam/me/)
+body=$(curl -s -o /tmp/smoke-p04.json -w '%{http_code}' "http://localhost:${CITIZEN_PORT}/api/v1/iam/me/")
 env=$(json "d['type'], d['code']" < /tmp/smoke-p04.json); rm -f /tmp/smoke-p04.json
 [ "$body" = 401 ] && [ "$env" = "permission not_authenticated" ] && pass "/api/v1/iam/me/ without token -> 401 envelope" || fail "/api/v1/iam/me/ without token (got $body $env)"
 

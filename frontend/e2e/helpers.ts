@@ -1,10 +1,27 @@
 import { createHmac, randomBytes } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
 
-export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025'
-/** The two portal origins (W1.3): officer on :8090 (the default base URL), citizen on :8080. */
-export const OFFICER_URL = process.env.E2E_BASE_URL ?? 'http://localhost:8090'
-export const CITIZEN_URL = process.env.E2E_CITIZEN_URL ?? 'http://localhost:8080'
+// X10.2: every address follows the ports in .env (Compose passes them in); the fallbacks are the
+// default ports, for a run outside Compose.
+export const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025' // default port
+/** The two portal origins (W1.3): officer (the default base URL) and citizen. */
+export const OFFICER_URL = process.env.E2E_BASE_URL ?? 'http://localhost:8090' // default port
+export const CITIZEN_URL = process.env.E2E_CITIZEN_URL ?? 'http://localhost:8080' // default port
+export const KEYCLOAK_URL = process.env.E2E_KEYCLOAK_URL ?? 'http://localhost:8081' // default port
+export const NIDMOCK_URL = process.env.E2E_NIDMOCK_URL ?? 'http://localhost:8030' // default port
+
+const literal = (url: string) => url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** For `waitForURL` / `toHaveURL`: any Keycloak page of the realm, its login page, the officer app. */
+export const KEYCLOAK_PAGE = new RegExp(`^${literal(KEYCLOAK_URL)}/`)
+export const KEYCLOAK_LOGIN = new RegExp(
+  `^${literal(KEYCLOAK_URL)}/realms/dscc/protocol/openid-connect/auth`,
+)
+export const OFFICER_ORIGIN = new RegExp(`^${literal(OFFICER_URL)}`)
+export const OFFICER_APP = new RegExp(`^${literal(OFFICER_URL)}/officer/`)
+/** Either portal. */
+export const PORTAL_ORIGINS = new RegExp(`^(${literal(OFFICER_URL)}|${literal(CITIZEN_URL)})/`)
+/** Where download links point (MinIO's published API port). */
+export const S3_ORIGIN = process.env.E2E_S3_URL ?? 'http://localhost:9002' // default port
 export const E2E_OFFICER = 'e2e.officer@dscc.local'
 export const E2E_PASSWORD = process.env.DEV_SEED_PASSWORD ?? ''
 
@@ -12,11 +29,11 @@ export const E2E_PASSWORD = process.env.DEV_SEED_PASSWORD ?? ''
 export async function loginAsOfficer(page: Page, path = '/officer/') {
   expect(E2E_PASSWORD, 'DEV_SEED_PASSWORD must be set (make seed-dev-users)').not.toBe('')
   await page.goto(path)
-  await page.waitForURL(/localhost:8081\/realms\/dscc\/protocol\/openid-connect\/auth/)
+  await page.waitForURL(KEYCLOAK_LOGIN)
   await page.locator('input[name=username]').fill(E2E_OFFICER)
   await page.locator('input[name=password]').fill(E2E_PASSWORD)
   await page.locator('#kc-login').click()
-  await page.waitForURL(/localhost:8090\/officer\//)
+  await page.waitForURL(OFFICER_APP)
   await expect(page.getByRole('navigation')).toBeVisible()
 }
 
@@ -139,7 +156,7 @@ export async function registerCitizen(
 
 /** On the Keycloak sign-in page: the username is prefilled (login hint); type the password. */
 export async function signInWithPassword(page: Page, password: string, username?: string) {
-  await page.waitForURL(/localhost:8081\/realms\/dscc/)
+  await page.waitForURL(KEYCLOAK_PAGE)
   if (username) await page.locator('input[name=username]').fill(username)
   await page.locator('input[name=password]').fill(password)
   await page.locator('#kc-login').click()
@@ -168,7 +185,7 @@ export async function readEmailedCode(email: string): Promise<{ code: string; su
 }
 
 // ---- throwaway Keycloak users (Admin API, backend-admin service account; dev only) ----
-const KC = 'http://localhost:8081'
+const KC = KEYCLOAK_URL
 
 async function adminToken(): Promise<string> {
   const res = await fetch(`${KC}/realms/dscc/protocol/openid-connect/token`, {

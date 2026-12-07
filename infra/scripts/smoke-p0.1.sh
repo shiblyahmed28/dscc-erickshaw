@@ -5,6 +5,7 @@ cd "$(dirname "$0")/../.."
 # shellcheck source=infra/scripts/lib-env.sh
 . infra/scripts/lib-env.sh
 load_env .env || exit 1
+resolve_ports
 
 G=$'\033[32m'; R=$'\033[31m'; N=$'\033[0m'; FAILS=0
 pass() { echo "${G}PASS${N} $1"; }
@@ -48,7 +49,7 @@ r=$($DC exec -T redis redis-cli PING 2>/dev/null | tr -d '[:space:]')
 # 4. minio: bucket private; app user can use only its bucket
 check "minio bucket ${S3_BUCKET} exists (root)" $DC run --rm --no-deps -T --entrypoint bash minio-init -c \
   'mc alias set l http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc ls "l/$S3_BUCKET"'
-c=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:9002/${S3_BUCKET}/anything")
+c=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${MINIO_API_PORT}/${S3_BUCKET}/anything")
 [ "$c" = "403" ] && pass "minio anonymous access denied (403)" || fail "minio anonymous access denied (got $c)"
 check "app S3 user can write, read, delete in ${S3_BUCKET} and is denied elsewhere" $DC run --rm --no-deps -T --entrypoint bash minio-init -c '
   set -e
@@ -60,23 +61,23 @@ check "app S3 user can write, read, delete in ${S3_BUCKET} and is denied elsewhe
   if mc admin info app >/dev/null 2>&1; then exit 1; fi'
 
 # 5. keycloak
-c=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8081/realms/master/.well-known/openid-configuration)
+c=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:${KEYCLOAK_HOST_PORT}/realms/master/.well-known/openid-configuration)
 [ "$c" = "200" ] && pass "keycloak OIDC discovery 200" || fail "keycloak OIDC discovery (got $c)"
 
 # 6. mailpit
-c=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8025/api/v1/info)
+c=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:${MAILPIT_UI_PORT}/api/v1/info)
 [ "$c" = "200" ] && pass "mailpit API 200" || fail "mailpit API (got $c)"
 
 # 7. nginx
-[ "$(curl -s http://localhost:8080/healthz)" = "ok" ] && pass "nginx /healthz ok" || fail "nginx /healthz"
+[ "$(curl -s http://localhost:${CITIZEN_PORT}/healthz)" = "ok" ] && pass "nginx /healthz ok" || fail "nginx /healthz"
 # P0.3 replaced the placeholder page: / redirects to the officer app (frontend itself is checked in smoke-p0.3).
-[ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:8080/)" = "302 http://localhost:8080/officer/" ] \
+[ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:${CITIZEN_PORT}/)" = "302 http://localhost:${CITIZEN_PORT}/officer/" ] \
   && pass "nginx / redirects to /officer/" || fail "nginx / redirects to /officer/"
 
 # 8. mail through Mailpit arrives
 tag="smoke-$(date +%s)"
 if EMAIL_MODE=mailpit bash infra/scripts/mail-test.sh "$tag@example.com" >/dev/null 2>&1 \
-   && sleep 1 && curl -s http://localhost:8025/api/v1/messages | grep -q "$tag@example.com"; then
+   && sleep 1 && curl -s http://localhost:${MAILPIT_UI_PORT}/api/v1/messages | grep -q "$tag@example.com"; then
   pass "test mail delivered to Mailpit"
 else fail "test mail delivered to Mailpit"; fi
 
@@ -92,8 +93,8 @@ for spec in "redis 6379" "keycloak-db 5432" "mailpit 1025"; do
   set -- $spec
   if published "$1" "$2"; then fail "$1:$2 is not published to the host"; else pass "$1:$2 not published to the host"; fi
 done
-[ "$($DC port db 5432 2>/dev/null)" = "127.0.0.1:5433" ] && pass "postgres bound to 127.0.0.1:5433 only" || fail "postgres bound to 127.0.0.1:5433 only"
-for spec in "keycloak 8080 8081" "mailpit 8025 8025" "nginx 80 8080" "minio 9001 9001" "minio 9000 9002"; do
+[ "$($DC port db 5432 2>/dev/null)" = "127.0.0.1:${DB_HOST_PORT}" ] && pass "postgres bound to localhost:${DB_HOST_PORT} only" || fail "postgres bound to localhost:${DB_HOST_PORT} only"
+for spec in "keycloak 8080 $KEYCLOAK_HOST_PORT" "mailpit 8025 $MAILPIT_UI_PORT" "nginx 80 $CITIZEN_PORT" "minio 9001 $MINIO_CONSOLE_PORT" "minio 9000 $MINIO_API_PORT"; do
   set -- $spec
   [ "$($DC port "$1" "$2" 2>/dev/null)" = "$BIND:$3" ] && pass "$1 published on $BIND:$3" || fail "$1 published on $BIND:$3"
 done

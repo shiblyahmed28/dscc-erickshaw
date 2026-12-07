@@ -84,9 +84,9 @@ class HubApi(TestCase):
         assert city.api_key_hash == key_digest("k-dscc") and "k-dscc" not in city.api_key_hash
         assert city.key_matches("k-dscc") and not city.key_matches("k-dncc")
 
-    def test_the_hub_also_answers_under_the_nidmock_prefix(self):
+    def test_the_hub_answers_at_the_root(self):
         r = self.client.post(
-            "/nidmock/api/v1/hub/totals/",
+            "/api/v1/hub/totals/",
             json.dumps({"nid_hash": H1}),
             content_type="application/json",
             HTTP_X_API_KEY="k-dscc",
@@ -111,10 +111,10 @@ class HubAdmin(TestCase):
         admin = User.objects.create_superuser("a", "a@example.com", "pw-x26-test")
         self.client.force_login(admin)
         call_command("seed_hub", stdout=StringIO())
-        r = self.client.get("/nidmock/admin/hub/count/")
+        r = self.client.get("/admin/hub/count/")
         assert r.status_code == 200 and b"Totals per city" in r.content
         assert b"DNCC" in r.content and b"Dhaka North City Corporation" in r.content
-        assert self.client.get("/nidmock/admin/hub/city/").status_code == 200
+        assert self.client.get("/admin/hub/city/").status_code == 200
 
 
 @override_settings(

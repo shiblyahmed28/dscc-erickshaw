@@ -1,18 +1,18 @@
 {% extends "records/portal_base.html" %}
 {% block main %}
   <p><a href="{% url 'portal-home' %}">{{ t.back }}</a></p>
-  <article class="card" aria-labelledby="name-h" style="display:grid;grid-template-columns:140px 1fr;gap:24px">
-    <figure style="margin:0">
-      <svg viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="{{ t.photo }}" style="border:1px solid var(--line);border-radius:8px;background:var(--bg)">
-        <circle cx="60" cy="56" r="26" fill="var(--line)"/>
-        <path d="M18 140c4-30 22-44 42-44s38 14 42 44z" fill="var(--line)"/>
+  <article class="card record" aria-labelledby="name-h">
+    <figure>
+      <svg viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="{{ t.photo }}">
+        <circle cx="60" cy="56" r="26"/>
+        <path d="M18 140c4-30 22-44 42-44s38 14 42 44z"/>
       </svg>
       <figcaption class="sub">{{ t.photo }}</figcaption>
     </figure>
     <div>
-      <h2 id="name-h" style="margin:0">{{ r.name }}</h2>
-      <p class="sub" style="margin:0 0 12px">{{ r.other_name }}</p>
-      <table>
+      <h2 id="name-h">{{ r.name }}</h2>
+      <p class="sub">{{ r.other_name }}</p>
+      <table class="fields">
         <tbody>
           <tr><th scope="row">{{ t.nid }}</th><td class="mono">{{ r.nid }}</td></tr>
           <tr><th scope="row">{{ t.name_bn }}</th><td>{{ rec.name_bn }}</td></tr>
@@ -28,4 +28,27 @@
       </table>
     </div>
   </article>
+  <section class="card" aria-labelledby="history-h">
+    <h2 id="history-h">{{ t.history }}</h2>
+    <p class="hint">{{ t.history_hint }}</p>
+    {% if history %}
+      <table class="stack">
+        <thead>
+          <tr><th scope="col">{{ t.city }}</th><th scope="col">{{ t.kind }}</th><th scope="col">{{ t.count }}</th><th scope="col">{{ t.reported_at }}</th></tr>
+        </thead>
+        <tbody>
+          {% for h in history %}
+            <tr>
+              <td data-label="{{ t.city }}">{{ h.city }}</td>
+              <td data-label="{{ t.kind }}">{{ h.kind }}</td>
+              <td class="mono" data-label="{{ t.count }}">{{ h.count }}</td>
+              <td class="mono" data-label="{{ t.reported_at }}">{{ h.at }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>{{ t.history_none }}</p>
+    {% endif %}
+  </section>
 {% endblock %}

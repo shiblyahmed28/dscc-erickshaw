@@ -30,24 +30,34 @@ FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: seed-starter ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
+.PHONY: ports e2e-ports seed-starter ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
+# X10.2: the active ports and addresses, read from the resolved Compose configuration
+PORTS = $(DC) --profile backend --profile frontend config --format json | python3 scripts/ports.py
+
 up: ## Start the stack (infra; app services too when COMPOSE_PROFILES includes them)
 	$(DC) up -d
+	@$(MAKE) --no-print-directory ports
 
-up-prefix: ## Start the stack and the prefix proxy (H1): the site under http://localhost:8088/erickshaw/
+ports: ## Print the active addresses and ports (warns when a URL in .env disagrees with its port)
+	@$(PORTS)
+
+PREFIX_PROXY_PORT ?= 8088
+up-prefix: ## Start the stack and the prefix proxy (H1): the site under /erickshaw/ on PREFIX_PROXY_PORT
 	$(DC) up -d
 	@if [ -n "$$(docker ps -q -f name=dscc-prefix)" ]; then echo "dscc-prefix is already running"; \
 	else \
+		eval "$$($(PORTS) --shell)" && \
 		docker run -d --name dscc-prefix --network host \
-			-v "$(CURDIR)/infra/nginx/prefix-proxy.conf:/etc/nginx/conf.d/default.conf:ro" \
+			-e PREFIX_PROXY_PORT=$(PREFIX_PROXY_PORT) -e CITIZEN_PORT=$$CITIZEN_PORT -e OFFICER_PORT=$$OFFICER_PORT \
+			-v "$(CURDIR)/infra/nginx/prefix-proxy.conf:/etc/nginx/templates/default.conf.template:ro" \
 			nginx:1.27-alpine >/dev/null && \
-		echo "the prefix proxy is up: http://localhost:8088/erickshaw/"; \
+		echo "the prefix proxy is up: http://localhost:$(PREFIX_PROXY_PORT)/erickshaw/"; \
 	fi
 
 down-prefix: ## Stop the prefix proxy (H1)
@@ -114,7 +124,7 @@ createsuperuser: ## Create a Django admin superuser (email-based)
 kc-config: ## Re-apply env-dependent Keycloak settings (SMTP, secrets, redirect URIs)
 	$(DC) run --rm keycloak-config
 kc-export: ## Export the dscc realm to infra/keycloak/realm-dscc.export.json (for diffing; never overwrites the source)
-	$(DC) exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null && /opt/keycloak/bin/kcadm.sh create partial-export -r dscc -s exportClients=true -s exportGroupsAndRoles=true -o' > infra/keycloak/realm-dscc.export.json
+	$(DC) exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null && /opt/keycloak/bin/kcadm.sh create partial-export -r dscc -s exportClients=true -s exportGroupsAndRoles=true -o' > infra/keycloak/realm-dscc.export.json # internal port
 	@echo "wrote infra/keycloak/realm-dscc.export.json (secrets are masked)"
 seed-admins: ## Create the seeded administrators (SEED_ADMIN_EMAILS or the default list), safe to repeat
 	$(BEX) python manage.py seed_admins
@@ -146,6 +156,8 @@ e2e: ## Playwright e2e in Docker (needs the stack up with the frontend profile)
 	@n=$$(sed -n 's/^SIGNUP_MAX_PER_IP_PER_HOUR=//p' .env 2>/dev/null | tail -1); \
 	if [ -z "$$n" ] || [ "$$n" -lt 300 ]; then echo "WARNING: SIGNUP_MAX_PER_IP_PER_HOUR is '$${n:-60}' in .env; a second full run within the hour will fail with 429. Set 300 (dev only) and recreate the backend (frontend/e2e/README.md)."; fi
 	$(FULL_SPEED_RUN) $(DC) --profile e2e run --rm e2e
+e2e-ports: ## Playwright with other ports (default 9080/9090/9030/9081), then put the stack back
+	$(FULL_SPEED_RUN) bash infra/scripts/e2e-ports.sh
 lint: ## All linters + type checks (backend and frontend side by side)
 	@$(MAKE) --no-print-directory -j2 --output-sync=target lint-be lint-fe
 fmt: ## Auto-format
@@ -168,11 +180,12 @@ test-fe-ci: ## Frontend tests with the coverage thresholds (vitest.config.ts)
 	$(FULL_SPEED_RUN) $(FEX) npm run coverage
 build-fe: ## Production build of the four frontend apps
 	$(FULL_SPEED_RUN) $(FEX) npm run build
-compose-check: ## Validate docker-compose.yml (every profile) and docker-compose.prod.yml
+compose-check: ## Validate docker-compose.yml (every profile) and docker-compose.prod.yml; check the ports
 	$(DC) config -q
 	$(DC) --profile app config -q
 	$(DC) --profile e2e config -q
 	@$(MAKE) --no-print-directory prod-config
+	@python3 scripts/check_ports.py
 	@echo "compose config OK"
 setup-dev: ## One-time host tool: pre-commit in a private venv (.tools/, git-ignored) + its git hook; `make hygiene` and `make ci` need it
 	@test -x $(TOOLS)/bin/pre-commit || { python3 -m venv $(TOOLS) && $(TOOLS)/bin/pip install --quiet pre-commit; }
@@ -215,10 +228,9 @@ ci-gates: # the gate itself, run through "make ci"
 	@$(MAKE) --no-print-directory build-fe
 	@echo "make ci: all gates passed"
 
-nidmock-up: ## Mock NID portal (dev/demo): create its database, start it, reload nginx. Safe to repeat
+nidmock-up: ## Mock NID portal (dev/demo): create its database and start it on NIDMOCK_PORT. Safe to repeat
 	$(DC) exec -T db sh /docker-entrypoint-initdb.d/02-nidmock.sh
 	$(DC) --profile nidmock up -d --build nidmock
-	-$(DC) exec -T nginx nginx -s reload
 nidmock-seed: ## Load about 300 invented NID records and the mock hub's demo cities and counts (X2.6)
 	$(DC) --profile nidmock exec -T nidmock python manage.py seed_records
 	$(DC) --profile nidmock exec -T nidmock python manage.py seed_hub

@@ -15,3 +15,16 @@ load_env() {
     export "$key=$val"
   done < "$file"
 }
+
+# X10.2: the published ports, with their defaults (the older *_HOST_PORT names still work).
+# Call after load_env.
+resolve_ports() {
+  CITIZEN_PORT="${CITIZEN_PORT:-8080}"
+  OFFICER_PORT="${OFFICER_PORT:-8090}"
+  KEYCLOAK_HOST_PORT="${KEYCLOAK_HOST_PORT:-8081}"
+  NIDMOCK_PORT="${NIDMOCK_PORT:-8030}"
+  MAILPIT_UI_PORT="${MAILPIT_UI_PORT:-${MAILPIT_UI_HOST_PORT:-8025}}"
+  MINIO_CONSOLE_PORT="${MINIO_CONSOLE_PORT:-${MINIO_CONSOLE_HOST_PORT:-9001}}"
+  MINIO_API_PORT="${MINIO_API_PORT:-${MINIO_API_HOST_PORT:-9002}}"
+  DB_HOST_PORT="${DB_HOST_PORT:-${POSTGRES_HOST_PORT:-5433}}"
+}

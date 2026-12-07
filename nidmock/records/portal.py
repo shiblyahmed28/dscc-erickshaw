@@ -1,14 +1,22 @@
-"""The mock NID portal's own pages (X2.6): search and a record view in Bangla or English, behind
-the unchanged admin login. A NID is searched with a POST form, so it never lands in a URL; a
-record is opened by its row id."""
+"""The mock NID portal's own pages (X2.6, new look in X10.2): sign-in, dashboard, search and a
+record view in Bangla or English, for staff accounts of this portal only. A NID is searched with a
+POST form, so it never lands in a URL; a record is opened by its row id."""
 
+import hashlib
+import hmac
 import re
 
+from django.conf import settings
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.views import LoginView
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 from django.urls import path
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
+
+from hub.models import City, Count
 
 from .matching import normalise_nid
 from .models import NidRecord
@@ -50,6 +58,31 @@ TEXT = {
         "BLOCKED": "অবরুদ্ধ",
         "open": "দেখুন",
         "showing": "দেখানো হচ্ছে",
+        "mock": "মক / Mock — ডেমো ব্যবহারের জন্য",
+        "login": "প্রবেশ করুন",
+        "username": "ব্যবহারকারীর নাম",
+        "password": "পাসওয়ার্ড",
+        "login_error": "নাম বা পাসওয়ার্ড ঠিক নেই, অথবা এই অ্যাকাউন্টের অনুমতি নেই।",
+        "overview": "এক নজরে",
+        "active_count": "সক্রিয়",
+        "blocked_count": "অবরুদ্ধ",
+        "cities": "হাবের সিটি কর্পোরেশন",
+        "reported": "হাবে জানানো এনআইডি",
+        "hub_admin": "হাব: সিটি ও মোট হিসাব",
+        "hub_cities": "সিটি কর্পোরেশন",
+        "hub_totals": "মোট হিসাব",
+        "history": "হাবে যাচাইয়ের ইতিহাস",
+        "history_hint": "কোন সিটি কর্পোরেশন এই এনআইডিতে কী কতটি আছে বলে সর্বশেষ জানিয়েছে।",
+        "history_none": "হাবে এই এনআইডির কোনো তথ্য নেই।",
+        "city": "সিটি কর্পোরেশন",
+        "kind": "ধরন",
+        "count": "সংখ্যা",
+        "reported_at": "সর্বশেষ জানানো",
+        "ERICKSHAW": "ই-রিকশা",
+        "DRIVING": "চালক লাইসেন্স",
+        "GARAGE": "গ্যারেজ",
+        "CHARGING": "চার্জিং স্টেশন",
+        "MANUFACTURER": "প্রস্তুতকারক",
     },
     "en": {
         "title": "National ID check (mock)",
@@ -84,6 +117,31 @@ TEXT = {
         "BLOCKED": "Blocked",
         "open": "Open",
         "showing": "Showing",
+        "mock": "মক / Mock — ডেমো ব্যবহারের জন্য",
+        "login": "Sign in",
+        "username": "Username",
+        "password": "Password",
+        "login_error": "Wrong name or password, or this account has no access.",
+        "overview": "At a glance",
+        "active_count": "Active",
+        "blocked_count": "Blocked",
+        "cities": "Cities on the hub",
+        "reported": "NIDs reported to the hub",
+        "hub_admin": "Hub: cities and totals",
+        "hub_cities": "Cities",
+        "hub_totals": "Totals",
+        "history": "Verification history at the hub",
+        "history_hint": "What each city corporation last reported that it holds for this NID.",
+        "history_none": "The hub has nothing for this NID.",
+        "city": "City",
+        "kind": "Kind",
+        "count": "Count",
+        "reported_at": "Last reported",
+        "ERICKSHAW": "E-rickshaw",
+        "DRIVING": "Driving licence",
+        "GARAGE": "Garage",
+        "CHARGING": "Charging station",
+        "MANUFACTURER": "Manufacturer",
     },
 }
 _BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
@@ -133,6 +191,54 @@ def search(query: str):
     return NidRecord.objects.filter(q)
 
 
+def _page(request) -> dict:
+    """What every page of the portal needs."""
+    lang = _lang(request)
+    return {"t": TEXT[lang], "lang": lang, "other_lang": "en" if lang == "bn" else "bn"}
+
+
+class PortalLogin(LoginView):
+    """The portal's own sign-in page. Only staff accounts, as in the admin."""
+
+    template_name = "records/login.html"
+    authentication_form = AdminAuthenticationForm
+
+    def get_context_data(self, **kwargs):
+        return {**super().get_context_data(**kwargs), **_page(self.request)}
+
+
+def dashboard(lang: str) -> list[dict]:
+    t = TEXT[lang]
+    numbers = [
+        ("total", NidRecord.objects.count()),
+        ("active_count", NidRecord.objects.filter(status=NidRecord.Status.ACTIVE).count()),
+        ("blocked_count", NidRecord.objects.filter(status=NidRecord.Status.BLOCKED).count()),
+        ("cities", City.objects.filter(is_active=True).count()),
+        ("reported", Count.objects.filter(count__gt=0).values("nid_hash").distinct().count()),
+    ]
+    return [{"key": key, "label": t[key], "value": _digits(str(n), lang)} for key, n in numbers]
+
+
+def hub_history(nid: str, lang: str) -> list[dict]:
+    """The hub's latest report per city and kind for one NID. The hub keeps hashes only, so the
+    hash is computed here the way every city computes it; without the pepper there is nothing."""
+    pepper = settings.NATIONAL_NID_PEPPER
+    if not pepper:
+        return []
+    digest = hmac.new(pepper.encode(), nid.encode(), hashlib.sha256).hexdigest()
+    t = TEXT[lang]
+    rows = Count.objects.filter(nid_hash=digest, count__gt=0).select_related("city")
+    return [
+        {
+            "city": row.city.name_bn if lang == "bn" else row.city.name_en,
+            "kind": t.get(row.kind, row.kind),
+            "count": _digits(str(row.count), lang),
+            "at": _digits(timezone.localtime(row.updated_at).strftime("%d-%m-%Y %H:%M"), lang),
+        }
+        for row in rows.order_by("city__code", "kind")
+    ]
+
+
 @staff_member_required(login_url="login")
 @require_http_methods(["GET", "POST"])
 def home(request):
@@ -149,14 +255,12 @@ def home(request):
         request,
         "records/portal_search.html",
         {
-            "t": TEXT[lang],
-            "lang": lang,
-            "other_lang": "en" if lang == "bn" else "bn",
+            **_page(request),
+            "stats": dashboard(lang),
             "query": query,
             "rows": [_row(r, lang) for r in rows],
             "heading": heading,
             "count": _digits(str(count), lang) if count is not None else None,
-            "total": _digits(str(NidRecord.objects.count()), lang),
         },
     )
 
@@ -171,16 +275,14 @@ def record(request, pk: int):
         request,
         "records/portal_record.html",
         {
-            "t": TEXT[lang],
-            "lang": lang,
-            "other_lang": "en" if lang == "bn" else "bn",
+            **_page(request),
+            "history": hub_history(rec.nid, lang),
             "r": _row(rec, lang),
             "rec": rec,
             "father": father or rec.father_name_bn or rec.father_name_en,
             "mother": mother or rec.mother_name_bn or rec.mother_name_en,
         },
     )
-
 
 
 urlpatterns = [

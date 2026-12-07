@@ -7,6 +7,7 @@ import {
   findKeycloakUserIdByUsername,
   registerCitizen,
   signInWithPassword,
+  KEYCLOAK_PAGE,
 } from './helpers'
 
 // X9.3: the super administrator (here the e2e DSCC administrator) finds a citizen by mobile,
@@ -66,11 +67,11 @@ test('an officer changes a citizen mobile; the citizen signs in with the new one
     try {
       const citizen = await stale.newPage()
       await citizen.goto(`${CITIZEN_URL}/citizen/home`)
-      await citizen.waitForURL(/localhost:8081\/realms\/dscc/)
+      await citizen.waitForURL(KEYCLOAK_PAGE)
       await citizen.locator('input[name=username]').fill(oldMobile)
       await citizen.locator('input[name=password]').fill(CITIZEN_PASSWORD)
       await citizen.locator('#kc-login').click()
-      await expect(citizen).toHaveURL(/localhost:8081\/realms\/dscc/) // not signed in
+      await expect(citizen).toHaveURL(KEYCLOAK_PAGE) // not signed in
     } finally {
       await stale.close()
     }
@@ -86,11 +87,11 @@ test('an officer changes a citizen mobile; the citizen signs in with the new one
     try {
       const citizen = await blocked.newPage()
       await citizen.goto(`${CITIZEN_URL}/citizen/home`)
-      await citizen.waitForURL(/localhost:8081\/realms\/dscc/)
+      await citizen.waitForURL(KEYCLOAK_PAGE)
       await citizen.locator('input[name=username]').fill(newMobile)
       await citizen.locator('input[name=password]').fill(CITIZEN_PASSWORD)
       await citizen.locator('#kc-login').click()
-      await expect(citizen).toHaveURL(/localhost:8081\/realms\/dscc/)
+      await expect(citizen).toHaveURL(KEYCLOAK_PAGE)
     } finally {
       await blocked.close()
     }

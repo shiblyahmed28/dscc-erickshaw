@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Mock NID{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'records/admin.css' %}">{% endblock %}
+{% block branding %}
+  <div id="site-name">
+    <a href="{% url 'admin:index' %}">জাতীয় পরিচয়পত্র (মহড়া) · Mock NID</a>
+    <span class="mocktag">মক / Mock — ডেমো ব্যবহারের জন্য</span>
+  </div>
+{% endblock %}
+{% block nav-global %}{% endblock %}

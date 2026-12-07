@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// E2E runs in the Playwright container on dscc_net (`make e2e`): E2E_BASE_URL = the officer origin (:8090), E2E_CITIZEN_URL = the citizen origin (:8080).
+// E2E runs in the Playwright container (`make e2e`): Compose passes the origins from the ports in .env
+// (E2E_BASE_URL = officer, E2E_CITIZEN_URL = citizen). The fallbacks are the default ports.
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -15,7 +16,7 @@ export default defineConfig({
   outputDir: process.env.PW_OUTPUT_DIR ?? 'test-results',
   reporter: [['list']],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8090',
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8090', // default port
     trace: 'retain-on-failure',
     // Keycloak SSO cookies of the e2e officer (written by global-setup); specs opt out with an empty state.
     storageState: process.env.E2E_AUTH_STATE ?? '/tmp/pw-auth/officer.json',

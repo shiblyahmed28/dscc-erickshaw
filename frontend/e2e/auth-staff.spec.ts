@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { E2E_OFFICER, loginAsOfficer, setServerPreferences } from './helpers'
+import {
+  E2E_OFFICER,
+  loginAsOfficer,
+  setServerPreferences,
+  KEYCLOAK_PAGE,
+  KEYCLOAK_LOGIN,
+} from './helpers'
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -32,14 +38,14 @@ test('staff sign in (no TOTP for the e2e role), name shown, preferences persist,
   await page.getByRole('button', { name: /Sign out|সাইন আউট/ }).click()
   await page.waitForURL(/\/officer\/signed-out/)
   await page.goto('/officer/')
-  await page.waitForURL(/localhost:8081\/realms\/dscc\/protocol\/openid-connect\/auth/)
+  await page.waitForURL(KEYCLOAK_LOGIN)
   await expect(page.locator('input[name=password]')).toBeVisible()
   expect(E2E_OFFICER).toContain('@')
 })
 
 test('a wrong password shows the Keycloak error in Bangla', async ({ page }) => {
   await page.goto('/officer/')
-  await page.waitForURL(/localhost:8081/)
+  await page.waitForURL(KEYCLOAK_PAGE)
   await page.locator('input[name=username]').fill('nobody@dscc.local')
   await page.locator('input[name=password]').fill('definitely-wrong-password')
   await page.locator('#kc-login').click()

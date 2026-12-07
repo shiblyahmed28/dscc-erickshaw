@@ -4,18 +4,19 @@ A small stand-in for the Election Commission's NID service, used while DSCC has 
 **Development and demo only. Synthetic data only. Never part of the production stack.**
 
 * Own Django project, own database `nidmock` (user `nidmock`) on the dev Postgres server.
-* Own admin login (Django admin, `make nidmock-admin`), not Keycloak; the sign-in page is
-  `/nidmock/login/`.
-* Served at `http://localhost:8080/nidmock/` (Nginx passes the prefix through; the portal's own URLs carry it):
-  the portal (search and record view, Bangla or English, X2.6) at `/nidmock/`, the admin at `/nidmock/admin/`.
-* The main system calls `POST /nidmock/api/v1/verify/` with the header `X-API-Key`.
+* Own admin login (Django admin, `make nidmock-admin`), not Keycloak; the sign-in page is `/login/`.
+* Its own port (X10.2): `NIDMOCK_PORT`, `http://localhost:8030/` by default, served at `/`: sign-in,
+  dashboard, search and record view (Bangla or English), and the admin at `/admin/`. The old
+  `/nidmock/…` path of the two portals answers 302 to it for one release.
+* The main system calls `POST /api/v1/verify/` inside the Docker network (`NIDMOCK_URL`) with the
+  header `X-API-Key`.
 
 ## Start
 
 ```bash
 make nidmock-up       # creates the database and user, builds and starts the service, reloads nginx
 make nidmock-seed     # ~300 invented records and the mock hub's demo cities and counts (X2.6)
-make nidmock-admin    # asks for the admin login you will use at /nidmock/login/
+make nidmock-admin    # asks for the admin login you will use at /login/
 make nidmock-test     # the portal's own tests
 ```
 
@@ -46,7 +47,7 @@ digits are accepted in the NID.
 ## API
 
 ```bash
-curl -s -X POST localhost:8080/nidmock/api/v1/verify/ \
+curl -s -X POST localhost:8030/api/v1/verify/ \
   -H 'X-API-Key: dev-key' -H 'Content-Type: application/json' \
   -d '{"nid":"9990000000001","name_en":"Karim Mia","date_of_birth":"1960-04-07"}'
 ```
@@ -65,6 +66,9 @@ mismatched: [{field, submitted, on_record}], checked_at}`.
 
 The NID is never written to a log by this service.
 
+The record page also shows the hub's latest report per city and kind for that NID (it hashes the
+NID with `NATIONAL_NID_PEPPER`; without it, nothing is shown). The hub keeps no log of single checks.
+
 ## National NID hub (mock, X2.6)
 
 The `hub` app stands in for a national service where every city corporation reports, per NID
@@ -72,8 +76,8 @@ The `hub` app stands in for a national service where every city corporation repo
 and asks the totals of one hash. It never receives a NID or a name: the hash is
 `HMAC-SHA256(NATIONAL_NID_PEPPER, NID)`, computed by each city's server.
 
-* `POST /nidmock/api/v1/hub/report/` `{city, nid_hash, kind, count}` and
-  `POST /nidmock/api/v1/hub/totals/` `{nid_hash}`, each with the city's `X-API-Key`. Any other field
+* `POST /api/v1/hub/report/` `{city, nid_hash, kind, count}` and
+  `POST /api/v1/hub/totals/` `{nid_hash}`, each with the city's `X-API-Key`. Any other field
   is refused (400); a key reports only for its own city (403).
 * City keys: `NIDMOCK_HUB_CITY_KEYS` (`DSCC:dev-hub-dscc,DNCC:dev-hub-dncc,CCC:dev-hub-ccc` in dev);
   only their SHA-256 is stored. `seed_hub` creates the cities DSCC, DNCC and CCC and, with

@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { S3_ORIGIN } from './helpers'
 
 // Signed in as the e2e officer through the Keycloak SSO cookies written by global-setup.
 const pdfBytes = () => Buffer.from(`%PDF-1.7\n${'e2e '.repeat(120)}\n%%EOF`)
@@ -24,7 +25,7 @@ test('upload a PDF on the dev page, open the presigned link, find the event in t
   const link = page.getByRole('link', { name: 'ফাইল খুলুন' })
   await expect(link).toBeVisible()
   const href = (await link.getAttribute('href')) ?? ''
-  expect(new URL(href).origin).toBe('http://localhost:9002')
+  expect(new URL(href).origin).toBe(S3_ORIGIN)
   expect(new URL(href).searchParams.get('X-Amz-Expires')).toBe('300') // valid for 5 minutes
   const download = await fetch(href)
   expect(download.status).toBe(200)

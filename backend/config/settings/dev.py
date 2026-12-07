@@ -11,7 +11,7 @@ from .base import (
 
 DEBUG = env.bool("DJANGO_DEBUG", default=True)
 INSTALLED_APPS = [*INSTALLED_APPS, "django_extensions"]
-# both portals (citizen :8080, officer :8090) call the same API; the ports may be changed in .env
+# both portals call the same API; their ports come from .env
 _PORTS = (os.environ.get("CITIZEN_PORT", "8080"), os.environ.get("OFFICER_PORT", "8090"))
 _ORIGINS = [f"http://{host}:{port}" for port in _PORTS for host in ("localhost", "127.0.0.1")]
 CORS_ALLOWED_ORIGINS = _ORIGINS

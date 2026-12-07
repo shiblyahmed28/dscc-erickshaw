@@ -7,7 +7,7 @@ set -euo pipefail
 KCADM=/opt/keycloak/bin/kcadm.sh
 SERVER="${KC_SERVER_URL:-http://keycloak:8080}"
 REALM="${KEYCLOAK_REALM:-dscc}"
-PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-http://localhost:8080}"
+PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-http://localhost:${CITIZEN_PORT:-8080}}"
 # W1.3: the citizen client allows only the citizen origin, the officer clients only the officer origin
 CITIZEN_BASE_URL="${CITIZEN_BASE_URL:-$PUBLIC_BASE_URL}"
 OFFICER_BASE_URL="${OFFICER_BASE_URL:-$PUBLIC_BASE_URL}"

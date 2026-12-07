@@ -39,7 +39,8 @@ export const APP_BASE: Record<AuthApp, string> = {
 
 /** OIDC Authorization Code + PKCE (S256, default in oidc-client-ts) against realm `dscc`. */
 export function makeOidcConfig(app: AuthApp): UserManagerSettings {
-  const keycloak = import.meta.env.VITE_KEYCLOAK_URL ?? 'http://localhost:8081'
+  // Compose and the production build always set it; the fallback is Keycloak's default port
+  const keycloak = import.meta.env.VITE_KEYCLOAK_URL ?? 'http://localhost:8081' // default port
   const realm = import.meta.env.VITE_KEYCLOAK_REALM ?? 'dscc'
   const origin = window.location.origin
   const base = `${origin}${APP_BASE[app]}`

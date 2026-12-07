@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 IMG=nginx:1.27-alpine
 
 echo "== dev (two portals: citizen :80, officer :8090)"
-docker run --rm -e CITIZEN_PORT=8080 -e OFFICER_PORT=8090 \
+docker run --rm -e CITIZEN_PORT=9080 -e OFFICER_PORT=9090 -e NIDMOCK_PUBLIC_URL=http://nidmock.example \
   -v "$PWD/nginx.conf:/etc/nginx/nginx.conf:ro" \
   -v "$PWD/dev.conf.template:/etc/nginx/templates/default.conf.template:ro" \
   -v "$PWD/dev_common.conf:/etc/nginx/dev_common.conf:ro" \
@@ -47,6 +47,9 @@ echo "$set_out" | grep -q 'SIGNUP_PATH: "sign-up"' || { echo "FAIL: signup"; exi
 echo "$set_out" | grep -q 'DEFAULT_LANG: "en"' || { echo "FAIL: lang"; exit 1; }
 unset_out="$(render)"
 echo "$unset_out" | grep -q 'BASE_PATH: "/"' || { echo "FAIL: default base path"; exit 1; }
-echo "$unset_out" | grep -q 'OFFICER_URL: "http://localhost:8090/officer/"' || { echo "FAIL: default officer url"; exit 1; }
+echo "$unset_out" | grep -q 'OFFICER_URL: "http://localhost:8090/officer/"' || { echo "FAIL: default officer url"; exit 1; }  # default port
+port_out="$(render -e CITIZEN_PORT=9080 -e OFFICER_PORT=9090)"
+echo "$port_out" | grep -q ':9080/citizen/"' || { echo "FAIL: citizen port"; exit 1; }
+echo "$port_out" | grep -q ':9090/officer/"' || { echo "FAIL: officer port"; exit 1; }
 echo "$unset_out" | grep -q 'APPLY_URL_TEMPLATE: "{citizen}apply?kind={kind}"' || { echo "FAIL: default apply template"; exit 1; }
 echo "homepage config: ok (set and default)"

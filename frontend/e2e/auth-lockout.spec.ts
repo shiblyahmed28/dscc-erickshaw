@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { createStaffUser, deleteKeycloakUser } from './helpers'
+import { createStaffUser, deleteKeycloakUser, KEYCLOAK_PAGE, PORTAL_ORIGINS } from './helpers'
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -15,7 +15,7 @@ for (const [lang, message] of [
     try {
       await page.addInitScript((l) => localStorage.setItem('dscc.lang', l), lang)
       await page.goto('/officer/')
-      await page.waitForURL(/localhost:8081/)
+      await page.waitForURL(KEYCLOAK_PAGE)
       for (let i = 0; i < 5; i++) {
         await page.locator('input[name=username]').fill(email)
         await page.locator('input[name=password]').fill(`wrong-password-${i}`)
@@ -27,7 +27,7 @@ for (const [lang, message] of [
       await page.locator('input[name=password]').fill(password)
       await page.locator('#kc-login').click()
       await expect(page.getByText(message)).toBeVisible()
-      await expect(page).not.toHaveURL(/localhost:80[89]0/)
+      await expect(page).not.toHaveURL(PORTAL_ORIGINS)
     } finally {
       await deleteKeycloakUser(userId)
     }

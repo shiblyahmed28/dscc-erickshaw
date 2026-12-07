@@ -1,6 +1,14 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { apiStatus, deleteKeycloakUser, findKeycloakUserId, totp } from './helpers'
+import {
+  apiStatus,
+  deleteKeycloakUser,
+  findKeycloakUserId,
+  totp,
+  KEYCLOAK_PAGE,
+  OFFICER_URL,
+  OFFICER_APP,
+} from './helpers'
 
 // X10.1 (docs/RBAC.md §10): an administrator makes a custom role with only the driving licence
 // work and the default zone "Zone 1", gives it to a new user (the zone is pre-filled), and that
@@ -59,18 +67,18 @@ test('a custom role with driving pages and zone 1 controls what its user sees', 
   try {
     // 3) the user signs in: forced password change, then authenticator enrolment
     const ctx = await browser.newContext({
-      baseURL: 'http://localhost:8090',
+      baseURL: OFFICER_URL,
       storageState: { cookies: [], origins: [] },
     })
     const desk = await ctx.newPage()
     await desk.goto('/officer/')
-    await desk.waitForURL(/localhost:8081/)
+    await desk.waitForURL(KEYCLOAK_PAGE)
     await desk.locator('input[name=username]').fill(email)
     await desk.locator('input[name=password]').fill(temporary)
     await desk.locator('#kc-login').click()
-    for (let step = 0; step < 4 && !desk.url().startsWith('http://localhost:8090'); step++) {
+    for (let step = 0; step < 4 && !desk.url().startsWith(OFFICER_URL); step++) {
       await Promise.race([
-        desk.waitForURL(/localhost:8090\/officer\//),
+        desk.waitForURL(OFFICER_APP),
         desk.locator('#password-new, #mode-manual').first().waitFor(),
       ]).catch(() => undefined)
       if (await desk.locator('#password-new').isVisible()) {
@@ -85,7 +93,7 @@ test('a custom role with driving pages and zone 1 controls what its user sees', 
         await desk.locator('#saveTOTPBtn').click()
       }
     }
-    await desk.waitForURL(/localhost:8090\/officer\//)
+    await desk.waitForURL(OFFICER_APP)
 
     // no dashboard: the home sends the user to their first allowed page
     await expect(desk).not.toHaveURL(/\/officer\/$/)

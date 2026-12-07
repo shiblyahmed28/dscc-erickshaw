@@ -5,12 +5,14 @@ from typing import Any
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from django.conf import settings
 from django.test import override_settings
 from rest_framework.test import APIClient
 
 from apps.iam import keycloak_jwks
 
-ISSUER = "http://localhost:8081/realms/dscc"
+# the configured issuer: the Keycloak port comes from .env (X10.2)
+ISSUER = f"{settings.KEYCLOAK_PUBLIC_URL}/realms/{settings.KEYCLOAK_REALM}"
 KID = "test-key-1"
 
 

@@ -58,12 +58,12 @@ def test_invalid_claims_are_401(jwks, make_token, auth_client, overrides):
 
 
 def test_bad_signature_is_401(jwks, make_token, auth_client):
-    from apps.iam.tests.conftest import KeyPair
+    from apps.iam.tests.conftest import ISSUER, KeyPair
 
     other = KeyPair()  # same kid, different key
     claims_token = other.sign(
         {
-            "iss": "http://localhost:8081/realms/dscc",
+            "iss": ISSUER,
             "aud": "dscc-api",
             "sub": "s",
             "azp": "officer-portal",

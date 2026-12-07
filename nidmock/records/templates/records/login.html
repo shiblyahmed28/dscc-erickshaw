@@ -1,0 +1,17 @@
+{% extends "records/portal_base.html" %}
+{% block title %}{{ t.login }} · {{ t.title }}{% endblock %}
+{% block nav %}{% endblock %}
+{% block main %}
+  <section class="card narrow" aria-labelledby="login-h">
+    <h1 id="login-h">{{ t.login }}</h1>
+    {% if form.errors %}<p class="error" role="alert">{{ t.login_error }}</p>{% endif %}
+    <form method="post" action="{% url 'login' %}">{% csrf_token %}
+      <label for="id_username">{{ t.username }}</label>
+      <input type="text" id="id_username" name="username" autocomplete="username" required autofocus>
+      <label for="id_password">{{ t.password }}</label>
+      <input type="password" id="id_password" name="password" autocomplete="current-password" required>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="primary">{{ t.login }}</button>
+    </form>
+  </section>
+{% endblock %}

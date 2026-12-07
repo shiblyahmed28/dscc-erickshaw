@@ -213,64 +213,137 @@ class Portal(TestCase):
         self.staff = User.objects.create_user("clerk", password="pw-x26-test", is_staff=True)
 
     def test_the_portal_needs_the_admin_login(self):
-        r = self.client.get("/nidmock/")
-        assert r.status_code == 302 and r["Location"].startswith("/nidmock/login/")
-        assert self.client.get("/nidmock/record/1/").status_code == 302
+        r = self.client.get("/")
+        assert r.status_code == 302 and r["Location"].startswith("/login/")
+        assert self.client.get("/record/1/").status_code == 302
         from django.contrib.auth.models import User
 
         plain = User.objects.create_user("plain", password="pw-x26-test")
         self.client.force_login(plain)  # not staff
-        assert self.client.get("/nidmock/").status_code == 302
+        assert self.client.get("/").status_code == 302
 
     def test_search_by_nid_bangla_digits_part_of_a_nid_and_name(self):
         self.client.force_login(self.staff)
-        home = self.client.get("/nidmock/")
+        home = self.client.get("/")
         assert home.status_code == 200 and "সাম্প্রতিক রেকর্ড".encode() in home.content
         assert "৩০০".encode() in home.content  # the total, in Bangla digits
         rec = NidRecord.objects.get(nid="9990000000001")
-        r = self.client.post("/nidmock/", {"q": "9990000000001"})
+        r = self.client.post("/", {"q": "9990000000001"})
         assert r.status_code == 200 and rec.name_bn.encode() in r.content
-        r = self.client.post("/nidmock/", {"q": BN_NID})
+        r = self.client.post("/", {"q": BN_NID})
         assert rec.name_bn.encode() in r.content
-        r = self.client.post("/nidmock/", {"q": "999000000000"})  # part of a NID
+        r = self.client.post("/", {"q": "999000000000"})  # part of a NID
         assert "(৯)".encode() in r.content  # 9990000000001 … 9990000000009
         first = rec.name_en.split()[0]
-        r = self.client.post("/nidmock/", {"q": first})
+        r = self.client.post("/", {"q": first})
         assert rec.name_en.encode() in r.content
-        r = self.client.post("/nidmock/", {"q": "zzzz-no-such-name"})
+        r = self.client.post("/", {"q": "zzzz-no-such-name"})
         assert "কোনো রেকর্ড পাওয়া যায়নি".encode() in r.content
-        r = self.client.post("/nidmock/", {"q": "12"})  # too few digits: nothing
+        r = self.client.post("/", {"q": "12"})  # too few digits: nothing
         assert "কোনো রেকর্ড পাওয়া যায়নি".encode() in r.content
 
     def test_the_record_view_in_bangla_and_english(self):
         self.client.force_login(self.staff)
         rec = NidRecord.objects.get(nid="9990000000002")
-        r = self.client.get(f"/nidmock/record/{rec.pk}/")
+        r = self.client.get(f"/record/{rec.pk}/")
         assert r.status_code == 200
         for value in (rec.name_bn, rec.father_name_bn, rec.present_address, "ছবি নেই"):
             assert value.encode() in r.content
         assert "৯৯৯০০০০০০০০০২".encode() in r.content
-        en = self.client.get(f"/nidmock/record/{rec.pk}/?lang=en")
+        en = self.client.get(f"/record/{rec.pk}/?lang=en")
         assert rec.name_en.encode() in en.content and b"No photo" in en.content
         assert b"9990000000002" in en.content
-        assert self.client.get("/nidmock/record/999999/").status_code == 404
+        assert self.client.get("/record/999999/").status_code == 404
 
     def test_a_nid_search_never_puts_the_nid_in_a_url(self):
         self.client.force_login(self.staff)
-        r = self.client.get("/nidmock/")
+        r = self.client.get("/")
         assert b'method="post"' in r.content and b'name="q"' in r.content
+
+    def test_the_dashboard_counts_the_records_and_the_hub(self):
+        call_command("seed_hub", stdout=StringIO())
+        self.client.force_login(self.staff)
+        r = self.client.get("/?lang=en")
+        for text in ('data-stat="total"', ">300<", ">294<", ">6<", 'data-stat="cities"', ">3<"):
+            assert text.encode() in r.content, text
+        assert "মক / Mock — ডেমো ব্যবহারের জন্য".encode() in r.content
+
+    @override_settings(NATIONAL_NID_PEPPER="history-pepper")
+    def test_the_record_shows_what_the_hub_holds_for_that_nid(self):
+        call_command("seed_hub", stdout=StringIO())
+        self.client.force_login(self.staff)
+        rec = NidRecord.objects.get(nid="9990000000001")
+        r = self.client.get(f"/record/{rec.pk}/?lang=en")
+        assert b"Dhaka North City Corporation" in r.content and b"E-rickshaw" in r.content
+        other = NidRecord.objects.get(nid="9990000000199")
+        r = self.client.get(f"/record/{other.pk}/?lang=en")
+        assert b"The hub has nothing for this NID." in r.content
+
+    @override_settings(NATIONAL_NID_PEPPER="")
+    def test_without_the_pepper_there_is_no_history(self):
+        self.client.force_login(self.staff)
+        rec = NidRecord.objects.get(nid="9990000000001")
+        r = self.client.get(f"/record/{rec.pk}/?lang=en")
+        assert b"The hub has nothing for this NID." in r.content
+
+
+class Login(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import User
+
+        User.objects.create_user("clerk", password="pw-x102-test", is_staff=True)
+        User.objects.create_user("plain", password="pw-x102-test")
+
+    def sign_in(self, name, password="pw-x102-test", **extra):
+        return self.client.post("/login/", {"username": name, "password": password, **extra})
+
+    def test_the_sign_in_page_is_marked_as_a_mock_and_loads_its_own_files(self):
+        r = self.client.get("/login/")
+        assert r.status_code == 200
+        assert "মক / Mock — ডেমো ব্যবহারের জন্য".encode() in r.content
+        assert b"/static/records/portal.css" in r.content
+        assert b"http://" not in r.content and b"https://" not in r.content  # no CDN
+
+    def test_only_a_staff_account_with_its_password_gets_in(self):
+        for name, password in (("plain", "pw-x102-test"), ("clerk", "wrong")):
+            r = self.sign_in(name, password)
+            assert r.status_code == 200 and b'role="alert"' in r.content, name
+        r = self.sign_in("clerk")
+        assert r.status_code == 302 and r["Location"] == "/"
+        assert self.client.get("/").status_code == 200
+        r = self.client.post("/logout/")
+        assert r.status_code == 302 and r["Location"] == "/login/"
+        assert self.client.get("/").status_code == 302
+
+    def test_next_never_leaves_the_portal(self):
+        r = self.sign_in("clerk", next="https://elsewhere.example/")
+        assert r["Location"] == "/"
+
+    def test_the_cookies_have_their_own_names(self):
+        self.sign_in("clerk")
+        assert "nidmock_sessionid" in self.client.cookies
+        assert "sessionid" not in self.client.cookies
 
 
 class Routing(TestCase):
-    def test_the_admin_login_and_the_api_answer_under_the_nidmock_prefix(self):
-        login = self.client.get("/nidmock/login/")
-        assert (
-            login.status_code == 200
-            and b"/nidmock/static/admin/css/base.css" in login.content
-        )
-        assert self.client.get("/nidmock/").status_code == 302  # to /nidmock/login/
-        assert self.client.get("/nidmock/admin/").status_code == 302  # X2.6: the admin moved
-        out = self.client.post(
-            "/nidmock/api/v1/verify/", "{}", content_type="application/json"
-        )
-        assert out.status_code == 401  # the same view, reached through the prefix
+    def test_the_portal_the_admin_and_the_api_answer_at_the_root(self):
+        login = self.client.get("/admin/login/")
+        assert login.status_code == 200 and b"/static/admin/css/base.css" in login.content
+        assert b"/static/records/admin.css" in login.content
+        assert self.client.get("/").status_code == 302  # to /login/
+        assert self.client.get("/admin/").status_code == 302
+        out = self.client.post("/api/v1/verify/", "{}", content_type="application/json")
+        assert out.status_code == 401
+        assert self.client.get("/nidmock/").status_code == 404  # nginx redirects the old path
+
+    @override_settings(RATE_LIMIT_PER_MINUTE=1)
+    def test_a_forwarded_for_header_does_not_reset_the_rate_limit(self):
+        cache.clear()
+        codes = [
+            self.client.post(
+                "/api/v1/verify/", '{"nid": "9990000000001"}', content_type="application/json",
+                HTTP_X_FORWARDED_FOR=address, **KEY,
+            ).status_code
+            for address in ("10.0.0.1", "10.0.0.2")
+        ]  # fmt: skip
+        assert codes == [200, 429]

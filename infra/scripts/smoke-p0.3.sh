@@ -3,11 +3,15 @@
 # Needs the stack started with the frontend profile (COMPOSE_PROFILES=backend,frontend make up).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
+# shellcheck source=infra/scripts/lib-env.sh
+. infra/scripts/lib-env.sh
+load_env .env || exit 1
+resolve_ports
 G=$'\033[32m'; R=$'\033[31m'; N=$'\033[0m'; FAILS=0
 pass() { echo "${G}PASS${N} $1"; }
 fail() { echo "${R}FAIL${N} $1"; FAILS=$((FAILS+1)); }
 DC="docker compose --profile frontend"
-BASE="http://localhost:8080"
+BASE="http://localhost:${CITIZEN_PORT}"
 
 deadline=$(( $(date +%s) + ${SMOKE_WAIT:-120} ))
 while [ "$($DC ps --format '{{.Service}} {{.Health}}' | awk '$1=="frontend"{print $2}')" != "healthy" ] \

@@ -174,9 +174,14 @@ It runs the stack (`docker compose up -d`) and then:
 
 ```bash
 docker run -d --name dscc-prefix --network host \
-  -v "$PWD/infra/nginx/prefix-proxy.conf:/etc/nginx/conf.d/default.conf:ro" \
+  -e PREFIX_PROXY_PORT=8088 -e CITIZEN_PORT=<citizen port> -e OFFICER_PORT=<officer port> \
+  -v "$PWD/infra/nginx/prefix-proxy.conf:/etc/nginx/templates/default.conf.template:ro" \
   nginx:1.27-alpine
 ```
+
+The file is a template (X10.2): `make up-prefix` takes the two portal ports from `.env`, and
+`PREFIX_PROXY_PORT=9088 make up-prefix` moves the proxy itself. The addresses in this document use
+the default ports.
 
 **Why `--network host`:** the stack publishes its two origins on `127.0.0.1` (the `BIND_HOST`
 default in `.env`), so the published port listens on the **loopback of the host only**. A proxy
@@ -184,7 +189,7 @@ container on the bridge network reaches `host.docker.internal` — the host's ga
 the connection is refused. On the host network the proxy reaches `127.0.0.1:8080` directly. (The
 proxy therefore listens on `8088` on the host, not on `80`.)
 
-`infra/nginx/prefix-proxy.conf`:
+`infra/nginx/prefix-proxy.conf`, with the default ports filled in:
 
 ```nginx
 server {
