@@ -17,7 +17,11 @@ class _RateInSeconds(SimpleRateThrottle):
 
 class SignupIPThrottle(_RateInSeconds):
     scope = "signup_ip"
-    rate = "60/3600"
+
+    def get_rate(self) -> str:
+        from django.conf import settings
+
+        return f"{int(settings.SIGNUP_MAX_PER_IP_PER_HOUR)}/3600"
 
     def get_cache_key(self, request: Any, view: Any) -> str | None:
         return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}

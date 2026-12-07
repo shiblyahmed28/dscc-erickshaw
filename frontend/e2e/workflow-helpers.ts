@@ -385,6 +385,15 @@ export async function bookInspection(page: Page, app: { id: string; no: string }
   } finally {
     await context.close()
   }
+  await confirmBooking(page, app)
+}
+
+/** The police side confirms the requested inspection booking of an application (a place of the
+ * routed division, tomorrow at 10:00). */
+export async function confirmBooking(page: Page, app: { id: string; no: string }): Promise<void> {
+  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(
+    Date.now() + 86_400_000,
+  )
   const bookings = (await apiJson(page, 'GET', '/police/bookings/?status=REQUESTED&page_size=100'))
     .data as {
     results: Array<{ id: string; application: string; division: string }>

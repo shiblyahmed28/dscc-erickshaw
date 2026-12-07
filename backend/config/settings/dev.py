@@ -1,7 +1,13 @@
 import os
 
 from .base import *
-from .base import INSTALLED_APPS, MIDDLEWARE, OTP_MAX_PER_IP_PER_HOUR, env
+from .base import (
+    INSTALLED_APPS,
+    MIDDLEWARE,
+    OTP_MAX_PER_IP_PER_HOUR,
+    SIGNUP_MAX_PER_IP_PER_HOUR,
+    env,
+)
 
 DEBUG = env.bool("DJANGO_DEBUG", default=True)
 INSTALLED_APPS = [*INSTALLED_APPS, "django_extensions"]
@@ -26,3 +32,6 @@ REST_FRAMEWORK = {
 # Local development only (decision D7): the e2e suite signs up many citizens from one address.
 # The limit per contact and the resend wait are the same everywhere.
 OTP_MAX_PER_IP_PER_HOUR = env.int("OTP_MAX_PER_IP_PER_HOUR", default=OTP_MAX_PER_IP_PER_HOUR)
+SIGNUP_MAX_PER_IP_PER_HOUR = env.int(
+    "SIGNUP_MAX_PER_IP_PER_HOUR", default=SIGNUP_MAX_PER_IP_PER_HOUR
+)

@@ -38,7 +38,7 @@ day of test runs no longer holds mail back. Restart `worker` after pulling a cha
 
 The sign-up, one-time code and set-password routes allow 60 requests an hour from one address
 (`SignupIPThrottle`). One full run uses about 20, plus any single-spec runs, so **a third full run
-within an hour is likely to fail** with 429 (seen 2026-11-30: `citizen-apply` showed "too many
+within an hour is likely to fail** (unless you set `SIGNUP_MAX_PER_IP_PER_HOUR=300` in your local `.env`, dev only) with 429 (seen 2026-11-30: `citizen-apply` showed "too many
 requests"; a spec that books an inspection fails at set-password). Wait for the hour to pass; do
 not raise or clear the limit.
 

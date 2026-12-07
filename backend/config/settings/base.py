@@ -306,6 +306,9 @@ OTP_MAX_PER_HOUR = env.int("OTP_MAX_PER_HOUR", default=5)  # per contact (email 
 OTP_MAX_SMS_PER_PHONE_PER_HOUR = env.int("OTP_MAX_SMS_PER_PHONE_PER_HOUR", default=5)
 # per client address; fixed here so production cannot loosen it. Only dev.py reads an override
 OTP_MAX_PER_IP_PER_HOUR = OTP_MAX_PER_HOUR
+# Sign-up, one-time code and set-password routes: requests per client address per hour
+# (``iam.throttles.SignupIPThrottle``). Only ``dev.py`` reads it from the environment.
+SIGNUP_MAX_PER_IP_PER_HOUR = 60
 SET_PASSWORD_LINK_HOURS = 24
 # W1.3: the two portals have their own origins (two ports); empty = the same as PUBLIC_BASE_URL
 CITIZEN_BASE_URL = env.str("CITIZEN_BASE_URL", default="")

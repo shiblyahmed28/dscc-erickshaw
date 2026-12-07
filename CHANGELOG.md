@@ -10,7 +10,8 @@ Entry template:
 `make ci`: backend 3446 passed, 4 skipped, coverage 93.69 %. `make e2e` run A: 67 passed, 0 failed; run B (same hour): 6 failed with 429 (sign-up limit).
 - **Added:** e2e specs `garage`, `reports`, `accident`, `chassis-protection`; the citizen steps in `licensing.spec.ts`.
 - **Fixed:** the first garage licence of a database with demo licences failed with `LICENCE_NUMBER_TAKEN` (`licensing/numbers.next_licence_no` steps over taken numbers); clock-dependent `test_xr2_review.py`; counter-collision flake in `test_services.py`; the licensing spec's cleanup (it left an active committee and made later specs skip).
-- **Gaps:** no deep spec for the fitness renewal leg; manufacturer spec not split per stage; `make e2e` twice in a row not shown (60/hour sign-up limit: about 34 per run); independent ★ review pending.
+- **Second pass:** `make e2e` green twice in a row (68 + 68); `SIGNUP_MAX_PER_IP_PER_HOUR` (dev-only override); `fitness-renewal.spec.ts` (early refusal); **fixed: the session-start flush fixture wiped the development database** (now wraps `django_db_setup` and refuses a non-test database).
+- **Gaps:** the renewal chain after the window opens (a Police setting) is covered by the backend suite only; independent ★ review pending.
 - **Bugs:** 4 found and fixed (above); none open.
 - **Manual tests:** watch `manufacturer.spec.ts` headed; one citizen journey end to end. Result: pending.
 

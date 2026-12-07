@@ -31,7 +31,7 @@ Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
-| X9.1 | End-to-end check of every module ★ | 2026-12-07 | see `git log` (Refs: X9.1) | self (independent review pending) | 4 new specs, licensing spec completed, 4 bugs fixed (1 product); `make e2e` once green (67), twice not shown |
+| X9.1 | End-to-end check of every module ★ | 2026-12-07 | see `git log` (Refs: X9.1) | self (independent review pending) | 4 new specs, licensing spec completed, 4 bugs fixed (1 product); `make e2e` green twice in a row (68 + 68); the dev-database wipe by the conftest flush fixed |
 | XR-6 | Close of the XR pass (full `make ci` + `make e2e`) | 2026-12-07 | see `git log` (Refs: XR-6 review) | self | `make ci` green (3446 / 820, coverage 93.67 %); `make e2e` 62 passed, 1 red (licensing, X9.1); `parallel-lint.sh` fixed, 5 e2e specs repaired; tag `xr-reviewed` |
 | XR-5 | Review of H1 (homepage, prefix) | 2026-12-07 | see `git log` (Refs: H1 review) | 1 `subphase-auditor` | PASS WITH FIXES: 8 fixed (chooser honours `kind`, track link, nginx-test, config default + test, 404 page, API base under prefix, honest Blockers); frontend/e2e/nginx checks green; no migration |
 | XR-2 | Review of X6.1 ★, X6.2, X6.3 | 2026-12-07 | see `git log` (Refs: X6.1 review, X6.2 review, X6.3 review) | **X6.1 ★ independent review done** (`phase-reviewer`) + 3 `subphase-auditor` | PASS WITH FIXES: 16 bugs fixed, ADR-X77, migration `licensing/0009`; touched apps 1710 passed |

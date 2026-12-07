@@ -136,3 +136,17 @@ def test_the_shared_requests_module_is_left_alone(monkeypatch):
     assert requests.post is not original
     monkeypatch.undo()
     assert requests.post is original, "monkeypatch must put the original back"
+
+
+# ------------------------------------------------------------------ the flush never meets dev data
+
+
+def test_the_suite_only_ever_runs_on_a_test_database():
+    """The session-start flush (``django_db_setup`` in ``backend/conftest.py``) refuses any
+    database that is not a test database. Its first version was an autouse fixture that, in a run
+    without a database test, flushed the **development** database (roles, settings and
+    applications were wiped by a single unit-test file). A database test always runs on a
+    ``test_`` database; this is the fact the refusal rests on."""
+    from django.db import connection
+
+    assert str(connection.settings_dict["NAME"]).startswith("test_")

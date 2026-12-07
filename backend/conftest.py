@@ -3,8 +3,8 @@ from django.core.cache import cache
 from rest_framework.test import APIClient
 
 
-@pytest.fixture(scope="session", autouse=True)
-def _a_clean_database_at_the_start(django_db_setup, django_db_blocker):
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup, django_db_blocker):
     """Every run of the suite starts from the **same** database.
 
     The suite's contract is: **a test seeds what it needs.** A file that needs the masters asks
@@ -30,8 +30,17 @@ def _a_clean_database_at_the_start(django_db_setup, django_db_blocker):
     ``TransactionTestCase`` does in its teardown.
     """
     from django.core.management import call_command
+    from django.db import connection
 
     with django_db_blocker.unblock():
+        name = connection.settings_dict["NAME"]
+        # Never flush anything but a test database. An earlier version of this guard was an
+        # autouse session fixture: in a run with no database test (a single unit-test file) the
+        # connection still pointed at the **development** database, and the flush wiped its
+        # roles, settings and applications. Wrapping ``django_db_setup`` runs it only when a test
+        # database is really in use, and the name is checked as well.
+        if not str(name).startswith("test_"):
+            raise RuntimeError(f"refusing to flush {name!r}: not a test database")
         call_command("flush", verbosity=0, interactive=False)
 
 

@@ -39,6 +39,7 @@ x-backend-env: &backend-env
   OFFICER_BASE_URL: ${OFFICER_BASE_URL:-http://localhost:8090}
   COUNTER_ACCOUNTS_ENABLED: ${COUNTER_ACCOUNTS_ENABLED:-true}
   OTP_MAX_PER_IP_PER_HOUR: ${OTP_MAX_PER_IP_PER_HOUR:-5}  # dev only (D7)
+  SIGNUP_MAX_PER_IP_PER_HOUR: ${SIGNUP_MAX_PER_IP_PER_HOUR:-60}  # dev only (X9.1)
   # ADR-W-025: the designated super admin (never the password): repaired after every migrate
   SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@dscc.local}
   CITIZEN_PORT: ${CITIZEN_PORT:-8080}
