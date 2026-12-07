@@ -25,7 +25,7 @@ Entry template:
 
 ## [X9.1] — 2026-12-07 — End-to-end check of every module
 
-`make ci`: backend 3446 passed, 4 skipped, coverage 93.69 %. `make e2e` run A: 67 passed, 0 failed; run B (same hour): 6 failed with 429 (sign-up limit).
+`make ci`: backend 3446 passed, 4 skipped, coverage 93.69 %. `make e2e` run A: 67 passed, 0 failed; run B (same hour): 6 failed with 429 (sign-up limit), closed in the second pass below.
 - **Added:** e2e specs `garage`, `reports`, `accident`, `chassis-protection`; the citizen steps in `licensing.spec.ts`.
 - **Fixed:** the first garage licence of a database with demo licences failed with `LICENCE_NUMBER_TAKEN` (`licensing/numbers.next_licence_no` steps over taken numbers); clock-dependent `test_xr2_review.py`; counter-collision flake in `test_services.py`; the licensing spec's cleanup (it left an active committee and made later specs skip).
 - **Second pass:** `make e2e` green twice in a row (68 + 68); `SIGNUP_MAX_PER_IP_PER_HOUR` (dev-only override); `fitness-renewal.spec.ts` (early refusal); **fixed: the session-start flush fixture wiped the development database** (now wraps `django_db_setup` and refuses a non-test database).
@@ -37,7 +37,7 @@ Entry template:
 
 `make ci` **green**: backend 3446 passed / 4 skipped (coverage 93.67 %), frontend 820 passed, build ok (before XR-0: 28 failed, 11 errors). `make e2e`: 62 passed, 1 red. Report `docs/reports/review-XR-6.md`.
 - **Fixed:** `infra/scripts/parallel-lint.sh` used `set -o pipefail` under dash, so `make lint-be` (and `make ci`) always failed; five stale e2e specs (sign-up channel choice after X8.2, exam slots, the QR route `/q/` and the counter owner's account, the licensing spec's dead route and staff-made citizen call).
-- **Gaps:** `licensing.spec.ts` still red (the citizen's form, papers and submit; owner X9.1); the specs drain the three seed garages' places and the 60-an-hour sign-up limit (X9.1). The dev database's sample garages were raised to capacity 200.
+- **Gaps (as of XR-6; `licensing.spec.ts` was closed in X9.1):** the specs drain the three seed garages' places and the 60-an-hour sign-up limit (X9.1). The dev database's sample garages were raised to capacity 200.
 - **Bugs:** none open in product code.
 - **Manual tests:** none new; those of X2–X8.2 and H1 stay pending.
 

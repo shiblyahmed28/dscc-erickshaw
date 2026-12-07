@@ -34,6 +34,14 @@ test('the reports open, the filters narrow them, an export is a file and the mon
     expect(report.title_en, `${report.key} has an English title`).toBeTruthy()
   }
 
+  // ---- the officer's screen: the report page opens and carries the report's title
+  const revenue = list.find((r) => r.key === 'revenue-summary')
+  expect(revenue, 'the revenue summary is in the catalogue').toBeTruthy()
+  await page.goto('/officer/reports/fixed/revenue-summary')
+  await expect(
+    page.getByText(new RegExp(`${revenue?.title_en}|${revenue?.title_bn}`)).first(),
+  ).toBeVisible({ timeout: 30_000 })
+
   // ---- the money: the revenue summary of today, before and after the counter takes a payment
   const summary = async (query = '') =>
     (await apiJson(page, 'GET', `/reports/fixed/reports/revenue-summary/?period=today${query}`))

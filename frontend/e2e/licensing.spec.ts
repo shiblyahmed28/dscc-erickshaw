@@ -82,17 +82,26 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
   let committeeId = ''
   let citizenEmailMade = ''
   let appMade = ''
+  const retiredBefore: string[] = []
   try {
     // ---- the committee: one of the MANUFACTURER purpose, with a chair and a member
     const committees = (await apiJson(page, 'GET', '/licensing/committees/')).data as {
       results?: Row[]
     }
     const existing = Array.isArray(committees) ? committees : (committees.results ?? [])
-    // only one active committee of a purpose may exist (TODO(X10.1): the seed's own)
-    test.skip(
-      existing.some((c) => c.purpose === 'MANUFACTURER' && c.is_active),
-      'a manufacturer committee is already active on this database',
-    )
+    // only one active committee of a purpose may exist (the X10.1 seed has its own): the spec
+    // owns the state. It retires the active one for its run and reactivates it in `finally`;
+    // a committee that cannot be retired (an open round) fails the spec loudly, never skips it.
+    for (const c of existing.filter((x) => x.purpose === 'MANUFACTURER' && x.is_active)) {
+      const off = await apiJson(page, 'PATCH', `/licensing/committees/${c.id}/`, {
+        is_active: false,
+      })
+      expect(
+        off.status,
+        `cannot retire the active committee: ${JSON.stringify(off.data)}`,
+      ).toBeLessThan(300)
+      retiredBefore.push(String(c.id))
+    }
     committeeId = (
       await call<Row>(page, 'POST', '/licensing/committees/', {
         name_bn: `ই-টু-ই কমিটি ${tag}`,
@@ -381,6 +390,12 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
         is_active: false,
       })
       expect(retired.status, JSON.stringify(retired.data)).toBeLessThan(300)
+    }
+    for (const id of retiredBefore) {
+      const on = await apiJson(page, 'PATCH', `/licensing/committees/${id}/`, { is_active: true })
+      expect(on.status, `cannot reactivate the committee: ${JSON.stringify(on.data)}`).toBeLessThan(
+        300,
+      )
     }
     await revokeRoles(page, me, grants)
     if (citizenEmailMade) await deleteKeycloakUser(await findKeycloakUserId(citizenEmailMade))

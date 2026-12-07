@@ -71,6 +71,10 @@ test('an accident is recorded on a vehicle, shows on its profile and reaches the
     // ---- it shows on the vehicle's profile
     await expect.poll(async () => countOf(await profileOf())).toBe(before + 1)
 
+    // ---- the officer's accident list shows it on screen, by its number
+    await page.goto('/officer/enforcement/accidents')
+    await expect(page.getByText(accident.accident_no).first()).toBeVisible({ timeout: 30_000 })
+
     // ---- and it reaches the report: the ACCIDENTS dataset lists it by its number
     const definition = await call<{ id: string }>(page, 'POST', '/reports/saved/', {
       name_bn: `দুর্ঘটনা ${tag}`,

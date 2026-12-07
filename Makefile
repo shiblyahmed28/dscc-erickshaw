@@ -141,6 +141,8 @@ nginx-test: ## `nginx -t` on the dev and production configuration (two portal or
 	@infra/nginx/test.sh
 
 e2e: ## Playwright e2e in Docker (needs the stack up with the frontend profile)
+	@n=$$(sed -n 's/^SIGNUP_MAX_PER_IP_PER_HOUR=//p' .env 2>/dev/null | tail -1); \
+	if [ -z "$$n" ] || [ "$$n" -lt 300 ]; then echo "WARNING: SIGNUP_MAX_PER_IP_PER_HOUR is '$${n:-60}' in .env; a second full run within the hour will fail with 429. Set 300 (dev only) and recreate the backend (frontend/e2e/README.md)."; fi
 	$(FULL_SPEED_RUN) $(DC) --profile e2e run --rm e2e
 lint: ## All linters + type checks (backend and frontend side by side)
 	@$(MAKE) --no-print-directory -j2 --output-sync=target lint-be lint-fe
