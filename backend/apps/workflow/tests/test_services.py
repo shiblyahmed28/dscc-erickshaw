@@ -707,7 +707,10 @@ def test_resaving_an_unchanged_new_person_keeps_the_stored_nid(actor, world):
             {
                 "shift": "DAY",
                 "who": "new",
-                "person": person_input(nid=nid[:-1] + "1" if nid[-1] != "1" else nid[:-1] + "2"),
+                # a NID of its own: ``fake_nid`` is a counter, so ``nid`` with its last digit
+                # changed can be the very number the next fixture person gets (a failure that
+                # depended on the worker the test ran on, seen in the X9.1 ``make ci``)
+                "person": person_input(nid=fake_nid()),
             }
         ]
     }

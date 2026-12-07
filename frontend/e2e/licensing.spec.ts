@@ -76,9 +76,12 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
     'licence_verification_officer',
     'committee_member',
     'committee_chair',
+    'dl_examiner', // appointments and checklists
+    'licence_issuer',
   ])
   let committeeId = ''
   let citizenEmailMade = ''
+  let appMade = ''
   try {
     // ---- the committee: one of the MANUFACTURER purpose, with a chair and a member
     const committees = (await apiJson(page, 'GET', '/licensing/committees/')).data as {
@@ -137,9 +140,9 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
       '/citizen/licence-applications/',
       { type: 'MANUFACTURER_LICENCE' },
     )
-    await citizenContext.close()
     citizenEmailMade = citizenEmail
     const appId = made.id
+    appMade = appId
     expect(made.state).toBe('APP_FEE_DUE')
 
     // the application fee, then the form opens
@@ -151,9 +154,80 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
         task: { id: string } | null
         documents: { id: string; status: string }[]
       }>(page, 'GET', `/workflow/licence-applications/${appId}/`)
-    const fee = (await detail()).invoices.find((i) => i.status === 'UNPAID')
+    // before the submit only the applicant sees the application (staff get a 404 by scope)
+    const own = await call<{ invoices: { id: string; status: string }[] }>(
+      citizen,
+      'GET',
+      `/citizen/licence-applications/${appId}/`,
+    )
+    const fee = own.invoices.find((i) => i.status === 'UNPAID')
     expect(fee, 'the application fee').toBeTruthy()
     await call(page, 'POST', `/finance/invoices/${fee?.id}/mock-pay/`)
+
+    // ---- the citizen fills the company form, uploads the papers and submits (the same steps as
+    // manufacturer.spec.ts): only a submitted application reaches the staff's queue
+    const speedometer = await call<Row>(page, 'POST', '/manufacturing/speedometers/', {
+      maker: 'মেঘনা ইনস্ট্রুমেন্টস',
+      model_name: `MSI-${tag}`,
+      buet_approval_no: `BUET/ME/${tag}`,
+      buet_approved_on: day(-30),
+      valid_until: day(300),
+      certificate: await upload(page, '/core/files/', 'SPEEDOMETER_CERT'),
+    })
+    await call(citizen, 'PUT', `/citizen/licence-applications/${appId}/form/`, {
+      sections: {
+        company: {
+          name_bn: `পদ্মা ই-ভেহিকল ${banglaTag(tag)}`,
+          name_en: `Padma E-Vehicle ${tag}`,
+          trade_licence_no: `TRAD/DSCC/${tag}`,
+          tin_no: '512874369021',
+          bin_no: '003251478-0203',
+          rjsc_no: `C-${tag}/2024`,
+          address: '৪২ নবাবপুর রোড, ঢাকা ১১০০',
+          factory_address: 'প্লট ১৮, শ্যামপুর শিল্প এলাকা, ঢাকা ১২০৪',
+          factory_lat: 23.6851,
+          factory_lon: 90.4395,
+          contact_name: 'তানভীর আহসান',
+          contact_mobile: '01712458790',
+          contact_email: `maker.${tag}@example.com`,
+        },
+        owners: { people: [{ name: 'সাবরিনা হক', nid: '6012458793', mobile: '01819001245' }] },
+        model: {
+          model_name: `Padma Rider ${tag}`,
+          length_mm: 2800,
+          width_mm: 1100,
+          height_mm: 1750,
+          wheelbase_mm: 1900,
+          weight_kg: '210',
+          seats: 2,
+          motor_make: 'Walton',
+          motor_model: 'BLDC-1000',
+          motor_power_w: 1000,
+          controller: 'KLS-4812',
+          battery_type: 'LITHIUM_ION',
+          battery_voltage_v: '48',
+          battery_capacity_ah: '60',
+          charger: '48V 10A',
+          brakes: 'সামনে ড্রাম, পেছনে ডিস্ক',
+          lights: 'হেডলাইট, ব্রেক লাইট, ইন্ডিকেটর',
+          horn_db: '35',
+          speed_limiter_kmh: '25',
+          speedometer_id: speedometer.id,
+        },
+      },
+    })
+    const mineDocs = await call<{ required_documents: { key: string; required: boolean }[] }>(
+      citizen,
+      'GET',
+      `/citizen/licence-applications/${appId}/`,
+    )
+    for (const doc of mineDocs.required_documents.filter((d) => d.required)) {
+      await call(citizen, 'POST', `/citizen/licence-applications/${appId}/documents/`, {
+        documents: { [doc.key]: [await upload(citizen, '/citizen/files/', 'APPLICATION_DOC')] },
+      })
+    }
+    await call(citizen, 'POST', `/citizen/licence-applications/${appId}/submit/`)
+    await citizenContext.close()
 
     // ---- the factory visit: an appointment with a slot
     const place = await call<Row>(page, 'POST', '/licensing/appointment-places/', {
@@ -233,19 +307,26 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
         status: 'VERIFIED',
         remarks: '',
       })
+    // ...and the DSCC verification task is approved: only then does the engine open the round
+    await call(page, 'POST', `/workflow/approval-tasks/${(await detail()).task?.id}/approve/`, {
+      comment: 'ঠিক আছে',
+    })
     const before = await rounds()
     expect(before.length, 'the committee round is open').toBeGreaterThan(0)
     const round = before[0]
     expect(round.purpose).toBe('DOCUMENTS')
 
     // ---- the members vote
-    const vote = await call<{ id: string; votes: Row[] }>(
+    await call(page, 'POST', `/licensing/committee-rounds/${round.id}/vote/`, {
+      choice: 'APPROVE',
+    })
+    // the outcome: the round now holds this member's vote
+    const voted = await call<{ my_vote: string }>(
       page,
-      'POST',
-      `/licensing/committee-rounds/${round.id}/vote/`,
-      { choice: 'APPROVE' },
+      'GET',
+      `/licensing/committee-rounds/${round.id}/`,
     )
-    expect(vote.votes.length, 'the vote is counted').toBeGreaterThan(0)
+    expect(voted.my_vote, 'the vote is counted').toBe('APPROVE')
 
     // ---- the chair decides: the documents round needs no quota
     const decided = await call<{ status: string; decision: string }>(
@@ -270,15 +351,37 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
 
     // ---- the chair's decision on the screen (the officer's own page)
     await page.goto(`/officer/committee/rounds/${round.id}`)
-    await expect(page.getByRole('region', { name: 'সভাপতির সিদ্ধান্ত' })).toBeVisible({
+    await expect(page.getByText(`সিদ্ধান্ত: অনুমোদন · X9.1 ${tag}`)).toBeVisible({
       timeout: 20_000,
     })
-    await expect(page.getByText(/অনুমোদিত/)).toBeVisible()
   } finally {
     await page.goto('/officer/')
     await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
-    if (committeeId)
-      await apiJson(page, 'PATCH', `/licensing/committees/${committeeId}/`, { is_active: false })
+    if (committeeId) {
+      // a committee with an open round cannot be retired, and the engine opens the post-visit
+      // round once the visit is done: close it (a rejection) so the next spec finds no active
+      // MANUFACTURER committee and does not step aside
+      const all = (
+        await apiJson(page, 'GET', `/licensing/committee-rounds/?application=${appMade}`)
+      ).data as { results?: Row[] }
+      for (const r of (all.results ?? []).filter((x) => x.status === 'OPEN')) {
+        const remarks = `X9.1 ${tag}: closed by the spec`
+        const voted = await apiJson(page, 'POST', `/licensing/committee-rounds/${r.id}/vote/`, {
+          choice: 'REJECT',
+          remarks,
+        })
+        expect(voted.status, JSON.stringify(voted.data)).toBeLessThan(300)
+        const decided = await apiJson(page, 'POST', `/licensing/committee-rounds/${r.id}/decide/`, {
+          decision: 'REJECT',
+          remarks,
+        })
+        expect(decided.status, JSON.stringify(decided.data)).toBeLessThan(300)
+      }
+      const retired = await apiJson(page, 'PATCH', `/licensing/committees/${committeeId}/`, {
+        is_active: false,
+      })
+      expect(retired.status, JSON.stringify(retired.data)).toBeLessThan(300)
+    }
     await revokeRoles(page, me, grants)
     if (citizenEmailMade) await deleteKeycloakUser(await findKeycloakUserId(citizenEmailMade))
   }

@@ -14,13 +14,25 @@ from apps.core.exceptions import BusinessRuleError
 
 from .enums import LicenceKind
 
+# how many taken numbers one issue may step over before it gives up
+_SKIP_LIMIT = 1000
 _VALIDITY = re.compile(r"([1-9][0-9]{0,3})([MD])")
 
 
 def next_licence_no(kind: str, *, on: date) -> str:
     """The next number for ``kind``. Call inside ``transaction.atomic()``."""
+    from .models import Licence
+
     pattern = str(settings_store.get_value(f"LICENCE_NUMBER_PATTERN_{LicenceKind(kind)}", on=on))
-    return numbering.pattern_number(f"LIC-{kind}", pattern, year=on.year)
+    # The series can lag behind the numbers already held: a licence recorded from the
+    # administrator's data, or a demo licence adopted by a migration, was numbered outside it.
+    # The number is checked against the table, so the first real licence never meets a taken one
+    # (found by the X9.1 garage spec: the first garage licence of a database with demo licences).
+    for _ in range(_SKIP_LIMIT):
+        number = numbering.pattern_number(f"LIC-{kind}", pattern, year=on.year)
+        if not Licence.objects.filter(licence_no=number).exists():
+            return number
+    raise BusinessRuleError.from_code("SEQUENCE_ERROR", data={"key": f"LIC-{kind}"})
 
 
 def validity_of(kind: str, *, on: date) -> tuple[int, str]:

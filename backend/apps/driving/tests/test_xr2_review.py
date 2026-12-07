@@ -170,14 +170,25 @@ def test_the_driving_limit_refusal_to_a_citizen_is_neutral(officer, django_user_
 
 
 def _fail_once(examiner, app, centre):
-    """Book the exam for today, sit it and fail it."""
+    """Book the exam for today, sit it and fail it.
+
+    The slot starts at 10:00, so the clock is held at 08:00 of today: the sitting is booked
+    whatever the hour the suite runs at (a slot in the past cannot be booked)."""
+    from zoneinfo import ZoneInfo
+
+    import time_machine
+
     from apps.driving import exam
 
-    slot = slot_of(examiner, centre, day=timezone.localdate())
-    booked = exam.book(actor=examiner, app=app, slot_id=slot.pk)
-    run = failing_run(examiner, app, appointment=booked)
-    exam.record_attempt(actor=examiner, app=app, run=run)
-    booked.refresh_from_db()
+    morning = timezone.datetime.combine(
+        timezone.localdate(), timezone.datetime.min.time().replace(hour=8)
+    ).replace(tzinfo=ZoneInfo("Asia/Dhaka"))
+    with time_machine.travel(morning, tick=True):
+        slot = slot_of(examiner, centre, day=timezone.localdate())
+        booked = exam.book(actor=examiner, app=app, slot_id=slot.pk)
+        run = failing_run(examiner, app, appointment=booked)
+        exam.record_attempt(actor=examiner, app=app, run=run)
+        booked.refresh_from_db()
     return booked
 
 

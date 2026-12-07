@@ -5,6 +5,15 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X9.1] — 2026-12-07 — End-to-end check of every module
+
+`make ci`: backend 3446 passed, 4 skipped, coverage 93.69 %. `make e2e` run A: 67 passed, 0 failed; run B (same hour): 6 failed with 429 (sign-up limit).
+- **Added:** e2e specs `garage`, `reports`, `accident`, `chassis-protection`; the citizen steps in `licensing.spec.ts`.
+- **Fixed:** the first garage licence of a database with demo licences failed with `LICENCE_NUMBER_TAKEN` (`licensing/numbers.next_licence_no` steps over taken numbers); clock-dependent `test_xr2_review.py`; counter-collision flake in `test_services.py`; the licensing spec's cleanup (it left an active committee and made later specs skip).
+- **Gaps:** no deep spec for the fitness renewal leg; manufacturer spec not split per stage; `make e2e` twice in a row not shown (60/hour sign-up limit: about 34 per run); independent ★ review pending.
+- **Bugs:** 4 found and fixed (above); none open.
+- **Manual tests:** watch `manufacturer.spec.ts` headed; one citizen journey end to end. Result: pending.
+
 ## [XR-6] — 2026-12-07 — Close of the XR review pass (full `make ci` and `make e2e`)
 
 `make ci` **green**: backend 3446 passed / 4 skipped (coverage 93.67 %), frontend 820 passed, build ok (before XR-0: 28 failed, 11 errors). `make e2e`: 62 passed, 1 red. Report `docs/reports/review-XR-6.md`.

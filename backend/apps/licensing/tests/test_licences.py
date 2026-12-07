@@ -107,6 +107,23 @@ def test_a_changed_pattern_numbers_new_licences_only(officer, holder):
     assert other.licence_no == "DSCC/EDL/0001"  # no year: its own series, counting on for ever
 
 
+def test_a_number_the_series_has_not_reached_is_stepped_over(officer, holder):
+    """X9.1 (found by the garage e2e spec): a licence numbered outside the series — a demo
+    licence adopted by a migration, one recorded from the administrator's data — holds the
+    number the series would hand out next. The first real licence must not meet it (it used to
+    fail with ``LICENCE_NUMBER_TAKEN``): the next free number is taken, and none is reused."""
+    probe = issue(officer, "DRIVING", holder_person=holder)
+    number = probe.licence_no
+    series = f"LIC-DRIVING-{timezone.localdate().year}"
+    # put the series back, as a series that lags behind the numbers already held
+    from apps.core.models import NumberSequence
+
+    NumberSequence.objects.filter(key=series).update(next_value=1)
+    other = issue(officer, "DRIVING", holder_person=holder_two(officer))
+    assert other.licence_no != number
+    assert other.licence_no.endswith("000002")
+
+
 def holder_two(actor):
     from apps.person.tests.factories import make_person
 
