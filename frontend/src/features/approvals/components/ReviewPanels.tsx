@@ -49,6 +49,31 @@ export function ClockPanel({ clock }: { clock: StaffTracker['clock'] }) {
   )
 }
 
+/** X9.4: who the application is waiting for, since when, and what the citizen sees as the next
+ * step (the same answer as on the citizen's page), so an officer can tell a caller what is pending. */
+export function WaitingPanel({ tracker }: { tracker: StaffTracker }) {
+  const { t } = useTranslation('approvals')
+  const lang = useLang()
+  const who = tracker.waiting_for.party
+  return (
+    <div className="grid gap-1 text-sm" data-testid="waiting-panel">
+      <span>
+        {t('waiting.for')}: <strong>{t(`waiting.party.${who}`)}</strong>
+        {tracker.waiting_for.since ? (
+          <>
+            {' '}
+            · {t('waiting.since')} {formatDate(tracker.waiting_for.since, lang)}
+          </>
+        ) : null}
+      </span>
+      <span className="text-muted">
+        {t('waiting.citizenSees')}:{' '}
+        {lang === 'bn' ? tracker.next_step.title_bn : tracker.next_step.title_en}
+      </span>
+    </div>
+  )
+}
+
 /** The automatic checks with their latest result and a button to run them again (they were last
  * run at submit; the straight-through setting reads them fresh at the verification step). */
 export function ChecksPanel({

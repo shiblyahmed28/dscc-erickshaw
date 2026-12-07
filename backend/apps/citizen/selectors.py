@@ -129,3 +129,17 @@ def return_reason(app: Application) -> str:
         .first()
     )
     return str(ev.data.get("reason", "")) if ev else ""
+
+
+def needs_action(user: Any) -> list[tuple[Application, dict[str, Any]]]:
+    """X9.4: the citizen's applications that wait for **them** (licence ones included), the
+    earliest due date first, then the longest waiting."""
+    from .next_actions import CITIZEN, next_action
+
+    rows: list[tuple[Application, dict[str, Any]]] = []
+    for app in my_appealable_applications(user).select_related("vehicle"):
+        step = next_action(app, user)
+        if step["blocking_party"] == CITIZEN:
+            rows.append((app, step))
+    rows.sort(key=lambda r: (r[1]["due_at"] is None, r[1]["due_at"] or "", r[0].updated_at))
+    return rows

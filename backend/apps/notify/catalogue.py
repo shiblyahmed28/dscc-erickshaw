@@ -111,6 +111,9 @@ APP_VARS = {
     "application_state": ("State of the application", "আবেদনের অবস্থা"),
     "zone_name": ("Operating zone", "অপারেটিং অঞ্চল"),
 }
+# X9.4: the next-step sentence of the application's state (``citizen.next_actions``), added to the
+# e-mails of the events that change what the citizen has to do
+NEXT_VARS = {"next_step": ("Next step", "পরবর্তী ধাপ")}
 REG_VARS = {
     "registration_no": ("Registration number", "নিবন্ধন নম্বর"),
     "plate_no": ("Number plate", "নম্বর প্লেট"),
@@ -159,12 +162,15 @@ def short_reason(reason: str, budget: int) -> str:
 
 
 def _application_context(app: Application) -> EventContext:
+    from apps.citizen.next_actions import next_action
     from apps.workflow.enums import LICENCE_TYPES
 
     # licence applications have their own citizen pages (X3.2); the other list leaves them out
     page = "licence-applications" if app.type in LICENCE_TYPES else "applications"
+    step = next_action(app)
     return EventContext(
         values={
+            "next_step": {"bn": step["text_bn"], "en": step["text_en"]},
             "application_no": app.application_no,
             "application_type": labels.pair(labels.TYPE, app.type),
             "application_state": labels.pair(labels.STATE, app.state),
@@ -208,7 +214,7 @@ for _code in (
     "application.reg_fee_reversed",  # W7 audit
     "form.bought",  # W5.2: the application number is issued when the form fee is paid
 ):
-    event(_code, APP_VARS)(_simple_application)
+    event(_code, {**APP_VARS, **NEXT_VARS})(_simple_application)
 
 
 BOOKING_VARS = {

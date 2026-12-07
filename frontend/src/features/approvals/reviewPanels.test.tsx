@@ -2,7 +2,13 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/utils'
-import { ChecksPanel, ClockPanel, GarageChange, HistoryPanel } from './components/ReviewPanels'
+import {
+  ChecksPanel,
+  ClockPanel,
+  GarageChange,
+  HistoryPanel,
+  WaitingPanel,
+} from './components/ReviewPanels'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -160,5 +166,29 @@ describe('Garage change', () => {
         body: { garage: 'g2', reason: 'কাছের গ্যারেজ' },
       }),
     )
+  })
+})
+
+describe('Waiting for (X9.4)', () => {
+  it('names who is waited for, since when, and what the citizen sees', () => {
+    renderWithProviders(
+      <WaitingPanel
+        tracker={{
+          state: 'UNDER_DSCC_VERIFICATION',
+          next_step: {
+            code: 'WAIT_DSCC',
+            title_bn: 'ডিএসসিসির অপেক্ষা',
+            title_en: 'Waiting for DSCC',
+            blocking_party: 'DSCC',
+          },
+          waiting_for: { party: 'DSCC', since: '2026-12-01T10:00:00+06:00' },
+          clock: { formally_received_on: null, legal_due_on: null, days_left: null, sla_days: 30 },
+          history: [],
+        }}
+      />,
+    )
+    const box = screen.getByTestId('waiting-panel')
+    expect(box).toHaveTextContent('ডিএসসিসি-এর')
+    expect(box).toHaveTextContent('ডিএসসিসির অপেক্ষা') // what the citizen sees
   })
 })

@@ -7,6 +7,7 @@ import LicenceApplicationPage from '@/features/licenceApps/pages/LicenceApplicat
 import gar from '@/locales/bn/garage.json'
 import { renderWithProviders } from '@/test/utils'
 import GarageCounterPage from './pages/GarageCounterPage'
+import { WAITING_TRACKER } from '@/test/tracker'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -130,6 +131,7 @@ function as(permissions: string[]) {
 beforeEach(() => {
   mocks.apiFetch.mockReset()
   mocks.apiFetch.mockImplementation((path: string) => {
+    if (path.endsWith('/tracker/')) return Promise.resolve(WAITING_TRACKER)
     if (path.startsWith('/garage/citizen/options/')) return Promise.resolve(OPTIONS)
     if (path.startsWith('/garage/options/')) return Promise.resolve(OPTIONS)
     if (path.startsWith('/garage/verification/')) return Promise.resolve(VERIFICATION)

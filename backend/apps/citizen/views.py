@@ -326,6 +326,24 @@ class Form1View(_CitizenView):
         return Response(form1_pdf.link(app, actor=_user(request), request=request))
 
 
+class ActionsView(_CitizenView):
+    """``GET /citizen/actions/``: what is waiting for the citizen, for the dashboard card (X9.4)."""
+
+    @extend_schema(responses=serializers.ActionItemSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        items = [
+            {
+                "id": app.pk,
+                "application_no": app.application_no,
+                "type": app.type,
+                "state": app.state,
+                "next_step": step,
+            }
+            for app, step in selectors.needs_action(_user(request))
+        ]
+        return Response(serializers.ActionItemSerializer(items, many=True).data)
+
+
 class TimelineView(_CitizenView):
     @extend_schema(responses=serializers.TimelineEntrySerializer(many=True))
     def get(self, request: Request, pk: str) -> Response:
@@ -341,7 +359,8 @@ class TrackerView(_CitizenView):
     def get(self, request: Request, pk: str) -> Response:
         from apps.workflow import tracker
 
-        return Response(tracker.build(_app(request, pk), for_citizen=True))
+        # licence applications included: every application type has a tracker (X9.4)
+        return Response(tracker.build(_appealable_app(request, pk), for_citizen=True))
 
 
 def _reinspection_left(app: Any) -> int | None:

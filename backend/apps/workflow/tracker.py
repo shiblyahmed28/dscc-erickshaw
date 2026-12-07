@@ -24,8 +24,23 @@ def _state_text(app: Any) -> dict[str, dict[str, str]]:
     }
 
 
-def _step(st: Any, *, for_citizen: bool) -> dict[str, Any]:
+# X9.4: one progress word per step for the screens: DONE, CURRENT, PENDING, SKIPPED or FAILED
+_PROGRESS = {
+    StepStatus.DONE: "DONE",
+    StepStatus.ACTIVE: "CURRENT",
+    StepStatus.PENDING: "PENDING",
+    StepStatus.SKIPPED: "SKIPPED",
+    StepStatus.CANCELLED: "SKIPPED",
+}
+_FAILED_STATES = ("FITNESS_FAILED", "EXAM_FAILED", "REJECTED")
+
+
+def _step(st: Any, *, for_citizen: bool, app_state: str = "") -> dict[str, Any]:
+    progress = _PROGRESS.get(st.status, "PENDING")
+    if progress == "CURRENT" and app_state in _FAILED_STATES:
+        progress = "FAILED"
     out: dict[str, Any] = {
+        "progress": progress,
         "step_no": st.step_no,
         "code": st.code,
         "name_bn": st.name_bn,
@@ -45,7 +60,7 @@ def _step(st: Any, *, for_citizen: bool) -> dict[str, Any]:
 
 def build(app: Application, *, for_citizen: bool) -> dict[str, Any]:
     steps = [
-        _step(st, for_citizen=for_citizen)
+        _step(st, for_citizen=for_citizen, app_state=str(app.state))
         for st in app.workflow_steps.select_related("role").order_by("step_no", "created_at")
         if st.status != StepStatus.CANCELLED or not for_citizen
     ]
@@ -63,6 +78,10 @@ def build(app: Application, *, for_citizen: bool) -> dict[str, Any]:
             item["actor"] = row.actor.full_name_en if row.actor else ""
             item["note"] = row.note
         history.append(item)
+    from apps.citizen.next_actions import next_action as next_step
+
+    step = next_step(app)
+    last = app.status_history.order_by("-at", "-id").first()
     out: dict[str, Any] = {
         "application_no": app.application_no,
         "kind": app.kind,
@@ -71,6 +90,10 @@ def build(app: Application, *, for_citizen: bool) -> dict[str, Any]:
         else None,
         "state": app.state,
         **_state_text(app),
+        # X9.4: the same next-step answer as the list, the dashboard and the notifications, and who
+        # is being waited for since when (never a name)
+        "next_step": step,
+        "waiting_for": {"party": step["blocking_party"], "since": last.at if last else None},
         "steps": steps,
         "history": history,
         "clock": {

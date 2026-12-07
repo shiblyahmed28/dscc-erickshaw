@@ -691,12 +691,13 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-690 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+691 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
 | Path | Method | Access |
 | --- | --- | --- |
+| `/api/v1/citizen/actions/` | GET | IsCitizenUser |
 | `/api/v1/citizen/applications/` | GET | IsCitizenUser |
 | `/api/v1/citizen/applications/` | POST | IsCitizenUser |
 | `/api/v1/citizen/applications/{pk}/` | GET | IsCitizenUser |

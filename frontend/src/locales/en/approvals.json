@@ -280,5 +280,18 @@
       "verify": "Handed over",
       "cancel": "Handover cancelled"
     }
+  },
+  "waiting": {
+    "title": "Waiting for",
+    "for": "Waiting for",
+    "since": "since",
+    "citizenSees": "The citizen sees",
+    "party": {
+      "CITIZEN": "the citizen",
+      "DSCC": "{{cityShort}}",
+      "POLICE": "the police",
+      "COMMITTEE": "the committee",
+      "NONE": "nobody (nothing to do)"
+    }
   }
 }

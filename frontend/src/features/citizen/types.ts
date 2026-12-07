@@ -1,3 +1,4 @@
+import type { components } from '@/shared/api/schema'
 import type { FeeSummary } from '@/features/finance/components/FeeBreakdown'
 import type { CitizenRegistration } from '@/features/registration/types'
 import type { Draft, FormData, Issue, Warning, WizardGarage } from '@/features/applications/types'
@@ -73,7 +74,11 @@ export type CitizenApplication = Omit<Draft, 'flags' | 'channel'> & {
   form4_available?: boolean
 }
 
+/** X9.4: the one "what happens next" answer (``citizen.next_actions.next_action``). */
+export type NextStep = components['schemas']['NextStep']
+
 export interface CitizenApplicationRow {
+  next_step: NextStep
   id: string
   application_no: string
   type: 'NEW' | 'REGULARISE'

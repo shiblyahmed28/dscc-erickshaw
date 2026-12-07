@@ -25,6 +25,23 @@ export interface paths {
         patch: operations["._partial_update"];
         trace?: never;
     };
+    "/api/v1/citizen/actions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/actions/``: what is waiting for the citizen, for the dashboard card (X9.4). */
+        get: operations["citizen_actions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/applications/": {
         parameters: {
             query?: never;
@@ -10382,6 +10399,15 @@ export interface components {
          * @enum {string}
          */
         Action3c1Enum: "CREATE" | "UPDATE" | "DELETE" | "APPROVE" | "REJECT" | "RETURN" | "ESCALATE" | "SUBMIT" | "ISSUE" | "CANCEL" | "SUSPEND" | "REINSTATE" | "PAYMENT" | "REFUND" | "VIEW_SENSITIVE" | "EXPORT" | "LOGIN" | "LOGOUT" | "CONFIG_CHANGE" | "IMPORT";
+        /** @description X9.4: one line of the dashboard's "your to-do" card. */
+        ActionItem: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            type: string;
+            state: string;
+            next_step: components["schemas"]["NextStep"];
+        };
         ActiveChange: {
             /** @default  */
             reason: string;
@@ -11100,6 +11126,15 @@ export interface components {
         };
         /** @enum {unknown} */
         BlankEnum: "";
+        /**
+         * @description * `CITIZEN` - CITIZEN
+         *     * `DSCC` - DSCC
+         *     * `POLICE` - POLICE
+         *     * `COMMITTEE` - COMMITTEE
+         *     * `NONE` - NONE
+         * @enum {string}
+         */
+        BlockingPartyEnum: "CITIZEN" | "DSCC" | "POLICE" | "COMMITTEE" | "NONE";
         /**
          * @description * `A+` - A+
          *     * `A-` - A-
@@ -11914,6 +11949,7 @@ export interface components {
             readonly application_no: string;
             readonly type: components["schemas"]["Type4caEnum"];
             readonly state: components["schemas"]["StateEnum"];
+            readonly next_step: components["schemas"]["NextStep"];
             readonly op_zone_code: string;
             readonly colour_hex: string;
             /** @default  */
@@ -14027,6 +14063,34 @@ export interface components {
          * @enum {string}
          */
         MushakStatusEnum: "ISSUED" | "CANCELLED";
+        /** @description X9.4: the one "what happens next" answer (``citizen.next_actions.next_action``). */
+        NextStep: {
+            code: string;
+            title_bn: string;
+            title_en: string;
+            text_bn: string;
+            text_en: string;
+            button: components["schemas"]["NextStepButton"] | null;
+            /** Format: date */
+            due_at: string | null;
+            amount: string | null;
+            appointment: components["schemas"]["NextStepAppointment"] | null;
+            blocking_party: components["schemas"]["BlockingPartyEnum"];
+        };
+        NextStepAppointment: {
+            /** Format: date */
+            date: string;
+            /** Format: time */
+            start_time: string | null;
+            place_bn: string;
+            place_en: string;
+        };
+        NextStepButton: {
+            label_bn: string;
+            label_en: string;
+            /** @description A citizen-portal path */
+            target: string;
+        };
         /** @description What the counter typed for the person step ("Verify NID" before the person exists). */
         NidCheckValues: {
             nid: string;
@@ -14805,6 +14869,15 @@ export interface components {
             readonly licence_valid_to: string | null;
             readonly operator_name: string;
         };
+        /**
+         * @description * `CITIZEN` - CITIZEN
+         *     * `DSCC` - DSCC
+         *     * `POLICE` - POLICE
+         *     * `COMMITTEE` - COMMITTEE
+         *     * `NONE` - NONE
+         * @enum {string}
+         */
+        PartyEnum: "CITIZEN" | "DSCC" | "POLICE" | "COMMITTEE" | "NONE";
         /**
          * @description * `2` - 2
          *     * `4` - 4
@@ -16166,6 +16239,15 @@ export interface components {
             /** @default false */
             driver: boolean;
         };
+        /**
+         * @description * `DONE` - DONE
+         *     * `CURRENT` - CURRENT
+         *     * `PENDING` - PENDING
+         *     * `SKIPPED` - SKIPPED
+         *     * `FAILED` - FAILED
+         * @enum {string}
+         */
+        ProgressEnum: "DONE" | "CURRENT" | "PENDING" | "SKIPPED" | "FAILED";
         PublicZone: {
             readonly code: string;
             readonly area_code_bn: string;
@@ -17311,6 +17393,8 @@ export interface components {
             state: string;
             label: components["schemas"]["TrackerText"];
             next_action: components["schemas"]["TrackerText"];
+            next_step: components["schemas"]["NextStep"];
+            waiting_for: components["schemas"]["WaitingFor"];
             steps: components["schemas"]["TrackerStep"][];
             history: components["schemas"]["TrackerHistory"][];
             clock: components["schemas"]["TrackerClock"];
@@ -17363,6 +17447,7 @@ export interface components {
             stage_kind: components["schemas"]["TrackerStepStageKindEnum"];
             organisation_kind: components["schemas"]["TrackerStepOrganisationKindEnum"];
             status: components["schemas"]["TrackerStepStatusEnum"];
+            progress: components["schemas"]["ProgressEnum"];
             /** Format: date */
             activated_on: string | null;
             /** Format: date-time */
@@ -17830,6 +17915,11 @@ export interface components {
          * @enum {string}
          */
         ViewF41Enum: "FRONT" | "BACK" | "LEFT" | "RIGHT" | "CHASSIS_NO" | "MOTOR_NO";
+        WaitingFor: {
+            party: components["schemas"]["PartyEnum"];
+            /** Format: date-time */
+            since: string | null;
+        };
         Ward: {
             /** Format: uuid */
             readonly id: string;
@@ -18207,6 +18297,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    citizen_actions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionItem"][];
+                };
             };
         };
     };

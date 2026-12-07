@@ -45,6 +45,15 @@ export function useMyApplications() {
   })
 }
 
+/** X9.4: what waits for the citizen, for the dashboard card. */
+export type ActionItem = components['schemas']['ActionItem']
+export function useMyActions() {
+  return useQuery({
+    queryKey: [...KEY, 'actions'],
+    queryFn: () => apiFetch<ActionItem[]>(`${ROOT}/actions/`),
+  })
+}
+
 export function useCitizenApplication(id: string | undefined) {
   return useQuery({
     queryKey: [...KEY, 'application', id],

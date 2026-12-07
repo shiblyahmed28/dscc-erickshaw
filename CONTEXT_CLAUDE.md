@@ -88,6 +88,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 - `EMAIL_MODE=gmail` sends real mail; use `mailpit` for tests. The daily e-mail cap (`EMAIL_MAX_PER_DAY`, 400) applies to Mailpit too: after many test runs in a day, mail stays queued until 00:01 and `notifications.spec.ts` fails.
 - `.tools/`, the git hook and running containers keep absolute paths (this bit us after a folder rename; fixed 30 Nov). If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
 - Never edit a committed migration without asking (hard rule 12).
+- **Next step (X9.4):** `apps/citizen/next_actions.next_action(app)` is the only place that says what happens next (list, tracker, dashboard, officer panel, e-mails); API field `next_step`. A new `ApplicationState` needs a row in `STATE_MAP` (a test fails otherwise).
 - **Citizen accounts (X9.3):** officer page `/citizen-accounts`, backend `apps/citizen/account_admin*.py`, routes `/api/v1/iam/citizen-accounts/`. Keycloak first, DB second, undo on failure (ADR-X78); the realm needs `editUsernameAllowed=true` (`make kc-config` on an existing server). Audience `ACCOUNT_HOLDER` for its four events.
 - Do not pass a `migrations/` folder to `ruff format`: the exclude does not apply to explicit paths.
 - An app that sorts before `iam` must not depend on a `licensing` migration: reversing `iam` past 0019 then fails (X4.1). Only a fresh test database shows it (`--create-db`); a reused one may have lost the Committee organisation. A migration changed before its commit also leaves reused test databases stale: run once with `--create-db`.
@@ -110,6 +111,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-07 — account unknown — X9.4
+- State: done (self-review). `make ci` result in STATUS.
+- Last commit: see `git log` (Refs: X9.4)
+- Changed: `citizen/next_actions.py` (one next-action function, ADR-X79), tracker `progress` and `waiting_for`, `GET /citizen/actions/`, citizen box/card/tracker, officer waiting panel.
+- Next: X9.2 (`docs/prompts/X9.2-starter-data-manuals-docs.md`), then the phase: `/phase-done X9`.
+- Traps: the new field is `next_step`; `next_action` stays the old `{bn, en}` sentence.
+
 ### 2026-12-07 — account unknown — X9.3
 - State: done (independent ★ review pending; X9.1 review also pending). Tests: see CHANGELOG [X9.3].
 - Last commit: see `git log` (Refs: X9.3)

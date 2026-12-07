@@ -20,7 +20,13 @@ import { pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useStaffTracker, useTask, useVerifyApplicant, useVerifyDocument } from '../api/approvalApi'
 import { HandoverPanel } from '../components/HandoverPanel'
-import { ChecksPanel, ClockPanel, GarageChange, HistoryPanel } from '../components/ReviewPanels'
+import {
+  ChecksPanel,
+  ClockPanel,
+  WaitingPanel,
+  GarageChange,
+  HistoryPanel,
+} from '../components/ReviewPanels'
 import { FitnessPanel } from '@/features/fitness/components/FitnessPanel'
 import { NidCheckPanel } from '@/features/person/nidCheck/NidCheckPanel'
 import { DecisionPanel } from '../components/DecisionPanel'
@@ -219,6 +225,9 @@ export default function TaskReviewPage() {
           )}
           {tracker.data ? (
             <>
+              <Section title={t('waiting.title')}>
+                <WaitingPanel tracker={tracker.data} />
+              </Section>
               <Section title={t('clock.title')}>
                 <ClockPanel clock={tracker.data.clock} />
               </Section>

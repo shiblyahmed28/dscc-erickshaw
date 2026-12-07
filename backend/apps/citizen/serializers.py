@@ -3,6 +3,7 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
 from apps.core import pii, settings_store
@@ -13,9 +14,10 @@ from apps.person.serializers import PersonWriteSerializer
 from apps.workflow import billing, forms
 from apps.workflow.enums import ApplicationState, ApplicationType, Flag
 from apps.workflow.models import Application
-from apps.workflow.serializers import DraftSerializer, clean_form_data
+from apps.workflow.serializers import DraftSerializer, NextStepSerializer, clean_form_data
 
 from . import services
+from .next_actions import next_action
 
 
 class ProfileSerializer(s.Serializer[Any]):
@@ -214,6 +216,11 @@ class CitizenApplicationListSerializer(s.ModelSerializer[Application]):
     chassis_no = s.CharField(source="vehicle.chassis_no", default="", read_only=True)
     op_zone_code = s.CharField(source="op_zone.code", default=None, read_only=True)
     colour_hex = s.CharField(source="op_zone.colour_hex", default=None, read_only=True)
+    next_step = s.SerializerMethodField()
+
+    @extend_schema_field(NextStepSerializer)
+    def get_next_step(self, obj: Application) -> dict[str, Any]:
+        return next_action(obj)
 
     class Meta:
         model = Application
@@ -222,6 +229,7 @@ class CitizenApplicationListSerializer(s.ModelSerializer[Application]):
             "application_no",
             "type",
             "state",
+            "next_step",
             "op_zone_code",
             "colour_hex",
             "chassis_no",
@@ -357,3 +365,13 @@ class CitizenServiceRequestSerializer(s.Serializer[None]):
     type = s.ChoiceField(choices=["OWNER_CHANGE", "VEHICLE_CHANGE", "DRIVER_CHANGE"])
     payload = s.DictField(required=False)
     files = s.DictField(child=s.UUIDField(), required=False, default=dict)
+
+
+class ActionItemSerializer(s.Serializer[Any]):
+    """X9.4: one line of the dashboard's "your to-do" card."""
+
+    id = s.UUIDField()
+    application_no = s.CharField()
+    type = s.CharField()
+    state = s.CharField()
+    next_step = NextStepSerializer()

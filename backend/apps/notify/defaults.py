@@ -1854,3 +1854,25 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         },
     ),
 }
+
+
+# X9.4: the e-mail of an event that changes what the citizen has to do ends with the next step
+# (the sentence of ``citizen.next_actions``, the same as on the list, the tracker and the
+# dashboard). The text message keeps its 60 characters (``sms_texts``) and does not carry it.
+NEXT_STEP_EVENTS = (
+    "application.submitted",
+    "application.returned",
+    "application.clarification_requested",
+    "application.approved",
+    "form.bought",
+    "application.reg_fee_cancelled",
+)
+for _code in NEXT_STEP_EVENTS:
+    _audiences, _texts = DEFAULTS[_code]
+    _mail = _texts["EMAIL"]
+    _texts["EMAIL"] = Text(
+        _mail.subject_bn,
+        _mail.subject_en,
+        _mail.body_bn + "\n\nপরবর্তী ধাপ: {{ next_step }}",
+        _mail.body_en + "\n\nNext step: {{ next_step }}",
+    )

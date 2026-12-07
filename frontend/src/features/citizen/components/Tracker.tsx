@@ -4,13 +4,14 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useCitizenTracker, type TrackerStep } from '../api/citizenApi'
+import { NextStepBox } from './NextStepBox'
 
-const MARK: Record<TrackerStep['status'], string> = {
+const MARK: Record<TrackerStep['progress'], string> = {
   DONE: '✓',
   SKIPPED: '–',
-  ACTIVE: '●',
+  CURRENT: '●',
   PENDING: '○',
-  CANCELLED: '×',
+  FAILED: '!',
 }
 
 /** The step tracker (W5.1): every stage with its date, where the application is and what to do
@@ -22,7 +23,7 @@ export function Tracker({ id }: { id: string }) {
   if (q.isLoading) return <LoadingState />
   if (!q.data) return null
   const tr = q.data
-  const steps = tr.steps.filter((s) => s.status !== 'SKIPPED')
+  const steps = tr.steps.filter((s) => s.progress !== 'SKIPPED')
   return (
     <section
       aria-label={t('tracker.title')}
@@ -33,9 +34,7 @@ export function Tracker({ id }: { id: string }) {
       <p className="m-0 text-sm" data-testid="tracker-state">
         {t('tracker.state')}: <strong>{lang === 'bn' ? tr.label.bn : tr.label.en}</strong>
       </p>
-      <p className="m-0 font-semibold" data-testid="next-action">
-        {t('tracker.next')}: {lang === 'bn' ? tr.next_action.bn : tr.next_action.en}
-      </p>
+      <NextStepBox step={tr.next_step} />
       {tr.clock.legal_due_on ? (
         <p className="m-0 text-sm" data-testid="decision-by">
           {t('tracker.decisionBy', {
@@ -45,24 +44,28 @@ export function Tracker({ id }: { id: string }) {
         </p>
       ) : null}
       {steps.length > 0 ? (
-        <ol className="m-0 grid list-none gap-2 p-0">
+        <ol
+          className="m-0 grid list-none gap-2 p-0 md:flex md:flex-wrap md:gap-x-6"
+          data-testid="tracker-steps"
+        >
           {steps.map((s) => (
             <li
               key={`${s.step_no}-${s.code}`}
-              className={`flex flex-wrap items-center gap-2 text-sm ${s.status === 'ACTIVE' ? 'font-semibold' : ''}`}
-              aria-current={s.status === 'ACTIVE' ? 'step' : undefined}
+              data-progress={s.progress}
+              className={`flex flex-wrap items-center gap-2 text-sm ${s.progress === 'CURRENT' || s.progress === 'FAILED' ? 'font-semibold' : ''}`}
+              aria-current={s.progress === 'CURRENT' ? 'step' : undefined}
             >
               <span aria-hidden className="w-4 text-center">
-                {MARK[s.status]}
+                {MARK[s.progress]}
               </span>
               <span>{lang === 'bn' ? s.name_bn : s.name_en}</span>
-              <span className="text-xs text-muted">{t(`tracker.status.${s.status}`)}</span>
+              <span className="text-xs text-muted">{t(`tracker.progress.${s.progress}`)}</span>
               {s.completed_at ? (
                 <time dateTime={s.completed_at} className="text-xs text-muted">
                   {formatDate(s.completed_at, lang)}
                 </time>
               ) : null}
-              {s.status === 'ACTIVE' && s.invoice_id ? (
+              {s.progress === 'CURRENT' && s.invoice_id ? (
                 <Link className="text-xs underline" to={`/dues/${s.invoice_id}/pay`}>
                   {t('tracker.pay')}
                 </Link>

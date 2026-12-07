@@ -54,8 +54,21 @@ const ME = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 const STEP = (valid: boolean, saved = valid) => ({ saved, valid, errors: [], warnings: [] })
+const NEXT_STEP = {
+  code: 'WAIT_DSCC',
+  title_bn: 'ডিএসসিসির অপেক্ষা',
+  title_en: 'Waiting for DSCC',
+  text_bn: 'আপনার কিছু করার নেই: নথি যাচাই চলছে।',
+  text_en: 'Nothing to do: the documents are being checked.',
+  button: null,
+  due_at: null,
+  amount: null,
+  appointment: null,
+  blocking_party: 'DSCC',
+}
 const APP = (over: Record<string, unknown> = {}) => ({
   id: 'a1',
+  next_step: NEXT_STEP,
   application_no: 'APP-2026-000007',
   type: 'NEW',
   state: 'FORM_BOUGHT',
@@ -179,6 +192,42 @@ describe('Home and navigation', () => {
       '/applications/a1',
     )
     expect(screen.getByText('ডিএসসিসি যাচাই চলছে')).toBeInTheDocument()
+    // X9.4: the next-step line on the card, and the to-do card (nothing waits for the citizen)
+    expect(screen.getByTestId('row-next-step')).toHaveTextContent('নথি যাচাই চলছে')
+    expect(await screen.findByText('আপনার জন্য কিছু অপেক্ষায় নেই।')).toBeInTheDocument()
+  })
+
+  it('lists what waits for the citizen on the to-do card, with a working button (X9.4)', async () => {
+    routeApi({
+      'GET /citizen/me/': ME(),
+      'GET /citizen/applications/': [APP({ state: 'FITNESS_FEE_DUE' })],
+      'GET /citizen/actions/': [
+        {
+          id: 'a1',
+          application_no: 'APP-2026-000007',
+          type: 'NEW',
+          state: 'FITNESS_FEE_DUE',
+          next_step: {
+            ...NEXT_STEP,
+            code: 'PAY_FEE',
+            title_bn: 'ফি পরিশোধ করুন',
+            text_bn: 'ফিটনেস ফি পরিশোধ করুন।',
+            button: { label_bn: 'এখনই পরিশোধ করুন', label_en: 'Pay now', target: '/dues/inv1/pay' },
+            amount: '500.00',
+            due_at: '2026-12-20',
+            blocking_party: 'CITIZEN',
+          },
+        },
+      ],
+    })
+    renderWithProviders(<HomePage />)
+    const card = await screen.findByTestId('todo-card')
+    expect(await within(card).findByText('ফিটনেস ফি পরিশোধ করুন।')).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'এখনই পরিশোধ করুন' })).toHaveAttribute(
+      'href',
+      '/dues/inv1/pay',
+    )
+    expect(within(card).getByTestId('next-step-due')).toHaveTextContent('২০')
   })
 
   it('has five large tabs, vehicles and licences together (X3.2)', () => {

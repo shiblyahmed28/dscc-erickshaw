@@ -13,7 +13,9 @@
     "profileHelp": "We need your NID and basic details before you can apply.",
     "completeProfile": "Complete profile",
     "recent": "My applications",
-    "all": "See all"
+    "all": "See all",
+    "todo": "Your to-do",
+    "todoEmpty": "Nothing is waiting for you."
   },
   "applications": {
     "title": "My applications",
@@ -177,7 +179,14 @@
       "CANCELLED": "cancelled"
     },
     "state": "Status",
-    "history": "Status history"
+    "history": "Status history",
+    "progress": {
+      "DONE": "done",
+      "CURRENT": "now",
+      "PENDING": "later",
+      "SKIPPED": "not needed",
+      "FAILED": "needs attention"
+    }
   },
   "buy": {
     "title": "Buy the form",
@@ -211,5 +220,17 @@
       "FORWARDED_TO_COURT": "Sent to court",
       "WITHDRAWN": "Withdrawn"
     }
+  },
+  "nextStep": {
+    "you": "Waiting for you",
+    "party": {
+      "DSCC": "Waiting for {{cityShort}}",
+      "POLICE": "Waiting for the police",
+      "COMMITTEE": "Waiting for the committee",
+      "NONE": "No action needed"
+    },
+    "amount": "Amount: {{amount}}",
+    "due": "Pay by {{date}}",
+    "on": "On {{date}}"
   }
 }

@@ -5,6 +5,15 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X9.4] — 2026-12-07 — Citizens see the status of every application and what to do next
+
+`make ci` green: backend 3517 passed (4 skipped), frontend 831 passed, build ok; e2e `citizen-apply.spec.ts` passed. Backend: 9 new tests (`test_x94_next_action.py`); frontend: tracker, list line, to-do card and officer panel tests; e2e `citizen-apply.spec.ts` extended (the fee on the to-do card, the button, paying changes the next step).
+- **Added:** `citizen/next_actions.next_action` (one answer for every state; ADR-X79, the mapping table in BUSINESS_RULES); `next_step` on the citizen list rows, the tracker (citizen and officer, licence applications too) and `GET /citizen/actions/`; tracker `progress` per step and `waiting_for`; the next-step box, the to-do card, the next-step line on the list, the officer's "Waiting for" panel; the tracker on the licence application page; the "Next step" sentence at the end of six application e-mails.
+- **Changed:** the citizen tracker endpoint now serves licence applications too. The old `next_action` `{bn, en}` field stays as it was (the new field is `next_step`).
+- **Gaps:** the text message does not carry the next step (60 characters); templates an administrator already edited keep their text, others change after `seed_templates`; the payment of a citizen's own checkout is not walked in e2e (an officer's mock payment is used).
+- **Bugs:** none open.
+- **Manual tests:** the four in the prompt (§10). Result: pending.
+
 ## [X9.3] — 2026-12-07 — Citizen account management (officer side)
 
 - **Added:** the page `/citizen-accounts` (permission `page.citizen_accounts`): search by name, mobile, e-mail, application, registration or licence number, or by NID (POST); filters; CSV export (audited). One profile page per account with the tabs identity, applications, licences and vehicles, payments, cases, notifications and history. Actions, each its own permission and audited: edit details, change mobile / e-mail / username (reason; the citizen signs in with the new contact at once; the old contact is told), reset link by SMS or e-mail, temporary password (super admin only), lock / unlock (reason), sign out everywhere, relink to another person. Eight permissions, the setting `CITIZEN_ACCOUNT_CHANGES_PER_HOUR`, the audience `ACCOUNT_HOLDER` and four notification events (4 e-mail events more: 84→88; permissions 153→161). ADR-X78.

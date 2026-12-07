@@ -415,6 +415,7 @@ class TrackerStepSerializer(s.Serializer[Any]):
     stage_kind = s.ChoiceField(choices=["TASK", "PAYMENT", "BOOKING", "SYSTEM", "COMMITTEE"])
     organisation_kind = s.ChoiceField(choices=["DSCC", "POLICE", "CITIZEN", "SYSTEM", "COMMITTEE"])
     status = s.ChoiceField(choices=["PENDING", "ACTIVE", "DONE", "SKIPPED", "CANCELLED"])
+    progress = s.ChoiceField(choices=["DONE", "CURRENT", "PENDING", "SKIPPED", "FAILED"])
     activated_on = s.DateField(allow_null=True)
     completed_at = s.DateTimeField(allow_null=True)
     invoice_id = s.UUIDField(required=False, help_text="On an open payment step only")
@@ -444,6 +445,39 @@ class TrackerCheckSerializer(s.Serializer[Any]):
     run_at = s.DateTimeField()
 
 
+class NextStepButtonSerializer(s.Serializer[Any]):
+    label_bn = s.CharField()
+    label_en = s.CharField()
+    target = s.CharField(help_text="A citizen-portal path")
+
+
+class NextStepAppointmentSerializer(s.Serializer[Any]):
+    date = s.DateField()
+    start_time = s.TimeField(allow_null=True)
+    place_bn = s.CharField(allow_blank=True)
+    place_en = s.CharField(allow_blank=True)
+
+
+class NextStepSerializer(s.Serializer[Any]):
+    """X9.4: the one "what happens next" answer (``citizen.next_actions.next_action``)."""
+
+    code = s.CharField()
+    title_bn = s.CharField()
+    title_en = s.CharField()
+    text_bn = s.CharField()
+    text_en = s.CharField()
+    button = NextStepButtonSerializer(allow_null=True)
+    due_at = s.DateField(allow_null=True)
+    amount = s.CharField(allow_null=True)
+    appointment = NextStepAppointmentSerializer(allow_null=True)
+    blocking_party = s.ChoiceField(choices=["CITIZEN", "DSCC", "POLICE", "COMMITTEE", "NONE"])
+
+
+class WaitingForSerializer(s.Serializer[Any]):
+    party = s.ChoiceField(choices=["CITIZEN", "DSCC", "POLICE", "COMMITTEE", "NONE"])
+    since = s.DateTimeField(allow_null=True)
+
+
 class TrackerSerializer(s.Serializer[Any]):
     application_no = s.CharField()
     kind = s.CharField()
@@ -451,6 +485,8 @@ class TrackerSerializer(s.Serializer[Any]):
     state = s.CharField()
     label = TrackerTextSerializer()  # type: ignore[assignment]  # the API key is "label"
     next_action = TrackerTextSerializer()
+    next_step = NextStepSerializer()
+    waiting_for = WaitingForSerializer()
     steps = TrackerStepSerializer(many=True)
     history = TrackerHistorySerializer(many=True)
     clock = TrackerClockSerializer()

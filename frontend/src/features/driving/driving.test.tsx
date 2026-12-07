@@ -9,6 +9,7 @@ import { renderWithProviders } from '@/test/utils'
 import LicenceApplicationPage from '@/features/licenceApps/pages/LicenceApplicationPage'
 import LicenceAppReviewPage from '@/features/licenceApps/pages/LicenceAppReviewPage'
 import DrivingCounterPage from './pages/DrivingCounterPage'
+import { WAITING_TRACKER } from '@/test/tracker'
 
 const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -83,6 +84,7 @@ function as(permissions: string[]) {
 beforeEach(() => {
   mocks.apiFetch.mockReset()
   mocks.apiFetch.mockImplementation((path: string) => {
+    if (path.endsWith('/tracker/')) return Promise.resolve(WAITING_TRACKER)
     if (path.startsWith('/driving/citizen/options/')) return Promise.resolve(OPTIONS)
     if (path.startsWith('/driving/options/')) return Promise.resolve(OPTIONS)
     if (path.startsWith('/workflow/licence-applications/')) return Promise.resolve(STAFF)
@@ -137,6 +139,7 @@ describe('the driving licence application (X6.1)', () => {
 
   it('names the fields the server refused (a DL_ refusal)', async () => {
     mocks.apiFetch.mockImplementation((path: string) => {
+      if (path.endsWith('/tracker/')) return Promise.resolve(WAITING_TRACKER)
       if (path.startsWith('/driving/citizen/options/')) return Promise.resolve(OPTIONS)
       if (path.endsWith('/submit/'))
         return Promise.reject(

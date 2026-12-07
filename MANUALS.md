@@ -214,6 +214,8 @@ Certificate PDF and defect notice download from the inspection page.
 
 ---
 
+**Next step for the citizen (X9.4).** In the citizen portal every application shows where it stands (a step tracker) and **what to do next** in one box with a button: pay a fee, fix a returned application, book or attend an inspection, collect. The home page has a card **"আপনার করণীয়" / "Your to-do"** with only the things that wait for the citizen. When the office, the police or a committee is the one being waited for, the box says so and has no button. On the officer's review page, the panel **Waiting for** names who is waited for and since when. E-mails about a change end with the same "Next step" sentence.
+
 ## 12. Appeals (Available, P3.5)
 
 A rejected application gets a **rejection notice** (due within 7 working days) and the applicant has **10 working days** to appeal. The citizen opens the application and chooses **Appeal** with a statement. The appeals officer decides: **Uphold** (rejection stays, final) or **Overturn** (the application goes back into review). Both decisions need a written reason and are in the timeline. The notice and the deadline use the rule values of the day of the decision.

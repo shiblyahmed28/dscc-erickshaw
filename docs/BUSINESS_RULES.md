@@ -592,3 +592,45 @@ The rules above describe what is wanted. This section says what the system does 
 
 - A mobile account's Keycloak username is its local mobile; changing the mobile changes the username, and the citizen signs in with the new number at once. The new contact counts as verified by the officer (named in the audit); the old contact is told. The date of birth taken from a verified NID cannot be edited.
 - Lock logs the citizen out and blocks sign-in; unlock restores it. A temporary password forces a change at the next sign-in. Relinking keeps the old link in the history.
+
+## What the citizen does next (X9.4, ADR-X79)
+
+One function, `citizen/next_actions.next_action(application)`, answers "what happens next" for every application type from the **workflow state**. The list, the tracker, the dashboard card "আপনার করণীয়" / "Your to-do", the officer's "waiting for" panel and the e-mails all use it; no screen keeps its own status list. The words are the state's wording in `workflow/enums.STATE_INFO`; the code, the party being waited for and the button come from this table. A state with no row answers `WAIT_DSCC` and logs a warning (a test fails if a state has no row). A fee state with nothing open to pay answers `WAIT_DSCC` (the fee is not raised yet, or was paid a moment ago).
+
+| State | Words | Next action | Waiting for |
+| --- | --- | --- | --- |
+| `DRAFT` | Draft | `FILL_FORM` | CITIZEN |
+| `FORM_BOUGHT` | Form bought | `FILL_FORM` | CITIZEN |
+| `FITNESS_FEE_DUE` | Fitness fee due | `PAY_FEE` | CITIZEN |
+| `FITNESS_FEE_PAID` | Fitness fee paid | `BOOK_APPOINTMENT` | CITIZEN |
+| `INSPECTION_SCHEDULED` | Inspection scheduled | `ATTEND_APPOINTMENT` | CITIZEN |
+| `FITNESS_FAILED` | Fitness failed | `BOOK_APPOINTMENT` | CITIZEN |
+| `AWAITING_COUNTERSIGN` | Awaiting countersign | `WAIT_POLICE` | POLICE |
+| `FITNESS_COMPLETED` | Fitness completed | `WAIT_DSCC` | DSCC |
+| `REGISTRATION_FEE_DUE` | Registration fee due | `PAY_FEE` | CITIZEN |
+| `REGISTRATION_FEE_PAID` | Registration fee paid | `WAIT_DSCC` | DSCC |
+| `UNDER_DSCC_VERIFICATION` | Under {city_short_en} verification | `WAIT_DSCC` | DSCC |
+| `RETURNED` | Returned for correction | `ANSWER_RETURN` | CITIZEN |
+| `AWAITING_FINAL_APPROVAL` | Awaiting final approval | `WAIT_DSCC` | DSCC |
+| `REJECTED` | Rejected | `REJECTED_APPEAL` | NONE |
+| `APPEALED` | Appealed | `WAIT_DSCC` | DSCC |
+| `REGISTERED` | Registered | `WAIT_DSCC` | DSCC |
+| `READY_FOR_COLLECTION` | Ready for collection | `COLLECT` | CITIZEN |
+| `COLLECTED` | Collected | `DONE` | NONE |
+| `CANCELLED` | Cancelled | `DONE` | NONE |
+| `WITHDRAWN` | Withdrawn | `WITHDRAWN` | NONE |
+| `APP_FEE_DUE` | Application fee due | `PAY_FEE` | CITIZEN |
+| `FORM_OPEN` | Form open | `FILL_FORM` | CITIZEN |
+| `SUBMITTED` | Submitted | `WAIT_DSCC` | DSCC |
+| `UNDER_VERIFICATION` | Under verification | `WAIT_DSCC` | DSCC |
+| `UNDER_COMMITTEE_REVIEW` | Under committee review | `WAIT_COMMITTEE` | COMMITTEE |
+| `VISIT_SCHEDULED` | Visit scheduled | `ATTEND_APPOINTMENT` | CITIZEN |
+| `EXAM_SCHEDULED` | Exam scheduled | `ATTEND_EXAM` | CITIZEN |
+| `EXAM_PASSED` | Exam passed | `WAIT_DSCC` | DSCC |
+| `EXAM_FAILED` | Exam failed | `RETAKE_EXAM` | CITIZEN |
+| `AWAITING_DECISION` | Awaiting decision | `WAIT_DSCC` | DSCC |
+| `LICENCE_FEE_DUE` | Licence fee due | `PAY_FEE` | CITIZEN |
+| `AWAITING_ISSUE` | Awaiting issue | `WAIT_DSCC` | DSCC |
+| `ISSUED` | Licence issued | `DOWNLOAD_LICENCE` | NONE |
+
+The button goes to: the invoice's payment page for `PAY_FEE`, `/licences` for `DOWNLOAD_LICENCE`, the licence application page for a licence type, the wizard for a draft, otherwise the application page. The amount and the due date of `PAY_FEE` come from the open invoice; an appointment shows the booked day and place. Only `CITIZEN` rows appear on the dashboard. Never an officer's name or an internal remark.

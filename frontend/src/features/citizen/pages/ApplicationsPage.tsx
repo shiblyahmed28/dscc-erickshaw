@@ -31,6 +31,9 @@ export function ApplicationCard({ a }: { a: CitizenApplicationRow }) {
         {ta(`type.${a.type}`)}
         {a.chassis_no ? ` · ${a.chassis_no}` : ''}
       </p>
+      <p className="m-0 text-sm" data-testid="row-next-step">
+        {lang === 'bn' ? a.next_step.text_bn : a.next_step.text_en}
+      </p>
       {a.sla_due_on ? (
         <p className="m-0 text-xs text-muted">
           {t('detail.decisionBy', { date: formatDate(a.sla_due_on, lang) })}

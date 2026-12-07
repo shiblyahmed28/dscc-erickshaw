@@ -18,6 +18,7 @@ const step = (no: number, code: string, status: string, extra: Record<string, un
   stage_kind: 'PAYMENT',
   organisation_kind: 'CITIZEN',
   status,
+  progress: { ACTIVE: 'CURRENT', CANCELLED: 'SKIPPED' }[status] ?? status,
   activated_on: '2026-11-26',
   completed_at: status === 'DONE' ? '2026-11-26T10:00:00+06:00' : null,
   ...extra,
@@ -32,6 +33,19 @@ beforeEach(() => {
     state: 'FITNESS_FEE_DUE',
     label: { bn: 'ফিটনেস ফি বাকি', en: 'Fitness fee due' },
     next_action: { bn: 'ফিটনেস ফি পরিশোধ করুন।', en: 'Pay the fitness fee.' },
+    next_step: {
+      code: 'PAY_FEE',
+      title_bn: 'ফি পরিশোধ করুন',
+      title_en: 'Pay the fee',
+      text_bn: 'ফিটনেস ফি পরিশোধ করুন।',
+      text_en: 'Pay the fitness fee.',
+      button: { label_bn: 'এখনই পরিশোধ করুন', label_en: 'Pay now', target: '/dues/inv1/pay' },
+      due_at: null,
+      amount: null,
+      appointment: null,
+      blocking_party: 'CITIZEN',
+    },
+    waiting_for: { party: 'CITIZEN', since: null },
     steps: [
       step(1, 'FORM_FEE', 'DONE'),
       step(2, 'SUBMIT', 'DONE'),
@@ -52,14 +66,37 @@ describe('Citizen tracker', () => {
     expect(screen.getByTestId('next-action')).toHaveTextContent('ফিটনেস ফি পরিশোধ করুন।')
     const items = within(box).getAllByRole('listitem')
     expect(items).toHaveLength(4) // the skipped step is not shown
-    expect(items[0]).toHaveTextContent(citizen.tracker.status.DONE)
+    expect(items[0]).toHaveTextContent(citizen.tracker.progress.DONE)
     expect(items[2]).toHaveAttribute('aria-current', 'step')
     expect(within(items[2]!).getByRole('link', { name: citizen.tracker.pay })).toHaveAttribute(
       'href',
       '/dues/inv1/pay',
     )
-    expect(items[3]).toHaveTextContent(citizen.tracker.status.PENDING)
+    expect(items[3]).toHaveTextContent(citizen.tracker.progress.PENDING)
     expect(screen.queryByTestId('decision-by')).toBeNull() // the clock has not started
+    // X9.4: the next-step box has its button, from the server's answer
+    expect(screen.getByTestId('next-step')).toHaveAttribute('data-code', 'PAY_FEE')
+    expect(screen.getByRole('link', { name: 'এখনই পরিশোধ করুন' })).toHaveAttribute(
+      'href',
+      '/dues/inv1/pay',
+    )
+  })
+
+  it('has a horizontal list on a wide screen and a vertical one on a phone (X9.4)', async () => {
+    renderWithProviders(<Tracker id="a1" />)
+    const list = await screen.findByTestId('tracker-steps')
+    expect(list.className).toContain('md:flex') // desktop: in a row
+    expect(list.className).toContain('grid') // phone: one under the other
+  })
+
+  it('does not offer a button when the office is the one being waited for', async () => {
+    const base = await mocks.apiFetch()
+    mocks.apiFetch.mockResolvedValue({
+      ...base,
+      next_step: { ...base.next_step, code: 'WAIT_DSCC', button: null, blocking_party: 'DSCC' },
+    })
+    renderWithProviders(<Tracker id="a1" />)
+    expect((await screen.findByTestId('next-step')).querySelector('a')).toBeNull()
   })
 
   it('shows the decision date with the working days from the rule once the clock runs', async () => {

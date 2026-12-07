@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApplicationCard } from '@/features/citizen/pages/ApplicationsPage'
-import { useCitizenMe, useMyApplications } from '@/features/citizen/api/citizenApi'
+import { useCitizenMe, useMyActions, useMyApplications } from '@/features/citizen/api/citizenApi'
+import { NextStepBox } from '@/features/citizen/components/NextStepBox'
 import { displayName, useMe } from '@/shared/auth/useMe'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -16,6 +17,7 @@ export default function HomePage() {
   const me = useMe()
   const mine = useCitizenMe()
   const apps = useMyApplications()
+  const actions = useMyActions()
   if (me.isPending || mine.isPending) return <LoadingState />
   const name = displayName(me.data, lang)
   const complete = Boolean(mine.data?.profile_complete)
@@ -40,6 +42,21 @@ export default function HomePage() {
           </Button>
         </section>
       )}
+      <section aria-label={t('citizen:home.todo')} className="grid gap-2" data-testid="todo-card">
+        <h3 className="m-0 text-sm font-semibold">{t('citizen:home.todo')}</h3>
+        {(actions.data ?? []).length === 0 ? (
+          <p className="m-0 text-sm text-muted">{t('citizen:home.todoEmpty')}</p>
+        ) : (
+          <ul className="m-0 grid list-none gap-3 p-0">
+            {(actions.data ?? []).map((a) => (
+              <li key={a.id} className="grid gap-1">
+                <span className="text-sm font-semibold">{a.application_no}</span>
+                <NextStepBox step={a.next_step} compact />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <Button asChild variant="outline" className="min-h-12 w-full">
         <Link to="/cases">{t('citizen:cases.title')}</Link>
       </Button>

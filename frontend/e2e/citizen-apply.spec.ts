@@ -206,4 +206,31 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
     if (assignmentId) await apiJson(sp, 'DELETE', `/iam/users/${userId}/roles/${assignmentId}/`)
     await staff.close()
   }
+
+  // 10) X9.4: the fee is what the citizen has to do: the application page and the to-do card say
+  // so with a button; paying changes the next step on screen (book the inspection)
+  await page.goto(`${CITIZEN_URL}/citizen/applications/${appId}`)
+  await expect(page.getByTestId('next-step')).toHaveAttribute('data-code', 'PAY_FEE')
+  await page.goto(`${CITIZEN_URL}/citizen/home`)
+  const todo = page.getByTestId('todo-card')
+  await expect(todo.getByTestId('next-step')).toHaveAttribute('data-code', 'PAY_FEE')
+  await todo.getByRole('link', { name: 'এখনই পরিশোধ করুন' }).click()
+  await expect(page).toHaveURL(/\/citizen\/dues\/[0-9a-f-]{36}\/pay/)
+  // the dues page opened from the button; the payment itself is taken by the mock gateway, so an
+  // officer records it through the API (a citizen's own checkout needs a real gateway page)
+  const invoiceId = page.url().split('/').at(-2) ?? ''
+  const payer = await browser.newContext({ storageState: OFFICER_STATE })
+  try {
+    const pp = await payer.newPage()
+    await pp.goto('/officer/')
+    await expect(pp.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+    const paid = await apiJson(pp, 'POST', `/finance/invoices/${invoiceId}/mock-pay/`)
+    expect(paid.status, JSON.stringify(paid.data)).toBe(200)
+  } finally {
+    await payer.close()
+  }
+  await page.goto(`${CITIZEN_URL}/citizen/applications/${appId}`)
+  await expect(page.getByTestId('next-step')).toHaveAttribute('data-code', 'BOOK_APPOINTMENT', {
+    timeout: 30_000,
+  })
 })

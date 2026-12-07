@@ -199,6 +199,9 @@ export function useSetPolicyActive() {
 
 export interface StaffTracker {
   state: string
+  /** X9.4: the same next-step answer the citizen sees, and who is waited for since when */
+  next_step: { code: string; title_bn: string; title_en: string; blocking_party: string }
+  waiting_for: { party: 'CITIZEN' | 'DSCC' | 'POLICE' | 'COMMITTEE' | 'NONE'; since: string | null }
   clock: {
     formally_received_on: string | null
     legal_due_on: string | null

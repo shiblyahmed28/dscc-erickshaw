@@ -19,6 +19,7 @@ import { Button } from '@/shared/components/ui/button'
 import { formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useLicenceAppActions, useMyLicenceApp } from '../api/licenceAppApi'
+import { Tracker } from '@/features/citizen/components/Tracker'
 import { AppDocuments } from '../components/AppDocuments'
 import { AppHistory } from '../components/AppHistory'
 
@@ -82,6 +83,7 @@ export default function LicenceApplicationPage() {
         title={ta(`type.${app.type}`)}
         subtitle={app.application_no ? `${t('apps.app.number')}: ${app.application_no}` : undefined}
       />
+      {app.application_no ? <Tracker id={app.id} /> : null}
       <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
         <div>
           <StatusChip variant={app.state === 'ISSUED' ? 'good' : 'neutral'}>
