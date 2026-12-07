@@ -112,6 +112,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-08 00:51 — account unknown — audit of Phase X9 (tag `phase-X9-audited`)
+- State: done. `make ci` green (backend 3541 passed / 4 skipped, coverage 93.59 %, frontend 831, build); e2e not re-run (no browser code changed).
+- Last commit: `fb00746` docs: Phase X9 audit report (before this handoff)
+- Changed: audit report `docs/reports/audit-phase-X9.md`; a test that prod/base never read `SIGNUP_MAX_PER_IP_PER_HOUR` from the environment; ADR-X81; stale counters fixed; follow-ups in TODO.md "New from the X9 audit". No product bugs found.
+- Next: `/catchup`. Revision X is 36/36; open work is the follow-ups above and the human's manual tests (X9.1-X9.4). Optionally regenerate `docs/reports/SYSTEM_INVENTORY.md`.
+- Open questions: none.
+- Traps: `make ci` hygiene fails (and the whole gate stops) when ruff-format changes a file: format new test files before running it. `.env` needs `SIGNUP_MAX_PER_IP_PER_HOUR=300` (dev only) before repeat e2e runs.
+
 ### 2026-12-07 — account unknown — X9.2 (also: X9.3 independent review fixes, X9.4 gap closing)
 - State: X9.2 done (self-review); `make ci` result in STATUS. X9.3 reviewed independently (fixes `494ac11`); X9.4 gaps closed (`69c0296`).
 - Last commit: see `git log` (Refs: X9.2)
@@ -357,60 +365,3 @@ Entry template (written by `/handoff`):
 - Next: `/clear`, `/catchup`, `/subphase X4.2` (Sonnet); then `/phase-done X4`; then fresh session: `/audit-phase X4` plus the independent review of X4.1; then X5.1. Do not ask for the X4.1 review before X4.2, although `/catchup` and `/subphase` text still mentions it.
 - Open questions: the ADR-X37 choices for the human.
 - Traps: as in the X4.1 entry below.
-
-### 2026-12-03 04:55 — account unknown (env unset) — X4.1 done (★ review due)
-- State: X4.1 built, committed and pushed; nothing half built; `Revision X: 20/36`. `make ci` 2829 / 729, coverage 94.01 %; e2e 45/45. In-session `phase-reviewer`: 2 high, 3 medium, 7 low, all fixed.
-- Last commit: `f812d79` feat(enforcement): file traffic cases, payer rules and the citizen's cases page
-- Changed: `/enforcement/new`, `/citizen/cases`, `payers.py`, `filing.py`, `blocks.py` (+ `workflow/blocks.py`), fine reminder job, 5 Police settings, ADR-X37. Dev database migrated and seeded; `worker` and `beat` restarted.
-- Next: `/clear`, `/catchup`, then the independent review of X4.1 (X_PLAYBOOK Part B: `phase-reviewer` on `Refs: X4.1`); then `/subphase X4.2` (Sonnet).
-- Open questions: the ADR-X37 choices for the human (one case per offence; the block leaves annual renewal payments alone; refunded fines not re-billed). X4.1 was built on Sonnet, not Opus.
-- Traps: not checked by hand in a browser, and no browser spec for filing or the citizen page. No dev user has the `case_officer` role: use `police.admin` or `inspector` (zone Z3).
-
-### 2026-12-03 01:42 — account unknown (env unset) — phase X3 audited
-- State: audit done (pass with deferred items), tag `phase-X3-audited`; nothing half built or uncommitted; `Revision X: 19/36`. `make ci` 2795 / 724, coverage 94.00 %; e2e 45/45 (tested `442f44c`). The audit ran in the session that closed the phase; the five auditors started fresh.
-- Last commit: `df10a0f` docs: Phase X3 audit report
-- Changed: ADR-X36 (licence signatory setting, withdraw while the licence fee is unpaid, auditor's read-only settings hub, select-all skips settings rights); per-NID limit on lapsed renewals and appeals; committee rights no longer pass the permission ceiling; fixes listed in `docs/reports/audit-phase-X3.md`.
-- Next: `/clear`, `/catchup`, then `/model opus`, `/subphase X4.1` (★, plan first). X4.1 also takes the police side of the licence QR (they can scan it but not open the licence).
-- Open questions: online appeal for licence applications and the settings tab placement (TODO, "New from the X3 audit"); DSCC: fresh licence after a suspended one expired? Manual tests pending.
-- Traps: `make ci > log; …` reports the last command's status: capture `make ci`'s own exit code. `seed_roles --add-missing` updates every default role although its message names two.
-
-### 2026-12-03 00:14 — account unknown (env unset) — phase X3 closed
-- State: phase X3 closed and tagged `phase-X3`; nothing half built or uncommitted; `Revision X: 19/36`. Run now: 269 licensing and module tests, `check-docs`, `check-migrations`, `hygiene`. Reused from `a828683`: `make ci` 2769 / 723, coverage 93.99 %; e2e 45/45.
-- Last commit: `19cdfa4` chore: close phase X3
-- Changed: phase records only (CHANGELOG `[Phase X3]`, STATUS, TODO).
-- Next: `/clear`, `/catchup`, then `/audit-phase X3`; then `/model opus`, `/subphase X4.1` (★, plan first).
-- Open questions: none for the next steps. All manual tests of X3 (and earlier) are pending.
-- Traps: the X3 parts are proven by separate tests; no one application goes through all of them, and no seeded chain has a committee stage (X5.2).
-
-### 2026-12-03 00:08 — account unknown (env unset) — retired committees end their seats
-- State: nothing half built or uncommitted; phase X3 5/5 built, **not closed**; `Revision X: 19/36`. `make ci` 2769 / 723, coverage 93.99 %; e2e 45/45.
-- Last commit: `a828683` fix(licensing): retiring a committee ends its seats
-- Changed: retiring a committee ends all its seats (screen asks first). The human decided: licence and checklist PDF openers may keep the download right (no change); zone/ward officers should handle licence applications (**build later**, TODO "Decided by the human").
-- Next: `/clear`, `/catchup`, then `/phase-done X3`, `/audit-phase X3`; then `/model opus`, `/subphase X4.1` (★, plan first).
-- Open questions: none for the next steps. Manual tests pending (X3.4 committee flow, retiring a committee, X3.5 menu and module pages, and earlier).
-- Traps: committee minutes stay ownerless on purpose (unlike licence and checklist PDFs). Do not edit files while `make ci` runs its first step.
-
-### 2026-12-02 23:18 — account unknown (env unset) — X3.5 done (phase X3 all built)
-- State: X3.5 built, checked and committed; nothing half built. Phase X3 5/5 built but **not closed**, `Revision X: 19/36`. Self-review (not ★). `make ci` 2768 / 722, coverage 93.99 %; e2e 45/45.
-- Last commit: `e3484ce` feat(ui): menu, settings and roles organised by module
-- Changed: `core/modules.py` (module on permissions, settings groups, menu items); module menu (collapsible) and `/modules/<module>` landing pages (`reports/modules.py`); settings tabs by module, hub for those who may change a setting; five licensing roles (25). No migration; dev DB seeded (`seed_permissions`, `seed_roles --add-missing`).
-- Next: `/clear`, `/catchup`, then `/phase-done X3`, `/audit-phase X3`; then `/model opus`, `/subphase X4.1` (★, plan first).
-- Decided after the handoff (builder's judgement, at the human's request): the Licensing group stays; the auditor keeps read access to the single settings pages; retiring a committee ends its seats (**to build**: TODO.md "Small fixes", with the licence and checklist PDF ownership). Do those before `/phase-done X3`.
-- Open questions: zone-less licence applications (X3.2 M1). Manual tests pending (X3.5 and earlier).
-- Traps: no button label may contain "লুকান" (the no-masking e2e check). Editing any file while `make ci` runs its first step fails pre-commit ("files were modified by this hook"). Several full e2e runs today (last 22:49): mind the 60-an-hour sign-up limit.
-
-### 2026-12-02 21:58 — account unknown (env unset) — X3.4 independent review done
-- State: independent ★ review of X3.4 (both commits; fresh `phase-reviewer`, session **not** cleared): PASS WITH FIXES (0 high, 3 medium, 10 low); all mediums and four lows fixed, committed. Nothing half built. Phase X3 4/5, `Revision X: 18/36`. `make ci` 2760 / 713, coverage 93.98 %; e2e 45/45.
-- Last commit: `64596e1` fix(licensing): X3.4 review
-- Changed: DSCC admin reaches a Committee account's profile, signature and logins; committee roles handled only by the super admin and DSCC admins; licence policies must have the engine's shape (`POLICY_LICENCE_*`); minutes owned by nobody; committee list needs all-city scope; actor on cancelled rounds; create-user form preselects DSCC. No migration.
-- Next: `/clear`, `/catchup`, then `/subphase X3.5` (Sonnet); after it `/phase-done X3`.
-- Open questions: should retiring a committee end its seats (today members keep reading past rounds and NIDs)? Zone-less licence applications (X3.2 M1). Manual tests pending (X3.4 and earlier; committee screens not looked at in a browser).
-- Traps: the licence PDF (X3.1) and checklist PDF (X3.3) made on first open are owned by the opener, who keeps the right to download (TODO X3.4 follow-ups). Several full e2e runs today (last about 21:51): mind the 60-an-hour sign-up limit.
-
-### 2026-12-02 21:10 — account unknown (env unset) — X3.4 decisions built (★ review still due)
-- State: X3.4 complete and pushed, nothing half built. Phase X3 4/5, `Revision X: 18/36`. The human answered the two open questions: the DSCC admin creates Committee accounts and grants committee roles as the super admin does (built), and officers seeing votes before the decision is intended. `make ci` 2746 / 712, coverage 93.97 %; e2e 45/45.
-- Last commit: `2fe7d4c` feat(iam): DSCC administrators manage Committee accounts and grant committee roles
-- Changed: `iam.selectors.shared_organisation_ids` and `listed_role_kinds`; DSCC admins see Committee users, that organisation and the committee roles; the role editor is read only for a role of another organisation kind. No migration, no new permission.
-- Next: `/clear`, `/model opus`, `/catchup`, then run `phase-reviewer` on **both** commits with `Refs: X3.4` (`a06d7e8`, `2fe7d4c`; tell it not to run tests); commit with footer `Refs: X3.4 review`; then `/subphase X3.5` (Sonnet).
-- Open questions: zone-less licence applications (X3.2 M1). Manual tests pending (X3.4 and earlier; the committee screens were not looked at in a browser).
-- Traps: a DSCC admin can reset a Committee member's password (intended, ADR-X34): the review should weigh it. A committee role gives permissions without scope: do not "fix" it. Two full e2e runs this evening (about 20:18 and 21:00): mind the 60-an-hour sign-up limit.
