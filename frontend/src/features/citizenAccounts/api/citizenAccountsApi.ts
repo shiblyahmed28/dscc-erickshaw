@@ -82,9 +82,26 @@ function qs(params: Record<string, string | number | undefined>): string {
 export const looksLikeNid = (text: string) =>
   /^\d{10}$|^\d{13}$|^\d{17}$/.test(text.trim()) && !/^8801\d{9}$/.test(text.trim()) // 8801… is a mobile
 
+/** A NID must not sit in a cache key (hard rule 2): each distinct NID search gets an opaque
+ * number, kept in memory only, and the key carries that number. */
+const nidTokens = new Map<string, number>()
+function nidToken(nid: string): number {
+  const found = nidTokens.get(nid)
+  if (found !== undefined) return found
+  const next = nidTokens.size + 1
+  nidTokens.set(nid, next)
+  return next
+}
+
 export function useAccounts(filters: AccountFilters, page: number) {
+  const typed = filters.nid.trim() || (looksLikeNid(filters.q) ? filters.q.trim() : '')
+  const keyFilters = {
+    ...filters,
+    nid: typed ? nidToken(typed) : '',
+    q: looksLikeNid(filters.q) ? '' : filters.q,
+  }
   return useQuery({
-    queryKey: ['citizen-accounts', 'list', filters, page],
+    queryKey: ['citizen-accounts', 'list', keyFilters, page],
     queryFn: () => {
       const { nid: typedNid, ...base } = filters
       // a NID typed into the free-text box is searched as a NID (POST), not sent in the address

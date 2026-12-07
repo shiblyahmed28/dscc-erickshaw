@@ -476,7 +476,9 @@ def test_the_old_contact_is_told_after_the_change(
     with django_capture_on_commit_callbacks(execute=True):
         _login(boss, citizen, mobile="01812345678", reason="x")
     old = [s for s in sent if s["to_number"] == "+8801712344521"]
-    assert old and "login mobile was changed" in old[0]["text"]
+    assert (
+        old and "লগইন মোবাইল বদলেছে" in old[0]["text"]
+    )  # the notice follows the citizen language (review M5)
     assert "01812345678" not in old[0]["text"]  # the notice carries no contact
 
 
@@ -713,20 +715,35 @@ def test_a_failed_undo_leaves_an_audit_row_for_the_administrator(boss, citizen, 
     assert row.count() == 1
 
 
-def test_change_login_holds_the_account_row_lock(boss, citizen, monkeypatch):
-    seen: list[bool] = []
-    real = keycloak_admin.update_login
+@pytest.mark.parametrize(
+    ("path", "payload", "kc_call"),
+    [
+        ("edit-login/", {"mobile": "01812345678", "reason": "x"}, "update_login"),
+        ("edit-profile/", {"name_en": "Rahim Uddin New"}, "update_user"),
+        ("lock/", {"reason": "x"}, "set_enabled"),
+    ],
+)
+def test_every_keycloak_changing_action_holds_the_row_lock_first(
+    boss, citizen, kc, monkeypatch, path, payload, kc_call
+):
+    """The row is locked (``FOR UPDATE``) before the first Keycloak call, so removing
+    ``select_for_update`` makes this fail (independent review M1/M2)."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    real = getattr(keycloak_admin, kc_call)
+    at_call: list[bool] = []
+    ctx = CaptureQueriesContext(connection)
 
     def spy(*args, **kwargs):
-        from django.db import connection
-
-        seen.append(connection.in_atomic_block)
+        at_call.append(any("FOR UPDATE" in q["sql"] for q in ctx.captured_queries))
         return real(*args, **kwargs)
 
-    monkeypatch.setattr(keycloak_admin, "update_login", spy)
-    res = _login(boss, citizen, mobile="01812345678", reason="x")
-    assert res.status_code == 200
-    assert seen and all(seen)  # Keycloak is called inside the locked transaction
+    monkeypatch.setattr(keycloak_admin, kc_call, spy)
+    with ctx:
+        res = api(boss).post(f"{BASE}{citizen.pk}/{path}", payload, format="json")
+    assert res.status_code == 200, res.content
+    assert at_call and all(at_call)
 
 
 def test_the_csv_export_neutralises_formula_cells(boss, citizen):

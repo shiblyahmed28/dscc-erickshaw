@@ -1178,6 +1178,8 @@ for _code in (
     "citizen_account.password_reset_by_officer",
     "citizen_account.locked",
     "citizen_account.unlocked",
+    "citizen_account.password_set_by_officer",
+    "citizen_account.signed_out_by_officer",
 ):
     event(_code, ACCOUNT_VARS)(_account_context)
 

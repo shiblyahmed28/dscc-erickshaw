@@ -635,6 +635,40 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "citizen_account.password_set_by_officer": (
+        [("ACCOUNT_HOLDER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "আপনার পাসওয়ার্ড বদলানো হয়েছে",
+                "Your password was changed",
+                "প্রিয় {{ recipient_name }},\n\n{{ city_short }}-এর একজন কর্মকর্তা আপনার অ্যাকাউন্টে একটি অস্থায়ী পাসওয়ার্ড দিয়েছেন; পরবর্তী লগইনে বদলাতে হবে। এটি আপনার জানা না থাকলে অবিলম্বে {{ city_short }}-এর সাথে যোগাযোগ করুন।",
+                "Dear {{ recipient_name }},\n\nAn officer of {{ city_short }} set a temporary password on your account; you must change it at your next sign-in. If you did not expect this, contact {{ city_short }} at once.",
+            ),
+            "IN_APP": Text(
+                "পাসওয়ার্ড বদলানো হয়েছে",
+                "Password changed",
+                "অস্থায়ী পাসওয়ার্ড দেওয়া হয়েছে।",
+                "A temporary password was set.",
+            ),
+        },
+    ),
+    "citizen_account.signed_out_by_officer": (
+        [("ACCOUNT_HOLDER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "সব ডিভাইস থেকে সাইন আউট করা হয়েছে",
+                "You were signed out of all devices",
+                "প্রিয় {{ recipient_name }},\n\n{{ city_short }}-এর একজন কর্মকর্তা আপনার অ্যাকাউন্টের সব সেশন শেষ করেছেন। আবার লগইন করুন।",
+                "Dear {{ recipient_name }},\n\nAn officer of {{ city_short }} ended every open session of your account. Please sign in again.",
+            ),
+            "IN_APP": Text(
+                "সব ডিভাইস থেকে সাইন আউট",
+                "Signed out of all devices",
+                "আবার লগইন করুন।",
+                "Please sign in again.",
+            ),
+        },
+    ),
     "payment.failed": (
         [("OWNER", ["EMAIL", "IN_APP"])],
         {

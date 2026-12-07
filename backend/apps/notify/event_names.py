@@ -127,6 +127,14 @@ NAMES: dict[str, tuple[str, str]] = {
     ),
     "citizen_account.locked": ("অ্যাকাউন্ট লক করা হয়েছে", "Account locked"),
     "citizen_account.unlocked": ("অ্যাকাউন্ট আনলক করা হয়েছে", "Account unlocked"),
+    "citizen_account.password_set_by_officer": (
+        "কর্মকর্তা অস্থায়ী পাসওয়ার্ড দিয়েছেন",
+        "Temporary password set by an officer",
+    ),
+    "citizen_account.signed_out_by_officer": (
+        "কর্মকর্তা সব সেশন শেষ করেছেন",
+        "All sessions ended by an officer",
+    ),
     "appointment.scheduled": ("অ্যাপয়েন্টমেন্ট নির্ধারিত", "Appointment scheduled"),  # X3.3
     "appointment.changed": ("অ্যাপয়েন্টমেন্টের সময় বদল", "Appointment changed"),
     "appointment.cancelled": ("অ্যাপয়েন্টমেন্ট বাতিল", "Appointment cancelled"),

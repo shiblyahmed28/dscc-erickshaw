@@ -44,6 +44,8 @@ SMS_TEXTS: dict[str, str] = {
     "citizen_account.password_reset_by_officer": "A password reset link was sent to you.",
     "citizen_account.locked": "Your account was locked. Call the office.",
     "citizen_account.unlocked": "Your account is open again.",
+    "citizen_account.password_set_by_officer": "Your password was changed. Not you? Call us.",
+    "citizen_account.signed_out_by_officer": "The office signed you out of all devices.",
     # ---- the appointments
     "appointment.scheduled": "{{ purpose }} on {{ scheduled_on }} at {{ start_time }}.",
     "appointment.changed": "New time: {{ scheduled_on }} at {{ start_time }}.",

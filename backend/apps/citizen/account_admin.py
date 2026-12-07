@@ -173,7 +173,7 @@ def keycloak_state(user: User) -> dict[str, Any]:
 # ------------------------------------------------------------------ personal details
 
 
-def edit_profile(
+def _edit_profile(
     *,
     actor: User,
     user: User,
@@ -277,20 +277,32 @@ def _derived_username(
     return None
 
 
-def change_login(*, user: User, **kwargs: Any) -> User:
-    """``_change_login`` with the account row locked from before the Keycloak call to the end of
-    the database write, so a second officer's overlapping change waits and an undo can never
-    overwrite a change that was committed meanwhile (X9.3 review M1)."""
+def _with_account_lock(inner: Callable[..., Any], *, user: User, **kwargs: Any) -> Any:
+    """Run ``inner`` with the account row locked from before its first Keycloak call to the end
+    of the database write, so a second officer's overlapping change waits and an undo can never
+    overwrite a change committed meanwhile (X9.3 review M1, independent review M1)."""
     _PENDING.items.clear()
     try:
         with transaction.atomic():
             locked = User.objects.select_for_update().get(pk=user.pk)
-            return _change_login(user=locked, **kwargs)
+            return inner(user=locked, **kwargs)
     except Exception:
         failed, _PENDING.items[:] = list(_PENDING.items), []
         for sub, name in failed:
             _audit_failed_undo(sub, name)
         raise
+
+
+def change_login(*, user: User, **kwargs: Any) -> User:
+    return _with_account_lock(_change_login, user=user, **kwargs)
+
+
+def edit_profile(*, user: User, **kwargs: Any) -> User:
+    return _with_account_lock(_edit_profile, user=user, **kwargs)
+
+
+def _set_active(*, user: User, **kwargs: Any) -> User:
+    return _with_account_lock(_set_active_locked, user=user, **kwargs)
 
 
 def _change_login(
@@ -450,7 +462,11 @@ def _tell_old_contact(channel: str, target: str, what: str, user: User) -> None:
     """The old contact hears that the sign-in contact was changed (after the commit, so a rolled
     back change tells nobody). No contact, name or link is in the text."""
     short = city.get_city().short_en
-    text = f"Your login {what} was changed by {short}. Not you? Call {short}."
+    if (user.preferred_language or "bn") == "en":
+        text = f"Your login {what} was changed by {short}. Not you? Call {short}."
+    else:
+        bn_what = "মোবাইল" if what == "mobile" else "ইমেইল"
+        text = f"{short} আপনার লগইন {bn_what} বদলেছে। আপনি না হলে {short}-এ যোগাযোগ করুন।"
     lang = user.preferred_language or "bn"
 
     def send() -> None:
@@ -549,13 +565,18 @@ def set_temporary_password(*, actor: User, user: User, request: Any = None) -> s
         after={"action": "citizen_temporary_password"},  # never the value
         request=request,
     )
+    events.emit(
+        "citizen_account.password_set_by_officer", payload={"user_id": str(user.pk)}, actor=actor
+    )
     return password
 
 
 # ------------------------------------------------------------------ lock, sessions, relink
 
 
-def _set_active(*, actor: User, user: User, active: bool, reason: str, request: Any = None) -> User:
+def _set_active_locked(
+    *, actor: User, user: User, active: bool, reason: str, request: Any = None
+) -> User:
     why = _reason(reason)
     _spend_change(actor)
     sub = _login_id(user)
@@ -615,6 +636,9 @@ def logout_all(*, actor: User, user: User, request: Any = None) -> User:
         entity_id=user.pk,
         after={"action": "citizen_logout_all"},
         request=request,
+    )
+    events.emit(
+        "citizen_account.signed_out_by_officer", payload={"user_id": str(user.pk)}, actor=actor
     )
     return user
 
