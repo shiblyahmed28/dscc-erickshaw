@@ -20,6 +20,7 @@ import logging
 import re
 import secrets
 import string
+import threading
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -110,6 +111,36 @@ def _undo(call: Callable[..., Any], /, *args: Any, **kwargs: Any) -> None:
             "citizen account admin: could not undo %s; Keycloak and the database differ",
             call.__name__,
         )
+        sub = str(args[0]) if args else ""
+        if transaction.get_connection().in_atomic_block:
+            _PENDING.items.append((sub, call.__name__))  # written once the transaction has ended
+        else:
+            _audit_failed_undo(sub, call.__name__)
+
+
+class _Pending(threading.local):
+    items: list[tuple[str, str]]
+
+    def __init__(self) -> None:
+        self.items = []
+
+
+_PENDING = _Pending()
+
+
+def _audit_failed_undo(sub: str, call_name: str) -> None:
+    """The one case where Keycloak and the database differ: leave a row the administrator sees."""
+    user = User.objects.filter(keycloak_sub=sub).first()
+    try:
+        audit.record(
+            actor=None,
+            action=AuditAction.UPDATE,
+            entity="iam.user",
+            entity_id=user.pk if user else sub,
+            after={"action": "citizen_account_undo_failed", "call": call_name},
+        )
+    except Exception:  # never hide the officer's real error behind an audit failure
+        logger.exception("citizen account admin: could not record a failed undo")
 
 
 def _officer_name(actor: User) -> str:
@@ -246,7 +277,23 @@ def _derived_username(
     return None
 
 
-def change_login(
+def change_login(*, user: User, **kwargs: Any) -> User:
+    """``_change_login`` with the account row locked from before the Keycloak call to the end of
+    the database write, so a second officer's overlapping change waits and an undo can never
+    overwrite a change that was committed meanwhile (X9.3 review M1)."""
+    _PENDING.items.clear()
+    try:
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            return _change_login(user=locked, **kwargs)
+    except Exception:
+        failed, _PENDING.items[:] = list(_PENDING.items), []
+        for sub, name in failed:
+            _audit_failed_undo(sub, name)
+        raise
+
+
+def _change_login(
     *,
     actor: User,
     user: User,

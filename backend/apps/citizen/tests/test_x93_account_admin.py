@@ -691,3 +691,48 @@ def test_a_failed_logout_does_not_hide_the_temporary_password(boss, citizen, kc)
     assert res.status_code == 200
     assert res.json()["temporary_password"]
     assert _audit_of(citizen, "citizen_temporary_password") is not None
+
+
+def test_a_failed_undo_leaves_an_audit_row_for_the_administrator(boss, citizen, kc, monkeypatch):
+    real = audit.record
+
+    def boom(*args, **kwargs):
+        if kwargs.get("after", {}).get("action") == "citizen_change_login":
+            kc.fail.add("update_login")  # the undo will fail too
+            raise IntegrityError("the database refused")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr("apps.citizen.account_admin.audit.record", boom)
+    res = api(boss).post(
+        f"{BASE}{citizen.pk}/edit-login/", {"mobile": "01812345678", "reason": "x"}, format="json"
+    )
+    assert res.status_code == 409
+    row = AuditLog.objects.filter(entity="iam.user", entity_id=str(citizen.pk)).filter(
+        after__action="citizen_account_undo_failed"
+    )
+    assert row.count() == 1
+
+
+def test_change_login_holds_the_account_row_lock(boss, citizen, monkeypatch):
+    seen: list[bool] = []
+    real = keycloak_admin.update_login
+
+    def spy(*args, **kwargs):
+        from django.db import connection
+
+        seen.append(connection.in_atomic_block)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(keycloak_admin, "update_login", spy)
+    res = _login(boss, citizen, mobile="01812345678", reason="x")
+    assert res.status_code == 200
+    assert seen and all(seen)  # Keycloak is called inside the locked transaction
+
+
+def test_the_csv_export_neutralises_formula_cells(boss, citizen):
+    citizen.full_name_en = "=HYPERLINK(1)"
+    citizen.save(update_fields=["full_name_en"])
+    res = api(boss).get(BASE + "export/")
+    assert res.status_code == 200
+    body = res.content.decode()
+    assert "'=HYPERLINK(1)" in body

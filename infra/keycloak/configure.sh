@@ -120,6 +120,12 @@ $KCADM update "realms/$REALM" -s registrationEmailAsUsername=false
 # refuses a username change by anyone ("read-only") unless the realm allows it. Citizens have no
 # account page that edits it; the change is made by the backend-admin client and is audited.
 $KCADM update "realms/$REALM" -s editUsernameAllowed=true
+# ...but only an administrator may edit the username attribute (users keep "view"), so a citizen
+# cannot rename themselves in the Account Console or squat another person's future mobile number.
+$KCADM get users/profile -r "$REALM" | tr -d '\n' | sed 's/{ *"name" *:/\n&/g' \
+  | sed '/"name" *: *"username"/ s/"edit" *: *\[[^]]*\]/"edit": ["admin"]/' | tr -d '\n' \
+  > "$TMP/profile-username.json"
+$KCADM update users/profile -r "$REALM" -f "$TMP/profile-username.json" -n
 
 # W2.1 / ADR-W-033: a mobile-number citizen has no email, so the user profile must not require one
 # (Keycloak otherwise stops them on "Update Account Information" after the password). Only the

@@ -155,6 +155,13 @@ def _rows_of(items: Any, build: Any) -> list[dict[str, Any]]:
 # ------------------------------------------------------------------ the view set
 
 
+def _csv_safe(value: Any) -> Any:
+    """A cell that starts with = + - @ is read as a formula by a spreadsheet; a citizen chooses
+    their own name, so prefix such a cell with an apostrophe."""
+    text = str(value or "")
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
 class CitizenAccountViewSet(viewsets.GenericViewSet[User]):
     """The list, the profile and its tabs, and the actions."""
 
@@ -277,10 +284,10 @@ class CitizenAccountViewSet(viewsets.GenericViewSet[User]):
             out.writerow(
                 [
                     row["id"],
-                    row["name_bn"],
-                    row["name_en"],
+                    _csv_safe(row["name_bn"]),
+                    _csv_safe(row["name_en"]),
                     row["mobile"],
-                    row["email"],
+                    _csv_safe(row["email"]),
                     "ACTIVE" if row["is_active"] else "LOCKED",
                     row["source"],
                     row["created_at"].isoformat(),
