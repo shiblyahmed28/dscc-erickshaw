@@ -128,9 +128,11 @@ def test_the_context_api_shows_the_comparison_and_the_full_nid(case):
     assert body["violations"] == {"available": True, "items": []}
     assert body["verification"] == {"documents": False, "nid": False, "chassis": False}
     text = got.content.decode()
-    nid = case["app"].applicant_person
-    if nid and nid.nid_last4:
-        assert pii.plain_nid(nid) in text  # in full (ADR-X01)
+    person = case["app"].applicant_person
+    # the check always runs: a person without a NID would make this test pass without testing
+    # anything (X2.1 review, low)
+    assert person is not None and person.nid_last4, "the case's applicant must have a NID"
+    assert pii.plain_nid(person) in text  # in full (ADR-X01)
     assert "nid_encrypted" not in text and "nid_hash" not in text
 
 

@@ -339,6 +339,24 @@ def test_basic_details_change_until_form_one_is_submitted(world):
     assert e.value.code == "APPLICATION_NOT_DRAFT"
 
 
+def test_the_basic_details_audit_row_holds_the_full_values(world):
+    """X2.1 / ADR-X01: staff and the audit log see the name, mobile and e-mail in full — the row
+    of a change carries the old values in ``before`` and the new in ``after``, unmasked."""
+    from apps.core.models import AuditLog
+
+    app = world.draft()
+    changed = {**BASIC, "name_en": "RAHIM UDDIN", "mobile": "01712344521", "email": "r@example.com"}
+    forms.update_basic(actor=world.actor, application=app, basic=changed)
+    row = AuditLog.objects.filter(entity="workflow.application_basic", entity_id=app.pk).get()
+    assert row.after["name_en"] == "RAHIM UDDIN"
+    # the mobile is stored in its international form, in full
+    assert row.after["mobile"] == "+8801712344521"
+    assert row.after["email"] == "r@example.com"
+    assert row.before["mobile"] == "+8801712344521"
+    for value in (row.before, row.after):
+        assert "*" not in str(value.get("mobile", "")), "no masking in the audit log"
+
+
 # ------------------------------------------------------------------ the fee split
 
 

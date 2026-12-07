@@ -23,7 +23,12 @@ from .test_x61_driving_licence import (  # noqa: F401 (the fixtures of the learn
     start,
     submitted,
 )
-from .test_x62_exam import examiner, failing_run, with_permit  # noqa: F401 (the fixture)
+from .test_x62_exam import (  # noqa: F401 (the fixtures)
+    centre,
+    examiner,
+    failing_run,
+    with_permit,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -205,3 +210,28 @@ def test_no_driving_context_carries_a_nid_a_mobile_or_an_address(
         rendered = repr(context.values)
         assert "01711223344" not in rendered, code
         assert "বাড়ি ১২" not in rendered, code
+
+
+def test_the_exam_booking_reaches_the_applicant_by_sms(
+    examiner, templates, citizen, applicant, centre
+):
+    """X6.2 review (low): booking the driving exam writes an SMS for the applicant — the
+    ``appointment.scheduled`` event of the licensing engine, for the purpose ``DL_EXAM``."""
+    from apps.driving import exam
+    from apps.licensing.models import Appointment
+
+    from .test_x62_exam import slot_of
+
+    app = with_permit(examiner, applicant)
+    slot = slot_of(examiner, centre)
+    exam.book(actor=examiner, app=app, slot_id=slot.pk)
+    appointment = Appointment.objects.get(application=app, purpose="DL_EXAM")
+    msgs = deliver(
+        "appointment.scheduled",
+        appointment=str(appointment.pk),
+        application_id=str(app.pk),
+    )
+    sms = [m for m in msgs if m.channel == "SMS"]
+    assert sms, channels_of(msgs)
+    # the text names the exam and its day and hour (a short English text, X8.2)
+    assert "driving exam" in sms[0].body and "10:00" in sms[0].body, sms[0].body

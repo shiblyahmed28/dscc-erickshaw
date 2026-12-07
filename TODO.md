@@ -1171,7 +1171,7 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ### New from XR-2 — the review of X6.1–X6.3 (2026-12-07)
 Deferred (low or a design decision; details in `docs/reports/review-XR-2.md`):
 - X6.1: a NID-check date-of-birth mismatch only advises (no flag before approval); a missing date of birth is refused as "too young" (ADR-X52); the counter reuses a registered person by NID without comparing the typed details; `LearnerPermitView.get` writes the PDF in a GET; untyped OpenAPI responses (`dict`) on the counter and permit views; the driving panel scopes by `page.applications` only (the review page also takes `page.approvals`); a possible double SMS on return and fee due (the generic event and the driving one) — check in XR-4.
-- X6.2: no SMS assertion for the DL_EXAM booking.
+- X6.2: ~~no SMS assertion for the DL_EXAM booking~~ — added 2026-12-07 (`test_the_exam_booking_reaches_the_applicant_by_sms`).
 - X6.3: mapped old cards have no QR token, no ISSUED event, no audit row and serve the old PDF; `licensing/0008` imports live code and mixes schema and data; the Blue Book does not show the driving licence; the driver profile chip does not mark CANCELLED/CLOSED/EXPIRED-status licences; no database backstop for one DRIVING licence per application; Bangla typo "নিযোগ" in two setting labels; old DRIVER_CARD applications cannot be filtered in the inbox.
 - `make check-docs`: the generated RBAC section had drifted before XR-2 (151 → 153 permissions); regenerated here.
 
@@ -1330,8 +1330,8 @@ Each is also in the sub-phase record above; this list is the one to work from.
 
 ### New in Revision X
 - (X2.1 review, low) The person factories still make 999-prefixed NIDs; switch them to realistic ones (ADR-X02) with the leak guard already covering both.
-- (X2.1 review, low) No test asserts the full name/mobile/email values in the `workflow.application_basic` audit row (`forms.update_basic`).
-- (X2.1 review, low) `test_w62.py` context check sits under `if nid and nid.nid_last4:` and can pass without running; make the fixture always have a NID.
+- [x] (X2.1 review, low) Test added 2026-12-07: `test_the_basic_details_audit_row_holds_the_full_values` (`workflow/tests/test_forms.py`).
+- [x] (X2.1 review, low) The `test_w62.py` context check now always runs (asserts the applicant has a NID) — 2026-12-07.
 - (X2.1) Index rows for ADR-X19…X23 are missing from the table at the top of `docs/DECISIONS.md`.
 - **(X2.1 ★ review 2026-12-01, medium; fix later, the human deferred it)** Full NID can reach a GET query string and a cache key: `/person/persons|owners|drivers/?q=` (`person/views.py` `_PersonListMixin.get_queryset`) accepts a NID-shaped `q` without refusing it (it never matches, but the number lands in access logs), and `personApi.ts` puts it in the TanStack `queryKey`. Fix: raise `SEARCH_NID_USE_POST` when `search.looks_like_nid(q)`; in `PersonListPage` send NID-shaped input to POST `persons/lookup/`; a test each side; correct the docstring of `core/tests/test_x21_urls.py` (it claims a refusal no test checks).
 - **(X2.1 ★ review 2026-12-01, medium; DECIDED 2026-12-01: keep ADR-X24 (8), citizens see staff-entered drivers' NIDs; recorded in ADR-X25; no change)** Citizens see the full NID of drivers that staff entered on a counter application made for them: `citizen/serializers.py` `get_form_data` → `clean_form_data` opens every `nid_sealed`, including existing-person summaries from `workflow/steps.py` `_person_summary` (name, NID, age only). ADR-X24 (8) allows it, but ADR-X12 covered only the NID the citizen typed. Options: keep ADR-X24 (8), or (recommended) open sealed NIDs only in blocks the citizen typed and drop `nid_sealed` from existing-person summaries in the citizen view, with a test. Settle before or in X2.2.
@@ -1392,10 +1392,10 @@ Each is also in the sub-phase record above; this list is the one to work from.
 - **P1.4 follow-ups:** (a) The four undecided fees (`DUP_PLATE`, `DUP_BLUE_BOOK`, `TRANSFER`, `LATE_RENEWAL`) stay inactive until DSCC sets amounts; `RENEWAL_GRACE_DAYS`, refund rules and `REFUNDABLE_FEE_CODES` are also pending DSCC decisions (Settings → Rules). (b) `calendar.affected_deadlines()` returns an empty list until workflow deadlines exist (`TODO(P3)`). (c) Moveable 2026 holidays are still to be entered by a person (Settings → Calendar or CSV). (d) A rule/fee version that started today can only be changed from tomorrow; a wrong same-day entry needs a super admin back-dating. (e) Rule and fee names are stored in the database; changing seeded wording later needs an admin edit (seeds never overwrite). (f) Fee amounts are not yet used by anything (billing is Phase 4).
 
 ### Open items of earlier audits and sub-phases
-- [ ] The vehicle and person profiles list at most 20 applications (`workflow/selectors.py`), the prompt says all numbers [W11.1]
+- [x] The vehicle and person profiles list at most 20 applications (`workflow/selectors.py`), the prompt says all numbers [W11.1] — fixed earlier (H.4 item 1); checked in code 2026-12-07
 - [ ] Imported areas without a Bangla name print their English name in items 7 and 8 of Form-1 (add Bangla area names in Settings → Geography)
-- [ ] W6.x: `FITNESS_VALIDITY_MONTHS` is both a settings-registry key (W1.2) and a regulatory rule (`core/rule_schemas.py`): read one, remove the other (ADR-W-015)
-- [ ] Receipt verify link `PUBLIC_BASE_URL/receipt/<token>` (`finance/receipts.py`) has no route in Nginx or the frontend; decide where the public receipt page lives (before W3.x payments)
+- [x] (done, ADR-X71) W6.x: `FITNESS_VALIDITY_MONTHS` is both a settings-registry key (W1.2) and a regulatory rule (`core/rule_schemas.py`): read one, remove the other (ADR-W-015)
+- [x] (done, ADR-X73) Receipt verify link `PUBLIC_BASE_URL/receipt/<token>` (`finance/receipts.py`) has no route in Nginx or the frontend; decide where the public receipt page lives (before W3.x payments)
 - [ ] A full-flow e2e of a QR scan landing on the officer port (the redirect itself is tested)
 - [ ] Optional: Content-Security-Policy header for both origins (P7.1 hardening)
 - [ ] e2e for W2.1: sign in a second time by typing `01…`, the second account for the same NID refused, the counter set-password link end to end (the specs written in W2.1 have never run; run `make e2e` first)
