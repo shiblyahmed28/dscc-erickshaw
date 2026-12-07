@@ -44,7 +44,7 @@ Never run both accounts at the same time. Every session starts with `/catchup` (
 
 ## Part C — Sub-phases
 
-**Execution order:** X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 → X2.2 → X2.3 → X2.4 → X2.5 → X2.6 → X3.1 → X3.2 → X3.3 → X3.4 → X3.5 → X4.1 → X4.2 → X5.1 → X5.2 → X5.3 → X5.4 → X5.5 → X6.1 → X6.2 → X6.3 → X7.1 → X7.2 → X7.3 → X8.1 → X8.2 → **XR (review blocks XR-0 … XR-6)** → X9.1 → **X9.3 → X9.4** → X9.2.
+**Execution order:** X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 → X2.2 → X2.3 → X2.4 → X2.5 → X2.6 → X3.1 → X3.2 → X3.3 → X3.4 → X3.5 → X4.1 → X4.2 → X5.1 → X5.2 → X5.3 → X5.4 → X5.5 → X6.1 → X6.2 → X6.3 → X7.1 → X7.2 → X7.3 → X8.1 → X8.2 → **XR (review blocks XR-0 … XR-6)** → X9.1 → **X9.3 → X9.4** → X9.2. → (Revision X10, after tag `revision-X`) X10.1 → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7 → optional X10.8 → optional X11. The mobile app (Phase M, `mobileapp/`) takes turns with these on `master` (TODO.md "Order of X10 and the mobile app").
 
 ★ = Opus and an independent review by account B.
 
@@ -933,6 +933,195 @@ make ci
 
 In Messages 1–5 use `X9.2`. Commit footer `Refs: X9.2`.
 
+#### 39. X10.1 — Roles and permissions: custom roles, zones, menu visibility, RBAC test ★
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X10.1-rbac-roles-zones.md` |
+| Model | Sonnet (Opus if budget) |
+| Needs done | X9.2 |
+| Extra instruction | Follow docs/REVISION_X.md; reuse existing code; register every permission completely (hard rule 23). |
+| Say no to | Hard-coded role checks; masking; skipping the endpoint-walk test. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Independent review (fresh session, at the end of the phase, ADR-X38) |
+
+```bash
+# commands you can run yourself
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X10.1`. Commit footer `Refs: X10.1`.
+
+#### 40. X10.2 — All ports from `.env`; nidmock on port 8030 with a new look
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X10.2-ports-nidmock.md` |
+| Model | Sonnet |
+| Needs done | X10.1 |
+| Extra instruction | Every port from `.env`; change nothing else in the realm. |
+| Say no to | A hard-coded port; a CPU or memory limit on a container. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X10.2`. Commit footer `Refs: X10.2`.
+
+#### 41. X10.3 — Full audit X0.1–X10.2, browser walk, all tests green (blocks A1–A6, one session each)
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X10.3-full-audit.md` |
+| Model | Sonnet; Opus for blocks A3 and A6 |
+| Needs done | X10.2 |
+| Extra instruction | Run one block per session; the report file is the resume point. |
+| Say no to | Weakening a test; skipping a block. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | It is the review |
+
+```bash
+# commands you can run yourself
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X10.3`. Commit footer `Refs: X10.3`.
+
+#### 42. X10.4 — Demo data container (`--profile demo`); roles and admins always seeded
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X10.4-demo-seed-profile.md` |
+| Model | Sonnet |
+| Needs done | X10.3 |
+| Extra instruction | Records are created the real way through the workflow services; no demo data without the profile. |
+| Say no to | Demo data in the base stack; real people; printing credentials. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X10.4`. Commit footer `Refs: X10.4`.
+
+#### 43. X10.5 — Help chatbot without an AI model
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X10.5-rule-chatbot.md` |
+| Model | Sonnet (or a free model + Sonnet check) |
+| Needs done | X10.4 |
+| Extra instruction | Rules, question bank and the system's own data only; citizens see only their own records. |
+| Say no to | Any AI model; revealing whether a record exists to a citizen. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X10.5`. Commit footer `Refs: X10.5`.
+
+#### 44. X10.6 — VM deployment guide for spectrumbd.net (the human deploys)
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X10.6-vm-deployment-guide.md` |
+| Model | Sonnet |
+| Needs done | X10.5 |
+| Extra instruction | The AI writes the guide and the config files only; never log in to the VM. |
+| Say no to | Logging in to the VM; putting a secret in the guide. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review; the human follows the guide |
+
+```bash
+# commands you can run yourself
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X10.6`. Commit footer `Refs: X10.6`.
+
+#### 45. X10.7 — Real SMS and OTP test from the laptop
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X10.7-real-sms-otp-test.md` |
+| Model | Sonnet |
+| Needs done | X10.6 (or X10.4) |
+| Extra instruction | The human types the SMS key into `.env`; never paste it in the chat. |
+| Say no to | Reading or quoting the key; weakening the OTP rules. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | The human's live checks |
+
+```bash
+# commands you can run yourself
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X10.7`. Commit footer `Refs: X10.7`.
+
+#### 46. X10.8 — Homepage redesign and Homepage management (optional)
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X10.8-homepage-redesign.md` |
+| Model | Sonnet |
+| Needs done | X9.2 (independent of X10.1–X10.7) |
+| Extra instruction | Follow `docs/mockups/homepage-mockup.html`; keep H1's technical base (static, no framework, no third-party host). |
+| Say no to | A framework or a build step on the homepage. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | Self-review and the human's look on a phone |
+
+```bash
+# commands you can run yourself
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X10.8`. Commit footer `Refs: X10.8`.
+
+#### 47. X11 — Final review: all tests, every workflow in the browser, all TODO items (optional; blocks F0–F6)
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X11-final-review.md` |
+| Model | Sonnet; Opus for block F2 |
+| Needs done | The last phase built |
+| Extra instruction | One block per session; the report file is the resume point; block F6 includes the mobile app if it exists. |
+| Say no to | Weakening a test; closing an item without the human's decision. |
+| You check | Do the Manual test section of the prompt. |
+| Independent review | It is the review |
+
+```bash
+# commands you can run yourself
+make test-be && make test-fe
+make lint
+make ci
+```
+
+In Messages 1–5 use `X11`. Commit footer `Refs: X11`.
+
 ## Part D — Phase exit checks (used by `/phase-done`)
 
 ### X0 Housekeeping and shared memory
@@ -1002,6 +1191,17 @@ In Messages 1–5 use `X9.2`. Commit footer `Refs: X9.2`.
 - [ ] Citizen accounts manageable with Keycloak and the database in step (X9.3); every application type shows a tracker and a next step (X9.4).
 - [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
 - [ ] Tag `phase-X9` pushed.
+
+### X10 Hardening, demo data, deployment
+
+- [ ] A custom role with zones controls menus, pages and API; Reviewer merged into Officer; endpoint-walk test green.
+- [ ] Every port from `.env`; nidmock on its own port.
+- [ ] X10.3 audit report complete; `make ci` green; `make e2e` green twice.
+- [ ] Base stack seeds roles and admins; `--profile demo` adds the demo data.
+- [ ] Chatbot answers in Bangla and English and gives the citizen's next steps.
+- [ ] Deployment guide rehearsed locally; the human deployed on the VM.
+- [ ] Real SMS and OTP checked on the laptop and on the VM.
+- [ ] Tag `phase-X10` pushed.
 
 ## Part E — Recovery messages
 

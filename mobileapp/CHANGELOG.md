@@ -1,13 +1,6 @@
-# Changelog — DSCC Officer app
+# Changelog — mobile app
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
-## [pack-2] 2026-12-07
-### Changed
-- Officer-only rule; permission codes read from the registry (X10.1); ports from `.env` (X10.2); HTTP only for local issuers; QR parser handles the `/erickshaw/officer/q/` URL.
-### Added
-- M5.1: connect the app to the live server (spectrumbd.net).
-
-## [pack] 2026-12-01
-### Added
-- Documents, prompts M0.1–M4.1 and Kilo commands `/m-where`, `/m-subphase`, `/m-check`, `/m-audit`.
+## [pack-3] 2026-12-07
+- One app for citizens and officers, built with Claude Code; 16 prompts M0.1–M6.1; UI mockup `docs/mockups/mobile-app-mockup.html`; `LOCAL_TEST_MANUAL.md`; commands `/m-where`, `/m-subphase`, `/m-check`, `/m-audit`. Replaces the earlier officer-only packs.

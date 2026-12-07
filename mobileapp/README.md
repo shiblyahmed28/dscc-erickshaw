@@ -1,61 +1,36 @@
-# DSCC অফিসার — officer mobile app (demonstration)
+# DSCC ই-রিকশা — mobile app (citizens and officers)
 
-A simple Flutter app for the DSCC E-Rickshaw system. DSCC and Police officers sign in with **the same account as the officer web portal** (username, password and authenticator code), scan the QR on an e-rickshaw plate, registration card or driving licence, see the profile, and (if allowed) file a case and fine on the spot.
+This is one Android app for the DSCC E-Rickshaw system, built with Flutter. It talks to the same web server as the citizen and officer portals, and people log in with the same accounts.
 
-- What it does and does not do: `ABOUT.md`
-- How to build it with an AI model in Kilo Code: `INSTRUCTIONS.md`
-- All documents: `INDEX_FILE.md`
+| Who | Can do in the app |
+| --- | --- |
+| **Citizen** (owner, driver, garage or factory applicant) | Sign up with an SMS or email code. See "আপনার করণীয়" (what you must do next). Apply for e-rickshaw registration, a driving licence or a garage/charging licence. Answer returns and book an inspection. Pay fees and fines (mock payment). Download the card, Blue Book, licences and receipts. Show a QR code. Open renewals. Reach every other web service through the in-app browser. |
+| **Officer** (DSCC, Police, committee) | Scan the QR on a plate, card or licence, and see the profile with warnings. File a case and fine. Search. See your own cases. See your open tasks (they open in the officer portal). |
 
-## 1. Status
+## Documents
 
-See `STATUS.md`. Phases and checklists: `TODO.md`.
+| File | For |
+| --- | --- |
+| `INSTRUCTIONS.md` | **Start here**: how to build it with Claude Code, which model to use, the order of work |
+| `LOCAL_TEST_MANUAL.md` | How to test on your Ubuntu laptop, with the emulator or a phone |
+| `LIVE_TEST.md` | Testing against the VM (written in M6.1) |
+| `DEMO.md` | Demo script (written in M5.1) |
+| `INDEX_FILE.md` | All documents |
 
-## 2. Tools to install on the laptop
-
-| Tool | Why | Check |
-| --- | --- | --- |
-| Flutter SDK (latest stable) | build the app | `flutter --version`, `flutter doctor` |
-| Android Studio (Android SDK, platform tools, an emulator image) | Android build and emulator | `flutter doctor` shows Android toolchain ✓ |
-| A phone with USB debugging, or the emulator | run the app | `adb devices` |
-| Docker stack of the DSCC system | the server | `make up` at the repo root |
-| Xcode (only on a Mac, only for iPhone) | iOS build | optional |
-
-Linux quick path: install Flutter with `snap install flutter --classic` or from flutter.dev, install Android Studio, open it once to install the SDK, then `flutter doctor --android-licenses`.
-
-## 3. Run the server and the app (USB cable, easiest)
+## Quick start (after M0.1)
 
 ```bash
-make up                                  # DSCC stack at the repo root
-adb reverse tcp:8090 tcp:8090            # API through the officer port
-adb reverse tcp:8081 tcp:8081            # Keycloak
-make mobile-get
-make mobile-run
+make up                 # the DSCC stack (repo root)
+make mobile-reverse     # phone or emulator reaches the laptop through USB
+make mobile-run         # runs the local flavor
 ```
 
-In the app: Settings → Server → "USB cable" → Test connection → OK. With `adb reverse` the phone uses `localhost`, exactly like the laptop, so no server change is needed.
+## Builds (after M5.1)
 
-## 4. Run over Wi-Fi (phone and laptop on the same network)
-
-1. Find the laptop IP: `hostname -I` (Linux) → for example `192.168.1.20`.
-2. In `.env`, set `KEYCLOAK_EXTRA_ISSUERS=http://192.168.1.20:8081/realms/dscc` (added in M0.3), then `make up`.
-3. In the app: Settings → Server → "Wi-Fi" → type the IP → Test connection.
-4. Or build an APK with the IP inside: `make mobile-apk-wifi IP=192.168.1.20` (M4.1).
-
-## 4b. Live server (after M5.1)
-
-Build `make mobile-apk-live` and install it: the app talks to `https://spectrumbd.net/erickshaw/` (the VM). Officers use their accounts on the VM. Details: M5.1 and `docs/DEPLOY_VM_GUIDE.md`.
-
-## 5. Make targets (repo root)
-
-| Target | Does |
+| Target | APK for |
 | --- | --- |
-| `make mobile-get` | `flutter pub get` |
-| `make mobile-check` | format check + `flutter analyze` + `flutter test` |
-| `make mobile-run` | run on the connected phone or emulator |
-| `make mobile-apk` | release APK (demo signing) |
-| `make mobile-apk-wifi IP=…` | APK pointing at the laptop over Wi-Fi |
-| `make mobile-apk-live` | APK pointing at the live server (M5.1) |
+| `make mobile-apk-local` | the laptop over USB (`adb reverse`) |
+| `make mobile-apk-wifi IP=192.168.1.20` | the laptop over Wi-Fi |
+| `make mobile-apk-live` | the live system at `https://spectrumbd.net/erickshaw/` |
 
-## 6. Accounts
-
-Use the officer accounts you already have. They are in your `admin_credentials.md`, which stays on your laptop. Never paste passwords into the AI chat.
+APK files are written to `mobileapp/dist/`.

@@ -193,6 +193,8 @@ The CRO approves garage licences. Committee membership (member, chairman, member
 
 X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 → X2.2 → X2.3 → X2.4 → X2.5 → X2.6 → X3.1 → X3.2 → X3.3 → X3.4 → X3.5 → X4.1 → X4.2 → X5.1 → X5.2 → X5.3 → X5.4 → X5.5 → X6.1 → X6.2 → X6.3 → X7.1 → X7.2 → X7.3 → X8.1 → X8.2 → X9.1 → X9.2.
 
+After tag `revision-X` (added 2026-12-08): **X10.1 → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7** (Phase X10: roles and permissions, ports, full audit, demo data, rule-based chatbot, VM deployment guide, real SMS test), then the optional **X10.8** (homepage redesign) and **X11** (final review). Prompts: `docs/prompts/X10.*.md`, `X11-final-review.md`. The mobile app (Phase M, `mobileapp/`) takes turns with them on `master`; see `TODO.md`.
+
 After Revision X:
 - **M:** Flutter officer app
 - **D:** realistic sample data seeded on `docker compose up`

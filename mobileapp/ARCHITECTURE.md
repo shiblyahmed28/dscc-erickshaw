@@ -1,82 +1,67 @@
 # Architecture
 
-## 1. Big picture
-
 ```
- Phone (Flutter app)                              Laptop (Docker stack)
- ┌────────────────────────┐   1 login (browser)    ┌──────────────────────────┐
- │ DSCC অফিসার            │ ─────────────────────▶ │ Keycloak :8081 realm dscc│
- │                        │ ◀── tokens (PKCE) ──── │ client officer-mobile    │
- │ screens → controllers  │                        └──────────────────────────┘
- │ → repositories         │   2 API with Bearer    ┌──────────────────────────┐
- │ → ApiClient (dio)      │ ─────────────────────▶ │ nginx :8090 → Django     │
- │                        │ ◀──── JSON ─────────── │ /api/v1/mobile/*         │
- └────────────────────────┘                        │   reuses fleet, person,  │
-                                                   │   licensing, enforcement,│
-                                                   │   search, ops services   │
-                                                   └──────────────────────────┘
+ Phone: DSCC ই-রিকশা (Flutter)                    Server (laptop in development, VM in production)
+ ┌───────────────────────────────┐  login in browser tab  ┌───────────────────────────────────┐
+ │ role chooser                  │ ─────────────────────▶ │ Keycloak realm dscc               │
+ │  ├ citizen shell (5 tabs)     │ ◀── tokens (PKCE) ──── │  citizen-mobile · officer-mobile  │
+ │  └ officer shell (scan+4 tabs)│                        └───────────────────────────────────┘
+ │ screens → controllers         │  HTTPS/HTTP + Bearer   ┌───────────────────────────────────┐
+ │  → repositories → ApiClient   │ ─────────────────────▶ │ nginx → Django /api/v1/           │
+ │ in-app browser tab (portals)  │ ◀────── JSON/PDF ───── │  citizen/… (existing citizen API) │
+ └───────────────────────────────┘                        │  mobile/…  (officer endpoints)    │
+                                                          └───────────────────────────────────┘
 ```
 
-1. **Login:** `flutter_appauth` opens the Keycloak login page in the phone's browser. The client is `officer-mobile`, using the authorization code flow with PKCE. The browser flow `dscc-staff-browser` asks for the username, password and TOTP, exactly like the officer web. The app receives the access, refresh and id tokens.
-2. **API:** every call goes to `/api/v1/mobile/…` with `Authorization: Bearer <access token>`. The backend checks the token, using the same `KeycloakJWTAuthentication` as the web, and the officer's permissions.
-3. **Server-driven profiles:** the backend sends each profile as ready-made sections with Bangla and English labels. The app draws them with one generic screen, so profile changes do not need an app update.
+## 1. Login
 
-## 2. App layers
+- **Role choice** decides the Keycloak client:
+  - `citizen-mobile` uses the citizen flow.
+  - `officer-mobile` uses the staff flow: password plus authenticator code.
+- **Login page:** `flutter_appauth` opens the Keycloak page in a browser tab, using the authorization code flow with PKCE.
+- **Tokens and identity:** the app keeps the tokens and calls `GET /api/v1/mobile/me/`. `user_type` decides which shell opens.
+- **Role mismatch:** if the account does not match the chosen client, the server answers 403 `WRONG_APP_ROLE`, and the app explains it and offers to switch.
+- **Shared session:** the browser tab keeps the Keycloak session, so the web portal opened later from the app usually signs in without asking again.
 
-| Layer | Folder | Knows about |
+## 2. Layers
+
+| Layer | Folder | Rule |
 | --- | --- | --- |
-| Screens (widgets) | `lib/features/<f>/*_screen.dart`, `widgets/` | controllers, shared widgets, theme, l10n |
-| Controllers (Riverpod Notifiers) | `lib/features/<f>/*_controller.dart` | repositories, models |
-| Repositories | `lib/features/<f>/*_repository.dart` | ApiClient, models, local storage |
-| Core | `lib/core/` | api, config, models, router, theme, widgets, storage |
+| Screens | `lib/features/<citizen\|officer>/<area>/*_screen.dart` | draw state; never call the API |
+| Controllers | `*_controller.dart` (Riverpod) | state and user actions |
+| Repositories | `*_repository.dart` | API calls and local storage; no widgets |
+| Core | `lib/core/` | ApiClient, config, models, router, theme, widgets, files, location |
 
-Rules:
-- A screen never calls an API directly.
-- A repository never imports Flutter widgets.
-- Models are plain Dart classes with a hand-written `fromJson`.
+## 3. Server-driven screens
 
-## 3. Main flows
+The app does not decide what a citizen must do. It reads it from the server:
 
-**Start:** Splash checks for a stored refresh token.
-- No token → Login.
-- Token present → refresh the token → `GET /mobile/me/` → Home.
-- 403 `MOBILE_STAFF_ONLY` → the "for officers" screen.
-- Network error → an error screen with "আবার চেষ্টা করুন" and Server settings.
-
-**Scan:** Scan screen → the QR text is detected → `POST /mobile/scan/ {qr}` → `/profile/:type/:id` → `GET /mobile/profile/<type>/<id>/`.
-
-**File case:**
-1. Profile → "মামলা দিন".
-2. `GET /mobile/offences/`.
-3. The officer fills the form.
-4. `POST /mobile/cases/preview/` → the officer confirms.
-5. `POST /mobile/cases/` (multipart, `Idempotency-Key`) → success screen → the profile reloads.
-
-**Refresh:**
-- On a 401 the ApiClient refreshes once. Only one refresh runs at a time; other requests wait for it.
-- After the refresh the ApiClient repeats the request.
-- If the refresh fails, the app signs out with a message.
+- **"আপনার করণীয়" and "এরপর কী?"** come from X9.4 `next_action`.
+- **Application steps** come from the X9.4 tracker.
+- **Allowed actions** (answer, resubmit, withdraw, book, pay) come from flags in the application response.
+- **Officer profiles** arrive as ready-made sections with Bangla and English labels.
+- **Fees, payers and offence amounts** come from the server.
 
 ## 4. Backend part
 
-- **App:** `backend/apps/mobile/`, with no models of its own.
-- **Files:**
+- **Officers:** `backend/apps/mobile/` has no models. It holds:
+  - `me`, `health`, `scan`, `profile`, `files`
+  - `offences`, `cases` (preview, create, list, detail), `search`, `dashboard`, `tasks`
+- **Citizens:** the app uses the existing `/api/v1/citizen/…` endpoints, the same ones the citizen portal uses. A missing endpoint is added there, the smallest possible.
+- **Logging:**
+  - scans write `ops_qr_resolution` and `ops_field_scan` (source `FIELD_APP`);
+  - all writes go through the existing services, so audit, notifications and SMS work unchanged.
 
-  | File | Contains |
-  | --- | --- |
-  | `views.py` | thin views |
-  | `profiles.py` | builds the profile sections from existing selectors |
-  | `cases.py` | calls the enforcement service |
-  | `search.py` | search |
-  | `dashboard.py` | Home numbers |
-  | `permissions.py` | `IsStaffOfficer` (403 `MOBILE_STAFF_ONLY`) |
-- **Logs:** scans write `ops_qr_resolution`, through the existing resolver, and `ops_field_scan` with source `FIELD_APP`.
-- **Keycloak:** the existing `officer-mobile` client is enabled in M0.3.
-- **Wi-Fi demos:** `KEYCLOAK_EXTRA_ISSUERS` lets the backend accept tokens whose issuer uses the laptop's IP. It must stay empty in production.
+## 5. Flavors and servers
 
-## 5. Network setups for the demo
-
-| Setup | Phone uses | Server change |
+| Flavor | Network | Typical server |
 | --- | --- | --- |
-| USB cable / emulator with `adb reverse tcp:8090 tcp:8090` and `tcp:8081` | `http://localhost:8090/api/v1`, `http://localhost:8081/realms/dscc` | none |
-| Same Wi-Fi | `http://<laptop-ip>:8090/api/v1`, `http://<laptop-ip>:8081/realms/dscc` | `KEYCLOAK_EXTRA_ISSUERS` in `.env`; Keycloak hostname not forced to localhost (M0.3) |
+| `local` | HTTP allowed | `http://localhost:<CITIZEN_PORT>/api/v1` over USB with `adb reverse`, or `http://<laptop-ip>:…` over Wi-Fi |
+| `live` | HTTPS only, normal certificate checks | `https://spectrumbd.net/erickshaw/api/v1` (VM 36.255.69.12) |
+
+The Server settings screen can switch between presets. The build sets the default.
+
+## 6. QR codes
+
+- **Plates, cards and licences** carry `…/q/<token>` URLs. The app takes the text after the last `/q/`, so localhost, `/officer/q/` and `https://spectrumbd.net/erickshaw/officer/q/…` URLs all work.
+- **Citizen app:** shows a QR of the citizen's own licence or vehicle, from the server's QR URL.

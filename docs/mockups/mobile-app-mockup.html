@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSCC ই-রিকশা অ্যাপ — UI মকআপ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@700&display=swap" rel="stylesheet">
+<!--
+  MOCKUP of the DSCC e-rickshaw mobile app (citizens and officers) — reference for phase M.
+  Static screens drawn in HTML/CSS; data is invented. Flutter rebuilds these with Material 3.
+-->
+<style>
+:root{
+  --paper:#f3f1ea; --card:#fff; --ink:#1c2420; --ink-2:#56625c; --line:#e4e0d6;
+  --green:#0f5c46; --green-ink:#0a4535; --green-soft:#e6f0ea;
+  --gold:#d99a1c; --gold-soft:#fbf1dc; --red:#b3322a; --red-soft:#f8e6e3;
+  --blue:#1f5a9e; --blue-soft:#e5eef8; --brown:#8a5418; --brown-soft:#f5ebdf; --plum:#6a3f8f; --plum-soft:#efe8f5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans Bengali",system-ui,sans-serif;line-height:1.5}
+.top{max-width:1240px;margin:0 auto;padding:28px 16px 6px}
+.top h1{font-family:"Noto Serif Bengali",serif;color:var(--green-ink);margin:0 0 6px;font-size:clamp(1.5rem,4vw,2.1rem)}
+.top p{margin:0;color:var(--ink-2);max-width:760px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.legend a{text-decoration:none;font-weight:600;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink)}
+section.group{max-width:1240px;margin:0 auto;padding:18px 16px 8px}
+section.group h2{font-family:"Noto Serif Bengali",serif;color:var(--green-ink);font-size:1.3rem;margin:10px 0 2px}
+section.group > p{margin:0 0 14px;color:var(--ink-2)}
+.row{display:flex;gap:26px;flex-wrap:wrap}
+figure{margin:0;width:300px}
+figcaption{font-size:.85rem;color:var(--ink-2);margin-top:8px;padding:0 4px}
+figcaption b{color:var(--ink);display:block;font-size:.92rem}
+
+/* device */
+.dev{width:300px;height:620px;border-radius:38px;background:#151b18;padding:9px;box-shadow:0 24px 40px -26px rgba(0,0,0,.55)}
+.scr{position:relative;width:100%;height:100%;border-radius:30px;overflow:hidden;background:#f7f8f6;display:flex;flex-direction:column;font-size:13.5px}
+.sbar{height:26px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font-size:11px;font-weight:600;color:#fff;background:var(--green-ink)}
+.sbar.light{background:#f7f8f6;color:var(--ink)}
+.app{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--green);color:#fff}
+.app b{font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+.app .ib svg{width:20px;height:20px}
+.app.white{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.body{flex:1;overflow:hidden;padding:12px;display:flex;flex-direction:column;gap:10px}
+.nav{height:62px;flex:none;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-size:10.5px;color:var(--ink-2);position:relative}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav svg{width:22px;height:22px}
+.nav .on{color:var(--green);font-weight:700}
+.nav .on span.pill{background:var(--green-soft);border-radius:999px;padding:3px 14px;display:grid;place-items:center}
+.nav .fab{width:58px;height:58px;border-radius:50%;background:var(--gold);color:#2b1d02;display:grid;place-items:center;margin-top:-30px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45);border:4px solid #fff}
+.nav .fab svg{width:28px;height:28px}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.h{font-weight:700;font-size:14.5px;margin:0}
+.muted{color:var(--ink-2);font-size:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:12px;background:var(--green);color:#fff;font-weight:700;font-size:14px}
+.btn svg{width:20px;height:20px}
+.btn.line{background:#fff;color:var(--green);border:2px solid var(--green)}
+.btn.gold{background:var(--gold);color:#2b1d02}
+.btn.red{background:var(--red)}
+.field{border:1.5px solid #cdd5d0;border-radius:10px;padding:9px 11px;background:#fff;font-size:13.5px}
+.field.on{border-color:var(--green)}
+.lab{font-weight:600;font-size:12.5px;margin-bottom:-6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700}
+.chip.g{background:var(--green-soft);color:var(--green-ink)} .chip.a{background:var(--gold-soft);color:#6b4a06} .chip.r{background:var(--red-soft);color:var(--red)} .chip.b{background:var(--blue-soft);color:var(--blue)}
+.todo{background:var(--gold-soft);border:1px solid #efd9a7;border-radius:14px;padding:12px}
+.todo .h{color:#5e4106}
+.ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none}
+.ic svg{width:26px;height:26px}
+.li{display:flex;gap:10px;align-items:center}
+.li .grow{flex:1;min-width:0}
+.li .chev{color:#9aa6a0}
+.list > div{padding:10px 0;border-bottom:1px solid var(--line)}
+.list > div:last-child{border:0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tile{background:#fff;border:1px solid var(--line);border-top:5px solid var(--c);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.tile .ic{background:var(--cs);color:var(--c)}
+.tile b{font-size:13px;line-height:1.35}
+.steps{display:flex;gap:4px}
+.steps i{flex:1;height:5px;border-radius:9px;background:#dfe4e1}
+.steps i.d{background:var(--green)} .steps i.c{background:var(--gold)}
+.trk{list-style:none;margin:0;padding:0;position:relative}
+.trk:before{content:"";position:absolute;left:10px;top:10px;bottom:10px;width:2px;background:#dfe4e1}
+.trk li{position:relative;display:flex;gap:12px;padding:6px 0;align-items:flex-start}
+.trk li b.dot{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #c5cdc8;background:#fff;z-index:1;display:grid;place-items:center}
+.trk li.d b.dot{background:var(--green);border-color:var(--green);color:#fff}
+.trk li.d b.dot svg{width:13px;height:13px}
+.trk li.c b.dot{border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-soft)}
+.trk li span{font-size:13px}
+.trk li.c span{font-weight:700}
+.trk li small{display:block;color:var(--ink-2);font-size:11px}
+.money{font-size:22px;font-weight:700}
+.big{font-family:"Noto Serif Bengali",serif;font-size:19px;color:var(--green-ink);margin:0}
+.alert{border-radius:10px;padding:8px 10px;font-weight:600;font-size:12.5px;display:flex;gap:8px;align-items:center}
+.alert.r{background:var(--red-soft);color:var(--red)} .alert.a{background:var(--gold-soft);color:#6b4a06}
+.alert svg{width:18px;height:18px;flex:none}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:4px 8px;font-size:12.5px}
+.kv span{color:var(--ink-2)}
+.kv b{font-weight:600}
+.kv a{color:var(--green);font-weight:700;text-decoration:none}
+.plate{border:2px solid #1c2420;border-radius:8px;padding:6px;text-align:center;font-weight:700;background:#fff;font-size:15px}
+.qr{width:120px;height:120px;margin:0 auto;background:
+  conic-gradient(from 90deg at 18% 18%,#1c2420 25%,transparent 0) 0 0/38px 38px,
+  repeating-linear-gradient(90deg,#1c2420 0 6px,transparent 6px 11px),
+  repeating-linear-gradient(0deg,transparent 0 5px,#fff 5px 9px);
+  border:8px solid #fff;outline:2px solid #1c2420;border-radius:6px}
+.otp{display:flex;gap:6px;justify-content:center}
+.otp span{width:34px;height:44px;border:2px solid var(--green);border-radius:9px;display:grid;place-items:center;font-size:18px;font-weight:700}
+.otp span.e{border-color:#cdd5d0}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#e9ece9;border-radius:12px;padding:4px;gap:4px}
+.seg div{text-align:center;padding:8px;border-radius:9px;font-weight:600;color:var(--ink-2)}
+.seg div.on{background:#fff;color:var(--green);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.choose{display:flex;flex-direction:column;gap:10px}
+.who{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px}
+.who.on{border-color:var(--green);background:var(--green-soft)}
+.who .ic{width:52px;height:52px;border-radius:14px}
+.camera{flex:1;border-radius:14px;background:linear-gradient(160deg,#2c3631,#121815);position:relative;overflow:hidden}
+.camera .frame{position:absolute;left:50%;top:46%;width:190px;height:190px;transform:translate(-50%,-50%);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.45)}
+.camera .frame:before,.camera .frame:after{content:"";position:absolute;inset:0;border-radius:18px;border:4px solid var(--gold);clip-path:polygon(0 0,30% 0,30% 6%,6% 6%,6% 30%,0 30%,0 70%,6% 70%,6% 94%,30% 94%,30% 100%,70% 100%,70% 94%,94% 94%,94% 70%,100% 70%,100% 30%,94% 30%,94% 6%,70% 6%,70% 0,100% 0,100% 100%,0 100%)}
+.camera .hint{position:absolute;left:0;right:0;bottom:70px;text-align:center;color:#fff;font-weight:600}
+.camera .ctrl{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:14px}
+.camera .ctrl span{background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center}
+.camera .ctrl svg{width:16px;height:16px}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.doc{border:2px dashed #b9c6bf;border-radius:12px;height:92px;display:grid;place-items:center;text-align:center;color:var(--ink-2);font-size:12px;padding:6px}
+.doc svg{width:26px;height:26px;display:block;margin:0 auto 2px}
+.doc.ok{border-style:solid;border-color:var(--green);background:var(--green-soft);color:var(--green-ink);font-weight:700}
+.paym{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.paym div{border:2px solid var(--line);border-radius:12px;height:52px;display:grid;place-items:center;font-weight:700;background:#fff}
+.paym div.on{border-color:var(--green);background:var(--green-soft)}
+.sum{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.check{display:flex;gap:10px;align-items:center;padding:9px 10px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.check i{width:22px;height:22px;border-radius:6px;border:2px solid #b9c6bf;flex:none}
+.check.on{border-color:var(--green);background:var(--green-soft)}
+.check.on i{background:var(--green);border-color:var(--green)}
+.check em{margin-left:auto;font-style:normal;font-weight:700}
+.tick{width:76px;height:76px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;margin:26px auto 8px}
+.tick svg{width:42px;height:42px}
+.lic{border-radius:16px;padding:14px;color:#fff;background:linear-gradient(135deg,var(--blue),#163f70);position:relative}
+.lic .ph{width:56px;height:68px;border-radius:8px;background:#d6e2ef;float:left;margin-right:10px;display:grid;place-items:center;color:#5c7593}
+.lic small{opacity:.8;font-size:11px}
+.search{display:flex;gap:8px;align-items:center;background:#fff;border:2px solid var(--green);border-radius:14px;padding:10px 12px}
+.search svg{width:20px;height:20px;color:var(--green)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.stat b{display:block;font-size:18px;color:var(--green-ink)}
+.stat span{font-size:11px;color:var(--ink-2)}
+.scanbig{height:96px;border-radius:18px;background:var(--green);color:#fff;display:flex;gap:14px;align-items:center;padding:0 18px;font-weight:700;font-size:17px}
+.scanbig svg{width:44px;height:44px}
+.offbadge{display:inline-block;background:var(--blue);color:#fff;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 7px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25);padding:14px 14px 18px;display:flex;flex-direction:column;gap:8px}
+.sheet .grab{width:44px;height:5px;border-radius:9px;background:#d4d9d6;margin:0 auto 4px}
+.dim{position:absolute;inset:0;background:rgba(10,20,15,.45)}
+.notes{max-width:1240px;margin:10px auto 40px;padding:0 16px}
+.notes .card{padding:16px 18px}
+.notes h2{font-family:"Noto Serif Bengali",serif;color:var(--green-ink);font-size:1.2rem;margin:0 0 6px}
+.notes ul{margin:0;padding-left:1.1em;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>DSCC ই-রিকশা — মোবাইল অ্যাপ মকআপ</h1>
+  <p>একটি অ্যাপ, দুই ধরনের ব্যবহারকারী: নাগরিক (মালিক, চালক, গ্যারেজ ও কারখানার আবেদনকারী) এবং কর্মকর্তা (ডিএসসিসি, পুলিশ, কমিটি)। অ্যাপ নিজে কোনো তথ্য রাখে না — সব কাজ ওয়েব সার্ভারের API দিয়ে হয়। নমুনা তথ্য কাল্পনিক।</p>
+  <div class="legend"><a href="#start">শুরু ও লগইন</a><a href="#citizen">নাগরিক</a><a href="#apply">আবেদন</a><a href="#officer">কর্মকর্তা</a><a href="#notes">নকশার নিয়ম</a></div>
+</header>
+
+<!-- ============ START ============ -->
+<section class="group" id="start"><h2>শুরু ও লগইন</h2><p>প্রথমে একটি প্রশ্ন: আপনি কে? তারপর ব্রাউজারে লগইন (নাগরিক: মোবাইল + পাসওয়ার্ড; কর্মকর্তা: পাসওয়ার্ড + অথেনটিকেটর কোড)।</p>
+<div class="row">
+
+<figure><div class="dev"><div class="scr" style="background:var(--green-ink)">
+  <div class="sbar">৯:৪১<span>▮▮▮ ৮৫%</span></div>
+  <div class="body" style="justify-content:center;align-items:center;color:#fff;text-align:center;gap:14px">
+    <div style="width:92px;height:92px;border-radius:26px;background:#fff;color:var(--green);display:grid;place-items:center" data-i="rickshaw" data-s="58"></div>
+    <div><div style="font-family:'Noto Serif Bengali',serif;font-size:22px">ই-রিকশা সেবা</div><div style="opacity:.8">ঢাকা দক্ষিণ সিটি কর্পোরেশন</div></div>
+  </div>
+  <div style="padding:18px;color:#b9d2c6;text-align:center;font-size:11px">সংস্করণ ১.০ · ডেমো</div>
+</div></div><figcaption><b>১. স্প্ল্যাশ</b>সংরক্ষিত সেশন থাকলে সরাসরি হোমে যায়।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar light">৯:৪১<span>▮▮▮ ৮৫%</span></div>
+  <div class="body" style="gap:14px">
+    <div style="text-align:center;margin-top:8px"><div style="width:64px;height:64px;border-radius:18px;background:var(--green-soft);color:var(--green);display:grid;place-items:center;margin:0 auto" data-i="rickshaw" data-s="40"></div>
+    <p class="big" style="margin-top:10px">আপনি কে?</p><div class="muted">একটি বেছে নিন</div></div>
+    <div class="choose">
+      <div class="who on"><span class="ic" style="background:#fff;color:var(--green)" data-i="user"></span><div class="grow"><b>নাগরিক / আবেদনকারী</b><div class="muted">মালিক, চালক, গ্যারেজ বা কারখানা</div></div></div>
+      <div class="who"><span class="ic" style="background:var(--blue-soft);color:var(--blue)" data-i="badge"></span><div class="grow"><b>কর্মকর্তা</b><div class="muted">ডিএসসিসি, পুলিশ, কমিটি</div></div></div>
+    </div>
+    <div class="btn" style="margin-top:auto">লগইন করুন</div>
+    <div class="btn line">নতুন অ্যাকাউন্ট খুলুন</div>
+    <div class="muted" style="text-align:center">বাংলা · <u>English</u> · সার্ভার সেটিংস</div>
+  </div>
+</div></div><figcaption><b>২. ভূমিকা বাছাই</b>নাগরিক ও কর্মকর্তার জন্য আলাদা Keycloak ক্লায়েন্ট; বাছাই মনে রাখা হয়।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">৯:৪২<span>▮▮▮ ৮৫%</span></div>
+  <div class="app"><span class="ib" data-i="back"></span><b>নতুন অ্যাকাউন্ট</b></div>
+  <div class="body">
+    <div class="steps"><i class="d"></i><i class="c"></i><i></i></div>
+    <div class="muted">ধাপ ২ / ৩</div>
+    <p class="big">কোডটি লিখুন</p>
+    <div class="muted">০১৭১২-৩৪৫৬৭৮ নম্বরে ৬ সংখ্যার কোড পাঠানো হয়েছে</div>
+    <div class="otp"><span>৪</span><span>৮</span><span>২</span><span>৯</span><span class="e"></span><span class="e"></span></div>
+    <div class="muted" style="text-align:center">কোড ১০ মিনিট কাজ করবে · আবার পাঠান ০:৪২</div>
+    <div class="alert a"><span data-i="info"></span>কোড কাউকে বলবেন না। ডিএসসিসি ফোনে কোড চায় না।</div>
+    <div class="btn" style="margin-top:auto">নিশ্চিত করুন</div>
+  </div>
+</div></div><figcaption><b>৩. সাইন-আপ: কোড</b>SMS বা ইমেইল যেটা বেছে নিয়েছেন; সার্ভারের X8.2 নিয়ম মেনে।</figcaption></figure>
+
+</div></section>
+
+<!-- ============ CITIZEN ============ -->
+<section class="group" id="citizen"><h2>নাগরিক</h2><p>হোমের প্রথম জিনিস “আপনার করণীয়” — সার্ভারের next_action (X9.4) থেকে। নিচের বার: হোম · আবেদন · পেমেন্ট · গাড়ি ও লাইসেন্স · প্রোফাইল।</p>
+<div class="row">
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">৯:৪৫<span>▮▮▮ ৮২%</span></div>
+  <div class="app"><b>আসসালামু আলাইকুম, করিম সাহেব</b><span class="ib" data-i="bell"></span></div>
+  <div class="body">
+    <div class="todo"><div class="li"><span class="ic" style="background:#fff;color:#8a6106" data-i="alert"></span><div class="grow"><p class="h">আপনার করণীয় (২)</p><div class="muted">নিচের কাজগুলো শেষ করুন</div></div></div>
+      <div class="list" style="margin-top:6px">
+        <div class="li"><div class="grow"><b>ট্রাফিক অফিসে গাড়ি দেখানোর তারিখ বাছুন</b><div class="muted">AP-২০২৬-০০৪৫১২ · ই-রিকশা নিবন্ধন</div></div><span class="chip a">আজই</span></div>
+        <div class="li"><div class="grow"><b>জরিমানা দিন ৳ ৫০০</b><div class="muted">মামলা CASE-২০২৬-০০০১২৩</div></div><span class="chip r">বকেয়া</span></div>
+      </div></div>
+    <div class="card"><div class="li"><div class="grow"><p class="h">চলমান আবেদন</p><div class="muted">ই-রিকশা নিবন্ধন · ধাপ ৪ / ৮</div></div><span class="chev">›</span></div><div class="steps" style="margin-top:8px"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="btn gold"><span data-i="plus"></span>নতুন আবেদন</div>
+    <div class="card li"><span class="ic" style="background:var(--green-soft);color:var(--green)" data-i="phone"></span><div class="grow"><b>সাহায্য দরকার?</b><div class="muted">০১৭০০-০০০০০০</div></div></div>
+  </div>
+  <div class="nav"><div class="on"><span class="pill" data-i="home"></span>হোম</div><div data-i2="file">আবেদন</div><div data-i2="wallet">পেমেন্ট</div><div data-i2="rickshaw">গাড়ি</div><div data-i2="user">প্রোফাইল</div></div>
+</div></div><figcaption><b>৪. নাগরিকের হোম</b>বড় হলুদ বাক্স: এখন কী করতে হবে। চাপলে সেই কাজের পর্দা খোলে।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">৯:৪৬<span>▮▮▮ ৮২%</span></div>
+  <div class="app"><span class="ib" data-i="back"></span><b>AP-২০২৬-০০৪৫১২</b></div>
+  <div class="body">
+    <div class="li"><span class="ic" style="background:var(--green-soft);color:var(--green)" data-i="rickshaw"></span><div class="grow"><p class="h">ই-রিকশা নিবন্ধন</p><div class="muted">জমা: ২ ডিসেম্বর ২০২৬</div></div><span class="chip b">চলমান</span></div>
+    <div class="todo"><p class="h">এখন আপনার করণীয়</p><div class="muted" style="color:#6b4a06">গাড়ি ও আসল কাগজ নিয়ে ট্রাফিক অফিসে যেতে হবে। আগে তারিখ বাছুন।</div><div class="btn" style="margin-top:8px;height:40px"><span data-i="cal"></span>তারিখ বাছুন</div></div>
+    <ul class="trk">
+      <li class="d"><b class="dot" data-i="check"></b><span>আবেদন ফি দেওয়া হয়েছে<small>২ ডিসে · ৳ ১০০</small></span></li>
+      <li class="d"><b class="dot" data-i="check"></b><span>ফর্ম জমা হয়েছে<small>২ ডিসে</small></span></li>
+      <li class="d"><b class="dot" data-i="check"></b><span>ডিএসসিসি কাগজ যাচাই করেছে<small>৪ ডিসে</small></span></li>
+      <li class="c"><b class="dot"></b><span>ট্রাফিক অফিসে গাড়ি দেখানো<small>অপেক্ষা: আপনার</small></span></li>
+      <li><b class="dot"></b><span>সিদ্ধান্ত</span></li>
+      <li><b class="dot"></b><span>নিবন্ধন ফি</span></li>
+    </ul>
+  </div>
+  <div class="nav"><div data-i2="home">হোম</div><div class="on"><span class="pill" data-i="file"></span>আবেদন</div><div data-i2="wallet">পেমেন্ট</div><div data-i2="rickshaw">গাড়ি</div><div data-i2="user">প্রোফাইল</div></div>
+</div></div><figcaption><b>৫. আবেদনের ধাপ</b>প্রতিটি ধাপ: হয়েছে / চলছে / বাকি; কে অপেক্ষা করছে লেখা থাকে।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">৯:৪৮<span>▮▮▮ ৮১%</span></div>
+  <div class="app"><span class="ib" data-i="back"></span><b>পেমেন্ট</b></div>
+  <div class="body">
+    <div class="card"><div class="muted">পরিশোধ করতে হবে</div><div class="money">৳ ১,১৫০</div>
+      <div class="sum"><span>ফিটনেস ফি</span><b>৳ ১,০০০</b></div><div class="sum"><span>ভ্যাট ১৫%</span><b>৳ ১৫০</b></div><div class="muted" style="margin-top:6px">AP-২০২৬-০০৪৫১২</div></div>
+    <div class="lab">কীভাবে দেবেন</div>
+    <div class="paym"><div class="on">বিকাশ</div><div>নগদ</div><div>রকেট</div><div>কার্ড</div></div>
+    <div class="muted">টাকা কাটা গেলে কিন্তু এখানে না দেখালে ১০ মিনিট পরে আবার দেখুন।</div>
+    <div class="btn" style="margin-top:auto">৳ ১,১৫০ পরিশোধ করুন</div>
+  </div>
+</div></div><figcaption><b>৬. ফি পরিশোধ</b>পরিমাণ সার্ভার থেকে; শেষে রসিদ ডাউনলোড।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">৯:৫০<span>▮▮▮ ৮০%</span></div>
+  <div class="app"><b>আমার গাড়ি ও লাইসেন্স</b></div>
+  <div class="body">
+    <div class="card"><div class="li"><span class="ic" style="background:var(--green-soft);color:var(--green)" data-i="rickshaw"></span><div class="grow"><div class="plate" style="font-size:13px">ঢাকা দক্ষিণ-ই ১২-৩৪৫৬</div></div></div>
+      <div class="kv" style="margin-top:8px"><span>অবস্থা</span><b><span class="chip g">সক্রিয়</span></b><span>ফিটনেস</span><b>৩০ জুন ২০২৭ পর্যন্ত</b><span>চালক</span><b>চালক নেই</b></div>
+      <div style="display:flex;gap:6px;margin-top:8px"><div class="btn line" style="flex:1;height:38px;font-size:12px">কার্ড</div><div class="btn line" style="flex:1;height:38px;font-size:12px">ব্লু-বুক</div><div class="btn line" style="flex:1;height:38px;font-size:12px">নবায়ন</div></div></div>
+    <div class="lic"><div class="ph" data-i="user"></div><small>ই-রিকশা চালক লাইসেন্স</small><div style="font-weight:700">মোঃ আব্দুল করিম</div><small>DSCC-DL-২০২৬-০০০১২৩</small><br><small>মেয়াদ: ২০৩১ পর্যন্ত</small><div style="clear:both;font-size:10px;opacity:.85;margin-top:6px">এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়</div></div>
+    <div class="btn line"><span data-i="qr"></span>লাইসেন্সের QR দেখান</div>
+  </div>
+  <div class="nav"><div data-i2="home">হোম</div><div data-i2="file">আবেদন</div><div data-i2="wallet">পেমেন্ট</div><div class="on"><span class="pill" data-i="rickshaw"></span>গাড়ি</div><div data-i2="user">প্রোফাইল</div></div>
+</div></div><figcaption><b>৭. গাড়ি ও লাইসেন্স</b>কার্ড, ব্লু-বুক, লাইসেন্স PDF; পুলিশকে দেখানোর জন্য QR।</figcaption></figure>
+
+</div></section>
+
+<!-- ============ APPLY ============ -->
+<section class="group" id="apply"><h2>নতুন আবেদন</h2><p>চারটি সেবা; প্রতিটি ধাপ একটি ছোট পর্দা, উপরে অগ্রগতির দাগ। কাগজের ছবি ক্যামেরা দিয়ে।</p>
+<div class="row">
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">৯:৫২<span>▮▮▮ ৮০%</span></div>
+  <div class="app"><span class="ib" data-i="back"></span><b>নতুন আবেদন</b></div>
+  <div class="body">
+    <p class="big">কী করতে চান?</p>
+    <div class="tiles">
+      <div class="tile" style="--c:var(--green);--cs:var(--green-soft)"><span class="ic" data-i="rickshaw"></span><b>ই-রিকশা নিবন্ধন</b></div>
+      <div class="tile" style="--c:var(--blue);--cs:var(--blue-soft)"><span class="ic" data-i="badge"></span><b>চালক লাইসেন্স</b></div>
+      <div class="tile" style="--c:var(--plum);--cs:var(--plum-soft)"><span class="ic" data-i="garage"></span><b>গ্যারেজ ও চার্জিং</b></div>
+      <div class="tile" style="--c:var(--brown);--cs:var(--brown-soft)"><span class="ic" data-i="factory"></span><b>প্রস্তুতকারক লাইসেন্স</b></div>
+    </div>
+    <div class="card li"><span class="ic" style="background:#eef1ef;color:var(--ink-2)" data-i="file"></span><div class="grow"><b>নিবন্ধনের পরের সেবা</b><div class="muted">মালিকানা বদল, প্লেট হারানো, নবায়ন…</div></div><span class="chev">›</span></div>
+  </div>
+</div></div><figcaption><b>৮. সেবা বাছাই</b>রং ও আইকন হোমপেজের মতোই।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">৯:৫৪<span>▮▮▮ ৭৯%</span></div>
+  <div class="app"><span class="ib" data-i="back"></span><b>ই-রিকশা নিবন্ধন</b></div>
+  <div class="body">
+    <div class="steps"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i></div>
+    <div class="muted">ধাপ ৩ / ৫ · গাড়ির তথ্য</div>
+    <div class="lab">চেসিস নম্বর</div><div class="field on">DSE-24-00871</div>
+    <div class="lab">বিক্রয় কোড <span class="muted">(বিক্রয় রসিদে লেখা)</span></div><div class="field on">K7M-42Q</div>
+    <div class="card li" style="background:var(--green-soft);border-color:#bcd7c8"><span data-i="check" style="color:var(--green)"></span><div class="grow"><b>মডেল: সবুজ রাইড এক্স২</b><div class="muted">প্রস্তুতকারক: নমুনা মোটরস লি.</div></div></div>
+    <div class="lab">গ্যারেজ</div><div class="field">তালিকা থেকে বাছুন ▾</div>
+    <div class="lab">চালক</div><div class="field">এখন চালক নেই ✓</div>
+    <div class="btn" style="margin-top:auto">পরবর্তী</div>
+  </div>
+</div></div><figcaption><b>৯. ফর্মের একটি ধাপ</b>চেসিস ও কোড মিললে শুধু মডেলের নাম দেখায়; না মিললে একটিই নিরপেক্ষ বার্তা।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">৯:৫৬<span>▮▮▮ ৭৮%</span></div>
+  <div class="app"><span class="ib" data-i="back"></span><b>কাগজপত্র</b></div>
+  <div class="body">
+    <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i></div>
+    <div class="muted">ধাপ ৪ / ৫ · প্রতিটি ঘরে চাপুন, ছবি তুলুন</div>
+    <div class="docs">
+      <div class="doc ok"><div><span data-i="check"></span>এনআইডি</div></div>
+      <div class="doc ok"><div><span data-i="check"></span>মালিকের ছবি</div></div>
+      <div class="doc"><div><span data-i="cam"></span>বিক্রয় রসিদ</div></div>
+      <div class="doc"><div><span data-i="cam"></span>অন্যান্য<br><small>(ঐচ্ছিক)</small></div></div>
+    </div>
+    <div class="alert a"><span data-i="info"></span>ছবি যেন ঝাপসা না হয়, সব লেখা পড়া যায়।</div>
+    <div class="btn" style="margin-top:auto;opacity:.55">জমা দিন</div>
+  </div>
+</div></div><figcaption><b>১০. ছবি দিয়ে কাগজ</b>সব দরকারি ঘরে টিক না পড়া পর্যন্ত জমা বোতাম বন্ধ।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">৯:৫৮<span>▮▮▮ ৭৮%</span></div>
+  <div class="body" style="text-align:center">
+    <div class="tick" data-i="check"></div>
+    <p class="big">আবেদন জমা হয়েছে</p>
+    <div class="muted">আপনার আবেদন নম্বর</div>
+    <div class="plate">AP-২০২৬-০০৪৫১২</div>
+    <div class="muted">নম্বরটি SMS-এও পাঠানো হয়েছে</div>
+    <div class="todo" style="text-align:left"><p class="h">এরপর কী?</p><div class="muted" style="color:#6b4a06">ডিএসসিসি কাগজ যাচাই করবে। ১–৩ কর্মদিবসে SMS পাবেন।</div></div>
+    <div class="btn" style="margin-top:auto">আবেদনের ধাপ দেখুন</div>
+    <div class="btn line">হোমে ফিরুন</div>
+  </div>
+</div></div><figcaption><b>১১. জমা সম্পন্ন</b>সবসময় “এরপর কী?” দেখায়।</figcaption></figure>
+
+</div></section>
+
+<!-- ============ OFFICER ============ -->
+<section class="group" id="officer"><h2>কর্মকর্তা</h2><p>মাঝখানে বড় স্ক্যান বোতাম। নিচের বার: হোম · খুঁজুন · স্ক্যান · মামলা · আরও। কোন বোতাম দেখা যাবে তা সার্ভারের অনুমতি ঠিক করে।</p>
+<div class="row">
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">১০:১০<span>▮▮▮ ৯০%</span></div>
+  <div class="app" style="background:#fff;color:var(--ink);border-bottom:1px solid var(--line)"><span class="ic" style="width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700">র</span><div class="grow" style="flex:1"><b style="font-size:14px">মোঃ রফিকুল ইসলাম</b><div class="muted">সার্জেন্ট · <span class="offbadge">পুলিশ</span></div></div><span class="ib" data-i="bell" style="color:var(--ink)"></span></div>
+  <div class="body">
+    <div class="scanbig"><span data-i="qr"></span>QR স্ক্যান করুন</div>
+    <div class="stat"><div><b>১২</b><span>আজ স্ক্যান</span></div><div><b>৩</b><span>আজ মামলা</span></div><div><b>৳১,৫০০</b><span>আজ জরিমানা</span></div></div>
+    <div class="card"><p class="h">সাম্প্রতিক স্ক্যান</p><div class="list">
+      <div class="li"><div class="grow"><b>ঢাকা দক্ষিণ-ই ১২-৩৪৫৬</b><div class="muted">১০:০২ · সক্রিয়</div></div><span class="chip g">সক্রিয়</span></div>
+      <div class="li"><div class="grow"><b>ঢাকা দক্ষিণ-ই ০৯-১১২০</b><div class="muted">৯:৪০ · ফিটনেস শেষ</div></div><span class="chip r">সতর্ক</span></div></div></div>
+  </div>
+  <div class="nav"><div class="on"><span class="pill" data-i="home"></span>হোম</div><div data-i2="search">খুঁজুন</div><div><span class="fab" data-i="qr"></span></div><div data-i2="gavel">মামলা</div><div data-i2="menu">আরও</div></div>
+</div></div><figcaption><b>১২. কর্মকর্তার হোম</b>সংস্থার রং: ডিএসসিসি সবুজ, পুলিশ নীল।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr" style="background:#000">
+  <div class="sbar" style="background:#000">১০:১১<span>▮▮▮ ৯০%</span></div>
+  <div class="app" style="background:transparent"><span class="ib" data-i="back"></span><b>স্ক্যান</b><span class="ib" data-i="bolt"></span></div>
+  <div class="camera"><div class="frame"></div><div class="hint">QR কোডটি ফ্রেমের মধ্যে ধরুন</div><div class="ctrl"><span><span data-i="bolt" data-s="16"></span>টর্চ</span><span><span data-i="key" data-s="16"></span>টোকেন লিখুন</span></div></div>
+</div></div><figcaption><b>১৩. স্ক্যান</b>প্লেট, কার্ড বা লাইসেন্সের QR; পাওয়ামাত্র কাঁপুনি দিয়ে প্রোফাইল খোলে।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">১০:১১<span>▮▮▮ ৯০%</span></div>
+  <div class="app"><span class="ib" data-i="back"></span><b>গাড়ির প্রোফাইল</b></div>
+  <div class="body" style="gap:8px">
+    <div class="card"><div class="plate">ঢাকা দক্ষিণ-ই ০৯-১১২০</div><div class="li" style="margin-top:8px"><div class="grow muted">সবুজ রাইড এক্স২ · ৪ আসন</div><span class="chip g">সক্রিয়</span></div></div>
+    <div class="alert r"><span data-i="alert"></span>ফিটনেস মেয়াদোত্তীর্ণ (১০ নভে ২০২৬)</div>
+    <div class="alert a"><span data-i="alert"></span>অপরিশোধিত জরিমানা ৳ ৫০০</div>
+    <div class="card"><p class="h" style="margin-bottom:6px">মালিক</p><div class="kv"><span>নাম</span><a href="#">মোছাঃ রহিমা বেগম ›</a><span>এনআইডি</span><b>৪৬৯২ ৮৮১০ ৩৫</b><span>মোবাইল</span><b>০১৮১৯-২২৪৫৬৭</b></div></div>
+    <div class="card"><p class="h" style="margin-bottom:6px">চালক</p><div class="kv"><span>নাম</span><a href="#">মোঃ জসিম উদ্দিন ›</a><span>লাইসেন্স</span><b>DSCC-DL-২০২৬-০০০৪৫</b></div></div>
+    <div class="btn red" style="margin-top:auto"><span data-i="gavel"></span>মামলা দিন</div>
+  </div>
+</div></div><figcaption><b>১৪. প্রোফাইল</b>সতর্কতা উপরে; নাম চাপলে মালিক/চালকের প্রোফাইল। মামলা বোতাম অনুমতি থাকলেই।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">১০:১৩<span>▮▮▮ ৮৯%</span></div>
+  <div class="app"><span class="ib" data-i="back"></span><b>মামলা দিন</b></div>
+  <div class="body" style="gap:8px">
+    <div class="muted">ঢাকা দক্ষিণ-ই ০৯-১১২০</div>
+    <div class="check on"><i></i>ফিটনেস সনদ নেই<em>৳ ৫০০</em></div>
+    <div class="check"><i></i>নিষিদ্ধ সড়কে চলাচল<em>৳ ৩০০</em></div>
+    <div class="check"><i></i>অতিরিক্ত যাত্রী<em>৳ ২০০</em></div>
+    <div class="lab">স্থান</div><div class="field on">গুলিস্তান মোড়</div>
+    <div class="docs" style="grid-template-columns:repeat(3,1fr)"><div class="doc ok" style="height:60px">ছবি ১</div><div class="doc" style="height:60px"><span data-i="cam"></span></div><div class="doc" style="height:60px"><span data-i="cam"></span></div></div>
+    <div class="dim"></div>
+    <div class="sheet"><div class="grab"></div><p class="h">নিশ্চিত করুন</p><div class="sum"><span>যিনি দেবেন</span><b>মালিক: রহিমা বেগম</b></div><div class="sum"><span>মোট</span><b class="money" style="font-size:18px">৳ ৫০০</b></div><div class="btn red">নিশ্চিত করুন</div><div class="btn line">ফিরে যান</div></div>
+  </div>
+</div></div><figcaption><b>১৫. মামলা ও জরিমানা</b>কে দেবেন ও কত টাকা সার্ভার ঠিক করে; নিশ্চিত করার আগে দেখায়।</figcaption></figure>
+
+<figure><div class="dev"><div class="scr">
+  <div class="sbar">১০:২০<span>▮▮▮ ৮৮%</span></div>
+  <div class="app white"><b>খুঁজুন</b></div>
+  <div class="body">
+    <div class="search"><span data-i="search"></span><span>১২-৩৪৫৬</span></div>
+    <div class="muted">নিবন্ধন নম্বর মনে হচ্ছে</div>
+    <div class="card list">
+      <div class="li"><span class="ic" style="background:var(--green-soft);color:var(--green)" data-i="rickshaw"></span><div class="grow"><b>ঢাকা দক্ষিণ-ই ১২-৩৪৫৬</b><div class="muted">মালিক: আব্দুল করিম</div></div><span class="chip g">সক্রিয়</span></div>
+    </div>
+    <div class="muted" style="margin-top:6px">সাম্প্রতিক খোঁজ</div>
+    <div class="card list"><div class="li"><span data-i="clock" style="color:#9aa6a0"></span><div class="grow">০১৮১৯২২৪৫৬৭</div></div><div class="li"><span data-i="clock" style="color:#9aa6a0"></span><div class="grow">DSCC-DL-২০২৬-০০০৪৫</div></div></div>
+  </div>
+  <div class="nav"><div data-i2="home">হোম</div><div class="on"><span class="pill" data-i="search"></span>খুঁজুন</div><div><span class="fab" data-i="qr"></span></div><div data-i2="gavel">মামলা</div><div data-i2="menu">আরও</div></div>
+</div></div><figcaption><b>১৬. খুঁজুন</b>নিবন্ধন নম্বর, এনআইডি, মোবাইল বা লাইসেন্স নম্বর; বাংলা অঙ্কও চলে।</figcaption></figure>
+
+</div></section>
+
+<section class="notes" id="notes"><div class="card">
+  <h2>নকশার নিয়ম (ডেভেলপারের জন্য)</h2>
+  <ul>
+    <li>রং: সবুজ #0F5C46 (মূল), সোনালি #D99A1C (করণীয়/স্ক্যান), লাল #B3322A (সতর্কতা/মামলা), নীল #1F5A9E (পুলিশ/লাইসেন্স)। সেবার রং হোমপেজের সাথে মিলবে।</li>
+    <li>ফন্ট Noto Sans Bengali (অ্যাপে বান্ডেল করা); কোনো লেখা ১২ px-এর ছোট নয়; বোতাম কমপক্ষে ৪৬ px উঁচু।</li>
+    <li>প্রতিটি পর্দায় একটিই মূল কাজ, নিচে বড় বোতামে। লম্বা ফর্ম ছোট ধাপে ভাগ, উপরে অগ্রগতির দাগ।</li>
+    <li>“আপনার করণীয়” ও “এরপর কী?” সার্ভারের next_action থেকে; অ্যাপ নিজে কোনো অবস্থা অনুমান করে না।</li>
+    <li>পরিমাণ, অনুমতি, কে টাকা দেবেন — সব সার্ভার থেকে। অ্যাপে কোনো ফি বা নিয়ম লেখা থাকবে না।</li>
+    <li>নাগরিক শুধু নিজের তথ্য দেখেন; কর্মকর্তা পূর্ণ তথ্য দেখেন (মাস্কিং নেই)। কোড/টোকেন কখনো লগে নয়।</li>
+    <li>বাংলা ডিফল্ট, ইংরেজি সুইচ; সার্ভারের লেবেল যেমন আসে তেমন দেখানো হয়।</li>
+  </ul>
+</div></section>
+
+<script>
+const S = {
+  rickshaw:'<path d="M5 17V8c0-1.7 1.3-3 3-3h7l3.5 5v7"/><path d="M5 11h13.5"/><path d="M18.5 12.5H22l1.5 4.5"/><circle cx="7.5" cy="19" r="2.6"/><circle cx="20.5" cy="19" r="2.6"/><path d="M10.2 19h7.6"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  badge:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.4"/><path d="M5.5 16.5c.8-1.8 2-2.6 3.5-2.6s2.7.8 3.5 2.6M14.5 10h4M14.5 13h4"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>', bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h.01M3 9h18"/>', check:'<path d="m5 12 5 5 9-10"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2"/>',
+  garage:'<path d="M3 10 12 4l9 6v10H3z"/><path d="M7 20v-7h10v7M7 16h10"/>', factory:'<path d="M3 20V11l5 3v-3l5 3v-3l5 3V5h3v15z"/>',
+  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  gavel:'<path d="m14 4 6 6M11 7l6 6M8.5 9.5l4 4M3 21l7-7"/>', menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  bolt:'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+};
+const svg = (n,s)=>`<svg width="${s||22}" height="${s||22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${S[n]||''}</svg>`;
+document.querySelectorAll('[data-i]').forEach(el=>{ el.insertAdjacentHTML('afterbegin', svg(el.dataset.i, el.dataset.s)); });
+document.querySelectorAll('[data-i2]').forEach(el=>{ el.insertAdjacentHTML('afterbegin', svg(el.dataset.i2)); });
+</script>
+</body>
+</html>

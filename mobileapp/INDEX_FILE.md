@@ -1,27 +1,25 @@
 # Index of files
 
-| File | What it is | Who reads it |
-| --- | --- | --- |
-| `README.md` | What the app is; tools; how to run it (USB and Wi-Fi); make targets | everyone |
-| `ABOUT.md` | Purpose, users, features, what is left out | everyone |
-| `INSTRUCTIONS.md` | How you guide a free AI model in Kilo Code: model choice, routine, tips | you |
-| `INDEX_FILE.md` | This list | everyone |
-| `AGENTS.md` | Rules for the AI (scope, style, packages, tests, the work loop, report) | the AI, every task |
-| `ARCHITECTURE.md` | Layers, flows, backend part, network setups | the AI, you |
-| `STRUCTURE.md` | Folder tree and routes | the AI |
-| `API.md` | The `/api/v1/mobile/` contract with examples and status | the AI (app and backend) |
-| `DATABASE.md` | What the phone stores; which server tables are used | the AI |
-| `UI_GUIDE.md` | Colours, type, components, screen layouts | the AI |
-| `TESTING.md` | Commands, what to test, rules | the AI |
-| `DECISIONS.md` | ADR-M list | everyone |
-| `TODO.md` | Checklists per sub-phase, gaps, bugs, manual tests, phase audits — **the memory** | the AI, you |
-| `STATUS.md` | Where we are, progress, tools, session log | the AI, you |
-| `CHANGELOG.md` | What changed per sub-phase | everyone |
-| `DEMO.md` | The 10-minute demo script (written in M4.1) | you |
-| `docs/prompts/M_README.md` | Prompt index | you |
-| `docs/prompts/M*.md` | The 12 sub-phase prompts | the AI |
-| `docs/audits/audit-M*.md` | Phase audit reports (written by `/m-audit`) | you |
-| `../.kilo/commands/m-where.md` | `/m-where`: where are we, next command | Kilo Code |
-| `../.kilo/commands/m-subphase.md` | `/m-subphase <ID>`: build → check → test → fix → verify → record → commit | Kilo Code |
-| `../.kilo/commands/m-check.md` | `/m-check <ID>`: independent check and fix | Kilo Code |
-| `../.kilo/commands/m-audit.md` | `/m-audit M<n>`: phase audit until green, mark phase done | Kilo Code |
+| File | What |
+| --- | --- |
+| `README.md` | what the app is; quick start; builds |
+| `ABOUT.md` | purpose, how it works, native vs. in-app browser, what is left out |
+| `INSTRUCTIONS.md` | how to build it with Claude Code; models; order; routine |
+| `LOCAL_TEST_MANUAL.md` | testing on the Ubuntu laptop (emulator, USB phone, Wi-Fi, APK, logs, screenshots) |
+| `LIVE_TEST.md` | testing against the VM (written in M6.1) |
+| `DEMO.md` | demo script (written in M5.1) |
+| `AGENTS.md` | rules for Claude Code |
+| `ARCHITECTURE.md` | layers, login, flows, backend part, flavors, network setups |
+| `STRUCTURE.md` | folder tree and routes |
+| `API.md` | the endpoints the app uses (citizen API and `/mobile/`) with status |
+| `DATABASE.md` | what the phone stores; server tables used |
+| `UI_GUIDE.md` | colours, type, components, screens (with the mockup) |
+| `TESTING.md` | commands and what to test |
+| `DECISIONS.md` | ADR-M list |
+| `TODO.md` | checklists, gaps, bugs, manual tests — **the memory** |
+| `STATUS.md` | where we are |
+| `CHANGELOG.md` | what changed per sub-phase |
+| `docs/prompts/M*.md` | the 16 sub-phase prompts; `M_README.md` is the index |
+| `docs/audits/` | phase audit reports |
+| `../docs/mockups/mobile-app-mockup.html` | the UI mockup |
+| `../.claude/commands/m-*.md` | `/m-where`, `/m-subphase`, `/m-check`, `/m-audit` |

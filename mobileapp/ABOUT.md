@@ -1,56 +1,31 @@
-# About the DSCC Officer app
+# About the app
 
-## Purpose
+## Why
 
-This app is for the demonstration to DSCC, Dhaka Metropolitan Police and BUET. It shows that an officer on the road can identify any registered e-rickshaw, its owner and its driver in seconds. If the officer has permission, they can also file a case and fine on the spot. The owner or driver then pays from the citizen portal.
+Most e-rickshaw owners and drivers use a smartphone but rarely a computer. With the app they can apply, pay and follow their application from the phone, and see "what to do next" in plain Bangla. Officers on the road can identify any e-rickshaw, owner or driver in seconds by scanning a QR code, and can file a case on the spot.
 
-## Who uses it
+## How it works
 
-| User | Can do |
+The app keeps no business data of its own. Every screen calls the web server's API; the same server serves the citizen and officer portals. A change made in the app shows on the web immediately, and the reverse.
+
+Login uses Keycloak through the phone's browser tab:
+- **`citizen-mobile`** client for citizens: the same login as the citizen portal.
+- **`officer-mobile`** client for officers: password plus the authenticator code, the same as the officer portal.
+
+## Native screens and web pages
+
+The common jobs have native screens; the less common ones open the web portal inside the app.
+
+| Native screens | In-app browser (web portal, already signed in) |
 | --- | --- |
-| Police case officer, traffic inspector | log in, scan, see profiles, search, file cases and fines, see their cases |
-| DSCC officer (CRO, inspector, verification) | log in, scan, see profiles, search; file cases only if their role has the case permission |
-| Citizen, manufacturer | cannot use the app (a friendly screen sends them to the web portal) |
+| Sign-up, home with next steps, applications and tracker, answering returns, booking, payments and fines, documents and QR | Transfer of ownership, duplicate plate and other services after registration |
+| E-rickshaw registration, driving licence, garage and charging licence applications | Manufacturer licence and model approval |
+| Officer scan, profiles, file case, search, my cases, tasks list | Processing and approving applications (officer portal) |
 
-The server decides what each officer may do, using the roles and permissions from the officer web portal.
+## Not in this version
 
-## Features (Phase M)
-
-1. Login with the same account as the web (password plus authenticator code).
-2. Scan the QR on a plate, card or driving licence, or type the token by hand.
-3. Profile with warnings first: suspended, fitness expired, unpaid dues, unpaid fines. Then the details: owner, driver ("চালক নেই" if none), garage, fitness and cases.
-4. File a case: offences, place, note, up to 3 photos, who pays and how much, case number.
-5. My cases and case details, with payment status.
-6. Search by registration number, NID, mobile or licence number.
-7. Home with today's numbers, recent scans and cases; settings for language, theme and server.
-
-## Live server
-
-The app is built and tested on the laptop first (M0–M4). M5.1 points it at the live system at `https://spectrumbd.net/erickshaw/` (VM 36.255.69.12), so officers scan real QR codes and see the data stored on the VM.
-
-## Not in the demo app
-
-These items are left out on purpose:
-- offline mode
-- push notifications
-- biometric lock
-- accident reports
-- maps
-- the citizen app (a separate project later; this app is for officers only)
+- iPhone build
 - Play Store release
-- the AI chatbot
-
-They can come later.
-
-## Technology
-
-The app uses Flutter with Riverpod, go_router and dio. Login is handled by Keycloak through the phone's browser (`flutter_appauth`, PKCE). QR scanning uses `mobile_scanner`.
-
-The backend is a small `mobile` API inside the existing Django system. It reuses the existing QR, profile, enforcement and search services.
-
-## Configurable values
-
-The app has no hard-coded fees, fines or rules. Fine amounts, payers, statuses, labels and permissions all come from the server. On the phone, only these can be changed:
-- server addresses
-- language
-- theme
+- Push notifications
+- Full offline mode (only a read-only cache of "my vehicles and licences")
+- Chatbot

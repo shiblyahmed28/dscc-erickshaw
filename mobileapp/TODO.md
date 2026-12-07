@@ -1,265 +1,331 @@
-# TODO — DSCC Officer app
+# TODO — DSCC e-rickshaw mobile app (citizens and officers)
 
-The memory of this project. Every sub-phase: tick checklist items that pass (`- [x]`), fill Gaps, Bugs and Manual test. A sub-phase line is `[x]` only when every item is ticked or has a written reason. A phase is done only after `/m-audit` passes.
+The memory of this project. Every sub-phase: tick checklist items that pass (`- [x]`), fill Gaps, Bugs and Manual test. A sub-phase line is `[x]` only when every non-📱 item is ticked (📱 items are ticked by the human). A phase is done only after `/m-audit` passes.
 
-Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (reason under it)
+Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
 **Current sub-phase:** M0.1
 
 ## Phase M0 Setup
 
-### [ ] M0.1 — Tools check and the empty Flutter app
+### [ ] M0.1 — Tools check and the empty Flutter app (Sonnet 5.5)
 
 Prompt: `docs/prompts/M0.1-tools-and-empty-app.md`
 
-- [ ] **M0.1-1** `flutter doctor` result is recorded in STATUS.md (Tools).
-- [ ] **M0.1-2** `mobileapp/` contains a Flutter project named `dscc_officer` with org `bd.gov.dscc`; the docs files were not deleted.
-- [ ] **M0.1-3** All packages listed above are in `pubspec.yaml` and were added with `flutter pub add`.
-- [ ] **M0.1-4** Folders from STRUCTURE.md exist under `lib/`.
-- [ ] **M0.1-5** `make mobile-check` runs format check, analyze and tests and passes.
-- [ ] **M0.1-6** 📱 The app starts and shows "DSCC অফিসার" on green.
-- [ ] **M0.1-7** `minSdk` ≥ 23; app label is DSCC Officer.
+- [ ] **M0.1-1** Tool versions recorded in STATUS.md.
+- [ ] **M0.1-2** Flutter project `dscc_erickshaw`, org `bd.gov.dscc`; docs not deleted.
+- [ ] **M0.1-3** All packages added with `flutter pub add`.
+- [ ] **M0.1-4** Folders from STRUCTURE.md exist.
+- [ ] **M0.1-5** `make mobile-check` passes; `make mobile-apk-debug` produces an APK.
+- [ ] **M0.1-6** 📱 The app opens on the emulator or a phone and shows the green screen.
+- [ ] **M0.1-7** Make targets for devices, reverse and logs work.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
-### [ ] M0.2 — Theme, Bangla/English and the app shell
+### [ ] M0.2 — Theme, Bangla and English, app shell, server settings (Sonnet 5.5)
 
 Prompt: `docs/prompts/M0.2-theme-languages-shell.md`
 
-- [ ] **M0.2-1** Noto Sans Bengali is bundled and used; Bangla text renders correctly.
-- [ ] **M0.2-2** Light and dark themes follow UI_GUIDE colours.
-- [ ] **M0.2-3** All visible texts come from `app_bn.arb` / `app_en.arb`; Bangla is default; switching to English works and is remembered.
-- [ ] **M0.2-4** Bottom bar with Home, Scan, Search, Settings works.
-- [ ] **M0.2-5** Server settings: presets, manual edit, saved after restart, Test connection shows OK against the running stack.
-- [ ] **M0.2-6** Plain HTTP to the laptop works on Android and iOS (demo config).
-- [ ] **M0.2-7** Shared widgets exist and are used by the placeholder screens.
+- [ ] **M0.2-1** Fonts bundled; Bangla renders correctly; no Google Fonts at runtime.
+- [ ] **M0.2-2** Colours and components match the mockup.
+- [ ] **M0.2-3** All visible texts in both ARB files; Bangla default; English switch remembered.
+- [ ] **M0.2-4** Citizen and officer shells with the right tabs; officer has the gold centre scan button.
+- [ ] **M0.2-5** Server settings presets; values saved; Test connection shows a clear result.
+- [ ] **M0.2-6** Flavors `local` (HTTP allowed) and `live` (HTTPS only) build and run.
+- [ ] **M0.2-7** 📱 Screens look right on a 360×640 phone with large system font.
 - [ ] **M0.2-8** `make mobile-check` passes.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
-### [ ] M0.3 — Backend: mobile client in Keycloak and the /mobile API
+### [ ] M0.3 — Backend: two mobile Keycloak clients and the `/mobile` API base (Opus 5.5)
 
-Prompt: `docs/prompts/M0.3-backend-mobile-api.md`
+Prompt: `docs/prompts/M0.3-backend-mobile-clients-api.md`
 
-- [ ] **M0.3-1** `officer-mobile` is enabled with PKCE S256 and redirect `bd.gov.dscc.officer:/oauthredirect` after `make kc-config` (fresh and existing installs).
-- [ ] **M0.3-2** A token from `officer-mobile` is accepted by the API; user type STAFF.
-- [ ] **M0.3-3** `KEYCLOAK_EXTRA_ISSUERS` works in dev and is refused in production settings.
-- [ ] **M0.3-4** 📱 The Keycloak login page can be opened from a phone by the laptop IP (or the reason it cannot is documented with the fix).
-- [ ] **M0.3-5** `GET /api/v1/mobile/health/` → 200 without login.
-- [ ] **M0.3-6** `GET /api/v1/mobile/me/` returns the fields above; flags follow permissions.
-- [ ] **M0.3-7** Citizen and manufacturer tokens get 403 `MOBILE_STAFF_ONLY`.
-- [ ] **M0.3-8** `docs/API.md`, `mobileapp/API.md`, `.env.example`, `DEPLOY.md` updated.
-- [ ] **M0.3-9** `make test-be` and `make lint` pass.
+- [ ] **M0.3-1** Both clients exist with PKCE and the redirect after `make kc-config` (fresh and existing installs).
+- [ ] **M0.3-2** Officer tokens via `officer-mobile` and citizen tokens via `citizen-mobile` are accepted; crossed use gets 403 `WRONG_APP_ROLE`.
+- [ ] **M0.3-3** `KEYCLOAK_EXTRA_ISSUERS` works in dev, refused in production.
+- [ ] **M0.3-4** `/mobile/health/` 200 without login; `/mobile/me/` returns the documented fields and flags.
+- [ ] **M0.3-5** Existing citizen endpoints work with a `citizen-mobile` token.
+- [ ] **M0.3-6** Docs updated; `make test-be`, `make lint` pass.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
 ### Phase M0 audit
 
-- [ ] `/m-audit M0` passed (report `docs/audits/audit-M0.md`)
+- [ ] `/m-audit M0` passed (`docs/audits/audit-M0.md`)
 - [ ] Phase M0 marked done in STATUS.md
 
-## Phase M1 Login and scan (demo core)
+## Phase M1 Login and officer scan
 
-### [ ] M1.1 — Officer login with the same account as the web
+### [ ] M1.1 — Login for citizens and officers, session, logout (Opus 5.5)
 
-Prompt: `docs/prompts/M1.1-officer-login.md`
+Prompt: `docs/prompts/M1.1-login-both-roles.md`
 
-- [ ] **M1.1-1** 📱 Login opens the Keycloak page; after password and authenticator code the app shows Home with the officer's name.
-- [ ] **M1.1-2** 📱 Closing and reopening the app keeps the officer signed in.
-- [ ] **M1.1-3** A 401 triggers one refresh and the request succeeds; a failed refresh returns to login with the session message.
-- [ ] **M1.1-4** A citizen account sees the "for officers" screen with a logout button.
-- [ ] **M1.1-5** Logout ends the Keycloak session and clears stored tokens.
-- [ ] **M1.1-6** No token is printed in logs (`grep -rn "print(\|debugPrint(" lib` shows no token output).
-- [ ] **M1.1-7** All texts in ARB (bn, en).
+- [ ] **M1.1-1** 📱 Citizen login (mobile/email + password) opens the citizen shell with the name.
+- [ ] **M1.1-2** 📱 Officer login (password + authenticator) opens the officer shell.
+- [ ] **M1.1-3** 📱 Reopening the app keeps the session.
+- [ ] **M1.1-4** 401 → one refresh → retry; parallel 401s share one refresh; failed refresh signs out with a message.
+- [ ] **M1.1-5** Wrong role shows the friendly screen.
+- [ ] **M1.1-6** Logout ends the Keycloak session and wipes storage.
+- [ ] **M1.1-7** No token in logs (`grep -rn "print(\|debugPrint(" lib`).
 - [ ] **M1.1-8** `make mobile-check` passes.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
-### [ ] M1.2 — Scan the QR and open the profile
+### [ ] M1.2 — Officer: scan the QR and open the profile (Sonnet 5.5)
 
-Prompt: `docs/prompts/M1.2-scan-qr.md`
+Prompt: `docs/prompts/M1.2-officer-scan-qr.md`
 
-- [ ] **M1.2-1** `POST /mobile/scan/` returns target and summary for a demo plate QR; uses the existing resolver; writes `ops_qr_resolution` and `ops_field_scan` (FIELD_APP).
-- [ ] **M1.2-2** Errors 400/404/410/403 with the codes above.
-- [ ] **M1.2-3** 📱 Scanning a real printed QR opens the profile header within about 2 seconds.
-- [ ] **M1.2-4** Typing the token by hand works.
-- [ ] **M1.2-5** 📱 Torch button works; camera stops after a detection (no double calls).
-- [ ] **M1.2-6** Error sheet shows a clear Bangla message and lets the officer scan again.
-- [ ] **M1.2-7** Camera permission text present on Android and iOS.
-- [ ] **M1.2-8** `make test-be` and `make mobile-check` pass.
+- [ ] **M1.2-1** Endpoint resolves demo QRs, logs both tables, errors as documented, officers only.
+- [ ] **M1.2-2** Parser handles localhost, `/officer/q/`, spectrumbd.net URLs and bare tokens.
+- [ ] **M1.2-3** 📱 Scanning a printed or on-screen QR opens the profile header within about 2 seconds.
+- [ ] **M1.2-4** Typing a token works.
+- [ ] **M1.2-5** No double calls after one detection.
+- [ ] **M1.2-6** Camera denied path works.
+- [ ] **M1.2-7** `make test-be` and `make mobile-check` pass.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
-### [ ] M1.3 — Profile screens: vehicle, person, licence
+### [ ] M1.3 — Officer: vehicle, person and licence profiles (Sonnet 5.5)
 
-Prompt: `docs/prompts/M1.3-profile-screens.md`
+Prompt: `docs/prompts/M1.3-officer-profiles.md`
 
-- [ ] **M1.3-1** Vehicle, person and licence profiles return the documented format with full NID and mobile.
-- [ ] **M1.3-2** Profiles respect the same permissions and scope as the web.
-- [ ] **M1.3-3** A vehicle with no driver shows "চালক নেই".
-- [ ] **M1.3-4** Alerts appear for suspended registration, expired fitness, unpaid dues and unpaid fines (test data).
-- [ ] **M1.3-5** The app draws any profile from the response without type-specific code except the header photo.
-- [ ] **M1.3-6** Owner/driver/licence links open the linked profile.
-- [ ] **M1.3-7** Photo loads through `/mobile/files/` with the token.
-- [ ] **M1.3-8** The "মামলা দিন" button shows only when `actions.file_case` is true.
-- [ ] **M1.3-9** `make test-be` and `make mobile-check` pass.
+- [ ] **M1.3-1** Three profile types in the documented format, full NID and mobile.
+- [ ] **M1.3-2** Same permission and scope as the web.
+- [ ] **M1.3-3** "চালক নেই" when no driver.
+- [ ] **M1.3-4** Alerts for the listed conditions.
+- [ ] **M1.3-5** Generic renderer (no per-type layout code except the header).
+- [ ] **M1.3-6** Links open linked profiles; photo loads with the token.
+- [ ] **M1.3-7** Case button only with the flag.
+- [ ] **M1.3-8** `make test-be` and `make mobile-check` pass.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
 ### Phase M1 audit
 
-- [ ] `/m-audit M1` passed (report `docs/audits/audit-M1.md`)
+- [ ] `/m-audit M1` passed (`docs/audits/audit-M1.md`)
 - [ ] Phase M1 marked done in STATUS.md
 
-## Phase M2 Cases and fines
+## Phase M2 Officer work
 
-### [ ] M2.1 — File a case and fine from the profile
+### [ ] M2.1 — Officer: file a case and fine (Sonnet 5.5)
 
-Prompt: `docs/prompts/M2.1-file-case-fine.md`
+Prompt: `docs/prompts/M2.1-officer-file-case.md`
 
-- [ ] **M2.1-1** Offence list comes from the server with amounts.
-- [ ] **M2.1-2** Preview shows the owner as payer for a vehicle case and the driver for a driving-licence case.
-- [ ] **M2.1-3** A case is created with photos, place and note; the response has the case number.
-- [ ] **M2.1-4** Sending the same Idempotency-Key twice creates one case.
-- [ ] **M2.1-5** Officer without case permission gets 403 and never sees the button.
-- [ ] **M2.1-6** After filing, the profile shows the new open case and an unpaid-fine alert.
-- [ ] **M2.1-7** Submit cannot be pressed twice.
-- [ ] **M2.1-8** `make test-be` and `make mobile-check` pass.
+- [ ] **M2.1-1** Offences and amounts from the server.
+- [ ] **M2.1-2** Preview payer: owner for vehicle cases, driver for licence cases.
+- [ ] **M2.1-3** Case created with photos; number returned.
+- [ ] **M2.1-4** Same Idempotency-Key → one case.
+- [ ] **M2.1-5** No case permission → no button and 403.
+- [ ] **M2.1-6** 📱 After filing, the profile shows the open case and an unpaid-fine alert.
+- [ ] **M2.1-7** `make test-be` and `make mobile-check` pass.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
-### [ ] M2.2 — My cases and case details
+### [ ] M2.2 — Officer: home, search, my cases, tasks (Sonnet 5.5)
 
-Prompt: `docs/prompts/M2.2-cases-list-detail.md`
+Prompt: `docs/prompts/M2.2-officer-home-search-cases-tasks.md`
 
-- [ ] **M2.2-1** My cases lists the officer's cases for the chosen period, newest first, with paging.
-- [ ] **M2.2-2** Case detail shows status, payer, amounts, payment status and photos.
-- [ ] **M2.2-3** Profile shows the latest cases and links to their details.
-- [ ] **M2.2-4** Scope: an officer cannot open a case outside their scope (403).
-- [ ] **M2.2-5** Status after the owner pays online shows PAID / SETTLED after refresh.
+- [ ] **M2.2-1** Dashboard numbers match the database for the officer.
+- [ ] **M2.2-2** Search finds each kind; Bangla digits work; NID only in POST.
+- [ ] **M2.2-3** My cases with paging; detail shows payment status and photos.
+- [ ] **M2.2-4** Tasks list shows open tasks; 📱 tapping opens the right officer portal page.
+- [ ] **M2.2-5** Scope: no other zone's cases or tasks.
 - [ ] **M2.2-6** `make test-be` and `make mobile-check` pass.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
 ### Phase M2 audit
 
-- [ ] `/m-audit M2` passed (report `docs/audits/audit-M2.md`)
+- [ ] `/m-audit M2` passed (`docs/audits/audit-M2.md`)
 - [ ] Phase M2 marked done in STATUS.md
 
-## Phase M3 Search and home
+## Phase M3 Citizen basics
 
-### [ ] M3.1 — Search by registration number, NID, mobile or licence number
+### [ ] M3.1 — Citizen: sign-up with code, home with 'আপনার করণীয়', notifications, profile (Sonnet 5.5)
 
-Prompt: `docs/prompts/M3.1-search.md`
+Prompt: `docs/prompts/M3.1-citizen-signup-home.md`
 
-- [ ] **M3.1-1** Each kind finds the right demo record; Bangla digits work for registration numbers.
-- [ ] **M3.1-2** No NID or mobile appears in any URL (POST body only).
-- [ ] **M3.1-3** Results open the profile.
-- [ ] **M3.1-4** Recent searches saved, shown and cleared.
-- [ ] **M3.1-5** Throttle returns a clear message.
-- [ ] **M3.1-6** `make test-be` and `make mobile-check` pass.
+- [ ] **M3.1-1** 📱 New account by SMS code and by email code; then login works.
+- [ ] **M3.1-2** Neutral messages and limits exactly as the server returns.
+- [ ] **M3.1-3** Home shows আপনার করণীয় from the server (no status logic in the app).
+- [ ] **M3.1-4** Each next-action button opens the right screen or the in-app browser.
+- [ ] **M3.1-5** Notifications list and mark read.
+- [ ] **M3.1-6** Profile shows the citizen's data; add contact works.
+- [ ] **M3.1-7** `make mobile-check` passes.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
-### [ ] M3.2 — Home screen, recent scans and settings
+### [ ] M3.2 — Citizen: my applications, step tracker, answer a return, book an appointment (Sonnet 5.5)
 
-Prompt: `docs/prompts/M3.2-home-and-settings.md`
+Prompt: `docs/prompts/M3.2-citizen-applications-tracker.md`
 
-- [ ] **M3.2-1** Dashboard numbers match the database for the officer.
-- [ ] **M3.2-2** Home shows officer card with organisation colour, Scan button, stats, recent scans and cases.
-- [ ] **M3.2-3** Recent scans kept after restart, max 10.
-- [ ] **M3.2-4** Settings has all items listed; logout asks to confirm.
-- [ ] **M3.2-5** Screens look good in Bangla and English, light and dark, on a small phone (360×640) without overflow.
-- [ ] **M3.2-6** `make test-be` and `make mobile-check` pass.
+- [ ] **M3.2-1** List shows all the citizen's applications with next steps.
+- [ ] **M3.2-2** Tracker and todo match the web for the same application.
+- [ ] **M3.2-3** 📱 Answering a return with a new photo works and the next step changes.
+- [ ] **M3.2-4** 📱 Booking an appointment works; the booking shows.
+- [ ] **M3.2-5** Withdraw with confirmation.
+- [ ] **M3.2-6** Only actions the server allows are shown.
+- [ ] **M3.2-7** `make mobile-check` passes.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
+- **Gaps:** –
+- **Bugs found / fixed / open:** –
+- **Manual test:** waiting
+
+### [ ] M3.3 — Citizen: payments, dues, fines, receipts (Sonnet 5.5)
+
+Prompt: `docs/prompts/M3.3-citizen-payments-fines.md`
+
+- [ ] **M3.3-1** Dues, paid and fines lists match the web.
+- [ ] **M3.3-2** 📱 Paying a due fee (mock) succeeds and the application's next step changes.
+- [ ] **M3.3-3** 📱 Paying a fine settles the case.
+- [ ] **M3.3-4** 📱 Receipt PDF downloads and opens.
+- [ ] **M3.3-5** Amounts never computed in the app.
+- [ ] **M3.3-6** `make mobile-check` passes.
+
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
 ### Phase M3 audit
 
-- [ ] `/m-audit M3` passed (report `docs/audits/audit-M3.md`)
+- [ ] `/m-audit M3` passed (`docs/audits/audit-M3.md`)
 - [ ] Phase M3 marked done in STATUS.md
 
-## Phase M4 Demo release
+## Phase M4 Citizen applications
 
-### [ ] M4.1 — Icon, splash, demo APK and demo script
+### [ ] M4.1 — Citizen: new e-rickshaw registration (step-by-step form) (Opus 5.5)
 
-Prompt: `docs/prompts/M4.1-demo-release.md`
+Prompt: `docs/prompts/M4.1-citizen-erickshaw-registration.md`
 
-- [ ] **M4.1-1** 📱 Icon and splash show on the phone; launcher name is "DSCC অফিসার".
-- [ ] **M4.1-2** `make mobile-apk` builds an installable APK; `make mobile-apk-wifi IP=…` builds one that talks to the laptop over Wi-Fi.
-- [ ] **M4.1-3** 📱 DEMO.md exists and the human completed the demo once without help.
-- [ ] **M4.1-4** Every checklist item of M0.1–M3.2 in TODO.md is ticked or has a written reason.
-- [ ] **M4.1-5** `make mobile-check` and `make test-be` pass.
+- [ ] **M4.1-1** 📱 A citizen completes a registration application on the phone end to end (fees mock) and sees it on the web with the same data.
+- [ ] **M4.1-2** Draft resume works after closing the app.
+- [ ] **M4.1-3** Chassis check shows only model and manufacturer on success, one neutral message on any failure.
+- [ ] **M4.1-4** Only licensed garages with free places are offered.
+- [ ] **M4.1-5** Driver can be left empty.
+- [ ] **M4.1-6** Required documents enforced; images compressed under the limit.
+- [ ] **M4.1-7** No business rules or amounts in Dart.
+- [ ] **M4.1-8** `make mobile-check` passes.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
+- **Gaps:** –
+- **Bugs found / fixed / open:** –
+- **Manual test:** waiting
+
+### [ ] M4.2 — Citizen: driving licence and garage/charging applications (Sonnet 5.5)
+
+Prompt: `docs/prompts/M4.2-citizen-driving-garage-applications.md`
+
+- [ ] **M4.2-1** 📱 Driving licence application submitted from the phone; learner fee paid; permit downloads after verification.
+- [ ] **M4.2-2** 📱 Garage + charging application submitted with location and photos.
+- [ ] **M4.2-3** Per-NID limit refusals shown as the server sends them.
+- [ ] **M4.2-4** `make mobile-check` passes.
+
+- **Built / checked by:** – / –
+- **Gaps:** –
+- **Bugs found / fixed / open:** –
+- **Manual test:** waiting
+
+### [ ] M4.3 — Citizen: my vehicles and licences, documents, QR, renewals, other services (Sonnet 5.5)
+
+Prompt: `docs/prompts/M4.3-citizen-vehicles-licences-services.md`
+
+- [ ] **M4.3-1** Vehicles and licences match the web.
+- [ ] **M4.3-2** 📱 Card, Blue Book and licence PDFs download and open.
+- [ ] **M4.3-3** 📱 QR shown full screen can be scanned by the officer app.
+- [ ] **M4.3-4** Renewal starts and goes to payment when due.
+- [ ] **M4.3-5** 📱 Other services open in the in-app browser, signed in.
+- [ ] **M4.3-6** Cached view with a banner when offline.
+- [ ] **M4.3-7** `make mobile-check` passes.
+
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
 ### Phase M4 audit
 
-- [ ] `/m-audit M4` passed (report `docs/audits/audit-M4.md`)
+- [ ] `/m-audit M4` passed (`docs/audits/audit-M4.md`)
 - [ ] Phase M4 marked done in STATUS.md
 
-## Phase M5 Live server (spectrumbd.net)
+## Phase M5 Release and local test
 
-### [ ] M5.1 — Connect the app to the live server (spectrumbd.net)
+### [ ] M5.1 — Icon, splash, APKs, demo script and the full local test (Sonnet 5.5)
 
-Prompt: `docs/prompts/M5.1-live-server-spectrumbd.md`
+Prompt: `docs/prompts/M5.1-release-local-test.md`
 
-- [ ] **M5.1-1** `mobileapp/API.md` and README hold the real live URLs (taken from the VM, not guessed).
-- [ ] **M5.1-2** Server settings has the Live preset; the live APK uses it by default.
-- [ ] **M5.1-3** 📱 Login on a phone with a VM officer account works (password + authenticator).
-- [ ] **M5.1-4** 📱 Scanning a QR printed from the VM opens that profile with the VM's data.
-- [ ] **M5.1-5** 📱 A case filed from the phone appears on the VM's officer web portal and the owner's citizen page.
-- [ ] **M5.1-6** 📱 Search by registration number finds a VM vehicle.
-- [ ] **M5.1-7** No certificate check is disabled; HTTP is allowed only for local issuers.
-- [ ] **M5.1-8** `make mobile-check` passes; `make mobile-apk-live` builds.
+- [ ] **M5.1-1** 📱 Icon, splash and app name on the phone.
+- [ ] **M5.1-2** `make mobile-apk-local`, `mobile-apk-wifi IP=…` and `mobile-apk-live` build signed APKs into `mobileapp/dist/`.
+- [ ] **M5.1-3** Keystore and passwords not in git.
+- [ ] **M5.1-4** DEMO.md exists; 📱 the human ran it once on the laptop setup.
+- [ ] **M5.1-5** Every M0.1–M4.3 item is ticked or has a written reason.
+- [ ] **M5.1-6** `make mobile-check` and `make test-be` pass.
 
-- **Built by / checked by:** – / –
+- **Built / checked by:** – / –
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
 
 ### Phase M5 audit
 
-- [ ] `/m-audit M5` passed (report `docs/audits/audit-M5.md`)
+- [ ] `/m-audit M5` passed (`docs/audits/audit-M5.md`)
 - [ ] Phase M5 marked done in STATUS.md
 
-## Follow-ups (found during work, outside the current sub-phase)
+## Phase M6 Live server
+
+### [ ] M6.1 — Live test: the app against the system on VM 36.255.69.12 (spectrumbd.net/erickshaw) (Sonnet 5.5)
+
+Prompt: `docs/prompts/M6.1-live-server-sync-test.md`
+
+- [ ] **M6.1-1** Live URLs recorded from the VM, not guessed.
+- [ ] **M6.1-2** `live_check.sh` passes (or each failure has a VM step for the human).
+- [ ] **M6.1-3** 📱 Every LIVE_TEST.md line passes on a phone on mobile data.
+- [ ] **M6.1-4** No certificate check disabled; `live` flavor HTTPS only.
+- [ ] **M6.1-5** `make mobile-check` passes; `make mobile-apk-live` builds.
+
+- **Built / checked by:** – / –
+- **Gaps:** –
+- **Bugs found / fixed / open:** –
+- **Manual test:** waiting
+
+### Phase M6 audit
+
+- [ ] `/m-audit M6` passed (`docs/audits/audit-M6.md`)
+- [ ] Phase M6 marked done in STATUS.md
+
+## Follow-ups
 
 - none yet
 
-## Later (not in Phase M)
+## Later
 
-- Push notifications, offline mode, accident reports, maps, citizen app, Play Store release, chatbot (phase C).
+- iOS build, push notifications, Play Store, native screens for every service, chatbot in the app.

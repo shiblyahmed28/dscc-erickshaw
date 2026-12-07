@@ -1,13 +1,13 @@
 ---
 description: Audit a finished DSCC phase against its prompts, sub-phase by sub-phase; build missing parts and fix bugs on the master branch
-argument-hint: <phase: X0-X9 (older: W0-W12, R0-R6 or 0-9)>
+argument-hint: <phase: X0-X10 (older: W0-W12, R0-R6 or 0-9)>
 ---
 
 # Audit Phase $ARGUMENTS
 
 Goal: prove that everything the Phase $ARGUMENTS prompts asked for exists and works. Where something is missing, build it; where something is broken, fix it. Work only on `master`; never create branches. Stop and ask the human only for the cases in "When to ask" at the end.
 
-## Revision X phases (`X0`…`X9`)
+## Revision X phases (`X0`…`X10`; `X10` is its own phase, never X1)
 
 Start with `git pull --ff-only` (if it fails, stop). Write the phase in capitals (`x1` → `X1`) everywhere below, including file names and tags. For an X phase, wherever the steps below name older documents, use: `CONTEXT_CLAUDE.md` first; `docs/REVISION_X.md` (source of truth) instead of `REVISION_W.md`, `REVISION_R.md` and `docs/WORKPLAN.md`; `docs/prompts/X_PLAYBOOK.md` Part D for the exit check instead of `HOW_TO_USE.md`; prompts `ls docs/prompts/$ARGUMENTS.*.md` (for X9 this lists X9.1, X9.2, X9.3 and X9.4 — audit them in execution order X9.1 → X9.3 → X9.4 → X9.2; `X9.1-PLAN.md` is X9.1's working plan, not a sub-phase); report `docs/reports/audit-phase-$ARGUMENTS.md`; tag `phase-X<n>-audited`. Tell every `subphase-auditor` **not to run tests** (one pytest session at a time); you run them. Also check the X rules in `docs/REVISION_X.md` §3: no masking (from X2.1 on), neutral refusals to citizens, every value from settings, fees or rules, and complete registration of permissions, settings, fees and notification events. Finish by doing the `/handoff` steps.
 

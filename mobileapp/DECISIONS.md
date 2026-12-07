@@ -2,12 +2,13 @@
 
 | ID | Date | Decision | Why |
 | --- | --- | --- | --- |
-| ADR-M01 | 2026-12-01 | The app is a simple demonstration app. There is no offline queue, biometric lock, pinning or push. | Keep scope small for the demo and for building with free models |
-| ADR-M02 | 2026-12-01 | Login goes through the Keycloak page in the phone's browser (client `officer-mobile`, PKCE). There is no password field in the app. | The same account and TOTP as the web, with no new login rules |
-| ADR-M03 | 2026-12-01 | A thin backend `/api/v1/mobile/` API with server-driven profile sections | One simple contract. The app has no type-specific profile code, and Bangla labels come from the server |
-| ADR-M04 | 2026-12-01 | Plain HTTP is allowed in the app (Android cleartext, iOS ATS off) | Demo on a local network only. Must be removed before any real use |
-| ADR-M05 | 2026-12-01 | `KEYCLOAK_EXTRA_ISSUERS` (dev only) accepts the laptop-IP issuer | Wi-Fi demos. USB with `adb reverse` needs no change |
-| ADR-M06 | 2026-12-01 | Riverpod without code generation; hand-written `fromJson` | Fewer tools and fewer failure points for the AI builder |
-| ADR-M07 | 2026-12-01 | The release APK is signed with the debug key | Demo install only; no store release |
-| ADR-M09 | 2026-12-07 | One app, two server presets (local and live); HTTP allowed only for local issuers; live uses HTTPS with normal certificate checks | Develop on the laptop, demo on the VM without a second app |
-| ADR-M08 | 2026-12-01 | No masking. Officers see full NID and mobile numbers | DSCC policy (Revision X ADR-X01) |
+| ADR-M01 | 2026-12-07 | One app for citizens and officers; a role chooser picks the Keycloak client | One install, the same accounts as the web, simpler for DSCC |
+| ADR-M02 | 2026-12-07 | Login through the Keycloak page in a browser tab (PKCE); no password field in the app | Same login rules and TOTP as the web; SSO into the portal pages |
+| ADR-M03 | 2026-12-07 | Two clients, `citizen-mobile` and `officer-mobile`; the server refuses crossed use (`WRONG_APP_ROLE`) | Citizen and staff login flows differ |
+| ADR-M04 | 2026-12-07 | Citizens use the existing `/citizen/` API; officers use a thin `/mobile/` API | No duplicate business logic |
+| ADR-M05 | 2026-12-07 | Server-driven next steps, trackers, allowed actions and profiles | The app never decides status or rules |
+| ADR-M06 | 2026-12-07 | Common citizen jobs are native; rare services, manufacturer and model approval open in the in-app browser tab | "Everything the web can do" without building every form twice |
+| ADR-M07 | 2026-12-07 | Flavors `local` (HTTP allowed) and `live` (HTTPS only) | Safe live build; easy laptop testing |
+| ADR-M08 | 2026-12-07 | Riverpod without code generation; hand-written `fromJson` | Fewer moving parts |
+| ADR-M09 | 2026-12-07 | No masking for officers; citizens see only their own records | DSCC policy (ADR-X01) |
+| ADR-M10 | 2026-12-07 | Android first; iOS later | Most users have Android phones |

@@ -1,79 +1,69 @@
-# INSTRUCTIONS — how to build this app with a free AI model in Kilo Code
+# INSTRUCTIONS — building the app with Claude Code
 
-This guide is for **you**, the human. The AI reads `AGENTS.md`, the prompts and the commands by itself; you start each step with one short command and do the manual tests on the phone.
+## 1. When to start
 
-## 1. Which free model to use
+Start after **Revision X Phase 9 is finished** (`/phase-done X9`, tag `revision-X`). The app needs from Phase 9:
+- the citizen next-step tracker (X9.4)
+- the end-to-end-tested workflows (X9.1)
+- the starter data (X9.2)
 
-Free models change often, so check the model list in Kilo Code before you start. As of 1 December 2026:
+The app does not depend on Phase X10 or X11, but it shares one branch (`master`) and one working tree with them, so **they take turns, one session at a time** (root `TODO.md`, "Order of X10 and the mobile app"):
+- M0.1 and M0.2 (Flutter only) any time;
+- M0.3 after X10.2 (both change the Keycloak realm, `.env.example` and the ports);
+- M1.2 onward after X10.1 (it changes roles and permissions; the app reads permission flags from the server);
+- M6.1 after X10.6 (the VM is deployed).
 
-| Use it for | Model (as named in Kilo / OpenRouter) | Why |
+Phase 9 is finished, so the order X9.1 … X9.2 no longer applies.
+
+Before M0.1, on the laptop, follow `LOCAL_TEST_MANUAL.md` §1–§3: install Flutter, the Android SDK and the emulator. Do this yourself in the terminal; it needs `sudo`.
+
+## 2. Which model for which sub-phase
+
+| Sub-phase | Model | Why |
 | --- | --- | --- |
-| **Building** (`/m-subphase`) | **NVIDIA Nemotron 3.5 Super VL (free)** | Kilo ranks it the strongest free code-agent model. It has 1M context, so it can read all the docs at once. It can **see images**, so you can paste a screenshot of a broken screen. |
-| **Checking and audits** (`/m-check`, `/m-audit`) | **NVIDIA Nemotron 3 Ultra (free)** | It is built for long agentic work and reasoning. Using a **different model** for checking gives a real second opinion. |
-| Backup when one is busy or gone | **Baidu ERNIE-5.5-Flash-Preview (free)** or **Google Gemma 4 31B (free)** via OpenRouter | Both are good at coding with long context. Gemma also sees images. |
+| M0.1, M0.2 | Sonnet 5.5 | setup and theme |
+| **M0.3** | **Opus 5.5** | Keycloak clients and backend authentication: security |
+| **M1.1** | **Opus 5.5** | login for two roles, token refresh, session |
+| M1.2, M1.3, M2.1, M2.2 | Sonnet 5.5 | officer screens on top of the core |
+| M3.1, M3.2, M3.3 | Sonnet 5.5 | citizen screens on the existing citizen API |
+| **M4.1** | **Opus 5.5** | the e-rickshaw registration wizard: many steps, drafts, silent chassis check |
+| M4.2, M4.3, M5.1, M6.1 | Sonnet 5.5 | same patterns again; release and live test |
+| `/m-check` after each sub-phase | Sonnet 5.5 | independent check in a new session |
+| `/m-audit` per phase | Sonnet 5.5; **Opus 5.5 for M1 and M4** | the phases with login and the registration wizard |
 
-Advice:
-- **Free models may keep your prompts** for training or logging. Never paste passwords, `.env` values or `admin_credentials.md` into the chat. Type them only on the phone or in the browser.
-- **Use your Claude account for the two hardest steps.** M0.3 (Keycloak and backend auth) and M1.1 (login) touch security settings. If the free model fails one of them twice, run that one sub-phase with Claude Code. The prompts work the same there: say "Follow `.kilo/commands/m-subphase.md` for M0.3".
-- **Stay on one model for a whole sub-phase.** Switch only between sub-phases, or when you change from building to checking.
+If Opus is short, run M0.3, M1.1 and M4.1 on Sonnet, and use Opus only for `/m-audit M1` and `/m-audit M4`.
 
-## 2. One-time setup
+## 3. One-time setup
 
-1. Unzip the pack into the repository root (see `README_MOBILE.md` at the root). You get `mobileapp/` (docs and prompts) and `.kilo/commands/` (the four commands).
-2. Install the tools in `mobileapp/README.md` §2 and run `flutter doctor` until Android shows ✓.
-3. Open the **repository root** in VS Code (not only `mobileapp/`), because some sub-phases also change the backend.
-4. Set up Kilo Code:
-   - Sign in, then choose the model (Settings → Providers / Model): Nemotron 3.5 Super VL (free) for building.
-   - **Auto-approve:**
-     - Allow: read files; write files in the workspace; run commands `flutter`, `dart`, `make`, `adb`, `git status`, `git diff`, `git log`, `git add`, `git commit`.
-     - Ask first: `git push`, `docker`, anything with `rm`.
-     - Never allow: `git push --force`, `git reset --hard`, `docker compose down -v`.
-   - Type `/` in the chat. You should see `m-where`, `m-subphase`, `m-check` and `m-audit`. If they are missing, check that `.kilo/commands/` exists at the root and reload VS Code.
-5. Start the DSCC stack: `make up`. Plug in the phone and run `adb devices`.
+1. Unzip the pack at the repository root (see `README_MOBILE.md`) and commit it.
+2. Check that Claude Code sees the commands: type `/m-` in Claude Code. You should see `/m-where`, `/m-subphase`, `/m-check` and `/m-audit`.
+3. Start the stack (`make up`), plug in the phone or start the emulator (`LOCAL_TEST_MANUAL.md` §4–§5), then run `make mobile-devices`.
 
-## 3. The routine (repeat for every sub-phase)
+## 4. The routine (every sub-phase)
 
-| # | You do | In Kilo Code |
+| # | You do | In Claude Code |
 | --- | --- | --- |
-| 1 | Open a **new chat** with the builder model | `/m-where` (shows the next command) |
-| 2 | Start building | `/m-subphase M0.1` |
-| 3 | Answer a question if it asks one; otherwise wait. Read its report | – |
-| 4 | Do the **Manual test** from the report on the phone. Write the result in `mobileapp/TODO.md` under the sub-phase ("Manual test: passed 02-12-2026"), or tell the AI what failed: `Fix: on the scan screen the torch button does nothing. Re-run Verify and commit with Refs: M1.2.` | – |
-| 5 | Open a **new chat**, switch to the checking model | `/m-check M0.1` |
-| 6 | Read the check report. If it fixed things, repeat your manual test | – |
-| 7 | When the last sub-phase of a phase is checked: **new chat**, checking model | `/m-audit M0` |
-| 8 | Do the manual tests listed in `mobileapp/docs/audits/audit-M0.md`. The phase is done when the audit says PASSED | – |
+| 1 | New session (`/clear`); set the model from the table (`/model opus` or `/model sonnet`) | `/m-where` |
+| 2 | Build | `/m-subphase M0.1` |
+| 3 | Read the report. Do the **manual test** with `LOCAL_TEST_MANUAL.md`. Tell it the result: `Manual test M0.1 passed` or `Fix: <what you saw>` | — |
+| 4 | New session, Sonnet | `/m-check M0.1` |
+| 5 | After the last sub-phase of a phase: new session | `/m-audit M0` |
 
-Order: M0.1 → M0.2 → M0.3 → **audit M0** → M1.1 → M1.2 → M1.3 → **audit M1** (now the demo core works) → M2.1 → M2.2 → **audit M2** → M3.1 → M3.2 → **audit M3** → M4.1 → **audit M4** → (deploy the system on the VM with X10.6) → M5.1 → **audit M5**.
+The order:
 
-`TODO.md` is the memory between chats. Every command reads it at the start and updates it at the end. If a chat dies, open a new one and run `/m-where`.
+1. M0.1, M0.2, M0.3, then **audit M0**.
+2. M1.1, M1.2, M1.3, then **audit M1**. The officer demo core works from here.
+3. M2.1, M2.2, then **audit M2**.
+4. M3.1, M3.2, M3.3, then **audit M3**.
+5. M4.1, M4.2, M4.3, then **audit M4**. The citizen app is complete from here.
+6. M5.1, then **audit M5**. The APKs are tested on the laptop.
+7. Deploy the web system on the VM.
+8. M6.1, then **audit M6**.
 
-## 4. Making a free model do good work
+## 5. Working tips
 
-- **New chat for every command.** Long chats make free models forget the rules.
-- **Do not ask for two sub-phases at once.**
-- **Insist on real output.** If the report says "tests pass" without numbers, reply: `Paste the real output of make mobile-check.`
-- **Screenshots help.** With a vision model, take a phone screenshot (`adb exec-out screencap -p > shot.png`), attach it, and say what is wrong.
-- **When it goes in circles:** after 3 failed attempts on the same error, say `Stop. Explain the cause and give two options.` If it is still stuck, switch to the backup model or Claude for that sub-phase.
-- **When it builds too much:** `Remove <thing>; it is not in this sub-phase (see "Not in this sub-phase"). Re-run Verify.`
-- **When it forgets to update the docs:** `Do Step 9 of /m-subphase now.`
-- **Before each commit,** look at `git diff --stat` yourself. Only `mobileapp/` should change, plus `backend/apps/mobile/` and the files the prompt names.
-
-## 5. Useful messages
-
-```
-/m-where
-/m-subphase M1.2
-/m-check M1.2
-/m-audit M1
-Fix: <what you saw on the phone>. Re-run Verify, update TODO.md, commit with Refs: <ID>.
-Continue the sub-phase that is [~] in TODO.md. Show git status first.
-Stop. Explain the cause and give two options.
-```
-
-## 6. Demo-day checklist (after M4.1)
-
-1. Run `make up` and wait until it is healthy.
-2. Phone on USB (`adb reverse …`) or on the same Wi-Fi with the Wi-Fi APK.
-3. Sign in once before the audience arrives (the session lasts the whole demo).
-4. Have a printed demo QR, a citizen account for the payment step, and `DEMO.md` open.
+- **One sub-phase per session.** Use `/clear` between sessions. `TODO.md` is the memory.
+- **Screenshots help.** Take one with `adb exec-out screencap -p > shot.png` (or a scrcpy window capture), drag it into Claude Code, and say what is wrong.
+- **Never paste passwords**, the SMS key or keystore passwords into the chat. Type them in the phone or the terminal.
+- **Before each commit**, look at `git diff --stat` yourself. Only `mobileapp/`, `backend/apps/mobile/`, small `backend/apps/citizen/` additions, Keycloak config, the Makefile and docs should change.
+- **If a session runs out**, start a new one, run `/m-where`, and continue the `[~]` sub-phase.

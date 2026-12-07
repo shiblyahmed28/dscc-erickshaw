@@ -1,29 +1,18 @@
-# Data used by the app
+# Data on the phone and on the server
 
-## 1. On the phone
+## On the phone
 
-| Where | Key | What | Cleared at logout |
+| Where | Key | What | Wiped at logout |
 | --- | --- | --- | --- |
-| `flutter_secure_storage` | `refresh_token`, `id_token` | Keycloak tokens | yes |
-| memory only | access token, current officer | session | yes |
-| `shared_preferences` | `api_base_url`, `kc_issuer` | server addresses | no |
-| `shared_preferences` | `language` (`bn`/`en`), `theme` (`light`/`dark`/`system`) | preferences | no |
-| `shared_preferences` | `recent_scans` (JSON list, max 10: type, id, title, time) | Home list | yes |
-| `shared_preferences` | `recent_searches` (max 10 strings) | Search list | yes |
+| secure storage | `refresh_token`, `id_token`, `client_id` | session | yes |
+| memory | access token, `me` | session | yes |
+| shared_preferences | `role_choice`, `language`, `api_base_url`, `kc_issuer` | preferences | no |
+| shared_preferences | `recent_scans`, `recent_searches` (officer, max 10 each) | lists | yes |
+| shared_preferences | `cache_mine` (citizen vehicles and licences, read-only cache) | offline view | yes |
+| app documents folder | downloaded PDFs | files the user opened | yes |
 
-There is no database on the phone. Photos for a case are kept only until the case is sent.
+There is no local database, and no form data stays on the phone. Drafts are saved on the server step by step.
 
-## 2. On the server (existing tables; the mobile API adds no tables)
+## On the server
 
-| Table | Used for |
-| --- | --- |
-| `iam_user`, organisations, role assignments, permissions | `/mobile/me/` and permission checks |
-| `fleet_qrtoken`, `ops_qr_resolution` | scan resolve and its log |
-| `ops_field_scan` | one row per app scan (source `FIELD_APP`, scanned_by) — dashboard counts |
-| `fleet_vehicle`, `fleet_registration`, ownership, garage, driver assignment, Blue Book | vehicle profile |
-| `person_*` | person profile |
-| `licensing_licence` (Revision X) | licence profile |
-| enforcement cases, offence master, finance invoices and payments | cases, fines, payment status |
-| `core_file` (MinIO) | photos |
-
-If a sub-phase needs a new column or table, stop and ask. The plan is to need none.
+The app uses the same tables as the web. The mobile API adds **no tables**. If a sub-phase thinks it needs one, stop and ask.
