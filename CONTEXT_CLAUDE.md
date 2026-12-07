@@ -110,6 +110,12 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-07 — XR-6 done: the XR pass is closed (tag `xr-reviewed`)
+- State: done. `make ci` green (backend 3446 passed, coverage 93.67 %, frontend 820); `make e2e` 62 passed, 1 red (`licensing.spec.ts`, owner X9.1). Report `docs/reports/review-XR-6.md`.
+- Changed: `infra/scripts/parallel-lint.sh` (no `pipefail`: dash), e2e helpers and five specs (`chooseCodeChannel`, `signInCounterOwner`, exam slots, QR route, licensing citizen step), docs.
+- Next: `/clear`, then `/subphase X9.1` (Opus; first the licensing spec's citizen flow and the seed garages' places).
+- Traps: the sign-up routes allow 60 requests an hour per address (do not run the full e2e more than twice an hour); about ten full runs fill the 60 places of the three seed garages (capacity of the sample garages was raised to 200 on the dev DB); never edit files while `make ci` runs (the hygiene hook fails). Standing rule: every heavy run uses the whole machine, through `make` or `full-speed.sh` (AGENTS.md §10a).
+
 ### 2026-12-07 — XR-5 done: H1 reviewed
 - Done: review of the homepage and prefix work, `docs/reports/review-XR-5.md` (PASS WITH FIXES, 8 fixed).
 - Changed: `ApplyChooserPage` (`?kind=`), `homepage/js/site.js` (track card), `infra/nginx/{test.sh,10-homepage-config.sh,dev.conf.template,nginx.prod.conf.template}`, `docker-compose.prod.yml` (`VITE_API_BASE`), `docs/DEPLOY_SPECTRUMBD.md` §4.

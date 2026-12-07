@@ -24,6 +24,10 @@ The rules above (AGENTS.md) apply in full. This file adds what is specific to Cl
 
 Subagents are **read-only for tests**: tell a reviewer or auditor not to run pytest or vitest (one test session at a time, AGENTS.md §10a). Their reports are model output: verify a claim in the code before acting on it.
 
+## Full machine, every session (standing instruction, 2026-12-07)
+
+Every heavy task (`make ci`, `make test-be`, `make test-fe`, `make e2e`, direct pytest/vitest/playwright, re-runs, migrations, lint, build) must use all CPU threads and all RAM: run it through `make`, or wrap it with `infra/scripts/full-speed.sh`. No CPU or memory limit on containers, `PYTEST_WORKERS` stays `logical`. Details: AGENTS.md §10a.
+
 ## Key commands
 
 ```bash

@@ -1,6 +1,14 @@
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
-import { apiJson } from './helpers'
+import {
+  apiJson,
+  banglaTag,
+  CITIZEN_URL,
+  deleteKeycloakUser,
+  findKeycloakUserId,
+  pickE2eArea,
+  registerCitizen,
+} from './helpers'
 import { grantRoles, revokeRoles } from './workflow-helpers'
 import { makePng } from './images'
 
@@ -56,6 +64,7 @@ const day = (offset: number) =>
 
 test('the shared engine: an appointment, a scored checklist, a committee decides and the minutes', async ({
   page,
+  browser,
 }) => {
   test.setTimeout(600_000)
   const tag = randomBytes(3).toString('hex')
@@ -69,6 +78,7 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
     'committee_chair',
   ])
   let committeeId = ''
+  let citizenEmailMade = ''
   try {
     // ---- the committee: one of the MANUFACTURER purpose, with a chair and a member
     const committees = (await apiJson(page, 'GET', '/licensing/committees/')).data as {
@@ -106,23 +116,31 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
       })
 
     // ---- a manufacturer application, so the committee has something to decide
-    const applicant = await call<{ id: string }>(page, 'POST', '/person/people/', {
-      nid: `9${String(Math.floor(Math.random() * 9_000_000_000) + 1_000_000_000)}`,
-      name_bn: 'পরীক্ষা প্রস্তুতকারক',
-      name_en: `E2E Maker ${tag}`,
-      date_of_birth: '1984-07-21',
-      gender: 'MALE',
-      mobile: '01712458790',
-    })
+    // the applicant is a citizen: only a citizen opens a licence application (403 for staff)
+    const citizenEmail = `lic.${tag}@example.com`
+    const citizenContext = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+    const citizen = await citizenContext.newPage()
+    const applicantName = `পরীক্ষা প্রস্তুতকারক ${banglaTag(tag)}`
+    await registerCitizen(citizen, citizenEmail, applicantName)
+    await citizen.goto(`${CITIZEN_URL}/citizen/profile`)
+    await citizen.getByLabel('এনআইডি নম্বর').fill(String(randomInt(6_000_000_000, 7_999_999_999)))
+    await citizen.getByRole('button', { name: 'এগিয়ে যান' }).click()
+    await citizen.getByLabel('নাম (বাংলা)').fill(applicantName)
+    await citizen.getByLabel('জন্ম তারিখ').fill('1984-07-21')
+    await citizen.getByLabel('লিঙ্গ').selectOption('MALE')
+    await pickE2eArea(citizen)
+    await citizen.getByRole('button', { name: 'সংরক্ষণ', exact: true }).click()
+    await expect(citizen).toHaveURL(/\/citizen\/home$/, { timeout: 30_000 })
     const made = await call<{ id: string; state: string }>(
-      page,
+      citizen,
       'POST',
       '/citizen/licence-applications/',
       { type: 'MANUFACTURER_LICENCE' },
     )
+    await citizenContext.close()
+    citizenEmailMade = citizenEmail
     const appId = made.id
     expect(made.state).toBe('APP_FEE_DUE')
-    void applicant
 
     // the application fee, then the form opens
     const detail = async () =>
@@ -262,5 +280,6 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
     if (committeeId)
       await apiJson(page, 'PATCH', `/licensing/committees/${committeeId}/`, { is_active: false })
     await revokeRoles(page, me, grants)
+    if (citizenEmailMade) await deleteKeycloakUser(await findKeycloakUserId(citizenEmailMade))
   }
 })

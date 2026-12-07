@@ -1,7 +1,13 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
-import { apiJson, registerCitizen } from './helpers'
-import { grantRoles, issueViaApi, revokeRoles, submitCounterApplication } from './workflow-helpers'
+import { apiJson } from './helpers'
+import {
+  grantRoles,
+  issueViaApi,
+  revokeRoles,
+  signInCounterOwner,
+  submitCounterApplication,
+} from './workflow-helpers'
 
 // X4.1 (the X9.1 brief §5 table, the enforcement row): an officer files a case against a vehicle
 // **by its QR**, the citizen sees the case, the citizen pays the fine, and the case settles.
@@ -41,7 +47,7 @@ test('a case filed by QR is seen by the citizen, paid and settled', async ({ pag
       vehicle_id: string
     }>(page, 'GET', `/fleet/registrations/${registration}/`)
     expect(reg.plate_no_bn, 'the vehicle has a plate').toBeTruthy()
-    expect(reg.qr_url, 'the registration carries its QR').toContain('/qr/')
+    expect(reg.qr_url, 'the registration carries its QR').toContain('/q/')
 
     // ---- the owner, in full (ADR-X01): the citizen of this vehicle
     const profile = await call<{ owner: { person_id: string; nid: string; name_bn: string } }>(
@@ -53,7 +59,7 @@ test('a case filed by QR is seen by the citizen, paid and settled', async ({ pag
     expect(owner?.nid, 'the owner has a NID').toBeTruthy()
 
     // ---- the officer scans the QR: the server resolves it to the vehicle
-    const token = reg.qr_url.split('/qr/')[1]?.split('/')[0] ?? ''
+    const token = reg.qr_url.split('/q/')[1]?.split('/')[0] ?? ''
     expect(token, 'the QR carries a token').toBeTruthy()
     const resolved = await call<{
       result: string
@@ -112,18 +118,9 @@ test('a case filed by QR is seen by the citizen, paid and settled', async ({ pag
     expect(detail.invoice, 'the case carries its fine invoice').toBeTruthy()
     expect(detail.invoice?.status).toBe('UNPAID')
 
-    // ---- the citizen: the owner signs up and links their account to the same person by NID
+    // ---- the citizen: the owner's own account, made at the counter and linked to the person
     const citizenPage = await citizen.newPage()
-    await registerCitizen(citizenPage, `enf.${tag}@example.com`, owner?.name_bn ?? 'পরীক্ষা মালিক')
-    const linked = await apiJson(citizenPage, 'PUT', '/citizen/me/profile/', {
-      nid: owner?.nid,
-      mobile: '01712345678',
-      name_en: 'E2E OWNER',
-      name_bn: owner?.name_bn ?? 'পরীক্ষা মালিক',
-      date_of_birth: '1988-03-12',
-      gender: 'MALE',
-    })
-    expect(linked.status, `link the citizen to the owner: ${JSON.stringify(linked.data)}`).toBe(201)
+    await signInCounterOwner(citizenPage, app)
 
     // ---- the citizen sees the case, with the fine and the invoice to pay
     // (the endpoint answers a plain list of the citizen's own cases)

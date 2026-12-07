@@ -5,6 +5,14 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [XR-6] — 2026-12-07 — Close of the XR review pass (full `make ci` and `make e2e`)
+
+`make ci` **green**: backend 3446 passed / 4 skipped (coverage 93.67 %), frontend 820 passed, build ok (before XR-0: 28 failed, 11 errors). `make e2e`: 62 passed, 1 red. Report `docs/reports/review-XR-6.md`.
+- **Fixed:** `infra/scripts/parallel-lint.sh` used `set -o pipefail` under dash, so `make lint-be` (and `make ci`) always failed; five stale e2e specs (sign-up channel choice after X8.2, exam slots, the QR route `/q/` and the counter owner's account, the licensing spec's dead route and staff-made citizen call).
+- **Gaps:** `licensing.spec.ts` still red (the citizen's form, papers and submit; owner X9.1); the specs drain the three seed garages' places and the 60-an-hour sign-up limit (X9.1). The dev database's sample garages were raised to capacity 200.
+- **Bugs:** none open in product code.
+- **Manual tests:** none new; those of X2–X8.2 and H1 stay pending.
+
 ## [XR-5] — 2026-12-07 — Review of H1 (public homepage, `/erickshaw/` prefix)
 
 PASS WITH FIXES (`docs/reports/review-XR-5.md`). **Fixed:** the citizen chooser honours the homepage card's `kind` (e-rickshaw → its page; a licence card is marked, never started); the track card opens the citizen's applications; `make nginx-test` works again and tests the generated `config.js` (set and default); the default `HOME_APPLY_URL_TEMPLATE` was mangled; unknown homepage pages show the homepage's own 404; the production bundle's API base follows `PUBLIC_BASE_PATH`; the Blockers in `docs/DEPLOY_SPECTRUMBD.md` are now honest. **Gaps:** no Medium font weight; inline styles on the 404 page blocked by the CSP; a prefixed production build and a login under the prefix are unproven. **Bugs:** 8 fixed. **Manual tests:** H1 §10 are the human's, plus one login under `make up-prefix`/a prefixed build.

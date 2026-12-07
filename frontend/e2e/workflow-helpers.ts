@@ -331,6 +331,21 @@ async function counterLinkToken(mobile: string): Promise<string> {
 }
 
 /**
+ * Signs the counter applicant in on the citizen portal. `bookInspection` already made the
+ * account usable (the set-password link of the counter account), and issuing the registration
+ * links that account to the owner: the owner does **not** sign up again and link by NID.
+ */
+export async function signInCounterOwner(
+  citizen: Page,
+  app: { id: string; no: string },
+): Promise<void> {
+  const mobile = ownerMobiles.get(app.id)
+  expect(mobile, 'the application was made by submitCounterApplication').toBeTruthy()
+  await citizen.goto(`${CITIZEN_URL}/citizen/home`)
+  await signInWithPassword(citizen, CITIZEN_PASSWORD, mobile)
+}
+
+/**
  * The inspection booking, the way a counter applicant does it: set the password from the link,
  * sign in on the citizen portal and propose tomorrow; then the police side confirms it.
  */

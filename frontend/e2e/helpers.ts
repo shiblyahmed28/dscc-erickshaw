@@ -106,6 +106,14 @@ export async function clickSignupButton(page: Page, name: string) {
   }
 }
 
+/** X8.2: the sign-up and reset pages ask how the code should arrive and start on SMS. Choose the
+ * channel that fits the contact (an address cannot take an SMS and a number cannot take an e-mail).
+ * Pages without the choice are left alone. */
+export async function chooseCodeChannel(page: Page, contact: string) {
+  const radio = page.getByRole('radio', { name: contact.includes('@') ? /^ইমেইল/ : /এসএমএস/ })
+  if ((await radio.count()) > 0) await radio.check()
+}
+
 /** Signs a citizen up through the real pages (code by email or mock SMS), then signs in with the
  * password at Keycloak and waits for the citizen home. */
 export async function registerCitizen(
@@ -119,6 +127,7 @@ export async function registerCitizen(
   await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(contact)
   await page.getByLabel('নাম (বাংলায়)').fill(nameBn)
   if (opts.nameEn) await page.getByLabel(/নাম \(ইংরেজিতে\)/).fill(opts.nameEn)
+  await chooseCodeChannel(page, contact)
   await clickSignupButton(page, 'কোড পাঠান')
   const { code } = await readCode(contact)
   await page.getByLabel('৬ সংখ্যার কোড').fill(code)

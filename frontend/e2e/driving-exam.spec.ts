@@ -224,6 +224,16 @@ test('the driving chain: the permit, a failed exam, the retake, the pass and the
         name_en: `Exam Centre ${tag}`,
         purposes: ['DL_EXAM'],
       })
+    // the slots are published here: the spec must not depend on what an earlier run left open
+    await call(page, 'POST', '/licensing/appointment-slots/bulk/', {
+      place: centre.id,
+      date_from: day(1),
+      date_to: day(7),
+      weekdays: [0, 1, 2, 3, 4, 5, 6],
+      times: [{ start: '10:00', end: '12:00' }],
+      capacity: 5,
+      skip_holidays: true,
+    })
     const open = (
       await apiJson(page, 'GET', '/licensing/appointment-slots/?open=1&purpose=DL_EXAM')
     ).data as { results?: Row[] }

@@ -14,7 +14,7 @@
 # **The script is POSIX sh, not bash** (no arrays, no `[[`): the backend's `/bin/sh` is dash and
 # the frontend image has only busybox's `sh`. Bash is not installed in the frontend container, so a
 # bash-only script cannot run there at all.
-set -uo pipefail
+set -u
 
 if [ "$#" -eq 0 ]; then
   echo "usage: parallel-lint.sh <command> [<command> ...]" >&2

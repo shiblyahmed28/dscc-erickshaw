@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   CITIZEN_PASSWORD,
   CITIZEN_URL,
+  chooseCodeChannel,
   clickSignupButton,
   lastMessageId,
   readCode,
@@ -26,6 +27,7 @@ test('sign up with an email, the code comes in Bangla, sign in with the password
   await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(email)
   await page.getByLabel('নাম (বাংলায়)').fill('রহিম উদ্দিন')
   await page.getByLabel(/নাম \(ইংরেজিতে\)/).fill('Rahim Uddin')
+  await chooseCodeChannel(page, email)
   await clickSignupButton(page, 'কোড পাঠান')
   const { code } = await readCode(email)
   await page.getByLabel('৬ সংখ্যার কোড').fill(code)
@@ -64,6 +66,7 @@ test('forgot password: a code resets it and the new password works', async ({ pa
   const before = await lastMessageId(email)
   await page.goto(`${CITIZEN_URL}/citizen/forgot-password`)
   await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(email)
+  await chooseCodeChannel(page, email)
   await clickSignupButton(page, 'কোড পাঠান')
   const { code } = await readCode(email, before)
   const fresh = `Nw-${randomBytes(6).toString('hex')}-Bb2`
@@ -79,6 +82,7 @@ test('a wrong code is refused and creates no account', async ({ page }) => {
   await page.goto(`${CITIZEN_URL}/citizen/register`)
   await page.getByLabel(/মোবাইল নম্বর বা ইমেইল/).fill(email)
   await page.getByLabel('নাম (বাংলায়)').fill('ভুল কোড')
+  await chooseCodeChannel(page, email)
   await clickSignupButton(page, 'কোড পাঠান')
   await page.getByLabel('৬ সংখ্যার কোড').fill('000000')
   await page.getByLabel('পাসওয়ার্ড', { exact: true }).fill(CITIZEN_PASSWORD)
