@@ -691,7 +691,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-669 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+690 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1128,6 +1128,27 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | --- | --- | --- |
 | `/api/v1/iam/act-as/citizens/` | GET | IsAuthenticated |
 | `/api/v1/iam/act-as/manufacturers/` | GET | IsAuthenticated |
+| `/api/v1/iam/citizen-accounts/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/export/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/search/` | POST | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/applications/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/cases/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/edit-login/` | POST | `citizen_account.edit_login` |
+| `/api/v1/iam/citizen-accounts/{pk}/edit-profile/` | POST | `citizen_account.edit_profile` |
+| `/api/v1/iam/citizen-accounts/{pk}/history/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/invoices/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/licences/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/lock/` | POST | `citizen_account.lock` |
+| `/api/v1/iam/citizen-accounts/{pk}/logout/` | POST | `citizen_account.logout` |
+| `/api/v1/iam/citizen-accounts/{pk}/messages/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/payments/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/relink/` | POST | `citizen_account.relink` |
+| `/api/v1/iam/citizen-accounts/{pk}/reset-link/` | POST | `citizen_account.reset_password` |
+| `/api/v1/iam/citizen-accounts/{pk}/sms/` | GET | `page.citizen_accounts` |
+| `/api/v1/iam/citizen-accounts/{pk}/temporary-password/` | POST | `citizen_account.set_password` |
+| `/api/v1/iam/citizen-accounts/{pk}/unlock/` | POST | `citizen_account.lock` |
+| `/api/v1/iam/citizen-accounts/{pk}/vehicles/` | GET | `page.citizen_accounts` |
 | `/api/v1/iam/login-events/` | GET | `audit.view` |
 | `/api/v1/iam/me/` | GET | IsAuthenticated |
 | `/api/v1/iam/me/contact/code/` | POST | IsAuthenticated |

@@ -734,6 +734,71 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     # Admin
     _p("page.users", "administration", PAGE, "ব্যবহারকারী", "Users", "Open the user list"),
+    # X9.3: the citizen accounts made at /citizen/ (sign-up or counter)
+    _p(
+        "page.citizen_accounts",
+        "administration",
+        PAGE,
+        "নাগরিক অ্যাকাউন্ট",
+        "Citizen accounts",
+        "Find a citizen account and see everything linked to it",
+    ),
+    _p(
+        "citizen_account.edit_profile",
+        "administration",
+        ACTION,
+        "নাগরিকের ব্যক্তিগত তথ্য সম্পাদনা",
+        "Edit a citizen's personal details",
+        "Change the name, address and date of birth of a citizen account",
+    ),
+    _p(
+        "citizen_account.edit_login",
+        "administration",
+        ACTION,
+        "নাগরিকের লগইন তথ্য পরিবর্তন",
+        "Change a citizen's login details",
+        "Change the mobile, e-mail or username a citizen signs in with",
+    ),
+    _p(
+        "citizen_account.reset_password",
+        "administration",
+        ACTION,
+        "নাগরিকের পাসওয়ার্ড রিসেট লিংক পাঠানো",
+        "Send a citizen a password reset link",
+        "Send the one-time link by SMS or e-mail",
+    ),
+    _p(
+        "citizen_account.set_password",
+        "administration",
+        ACTION,
+        "নাগরিকের অস্থায়ী পাসওয়ার্ড নির্ধারণ",
+        "Set a citizen's temporary password",
+        "Set a temporary password that the citizen must change at the next sign-in",
+    ),
+    _p(
+        "citizen_account.lock",
+        "administration",
+        ACTION,
+        "নাগরিক অ্যাকাউন্ট লক ও আনলক",
+        "Lock and unlock a citizen account",
+        "Block or restore a citizen's sign-in, with a reason",
+    ),
+    _p(
+        "citizen_account.logout",
+        "administration",
+        ACTION,
+        "নাগরিকের সব সেশন বন্ধ",
+        "Sign a citizen out everywhere",
+        "End every open session of a citizen account",
+    ),
+    _p(
+        "citizen_account.relink",
+        "administration",
+        ACTION,
+        "নাগরিক অ্যাকাউন্ট অন্য ব্যক্তির সাথে যুক্ত করা",
+        "Link a citizen account to another person",
+        "Move the account to another person record, with a reason",
+    ),
     _p(
         "user.manage",
         "administration",
@@ -1118,7 +1183,10 @@ PERMISSION_CODES: frozenset[str] = frozenset(p.code for p in PERMISSIONS)
 POLICE_SETTINGS: frozenset[str] = frozenset(
     c for c in SETTINGS_PERMISSIONS if c.startswith("settings.police.")
 )
-DSCC_EXCLUDED: frozenset[str] = POLICE_SETTINGS | {"settings.system"}
+DSCC_EXCLUDED: frozenset[str] = POLICE_SETTINGS | {
+    "settings.system",
+    "citizen_account.set_password",  # X9.3: a temporary password is the super administrator's
+}
 _BY_CODE = {p.code: p for p in PERMISSIONS}
 
 
@@ -1492,6 +1560,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         _BASE
         | {
             "page.vehicles",  # opens the vehicle page, where the services start (W8 audit, D2)
+            "page.citizen_accounts",  # X9.3: finds the citizen's account and sends a reset link
+            "citizen_account.reset_password",
             "chassis.view",
             "person.nid_verify",
             "page.applications",

@@ -116,6 +116,11 @@ done
 # be forced to equal the email (it would also be overwritten when an email is added later).
 $KCADM update "realms/$REALM" -s registrationEmailAsUsername=false
 
+# X9.3: an officer changes a citizen's mobile number, which is also the Keycloak username. Keycloak
+# refuses a username change by anyone ("read-only") unless the realm allows it. Citizens have no
+# account page that edits it; the change is made by the backend-admin client and is audited.
+$KCADM update "realms/$REALM" -s editUsernameAllowed=true
+
 # W2.1 / ADR-W-033: a mobile-number citizen has no email, so the user profile must not require one
 # (Keycloak otherwise stops them on "Update Account Information" after the password). Only the
 # email attribute's "required" entry is removed; staff accounts are always created with an email.

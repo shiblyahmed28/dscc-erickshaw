@@ -116,6 +116,17 @@ NAMES: dict[str, tuple[str, str]] = {
     "chassis.suspicious_attempt": ("সন্দেহজনক চেসিস: স্থগিত", "Suspicious chassis: frozen"),
     "chassis.mismatch": ("পরিদর্শনে যন্ত্রাংশ মেলেনি", "Parts did not match at inspection"),
     "notify.daily_cap_near": ("দৈনিক ইমেইল সীমার কাছাকাছি", "Daily email cap near"),
+    # X9.3: an officer changed a citizen account
+    "citizen_account.contact_changed": (
+        "লগইনের মোবাইল বা ইমেইল বদলানো হয়েছে",
+        "Sign-in contact changed by an officer",
+    ),
+    "citizen_account.password_reset_by_officer": (
+        "কর্মকর্তা পাসওয়ার্ড রিসেট লিংক পাঠিয়েছেন",
+        "Password reset link sent by an officer",
+    ),
+    "citizen_account.locked": ("অ্যাকাউন্ট লক করা হয়েছে", "Account locked"),
+    "citizen_account.unlocked": ("অ্যাকাউন্ট আনলক করা হয়েছে", "Account unlocked"),
     "appointment.scheduled": ("অ্যাপয়েন্টমেন্ট নির্ধারিত", "Appointment scheduled"),  # X3.3
     "appointment.changed": ("অ্যাপয়েন্টমেন্টের সময় বদল", "Appointment changed"),
     "appointment.cancelled": ("অ্যাপয়েন্টমেন্ট বাতিল", "Appointment cancelled"),

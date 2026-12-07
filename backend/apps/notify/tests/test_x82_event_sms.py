@@ -91,7 +91,9 @@ def test_every_event_that_sends_an_email_has_a_text_too():
     from apps.notify.defaults import DEFAULTS
 
     email_events = {code for code, (_, texts) in DEFAULTS.items() if "EMAIL" in texts}
-    assert len(email_events) == 84
+    # 84 + the four citizen-account events of X9.3 (contact changed, reset link sent, locked,
+    # unlocked): each has its short text in ``sms_texts``, as the check below proves
+    assert len(email_events) == 88
     missing = email_events - set(SMS_TEXTS)
     assert not missing, f"these e-mail events have no short text: {sorted(missing)}"
 

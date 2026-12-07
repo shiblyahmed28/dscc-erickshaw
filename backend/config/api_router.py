@@ -38,6 +38,8 @@ urlpatterns = [
     path("fleet/", include(profile_urls.fleet_patterns)),
     path("geo/", include(profile_urls.geo_patterns)),
     path("person/", include(profile_urls.person_patterns)),
+    # X9.3: the officer pages for citizen accounts (before the generic iam/ routes)
+    path("iam/citizen-accounts/", include("apps.citizen.account_admin_urls")),
     *[path(f"{app}/", include(f"apps.{app}.urls")) for app in APP_ROUTES],
     # keep last: unmatched /api/v1/ paths return the JSON error envelope (also when DEBUG=True)
     re_path(r"^.*$", ApiNotFoundView.as_view()),

@@ -5,6 +5,15 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X9.3] — 2026-12-07 — Citizen account management (officer side)
+
+- **Added:** the page `/citizen-accounts` (permission `page.citizen_accounts`): search by name, mobile, e-mail, application, registration or licence number, or by NID (POST); filters; CSV export (audited). One profile page per account with the tabs identity, applications, licences and vehicles, payments, cases, notifications and history. Actions, each its own permission and audited: edit details, change mobile / e-mail / username (reason; the citizen signs in with the new contact at once; the old contact is told), reset link by SMS or e-mail, temporary password (super admin only), lock / unlock (reason), sign out everywhere, relink to another person. Eight permissions, the setting `CITIZEN_ACCOUNT_CHANGES_PER_HOUR`, the audience `ACCOUNT_HOLDER` and four notification events (4 e-mail events more: 84→88; permissions 153→161). ADR-X78.
+- **Changed:** the Keycloak realm allows a username change (`editUsernameAllowed=true`), which Keycloak otherwise refuses even for the admin client. Run `make kc-config` on an existing server.
+- **Checks:** backend 45 new tests; frontend 7 new tests (827 in all); e2e `citizen-accounts.spec.ts` (change mobile, sign in with the new one, the old one refused, lock, unlock) green.
+- **Gaps:** the independent ★ review (fresh session) is pending; the X9.1 review too. A staff account is never listed (by design).
+- **Bugs:** found and fixed while building: Keycloak "read-only username" (the realm setting above); drafts hidden from the applications tab for the all-city scope.
+- **Manual tests:** change a real citizen's mobile and sign in with it; send a reset link by SMS and by e-mail; set a temporary password and check the forced change. Result: pending.
+
 ## [X9.1] — 2026-12-07 — End-to-end check of every module
 
 `make ci`: backend 3446 passed, 4 skipped, coverage 93.69 %. `make e2e` run A: 67 passed, 0 failed; run B (same hour): 6 failed with 429 (sign-up limit).

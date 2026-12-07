@@ -64,10 +64,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The applicant's own appeal against a rejection: the deadline and status, and filing. */
+        /**
+         * @description The applicant's own appeal against a rejection: the deadline and status, and filing.
+         *
+         *     A **licence** application is appealed here too (X9.1 H.4 (5), ADR-X74): it is rejected the
+         *     same way, with the same deadline and the same appeal — only the applicant's own list keeps
+         *     the licence applications apart.
+         */
         get: operations["citizen_applications_appeal_retrieve"];
         put?: never;
-        /** @description The applicant's own appeal against a rejection: the deadline and status, and filing. */
+        /**
+         * @description The applicant's own appeal against a rejection: the deadline and status, and filing.
+         *
+         *     A **licence** application is appealed here too (X9.1 H.4 (5), ADR-X74): it is rejected the
+         *     same way, with the same deadline and the same appeal — only the applicant's own list keeps
+         *     the licence applications apart.
+         */
         post: operations["citizen_applications_appeal_create"];
         delete?: never;
         options?: never;
@@ -251,7 +263,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description 5-minute links to the applicant's own rejection letter or appeal decision letter. */
+        /**
+         * @description 5-minute links to the applicant's own rejection letter or appeal decision letter.
+         *
+         *     The rejection letter of a **licence** application is here too (X9.1 H.4 (5), ADR-X74): the
+         *     appeal page shows it, so the letter must be reachable for the same applications.
+         */
         get: operations["citizen_applications_letters_retrieve"];
         put?: never;
         post?: never;
@@ -5726,6 +5743,363 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/iam/citizen-accounts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list, the profile and its tabs, and the actions. */
+        get: operations["iam_citizen_accounts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list, the profile and its tabs, and the actions. */
+        get: operations["iam_citizen_accounts_retrieve_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list, the profile and its tabs, and the actions. */
+        get: operations["iam_citizen_accounts_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/cases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list, the profile and its tabs, and the actions. */
+        get: operations["iam_citizen_accounts_cases_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/edit-login/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The list, the profile and its tabs, and the actions. */
+        post: operations["iam_citizen_accounts_edit_login_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/edit-profile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The list, the profile and its tabs, and the actions. */
+        post: operations["iam_citizen_accounts_edit_profile_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list, the profile and its tabs, and the actions. */
+        get: operations["iam_citizen_accounts_history_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/invoices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list, the profile and its tabs, and the actions. */
+        get: operations["iam_citizen_accounts_invoices_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/licences/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list, the profile and its tabs, and the actions. */
+        get: operations["iam_citizen_accounts_licences_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/lock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The list, the profile and its tabs, and the actions. */
+        post: operations["iam_citizen_accounts_lock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/logout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The list, the profile and its tabs, and the actions. */
+        post: operations["iam_citizen_accounts_logout_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The e-mails, in-app messages and pushes sent to the account. */
+        get: operations["iam_citizen_accounts_messages_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The list, the profile and its tabs, and the actions. */
+        get: operations["iam_citizen_accounts_payments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/relink/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The list, the profile and its tabs, and the actions. */
+        post: operations["iam_citizen_accounts_relink_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/reset-link/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The list, the profile and its tabs, and the actions. */
+        post: operations["iam_citizen_accounts_reset_link_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/sms/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The SMS log rows of the account. A one-time code's row never shows its text. */
+        get: operations["iam_citizen_accounts_sms_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/temporary-password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The temporary password is in this answer and nowhere else: not stored, not logged. */
+        post: operations["iam_citizen_accounts_temporary_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/unlock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The list, the profile and its tabs, and the actions. */
+        post: operations["iam_citizen_accounts_unlock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/{id}/vehicles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Vehicles owned and driven now, in one list with a ``relation`` column. */
+        get: operations["iam_citizen_accounts_vehicles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The filtered list as a CSV file (staff see the contacts in full, ADR-X01). */
+        get: operations["iam_citizen_accounts_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/iam/citizen-accounts/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The search that may carry a NID: the number travels in the body, never in the URL. */
+        post: operations["iam_citizen_accounts_search_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/iam/login-events/": {
         parameters: {
             query?: never;
@@ -7376,6 +7750,52 @@ export interface paths {
         };
         /** @description What the editors need: events with their variables, audiences and channels. */
         get: operations["notify_meta_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/sms-messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The SMS log (X8.2): every text message the system sent or tried to send.
+         *
+         *     The phone is shown in full (ADR-X01), the status says how it went and the provider's own
+         *     words are beside it, so a message that never arrived can be explained. A one-time code is
+         *     shown as "OTP (hidden)" — the code is never readable here.
+         */
+        get: operations["notify_sms_messages_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/sms-messages/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The SMS log (X8.2): every text message the system sent or tried to send.
+         *
+         *     The phone is shown in full (ADR-X01), the status says how it went and the provider's own
+         *     words are beside it, so a message that never arrived can be explained. A one-time code is
+         *     shown as "OTP (hidden)" — the code is never readable here.
+         */
+        get: operations["notify_sms_messages_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10930,6 +11350,12 @@ export interface components {
          */
         Channel23fEnum: "EMAIL" | "SMS" | "IN_APP" | "PUSH";
         /**
+         * @description * `SMS` - SMS
+         *     * `EMAIL` - EMAIL
+         * @enum {string}
+         */
+        Channel7d9Enum: "SMS" | "EMAIL";
+        /**
          * @description * `ONLINE` - Online
          *     * `COUNTER` - Counter
          * @enum {string}
@@ -11536,12 +11962,19 @@ export interface components {
             is_overdue: boolean;
             can_pay: boolean;
         };
-        /** @description Ask for a sign-up or password-reset code: a mobile number or an email address. */
+        /**
+         * @description Ask for a sign-up or password-reset code: a mobile number or an email address.
+         *
+         *     X8.2: ``channel`` says where the code should go (SMS or e-mail). It is optional: without it
+         *     the channel is taken from the contact itself (an address is an e-mail, a number is an SMS),
+         *     which is how it always worked.
+         */
         CitizenCodeRequest: {
             contact: string;
             purpose: components["schemas"]["CitizenCodeRequestPurposeEnum"];
             /** @default bn */
             lang: components["schemas"]["LangEnum"];
+            channel?: components["schemas"]["Channel7d9Enum"];
         };
         /**
          * @description * `SIGNUP` - SIGNUP
@@ -11574,6 +12007,7 @@ export interface components {
             contact: string;
             code: string;
             password: string;
+            channel?: components["schemas"]["Channel7d9Enum"];
         };
         CitizenPayment: {
             readonly payment_no: string;
@@ -11612,6 +12046,7 @@ export interface components {
             full_name_bn: string;
             /** @default  */
             full_name_en: string;
+            channel?: components["schemas"]["Channel7d9Enum"];
         };
         CitizenUpload: {
             /** Format: uri */
@@ -12276,6 +12711,19 @@ export interface components {
             due_soon: boolean;
             readonly next_due_on: string | null;
         };
+        EditLoginInput: {
+            mobile?: string;
+            email?: string;
+            username?: string;
+            reason: string;
+        };
+        EditProfileInput: {
+            name_bn?: string;
+            name_en?: string;
+            present_address?: string;
+            /** Format: date */
+            date_of_birth?: string;
+        };
         /**
          * @description * `NONE` - কিছু না
          *     * `PSC` - PSC
@@ -12817,14 +13265,8 @@ export interface components {
          */
         GenderEnum: "MALE" | "FEMALE" | "THIRD_GENDER";
         HandoverStart: {
-            channel: components["schemas"]["HandoverStartChannelEnum"];
+            channel: components["schemas"]["Channel7d9Enum"];
         };
-        /**
-         * @description * `EMAIL` - EMAIL
-         *     * `SMS` - SMS
-         * @enum {string}
-         */
-        HandoverStartChannelEnum: "EMAIL" | "SMS";
         HandoverVerify: {
             code: string;
             items?: components["schemas"]["ItemsEnum"][];
@@ -14258,6 +14700,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Registration"][];
         };
+        PaginatedSmsMessageList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SmsMessage"][];
+        };
         PaginatedSpeedometerList: {
             /** @example 123 */
             count: number;
@@ -14773,6 +15230,7 @@ export interface components {
             body_bn?: string;
             body_en?: string;
             is_active?: boolean;
+            readonly is_edited?: boolean;
             /** Format: date-time */
             readonly updated_at?: string;
         };
@@ -15932,6 +16390,11 @@ export interface components {
             user_id: string;
             reason: string;
         };
+        RelinkInput: {
+            /** Format: uuid */
+            person_id: string;
+            reason: string;
+        };
         ReplaceBattery: {
             type?: components["schemas"]["TypeAa1Enum"];
             /** Format: decimal */
@@ -16030,6 +16493,9 @@ export interface components {
             end_time?: string | null;
             /** @default  */
             reason: string;
+        };
+        ResetLinkInput: {
+            channel: components["schemas"]["Channel7d9Enum"];
         };
         ResetPassword: {
             /** @default temporary */
@@ -16241,6 +16707,29 @@ export interface components {
         SearchBody: {
             q: string;
         };
+        SearchInput: {
+            q?: string;
+            status?: components["schemas"]["SearchInputStatusEnum"] | components["schemas"]["BlankEnum"];
+            source?: components["schemas"]["SearchInputSourceEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: date */
+            created_from?: string | null;
+            /** Format: date */
+            created_to?: string | null;
+            nid?: string;
+        };
+        /**
+         * @description * `SIGNUP` - SIGNUP
+         *     * `COUNTER` - COUNTER
+         * @enum {string}
+         */
+        SearchInputSourceEnum: "SIGNUP" | "COUNTER";
+        /**
+         * @description * `active` - active
+         *     * `locked` - locked
+         *     * `unverified` - unverified
+         * @enum {string}
+         */
+        SearchInputStatusEnum: "active" | "locked" | "unverified";
         /** @description The counter takes the form fee: cash with the paper receipt number, or a pay order. */
         SellForm: {
             method: components["schemas"]["SellFormMethodEnum"];
@@ -16381,6 +16870,41 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * @description One row of the SMS log (X8.2).
+         *
+         *     The phone is shown **in full** (ADR-X01: no masking on the officer's screens). The text of a
+         *     one-time code is never shown: the row says "OTP (hidden)" instead, so a code cannot be read
+         *     off the screen of somebody who walks past it.
+         */
+        SmsMessage: {
+            readonly id: number;
+            readonly event_code: string;
+            readonly purpose: string;
+            readonly to_number: string;
+            readonly sender: string;
+            readonly text: string;
+            readonly is_otp: boolean;
+            readonly status: components["schemas"]["SmsMessageStatusEnum"];
+            readonly attempts: number;
+            readonly provider_response: string;
+            readonly error: string;
+            /** Format: date-time */
+            readonly next_attempt_at: string;
+            /** Format: date-time */
+            readonly sent_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `PENDING` - Waiting to send
+         *     * `SENT` - Sent
+         *     * `FAILED` - Failed
+         *     * `FAILED_PERMANENT` - Rejected
+         *     * `FAILED_PROVIDER` - Gateway refused
+         * @enum {string}
+         */
+        SmsMessageStatusEnum: "PENDING" | "SENT" | "FAILED" | "FAILED_PERMANENT" | "FAILED_PROVIDER";
         Speedometer: {
             /** Format: uuid */
             readonly id: string;
@@ -16747,6 +17271,7 @@ export interface components {
             body_bn: string;
             body_en: string;
             is_active?: boolean;
+            readonly is_edited: boolean;
             /** Format: date-time */
             readonly updated_at: string;
         };
@@ -27047,6 +27572,555 @@ export interface operations {
             };
         };
     };
+    iam_citizen_accounts_retrieve: {
+        parameters: {
+            query?: {
+                created_from?: string | null;
+                created_to?: string | null;
+                q?: string;
+                /**
+                 * @description * `SIGNUP` - SIGNUP
+                 *     * `COUNTER` - COUNTER
+                 */
+                source?: "SIGNUP" | "COUNTER" | "";
+                /**
+                 * @description * `active` - active
+                 *     * `locked` - locked
+                 *     * `unverified` - unverified
+                 */
+                status?: "active" | "locked" | "unverified" | "";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_retrieve_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_cases_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_edit_login_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditLoginInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["EditLoginInput"];
+                "multipart/form-data": components["schemas"]["EditLoginInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_edit_profile_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EditProfileInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["EditProfileInput"];
+                "multipart/form-data": components["schemas"]["EditProfileInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_history_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_invoices_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_licences_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_lock_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonInput"];
+                "multipart/form-data": components["schemas"]["ReasonInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_logout_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_messages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_payments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_relink_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelinkInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["RelinkInput"];
+                "multipart/form-data": components["schemas"]["RelinkInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_reset_link_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetLinkInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ResetLinkInput"];
+                "multipart/form-data": components["schemas"]["ResetLinkInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_sms_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_temporary_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_unlock_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonInput"];
+                "multipart/form-data": components["schemas"]["ReasonInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_vehicles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_export_retrieve: {
+        parameters: {
+            query?: {
+                created_from?: string | null;
+                created_to?: string | null;
+                q?: string;
+                /**
+                 * @description * `SIGNUP` - SIGNUP
+                 *     * `COUNTER` - COUNTER
+                 */
+                source?: "SIGNUP" | "COUNTER" | "";
+                /**
+                 * @description * `active` - active
+                 *     * `locked` - locked
+                 *     * `unverified` - unverified
+                 */
+                status?: "active" | "locked" | "unverified" | "";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    iam_citizen_accounts_search_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SearchInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["SearchInput"];
+                "multipart/form-data": components["schemas"]["SearchInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     iam_login_events_list: {
         parameters: {
             query?: {
@@ -30168,6 +31242,56 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    notify_sms_messages_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSmsMessageList"];
+                };
+            };
+        };
+    };
+    notify_sms_messages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this sms message. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsMessage"];
                 };
             };
         };

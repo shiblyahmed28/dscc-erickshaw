@@ -316,5 +316,216 @@
     "MANUFACTURER": "Manufacturer",
     "COMMITTEE": "Committee",
     "SYSTEM": "System"
+  },
+  "citizenAccounts": {
+    "title": "Citizen accounts",
+    "subtitle": "Find an account made at the citizen portal and see everything linked to it",
+    "search": "Search",
+    "searchHint": "Name, mobile, e-mail, application, registration or licence number",
+    "nid": "NID",
+    "nidHint": "Sent in the request body, never in the address",
+    "apply": "Search",
+    "export": "Export CSV",
+    "empty": "No citizen account matches",
+    "never": "never",
+    "yes": "Yes",
+    "no": "No",
+    "cancel": "Cancel",
+    "notFound": "This citizen account was not found",
+    "tabEmpty": "Nothing to show",
+    "filter": {
+      "status": "Status",
+      "source": "Created from",
+      "all": "All",
+      "from": "Created from date",
+      "to": "Created to date"
+    },
+    "status": {
+      "active": "Active",
+      "locked": "Locked",
+      "unverified": "Not verified"
+    },
+    "source": {
+      "SIGNUP": "Sign-up",
+      "COUNTER": "Counter"
+    },
+    "by": {
+      "CITIZEN": "Citizen",
+      "COUNTER": "Counter"
+    },
+    "relation": {
+      "OWNER": "Owner",
+      "DRIVER": "Driver"
+    },
+    "columns": {
+      "name": "Name",
+      "mobile": "Mobile",
+      "email": "E-mail",
+      "status": "Status",
+      "source": "Created from",
+      "created": "Created",
+      "lastLogin": "Last sign-in"
+    },
+    "tabs": {
+      "identity": "Identity",
+      "applications": "Applications",
+      "assets": "Licences & vehicles",
+      "payments": "Payments",
+      "cases": "Cases & fines",
+      "notifications": "Notifications",
+      "history": "History"
+    },
+    "actions": {
+      "editProfile": "Edit details",
+      "editLogin": "Change sign-in",
+      "resetLink": "Send reset link",
+      "tempPassword": "Temporary password",
+      "logout": "Sign out everywhere",
+      "relink": "Link to another person",
+      "lock": "Lock",
+      "unlock": "Unlock"
+    },
+    "identity": {
+      "account": "Account",
+      "person": "Person record",
+      "username": "Username",
+      "email": "E-mail",
+      "mobile": "Mobile",
+      "emailVerified": "E-mail verified",
+      "mobileVerified": "Mobile verified",
+      "verifiedBy": "Verified by officer",
+      "created": "Created",
+      "lastLogin": "Last sign-in",
+      "source": "Created from",
+      "keycloak": "Sign-in service",
+      "kcNone": "Not linked",
+      "kcDown": "Cannot be reached now",
+      "kcEnabled": "Enabled",
+      "kcDisabled": "Disabled",
+      "nameBn": "Name (Bangla)",
+      "nameEn": "Name (English)",
+      "nid": "NID",
+      "dob": "Date of birth",
+      "address": "Address",
+      "linkVerified": "Person link checked",
+      "openPerson": "Open the person record",
+      "noPerson": "No person record is linked yet",
+      "photo": "Photo"
+    },
+    "apps": {
+      "number": "Number",
+      "type": "Type",
+      "state": "Status",
+      "step": "Current step",
+      "by": "Created by",
+      "created": "Created"
+    },
+    "assets": {
+      "licences": "Licences",
+      "vehicles": "Vehicles",
+      "number": "Licence number",
+      "kind": "Kind",
+      "status": "Status",
+      "validUntil": "Valid until",
+      "chassis": "Chassis",
+      "relation": "Relation"
+    },
+    "pay": {
+      "invoices": "Invoices",
+      "payments": "Payments",
+      "dues": "{{open}} open invoice(s), {{arrears}} owed",
+      "invoiceNo": "Invoice",
+      "paymentNo": "Payment",
+      "kind": "Kind",
+      "status": "Status",
+      "total": "Total",
+      "due": "Due",
+      "channel": "Channel",
+      "amount": "Amount",
+      "paidAt": "Paid"
+    },
+    "cases": {
+      "number": "Case",
+      "offence": "Offence",
+      "status": "Status",
+      "fine": "Fine",
+      "filed": "Filed"
+    },
+    "notes": {
+      "messages": "E-mails and in-app messages",
+      "sms": "Text messages",
+      "when": "When",
+      "event": "Event",
+      "channel": "Channel",
+      "to": "To",
+      "status": "Status",
+      "text": "Text",
+      "otpHidden": "OTP (hidden)"
+    },
+    "history": {
+      "at": "When",
+      "actor": "By",
+      "action": "Change",
+      "before": "Before",
+      "after": "After"
+    },
+    "edit": {
+      "title": "Edit personal details",
+      "body": "The name is also changed in the sign-in service.",
+      "nameBn": "Name (Bangla)",
+      "nameEn": "Name (English)",
+      "address": "Present address",
+      "dob": "Date of birth",
+      "dobFromNid": "Taken from the NID check; it cannot be changed here.",
+      "save": "Save"
+    },
+    "login": {
+      "title": "Change sign-in details",
+      "body": "Fill only what changes. The citizen can sign in with the new contact at once, and the old one is told.",
+      "mobile": "New mobile",
+      "email": "New e-mail",
+      "username": "New username",
+      "current": "Now: {{value}}",
+      "verifiedNote": "The new contact is marked verified by you; your name goes to the audit log.",
+      "save": "Change"
+    },
+    "reset": {
+      "title": "Send a password reset link",
+      "body": "The citizen gets a one-time link (24 hours) to choose a new password.",
+      "sms": "By SMS",
+      "email": "By e-mail"
+    },
+    "temp": {
+      "title": "Set a temporary password",
+      "body": "A new password is made and shown to you once. The citizen must change it at the next sign-in, and every open session ends.",
+      "confirm": "Make password"
+    },
+    "lock": {
+      "title": "Lock this account",
+      "body": "The citizen is signed out and cannot sign in until you unlock it. They are told."
+    },
+    "unlock": {
+      "title": "Unlock this account",
+      "body": "The citizen can sign in again. They are told."
+    },
+    "logout": {
+      "title": "Sign out everywhere",
+      "body": "Every open session of this account ends."
+    },
+    "relink": {
+      "title": "Link to another person record",
+      "body": "Use this when the NID was wrong at set-up. The old link is kept in the history.",
+      "search": "Find the person (name, NID or mobile)",
+      "confirm": "Link"
+    },
+    "done": {
+      "profile": "Details saved",
+      "login": "Sign-in details changed",
+      "reset": "Reset link sent",
+      "lock": "Account locked",
+      "unlock": "Account unlocked",
+      "logout": "Signed out everywhere",
+      "relink": "Account linked"
+    }
   }
 }

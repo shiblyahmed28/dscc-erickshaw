@@ -155,6 +155,42 @@ def update_user(
     _request("PUT", f"/users/{user_id}", json=body)
 
 
+def get_user(user_id: str) -> dict[str, Any] | None:
+    """The Keycloak user (username, email, enabled, emailVerified, requiredActions), or ``None``
+    when it does not exist any more."""
+    try:
+        resp = _request("GET", f"/users/{user_id}")
+    except KeycloakAdminError as exc:
+        if exc.status == 404:
+            return None
+        raise
+    body: dict[str, Any] = resp.json()
+    return body
+
+
+def update_login(
+    user_id: str,
+    *,
+    username: str | None = None,
+    email: str | None = None,
+    email_verified: bool | None = None,
+    first_name: str | None = None,
+) -> None:
+    """One partial update of the sign-in data (X9.3): only the given fields change, so the
+    username, the e-mail and its verified mark move together or not at all."""
+    body: dict[str, Any] = {}
+    if username is not None:
+        body["username"] = username
+    if email is not None:
+        body["email"] = email
+    if email_verified is not None:
+        body["emailVerified"] = email_verified
+    if first_name is not None:
+        body["firstName"] = first_name
+    if body:
+        _request("PUT", f"/users/{user_id}", json=body)
+
+
 def set_email(user_id: str, email: str, *, verified: bool = True) -> None:
     """Add or change the email only; the username (a mobile number, say) stays."""
     _request("PUT", f"/users/{user_id}", json={"email": email, "emailVerified": verified})

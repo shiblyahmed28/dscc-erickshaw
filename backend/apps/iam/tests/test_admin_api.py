@@ -284,7 +284,8 @@ def test_permission_catalogue(admin):
     # X8.2: + notification.sms_log_view (the SMS log);
     # X9.1 H.4 (4): + settings.dscc.chassis, settings.dscc.refund (the two settings groups that
     # moved to the module that uses them)
-    assert len(body) == 153 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # 153 + the eight citizen-account permissions of X9.3 (one page, seven actions)
+    assert len(body) == 161 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

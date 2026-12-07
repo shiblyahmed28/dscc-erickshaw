@@ -77,6 +77,10 @@ const NotificationsPage = lazy(() => import('@/features/notify/pages/Notificatio
 const NotificationMatrixPage = lazy(() => import('@/features/notify/pages/NotificationMatrixPage'))
 const SmsOutboxPage = lazy(() => import('@/features/notify/pages/SmsOutboxPage'))
 const SmsLogPage = lazy(() => import('@/features/notify/pages/SmsLogPage'))
+const CitizenAccountsPage = lazy(
+  () => import('@/features/citizenAccounts/pages/CitizenAccountsPage'),
+)
+const CitizenAccountPage = lazy(() => import('@/features/citizenAccounts/pages/CitizenAccountPage'))
 const NotificationSettingsPage = lazy(
   () => import('@/features/notify/pages/NotificationSettingsPage'),
 )
@@ -193,6 +197,18 @@ export const routes: RouteObject[] = [
       guarded('admin/audit', 'page.audit', <AuditLogPage />, 'nav:item.audit'),
       guarded('admin/sms-log', 'notification.sms_log_view', <SmsLogPage />, 'nav:item.smsLog'),
       guarded('users', 'page.users', <UsersPage />, 'nav:item.users'),
+      guarded(
+        'citizen-accounts',
+        'page.citizen_accounts',
+        <CitizenAccountsPage />,
+        'nav:item.citizenAccounts',
+      ),
+      guarded(
+        'citizen-accounts/:id',
+        'page.citizen_accounts',
+        <CitizenAccountPage />,
+        'nav:item.citizenAccounts',
+      ),
       guarded('users/new', 'user.manage', <UserCreatePage />, 'iam:users.new'),
       guarded('users/:id', 'page.users', <UserDetailPage />, 'nav:item.users'),
       {

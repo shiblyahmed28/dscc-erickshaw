@@ -587,3 +587,8 @@ The rules above describe what is wanted. This section says what the system does 
 - One officer approval issues `DL-YYYY-NNNNNN`, valid `DRIVER_LICENCE_VALIDITY_MONTHS` (12) months, with a PDF.
 - **No fee is configured.** Expiry does not change the status or the PDF; there is no suspension or renewal; there is no screen and no citizen application. A driver identity card (P2.4) is a different thing and works.
 - **X6.3 retires this for new work.** It is a parallel system, not the DSCC driving licence (which is `licensing.Licence` of the kind `DRIVING`, X6.3). The type can no longer be created (`DRIVER_CARD_RETIRED`, `APPLICATION_TYPE_RETIRED`), its policy is **closed, not deleted**, and the old rows and the old PDF stay **readable**. The `DriverProfile` model is **kept** — it is the profile the new licence links to.
+
+## Citizen account management (X9.3)
+
+- A mobile account's Keycloak username is its local mobile; changing the mobile changes the username, and the citizen signs in with the new number at once. The new contact counts as verified by the officer (named in the audit); the old contact is told. The date of birth taken from a verified NID cannot be edited.
+- Lock logs the citizen out and blocks sign-in; unlock restores it. A temporary password forces a change at the next sign-in. Relinking keeps the old link in the history.

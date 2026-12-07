@@ -31,6 +31,7 @@ import {
   Settings,
   ShieldAlert,
   Undo2,
+  UserSearch,
   UserSquare,
   Users,
   UsersRound,
@@ -564,6 +565,15 @@ const GROUPS: GroupDefinition[] = [
         icon: Users,
         permission: 'page.users',
         phase: 'P1.2',
+        ready: true,
+      },
+      {
+        // X9.3: the accounts citizens made at /citizen/ (sign-up or counter)
+        key: 'citizenAccounts',
+        path: '/citizen-accounts',
+        icon: UserSearch,
+        permission: 'page.citizen_accounts',
+        phase: 'X9.3',
         ready: true,
       },
       {

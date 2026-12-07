@@ -256,6 +256,8 @@ A text message is a **short English sentence** (at most 60 characters, the `DSCC
 
 **Audit log.** Every write (create, change, approval, payment) records who, when, what and the before/after values, personal data in full; only secrets (passwords, one-time codes, tokens, keys) show as hidden. Auditors and admins can filter and export it. Entries cannot be edited or deleted.
 
+**Citizen accounts (X9.3).** *Settings → Citizen accounts* (`page.citizen_accounts`): search a citizen by name, mobile, e-mail, application, registration or licence number (or NID), open the profile and see the applications, licences, vehicles, payments, cases, messages and history. Buttons appear only for the permissions you hold: edit details, change sign-in (mobile, e-mail, username — a reason is needed), send a reset link by SMS or e-mail, temporary password (super administrator only), lock / unlock, sign out everywhere, link to another person. Every action is in the audit log.
+
 ---
 
 ## 15. The public homepage (H1)

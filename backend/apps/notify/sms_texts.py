@@ -39,6 +39,11 @@ SMS_TEXTS: dict[str, str] = {
     "booking.no_show": "Inspection missed. Book a new time in the portal.",
     "booking.reminder_day": "Inspection tomorrow at {{ start_time }}.",
     "booking.reminder_soon": "Inspection today at {{ start_time }}.",
+    # ---- X9.3: an officer changed a citizen account
+    "citizen_account.contact_changed": "Your login details were changed.",
+    "citizen_account.password_reset_by_officer": "A password reset link was sent to you.",
+    "citizen_account.locked": "Your account was locked. Call the office.",
+    "citizen_account.unlocked": "Your account is open again.",
     # ---- the appointments
     "appointment.scheduled": "{{ purpose }} on {{ scheduled_on }} at {{ start_time }}.",
     "appointment.changed": "New time: {{ scheduled_on }} at {{ start_time }}.",

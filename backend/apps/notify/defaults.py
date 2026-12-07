@@ -566,6 +566,75 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # X9.3: an officer changed a citizen account (told to the account itself)
+    "citizen_account.contact_changed": (
+        [("ACCOUNT_HOLDER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "আপনার লগইন তথ্য বদলানো হয়েছে",
+                "Your sign-in details were changed",
+                "প্রিয় {{ recipient_name }},\n\n{{ city_short }} আপনার অ্যাকাউন্টের লগইন তথ্য ({{ changed }}) বদলে দিয়েছে। এটি আপনার জানা না থাকলে অবিলম্বে {{ city_short }}-এর সাথে যোগাযোগ করুন।",
+                "Dear {{ recipient_name }},\n\n{{ city_short }} changed the sign-in details of your account ({{ changed }}). If you did not expect this, contact {{ city_short }} at once.",
+            ),
+            "IN_APP": Text(
+                "লগইন তথ্য বদলানো হয়েছে",
+                "Sign-in details changed",
+                "{{ changed }}",
+                "{{ changed }}",
+            ),
+        },
+    ),
+    "citizen_account.password_reset_by_officer": (
+        [("ACCOUNT_HOLDER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "পাসওয়ার্ড রিসেটের লিংক পাঠানো হয়েছে",
+                "A password reset link was sent to you",
+                "প্রিয় {{ recipient_name }},\n\n{{ city_short }}-এর একজন কর্মকর্তা আপনার অনুরোধে পাসওয়ার্ড রিসেটের লিংক পাঠিয়েছেন। লিংকটি ২৪ ঘণ্টা চলবে এবং একবারই ব্যবহার করা যাবে।",
+                "Dear {{ recipient_name }},\n\nAn officer of {{ city_short }} sent you a password reset link. It works once and for 24 hours.",
+            ),
+            "IN_APP": Text(
+                "পাসওয়ার্ড রিসেটের লিংক পাঠানো হয়েছে",
+                "Password reset link sent",
+                "২৪ ঘণ্টার মধ্যে একবার ব্যবহার করুন।",
+                "Use it once within 24 hours.",
+            ),
+        },
+    ),
+    "citizen_account.locked": (
+        [("ACCOUNT_HOLDER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "আপনার অ্যাকাউন্ট লক করা হয়েছে",
+                "Your account was locked",
+                "প্রিয় {{ recipient_name }},\n\nআপনার অ্যাকাউন্টে প্রবেশ আপাতত বন্ধ করা হয়েছে। বিস্তারিত জানতে {{ city_short }}-এর সাথে যোগাযোগ করুন।",
+                "Dear {{ recipient_name }},\n\nSign-in to your account has been blocked for now. Contact {{ city_short }} for details.",
+            ),
+            "IN_APP": Text(
+                "অ্যাকাউন্ট লক করা হয়েছে",
+                "Account locked",
+                "যোগাযোগ করুন: {{ city_short }}।",
+                "Contact {{ city_short }}.",
+            ),
+        },
+    ),
+    "citizen_account.unlocked": (
+        [("ACCOUNT_HOLDER", ["EMAIL", "IN_APP"])],
+        {
+            "EMAIL": Text(
+                "আপনার অ্যাকাউন্ট আবার চালু হয়েছে",
+                "Your account is open again",
+                "প্রিয় {{ recipient_name }},\n\nআপনার অ্যাকাউন্টে আবার প্রবেশ করা যাবে।",
+                "Dear {{ recipient_name }},\n\nYou can sign in to your account again.",
+            ),
+            "IN_APP": Text(
+                "অ্যাকাউন্ট আনলক করা হয়েছে",
+                "Account unlocked",
+                "আবার প্রবেশ করতে পারবেন।",
+                "You can sign in again.",
+            ),
+        },
+    ),
     "payment.failed": (
         [("OWNER", ["EMAIL", "IN_APP"])],
         {

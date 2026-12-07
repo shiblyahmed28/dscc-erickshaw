@@ -211,3 +211,12 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - **Chassis misuse protection (X2.2 + X5.4, ADR-X44):** the citizen's silent check (above) works on the manufacturer's sale record. The sale code is made with a cryptographic random generator, returned once (`Cache-Control: no-store`, not kept in the browser's query cache), printed on a PDF that is never stored, and kept only as a keyed hash; it is never audited or logged. A buyer NID is stored encrypted + hash + last 4 and comes in a POST body. Every refused check writes one attempt row (`fleet_chassis_claim_attempt`), also for unknown numbers, and the answer is identical before and after a freeze. Repeated wrong checks or a duplicate number freeze the chassis and alert DSCC and the Police. **Residual:** whoever knows an approved chassis number can freeze it by guessing (by design; the check is rate limited per user and address).
 
 **Citizen transfer by NID (Phase W8 audit).** Whatever is wrong with the named buyer (not registered, too young, over the NID limit), the portal gives the same refusal with no data, and a successful request returns no officer flags.
+
+## X9.3 Citizen account management (officer side)
+
+- Citizen accounts only; permissions per action (`citizen_account.*`); the temporary password is super-admin only, shown once (`no-store`), never stored, logged or audited.
+- Keycloak is changed first and undone if the database step fails (ADR-X78); every action is audited (old → new, reason, officer). A login change, a lock and an unlock need a reason.
+- A NID search is a POST body; the export has no NID filter. A per-officer hourly cap (`CITIZEN_ACCOUNT_CHANGES_PER_HOUR`) applies.
+- The realm allows a username change (`editUsernameAllowed=true`) because Keycloak refuses it otherwise; citizens have no screen that edits it.
+- **Scope of the page (review of X9.3).** `page.citizen_accounts` is a city-wide permission: accounts have no zone, and the licences, cases, messages and history tabs show the person's records whatever the zone. Applications, vehicles, invoices and payments are narrowed to the viewer's scope. Give the permission with scope ALL only to people who may see the whole person.
+- A pure 10/13/17 digit text in the free-text search is refused on GET (`NID_IN_QUERY`); the page sends it as a POST NID search. A username must be 3–64 letters, digits, `-` or `_` and must not look like a mobile number or an e-mail (it could shadow another person's sign-in).

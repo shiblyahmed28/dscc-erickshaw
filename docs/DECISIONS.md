@@ -2399,3 +2399,11 @@ copied `ACTIVE`, so a card that ended in 2025 was valid to 2029.
 correct the register's date of birth after the creation (`test_x61_*`, `test_x6_audit_regressions`);
 the counter test that expected 201 for a child now expects 422 and nothing left behind. The
 migration-reverse case for `licensing` goes back to `0007` (back to `0008` was a no-op).
+
+### ADR-X78 Keycloak is the source of truth for a citizen's sign-in; the officer's changes go to Keycloak first, then the database (X9.3, 2026-12-07)
+
+- **Context.** An officer may change a citizen's mobile, e-mail or username, lock the account, or set a password. The username, e-mail, password and "enabled" flag live in Keycloak; Django mirrors the e-mail and the phone.
+- **Decision.** Every such change calls Keycloak **first**, re-reads the user when the username changed (a silent no-op is an error), then writes the database in one transaction. If the database step fails, the Keycloak change is undone and the officer gets a 503; the account is never left half changed. A mobile account's username is the local mobile (`01…`), so a mobile change changes the username, and the new contact is marked "verified by officer" (named in the audit row). The old contact is told that the sign-in changed (no new contact in the text). A reason is required for a login change, a lock and an unlock.
+- **Temporary password** (super administrator only; `dscc_admin` lacks `citizen_account.set_password`): 16 random characters, set as temporary in Keycloak (a change is forced at the next sign-in) and every session is ended. It is shown once, in a `no-store` response, and is never stored, logged or audited. The usual way is the one-time reset link, which any holder of `citizen_account.reset_password` may send.
+- **Realm change.** Keycloak refuses any username change while `editUsernameAllowed` is false, so the realm sets it to true (`realm-dscc.json`, `configure.sh`). Citizens have no account page that edits their username; only the `backend-admin` client does, and each change is audited. A per-officer hourly cap (`CITIZEN_ACCOUNT_CHANGES_PER_HOUR`, default 60) limits mistakes and abuse.
+- **Search.** A NID search is a POST body (hard rule 2); the list GET never takes a NID, and the CSV export has no NID filter.

@@ -286,7 +286,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 148 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 155 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 12 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
@@ -297,9 +297,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `verification_officer` | Verification officer | DSCC | 30 | 28 |
 | `officer` | Officer | DSCC | 20 | 40 |
 | `collection_desk` | Collection desk | DSCC | 15 | 19 |
-| `data_entry_operator` | Data entry operator | DSCC | 10 | 20 |
+| `data_entry_operator` | Data entry operator | DSCC | 10 | 22 |
 | `report_viewer` | Report viewer | DSCC | 5 | 8 |
-| `auditor` | Auditor | DSCC | 0 | 36 |
+| `auditor` | Auditor | DSCC | 0 | 37 |
 | `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 13 |
 | `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 6 |
 | `police_admin` | Police administrator | POLICE | 70 | 45 |
@@ -308,9 +308,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 22 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 153 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 161 |
 
-### Permissions (153) and the default roles that hold them
+### Permissions (161) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -318,6 +318,13 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `assistant.use` | administration | ACTION | Use assistant | auditor, case_officer, cro, dscc_admin, finance_officer, officer, police_admin, police_countersigner, police_inspector, verification_officer |
 | `audit.view` | administration | ACTION | View audit data | auditor, dscc_admin |
+| `citizen_account.edit_login` | administration | ACTION | Change a citizen's login details | dscc_admin |
+| `citizen_account.edit_profile` | administration | ACTION | Edit a citizen's personal details | dscc_admin |
+| `citizen_account.lock` | administration | ACTION | Lock and unlock a citizen account | dscc_admin |
+| `citizen_account.logout` | administration | ACTION | Sign a citizen out everywhere | dscc_admin |
+| `citizen_account.relink` | administration | ACTION | Link a citizen account to another person | dscc_admin |
+| `citizen_account.reset_password` | administration | ACTION | Send a citizen a password reset link | data_entry_operator, dscc_admin |
+| `citizen_account.set_password` | administration | ACTION | Set a citizen's temporary password | (super_admin only) |
 | `data.import` | administration | ACTION | Import data | dscc_admin |
 | `file.upload` | administration | ACTION | Upload files | case_officer, collection_desk, committee_chair, committee_member, cro, data_entry_operator, dl_examiner, dl_issuing_officer, dscc_admin, finance_officer, garage_inspector, licence_issuer, licence_verification_officer, manufacturer_admin, manufacturer_user, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer, verification_officer |
 | `geo.area_add_unlisted` | administration | ACTION | Add unlisted areas | cro, dscc_admin, verification_officer |
@@ -331,6 +338,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `org.manage` | administration | ACTION | Manage organisations | dscc_admin |
 | `org.user_manage` | administration | ACTION | Manage the organisation's users | dscc_admin, manufacturer_admin, police_admin |
 | `page.audit` | administration | PAGE | Audit log | auditor, dscc_admin |
+| `page.citizen_accounts` | administration | PAGE | Citizen accounts | auditor, data_entry_operator, dscc_admin |
 | `page.roles` | administration | PAGE | Roles & permissions | auditor, dscc_admin, manufacturer_admin, police_admin |
 | `page.settings` | administration | PAGE | Settings & rules | auditor, dscc_admin |
 | `page.users` | administration | PAGE | Users | auditor, dscc_admin, manufacturer_admin, police_admin |

@@ -49,6 +49,23 @@ def for_user(user: User) -> Recipient:
     )
 
 
+def for_account(user: User) -> Recipient:
+    """The citizen account itself: its own e-mail (not the placeholder of a mobile-only account) and
+    its own mobile, which an officer may have changed since the person's record was made (X9.3)."""
+    from apps.iam import contact
+
+    base = for_user(user)
+    return Recipient(
+        user=user,
+        person=base.person,
+        lang=base.lang,
+        email=user.email if contact.has_real_email(user.email) else "",
+        mobile=user.phone or base.mobile,
+        name_bn=base.name_bn,
+        name_en=base.name_en,
+    )
+
+
 def for_person(person: Person | None) -> Recipient | None:
     """The person's own account when they have one (in-app + their language), else the person."""
     if person is None:
@@ -157,6 +174,8 @@ def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
     elif audience == "EVENT_ORGANISATION":
         code = str(ctx.values.get("organisation_code") or "")
         out = [for_user(u) for u in users_of_organisation(code)] if code else []
+    elif audience == "ACCOUNT_HOLDER":  # X9.3: told even when the account was just locked
+        out = [for_account(ctx.to_user)] if ctx.to_user else []
     elif audience == "ESCALATION_SOURCE":
         out = [for_user(ctx.from_user)] if ctx.from_user else []
     elif audience == "EVENT_REQUESTER":

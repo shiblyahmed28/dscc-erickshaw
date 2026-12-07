@@ -1145,6 +1145,37 @@ for _code in ("appointment.scheduled", "appointment.changed", "appointment.cance
     event(_code, APPOINTMENT_VARS)(_appointment_context)
 
 
+ACCOUNT_VARS = {
+    "changed": ("What was changed (mobile, e-mail or username)", "কী বদলানো হয়েছে"),
+    "channel": ("The channel the link was sent by", "যে মাধ্যমে লিংক পাঠানো হয়েছে"),
+}
+
+
+def _account_context(payload: dict[str, Any]) -> EventContext | None:
+    """X9.3: an officer changed a citizen account. Told to the account itself, never with the
+    contact, the password or the officer's name in the message."""
+    account = User.objects.select_related("person").filter(pk=_id(payload, "user_id")).first()
+    if account is None:
+        return None
+    return EventContext(
+        values={
+            "changed": str(payload.get("changed", ""))[:60],
+            "channel": str(payload.get("channel", ""))[:10],
+        },
+        to_user=account,
+        citizen_path="/citizen/home",
+    )
+
+
+for _code in (
+    "citizen_account.contact_changed",
+    "citizen_account.password_reset_by_officer",
+    "citizen_account.locked",
+    "citizen_account.unlocked",
+):
+    event(_code, ACCOUNT_VARS)(_account_context)
+
+
 COMMITTEE_VARS = {
     "application_no": ("Application number", "আবেদন নম্বর"),
     "committee_name": ("Committee", "কমিটি"),

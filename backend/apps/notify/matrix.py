@@ -32,6 +32,7 @@ COLUMN_NAMES = {
     "ESCALATION_SOURCE": ("কর্মকর্তা (যার কাছ থেকে)", "Escalation source"),
     "ASSIGNED_OFFICERS": ("দায়িত্বপ্রাপ্ত কর্মকর্তা", "Assigned officers"),
     "COMMITTEE_MEMBERS": ("কমিটির সদস্য", "Committee members"),
+    "ACCOUNT_HOLDER": ("অ্যাকাউন্টের মালিক", "Account holder"),
 }
 
 

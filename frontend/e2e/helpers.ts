@@ -293,3 +293,14 @@ export function banglaTag(text: string): string {
     .map((c) => (c >= 'a' && c <= 'z' ? letters.charAt(c.charCodeAt(0) - 97) : c))
     .join('')
 }
+
+/** Keycloak id of a user by **username** (a citizen who signed up by mobile has no e-mail there). */
+export async function findKeycloakUserIdByUsername(username: string): Promise<string> {
+  const token = await adminToken()
+  const res = await fetch(
+    `${KC}/admin/realms/dscc/users?username=${encodeURIComponent(username)}&exact=true`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  )
+  const users = (await res.json()) as Array<{ id: string }>
+  return users[0]?.id ?? ''
+}

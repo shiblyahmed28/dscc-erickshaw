@@ -2372,6 +2372,49 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ফি পরিশোধিত হওয়ার আগে লাইসেন্স ইস্যু করা যাবে না।",
         "The licence cannot be issued before the fee is paid.",
     ),
+    # ---- X9.3: citizen account management (officer side)
+    "CITIZEN_ACCOUNT_REASON_REQUIRED": (
+        "কারণ লিখতে হবে।",
+        "A reason must be given.",
+    ),
+    "CITIZEN_ACCOUNT_RATE_LIMIT": (
+        "এক ঘণ্টায় নাগরিক অ্যাকাউন্টে পরিবর্তনের সীমা ({limit}) পূর্ণ হয়েছে। পরে আবার চেষ্টা করুন।",
+        "The limit of {limit} citizen-account changes an hour is reached. Try again later.",
+    ),
+    "CITIZEN_ACCOUNT_NO_CHANGE": (
+        "কোনো পরিবর্তন দেওয়া হয়নি।",
+        "Nothing was changed.",
+    ),
+    "CITIZEN_ACCOUNT_CONTACT_TAKEN": (
+        "এই মোবাইল বা ইমেইল অন্য অ্যাকাউন্টে আছে।",
+        "This mobile or e-mail belongs to another account.",
+    ),
+    "CITIZEN_ACCOUNT_USERNAME_TAKEN": (
+        "এই ইউজারনেম অন্য অ্যাকাউন্টে আছে।",
+        "This username belongs to another account.",
+    ),
+    "CITIZEN_ACCOUNT_USERNAME_INVALID": (
+        "ইউজারনেমে ৩ থেকে ৬৪টি ইংরেজি অক্ষর, সংখ্যা, ড্যাশ বা আন্ডারস্কোর থাকবে "
+        "এবং এটি মোবাইল বা ইমেইলের মতো হবে না।",
+        "A username has 3 to 64 letters, digits, dashes or underscores "
+        "and must not look like a mobile number or an e-mail.",
+    ),
+    "CITIZEN_ACCOUNT_NO_CHANNEL": (
+        "এই মাধ্যমে পাঠানোর মতো ঠিকানা অ্যাকাউন্টে নেই।",
+        "The account has no address for this channel.",
+    ),
+    "CITIZEN_ACCOUNT_NO_LOGIN": (
+        "অ্যাকাউন্টটি লগইন ব্যবস্থার সাথে যুক্ত নয়।",
+        "The account is not linked to the sign-in service.",
+    ),
+    "CITIZEN_ACCOUNT_DOB_FROM_NID": (
+        "জন্ম তারিখ এনআইডি যাচাই থেকে এসেছে; এখান থেকে বদলানো যাবে না।",
+        "The date of birth comes from the NID check and cannot be changed here.",
+    ),
+    "NID_IN_QUERY": (
+        "এনআইডি ঠিকানায় (URL) দেওয়া যাবে না; খোঁজার ফরমে লিখুন।",
+        "A NID must not be sent in the address; use the search form.",
+    ),
 }
 
 
