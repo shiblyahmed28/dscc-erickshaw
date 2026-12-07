@@ -42,7 +42,7 @@ def staff(django_user_model, role_code, email):
 
 @pytest.fixture
 def verifier(django_user_model, acme):
-    return staff(django_user_model, "verification_officer", "verifier@dscc.local")
+    return staff(django_user_model, "officer", "verifier@dscc.local")
 
 
 @pytest.fixture
@@ -265,9 +265,9 @@ def test_the_review_roles_are_seeded_and_configurable(django_user_model):
     from apps.iam.registry import DEFAULT_ROLES
 
     roles = {r.code: r.permissions for r in DEFAULT_ROLES}
-    assert {"chassis.verify", "page.chassis_review"} <= set(roles["verification_officer"])
+    assert {"chassis.verify", "page.chassis_review"} <= set(roles["officer"])
     assert {"chassis.approve", "page.chassis_review"} <= set(roles["cro"])
-    assert "chassis.approve" not in roles["verification_officer"]
+    assert "chassis.approve" not in roles["officer"]
     assert "chassis.verify" not in roles["cro"]
     assert "chassis.verify" not in roles["manufacturer_user"]
 

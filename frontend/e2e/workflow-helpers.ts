@@ -513,7 +513,7 @@ export async function issueViaApi(page: Page, app: { id: string; no: string }): 
   await payStageInvoice(page, app)
   await waitForState(page, app.id, 'UNDER_DSCC_VERIFICATION')
   await verifyDocuments(page, app.id)
-  await approveTask(page, app.no, 'verification_officer')
+  await approveTask(page, app.no, 'officer')
   await waitForState(page, app.id, 'AWAITING_FINAL_APPROVAL')
   await approveGarage(page, app.id)
   await approveTask(page, app.no, 'cro', {

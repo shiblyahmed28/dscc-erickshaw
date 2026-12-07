@@ -42,7 +42,7 @@ const withLine = (rows: InvoiceRow[], prefix: string) =>
 async function officer(page: Page) {
   await page.goto('/officer/')
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
-  return grantRoles(page, ['data_entry_operator', 'verification_officer', 'police_inspector'])
+  return grantRoles(page, ['data_entry_operator', 'officer', 'police_inspector'])
 }
 
 test('the form fee is paid by the receipt and an unpaid fitness fee blocks the inspection', async ({

@@ -421,7 +421,7 @@ def test_countersign_and_approve_run_in_one_transaction(
     # the submission), then the DSCC verification officer
     app.refresh_from_db()
     assert app.state == "UNDER_DSCC_VERIFICATION"
-    assert open_task(app, "verification_officer") is not None
+    assert open_task(app, "officer") is not None
     with pytest.raises(BusinessRuleError) as e:  # nothing waits any more
         fitness.countersign_and_approve(actor=case["traffic"], task=done)
     assert e.value.code in {"FITNESS_NOT_PENDING", "TASK_NOT_OPEN"}
@@ -487,7 +487,7 @@ def test_the_api_covers_the_inspection_flow_and_the_scope_rules(case, person):
         f"{URL}inspections/", {"vehicle": str(case["vehicle"].pk)}, format="json"
     )
     assert other.status_code == 404
-    assert api(person("verification_officer")).get(f"{URL}inspections/").status_code == 403
+    assert api(person("officer")).get(f"{URL}inspections/").status_code == 403
     assert api(case["traffic"]).post(f"{URL}inspections/", {}, format="json").status_code == 403
 
 

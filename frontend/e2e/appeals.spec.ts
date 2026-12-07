@@ -25,11 +25,10 @@ test('a rejection gets a letter, the counter files an appeal and the rank rule h
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
     'data_entry_operator',
-    'verification_officer',
+    'officer',
     'police_inspector',
     'police_countersigner',
     'cro',
-    'officer',
   ])
   try {
     const app = await submitCounterApplication(page, tag)

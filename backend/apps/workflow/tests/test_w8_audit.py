@@ -58,9 +58,7 @@ def subscribed(code, handler, payload):
 
 def approve(person, app):
     verify_docs(app)
-    return approvals.approve(
-        actor=person("verification_officer"), task=open_task(app, "verification_officer")
-    )
+    return approvals.approve(actor=person("officer"), task=open_task(app, "officer"))
 
 
 def failed_gates(person, app) -> list[str]:
@@ -207,9 +205,7 @@ def test_the_proof_must_be_marked_verified(issued, person):
     app = request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "Proved"})
     pay_invoice(issued["world"].actor, app, "OWNER_CHANGE")
     with pytest.raises(BusinessRuleError) as err:
-        approvals.approve(
-            actor=person("verification_officer"), task=open_task(app, "verification_officer")
-        )
+        approvals.approve(actor=person("officer"), task=open_task(app, "officer"))
     assert err.value.data["gates"] == ["NAME_PROOF_VERIFIED"]
     approve(person, app)
     app.refresh_from_db()

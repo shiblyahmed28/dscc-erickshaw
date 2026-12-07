@@ -30,7 +30,7 @@ REVIEW: Step = (
     1,
     "নথি ও এনআইডি যাচাই",
     "Document and NID verification",
-    "verification_officer",
+    "officer",
     StepMode.ANY_ONE,
     5,
     ["DOCS_VERIFIED"],
@@ -130,7 +130,7 @@ def _service_steps(fee: str, gates: list[str]) -> list[dict]:
             name_en="DSCC verification",
             stage_kind=StageKind.TASK,
             organisation_kind="DSCC",
-            role="verification_officer",
+            role="officer",
             gates=gates,
             allow_reject=True,
             entry_state=S.UNDER_DSCC_VERIFICATION,
@@ -176,7 +176,7 @@ NEW_REGISTRATION: list[dict] = [
          stage_kind=StageKind.PAYMENT, organisation_kind="CITIZEN", fee_code="REG_BY_SEATS",
          entry_state=S.REGISTRATION_FEE_DUE, done_state=S.REGISTRATION_FEE_PAID),
     dict(code="VERIFICATION", name_bn="ডিএসসিসি যাচাই", name_en="DSCC verification",
-         stage_kind=StageKind.TASK, organisation_kind="DSCC", role="verification_officer",
+         stage_kind=StageKind.TASK, organisation_kind="DSCC", role="officer",
          gates=["DOCS_VERIFIED"], allow_reject=True, auto_skip_rule="STRAIGHT_THROUGH_TO_CRO",
          entry_state=S.UNDER_DSCC_VERIFICATION),
     dict(code="FINAL_APPROVAL", name_bn="চূড়ান্ত অনুমোদন", name_en="Final approval",
@@ -315,7 +315,7 @@ def seed_fitness_renewal(stdout: Any = None) -> bool:
 # the chain is submit → verification → decision → licence fee (where one exists) → ISSUE_LICENCE.
 # X3.3, X3.4 and the modules (X5 to X7) add appointments, checklists and committee rounds to them.
 def _licence_steps(
-    licence_fee: str = "", *, verifier: str = "verification_officer", committee: bool = False
+    licence_fee: str = "", *, verifier: str = "officer", committee: bool = False
 ) -> list[dict]:
     after_decision = S.LICENCE_FEE_DUE if licence_fee else S.AWAITING_ISSUE
     steps: list[dict] = [
@@ -633,7 +633,7 @@ def _licence_chain(app_type: str, fee: str) -> list[dict]:
 _OLD_MANUFACTURER_CHAINS = (
     [
         ("SUBMIT", ""),
-        ("VERIFICATION", "verification_officer"),
+        ("VERIFICATION", "officer"),
         ("DECISION", "cro"),
         ("LICENCE_FEE", ""),
         ("ISSUE", ""),
@@ -650,7 +650,7 @@ _OLD_MANUFACTURER_CHAINS = (
 
 # X3.2's generic model approval chain (an officer decided; X5.3 replaced it)
 _OLD_MODEL_CHAINS = (
-    [("SUBMIT", ""), ("VERIFICATION", "verification_officer"), ("DECISION", "cro"), ("ISSUE", "")],
+    [("SUBMIT", ""), ("VERIFICATION", "officer"), ("DECISION", "cro"), ("ISSUE", "")],
 )
 
 
@@ -660,7 +660,7 @@ _OLD_MODEL_CHAINS = (
 _OLD_DRIVING_CHAINS = (
     [
         ("SUBMIT", ""),
-        ("VERIFICATION", "verification_officer"),
+        ("VERIFICATION", "officer"),
         ("DECISION", "cro"),
         ("LICENCE_FEE", ""),
         ("ISSUE", ""),
@@ -689,7 +689,7 @@ _OLD_CHAINS: dict[str, tuple] = {
     ApplicationType.GARAGE_LICENCE: (
         [
             ("SUBMIT", ""),
-            ("VERIFICATION", "verification_officer"),
+            ("VERIFICATION", "officer"),
             ("DECISION", "cro"),
             ("LICENCE_FEE", ""),
             ("ISSUE", ""),

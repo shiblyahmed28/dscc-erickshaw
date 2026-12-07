@@ -52,7 +52,7 @@ def test_invoices_need_the_revenue_page_and_stay_inside_the_zone(overdue, person
     reg = overdue["reg"]
     inside = person("data_entry_operator")
     outside = person("data_entry_operator", zone=make_zone("Z8", "খ", "KHA"))
-    nobody = person("verification_officer")
+    nobody = person("licence_verification_officer")  # X10.1: a role without the revenue page
     ids = [i["id"] for i in rows(api(inside).get(F + "invoices/", {"registration": str(reg.pk)}))]
     assert len(ids) == 1
     assert rows(api(outside).get(F + "invoices/")) == []
@@ -161,7 +161,7 @@ def test_dues_tabs_arrears_zone_scope_and_csv(overdue, person):
     assert tiles["overdue"] == {"count": 1, "arrears": "5750.00"} and tiles["all"]["count"] == 1
     outsider = person("data_entry_operator", zone=make_zone("Z8", "খ", "KHA"))
     assert api(outsider).get(C + "dues/").json()["count"] == 0
-    assert api(person("verification_officer")).get(C + "dues/").status_code == 403
+    assert api(person("licence_verification_officer")).get(C + "dues/").status_code == 403
     csv = api(officer).get(C + "dues/", {"tab": "overdue", "export": "csv"})
     assert csv.status_code == 200 and csv["Content-Type"].startswith("text/csv")
     text = csv.content.decode()

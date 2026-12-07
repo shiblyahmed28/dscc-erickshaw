@@ -53,6 +53,9 @@ export interface AssignmentDraft {
   valid_to: string
 }
 
+/** The scopes a role assignment or a role's default zones may take in the editors (X10.1). */
+export const SCOPE_TYPES: ScopeType[] = ['ALL', 'OP_ZONE', 'WARD', 'OFFICE']
+
 export const EMPTY_ASSIGNMENT: AssignmentDraft = {
   role_id: '',
   scope_type: 'ALL',

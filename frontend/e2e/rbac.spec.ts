@@ -31,6 +31,7 @@ test('admin creates a role and a user; the user sees only what the role allows',
   await page.getByRole('checkbox', { name: 'ই-রিকশা প্রোফাইল' }).check()
   await page.getByRole('button', { name: 'রোল তৈরি করুন' }).click()
   await expect(page).toHaveURL(/\/officer\/roles\/[0-9a-f-]{36}$/)
+  await page.reload() // X10.1: what the server saved, not the form's own ticks
   await expect(page.getByRole('heading', { name: roleName })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'কাউন্টারে পরিশোধ গ্রহণ' })).not.toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'ই-রিকশা প্রোফাইল' })).toBeChecked()

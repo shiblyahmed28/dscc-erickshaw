@@ -63,7 +63,7 @@ def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW", o
     from apps.workflow import simulation
 
     r, i, t, a = (
-        person("verification_officer"),
+        person("officer"),
         person("police_inspector"),
         person("police_countersigner"),
         person("cro"),
@@ -82,15 +82,15 @@ def approved(world, person, django_capture_on_commit_callbacks, *, kind="NEW", o
     stage_chain = app.workflow_steps.filter(stage_kind="PAYMENT").exists()
     with django_capture_on_commit_callbacks(execute=True):
         if stage_chain:  # police first, then the registration fee, then DSCC verification
-            assert open_task(app, "verification_officer") is None
+            assert open_task(app, "officer") is None
             cert = pass_fitness(app, i)
             approvals.approve(actor=i, task=open_task(app, "police_inspector"))
             fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
             app = simulation.advance(app, world.actor)
             assert app.state == "UNDER_DSCC_VERIFICATION"
-            approvals.approve(actor=r, task=open_task(app, "verification_officer"))
+            approvals.approve(actor=r, task=open_task(app, "officer"))
         else:  # the older chain: verification first, then the police
-            approvals.approve(actor=r, task=open_task(app, "verification_officer"))
+            approvals.approve(actor=r, task=open_task(app, "officer"))
             cert = pass_fitness(app, i)
             approvals.approve(actor=i, task=open_task(app, "police_inspector"))
             fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))

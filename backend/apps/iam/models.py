@@ -300,12 +300,27 @@ class Role(MasterModel):
         max_length=14, choices=RoleKind.choices, default=RoleKind.DSCC
     )
     is_org_admin = models.BooleanField(default=False)  # may manage the users of its organisation
+    # X10.1 (ADR-X82): the zones a role usually works in. Only a default that pre-fills a new
+    # assignment; what a user may reach is always the assignment's own scope (UserRole)
+    default_scope_type = models.CharField(
+        max_length=16, choices=ScopeType.choices, default=ScopeType.ALL
+    )
+    default_scope_ids = ArrayField(models.UUIDField(), default=list, blank=True)
     permissions: models.ManyToManyField[Permission, RolePermission] = models.ManyToManyField(
         "Permission", through="RolePermission", related_name="roles"
     )
 
     class Meta:
         ordering = ["-rank", "code"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(default_scope_type=ScopeType.ALL, default_scope_ids__len=0)
+                    | (~Q(default_scope_type=ScopeType.ALL) & Q(default_scope_ids__len__gte=1))
+                ),
+                name="iam_role_default_scope_consistent",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.code

@@ -17,7 +17,7 @@ FAILURES = {
     "appeal.letter_failed": "PERMISSION:appeal.decide",
     "application.form_number_failed": "PERMISSION:registration.issue_documents",
     "application.stage_resume_failed": "PERMISSION:registration.issue_documents",
-    "application.fitness_failed": "ZONE_ROLE:verification_officer",
+    "application.fitness_failed": "ZONE_ROLE:officer",
     "issuance.documents_failed": "PERMISSION:registration.issue_documents",
     "rejection.letter_failed": "PERMISSION:registration.reject",
 }
@@ -36,7 +36,7 @@ def test_each_failure_event_has_a_rule_a_context_and_all_three_channels(code):
 def test_the_staff_who_can_act_are_told(code, world, person):
     call_command("seed_templates", verbosity=0)
     app = submitted(world)
-    staff = person("officer" if code != "application.fitness_failed" else "verification_officer")
+    staff = person("officer")  # X10.1: the merged Officer hears of every one of them
     log = events.emit(code, payload={"application_id": app.pk, "code": "BOOM"})
     services.handle_event(log.pk)
     mine = {m.channel for m in Message.objects.filter(event=log, recipient_user=staff)}

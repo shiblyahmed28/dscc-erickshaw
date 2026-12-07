@@ -159,7 +159,7 @@ def cro(staff):
 
 @pytest.fixture
 def renewal_officer(staff):
-    return staff("renewals@dscc.local", "verification_officer")
+    return staff("renewals@dscc.local", "officer")
 
 
 @pytest.fixture

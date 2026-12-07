@@ -534,5 +534,5 @@ def test_default_roles_hold_the_new_permissions(seeded):
 
     assert {"geo.area_manage", "geo.area_add_unlisted"} <= codes("dscc_admin")
     assert "geo.area_manage" in codes("super_admin")
-    for role in ("cro", "verification_officer"):
+    for role in ("cro", "officer"):
         assert "geo.area_add_unlisted" in codes(role) and "geo.area_manage" not in codes(role)

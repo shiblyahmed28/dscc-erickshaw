@@ -1,9 +1,10 @@
 from django.urls import path
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import SimpleRouter
 
 from . import views
 
-router = DefaultRouter()
+# X10.1: SimpleRouter, not DefaultRouter: the browsable API root was open to any signed-in user
+router = SimpleRouter()
 router.register("divisions", views.DivisionViewSet, basename="police-division")
 router.register("places", views.PlaceViewSet, basename="police-place")
 router.register("slots", views.SlotViewSet, basename="police-slot")

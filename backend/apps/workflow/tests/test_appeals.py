@@ -126,9 +126,7 @@ def test_a_peer_or_a_junior_cannot_decide_but_a_senior_can(
         appeals.decide_appeal(actor=peer, appeal=appeal, decision="UPHELD", note="same rank")
     assert e.value.code == "APPEAL_RANK_TOO_LOW"
     with pytest.raises(BusinessRuleError) as no_perm:  # a reviewer lacks the permission
-        appeals.decide_appeal(
-            actor=person("verification_officer"), appeal=appeal, decision="UPHELD", note="x"
-        )
+        appeals.decide_appeal(actor=person("officer"), appeal=appeal, decision="UPHELD", note="x")
     assert no_perm.value.code == "APPEAL_NOT_ALLOWED"
     with pytest.raises(BusinessRuleError):  # even the rejecter cannot decide their own rejection
         appeals.decide_appeal(actor=case["cro"], appeal=appeal, decision="UPHELD", note="me")
@@ -235,7 +233,7 @@ def test_the_officer_inbox_is_scoped_and_needs_the_permission(case, django_user_
     rows = admin.get(A, {"status": "pending"}).json()["results"]
     assert [r["appeal_no"] for r in rows] == [appeal.appeal_no]
     assert rows[0]["can_decide"] is True and rows[0]["reason_en"] == REASON_EN
-    assert api(person("verification_officer")).get(A).status_code == 403
+    assert api(person("officer")).get(A).status_code == 403
     elsewhere = api(person("dscc_admin", zone=make_zone("Z1", "ক", "KA")))
     assert elsewhere.get(A).json()["results"] == []
     assert elsewhere.get(f"{A}{appeal.pk}/").status_code == 404

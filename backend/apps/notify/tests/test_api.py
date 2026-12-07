@@ -66,7 +66,7 @@ def body(**over):
 
 
 def test_templates_and_rules_need_the_management_permission(person, admin):
-    reviewer = api(person("verification_officer"))
+    reviewer = api(person("officer"))
     for path in ("templates/", "event-rules/", "messages/", "meta/"):
         assert reviewer.get(N + path).status_code == 403, path
     assert api(admin).get(N + "templates/").status_code == 200
@@ -217,7 +217,7 @@ def test_the_delivery_log_filters_masks_addresses_and_resends(world, admin):
 
 def test_each_user_reads_and_clears_only_their_own_inbox(world, person, django_user_model):
     app = submitted(world)
-    reviewer, other = person("verification_officer"), person("verification_officer")
+    reviewer, other = person("officer"), person("officer")
     log = events.emit("application.submitted", payload={"application_id": app.pk})
     services.handle_event(log.pk)
     mine = api(reviewer)

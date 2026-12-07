@@ -95,13 +95,13 @@ def test_waiting_for_the_office_is_not_on_the_citizens_to_do_list(online):
     assert tr["waiting_for"]["party"] == "DSCC"
     assert c.get(f"{C}actions/").json() == []
     text = json.dumps(tr, default=str)
-    assert o["verification_officer"].email not in text  # never a name or an address
+    assert o["officer"].email not in text  # never a name or an address
 
 
 def test_a_returned_application_asks_the_citizen_to_answer(online):
     o = online
     approvals.return_for_correction(
-        actor=o["verification_officer"], task=o["task"], reason="Your NID copy is unreadable"
+        actor=o["officer"], task=o["task"], reason="Your NID copy is unreadable"
     )
     c = api(o["citizen"])
     step = c.get(f"{C}applications/{o['id']}/tracker/").json()["next_step"]
@@ -131,7 +131,7 @@ def test_the_email_of_a_state_change_ends_with_the_next_step(online):
 
     o = online
     approvals.return_for_correction(
-        actor=o["verification_officer"], task=o["task"], reason="Your NID copy is unreadable"
+        actor=o["officer"], task=o["task"], reason="Your NID copy is unreadable"
     )
     app = Application.objects.get(pk=o["id"])
     values = {**catalogue._application_context(app).values, "recipient_name": "Rahim"}

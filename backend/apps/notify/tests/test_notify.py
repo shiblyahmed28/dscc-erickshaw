@@ -134,8 +134,8 @@ def test_submitting_notifies_the_applicant_by_email_and_in_app_and_the_zone_revi
     owner = app.applicant_person
     owner.email = "owner@example.com"
     owner.save()
-    reviewer = person("verification_officer")
-    other_zone_reviewer = person("verification_officer", zone=make_zone("Z1", "ক", "KA"))
+    reviewer = person("officer")
+    other_zone_reviewer = person("officer", zone=make_zone("Z1", "ক", "KA"))
     log = emit("application.submitted", application_id=app.pk)
     created = services.handle_event(log.pk)
     rows = Message.objects.filter(event=log)
@@ -235,8 +235,8 @@ def test_an_edited_template_changes_the_next_message(world, app, django_user_mod
 def test_task_assignees_are_the_eligible_users_and_exclude_the_excluded_one(
     world, app, person, django_capture_on_commit_callbacks
 ):
-    first, second = person("verification_officer"), person("verification_officer")
-    elsewhere = person("verification_officer", zone=make_zone("Z1", "ক", "KA"))
+    first, second = person("officer"), person("officer")
+    elsewhere = person("officer", zone=make_zone("Z1", "ক", "KA"))
     task = open_task(app)
     ctx = catalogue.build("task.assigned", {"task_id": task.pk, "application_id": app.pk})
     assert ctx is not None
@@ -397,7 +397,7 @@ def test_a_retry_waits_for_its_time_and_the_sweeper_picks_it_up(world, app, monk
 
 
 def test_in_app_messages_are_not_resendable(world, app, person):
-    person("verification_officer")
+    person("officer")
     log = emit("application.submitted", application_id=app.pk)
     services.handle_event(log.pk)
     in_app = Message.objects.get(event=log, channel="IN_APP")

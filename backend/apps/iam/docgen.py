@@ -20,6 +20,8 @@ from .registry import DEFAULT_ROLES, PERMISSIONS
 # which section goes into which document (paths from the repository root)
 DOCUMENTS: dict[str, str] = {
     "rbac": "docs/RBAC.md",
+    "rbac_endpoints": "docs/RBAC.md",  # X10.1: permission -> the API operations that need it
+    "role_matrix": "docs/RBAC.md",  # X10.1: the tested role matrix (apps/iam/role_matrix.py)
     "api": "docs/API.md",
     "database": "DATABASE.md",
 }
@@ -293,7 +295,56 @@ def render_database_enums() -> str:
     )
 
 
-RENDERERS = {"rbac": render_rbac, "api": render_api, "database": render_database}
+def render_rbac_endpoints() -> str:
+    """X10.1: every permission with the API operations that accept it (any one of several codes
+    named on an operation is enough). The other kinds of access (public, signed-in, citizen) are
+    listed in the endpoint walk's allowlist (``iam/tests/test_x101_rbac.py``)."""
+    by_code: dict[str, list[str]] = {}
+    for path, method, access in endpoints():
+        for code in re.findall(r"`([a-z_]+\.[a-z_.]+)`", access.split(";")[0]):
+            by_code.setdefault(code, []).append(f"{method} `{path}`")
+    rows = [(f"`{code}`", "<br>".join(ops)) for code, ops in sorted(by_code.items())]
+    unused = sorted({p.code for p in PERMISSIONS} - set(by_code))
+    return "\n".join(
+        [
+            f"{len(rows)} permissions guard API operations. The others guard pages, menu items, "
+            "fields or checks inside a service (no operation names them directly): "
+            + ", ".join(f"`{c}`" for c in unused)
+            + ".",
+            "",
+            _table(("Permission", "API operations"), rows),
+        ]
+    )
+
+
+def render_role_matrix() -> str:
+    from .role_matrix import MATRIX
+
+    def codes(items: tuple[str, ...]) -> str:
+        return ", ".join(f"`{c}`" for c in items) or "—"
+
+    return _table(
+        ("Role", "Pages allowed", "Pages refused", "Actions allowed", "Actions refused"),
+        [
+            (
+                f"`{r.role}`",
+                codes(r.pages_allowed),
+                codes(r.pages_refused),
+                codes(r.actions_allowed),
+                codes(r.actions_refused),
+            )
+            for r in MATRIX
+        ],
+    )
+
+
+RENDERERS = {
+    "rbac": render_rbac,
+    "role_matrix": render_role_matrix,
+    "rbac_endpoints": render_rbac_endpoints,
+    "api": render_api,
+    "database": render_database,
+}
 
 
 def render(section: str) -> str:

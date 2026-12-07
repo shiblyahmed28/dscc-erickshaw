@@ -206,7 +206,7 @@ def walk(world, person, capture, vehicle, *, decision=None, last=True, legacy=Fa
     """Submit, then approve every step; the final approval gets ``decision``. ``legacy`` turns the
     vehicle into one typed by hand before the approvals start."""
     r, i, t, a = (
-        person("verification_officer"),
+        person("officer"),
         person("police_inspector"),
         person("police_countersigner"),
         person("cro"),
@@ -225,7 +225,7 @@ def walk(world, person, capture, vehicle, *, decision=None, last=True, legacy=Fa
         approvals.approve(actor=i, task=open_task(app, "police_inspector"))
         fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
         app = simulation.advance(app, world.actor)  # the registration fee
-        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
+        approvals.approve(actor=r, task=open_task(app, "officer"))
         if last:
             approvals.approve(actor=a, task=open_task(app, "cro"), chassis_decision=decision)
     app.refresh_from_db()
@@ -508,7 +508,7 @@ def test_the_chassis_search_and_setting_endpoints(world, person, django_user_mod
     )
     # the setting: anyone with chassis.view reads, only chassis.manage changes
     admin = person("dscc_admin")
-    reader = person("verification_officer")
+    reader = person("officer")
     url = "/api/v1/fleet/chassis/settings/"
     assert api(reader).get(url).json() == {"fields_editable": False}
     assert api(reader).patch(url, {"fields_editable": True}, format="json").status_code == 403
@@ -567,7 +567,7 @@ def test_a_citizen_never_sees_the_chassis_review_and_foreign_application_ids_are
 ):
     c = a_chassis(world, "OWN-1", "OWNM-1")
     app = submit(world, pick(c))
-    staff = person("verification_officer")
+    staff = person("officer")
     assert api(staff).get(f"/api/v1/workflow/applications/{app.pk}/").json()["chassis_review"]
     # someone else's application id does not make its reserved chassis selectable
     operator = person("data_entry_operator")

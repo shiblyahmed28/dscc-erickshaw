@@ -59,6 +59,11 @@ function setup(role = ROLE(), manage = true) {
       return Promise.resolve({ codes: [], added: [], removed: [] })
     if (url === '/iam/roles/r1/permissions/')
       return Promise.resolve({ codes: ['page.users', 'user.manage'] })
+    if (url === '/geo/op-zones/')
+      return Promise.resolve([
+        { id: 'z1', name_bn: 'জোন-১', name_en: 'Zone 1', colour_hex: '#0a0', area_code_bn: 'ক' },
+      ])
+    if (url.startsWith('/geo/') || url === '/iam/offices/') return Promise.resolve([])
     return Promise.resolve({})
   })
   return renderWithProviders(
@@ -132,6 +137,60 @@ describe('RoleEditorPage', () => {
 describe('RoleEditorPage: a role of another organisation kind', () => {
   it('is read only for who is not the super administrator', async () => {
     setup(ROLE({ organisation_kind: 'COMMITTEE' }))
+    mocks.me = {
+      data: {
+        permissions: ['page.roles', 'role.manage'],
+        scopes: {},
+        all_scope_codes: [],
+        organisation: { kind: 'DSCC' },
+        is_super_admin: false,
+      },
+      isError: false,
+    }
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Manage-bn' })).toBeDisabled())
+    expect(screen.queryByRole('button', { name: 'সংরক্ষণ' })).toBeNull()
+  })
+})
+
+// X10.1: default zones, search, deactivation, and the admin roles only the super admin edits
+describe('RoleEditorPage: X10.1', () => {
+  const patches = () => mocks.apiFetch.mock.calls.filter((c) => c[1]?.method === 'PATCH')
+
+  it('saves the default zones with the role', async () => {
+    setup(ROLE({ default_scope_type: 'ALL', default_scope_ids: [] }))
+    const kind = await screen.findByLabelText('পূর্বনির্ধারিত জোন')
+    expect(kind).toHaveValue('ALL')
+    await userEvent.selectOptions(kind, 'OP_ZONE')
+    // no zone ticked yet: refused before anything is sent (the server would answer SCOPE_INVALID)
+    await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('অন্তত একটি জোন')
+    expect(patches()).toHaveLength(0)
+    await userEvent.click(await screen.findByRole('checkbox', { name: /জোন-১/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }))
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    expect(patches()[0]?.[1].body).toMatchObject({
+      default_scope_type: 'OP_ZONE',
+      default_scope_ids: ['z1'],
+    })
+  })
+
+  it('narrows the permission list with the search box', async () => {
+    setup()
+    await screen.findByRole('checkbox', { name: 'Audit-bn' })
+    await userEvent.type(screen.getByLabelText('অনুমতি খুঁজুন'), 'audit')
+    expect(screen.getByRole('checkbox', { name: 'Audit-bn' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Manage-bn' })).toBeNull()
+  })
+
+  it('deactivates a custom role instead of deleting it', async () => {
+    setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'রোল নিষ্ক্রিয় করুন' }))
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    expect(patches()[0]?.[1].body).toEqual({ is_active: false })
+  })
+
+  it('locks the DSCC admin role for an administrator who is not the super admin', async () => {
+    setup(ROLE({ code: 'dscc_admin', is_system: true, organisation_kind: 'DSCC' }))
     mocks.me = {
       data: {
         permissions: ['page.roles', 'role.manage'],

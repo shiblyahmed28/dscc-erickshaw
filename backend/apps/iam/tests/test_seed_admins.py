@@ -39,7 +39,7 @@ def test_the_default_list_is_created_with_the_admin_role_and_every_permission(kc
         assert {
             "dscc_admin",
             "cro",
-            "verification_officer",
+            "officer",
         } <= held
         # police roles cannot be held by DSCC users (W1.1): the administrators reach those steps
         # through the administrator override

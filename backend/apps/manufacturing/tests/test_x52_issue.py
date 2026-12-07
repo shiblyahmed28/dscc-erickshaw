@@ -622,7 +622,7 @@ def test_an_application_without_a_committee_quota_gets_it_from_the_issuer(
         MFR, "ক", "Officer chain", seed_policies._licence_steps("MFR_LIC")
     )
     cro = staff("cro@dscc.local", "cro")
-    verifier = staff("clerk@dscc.local", "verification_officer")
+    verifier = staff("clerk@dscc.local", "officer")
     app = submitted(admin, citizen, person, speedometer)
     forward(verifier, app)
     task = ApprovalTask.objects.get(application=app, status=TaskStatus.PENDING)

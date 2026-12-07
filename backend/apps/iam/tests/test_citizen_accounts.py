@@ -522,7 +522,7 @@ def test_the_counter_account_task_makes_it_once_and_is_safe_to_repeat(kc, rbac, 
 def test_the_relink_endpoint_needs_the_nid_check_permission_and_a_reason(
     api_client, rbac, make_actor, user_factory
 ):
-    officer = make_actor("verification_officer")
+    officer = make_actor("officer")
     clerk = make_actor("data_entry_operator")
     citizen = user_factory(user_type="CITIZEN")
     person = make_person(officer)

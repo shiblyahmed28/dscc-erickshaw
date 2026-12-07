@@ -182,7 +182,7 @@ def test_the_suspension_message_carries_its_reason_and_reaches_officers(issued):
     assert context is not None and context.values["reason"] == "Unpaid fines"
     for code in ("registration.suspended", "registration.cancelled", "registration.reinstated"):
         audiences = {a for a, _ in DEFAULTS[code][0]}
-        assert {"OWNER", "ZONE_ROLE:cro", "ZONE_ROLE:verification_officer"} <= audiences
+        assert {"OWNER", "ZONE_ROLE:cro", "ZONE_ROLE:officer"} <= audiences
     call_command("seed_templates", verbosity=0)
 
 
@@ -241,7 +241,10 @@ def test_cancelling_needs_the_permission_and_two_approvals(issued, person, djang
         "nobody3@dscc.local", "pw-12345-test", user_type="STAFF"
     )
     assert api(nobody).post(url, body, format="json").status_code == 403
-    assert api(person("verification_officer")).post(url, body, format="json").status_code == 403
+    assert (
+        api(person("licence_verification_officer")).post(url, body, format="json").status_code
+        == 403
+    )
     policy = ApprovalPolicy.objects.get(
         application_type="CANCEL", is_active=True, op_zone__isnull=True
     )

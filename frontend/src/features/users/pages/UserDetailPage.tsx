@@ -42,6 +42,7 @@ import { AssignmentEditor } from '@/features/iam/components/AssignmentEditor'
 import { LoginEventsTable } from '@/features/iam/components/LoginEventsTable'
 import { TemporaryPasswordDialog } from '@/features/iam/components/TemporaryPasswordDialog'
 import { UserForm } from '@/features/iam/components/UserForm'
+import { ScopeLabel } from '@/features/iam/components/ScopePicker'
 import {
   assignmentBody,
   assignmentError,
@@ -242,8 +243,7 @@ export default function UserDetailPage() {
                       {pickLang(a.role as unknown as Record<string, unknown>, 'name', lang)}
                     </span>
                     <span>
-                      {t(`scope.${a.scope_type}`)}
-                      {a.scope_ids.length ? ` (${a.scope_ids.length})` : ''}
+                      <ScopeLabel scopeType={a.scope_type} scopeIds={a.scope_ids} />
                     </span>
                     <span className="text-sm text-muted">
                       {a.valid_from ? formatDate(a.valid_from, lang) : '…'} –{' '}

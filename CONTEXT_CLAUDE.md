@@ -51,7 +51,7 @@ Layering: `core` is the lowest layer (only dev tools such as `purge_demo_data` a
 ### Registries and shared services (reuse these; no parallel versions)
 - **Settings:** one `SettingDef` in `core/settings_registry.py` (118 now), read with `settings_store.get_value`; versioned by date. `seed_settings`.
 - **Regulated values:** `core.rules.get` (`core_regulatory_rule`); fees only via `finance.fees.get_fee` (`finance_fee_type`); versioning `core/versioning.py`. Money is `Decimal`.
-- **Permissions:** `iam/registry.py` (147 permissions, 25 default roles; each permission, settings group and menu item names a **module** of `core/modules.py` (X3.5, ADR-X35); generated list in `docs/RBAC.md`) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
+- **Permissions:** `iam/registry.py` (147 permissions, 24 default roles — X10.1 merged the Reviewer `verification_officer` into `officer`, `registry.RETIRED_ROLES`, ADR-X82; a role carries **default zones** that only pre-fill an assignment, the zones stay on `UserRole`; only the super admin edits `super_admin`/`dscc_admin` (`services/_common.assert_can_manage_role`); the tested role matrix is `iam/role_matrix.py`, generated into `docs/RBAC.md` with the permission → API list; each permission, settings group and menu item names a **module** of `core/modules.py` (X3.5, ADR-X35); generated list in `docs/RBAC.md`) → `seed_permissions`, `seed_roles --add-missing`; count test `iam/tests/test_admin_api.py`. Scoping: `iam/scoping.py` (`scope_queryset`, `ScopedQuerySetMixin`, `organisation_queryset`).
 - **Notify:** a new event needs `notify/event_names.py`, `catalogue.py` (whitelisted values) and `defaults.py`, bn + en; a completeness test enforces it. `seed_templates`.
 - **Events:** `core.events.emit`; subscribers run after commit and may be asynchronous.
 - **PDFs:** `core.pdf.render` + `backend/templates/pdf/` (WeasyPrint, Noto Sans Bengali).
@@ -68,7 +68,7 @@ Keycloak realm `dscc` (`infra/keycloak/`); backend `iam.authentication`. Staff: 
 A **static** site (no framework, no build step, no third-party host; ADR-X67) served by the same nginx container: the citizen origin's root (`/`) serves it, `/citizen/` and `/api/` keep their own routes. `homepage/index.html` + `homepage/pages/*.html` are shells; `js/site.js` builds the shared header/menu/footer, loads `content/{bn,en}.json` (the texts) and `content/{faq,fees,notices,services,contact}.json` (the data) and fills `[data-i18n]`. Bangla by default; the choice is in `localStorage` (wrapped in `try`/`catch` — the page works without it). `homepage/config.js` is **generated at container start** by `infra/nginx/10-homepage-config.sh` (envsubst → the `homepage-out` volume) from the six `HOME_*` variables and is never hand-edited (ADR-X68). Links inside the site are **relative**, so the same files work at `/` and at `/erickshaw/` (ADR-X69); the apps' prefix is the build variable `VITE_BASE_PATH` (the Vite `base`, the router `basename` and the OIDC redirect URIs). `docs/DEPLOY_SPECTRUMBD.md` lists every prefix setting; `make up-prefix` simulates it locally.
 
 ### Frontend (`frontend/src/`)
-Entry apps `apps/{officer,citizen,field}` (officer menu: `apps/officer/menu.ts`, grouped by module; landing pages `/modules/<module>` with counts from `reports/modules.py`; settings tabs by module); code per module in `features/`; shared UI in `shared/` (`api/client.ts`, generated `api/schema.d.ts`, `auth/Can.tsx`, `components/`, `files/`, `i18n/format.ts`, `map/`). Strings in `locales/{bn,en}/<namespace>.json`, both always. After an API change: `make api-types`.
+Entry apps `apps/{officer,citizen,field}` (officer home `shared/layout/HomeGate.tsx`: without `page.dashboard` the first allowed page, else the 403 page, X10.1; officer menu: `apps/officer/menu.ts`, grouped by module; landing pages `/modules/<module>` with counts from `reports/modules.py`; settings tabs by module); code per module in `features/`; shared UI in `shared/` (`api/client.ts`, generated `api/schema.d.ts`, `auth/Can.tsx`, `components/`, `files/`, `i18n/format.ts`, `map/`). Strings in `locales/{bn,en}/<namespace>.json`, both always. After an API change: `make api-types`.
 
 ### Make targets
 `up`, `migrate`, `makemigrations`, `seed`, `seed-dev-users`, `lint`, `fmt`, `test-be`, `test-fe`, `e2e`, `ci`, `api-types`, `setup-dev`, `nidmock-up`, `simulate-application` and `simulate-days` (**write to the dev database**). Scheduled jobs: 21 beat entries in `config/settings/base.py` (from every minute to nightly).
@@ -112,6 +112,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-08 03:00 — account unknown — X10.1 ★ (roles, zones, menus, RBAC tests)
+- State: done and committed. `make ci` green (backend 3590 passed / 4 skipped, coverage 93.59 %, frontend 843, build); e2e `rbac-custom-role` and `rbac` green.
+- Last commit: `39144f2` docs: X10, X10.8 and X11 prompts… (before the X10.1 commit)
+- Changed: Reviewer `verification_officer` merged into `officer` (migrations `iam/0022`, `iam/0023`, `workflow/0020`, `notify/0007`, reversible via audit-row ledgers); role default zones; role editor (organisation, search, deactivate, admin roles locked to the super admin); `HomeGate`; `iam/role_matrix.py` + generated RBAC.md sections; police API root closed; copy-from bug fixed; ADR-X82; MANUALS §2A. The human kept ADR-R-022.
+- Next: `/subphase X10.2`. At the end of phase X10: the independent ★ review of X10.1 (fresh session).
+- Open questions: none.
+- Traps: tests that need "a role without right X" must not use `officer` any more (it holds the reviewer's rights): use `licence_verification_officer`. An existing server needs `make migrate`, then `seed_roles --add-missing`, `seed_policies`, `seed_templates`. Format and mypy-check new test files before `make ci` (hygiene and lint stop the gate).
+
 ### 2026-12-08 00:51 — account unknown — audit of Phase X9 (tag `phase-X9-audited`)
 - State: done. `make ci` green (backend 3541 passed / 4 skipped, coverage 93.59 %, frontend 831, build); e2e not re-run (no browser code changed).
 - Last commit: `fb00746` docs: Phase X9 audit report (before this handoff)

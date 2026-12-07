@@ -15,7 +15,7 @@ test('submitting an application emails the owner in Bangla and fills the bell', 
   const email = `e9-${tag}@example.com`
   await page.goto('/officer/')
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
-  const { me, grants } = await grantRoles(page, ['data_entry_operator', 'verification_officer'])
+  const { me, grants } = await grantRoles(page, ['data_entry_operator', 'officer'])
   try {
     const app = await submitCounterApplication(page, tag, email)
 

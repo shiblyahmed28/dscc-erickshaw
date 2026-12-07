@@ -37,7 +37,9 @@
     "OP_ZONE": "Operating zones",
     "WARD": "Wards",
     "OFFICE": "Offices",
-    "none": "No scope selected"
+    "none": "No scope selected",
+    "POLICE_DIVISION": "Police divisions",
+    "MANUFACTURER": "Manufacturers"
   },
   "form": {
     "email": "Email (used to sign in)",
@@ -163,7 +165,18 @@
     "superAdminNote": "The super administrator always holds every permission.",
     "unsaved": "You have unsaved changes",
     "notFound": "Role not found",
-    "newTitle": "New role"
+    "newTitle": "New role",
+    "kind": "Organisation",
+    "defaultZones": "Default zones",
+    "defaultZonesNote": "Pre-filled when the role is given to a user; it can be narrowed there. What a user may reach is always the zones of their own assignment.",
+    "search": "Search permissions",
+    "searchPlaceholder": "Name or code",
+    "deactivate": "Deactivate role",
+    "activate": "Activate role",
+    "deactivated": "Role deactivated",
+    "activated": "Role activated",
+    "inactiveNote": "This role is inactive: its users do not get its permissions and it cannot be given to anyone.",
+    "defaultZonesNeeded": "Choose at least one zone, ward or office, or choose all."
   },
   "matrix": {
     "module": "Module",

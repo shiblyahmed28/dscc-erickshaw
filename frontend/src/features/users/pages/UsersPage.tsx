@@ -19,6 +19,7 @@ import {
 } from '@/features/iam/api/iamApi'
 import { selectClass, TextField, Field } from '@/features/iam/components/fields'
 import type { UserRow } from '@/features/iam/types'
+import { ScopeLabel } from '@/features/iam/components/ScopePicker'
 
 const col = createColumns<UserRow>()
 
@@ -86,9 +87,14 @@ export default function UsersPage() {
           {row.original.roles
             .filter((a) => a.status === 'ACTIVE')
             .map((a) => (
-              <StatusChip key={a.id} variant="neutral">
-                {pickLang(a.role as unknown as Record<string, unknown>, 'name', lang)}
-              </StatusChip>
+              <span key={a.id} className="inline-flex flex-wrap items-center gap-1">
+                <StatusChip variant="neutral">
+                  {pickLang(a.role as unknown as Record<string, unknown>, 'name', lang)}
+                </StatusChip>
+                <span className="text-[12.5px] text-muted">
+                  <ScopeLabel scopeType={a.scope_type} scopeIds={a.scope_ids} />
+                </span>
+              </span>
             ))}
         </span>
       ),

@@ -175,7 +175,7 @@ def test_transfer_moves_the_ownership_keeps_the_plate_and_reissues_the_blue_book
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
     pay_fee(app)
-    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer"])
+    walk(app, person, django_capture_on_commit_callbacks, roles=["officer"])
     assert app.state == "REGISTERED"
     result = effects.apply_effect(application_id=app.pk)
     assert result.pk == reg.pk
@@ -230,7 +230,7 @@ def test_a_driver_who_was_the_old_owner_stops_driving_for_the_new_owner(
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
     pay_fee(app)
-    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer"])
+    walk(app, person, django_capture_on_commit_callbacks, roles=["officer"])
     effects.apply_effect(application_id=app.pk)
     after = {d.driver_person_id for d in fleet_selectors.current_drivers(reg.vehicle)}
     assert old_owner.pk not in after and set(others) <= after
@@ -248,7 +248,7 @@ def test_a_transfer_whose_buyer_reached_the_limit_meanwhile_fails_safely(
         data={"new_owner_id": str(buyer.pk), "consent_file_id": str(upload(actor).pk)},
     )  # fmt: skip
     pay_fee(app)
-    walk(app, person, django_capture_on_commit_callbacks, roles=["verification_officer"])
+    walk(app, person, django_capture_on_commit_callbacks, roles=["officer"])
     for _ in range(5):
         register(buyer, issued["world"].zone)  # five registrations appeared after the approval
     set_mode("BLOCK")
@@ -400,18 +400,18 @@ def test_a_transfer_charges_its_fee_before_dscc_sees_it_and_has_no_cro_step(issu
     steps = [
         (s.code, s.role.code if s.role else None) for s in app.workflow_steps.order_by("step_no")
     ]
-    assert steps == [("SERVICE_FEE", None), ("VERIFICATION", "verification_officer")]
+    assert steps == [("SERVICE_FEE", None), ("VERIFICATION", "officer")]
 
 
 @pytest.mark.usefixtures("priced")
 def test_the_consent_must_be_verified_before_a_transfer_is_approved(issued, person):
     app = transfer_to(issued, owner_of(issued["world"], "buyer6"))
     pay_fee(app)
-    officer = person("verification_officer")
+    officer = person("officer")
     with pytest.raises(BusinessRuleError):
-        approvals.approve(actor=officer, task=open_task(app, "verification_officer"))
+        approvals.approve(actor=officer, task=open_task(app, "officer"))
     verify_docs(app)
-    approvals.approve(actor=officer, task=open_task(app, "verification_officer"))
+    approvals.approve(actor=officer, task=open_task(app, "officer"))
     app.refresh_from_db()
     assert app.state == "REGISTERED"
 

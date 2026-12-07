@@ -8,6 +8,7 @@ import type {
   Paginated,
   Permission,
   Role,
+  ScopeType,
   UserRow,
 } from '../types'
 
@@ -180,13 +181,21 @@ export interface RoleFields {
   description_bn: string
   description_en: string
   rank: number
+  /** X10.1: the zones the role usually works in (pre-fill a new assignment). */
+  default_scope_type: ScopeType
+  default_scope_ids: string[]
 }
 
 export function useCreateRole() {
   const invalidate = useInvalidateUsers()
   return useMutation({
     mutationFn: (
-      body: RoleFields & { code: string; copy_from: string | null; permissions: string[] },
+      body: RoleFields & {
+        code: string
+        copy_from: string | null
+        permissions: string[]
+        organisation_kind?: string
+      },
     ) => apiFetch<Role>('/iam/roles/', { method: 'POST', body }),
     onSuccess: invalidate,
   })
@@ -204,6 +213,16 @@ export function useSaveRole(id: string) {
           body: { codes: input.codes },
         })
     },
+    onSuccess: invalidate,
+  })
+}
+
+/** Deactivate or activate a role (X10.1: a role users hold is deactivated, never deleted). */
+export function useSetRoleActive(id: string) {
+  const invalidate = useInvalidateUsers()
+  return useMutation({
+    mutationFn: (isActive: boolean) =>
+      apiFetch<Role>(`/iam/roles/${id}/`, { method: 'PATCH', body: { is_active: isActive } }),
     onSuccess: invalidate,
   })
 }

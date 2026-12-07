@@ -274,7 +274,7 @@ class OfficeUpdateSerializer(s.Serializer[Office]):
 class RoleBriefSerializer(s.ModelSerializer[Role]):
     class Meta:
         model = Role
-        fields = ["id", "code", "name_bn", "name_en", "rank"]
+        fields = ["id", "code", "name_bn", "name_en", "rank", "is_active"]
         read_only_fields = fields
 
 
@@ -404,6 +404,8 @@ class RoleSerializer(s.ModelSerializer[Role]):
             "is_active",
             "organisation_kind",
             "is_org_admin",
+            "default_scope_type",
+            "default_scope_ids",
             "user_count",
             "permission_count",
         ]
@@ -421,7 +423,11 @@ class RoleCreateSerializer(s.Serializer[Role]):
         choices=["DSCC", "POLICE", "MANUFACTURER", "COMMITTEE", "SYSTEM"], required=False
     )
     copy_from = s.UUIDField(required=False, allow_null=True, default=None)
-    permissions = s.ListField(child=s.CharField(max_length=80), required=False, default=list)
+    # absent: a copy takes the source's permissions; present: exactly these (X10.1)
+    permissions = s.ListField(child=s.CharField(max_length=80), required=False)
+    # X10.1: the zones the role usually works in (pre-fill a new assignment)
+    default_scope_type = s.ChoiceField(choices=ScopeType.choices, default=ScopeType.ALL)
+    default_scope_ids = s.ListField(child=s.UUIDField(), required=False, default=list)
 
 
 class RoleUpdateSerializer(s.Serializer[Role]):
@@ -431,6 +437,8 @@ class RoleUpdateSerializer(s.Serializer[Role]):
     description_en = s.CharField(allow_blank=True, required=False)
     rank = s.IntegerField(min_value=0, max_value=100, required=False)
     is_active = s.BooleanField(required=False)
+    default_scope_type = s.ChoiceField(choices=ScopeType.choices, required=False)
+    default_scope_ids = s.ListField(child=s.UUIDField(), required=False)
 
 
 class RolePermissionsSerializer(s.Serializer[Role]):

@@ -180,7 +180,7 @@ setup-dev: ## One-time host tool: pre-commit in a private venv (.tools/, git-ign
 	@echo "setup-dev OK: $$($(PRECOMMIT) --version)"
 DOCGEN := $(DC) --profile backend exec -T backend python manage.py gen_docs
 # section:document pairs whose generated part comes from the code (apps/iam/docgen.py)
-DOCGEN_PAIRS := rbac:docs/RBAC.md api:docs/API.md database:DATABASE.md
+DOCGEN_PAIRS := rbac:docs/RBAC.md role_matrix:docs/RBAC.md rbac_endpoints:docs/RBAC.md api:docs/API.md database:DATABASE.md
 docs-gen: ## Rewrite the generated sections of RBAC.md, API.md and DATABASE.md from the code
 	@set -e; for pair in $(DOCGEN_PAIRS); do s=$${pair%%:*}; f=$${pair#*:}; \
 	  if ! $(DOCGEN) $$s < $$f > $$f.gen; then rm -f $$f.gen; exit 1; fi; \

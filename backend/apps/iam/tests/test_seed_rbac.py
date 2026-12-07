@@ -48,8 +48,9 @@ def test_a_code_that_returns_to_the_registry_is_reactivated(seeded):
 
 
 def test_seed_roles_creates_the_system_roles(seeded):
-    assert Role.objects.count() == len(DEFAULT_ROLES) == 25
-    assert Role.objects.filter(is_system=True).count() == 25
+    # X10.1: 24 default roles (the Reviewer was merged into the Officer)
+    assert Role.objects.count() == len(DEFAULT_ROLES) == 24
+    assert Role.objects.filter(is_system=True).count() == 24
     for definition in DEFAULT_ROLES:
         role = Role.objects.get(code=definition.code)
         assert role.rank == definition.rank
@@ -85,7 +86,7 @@ def test_reset_defaults_restores_system_roles(seeded):
 
 
 def test_add_missing_gives_system_roles_new_default_permissions_and_removes_nothing(seeded):
-    reviewer = Role.objects.get(code="verification_officer")
+    reviewer = Role.objects.get(code="officer")
     RolePermission.objects.filter(role=reviewer, permission__code="chassis.view").delete()
     extra = Permission.objects.get(code="page.users")
     RolePermission.objects.create(role=reviewer, permission=extra)  # an admin's own addition

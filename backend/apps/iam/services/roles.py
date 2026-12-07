@@ -11,7 +11,9 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 
 from .. import selectors
+from ..enums import ScopeType
 from ..models import Permission, Role, RolePermission, User, UserRole, organisation_kind_of
+from ..registry import RETIRED_ROLES
 from . import _common as c
 
 CODE_RE = re.compile(r"^[a-z][a-z0-9_]{2,49}$")
@@ -26,6 +28,8 @@ ROLE_AUDIT_FIELDS = (
     "is_active",
     "organisation_kind",
     "is_org_admin",
+    "default_scope_type",
+    "default_scope_ids",
 )
 
 
@@ -75,6 +79,8 @@ def create_role(
     copy_from_id: Any = None,
     permission_codes: list[str] | None = None,
     organisation_kind: str | None = None,
+    default_scope_type: str = ScopeType.ALL,
+    default_scope_ids: list[Any] | None = None,
 ) -> Role:
     # W1.1: a custom role belongs to the creator's organisation kind (only the super admin picks)
     if c.is_system_owner(actor):
@@ -95,10 +101,15 @@ def create_role(
         source = Role.objects.filter(pk=copy_from_id).first()
         if source is None:
             raise BusinessRuleError.from_code("ROLE_NOT_FOUND")
-        c.assert_can_manage_role(actor, source)  # copy only what you may see
-        codes = sorted(set(codes) | set(role_permission_codes(source)))
+        c.assert_can_see_role(actor, source)  # copy only what you may see
+        if permission_codes is None:
+            # X10.1: only a copy without a list of its own takes the source's permissions; a list
+            # sent with it is the copy as edited (a right unticked after copying stays off)
+            codes = role_permission_codes(source)
     wanted = _active_permissions(codes)
     c.assert_permission_ceiling(actor, codes)
+    scope_ids = [str(i) for i in (default_scope_ids or [])]
+    c.validate_scope(default_scope_type, scope_ids)
     with transaction.atomic():
         role = Role(
             code=code,
@@ -109,6 +120,8 @@ def create_role(
             rank=rank,
             is_system=False,
             organisation_kind=kind,
+            default_scope_type=default_scope_type,
+            default_scope_ids=scope_ids,
         )
         role.stamp(actor)
         role.save()
@@ -125,14 +138,37 @@ def create_role(
 
 
 def update_role(*, actor: User, role: Role, changes: dict[str, Any]) -> Role:
-    allowed = {"name_bn", "name_en", "description_bn", "description_en", "rank", "is_active"}
+    allowed = {
+        "name_bn",
+        "name_en",
+        "description_bn",
+        "description_en",
+        "rank",
+        "is_active",
+        "default_scope_type",
+        "default_scope_ids",
+    }
     if set(changes) - allowed:
         raise BusinessRuleError("VALIDATION", "অনুমোদিত নয় এমন ক্ষেত্র।", "Fields not allowed.")
     c.assert_can_manage_role(actor, role)
+    if "default_scope_type" in changes or "default_scope_ids" in changes:
+        changes = dict(changes)
+        changes.setdefault("default_scope_type", role.default_scope_type)
+        changes["default_scope_ids"] = [
+            str(i)
+            for i in changes.get(
+                "default_scope_ids",
+                [] if changes["default_scope_type"] == ScopeType.ALL else role.default_scope_ids,
+            )
+        ]
+        c.validate_scope(changes["default_scope_type"], changes["default_scope_ids"])
     with transaction.atomic():
         role = Role.objects.select_for_update().get(pk=role.pk)
         if role.is_system and "is_active" in changes and changes["is_active"] is not True:
             raise ConflictError.from_code("SYSTEM_ROLE_LOCKED")
+        if role.code in RETIRED_ROLES and changes.get("is_active") is True:
+            # X10.1: the Reviewer was merged into the Officer; it never comes back
+            raise ConflictError.from_code("ROLE_RETIRED")
         before_access = selectors.effective_access(actor)
         before = _snapshot(role)
         for field, value in changes.items():
@@ -184,6 +220,8 @@ def set_role_permissions(*, actor: User, role: Role, codes: list[str]) -> Permis
         role = Role.objects.select_for_update().get(pk=role.pk)
         if role.code == "super_admin":
             raise ConflictError.from_code("SYSTEM_ROLE_LOCKED")  # always holds every permission
+        if role.code in RETIRED_ROLES:
+            raise ConflictError.from_code("ROLE_RETIRED")
         before_access = selectors.effective_access(actor)
         before = _snapshot(role)
         diff = _replace_permissions(role, wanted)

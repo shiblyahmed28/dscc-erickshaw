@@ -12386,6 +12386,16 @@ export interface components {
          * @enum {string}
          */
         Decision328Enum: "APPROVE" | "REJECT" | "RETURN";
+        /**
+         * @description * `ALL` - All of the organisation
+         *     * `OP_ZONE` - Operating zones
+         *     * `WARD` - Wards
+         *     * `OFFICE` - Offices
+         *     * `POLICE_DIVISION` - Police divisions
+         *     * `MANUFACTURER` - Manufacturers
+         * @enum {string}
+         */
+        DefaultScopeTypeEnum: "ALL" | "OP_ZONE" | "WARD" | "OFFICE" | "POLICE_DIVISION" | "MANUFACTURER";
         Device: {
             platform: components["schemas"]["PlatformEnum"];
             token: string;
@@ -15243,6 +15253,8 @@ export interface components {
             description_en?: string;
             rank?: number;
             is_active?: boolean;
+            default_scope_type?: components["schemas"]["DefaultScopeTypeEnum"];
+            default_scope_ids?: string[];
         };
         PatchedRoute: {
             /** Format: uuid */
@@ -16645,6 +16657,8 @@ export interface components {
             readonly is_active: boolean;
             readonly organisation_kind: components["schemas"]["RoleOrganisationKindEnum"];
             readonly is_org_admin: boolean;
+            readonly default_scope_type: components["schemas"]["DefaultScopeTypeEnum"];
+            readonly default_scope_ids: string[];
             /** @default 0 */
             readonly user_count: number;
             /** @default 0 */
@@ -16672,6 +16686,7 @@ export interface components {
             readonly name_bn: string;
             readonly name_en: string;
             readonly rank: number;
+            readonly is_active: boolean;
         };
         RoleCreate: {
             code: string;
@@ -16687,6 +16702,9 @@ export interface components {
             /** Format: uuid */
             copy_from?: string | null;
             permissions?: string[];
+            /** @default ALL */
+            default_scope_type: components["schemas"]["DefaultScopeTypeEnum"];
+            default_scope_ids?: string[];
         };
         /**
          * @description * `DSCC` - DSCC
@@ -16716,6 +16734,8 @@ export interface components {
             description_en?: string;
             rank?: number;
             is_active?: boolean;
+            default_scope_type?: components["schemas"]["DefaultScopeTypeEnum"];
+            default_scope_ids?: string[];
         };
         Route: {
             /** Format: uuid */

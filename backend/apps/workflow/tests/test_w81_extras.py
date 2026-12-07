@@ -394,7 +394,7 @@ def test_an_owner_sees_who_drives_and_asks_to_remove_one(issued, owner_login):
 
 def test_the_screen_is_told_when_an_officer_may_correct_the_area(issued, person):
     app = request_for(issued, ApplicationType.OWNER_CHANGE, {"name_en": "Changed Name"})
-    officer, other = person("verification_officer"), person("cro")
+    officer, other = person("officer"), person("cro")
 
     def may(user) -> bool:
         app.refresh_from_db()
@@ -406,7 +406,7 @@ def test_the_screen_is_told_when_an_officer_may_correct_the_area(issued, person)
     assert may(officer) is True
     assert may(other) is False  # not their step
     verify_docs(app)
-    approvals.approve(actor=officer, task=open_task(app, "verification_officer"))
+    approvals.approve(actor=officer, task=open_task(app, "officer"))
     assert may(officer) is False  # decided
 
 

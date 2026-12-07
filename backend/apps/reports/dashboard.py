@@ -240,7 +240,7 @@ def pipeline(user: Any, f: Filters) -> dict[str, Any]:
 
     stages = [
         ("submitted", apps.count()),
-        ("documents_verified", through("verification_officer")),
+        ("documents_verified", through("officer")),
         ("inspected", through("police_inspector")),
         ("countersigned", through("police_countersigner")),
         ("issued", apps.filter(state__in=ISSUED_STATES).count()),

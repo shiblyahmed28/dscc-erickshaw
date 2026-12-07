@@ -257,7 +257,7 @@ def test_gate_the_form_refuses_a_pending_or_full_garage(world):
 def test_gate_officers_see_the_garage_status_on_the_application(world, person):
     app = waiting_garage(submitted(world))
     client = APIClient()
-    client.force_authenticate(person("verification_officer"))
+    client.force_authenticate(person("officer"))
     out = client.get(f"/api/v1/workflow/applications/{app.pk}/")
     assert out.status_code == 200
     assert out.json()["garage"]["status"] == "PENDING"

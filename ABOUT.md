@@ -51,7 +51,7 @@ setting that the prefix touches, and `make up-prefix` simulates it locally.
 
 ## Roles (default)
 
-DSCC: `dscc_admin`, `cro`, `verification_officer`, `finance_officer`, `officer`, `collection_desk`, `data_entry_operator`, `report_viewer`, `auditor`. Police: `police_admin`, `police_countersigner`, `police_inspector`, `case_officer`, `police_operator`, `police_viewer` (all zones, owner and vehicle profiles, full NID). Manufacturer: `manufacturer_admin`, `manufacturer_user`. System: `super_admin`. Citizens have no roles. Each role belongs to one organisation kind and can only be given to users of that organisation; organisation admins manage only their own people (W1.1).
+DSCC: `dscc_admin`, `cro`, `finance_officer`, `officer` (X10.1: it absorbed the former Reviewer `verification_officer`), `collection_desk`, `data_entry_operator`, `report_viewer`, `auditor`. Police: `police_admin`, `police_countersigner`, `police_inspector`, `case_officer`, `police_operator`, `police_viewer` (all zones, owner and vehicle profiles, full NID). Manufacturer: `manufacturer_admin`, `manufacturer_user`. System: `super_admin`. Citizens have no roles. Each role belongs to one organisation kind and can only be given to users of that organisation; organisation admins manage only their own people (W1.1).
 
 ## Main features
 

@@ -5,6 +5,26 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [P<n.m>] — YYYY-MM-DD — <sub-phase name>
+### Added
+### Changed
+### Database (migrations: app/0003_…, app/0004_…)
+### Docs
+### Known gaps
+```
+
+## [X10.1] — 2026-12-08 — Roles and permissions: custom roles, zones, menu visibility, RBAC test
+
+- **Built:** the Reviewer (`verification_officer`) merged into the Officer (`officer`: union of rights, rank 30; migrations `iam/0023`, `workflow/0020`, `notify/0007`, reversible through an audit-row ledger; the old role stays, inactive, and cannot be switched on again); role **default zones** (`iam/0022`: `default_scope_type`, `default_scope_ids`) shown and edited on the Roles page and pre-filled when a role is given to a user; zone names on the Users list and the user page; the Roles page gets the organisation picker (super admin), permission search, and deactivate/activate; only the super admin edits the Super admin and Admin roles; the officer home needs `page.dashboard` (otherwise the first allowed page, or the 403 page); role descriptions follow the human's names; `docs/RBAC.md` §10, the generated role matrix and the generated "permission → API operations" list; MANUALS §2A "How to create a custom role"; ADR-X82.
+- **Tests:** `iam/tests/test_x101_rbac.py` (endpoint walk with a documented allowlist; the role matrix on the seeded roles and on one API operation per page; zone A/B/all-zones; the merge migration forward, twice and back; the workflow migration both ways; cache invalidation; an admin cannot edit the admin roles or give rights they lack; default zones; the copy fix); frontend `shared/layout/rbac.test.tsx` (menu per role, landing without the dashboard, 403 for a forbidden URL), `AssignmentEditor.test.tsx`, four new `RoleEditorPage` tests; e2e `rbac-custom-role.spec.ts` (custom driving role with zone 1, a new user, the menu and a Manufacturer URL); `rbac.spec.ts` now reloads before checking what was saved.
+- **Endpoints without a permission, fixed:** `GET /api/v1/police/` (the DefaultRouter's browsable root answered any signed-in user; now a SimpleRouter). Every other operation names a permission or is on the documented allowlist (18 public, 22 signed-in self-service or checked in the view, the citizen portal).
+- **Bugs:** found and fixed — creating a role "from an existing role" added the copied rights back after the user unticked some (`create_role`; the old e2e missed it because the page kept its own ticks after the redirect). Open: none.
+- **Decisions:** the human kept ADR-R-022 (2026-12-08): `dscc_admin` keeps finance and approval rights and the administrator override; the prompt's "no finance or approval actions" for the Admin is not built.
+- **Review (in-session `phase-reviewer`): PASS WITH FIXES, no high.** Fixed: the retired reviewer left the Roles list and its old assignments read `ENDED` (an inactive role's assignment); `notify/0007` depends on `iam/0023` and a switched-off reviewer rule adds no channel; `workflow/0020` moves only open tasks (finished tasks keep their role); the merge's re-run guard compares ledger and undo rows; a retired role's permissions cannot be changed; the page-by-page matrix check asserts at least one API operation per role and 72 of 82 in all; zone A/B/all-zones also on the vehicle and registration lists; tests for `notify/0007` (rename, union, inactive rule, reverse), the workflow migration on application steps and open/finished tasks and an empty run; the role editor refuses empty default zones before saving; the police-division and manufacturer scope labels in bn and en; the e2e deactivates its role. Low, open (TODO.md): a role's default scope is not checked against its organisation kind; the dashboard pipeline's `through("officer")` does not filter the step code.
+- **Gaps:** the person's own "My profile" page does not list their zones (the admin user page and list do); the zone-scope check covers applications, vehicles and registrations by test and the other record lists by reading the code (invoices, cases, licences are not in the zone test); police divisions and manufacturer scopes are not offered in the role editor's default zones.
+- **Checks:** `make ci` green (backend 3590 passed, 4 skipped, coverage 93.59 %; frontend 843 passed; build ok); e2e `rbac-custom-role.spec.ts` and `rbac.spec.ts` green.
+- **Manual tests (the human):** (1) log in as each seeded role and look at the menu; (2) create "Driving desk Zone-1" with only driving pages and zone 1, give it to a test user, log in as them, open a Manufacturer URL directly (expect অনুমতি নেই); (3) change that role's permissions and refresh the user's page (the menu changes). Result: pending.
+
 ## [Phase X9] — 2026-12-08 — Final check and documents (closed)
 
 Exit check: `make ci` green (backend 3540 passed, 4 skipped, coverage 93.57 %; frontend 831 passed; build ok, commit `33d8dd3`); `make e2e` run twice, 69 passed each (10 min). Tags `phase-X9` and `revision-X`.
@@ -91,13 +111,6 @@ PASS WITH FIXES (`docs/reports/review-XR-3.md`). **Fixed:** the vehicle "garage 
 ### Manual tests
 - None new (the X5.5 manual test stays with the human).
 
-## [P<n.m>] — YYYY-MM-DD — <sub-phase name>
-### Added
-### Changed
-### Database (migrations: app/0003_…, app/0004_…)
-### Docs
-### Known gaps
-```
 
 ## [XR-0] — 2026-12-07 — Review: test-suite leaks #2 and #3
 

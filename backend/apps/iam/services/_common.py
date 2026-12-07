@@ -152,15 +152,26 @@ def staff_organisation(actor: User, organisation_id: Any = None) -> Organisation
     return org
 
 
-def assert_can_manage_role(actor: User, role: Role) -> None:
-    """Only the super admin edits roles of any kind; an organisation admin edits the roles of
-    their own organisation kind (a SYSTEM role is never theirs)."""
+def assert_can_see_role(actor: User, role: Role) -> None:
+    """Only the super admin reaches roles of any kind; an organisation admin those of their own
+    organisation kind (a SYSTEM role is never theirs)."""
     if is_system_owner(actor):
         return
     kind = organisation_kind_of(actor)
     # manufacturer roles are shared by every manufacturer, so only the super admin edits them
     if role.organisation_kind in ("SYSTEM", "MANUFACTURER") or role.organisation_kind != kind:
         raise org_forbidden()
+
+
+def assert_can_manage_role(actor: User, role: Role) -> None:
+    """Edit a role: what ``assert_can_see_role`` allows, except that only the super admin edits
+    the super admin and the DSCC admin roles (X10.1), so an administrator cannot widen their own
+    role."""
+    if is_system_owner(actor):
+        return
+    if role.code in PROTECTED_ROLES:
+        raise org_forbidden()
+    assert_can_see_role(actor, role)
 
 
 def assert_permission_ceiling(actor: User, codes: Any) -> None:

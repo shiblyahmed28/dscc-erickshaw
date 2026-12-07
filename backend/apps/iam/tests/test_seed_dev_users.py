@@ -87,7 +87,7 @@ def test_dev_users_get_their_roles_once(kc):
         "e2e.officer@dscc.local": [("dscc_admin", "ALL")],
         "operator@dscc.local": [("data_entry_operator", "OFFICE")],
         # the approval chain users (P3.2), all in zone Z3
-        "reviewer@dscc.local": [("verification_officer", "OP_ZONE")],
+        "reviewer@dscc.local": [("officer", "OP_ZONE")],
         "inspector@dscc.local": [("police_inspector", "OP_ZONE")],
         "traffic@dscc.local": [("police_countersigner", "OP_ZONE")],
         "approver@dscc.local": [("cro", "OP_ZONE")],

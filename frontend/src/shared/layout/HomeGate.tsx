@@ -1,0 +1,28 @@
+import type { ReactNode } from 'react'
+import { Navigate } from 'react-router'
+import { OFFICER_MENU } from '@/apps/officer/menu'
+import { useAccess } from '@/shared/auth/useAccess'
+import { useMe } from '@/shared/auth/useMe'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { ForbiddenPage } from '@/shared/pages/ErrorPages'
+import { visibleGroups } from './menuFilter'
+
+/** The officer home (X10.1): the dashboard is a permission of its own (`page.dashboard`). Without
+ * it a user lands on their first allowed page — a committee member on the committee work (X3.4) —
+ * and with no page at all on the 403 page. */
+export function HomeGate({ children }: { children: ReactNode }) {
+  const access = useAccess()
+  const me = useMe()
+  if (!access.ready && !access.isError) return <LoadingState />
+  if (!access.ready || access.hasAny('page.dashboard')) return <>{children}</>
+  if (access.hasAny('page.committee')) return <Navigate to="/committee" replace />
+  const first = visibleGroups(
+    OFFICER_MENU,
+    access.has,
+    me.data?.organisation?.kind,
+    me.data?.is_super_admin === true,
+  )
+    .flatMap((g) => g.items)
+    .find((i) => i.path !== '/')
+  return first ? <Navigate to={first.path} replace /> : <ForbiddenPage />
+}

@@ -78,7 +78,7 @@ DEV_USERS: list[dict[str, Any]] = [
             "rbac": (role, "OP_ZONE", "Z3"),
         }
         for local, name, role in (
-            ("reviewer", "DSCC Verification Officer", "verification_officer"),
+            ("reviewer", "DSCC Officer (reviewer)", "officer"),
             ("inspector", "Police Inspector", "police_inspector"),
             ("traffic", "Police Countersigner", "police_countersigner"),
             ("approver", "DSCC CRO", "cro"),

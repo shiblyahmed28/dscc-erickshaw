@@ -83,7 +83,7 @@ def test_a_citizen_and_a_role_without_the_permission_are_refused(
         person=make_person(admin, name_bn="করিম", name_en="KARIM", mobile="01711000111"),
     )
     staff: Any = company_user(
-        "norights@dscc.local", organisation_of_kind("DSCC"), "verification_officer"
+        "norights@dscc.local", organisation_of_kind("DSCC"), "licence_verification_officer"
     )
 
     assert api(citizen).get(R + path).status_code == 403

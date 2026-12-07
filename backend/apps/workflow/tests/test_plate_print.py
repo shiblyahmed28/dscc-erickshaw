@@ -271,7 +271,7 @@ def test_the_print_endpoints_need_the_permission_and_never_serve_an_unprinted_pl
     issued, world, person, signatory_set, object_store
 ):
     reg = issued
-    reader = api(person("verification_officer"))
+    reader = api(person("licence_verification_officer"))  # X10.1: a role without the print rights
     assert reader.get(f"{R}{reg.pk}/print-status/").status_code == 403
     assert reader.post(f"{R}{reg.pk}/print-plate/").status_code == 403
     officer = api(person("officer"))

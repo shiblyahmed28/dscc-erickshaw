@@ -233,7 +233,7 @@ def test_straight_through_never_skips_an_applicant_whose_nid_was_not_verified(
 ):
     app = go_to_verification(world, person, django_capture_on_commit_callbacks, nid_status=status)
     assert app.state == S.UNDER_DSCC_VERIFICATION
-    assert open_task(app, "verification_officer") is not None
+    assert open_task(app, "officer") is not None
 
 
 def test_straight_through_reads_the_checks_again_not_the_ones_stored_at_submit(
@@ -283,7 +283,7 @@ def test_the_verification_officer_moves_the_application_to_another_garage_and_zo
     at_verification, person
 ):
     app, other = at_verification
-    officer = person("verification_officer")
+    officer = person("officer")
     api = APIClient()
     api.force_authenticate(officer)
     out = api.post(
@@ -316,7 +316,7 @@ def test_a_garage_change_needs_the_permission_an_open_task_an_approved_garage_an
         c = APIClient()
         c.force_authenticate(person(role))
         assert c.post(url, body, format="json").status_code in (403, 404)
-    officer = person("verification_officer")
+    officer = person("officer")
     with pytest.raises(BusinessRuleError) as no_reason:
         garage_change.change_garage(actor=officer, application=app, garage_id=other.pk, reason=" ")
     assert no_reason.value.code == "REASON_REQUIRED"
@@ -343,10 +343,10 @@ def test_a_return_from_verification_comes_back_to_verification_and_asks_for_no_f
     at_verification, person
 ):
     app, _ = at_verification
-    officer = person("verification_officer")
+    officer = person("officer")
     paid_invoices = list(app.invoices.filter(status="PAID").values_list("pk", flat=True))
     approvals.return_for_correction(
-        actor=officer, task=open_task(app, "verification_officer"), reason="NID copy unclear"
+        actor=officer, task=open_task(app, "officer"), reason="NID copy unclear"
     )
     app.refresh_from_db()
     assert app.state == S.RETURNED
@@ -355,7 +355,7 @@ def test_a_return_from_verification_comes_back_to_verification_and_asks_for_no_f
     approvals.resubmit(actor=world_actor(app), application=app, note="new copy")
     app.refresh_from_db()
     assert app.state == S.UNDER_DSCC_VERIFICATION  # the same step, not the fee or the fitness
-    assert open_task(app, "verification_officer") is not None
+    assert open_task(app, "officer") is not None
     assert set(app.invoices.filter(status="PAID").values_list("pk", flat=True)) == set(
         paid_invoices
     )
@@ -384,7 +384,7 @@ def test_a_return_from_the_cro_comes_back_to_the_cro_step(
     app.refresh_from_db()
     assert app.state == S.AWAITING_FINAL_APPROVAL
     assert open_task(app, "cro") is not None
-    assert open_task(app, "verification_officer") is None  # verification is not repeated
+    assert open_task(app, "officer") is None  # verification is not repeated
 
 
 def test_a_rejection_after_payment_asks_for_the_fee_back_and_sets_the_letter_and_appeal_dates(
@@ -417,10 +417,10 @@ def test_a_rejection_at_verification_that_is_overturned_reopens_verification(
     at_verification, person, django_user_model
 ):
     app, _ = at_verification
-    officer = person("verification_officer")
+    officer = person("officer")
     approvals.reject(
         actor=officer,
-        task=open_task(app, "verification_officer"),
+        task=open_task(app, "officer"),
         reason_bn=REASON_BN,
         reason_en=REASON_EN,
     )
@@ -434,7 +434,7 @@ def test_a_rejection_at_verification_that_is_overturned_reopens_verification(
     appeals.decide_appeal(actor=admin, appeal=appeal, decision="OVERTURNED", note="Heard.")
     app.refresh_from_db()
     assert app.state == S.UNDER_DSCC_VERIFICATION  # not AWAITING_FINAL_APPROVAL
-    assert open_task(app, "verification_officer") is not None
+    assert open_task(app, "officer") is not None
     assert app.workflow_steps.get(code="FINAL_APPROVAL").status == "PENDING"
     assert AuditLog.objects.filter(
         entity="workflow.application_step", after__reopened=True
@@ -540,7 +540,7 @@ def test_a_garage_change_into_a_full_zone_is_refused_and_a_moved_task_goes_back_
     at_verification, person
 ):
     app, other = at_verification
-    officer = person("verification_officer")
+    officer = person("officer")
     zone = other.ward.op_zone
     zone.quota = 0
     zone.save()
@@ -551,7 +551,7 @@ def test_a_garage_change_into_a_full_zone_is_refused_and_a_moved_task_goes_back_
     assert full.value.code == "QUOTA_FULL"
     zone.quota = None
     zone.save()
-    task = open_task(app, "verification_officer")
+    task = open_task(app, "officer")
     type(task).objects.filter(pk=task.pk).update(assignee_user=officer, assignee_role=None)
     garage_change.change_garage(actor=officer, application=app, garage_id=other.pk, reason="closer")
     task.refresh_from_db()
@@ -567,7 +567,7 @@ def test_the_other_review_endpoints_need_the_permission_and_the_recheck_names_wh
     stranger.force_authenticate(person("police_inspector"))
     assert stranger.get(f"{base}/garage-options/").status_code in (403, 404)
     assert stranger.post(f"{base}/recheck/").status_code in (403, 404)
-    officer = person("verification_officer")
+    officer = person("officer")
     c = APIClient()
     c.force_authenticate(officer)
     options = c.get(f"{base}/garage-options/?q=garage")

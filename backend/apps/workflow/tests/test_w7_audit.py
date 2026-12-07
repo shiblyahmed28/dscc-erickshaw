@@ -120,8 +120,8 @@ def test_a_claimed_task_goes_back_to_the_role_when_the_garage_moves_the_zone(
     from apps.workflow import garage_change
 
     app, other = at_verification
-    officer = person("verification_officer")
-    task = open_task(app, "verification_officer")
+    officer = person("officer")
+    task = open_task(app, "officer")
     type(task).objects.filter(pk=task.pk).update(
         claimed_by=officer, claimed_until=timezone.now() + timedelta(hours=2)
     )

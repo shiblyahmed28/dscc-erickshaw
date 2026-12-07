@@ -1,19 +1,17 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/components/ui/button'
-import { ZoneSwatch } from '@/shared/components/ZoneSwatch'
-import { useWards, useZones } from '@/features/geo/api/geoApi'
 import { useLang } from '@/shared/i18n/useLang'
 import { pickLang } from '@/shared/i18n/format'
 import {
   assignmentError,
+  SCOPE_TYPES,
   type AssignmentDraft,
   type Office,
   type Role,
   type ScopeType,
 } from '../types'
 import { Field, selectClass, TextField } from './fields'
-
-const SCOPES: ScopeType[] = ['ALL', 'OP_ZONE', 'WARD', 'OFFICE']
+import { ScopePicker } from './ScopePicker'
 
 interface Props {
   value: AssignmentDraft
@@ -25,22 +23,22 @@ interface Props {
   onRemove?: () => void
 }
 
-/** One role + scope + validity row. Zone and ward pickers wait for the geography data (P1.3). */
+/** One role + scope + validity row. Choosing a role pre-fills its default zones (X10.1), which
+ * the administrator may narrow or change. */
 export function AssignmentEditor({ value, onChange, roles, offices, showErrors, onRemove }: Props) {
   const { t } = useTranslation('iam')
   const lang = useLang()
   const error = showErrors ? assignmentError(value) : null
   const set = (patch: Partial<AssignmentDraft>) => onChange({ ...value, ...patch })
-  const zones = useZones(value.scope_type === 'OP_ZONE')
-  const wards = useWards(value.scope_type === 'WARD')
   const name = (o: object) => pickLang(o as Record<string, unknown>, 'name', lang)
 
-  const toggleId = (id: string) =>
-    set({
-      scope_ids: value.scope_ids.includes(id)
-        ? value.scope_ids.filter((x) => x !== id)
-        : [...value.scope_ids, id],
-    })
+  const pickRole = (roleId: string) => {
+    const role = roles.find((r) => r.id === roleId)
+    const type = role?.default_scope_type as ScopeType | undefined
+    if (role && type && SCOPE_TYPES.includes(type))
+      set({ role_id: roleId, scope_type: type, scope_ids: [...(role.default_scope_ids ?? [])] })
+    else set({ role_id: roleId })
+  }
 
   return (
     <fieldset className="grid gap-3 rounded-lg border border-line p-3">
@@ -53,7 +51,7 @@ export function AssignmentEditor({ value, onChange, roles, offices, showErrors, 
               aria-describedby={describedBy}
               className={selectClass}
               value={value.role_id}
-              onChange={(e) => set({ role_id: e.target.value })}
+              onChange={(e) => pickRole(e.target.value)}
             >
               <option value="">{t('form.selectRole')}</option>
               {roles
@@ -66,74 +64,13 @@ export function AssignmentEditor({ value, onChange, roles, offices, showErrors, 
             </select>
           )}
         </Field>
-        <Field label={t('form.scopeType')}>
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={value.scope_type}
-              onChange={(e) => set({ scope_type: e.target.value as ScopeType, scope_ids: [] })}
-            >
-              {SCOPES.map((s) => (
-                <option key={s} value={s}>
-                  {t(`scope.${s}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <ScopePicker
+          scopeType={value.scope_type}
+          scopeIds={value.scope_ids}
+          offices={offices}
+          onChange={(next) => set(next)}
+        />
       </div>
-
-      {value.scope_type === 'OFFICE' ? (
-        <div role="group" aria-label={t('form.scopeIds')} className="grid gap-1">
-          {offices.map((o) => (
-            <label key={o.id} className="flex min-h-9 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={value.scope_ids.includes(o.id)}
-                onChange={() => toggleId(o.id)}
-              />
-              <span>{name(o)}</span>
-            </label>
-          ))}
-        </div>
-      ) : null}
-      {value.scope_type === 'OP_ZONE' ? (
-        <div role="group" aria-label={t('form.scopeIds')} className="grid gap-1">
-          {(zones.data ?? []).map((z) => (
-            <label key={z.id} className="flex min-h-9 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={value.scope_ids.includes(z.id)}
-                onChange={() => toggleId(z.id)}
-              />
-              <ZoneSwatch colour={z.colour_hex} code={z.area_code_bn} className="size-6 text-xs" />
-              <span>{name(z)}</span>
-            </label>
-          ))}
-        </div>
-      ) : null}
-      {value.scope_type === 'WARD' ? (
-        <div className="grid gap-1">
-          <div
-            role="group"
-            aria-label={t('form.scopeIds')}
-            className="grid max-h-48 gap-1 overflow-y-auto"
-          >
-            {(wards.data ?? []).map((w) => (
-              <label key={w.id} className="flex min-h-9 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={value.scope_ids.includes(w.id)}
-                  onChange={() => toggleId(w.id)}
-                />
-                <span>{name(w)}</span>
-                <span className="text-[12.5px] text-muted">{w.op_zone_code}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      ) : null}
       {error === 'scopeIds' ? (
         <p role="alert" className="m-0 text-[12.5px] text-bad">
           {t('validation.scopeIds')}

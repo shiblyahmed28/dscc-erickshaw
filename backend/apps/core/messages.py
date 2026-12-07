@@ -102,6 +102,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "রোলটি কাউকে দেওয়া হয়েছে, তাই মোছা যাবে না।",
         "The role has been assigned to users and cannot be deleted.",
     ),
+    "ROLE_RETIRED": (
+        "এই রোলটি অন্য রোলের সাথে একীভূত হয়েছে এবং আর চালু করা যায় না।",
+        "This role was merged into another role and cannot be switched on again.",
+    ),
     "SYSTEM_ROLE_LOCKED": (
         "সিস্টেম রোলের এই অংশ পরিবর্তন করা যায় না।",
         "This part of a system role cannot be changed.",

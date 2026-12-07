@@ -1297,14 +1297,45 @@ def _role(
     )
 
 
+# X10.1 (ADR-X82): the Reviewer (`verification_officer`) was merged into `officer`. Its rights
+# live on in `officer`; the role row is deactivated by the data migration `iam/0023` (history stays
+# readable) and is no longer a default role.
+RETIRED_ROLES: frozenset[str] = frozenset({"verification_officer"})
+_REVIEWER = {
+    "chassis.view",
+    "page.chassis_review",
+    "chassis.verify",
+    "chassis.unfreeze",
+    "person.nid_verify",
+    "page.map",
+    "page.applications",
+    "application.view",
+    "application.verify_documents",
+    "application.change_garage",
+    "geo.area_add_unlisted",
+    "application.return",
+    "application.request_clarification",
+    "person.verify_nid",
+    "page.approvals",
+    "approval.act",
+    "page.owners",
+    "page.drivers",
+    # X3.3: sets exams and visits and fills their checklists
+    "page.appointments",
+    "appointment.schedule",
+    "page.checklists",
+    "checklist.fill",
+}
+
+
 DEFAULT_ROLES: tuple[RoleDef, ...] = (
     _role(
         "super_admin",
         "সুপার অ্যাডমিন",
         "Super administrator",
         90,
-        "ভেন্ডর/আইটি সুপারইউজার",
-        "Vendor / IT superuser: every permission",
+        "সুপার অ্যাডমিন: সব অনুমতি (ভেন্ডর/আইটি)",
+        "Super admin: every permission (vendor / IT)",
         set(PERMISSION_CODES),
     ),
     _role(
@@ -1312,8 +1343,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "ডিএসসিসি অ্যাডমিন",
         "DSCC administrator",
         80,
-        "ডিএসসিসির সিস্টেম প্রশাসক",
-        "DSCC system administrator",
+        "অ্যাডমিন: ব্যবহারকারী, রোল, সেটিংস ও অডিট; সব পাতা দেখেন",
+        "Admin: users, roles, settings and audit; sees every page",
         # every permission except the Police and System settings (and seed_roles keeps it so)
         set(PERMISSION_CODES) - DSCC_EXCLUDED,
     ),
@@ -1322,8 +1353,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "সিআরও",
         "CRO",
         50,
-        "আবেদনের চূড়ান্ত সিদ্ধান্ত",
-        "Final decision on applications",
+        "অনুমোদনকারী: চূড়ান্ত অনুমোদন বা প্রত্যাখ্যান, এসকেলেশন, স্থগিত, আপিল",
+        "Approver: final approval or rejection, escalation, suspension, appeals",
         _BASE
         | _ASSISTANT
         | {
@@ -1368,8 +1399,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "পুলিশ প্রতিস্বাক্ষরকারী",
         "Police countersigner",
         40,
-        "ট্রাফিক বিভাগের প্রতিস্বাক্ষর",
-        "Traffic Division countersignature",
+        "ট্রাফিক প্রতিস্বাক্ষরকারী: ফিটনেস সনদে প্রতিস্বাক্ষর",
+        "Traffic countersigner: countersigns fitness certificates",
         _BASE
         | _ASSISTANT
         | {
@@ -1386,47 +1417,12 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         },
     ),
     _role(
-        "verification_officer",
-        "যাচাই কর্মকর্তা",
-        "Verification officer",
-        30,
-        "নথি ও যোগ্যতা যাচাই",
-        "Document and eligibility check",
-        _BASE
-        | _ASSISTANT
-        | {
-            "chassis.view",
-            "page.chassis_review",
-            "chassis.verify",
-            "chassis.unfreeze",
-            "person.nid_verify",
-            "page.map",
-            "page.applications",
-            "application.view",
-            "application.verify_documents",
-            "application.change_garage",
-            "geo.area_add_unlisted",
-            "application.return",
-            "application.request_clarification",
-            "person.verify_nid",
-            "page.approvals",
-            "approval.act",
-            "page.owners",
-            "page.drivers",
-            # X3.3: sets exams and visits and fills their checklists
-            "page.appointments",
-            "appointment.schedule",
-            "page.checklists",
-            "checklist.fill",
-        },
-    ),
-    _role(
         "police_inspector",
         "পুলিশ পরিদর্শক",
         "Police inspector",
         30,
-        "ফিটনেস পরিদর্শন ও মাঠ স্ক্যান",
-        "Fitness inspection and field scans",
+        "পরিদর্শক: পরিদর্শন, মাঠ স্ক্যান ও লঙ্ঘন",
+        "Inspector: inspections, field scans and violations",
         _BASE
         | _ASSISTANT
         | {
@@ -1453,8 +1449,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "মামলা কর্মকর্তা",
         "Case officer",
         30,
-        "মামলা ও ব্যবস্থা গ্রহণ",
-        "Cases and enforcement actions",
+        "এনফোর্সমেন্ট কর্মকর্তা: মামলা ও ব্যবস্থা গ্রহণ",
+        "Enforcement officer: cases and actions",
         _BASE
         | _ASSISTANT
         | {
@@ -1480,8 +1476,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "অর্থ কর্মকর্তা",
         "Finance officer",
         30,
-        "রাজস্ব ও মিলকরণ",
-        "Revenue and reconciliation",
+        "কর কর্মকর্তা: ইনভয়েস, বাতিল, মওকুফ, রাজস্ব প্রতিবেদন ও ফেরত",
+        "Tax officer: invoices, cancellations, waivers, revenue reports and refunds",
         _BASE
         | _ASSISTANT
         | {
@@ -1508,11 +1504,13 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "officer",
         "কর্মকর্তা",
         "Officer",
-        20,
-        "প্রক্রিয়াকরণ, প্রোফাইল ও নথি ইস্যু",
-        "Processing, profiles and issuing documents",
+        30,  # X10.1: the merged Reviewer + Officer keeps the reviewer's rank (escalation)
+        "নথি যাচাই, ফেরত ও ব্যাখ্যা চাওয়া, এনআইডি যাচাই; প্রোফাইল, গ্যারেজ, আবেদন ও নথি ইস্যু",
+        "Verifies documents, returns or asks for clarification, checks NIDs; profiles, garages, "
+        "applications and issuing documents",
         _BASE
         | _ASSISTANT
+        | _REVIEWER
         | {
             "chassis.view",
             "person.nid_verify",
@@ -1555,8 +1553,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "ডেটা এন্ট্রি অপারেটর",
         "Data entry operator",
         10,
-        "কাউন্টারে তথ্য এন্ট্রি",
-        "Counter data entry",
+        "অপারেটর: কাউন্টারে আবেদন, ব্যক্তি তৈরি ও কাউন্টার পরিশোধ গ্রহণ",
+        "Operator: counter applications, creating persons, counter payments",
         _BASE
         | {
             "page.vehicles",  # opens the vehicle page, where the services start (W8 audit, D2)
@@ -1598,8 +1596,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
         "নিরীক্ষক",
         "Auditor",
         0,
-        "শুধু পড়ার অধিকার নিয়ে তদারকি",
-        "Read-only oversight",
+        "নিরীক্ষক: সব জায়গায় শুধু পড়া, অডিট লগ",
+        "Auditor: read-only everywhere, audit log",
         set(_ALL_PAGES)
         | codes_of_kind(REPORT)
         | _ASSISTANT

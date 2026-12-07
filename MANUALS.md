@@ -28,21 +28,31 @@ Contents: 1 Getting started · 2 Roles · 3 Dashboard · 4 Map view · 5 Applica
 
 ## 2. Roles (who can do what)
 
-| Role | Typical person | Main things they can do |
+| Role (code) | Typical person | Main things they can do |
 | --- | --- | --- |
-| Super admin | Vendor/IT | Everything |
-| Admin | DSCC system administrator | Users, roles, settings, audit; sees all pages; no finance or approval actions |
-| Operator | Counter staff (office scope) | Enter counter applications, create persons, record counter payments |
-| Reviewer | Document checker (zone) | Verify documents, return an application, request clarification, check NID |
-| Inspector | Fitness inspector (zone) | Record inspections, field scans, violations |
-| Traffic countersigner | Traffic Division | Countersign fitness certificates |
-| Officer | Processing officer (zone) | Profiles, garages, applications, issue documents |
-| Approver | Final decision maker (zone) | Final approval or rejection, escalation, suspension, appeals |
-| Tax officer | Revenue staff | Invoices, cancellations, waivers, revenue reports, refunds (P4.3) |
-| Enforcement officer | Field enforcement (zone) | Cases and actions (P6.2) |
-| Auditor | Oversight | Read-only everywhere, audit log |
+| Super admin (`super_admin`) | Vendor/IT | Everything; the only one who edits the Super admin and Admin roles |
+| Admin (`dscc_admin`) | DSCC system administrator | Users, roles, settings, audit; sees all pages; may also act on any approval task when needed (ADR-R-022, kept by the human on 2026-12-08) |
+| Operator (`data_entry_operator`) | Counter staff (office scope) | Enter counter applications, create persons, record counter payments |
+| Officer (`officer`) | Processing officer (zone) | Verify documents, return an application, request clarification, check NID; profiles, garages, applications, issue documents. **X10.1: the former Reviewer is part of this role** |
+| Inspector (`police_inspector`) | Fitness inspector (zone) | Record inspections, field scans, violations |
+| Traffic countersigner (`police_countersigner`) | Traffic Division | Countersign fitness certificates |
+| Approver (`cro`) | Final decision maker (zone) | Final approval or rejection, escalation, suspension, appeals |
+| Tax officer (`finance_officer`) | Revenue staff | Invoices, cancellations, waivers, revenue reports, refunds (P4.3) |
+| Enforcement officer (`case_officer`) | Field enforcement (zone) | Cases and actions (P6.2) |
+| Auditor (`auditor`) | Oversight | Read-only everywhere, audit log |
 
-A person can hold several roles, each with its own scope and optional start/end dates (Users → Roles). Changes take effect immediately.
+A person can hold several roles, each with its own scope and optional start/end dates (Users → Roles). Changes take effect at the person's next click. The module roles (licence verification, driving examiner and issuer, garage inspector, licence issuer, committee, manufacturer, police administrator, operator and viewer) stay as they were. To make a role of your own, see §2A.
+
+### 2A. How to create a custom role (X10.1)
+
+1. **Administration → Roles → নতুন রোল.** Give it a code (small English letters, digits, `_`), the names in Bangla and English and a short description. The super admin also picks the organisation (DSCC, Police, Manufacturer or Committee); everyone else makes roles for their own organisation.
+2. **Start from an existing role** (optional): its ticks are copied; change them freely — what you untick stays off.
+3. **Permissions by module**: each row is a module (Registration, Police fitness, Driving licence, …), each column a kind (pages, actions, fields, reports). The ⇅ button ticks or clears a whole row or column (never the settings rights: tick those one by one). Type in **অনুমতি খুঁজুন** to find a permission by name or code. A page right (`page.*`) shows the menu item and opens the page; without **ড্যাশবোর্ড** the user starts on their first allowed page.
+4. **পূর্বনির্ধারিত জোন** (default zones): *all*, or the operating zones, wards or offices the role usually works in. They are filled in for you when you give the role to someone, and you can narrow them there. What a person may reach is always the zones of their own assignment.
+5. **রোল তৈরি করুন.** Then **Users → a person → Add role**: choose the role (the zones fill in), adjust the zones and dates, save. The person sees the change at their next click.
+6. You cannot give rights you do not hold yourself, and only the super admin edits the Super admin and Admin roles. A role nobody ever held can be deleted; otherwise **রোল নিষ্ক্রিয় করুন** (its users lose its rights, the history stays).
+
+Example (the prompt's manual test): "Driving desk Zone-1" — start from *ড্রাইভিং পরীক্ষক*, untick *ড্যাশবোর্ড*, default zone *বেগুনি অঞ্চল* (Z1); the user then sees only the driving and licensing pages, and a Manufacturer link shows *অনুমতি নেই*.
 
 ---
 
@@ -417,7 +427,7 @@ TOTP enrolment. The **citizen** user has no password at all — it signs in with
 | `officer@dscc.local` | Processing officer | `officer`, operating zone `Z3` — the profiles, the garages, the applications, the issued documents |
 | `operator@dscc.local` | Counter operator | `data_entry_operator`, office scope `HQ` — files counter applications and takes counter payments |
 | `approver.z1@dscc.local` | Approver | `cro`, operating zone `Z1` — the final approval |
-| `reviewer@dscc.local` | DSCC verification officer | `verification_officer`, zone `Z3` — checks the documents |
+| `reviewer@dscc.local` | DSCC officer (the former reviewer) | `officer`, zone `Z3` — checks the documents (X10.1: the Reviewer was merged into the Officer) |
 | `inspector@dscc.local` | Police inspector | `police_inspector`, zone `Z3` — the fitness inspection |
 | `traffic@dscc.local` | Police countersigner | `police_countersigner`, zone `Z3` — the countersign |
 | `police@dscc.local` | Police viewer | `police_viewer`, all — read-only |
@@ -580,8 +590,8 @@ Short step lists for seven roles. Each page named here is in the menu only when 
 2. **Payments → Counter**: record cash, bank or pay-order payments with the receipt number; the counter-day page closes the day.
 3. **Citizen accounts** (if granted): find an account, send a password reset link by SMS or e-mail, or ask a senior officer for more.
 
-### 21.3 DSCC verification officer
-*Bangla: যাচাই কর্মকর্তা*
+### 21.3 DSCC officer — document verification
+*Bangla: কর্মকর্তা* (X10.1: the former verification officer, যাচাই কর্মকর্তা, is now part of the Officer role)
 1. **Approvals**: open a task from your zone's list; the review page shows the tracker, the documents and who is being waited for.
 2. Check each document, run the NID check, and tick *documents verified*. If something is wrong choose **Return** (with the reason the citizen will read) or **Request clarification**.
 3. **Approve** when the gates are green. A blocked button names the gate that is not met.

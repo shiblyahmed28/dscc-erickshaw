@@ -47,7 +47,7 @@ def world(django_user_model):
 
 @pytest.fixture
 def person(django_user_model, world):
-    """``person("verification_officer")``: a staff user holding that role in the world's zone."""
+    """``person("officer")``: a staff user holding that role in the world's zone."""
 
     def make(role_code, *, zone=None, scope=ScopeType.OP_ZONE):
         n = next(_n)
@@ -159,7 +159,7 @@ def custom_policy(type, steps, zone=None):
 
 
 LEGACY_STEPS = [
-    (1, "verification_officer", "ANY_ONE", 1, 5, ["DOCS_VERIFIED"], False),
+    (1, "officer", "ANY_ONE", 1, 5, ["DOCS_VERIFIED"], False),
     (2, "police_inspector", "ANY_ONE", 1, 10, ["INSPECTION_PASSED"], False),
     (3, "police_countersigner", "ANY_ONE", 1, 7, ["FITNESS_COUNTERSIGNED"], False),
     (
@@ -189,7 +189,7 @@ def test_a_four_step_officer_chain_runs_and_ends_registered(
     world, person, django_capture_on_commit_callbacks, legacy_chain
 ):
     r, i, t, a = (
-        person("verification_officer"),
+        person("officer"),
         person("police_inspector"),
         person("police_countersigner"),
         person("cro"),
@@ -199,7 +199,7 @@ def test_a_four_step_officer_chain_runs_and_ends_registered(
     assert app.state == "UNDER_DSCC_VERIFICATION" and app.policy_id == policy_for().pk
     steps = list(app.workflow_steps.order_by("step_no"))
     assert [s.role.code for s in steps] == [
-        "verification_officer",
+        "officer",
         "police_inspector",
         "police_countersigner",
         "cro",
@@ -207,9 +207,7 @@ def test_a_four_step_officer_chain_runs_and_ends_registered(
     assert [s.status for s in steps] == ["ACTIVE", "PENDING", "PENDING", "PENDING"] and steps[
         -1
     ].is_final
-    assert [x.step.role.code for x in ApprovalTask.objects.filter(application=app)] == [
-        "verification_officer"
-    ]
+    assert [x.step.role.code for x in ApprovalTask.objects.filter(application=app)] == ["officer"]
 
     # the first step needs the documents verified (gate); the refused attempt changes nothing
     with pytest.raises(BusinessRuleError) as e:
@@ -224,7 +222,7 @@ def test_a_four_step_officer_chain_runs_and_ends_registered(
     app.refresh_from_db()
     assert app.state == "UNDER_DSCC_VERIFICATION"  # the first officer action
     with django_capture_on_commit_callbacks(execute=True):
-        approvals.approve(actor=r, task=open_task(app, "verification_officer"), comment="ok")
+        approvals.approve(actor=r, task=open_task(app, "officer"), comment="ok")
         with pytest.raises(BusinessRuleError) as no_inspection:  # the Inspector step needs a PASS
             approvals.approve(actor=i, task=open_task(app, "police_inspector"))
         assert no_inspection.value.data["gates"] == ["INSPECTION_PASSED"]
@@ -384,8 +382,8 @@ def test_any_one_is_finished_by_the_first_approval(world, person):
 def test_only_holders_of_the_role_in_the_zone_with_the_permission_may_act(
     world, person, django_user_model, legacy_chain
 ):
-    r = person("verification_officer")
-    elsewhere = person("verification_officer", zone=make_zone("Z1", "ক", "KA"))
+    r = person("officer")
+    elsewhere = person("officer", zone=make_zone("Z1", "ক", "KA"))
     wrong_role = person("police_inspector")
     nobody = django_user_model.objects.create_user(
         "n@dscc.local", "pw-12345-test", user_type="STAFF"
@@ -398,7 +396,7 @@ def test_only_holders_of_the_role_in_the_zone_with_the_permission_may_act(
             approvals.claim(actor=user, task=task)
         assert e.value.code == "TASK_NOT_ELIGIBLE"
     assert [u.pk for u in engine.eligible_users(task.step.role, world.zone)] == [r.pk]
-    everywhere = person("verification_officer", scope=ScopeType.ALL)
+    everywhere = person("officer", scope=ScopeType.ALL)
     assert {u.pk for u in engine.eligible_users(task.step.role, world.zone)} == {
         r.pk,
         everywhere.pk,
@@ -409,7 +407,7 @@ def test_only_holders_of_the_role_in_the_zone_with_the_permission_may_act(
 
 
 def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, person, legacy_chain):
-    r, a = person("verification_officer"), person("cro")
+    r, a = person("officer"), person("cro")
     app = submitted(world)
     reason = "x" * 25
     with pytest.raises(BusinessRuleError) as e:
@@ -422,7 +420,7 @@ def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, pers
     custom_policy(
         "NEW",
         [
-            (1, "verification_officer", "ANY_ONE", 1, 5, [], True),
+            (1, "officer", "ANY_ONE", 1, 5, [], True),
             (2, "cro", "ANY_ONE", 1, 5, [], False),
         ],
     )
@@ -445,7 +443,7 @@ def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, pers
 
 
 def test_return_then_resubmit_restarts_at_the_returning_step(world, person, legacy_chain):
-    r, i = person("verification_officer"), person("police_inspector")
+    r, i = person("officer"), person("police_inspector")
     app = submitted(world)
     verify_docs(app)
     approvals.approve(actor=r, task=open_task(app))
@@ -468,9 +466,7 @@ def test_return_then_resubmit_restarts_at_the_returning_step(world, person, lega
     assert again.state == "UNDER_DSCC_VERIFICATION"
     steps = {s.step_no: s.status for s in again.workflow_steps.all()}
     assert steps == {1: "DONE", 2: "ACTIVE", 3: "PENDING", 4: "PENDING"}  # step 1 is not repeated
-    assert open_task(app, "police_inspector") is not None and not open_task(
-        app, "verification_officer"
-    )
+    assert open_task(app, "police_inspector") is not None and not open_task(app, "officer")
     with pytest.raises(BusinessRuleError) as e:
         approvals.resubmit(actor=world.actor, application=app)  # not returned any more
     assert e.value.code == "APPLICATION_NOT_RETURNED"
@@ -489,7 +485,7 @@ def test_return_then_resubmit_restarts_at_the_returning_step(world, person, lega
 def test_a_clarification_pauses_the_task_clock_and_the_answer_pushes_the_due_date(
     world, person, legacy_chain
 ):
-    r = person("verification_officer")
+    r = person("officer")
     with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):  # a Tuesday
         app = submitted(world)
         task = open_task(app)
@@ -523,7 +519,7 @@ def test_a_clarification_pauses_the_task_clock_and_the_answer_pushes_the_due_dat
 
 
 def test_claiming_locks_the_task_for_two_hours(world, person, legacy_chain):
-    r1, r2 = person("verification_officer"), person("verification_officer")
+    r1, r2 = person("officer"), person("officer")
     app = submitted(world)
     task = open_task(app)
     with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):
@@ -587,7 +583,7 @@ def test_an_escalated_task_moves_and_both_people_see_it_in_the_history(world, pe
 
 
 def test_reassign_needs_the_permission_and_a_holder_of_the_role(world, person, legacy_chain):
-    r1, r2 = person("verification_officer"), person("verification_officer")
+    r1, r2 = person("officer"), person("officer")
     manager = person(
         "super_admin", scope=ScopeType.ALL
     )  # no other seeded role holds approval.reassign
@@ -611,7 +607,7 @@ def test_reassign_needs_the_permission_and_a_holder_of_the_role(world, person, l
 
 
 def test_editing_a_policy_does_not_change_an_application_in_flight(world, person, legacy_chain):
-    person("verification_officer")
+    person("officer")
     app = submitted(world)
     before = [
         (s.step_no, s.role.code, s.sla_working_days, tuple(s.gates))
@@ -628,7 +624,7 @@ def test_editing_a_policy_does_not_change_an_application_in_flight(world, person
 
 
 def test_withdrawing_cancels_the_open_tasks(world, person, legacy_chain):
-    person("verification_officer")
+    person("officer")
     app = submitted(world)
     services.withdraw_draft(
         actor=world.actor, application=app, reason="changed my mind",
@@ -639,7 +635,7 @@ def test_withdrawing_cancels_the_open_tasks(world, person, legacy_chain):
 
 
 def test_sla_goes_amber_then_red_with_one_event_per_transition(world, person, legacy_chain):
-    person("verification_officer")
+    person("officer")
     with time_machine.travel("2026-12-01 10:00 +06:00", tick=False):
         app = submitted(world)
         task = open_task(app)
@@ -671,7 +667,7 @@ def test_sla_goes_amber_then_red_with_one_event_per_transition(world, person, le
 
 
 def test_a_jump_straight_to_overdue_emits_only_the_breach(world, person, legacy_chain):
-    person("verification_officer")
+    person("officer")
     app = submitted(world)
     task = open_task(app)
     engine.refresh_sla(task.due_on + timedelta(days=5))
@@ -704,7 +700,7 @@ def test_sla_states_by_the_rule_of_two_days_or_twenty_percent():
 
 
 def test_the_policy_validator_names_each_problem(person):
-    person("verification_officer")
+    person("officer")
     assert [i["code"] for i in engine.validate_policy_steps([])] == ["POLICY_STEPS_EMPTY"]
     bad = [
         {
@@ -716,7 +712,7 @@ def test_the_policy_validator_names_each_problem(person):
         },
         {
             "step_no": 1,
-            "role": "verification_officer",
+            "role": "officer",
             "mode": "MIN_N",
             "min_approvals": 5,
             "sla_working_days": 3,
@@ -735,7 +731,7 @@ def test_the_policy_validator_names_each_problem(person):
     good = [
         {
             "step_no": 1,
-            "role": "verification_officer",
+            "role": "officer",
             "mode": "ANY_ONE",
             "min_approvals": 1,
             "sla_working_days": 3,
@@ -780,7 +776,7 @@ def test_the_default_policies_are_seeded_once():
         (6, "COUNTERSIGN", "TASK", "police_countersigner", ["FITNESS_COUNTERSIGNED"]),
         (7, "FITNESS_DOCS", "SYSTEM", "", []),
         (8, "REG_FEE", "PAYMENT", "", []),
-        (9, "VERIFICATION", "TASK", "verification_officer", ["DOCS_VERIFIED"]),
+        (9, "VERIFICATION", "TASK", "officer", ["DOCS_VERIFIED"]),
         (10, "FINAL_APPROVAL", "TASK", "cro", ["FEE_PAID", "NID_LIMIT_OK", "QUOTA_AVAILABLE"]),
         (11, "ISSUANCE", "SYSTEM", "", []),
         (12, "COLLECTION", "TASK", "collection_desk", ["HANDED_OVER"]),  # W7.2: only the OTP

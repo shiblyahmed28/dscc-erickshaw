@@ -595,7 +595,6 @@ def test_default_roles_hold_the_chassis_permissions():
         "dscc_admin",
         "super_admin",
         "cro",
-        "verification_officer",
         "officer",
         "police_viewer",
         "auditor",

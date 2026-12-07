@@ -123,7 +123,7 @@ def test_the_matrix_needs_the_matrix_permission_not_just_the_template_one(person
         )
     )
     assert holders == {"super_admin", "dscc_admin"}
-    reviewer = api(person("verification_officer"))
+    reviewer = api(person("officer"))
     assert reviewer.get(N + "matrix/").status_code == 403
     body = {"event_code": "application.approved", "audience": "APPLICANT", "channels": ["SMS"]}
     assert reviewer.put(N + "matrix/cell/", body, format="json").status_code == 403

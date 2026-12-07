@@ -33,7 +33,7 @@ ROLE = "dscc_admin"
 # Police roles cannot be held by a DSCC user (W1.1): the administrators reach those steps through
 # the administrator override. Roles that do not exist are skipped.
 WORK_ROLES = (
-    "verification_officer", "cro", "officer", "data_entry_operator", "finance_officer",
+    "cro", "officer", "data_entry_operator", "finance_officer",
 )  # fmt: skip
 
 

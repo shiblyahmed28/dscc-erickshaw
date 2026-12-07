@@ -40,11 +40,10 @@ def test_default_staff_roles_with_the_documented_ranks_and_kinds():
         "manufacturer_admin": 60,
         "cro": 50,
         "police_countersigner": 40,
-        "verification_officer": 30,
+        "officer": 30,
         "police_inspector": 30,
         "case_officer": 30,
         "finance_officer": 30,
-        "officer": 20,
         "collection_desk": 15,
         "data_entry_operator": 10,
         "police_operator": 10,
@@ -60,7 +59,9 @@ def test_default_staff_roles_with_the_documented_ranks_and_kinds():
         "committee_chair": 0,  # X3.4: a committee seat is not seniority
         "committee_member": 0,
     }
-    assert len(ROLE_CODES) == 25 and "citizen" not in ROLE_CODES
+    # X10.1: the Reviewer (`verification_officer`) was merged into `officer` (24 roles, was 25)
+    assert len(ROLE_CODES) == 24 and "citizen" not in ROLE_CODES
+    assert "verification_officer" not in ROLE_CODES
     kinds = {r.code: r.kind for r in DEFAULT_ROLES}
     assert kinds["super_admin"] == "SYSTEM" and kinds["police_admin"] == "POLICE"
     assert kinds["manufacturer_user"] == "MANUFACTURER" and kinds["cro"] == "DSCC"

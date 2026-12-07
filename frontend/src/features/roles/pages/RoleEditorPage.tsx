@@ -27,12 +27,15 @@ import {
   usePermissions,
   useRolePermissions,
   useRoles,
+  useOffices,
   useSaveRole,
+  useSetRoleActive,
   type RoleFields,
 } from '@/features/iam/api/iamApi'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { PermissionMatrix } from '@/features/iam/components/PermissionMatrix'
-import { permissionDiff } from '@/features/iam/types'
+import { ScopePicker } from '@/features/iam/components/ScopePicker'
+import { permissionDiff, type ScopeType } from '@/features/iam/types'
 
 const BLANK: RoleFields = {
   name_bn: '',
@@ -40,7 +43,11 @@ const BLANK: RoleFields = {
   description_bn: '',
   description_en: '',
   rank: 0,
+  default_scope_type: 'ALL',
+  default_scope_ids: [],
 }
+/** The organisation kinds a super administrator may make a role for (W1.1). */
+const ROLE_KINDS = ['DSCC', 'POLICE', 'MANUFACTURER', 'COMMITTEE'] as const
 const CODE_RE = /^[a-z][a-z0-9_]{2,49}$/
 
 /** Create (``/roles/new``) or edit (``/roles/:id``) a role and its permission matrix. */
@@ -58,6 +65,8 @@ export default function RoleEditorPage() {
   const create = useCreateRole()
   const save = useSaveRole(id ?? '')
   const remove = useDeleteRole(id ?? '')
+  const setActive = useSetRoleActive(id ?? '')
+  const offices = useOffices()
 
   const me = useMe()
   const role = roles.data?.find((r) => r.id === id)
@@ -69,6 +78,8 @@ export default function RoleEditorPage() {
   const [deleting, setDeleting] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [codeError, setCodeError] = useState(false)
+  const [kind, setKind] = useState('')
+  const [query, setQuery] = useState('')
 
   if (roles.isLoading || catalogue.isLoading || (!isNew && current.isLoading))
     return <LoadingState />
@@ -87,6 +98,8 @@ export default function RoleEditorPage() {
           description_bn: role.description_bn,
           description_en: role.description_en,
           rank: role.rank,
+          default_scope_type: (role.default_scope_type ?? 'ALL') as ScopeType,
+          default_scope_ids: [...(role.default_scope_ids ?? [])],
         }
       : BLANK)
   const codes = selected ?? serverCodes
@@ -101,7 +114,10 @@ export default function RoleEditorPage() {
     !me.data.is_super_admin &&
     role.organisation_kind !== me.data.organisation.kind,
   )
-  const canManage = access.has('role.manage') && !foreign
+  // X10.1: only the super administrator edits the super admin and DSCC admin roles
+  const adminRole = role?.code === 'super_admin' || role?.code === 'dscc_admin'
+  const canManage =
+    access.has('role.manage') && !foreign && (!adminRole || me.data?.is_super_admin === true)
   const locked = !canManage || role?.code === 'super_admin'
   const setField = <K extends keyof RoleFields>(key: K, value: RoleFields[K]) =>
     setFields({ ...form, [key]: value })
@@ -113,16 +129,29 @@ export default function RoleEditorPage() {
 
   const startSave = () => {
     setMessage(null)
+    if (form.default_scope_type !== 'ALL' && form.default_scope_ids.length === 0) {
+      setMessage(t('roleEditor.defaultZonesNeeded')) // the server refuses it (SCOPE_INVALID)
+      return
+    }
     if (isNew) {
       if (!CODE_RE.test(code)) {
         setCodeError(true)
         return
       }
       create.mutate(
-        { ...form, code, copy_from: copyFrom || null, permissions: [...codes].sort() },
+        {
+          ...form,
+          code,
+          copy_from: copyFrom || null,
+          permissions: [...codes].sort(),
+          ...(kind ? { organisation_kind: kind } : {}),
+        },
         {
           onSuccess: (r) => {
             toast.success(t('roleEditor.created'))
+            // show what the server saved, not the ticks of the form (X10.1)
+            setFields(null)
+            setSelected(null)
             void navigate(`/roles/${r.id}`)
           },
           onError: fail,
@@ -167,12 +196,34 @@ export default function RoleEditorPage() {
         subtitle={role?.code}
         actions={
           !isNew && canManage && !role?.is_system ? (
-            <Button variant="destructive" onClick={() => setDeleting(true)}>
-              {t('roleEditor.delete')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="ghost"
+                disabled={setActive.isPending}
+                onClick={() =>
+                  setActive.mutate(!role?.is_active, {
+                    onSuccess: () =>
+                      toast.success(
+                        t(role?.is_active ? 'roleEditor.deactivated' : 'roleEditor.activated'),
+                      ),
+                    onError: fail,
+                  })
+                }
+              >
+                {t(role?.is_active ? 'roleEditor.deactivate' : 'roleEditor.activate')}
+              </Button>
+              <Button variant="destructive" onClick={() => setDeleting(true)}>
+                {t('roleEditor.delete')}
+              </Button>
+            </div>
           ) : null
         }
       />
+      {role && !role.is_active ? (
+        <p role="status" className="m-0 rounded-md border border-line p-3 text-sm">
+          {t('roleEditor.inactiveNote')}
+        </p>
+      ) : null}
       {role?.is_system ? (
         <p className="m-0 text-sm text-muted">{t('roleEditor.systemNote')}</p>
       ) : null}
@@ -218,6 +269,25 @@ export default function RoleEditorPage() {
               )}
             </Field>
           ) : null}
+          {isNew && me.data?.is_super_admin ? (
+            <Field label={t('roleEditor.kind')}>
+              {(fid) => (
+                <select
+                  id={fid}
+                  className={selectClass}
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value)}
+                >
+                  <option value="">{t('roleKind.DSCC')}</option>
+                  {ROLE_KINDS.filter((k) => k !== 'DSCC').map((k) => (
+                    <option key={k} value={k}>
+                      {t(`roleKind.${k}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          ) : null}
           <TextField
             label={t('roleEditor.nameBn')}
             value={form.name_bn}
@@ -254,10 +324,40 @@ export default function RoleEditorPage() {
         </div>
       </section>
 
+      <section className="grid gap-3 rounded-xl border border-line bg-surface p-4">
+        <h3 className="m-0 text-base font-semibold">{t('roleEditor.defaultZones')}</h3>
+        <p className="m-0 text-sm text-muted">{t('roleEditor.defaultZonesNote')}</p>
+        <div className="max-w-md">
+          <ScopePicker
+            label={t('roleEditor.defaultZones')}
+            scopeType={form.default_scope_type}
+            scopeIds={form.default_scope_ids}
+            offices={offices.data}
+            disabled={!canManage}
+            onChange={(next) =>
+              setFields({
+                ...form,
+                default_scope_type: next.scope_type,
+                default_scope_ids: next.scope_ids,
+              })
+            }
+          />
+        </div>
+      </section>
+
       <section className="grid gap-2">
         <h3 className="m-0 text-base font-semibold">{t('roleEditor.matrix')}</h3>
+        <div className="max-w-md">
+          <TextField
+            label={t('roleEditor.search')}
+            type="search"
+            placeholder={t('roleEditor.searchPlaceholder')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
         <PermissionMatrix
-          permissions={catalogue.data ?? []}
+          permissions={(catalogue.data ?? []).filter((p) => matches(p, query))}
           value={role?.code === 'super_admin' ? new Set(catalogue.data?.map((p) => p.code)) : codes}
           onChange={setSelected}
           readOnly={locked}
@@ -337,6 +437,13 @@ export default function RoleEditorPage() {
       />
     </div>
   )
+}
+
+/** Does a permission match the search (its code or its name in either language)? */
+function matches(p: { code: string; name_bn: string; name_en: string }, query: string) {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  return [p.code, p.name_bn, p.name_en].some((v) => v.toLowerCase().includes(q))
 }
 
 function CancelLabel() {

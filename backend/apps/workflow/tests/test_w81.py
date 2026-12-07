@@ -190,9 +190,9 @@ def test_owner_change_does_not_change_nid(issued, person):
     assert "9990000424242" not in str(app.form_data)
     pay_invoice(issued["world"].actor, app, "OWNER_CHANGE")
     assert app.state == S.UNDER_DSCC_VERIFICATION
-    officer = person("verification_officer")
+    officer = person("officer")
     verify_docs(app)
-    approvals.approve(actor=officer, task=open_task(app, "verification_officer"), comment="ok")
+    approvals.approve(actor=officer, task=open_task(app, "officer"), comment="ok")
     app.refresh_from_db()
     assert app.state == S.COLLECTED
     assert app.decision == "APPROVED"
@@ -212,9 +212,9 @@ def test_owner_change_flow_ends_collected(issued, person):
     )
     pay_invoice(issued["world"].actor, app, "OWNER_CHANGE")
     assert app.state == S.UNDER_DSCC_VERIFICATION
-    task = open_task(app, "verification_officer")
+    task = open_task(app, "officer")
     assert task is not None
-    officer = person("verification_officer")
+    officer = person("officer")
     verify_docs(app)
     approvals.approve(actor=officer, task=task, comment="verified")
     app.refresh_from_db()
@@ -259,8 +259,8 @@ def finish(issued, person, app, code):
     pay_invoice(issued["world"].actor, app, code)
     verify_docs(app)  # the officer marks the uploaded documents verified
     approvals.approve(
-        actor=person("verification_officer"),
-        task=open_task(app, "verification_officer"),
+        actor=person("officer"),
+        task=open_task(app, "officer"),
         comment="ok",
     )
     app.refresh_from_db()
@@ -311,7 +311,7 @@ def test_a_request_with_files_through_the_api(issued, person):
 
 def test_an_unknown_document_or_another_users_file_is_refused(issued, person):
     free_the_vehicle(issued)
-    other = upload_for(person("verification_officer"))
+    other = upload_for(person("officer"))
     for files, code in (
         ({"nid_copy": other.pk}, "FILE_NOT_FOUND"),
         ({"nonsense": other.pk}, "REQUEST_DOCUMENT_UNKNOWN"),

@@ -6,7 +6,7 @@ import loc from '@/locales/bn/committees.json'
 import common from '@/locales/bn/common.json'
 import { checkFile } from '@/shared/files/validation'
 import { renderWithProviders } from '@/test/utils'
-import { CommitteeHome } from './components/CommitteeHome'
+import { HomeGate } from '@/shared/layout/HomeGate'
 import CommitteeInboxPage from './pages/CommitteeInboxPage'
 import CommitteeRoundPage from './pages/CommitteeRoundPage'
 import CommitteesPage from './pages/CommitteesPage'
@@ -312,9 +312,9 @@ describe('committees (X3.4)', () => {
         <Route
           path="/"
           element={
-            <CommitteeHome>
+            <HomeGate>
               <p>dashboard</p>
-            </CommitteeHome>
+            </HomeGate>
           }
         />
         <Route path="/committee" element={<p>committee home</p>} />

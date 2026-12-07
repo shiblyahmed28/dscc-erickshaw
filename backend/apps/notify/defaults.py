@@ -22,13 +22,13 @@ class Text(NamedTuple):
 # the DSCC officers of the zone hear of every change of a registration's standing (W8.2)
 DSCC_OFFICERS: list[tuple[str, list[str]]] = [
     ("ZONE_ROLE:cro", ["IN_APP"]),
-    ("ZONE_ROLE:verification_officer", ["IN_APP"]),
+    ("ZONE_ROLE:officer", ["IN_APP"]),
 ]
 
 # (event code) -> ([(audience, [channels])], {channel: Text})
 DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     "application.submitted": (
-        [("APPLICANT", ["EMAIL", "IN_APP"]), ("ZONE_ROLE:verification_officer", ["IN_APP"])],
+        [("APPLICANT", ["EMAIL", "IN_APP"]), ("ZONE_ROLE:officer", ["IN_APP"])],
         {
             "EMAIL": Text(
                 "আবেদন {{ application_no }} জমা হয়েছে",
@@ -440,7 +440,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         },
     ),
     "application.decision_warning": (
-        [("ZONE_ROLE:verification_officer", ["IN_APP"]), ("ZONE_ROLE:cro", ["EMAIL", "IN_APP"])],
+        [("ZONE_ROLE:officer", ["IN_APP"]), ("ZONE_ROLE:cro", ["EMAIL", "IN_APP"])],
         {
             "EMAIL": Text(
                 "সিদ্ধান্তের সময় বাকি {{ days_left }} কার্যদিবস: {{ application_no }}",
@@ -1256,7 +1256,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         },
     ),
     "application.fitness_failed": (
-        [("ZONE_ROLE:verification_officer", ["EMAIL", "IN_APP", "PUSH"])],
+        [("ZONE_ROLE:officer", ["EMAIL", "IN_APP", "PUSH"])],
         {
             "EMAIL": Text(
                 "ফিটনেসে অকৃতকার্য: {{ application_no }}",

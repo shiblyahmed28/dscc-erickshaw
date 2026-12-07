@@ -256,7 +256,7 @@ def approved_up_to_final(world, person, callbacks, owner):
     from apps.workflow.tests.test_engine import pass_fitness
 
     r, i, t = (
-        person("verification_officer"),
+        person("officer"),
         person("police_inspector"),
         person("police_countersigner"),
     )
@@ -270,7 +270,7 @@ def approved_up_to_final(world, person, callbacks, owner):
         approvals.approve(actor=i, task=open_task(app, "police_inspector"))
         fitness.countersign_and_approve(actor=t, task=open_task(app, "police_countersigner"))
         app = simulation.advance(app, world.actor)
-        approvals.approve(actor=r, task=open_task(app, "verification_officer"))
+        approvals.approve(actor=r, task=open_task(app, "officer"))
     return app, owner
 
 

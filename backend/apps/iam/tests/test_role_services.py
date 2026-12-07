@@ -115,9 +115,11 @@ def test_an_unchanged_permission_set_writes_no_audit_row(make_actor):
 
 
 def test_cannot_strip_your_own_management_permissions(make_actor):
-    admin = make_actor("dscc_admin")
-    make_actor("dscc_admin")
-    role = Role.objects.get(code="dscc_admin")
+    # X10.1: only the super admin edits the `dscc_admin` role, so the self-lockout guard is shown
+    # on the police administrator editing their own role
+    admin = make_actor("police_admin")
+    make_actor("police_admin")
+    role = Role.objects.get(code="police_admin")
     with pytest.raises(ConflictError) as e:
         svc.set_role_permissions(
             actor=admin, role=role, codes=sorted(codes(role) - {"role.manage"})

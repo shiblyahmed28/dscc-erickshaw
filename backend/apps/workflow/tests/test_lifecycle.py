@@ -470,7 +470,7 @@ def test_the_staff_tracker_is_zone_scoped(world, admin, person):
     app = counter_app(world)
     url = f"/api/v1/workflow/applications/{app.pk}/tracker/"
     inside, outside = APIClient(), APIClient()
-    inside.force_authenticate(person("verification_officer"))
-    outside.force_authenticate(person("verification_officer", zone=make_zone("Z1", "ক", "KA")))
+    inside.force_authenticate(person("officer"))
+    outside.force_authenticate(person("officer", zone=make_zone("Z1", "ক", "KA")))
     assert inside.get(url).status_code == 200
     assert outside.get(url).status_code == 404

@@ -28,6 +28,7 @@ from .models import (
     UserRole,
     organisation_kind_of,
 )
+from .registry import RETIRED_ROLES
 from .services import offices as office_services
 from .services import organisations as organisation_services
 from .services import roles as role_services
@@ -277,7 +278,8 @@ class RoleViewSet(
     pagination_class = None
 
     def get_queryset(self) -> QuerySet[Role]:
-        qs = Role.objects.all()
+        # X10.1: a retired role (merged into another) is gone from the list; its row stays history
+        qs = Role.objects.exclude(code__in=RETIRED_ROLES)
         user = cast(User, self.request.user)
         if not selectors.is_super_admin(user):
             # an organisation admin sees (and edits) only the roles of their own organisation
@@ -309,8 +311,10 @@ class RoleViewSet(
             description_en=d["description_en"],
             rank=d["rank"],
             copy_from_id=d["copy_from"],
-            permission_codes=d["permissions"],
+            permission_codes=d.get("permissions"),
             organisation_kind=d.get("organisation_kind"),
+            default_scope_type=d["default_scope_type"],
+            default_scope_ids=d["default_scope_ids"],
         )
         return Response(
             serializers.RoleSerializer(self.get_queryset().get(pk=role.pk)).data,

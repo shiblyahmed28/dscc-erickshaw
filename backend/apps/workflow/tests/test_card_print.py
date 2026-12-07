@@ -202,7 +202,10 @@ def test_card_endpoints_and_citizen_download(
     issued, world, person, photo, signatory_set, object_store, django_user_model
 ):
     reg = issued
-    assert api(person("verification_officer")).get(f"{R}{reg.pk}/card-status/").status_code == 403
+    assert (
+        api(person("licence_verification_officer")).get(f"{R}{reg.pk}/card-status/").status_code
+        == 403
+    )  # X10.1: a role without the print rights
     officer = api(person("officer"))
     assert officer.get(f"{R}{reg.pk}/card-pdf/").status_code == 404
     out = officer.post(f"{R}{reg.pk}/print-card/")  # the first card is free (W7.2)

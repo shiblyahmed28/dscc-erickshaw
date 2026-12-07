@@ -182,6 +182,9 @@ def valid_today_q(prefix: str = "") -> Q:
 
 def assignment_status(assignment: UserRole, today: date | None = None) -> str:
     today = today or timezone.localdate()
+    if not assignment.role.is_active:
+        # X10.1: a deactivated (or retired, merged) role gives nothing, so its assignment is over
+        return "ENDED"
     if assignment.valid_from and assignment.valid_from > today:
         return "FUTURE"
     if assignment.valid_to and assignment.valid_to < today:

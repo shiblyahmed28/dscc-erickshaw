@@ -257,7 +257,9 @@ def test_fixed_production_report_returns_rows_and_totals(admin, dscc_staff, make
 def test_fixed_production_report_needs_the_permission(admin, company_user, maker):
     from apps.iam.testing import organisation_of_kind
 
-    user = company_user("norights@dscc.local", organisation_of_kind("DSCC"), "verification_officer")
+    user = company_user(
+        "norights@dscc.local", organisation_of_kind("DSCC"), "licence_verification_officer"
+    )
     response = api(user).get(R + "fixed/manufacturer-production/")
     assert response.status_code == 403
 

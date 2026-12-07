@@ -1,7 +1,7 @@
 import { lazy, type ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 import { OfficerLayout } from '@/shared/layout/OfficerLayout'
-import { CommitteeHome } from '@/features/committees/components/CommitteeHome'
+import { HomeGate } from '@/shared/layout/HomeGate'
 import { PortalGate } from '@/features/manufacturer/components/PortalGate'
 import { PlaceholderPage } from '@/shared/components/PlaceholderPage'
 import { RequirePermission } from '@/shared/auth/RequirePermission'
@@ -188,9 +188,9 @@ export const routes: RouteObject[] = [
       {
         index: true,
         element: (
-          <CommitteeHome>
+          <HomeGate>
             <DashboardPage />
-          </CommitteeHome>
+          </HomeGate>
         ),
         handle: { titleKey: 'nav:item.dashboard' },
       },

@@ -100,7 +100,7 @@ def test_the_decision_warning_reads_its_length_from_the_rule(monkeypatch):
 
 
 def test_resubmit_runs_the_checks_again(world, person, monkeypatch, legacy_chain):
-    r, i = person("verification_officer"), person("police_inspector")
+    r, i = person("officer"), person("police_inspector")
     from apps.workflow.tests.test_engine import open_task, submitted, verify_docs
 
     app = submitted(world)
@@ -290,7 +290,7 @@ def test_a_replaced_document_gets_the_same_picture_checks(
 ):
     from apps.workflow.tests.test_engine import open_task, submitted, verify_docs
 
-    r, i = person("verification_officer"), person("police_inspector")
+    r, i = person("officer"), person("police_inspector")
     app = submitted(world)
     verify_docs(app)
     approvals.approve(actor=r, task=open_task(app))

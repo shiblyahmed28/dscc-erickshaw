@@ -33,11 +33,10 @@ test('a counter application goes through the officer steps in the inbox to issua
   await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
     'data_entry_operator',
-    'verification_officer',
+    'officer',
     'police_inspector',
     'police_countersigner',
     'cro',
-    'officer',
   ])
 
   try {
@@ -117,7 +116,7 @@ test('a counter application goes through the officer steps in the inbox to issua
     await payStageInvoice(page, app)
 
     // 3) DSCC verification: the gate blocks approval until every document is verified
-    await openFromInbox('verification_officer')
+    await openFromInbox('officer')
     await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'নথি যাচাই' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'নিশ্চিত করুন' })).toBeDisabled()
@@ -155,9 +154,7 @@ test('a counter application goes through the officer steps in the inbox to issua
       steps: Array<{ code: string; status: string; role_code: string }>
     }
     const officerSteps = flow.steps.filter((s) =>
-      ['police_inspector', 'police_countersigner', 'verification_officer', 'cro'].includes(
-        s.role_code,
-      ),
+      ['police_inspector', 'police_countersigner', 'officer', 'cro'].includes(s.role_code),
     )
     expect(officerSteps.map((s) => s.status)).toEqual(['DONE', 'DONE', 'DONE', 'DONE'])
     // only the handover to the owner is left, and only its one-time code can finish it

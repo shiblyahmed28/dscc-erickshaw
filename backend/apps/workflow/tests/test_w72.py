@@ -311,7 +311,7 @@ def test_the_handover_api_needs_the_permission_and_runs_the_whole_flow(
     reg = issued
     plate_print.print_plate(actor=world.actor, registration=reg)
     url = f"{R}{reg.pk}/handover/"
-    assert api(person("verification_officer")).get(url).status_code == 403
+    assert api(person("officer")).get(url).status_code == 403
     desk = api(person("collection_desk"))
     got = desk.get(url).json()
     assert got["can_start"] is True and "PLATE" in got["items_available"]
