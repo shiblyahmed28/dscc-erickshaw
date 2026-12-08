@@ -112,6 +112,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-09 — account unknown — X10.3 block A6 in progress (workflow specs)
+- State: 12 of the 13 workflows have green specs, each run alone (map: `frontend/e2e/workflows/README.md`). New: `workflows/registration-services.spec.ts` (3), `workflows/homepage-to-application.spec.ts` (13). Extended: `driving-exam` (4, 8: licence case + reversal reopens), `manufacturer` (7: quota increase decided, second model approved), `garage` (9: charging licence, suspension hides it), `notifications` (10: SMS log). `make ci` / `make e2e` not run for A6 yet.
+- Uncommitted on purpose: `frontend/e2e/citizen-apply.spec.ts` step 11 (workflow 1: book → issue → Blue Book and card PDF → handover code → COLLECTED) is red: the dev database has no card signatory (`CARD_NO_SIGNATORY`). Set one in Settings (card signatory), re-run `docker compose --profile e2e run --rm e2e npx playwright test e2e/citizen-apply.spec.ts --retries=0`, then commit it.
+- Dev data: the fresh walk's MANUFACTURER committee retired and MLA-2026-000002's open round cancelled (the human chose this); dev setting `COUNTERSIGN_SAME_OFFICER_ALLOWED` is on.
+- Next: `/subphase X10.3` (Opus) to resume A6: workflow 1 → `make migrate && make seed` → `make ci` → `make e2e` twice → manual walk of workflows 1, 6, 8, 9 → report A6 section, CHANGELOG, tag `x10.3-audited`, `/handoff`.
+- Traps: the human's `docs/prompts/X10.4-demo-seed-profile.md` and `docs/images/erickshaw.png` stay uncommitted and untouched.
+
 ### 2026-12-09 02:20 — account unknown — X10.3 fixes of blocks A2–A5, super admin models page
 - State: every high and medium finding of blocks A1–A5 is fixed and committed; `make ci` green (backend 3681 passed, 4 skipped, coverage 93.61 %; frontend 860). `make e2e` not run (block A6); `homepage.spec.ts` 11 passed alone; `make nginx-test` ok.
 - Last commits: `85e2c94` (A2), `f987fe1` (super admin opens `/officer/manufacturer/models`: the act-as header now also goes to `/manufacturing/portal/`), `5077b97` (A3–A5).

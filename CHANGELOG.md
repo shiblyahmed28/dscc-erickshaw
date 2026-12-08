@@ -13,6 +13,31 @@ Entry template:
 ### Known gaps
 ```
 
+## [X10.3] — 2026-12-09 — full audit, block A6 (in progress): the workflow specs
+
+### Added
+- `frontend/e2e/workflows/README.md`: the 13 workflows of the prompt §5, each mapped to the spec that proves it.
+- `workflows/registration-services.spec.ts` (workflow 3): transfer (fee, consent, DSCC) keeps the plate, a duplicate plate replaces the QR, the fitness renewal says "too early".
+- `workflows/homepage-to-application.spec.ts` (workflow 13): homepage card → sign-in → back on the right application.
+
+### Changed (specs extended)
+- `driving-exam.spec.ts` (workflows 4, 8): a case on the driving licence from its profile's "File case" (the QR's target), paid, reversed, FILED again.
+- `manufacturer.spec.ts` (workflow 7): the quota increase is decided by a model committee (quota +10) instead of being withdrawn; a second model is applied for, tested and approved. A shared `passRun` and `MODEL_FORM`.
+- `garage.spec.ts` (workflow 9): a garage with a charging point (both site checklists, two licences); a suspended licence hides the garage from the picker, reinstating shows it.
+- `notifications.spec.ts` (workflow 10): the owner's SMS is SENT in the SMS log and on its page.
+- `workflow-helpers.ts`: `issueFromInspection` split out of `issueViaApi`; `upload`, `approveTask`, `waitForState`, `ownerMobileOf` exported.
+
+### Bugs
+- None found in the application code so far in A6.
+
+### Known gaps
+- Workflow 1 (`citizen-apply.spec.ts` step 11) is written but not committed: red on the dev database because no card signatory is set (`CARD_NO_SIGNATORY`).
+- `make ci` and `make e2e` (twice) not run yet for A6; each spec above passed alone.
+- Expiry is proven by the backend (`apps/geo/tests/test_x73_licensing.py`); the browser uses a suspension.
+
+### Manual tests
+- Workflows 1, 6, 8 and 9 by hand (prompt §9). Result: pending.
+
 ## [X10.3] — 2026-12-09 — full audit, block A3, A4 and A5 fixes (X4–X9, H1)
 
 ### Fixed

@@ -1,11 +1,17 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { MAILPIT } from './helpers'
-import { grantRoles, revokeRoles, submitCounterApplication } from './workflow-helpers'
+import { apiJson, MAILPIT } from './helpers'
+import {
+  grantRoles,
+  ownerMobileOf,
+  revokeRoles,
+  submitCounterApplication,
+} from './workflow-helpers'
 
 // E9 (P3.6): submitting an application emails the owner in Bangla (Mailpit) and gives the
 // reviewers an in-app notification; the bell shows it and "mark all read" clears it.
 // Needs the worker running (docker compose restart worker beat after a code change).
+// X10.3 workflow 10: the owner's SMS (the counter account's link) is in the SMS log, sent.
 
 test('submitting an application emails the owner in Bangla and fills the bell', async ({
   page,
@@ -51,6 +57,23 @@ test('submitting an application emails the owner in Bangla and fills the bell', 
     await expect(page.getByRole('menuitem').first()).toContainText(app.no)
     await page.getByRole('button', { name: /সব পড়া হয়েছে|Mark all as read/ }).click()
     await expect(count).toBeHidden()
+
+    // ---- the SMS log: the owner's SMS was sent, and the log page lists it
+    const mobile = ownerMobileOf(app.id)
+    expect(mobile, 'the owner has a mobile').toBeTruthy()
+    await expect
+      .poll(
+        async () => {
+          const res = await apiJson(page, 'GET', `/notify/sms-messages/?recipient=${mobile}`)
+          expect(res.status, 'the SMS log opens').toBe(200)
+          const data = res.data as { results: { status: string }[] }
+          return data.results.map((r) => r.status)
+        },
+        { timeout: 90_000, intervals: [1000] },
+      )
+      .toContain('SENT')
+    await page.goto('/officer/admin/sms-log')
+    await expect(page.getByText(mobile).first()).toBeVisible({ timeout: 30_000 })
   } finally {
     await revokeRoles(page, me, grants)
   }

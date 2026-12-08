@@ -21,7 +21,12 @@ const randomMobile = () => `017${String(randomInt(0, 99_999_999)).padStart(8, '0
 /** The owner's mobile of each application made here: the counter account's link goes to it. */
 const ownerMobiles = new Map<string, string>()
 
-async function upload(page: Page, purpose: string, b64: string = PNG_B64): Promise<string> {
+/** The owner's mobile of an application made by ``submitCounterApplication`` (X10.3: the SMS log). */
+export function ownerMobileOf(applicationId: string): string {
+  return ownerMobiles.get(applicationId) ?? ''
+}
+
+export async function upload(page: Page, purpose: string, b64: string = PNG_B64): Promise<string> {
   return page.evaluate(
     async ({ purpose, b64 }) => {
       const key = Object.keys(sessionStorage).find((k) => k.startsWith('oidc.user:'))
@@ -277,7 +282,7 @@ export async function applicationDetail(page: Page, id: string): Promise<Detail>
   return (await apiJson(page, 'GET', `/workflow/applications/${id}/`)).data as Detail
 }
 
-async function waitForState(page: Page, id: string, state: string): Promise<void> {
+export async function waitForState(page: Page, id: string, state: string): Promise<void> {
   await expect
     .poll(async () => (await applicationDetail(page, id)).state, {
       timeout: 60_000,
@@ -425,7 +430,7 @@ export async function reachInspection(page: Page, app: { id: string; no: string 
   await waitForState(page, app.id, 'INSPECTION_SCHEDULED')
 }
 
-async function approveTask(
+export async function approveTask(
   page: Page,
   appNo: string,
   role: string,
@@ -470,6 +475,18 @@ export async function approveGarage(page: Page, applicationId: string): Promise<
  */
 export async function issueViaApi(page: Page, app: { id: string; no: string }): Promise<string> {
   await reachInspection(page, app)
+  return issueFromInspection(page, app)
+}
+
+/**
+ * From an open inspection stage (INSPECTION_SCHEDULED) to the registration: a passing inspection,
+ * countersign, registration fee, DSCC verification and final approval. An online application
+ * booked by its citizen joins the chain here (X10.3 workflow 1). Returns the registration id.
+ */
+export async function issueFromInspection(
+  page: Page,
+  app: { id: string; no: string },
+): Promise<string> {
   const { vehicle_id } = await applicationDetail(page, app.id)
   const started = (
     await apiJson(page, 'POST', '/compliance/inspections/', {

@@ -26,6 +26,28 @@ const EMPTY = { cookies: [], origins: [] }
 const PNG = makePng(800, 600).toString('base64')
 const QUOTA = 25
 
+/** The model on the forms (the name and the speedometer are added per application). */
+const MODEL_FORM = {
+  length_mm: 2800,
+  width_mm: 1100,
+  height_mm: 1750,
+  wheelbase_mm: 1900,
+  weight_kg: '210',
+  seats: 2,
+  motor_make: 'Walton',
+  motor_model: 'BLDC-1000',
+  motor_power_w: 1000,
+  controller: 'KLS-4812',
+  battery_type: 'LITHIUM_ION',
+  battery_voltage_v: '48',
+  battery_capacity_ah: '60',
+  charger: '48V 10A',
+  brakes: 'সামনে ড্রাম, পেছনে ডিস্ক',
+  lights: 'হেডলাইট, ব্রেক লাইট, ইন্ডিকেটর',
+  horn_db: '35',
+  speed_limiter_kmh: '25',
+}
+
 type Row = Record<string, unknown> & { id: string }
 
 async function call<T = Row>(page: Page, method: string, path: string, body?: unknown): Promise<T> {
@@ -35,6 +57,51 @@ async function call<T = Row>(page: Page, method: string, path: string, body?: un
 }
 
 const rows = <T>(data: T[] | { results: T[] }): T[] => (Array.isArray(data) ? data : data.results)
+
+/** Fills every item of a new checklist run so it passes, signs it, and returns the result. */
+async function passRun(page: Page, application: string, kind: string): Promise<string> {
+  const run = await call<Run>(page, 'POST', '/licensing/checklist-runs/', { application, kind })
+  const answers: Record<string, unknown>[] = []
+  for (const section of run.template.sections)
+    for (const item of section.items) {
+      const key = `${section.code}.${item.code}`
+      const limit = run.limits[key]
+      answers.push({
+        item: key,
+        ...(item.item_type === 'YES_NO' ? { yes: true } : {}),
+        ...(item.item_type === 'NUMBER'
+          ? { number: item.target_value ?? limit?.max ?? limit?.min }
+          : {}),
+        ...(item.item_type === 'TEXT' ? { text: 'ঠিক আছে' } : {}),
+        ...(item.photo_required
+          ? { photo: await upload(page, '/core/files/', 'CHECKLIST_PHOTO') }
+          : {}),
+      })
+    }
+  await call(page, 'PUT', `/licensing/checklist-runs/${run.id}/answers/`, { answers })
+  return (await call(page, 'POST', `/licensing/checklist-runs/${run.id}/sign/`)).result as string
+}
+
+/** The newest committee round of an application. */
+async function latestRoundOf(page: Page, application: string): Promise<Row> {
+  const all = rows(
+    await call<Row[] | { results: Row[] }>(
+      page,
+      'GET',
+      `/licensing/committee-rounds/?application=${application}`,
+    ),
+  )
+  return all.sort((a, b) => Number(b.number) - Number(a.number))[0] as Row
+}
+
+/** The chair votes and decides a round: approved, with the quota. */
+async function approveRound(page: Page, round: Row, quota: number): Promise<void> {
+  await call(page, 'POST', `/licensing/committee-rounds/${round.id}/vote/`, { choice: 'APPROVE' })
+  await call(page, 'POST', `/licensing/committee-rounds/${round.id}/decide/`, {
+    decision: 'APPROVE',
+    quota,
+  })
+}
 
 async function upload(page: Page, endpoint: string, purpose: string): Promise<string> {
   return page.evaluate(
@@ -128,8 +195,8 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
   // TODO(X10.1): one committee of a purpose may be active; one made by hand on the dev database
   // is not touched, so the spec steps aside
   test.skip(
-    committees.some((c) => c.purpose === 'MANUFACTURER' && c.is_active),
-    'a manufacturer committee is already active on this database',
+    committees.some((c) => ['MANUFACTURER', 'MODEL'].includes(String(c.purpose)) && c.is_active),
+    'a manufacturer or model committee is already active on this database',
   )
   const { me, grants } = await grantRoles(page, [
     'licence_verification_officer',
@@ -138,6 +205,7 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     'licence_issuer',
   ])
   let committeeId = ''
+  let modelCommitteeId = ''
   const citizenContext = await browser.newContext({ storageState: EMPTY })
   try {
     committeeId = (
@@ -148,6 +216,18 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
       })
     ).id
     await call(page, 'POST', `/licensing/committees/${committeeId}/members/`, {
+      user: me,
+      role: 'CHAIR',
+    })
+    // X10.3 workflow 7: model approvals and quota increases go to the model committee
+    modelCommitteeId = (
+      await call(page, 'POST', '/licensing/committees/', {
+        name_bn: `মডেল কমিটি ${banglaTag(tag)}`,
+        name_en: `Model committee ${tag}`,
+        purpose: 'MODEL',
+      })
+    ).id
+    await call(page, 'POST', `/licensing/committees/${modelCommitteeId}/members/`, {
       user: me,
       role: 'CHAIR',
     })
@@ -211,25 +291,8 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
         },
         owners: { people: [{ name: 'সাবরিনা হক', nid: '6012458793', mobile: '01819001245' }] },
         model: {
+          ...MODEL_FORM,
           model_name: modelName,
-          length_mm: 2800,
-          width_mm: 1100,
-          height_mm: 1750,
-          wheelbase_mm: 1900,
-          weight_kg: '210',
-          seats: 2,
-          motor_make: 'Walton',
-          motor_model: 'BLDC-1000',
-          motor_power_w: 1000,
-          controller: 'KLS-4812',
-          battery_type: 'LITHIUM_ION',
-          battery_voltage_v: '48',
-          battery_capacity_ah: '60',
-          charger: '48V 10A',
-          brakes: 'সামনে ড্রাম, পেছনে ডিস্ক',
-          lights: 'হেডলাইট, ব্রেক লাইট, ইন্ডিকেটর',
-          horn_db: '35',
-          speed_limiter_kmh: '25',
           speedometer_id: speedometer.id,
         },
       },
@@ -283,32 +346,8 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     })
     expect((await review()).state).toBe('VISIT_SCHEDULED')
     await call(page, 'POST', `/licensing/appointments/${visit.id}/outcome/`, { status: 'DONE' })
-    for (const kind of ['FACTORY', 'MODEL_TEST']) {
-      const run = await call<Run>(page, 'POST', '/licensing/checklist-runs/', {
-        application: appId,
-        kind,
-      })
-      const answers: Record<string, unknown>[] = []
-      for (const section of run.template.sections)
-        for (const item of section.items) {
-          const key = `${section.code}.${item.code}`
-          const limit = run.limits[key]
-          answers.push({
-            item: key,
-            ...(item.item_type === 'YES_NO' ? { yes: true } : {}),
-            ...(item.item_type === 'NUMBER'
-              ? { number: item.target_value ?? limit?.max ?? limit?.min }
-              : {}),
-            ...(item.item_type === 'TEXT' ? { text: 'ঠিক আছে' } : {}),
-            ...(item.photo_required
-              ? { photo: await upload(page, '/core/files/', 'CHECKLIST_PHOTO') }
-              : {}),
-          })
-        }
-      await call(page, 'PUT', `/licensing/checklist-runs/${run.id}/answers/`, { answers })
-      const signed = await call(page, 'POST', `/licensing/checklist-runs/${run.id}/sign/`)
-      expect(signed.result, kind).toBe('PASS')
-    }
+    for (const kind of ['FACTORY', 'MODEL_TEST'])
+      expect(await passRun(page, appId, kind), kind).toBe('PASS')
 
     // ---- the post-visit round, on the committee page: the quota goes with the approval
     const post = await latestRound()
@@ -418,15 +457,81 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     await expect
       .poll(async () => (await call<Own>(portal, 'GET', own)).state)
       .toBe('UNDER_VERIFICATION')
-    // nothing is left open on the development database
-    await call(portal, 'POST', `${own}withdraw/`, { reason: 'ব্রাউজার পরীক্ষা শেষ' })
+
+    // ---- X10.3 workflow 7: DSCC verifies the increase and the model committee approves it
+    const verifyAndPass = async (id: string) => {
+      const review = () => call<Review>(page, 'GET', `/workflow/licence-applications/${id}/`)
+      for (const doc of (await review()).documents)
+        await call(page, 'POST', `/workflow/applications/${id}/documents/${doc.id}/verify/`, {
+          status: 'VERIFIED',
+          remarks: '',
+        })
+      await call(page, 'POST', `/workflow/approval-tasks/${(await review()).task?.id}/approve/`, {
+        comment: 'ঠিক আছে',
+      })
+      await expect
+        .poll(async () => (await review()).state, { timeout: 30_000 })
+        .toBe('UNDER_COMMITTEE_REVIEW')
+    }
+    const quotaOf = async (model: string) => {
+      const { models: all } = await call<{
+        models: { model_name: string; licence: { quota_total: number } }[]
+      }>(portal, 'GET', '/manufacturing/portal/applications/overview/')
+      return all.find((m) => m.model_name === model)?.licence.quota_total
+    }
+    await verifyAndPass(increase)
+    const increaseRound = await latestRoundOf(page, increase)
+    // a quota increase needs no model test unless the committee asks for one
+    await approveRound(page, increaseRound, 10)
+    await expect
+      .poll(async () => (await call<Own>(portal, 'GET', own)).state, { timeout: 30_000 })
+      .toBe('ISSUED')
+    expect(await quotaOf(modelName), 'the larger quota is added').toBe(QUOTA + 10)
+
+    // ---- X10.3 workflow 7: a second model is applied for, tested and approved
+    const secondModel = `Meghna Cruiser ${tag}`
+    const started = await call<{ id: string }>(
+      portal,
+      'POST',
+      '/manufacturing/portal/applications/',
+      {
+        kind: 'NEW_MODEL',
+      },
+    )
+    const second = `/manufacturing/portal/applications/${started.id}/`
+    const secondFee = (await call<Own>(portal, 'GET', second)).invoices.find(
+      (i) => i.status === 'UNPAID',
+    )
+    await call(page, 'POST', `/finance/invoices/${secondFee?.id}/mock-pay/`)
+    await call(portal, 'PUT', `${second}form/`, {
+      sections: {
+        model: { ...MODEL_FORM, model_name: secondModel, speedometer_id: speedometer.id },
+      },
+    })
+    for (const doc of (await call<Own>(portal, 'GET', second)).required_documents.filter(
+      (d) => d.required,
+    ))
+      await call(portal, 'POST', `${second}documents/`, {
+        documents: { [doc.key]: [await upload(portal, '/core/files/', 'APPLICATION_DOC')] },
+      })
+    await call(portal, 'POST', `${second}submit/`)
+    await verifyAndPass(started.id)
+    expect((await latestRoundOf(page, started.id)).purpose).toBe('MODEL')
+    expect(await passRun(page, started.id, 'MODEL_TEST'), 'the model test').toBe('PASS')
+    await approveRound(page, await latestRoundOf(page, started.id), 15)
+    await expect
+      .poll(async () => (await call<Own>(portal, 'GET', second)).state, { timeout: 30_000 })
+      .toBe('ISSUED')
+    expect(await quotaOf(secondModel), 'the new model has its own quota').toBe(15)
+    await portal.goto('/officer/manufacturer/models')
+    await expect(portal.getByTestId('model').filter({ hasText: secondModel })).toBeVisible()
     await maker.close()
   } finally {
     await citizenContext.close()
     await page.goto('/officer/')
     await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
-    if (committeeId)
-      await apiJson(page, 'PATCH', `/licensing/committees/${committeeId}/`, { is_active: false })
+    for (const id of [committeeId, modelCommitteeId].filter(Boolean))
+      await apiJson(page, 'PATCH', `/licensing/committees/${id}/`, { is_active: false })
     await revokeRoles(page, me, grants)
     await deleteKeycloakUser(await findKeycloakUserId(companyEmail))
   }

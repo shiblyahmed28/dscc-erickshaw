@@ -21,6 +21,8 @@ const PNG = makePng(800, 600).toString('base64')
 
 type Row = Record<string, unknown> & { id: string }
 
+const rows = <T>(data: T[] | { results: T[] }): T[] => (Array.isArray(data) ? data : data.results)
+
 async function call<T = Row>(page: Page, method: string, path: string, body?: unknown): Promise<T> {
   const res = await apiJson(page, method, path, body)
   expect(res.status, `${method} ${path}: ${JSON.stringify(res.data)}`).toBeLessThan(300)
@@ -109,7 +111,7 @@ test('the garage licence chain: application, visit, decision, fee, licence and t
       sections: {
         request: {
           wants_garage: true,
-          wants_charging: false,
+          wants_charging: true, // X10.3 workflow 9: a garage and a charging point
           ownership: 'OWN',
           ownership_document_no: `DA-${tag}`,
         },
@@ -123,6 +125,15 @@ test('the garage licence chain: application, visit, decision, fee, licence and t
           area: 'ধানমন্ডি',
         },
         garage: { capacity: 12, trade_licence_no: `TL-${tag}` },
+        charging: {
+          charger_count: 4,
+          charger_power_kw: '3.30',
+          charger_type: 'AC',
+          has_electricity_connection: true,
+          electricity_meter_no: `MTR-${tag}`,
+          electricity_provider: 'ডিপিডিসি',
+          government_approval_no: `GOV-CHG-${tag}`,
+        },
         safety: {
           has_fire_extinguishers: true,
           fire_extinguisher_count: 2,
@@ -184,32 +195,35 @@ test('the garage licence chain: application, visit, decision, fee, licence and t
       }
       limits: Record<string, { min?: string; max?: string }>
     }
-    const run = await call<Run>(page, 'POST', '/licensing/checklist-runs/', {
-      application: appId,
-      kind: 'GARAGE_SITE',
-      appointment: visit.id,
-    })
-    const answers: Record<string, unknown>[] = []
-    for (const section of run.template.sections)
-      for (const item of section.items) {
-        const key = `${section.code}.${item.code}`
-        const limit = run.limits?.[key]
-        answers.push({
-          item: key,
-          ...(item.item_type === 'YES_NO' ? { yes: true } : {}),
-          ...(item.item_type === 'SCORE' ? { number: item.max_score } : {}),
-          ...(item.item_type === 'NUMBER'
-            ? { number: item.target_value ?? limit?.max ?? limit?.min }
-            : {}),
-          ...(item.item_type === 'TEXT' ? { text: 'ঠিক আছে' } : {}),
-          ...(item.photo_required
-            ? { photo: await upload(page, '/core/files/', 'CHECKLIST_PHOTO') }
-            : {}),
-        })
-      }
-    await call(page, 'PUT', `/licensing/checklist-runs/${run.id}/answers/`, { answers })
-    const signed = await call(page, 'POST', `/licensing/checklist-runs/${run.id}/sign/`)
-    expect(signed.result, 'the site checklist passed').toBe('PASS')
+    // a garage with a charging point is checked as both (X10.3 workflow 9)
+    for (const kind of ['GARAGE_SITE', 'CHARGING_SITE']) {
+      const run = await call<Run>(page, 'POST', '/licensing/checklist-runs/', {
+        application: appId,
+        kind,
+        appointment: visit.id,
+      })
+      const answers: Record<string, unknown>[] = []
+      for (const section of run.template.sections)
+        for (const item of section.items) {
+          const key = `${section.code}.${item.code}`
+          const limit = run.limits?.[key]
+          answers.push({
+            item: key,
+            ...(item.item_type === 'YES_NO' ? { yes: true } : {}),
+            ...(item.item_type === 'SCORE' ? { number: item.max_score } : {}),
+            ...(item.item_type === 'NUMBER'
+              ? { number: item.target_value ?? limit?.max ?? limit?.min }
+              : {}),
+            ...(item.item_type === 'TEXT' ? { text: 'ঠিক আছে' } : {}),
+            ...(item.photo_required
+              ? { photo: await upload(page, '/core/files/', 'CHECKLIST_PHOTO') }
+              : {}),
+          })
+        }
+      await call(page, 'PUT', `/licensing/checklist-runs/${run.id}/answers/`, { answers })
+      const signed = await call(page, 'POST', `/licensing/checklist-runs/${run.id}/sign/`)
+      expect(signed.result, `the ${kind} checklist passed`).toBe('PASS')
+    }
 
     // ---- the visit stage, then the CRO's decision
     await approve('the site visit')
@@ -234,6 +248,44 @@ test('the garage licence chain: application, visit, decision, fee, licence and t
     const placed = await call<Row[]>(page, 'GET', '/geo/garages/') // not paginated
     const place = placed.find((g) => g.name_en === garageName)
     expect(place?.licence_no, 'the garage carries its licence number').toBeTruthy()
+
+    // ---- X10.3 workflow 9: one application, two licences (the garage and the charging point)
+    const held = rows(
+      await call<Row[] | { results: Row[] }>(
+        page,
+        'GET',
+        `/licensing/licences/?q=${encodeURIComponent(name)}&page_size=50`,
+      ),
+    )
+    const garageLicence = held.find((l) => l.kind === 'GARAGE' && l.status === 'ACTIVE')
+    expect(garageLicence, 'the garage licence is issued').toBeTruthy()
+    expect(
+      held.some((l) => l.kind === 'CHARGING' && l.status === 'ACTIVE'),
+      'the charging licence is issued',
+    ).toBeTruthy()
+
+    // ---- a garage whose licence is not live leaves the picker. The nightly expiry job cannot be
+    // run from a browser, so the spec suspends the licence (the same "not live" rule) and
+    // reinstates it; the expiry itself is apps/geo/tests/test_x73_licensing.py
+    // (test_the_picker_hides_an_expired_garage).
+    const inPicker = async () =>
+      (
+        (await call<Array<{ name_en: string }>>(
+          page,
+          'GET',
+          '/workflow/wizard/garages/',
+        )) as Array<{
+          name_en: string
+        }>
+      ).some((g) => g.name_en === garageName)
+    await call(page, 'POST', `/licensing/licences/${garageLicence?.id}/suspend/`, {
+      reason: 'X10.3: ব্রাউজার পরীক্ষা',
+    })
+    expect(await inPicker(), 'a garage whose licence is not live is hidden').toBe(false)
+    await call(page, 'POST', `/licensing/licences/${garageLicence?.id}/reinstate/`, {
+      reason: 'X10.3: ব্রাউজার পরীক্ষা শেষ',
+    })
+    expect(await inPicker(), 'a live licence shows it again').toBe(true)
 
     // ---- cross-cutting: the per-NID limit (NID_LIMIT_GARAGE, BLOCK) now holds the applicant at
     // one garage licence: a second application is refused and nothing is created

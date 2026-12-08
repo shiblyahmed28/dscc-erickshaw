@@ -16,6 +16,11 @@ import { makePng } from './images'
 // spec sets it to zero for the run and puts it back afterwards — the same thing a DSCC
 // administrator does when the waiting rule is turned off. The **rule** itself (that a retake is
 // refused before the wait is over) is covered by the backend (driving/tests/test_x62_exam.py).
+//
+// X10.3 (workflows 4 and 8): the licence then gets a traffic case. Its QR leads the officer to the
+// licence's profile (the QR resolver's LICENCE path); "File case" there carries the licence as the
+// subject, so the holder pays. The fine is paid, the payment is reversed, and the case is FILED
+// again (X1.3).
 
 const PNG = makePng(800, 600).toString('base64')
 
@@ -111,6 +116,8 @@ test('the driving chain: the permit, a failed exam, the retake, the pass and the
     'licence_verification_officer',
     'dl_examiner',
     'dl_issuing_officer',
+    'case_officer',
+    'finance_officer',
   ])
   let waitBefore = 0
   try {
@@ -365,6 +372,58 @@ test('the driving chain: the permit, a failed exam, the retake, the pass and the
     expect(detail.source_application).toBe(appId)
     expect(detail.status).toBe('ACTIVE')
     expect(detail.learner_permit?.licence_no).toBe(permit.licence_no)
+
+    // ---- workflow 4 and 8: a case from the licence's QR. The QR opens the licence profile,
+    // whose "File case" button carries the licence as the subject
+    await page.goto(`/officer/licences/${driving?.id}`)
+    const fileCase = page.locator(`a[href*="subject=DRIVING_LICENCE&id=${driving?.id}"]`)
+    await expect(fileCase, 'the licence profile offers "File case"').toBeVisible({
+      timeout: 30_000,
+    })
+    const opts = await call<{ offences: { offence_code: string }[]; divisions: { id: string }[] }>(
+      page,
+      'GET',
+      '/enforcement/cases/options/',
+    )
+    const offence = opts.offences[0]?.offence_code
+    expect(offence, 'an offence to file').toBeTruthy()
+    const filed = await call<{ id: string; status: string }>(page, 'POST', '/enforcement/cases/', {
+      subject_type: 'DRIVING_LICENCE',
+      subject_id: driving?.id,
+      police_division_id: opts.divisions[0]?.id,
+      place: 'নবাবপুর রোড',
+      notes: `X10.3: the licence QR ${tag}`,
+      offence_code: offence,
+    })
+    expect(filed.status).toBe('FILED')
+    const caseInvoice = async () =>
+      (
+        await call<{ status: string; invoice: { id: string } | null }>(
+          page,
+          'GET',
+          `/enforcement/cases/${filed.id}/`,
+        )
+      ).invoice?.id ?? ''
+    const fine = await caseInvoice()
+    expect(fine, 'the case carries its fine invoice').toBeTruthy()
+    await call(page, 'POST', `/finance/invoices/${fine}/mock-pay/`)
+    const caseStatus = async () =>
+      (await call<{ status: string }>(page, 'GET', `/enforcement/cases/${filed.id}/`)).status
+    await expect.poll(caseStatus, { timeout: 60_000, intervals: [1000] }).toBe('SETTLED')
+
+    // ---- the fine's payment is reversed: the case is FILED again
+    const payments = (
+      await call<{ results: { id: string }[] }>(
+        page,
+        'GET',
+        `/finance/payments/?invoice=${fine}&status=SUCCESS`,
+      )
+    ).results
+    expect(payments.length, 'the fine was paid once').toBe(1)
+    await call(page, 'POST', `/finance/payments/${payments[0]?.id}/reverse/`, {
+      reason: 'X10.3: the bank took the money back',
+    })
+    await expect.poll(caseStatus, { timeout: 60_000, intervals: [1000] }).toBe('FILED')
   } finally {
     if (waitBefore !== 0) await setMaster(page, 'DL_RETAKE_WAIT_DAYS', waitBefore)
     await revokeRoles(page, me, grants)
