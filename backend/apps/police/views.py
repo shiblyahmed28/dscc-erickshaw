@@ -13,6 +13,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core import demo
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 from apps.geo.models import Ward
@@ -204,7 +205,7 @@ class SlotViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         params = self.request.query_params
         if params.get("place"):
             qs = qs.filter(**{"place_id": params["place"]})
-        if params.get("from"):
+        if params.get("from") and not demo.any_inspection_date():  # TEMPORARY (ADR-X93)
             qs = qs.filter(date__gte=params["from"])
         return qs.order_by("date", "start_time")
 

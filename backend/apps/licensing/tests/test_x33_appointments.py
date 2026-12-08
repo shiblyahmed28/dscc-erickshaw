@@ -523,6 +523,14 @@ def test_a_started_slot_of_today_is_not_offered(boss, centre, grant):
     api.force_authenticate(boss)
     rows = api.get("/api/v1/licensing/appointment-slots/?open=1").json()["results"]
     assert [r["id"] for r in rows] == [str(later.pk)]
+    # TEMPORARY (ADR-X93): the demonstration aid also offers times that have begun or passed
+    definition = settings_registry.get_def(demo.SETTING)
+    assert definition is not None
+    settings_store.save_current(demo.SETTING, True, group=definition.group)
+    past = slot_of(boss, centre, day=timezone.localdate() - timedelta(days=2))
+    url = f"/api/v1/licensing/appointment-slots/?open=1&from={timezone.localdate()}"
+    rows = api.get(url).json()["results"]
+    assert str(past.pk) in [r["id"] for r in rows] and len(rows) == 3
 
 
 # ------------------------------------------------------------------ audit Phase X3

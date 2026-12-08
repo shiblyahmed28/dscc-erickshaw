@@ -21,6 +21,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core import demo
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
@@ -113,7 +114,9 @@ class SlotViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         params = self.request.query_params
         if params.get("place"):
             qs = qs.filter(place_id=uuid.UUID(_uuid(params["place"], "place")))
-        if params.get("from"):
+        # TEMPORARY (ADR-X93): the demonstration aid also offers times that have begun or passed
+        any_date = params.get("open") == "1" and demo.any_inspection_date()
+        if params.get("from") and not any_date:
             qs = qs.filter(date__gte=_date(params["from"]))
         if params.get("to"):
             qs = qs.filter(date__lte=_date(params["to"]))
@@ -121,8 +124,11 @@ class SlotViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             qs = qs.filter(place__purposes__contains=[params["purpose"]])
         if params.get("open") == "1":
             now = timezone.localtime()
+            if not any_date:
+                qs = qs.filter(
+                    Q(date__gt=now.date()) | Q(date=now.date(), start_time__gt=now.time())
+                )
             qs = qs.filter(
-                Q(date__gt=now.date()) | Q(date=now.date(), start_time__gt=now.time()),
                 is_open=True,
                 place__is_active=True,
                 booked__lt=F("capacity"),

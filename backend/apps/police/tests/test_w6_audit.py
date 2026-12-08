@@ -339,3 +339,13 @@ def test_the_demonstration_aid_allows_a_past_inspection_time(
         services.confirm(actor=police, booking=booking)
     booking.refresh_from_db()
     assert booking.status == "CONFIRMED"
+
+
+def test_the_demonstration_aid_lists_earlier_inspection_slots(division, place):
+    """TEMPORARY (ADR-X93)."""
+    past = slot_of(place, day=tomorrow(-2))
+    assert past not in selectors.slots_with_room(division)
+    definition = settings_registry.get_def("DEMO_ANY_INSPECTION_DATE")
+    assert definition is not None
+    settings_store.save_current("DEMO_ANY_INSPECTION_DATE", True, group=definition.group)
+    assert past in selectors.slots_with_room(division)

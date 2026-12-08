@@ -4,7 +4,7 @@
 
 ## Temporary setting to change later
 
-**TEMPORARY, change before go-live (ADR-X93, the human, 2026-12-08):** the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`) is **ON in the dev database**, for full end-to-end demonstrations in one sitting. Switch it off in the System settings screen; details in TODO.md "Remove or switch off before go-live".
+**TEMPORARY, change before go-live (ADR-X93, the human, 2026-12-08):** the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`) is **ON in the dev database**, for full end-to-end demonstrations in one sitting. Switch it off in the System settings screen; details in TODO.md "Remove or switch off before go-live". The slot-list part of it came after commit `a56f781` and was checked with targeted tests only (109 passed), at the human's request: no full `make ci` or `make e2e` since.
 
 ## Now
 

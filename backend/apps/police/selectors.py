@@ -6,7 +6,7 @@ from typing import Any
 from django.db.models import Count, Q, QuerySet
 from django.utils import timezone
 
-from apps.core import settings_store
+from apps.core import demo, settings_store
 from apps.iam.enums import ScopeType
 from apps.iam.models import Role, User
 from apps.iam.scoping import scope_queryset
@@ -78,6 +78,8 @@ def slots_with_room(
 ) -> QuerySet[InspectionSlot]:
     """Open slots of the division from today (or ``from_day``), each with ``used`` and ``free``."""
     day = from_day or timezone.localdate()
+    if from_day is None and demo.any_inspection_date():
+        day = date.min  # TEMPORARY (ADR-X93): earlier days are offered too
     open_now = Q(bookings__status__in=[s.value for s in OPEN_STATUSES])
     return (
         InspectionSlot.objects.select_related("place")

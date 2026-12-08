@@ -18,7 +18,8 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 - [ ] **TEMPORARY, change before go-live (ADR-X93, the human, 2026-12-08):** the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`) is **ON in the dev database**, for full end-to-end demonstrations in one sitting.
   - Off by default in a new database; switch it in the System settings screen (super administrator). The production settings ignore it (`DEMO_DATES_POSSIBLE = False` in `config/settings/prod.py`).
   - While on: past or today's times can be booked (police fitness, garage site visit, driving exam, factory visit); a visit or exam booking can be marked done before its day; a police booking can be marked no-show early.
-  - Not covered by it: `DL_RETAKE_WAIT_DAYS` (retake wait, set it to 0 for a demo and back to 7); lists of published slots still start from today.
+  - Not covered by it: `DL_RETAKE_WAIT_DAYS` (retake wait, set it to 0 for a demo and back to 7).
+  - Slot lists (police, driving exam, garage and factory visit) also show times that have begun or passed while it is on (added after commit `a56f781`; checked with targeted tests only, no full `make ci` or `make e2e` since).
   - To remove it altogether: `apps/core/demo.py` and its uses, `DEMO_DATES_POSSIBLE`, the setting in the registry, `demo_any_inspection_date` in `/iam/me/`, `shared/auth/useDemoDates.ts`.
 
 ## Reviews due at the end of the current phase (ADR-X38)
