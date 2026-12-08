@@ -13,6 +13,24 @@ Entry template:
 ### Known gaps
 ```
 
+## [X10.3] — 2026-12-08 — full audit, block A2 fixes (X3)
+
+### Fixed
+- A licence is not issued or renewed while its application, renewal or licence fee is reversed or refunded (`licence_apps.assert_fees_stand`, called from the generic issue and the manufacturer issuer); a reversed application or renewal fee flags the application `APP_FEE_REVERSED` for the officers. Paying again lets it go on. A licence already made is still returned on a repeat.
+- Renewing an EXPIRED licence whose subject (or company) already holds a newer live licence answers 409 `LICENCE_ALREADY_HELD` instead of a server error.
+- A checklist reading below zero is refused (a horn at -5 dB passed a max-only limit), unless the item sets a negative lower bound.
+- The Settings menu and the Roles page know the DSCC driving, chassis and refund settings rights: a role holding only one of them gets the Settings menu, and "select all" never grants any `settings.*` right (`isSettingsRight`). This also closes block A6's only medium.
+
+### Bugs
+- Found 4 (medium), fixed 4. Lows: TODO.md block A2 list (open).
+
+### Manual tests
+- Reverse a paid renewal fee in Revenue, then try to approve the renewal: refused with the fee message; the application shows "Application fee payment reversed". Result: pending.
+- Roles page: tick "select all" in Administration: no Settings right is ticked. Result: pending.
+
+### Known gaps
+- A reversed application fee does not send the application back to APP_FEE_DUE (no such transition in the graph): it is flagged and the issue waits for the fee instead.
+
 ## [X10.3] — 2026-12-08 — full audit, block A1 (X0–X2) (in progress: blocks A2–A6 to come)
 
 ### Fixed

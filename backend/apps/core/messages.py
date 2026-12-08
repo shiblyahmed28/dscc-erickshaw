@@ -2388,6 +2388,12 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ফি পরিশোধিত হওয়ার আগে লাইসেন্স ইস্যু করা যাবে না।",
         "The licence cannot be issued before the fee is paid.",
     ),
+    # ---- X10.3 audit (X3.2): every fee of a licence application stands before the issue
+    "LICENCE_FEE_NOT_PAID": (
+        "আবেদন, নবায়ন বা লাইসেন্স ফি পরিশোধিত না থাকায় লাইসেন্স ইস্যু বা নবায়ন করা যাবে না।",
+        "The licence cannot be issued or renewed while an application, renewal or licence fee is "
+        "not paid.",
+    ),
     # ---- X9.3: citizen account management (officer side)
     "CITIZEN_ACCOUNT_REASON_REQUIRED": (
         "কারণ লিখতে হবে।",

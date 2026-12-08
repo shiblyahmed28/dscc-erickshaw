@@ -5,6 +5,10 @@
   fee due" and its open tasks are closed, so nobody decides on a fee that was taken back. Paying
   again continues the chain; the 30-working-day clock keeps its first start (a DSCC decision to
   restart it is still open).
+* **Licence application, renewal or licence fee** reversed (X10.3 audit, X3.2): the
+  application is flagged ``APP_FEE_REVERSED`` for the officers and the licence is not issued or
+  renewed until the fee is paid again (``licence_apps.assert_fees_stand``). The steps are not
+  wound back: the officers see the flag and the issue refuses.
 * **Form fee** reversed: a bought form that was not submitted yet is cancelled (the number is
   not kept); a submitted application keeps going but is flagged ``FORM_FEE_REVERSED`` for the
   officers.
@@ -24,7 +28,15 @@ from apps.finance.enums import FeeCode, InvoiceStatus
 from apps.finance.models import Invoice
 
 from . import engine, transitions
-from .enums import OPEN_TASK_STATUSES, ApplicationState, Flag, StageKind, StepStatus, TaskStatus
+from .enums import (
+    LICENCE_TYPES,
+    OPEN_TASK_STATUSES,
+    ApplicationState,
+    Flag,
+    StageKind,
+    StepStatus,
+    TaskStatus,
+)
 from .models import Application
 
 logger = logging.getLogger(__name__)
@@ -46,6 +58,8 @@ def on_invoice_reversed(invoice: Invoice) -> None:
                 _registration_fee(app, invoice)
             elif invoice.lines.filter(code=FeeCode.FORM).exists():
                 _form_fee(app, invoice)
+            elif app.type in LICENCE_TYPES:
+                _licence_fee(app, invoice)
     except Exception:
         logger.exception("reversal of invoice %s not applied to its application", invoice.pk)
         events.emit(
@@ -125,3 +139,22 @@ def _form_fee(app: Application, invoice: Invoice) -> None:
             entity_id=app.pk,
             after={"flag": Flag.FORM_FEE_REVERSED, "invoice": str(invoice.pk)},
         )
+
+
+def _licence_fee(app: Application, invoice: Invoice) -> None:
+    from . import licence_apps
+
+    codes = licence_apps.fees_before_issue(app)
+    if not codes or not invoice.lines.filter(code__in=codes).exists():
+        return
+    if Flag.APP_FEE_REVERSED in app.flags:
+        return
+    app.flags = [*app.flags, Flag.APP_FEE_REVERSED]
+    app.save(update_fields=["flags", "updated_at"])
+    audit.record(
+        actor=None,
+        action=AuditAction.UPDATE,
+        entity="workflow.application",
+        entity_id=app.pk,
+        after={"flag": Flag.APP_FEE_REVERSED, "invoice": str(invoice.pk)},
+    )

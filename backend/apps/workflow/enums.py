@@ -473,13 +473,15 @@ class Flag(models.TextChoices):
     FORM_FEE_OUTSIDE_SYSTEM = "FORM_FEE_OUTSIDE_SYSTEM", _("Form fee paid outside the system")
     # W7 audit: the form-fee payment of a submitted application was reversed
     FORM_FEE_REVERSED = "FORM_FEE_REVERSED", _("Form fee payment reversed")
+    # X10.3 audit (X3.2): the application or renewal fee of a licence application was reversed
+    APP_FEE_REVERSED = "APP_FEE_REVERSED", _("Application fee payment reversed")
     # X2.6: the national NID hub could not be asked (HUB_FAIL_MODE=ALLOW); other cities unknown
     HUB_UNAVAILABLE = "HUB_UNAVAILABLE", _("National NID hub not reachable")
 
 
 BLOCKING_FLAGS = (Flag.AGE_CHECK,)
 # set by an action, not by the form: the wizard's validation never removes them
-STICKY_FLAGS = (Flag.FORM_FEE_OUTSIDE_SYSTEM, Flag.FORM_FEE_REVERSED)
+STICKY_FLAGS = (Flag.FORM_FEE_OUTSIDE_SYSTEM, Flag.FORM_FEE_REVERSED, Flag.APP_FEE_REVERSED)
 
 
 class FormSource(models.TextChoices):

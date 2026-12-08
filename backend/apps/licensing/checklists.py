@@ -447,6 +447,14 @@ def _values(item: ChecklistTemplateItem, entry: Mapping[str, Any]) -> dict[str, 
             and not 0 <= number <= (item.max_score or 0)
         ):
             raise invalid
+        # a measured reading is never below zero (a horn at -5 dB would pass a max-only limit),
+        # unless the item itself sets a negative lower bound (X10.3 audit, X3.3)
+        if (
+            number is not None
+            and number < 0
+            and not (item.min_value is not None and item.min_value < 0)
+        ):
+            raise invalid
         out["value_number"] = number
     else:
         out["value_text"] = str(entry.get("text") or "").strip()[:1000]

@@ -161,6 +161,7 @@ def issue_licence(
     if step is None:
         raise ConflictError.from_code("MFR_ISSUE_NOT_WAITING")
     _assert_fee_stands(app, invoices)
+    licence_apps.assert_fees_stand(app)  # the application fee too (X10.3 audit, X3.2)
     company, model = _section(app, "company"), _section(app, "model")
     if not company or not model:
         raise BusinessRuleError.from_code("MFR_FORM_INCOMPLETE", data={"sections": []})

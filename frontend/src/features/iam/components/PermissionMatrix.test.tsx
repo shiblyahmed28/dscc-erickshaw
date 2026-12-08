@@ -83,6 +83,10 @@ describe('PermissionMatrix', () => {
     const withSettings = [
       ...CATALOGUE,
       p('settings.system', 'administration', 'ACTION', 'System settings'),
+      // X10.3 audit (X3.5): the DSCC groups the list once missed
+      p('settings.dscc.refund', 'administration', 'ACTION', 'Refund settings'),
+      p('settings.dscc.driving', 'administration', 'ACTION', 'Driving settings'),
+      p('settings.dscc.chassis', 'administration', 'ACTION', 'Chassis settings'),
     ]
     function Local() {
       const [value, setValue] = useState<ReadonlySet<string>>(new Set())

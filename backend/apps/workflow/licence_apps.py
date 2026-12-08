@@ -255,6 +255,31 @@ def app_fee_code(app: Application) -> str:
     return APP_FEE.get(app.type, "")
 
 
+def fees_before_issue(app: Application) -> set[str]:
+    """The fee codes that must stand when the licence is issued or renewed: the application (or
+    renewal) fee and the licence fee of the type. A module's own stage fees (the driving learner
+    and licence fees, the garage and charging licence fees) are checked by the module as well."""
+    return {code for code in (app_fee_code(app), LICENCE_FEE.get(app.type, "")) if code}
+
+
+def assert_fees_stand(app: Application) -> None:
+    """X10.3 audit (X3.2): a fee of the application that was reversed or refunded after it moved
+    the application on stops the issue or the renewal until it is paid again. A cancelled
+    invoice is not owed (it was replaced or written off)."""
+    codes = fees_before_issue(app)
+    if not codes:
+        return
+    owed = (
+        app.invoices.exclude(status__in=("PAID", "CANCELLED"))
+        .filter(lines__code__in=codes)
+        .exists()
+    )
+    if owed:
+        from apps.core.exceptions import ConflictError
+
+        raise ConflictError.from_code("LICENCE_FEE_NOT_PAID")
+
+
 def create(
     *,
     actor: Any,

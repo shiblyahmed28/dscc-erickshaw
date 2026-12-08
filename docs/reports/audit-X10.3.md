@@ -5,11 +5,11 @@ Prompt: `docs/prompts/X10.3-full-audit.md`. This file is the resume point: one b
 | Block | Covers | State |
 | --- | --- | --- |
 | A1 | X0–X2 | **done except X0 and the browser exit checks** (2026-12-08, base `f68de38`) |
-| A2 | X3 | not started |
-| A3 (Opus) | X4–X5 | not started |
-| A4 | X6–X7 | not started |
-| A5 | X8–X9, H1 | not started |
-| A6 (Opus) | X10.1–X10.2, browser walk, `make ci`, `make e2e` twice | not started |
+| A2 | X3 | **audited; 4 medium fixed** (2026-12-08) |
+| A3 (Opus) | X4–X5 | audited, fixes pending (TODO.md) |
+| A4 | X6–X7 | audited, fixes pending (TODO.md) |
+| A5 | X8–X9, H1 | audited, fixes pending (TODO.md) |
+| A6 (Opus) | X10.1–X10.2, browser walk, `make ci`, `make e2e` twice | audited (its medium fixed with A2); walk and runs pending |
 
 ## Block A1 (X0–X2)
 
@@ -35,3 +35,16 @@ No high finding. Medium findings:
 Fixes are in the commit with footer `Refs: X10.3`. Low findings: TODO.md "New from X10.3 block A1". Remaining risk: those lows; the manual tests; no browser run in this block.
 
 Also found after the block (X8.2, medium, **fixed**): neither Compose file passed the SMS or one-time-code variables on, nor `SMS_ALLOW_MOCK` to production.
+
+## Block A2 (X3)
+
+Audited with one `subphase-auditor` per sub-phase (findings recorded in TODO.md, commit `4131935`); fixed 2026-12-08. No high finding.
+
+| # | Sub-phase | Finding | Result |
+| --- | --- | --- | --- |
+| 1 | X3.2 | A reversed or refunded application or renewal fee did not stop the licence | fixed: issue and renewal refuse, application flagged `APP_FEE_REVERSED` |
+| 2 | X3.5 | `SETTINGS_ANY` lacked the driving, chassis and refund settings rights | fixed (also block A6) |
+| 3 | X3.1 | Renewing an expired licence whose subject holds a new one gave a 500 | fixed: 409 |
+| 4 | X3.3 | A negative reading passed a max-only limit | fixed |
+
+Regression tests: `workflow/tests/test_x103_audit_a2.py`, `OfficerLayout.test.tsx`, `PermissionMatrix.test.tsx`. Deviation: a reversed application fee flags the application instead of sending it back to APP_FEE_DUE (no such transition). Lows: TODO.md block A2 (open).

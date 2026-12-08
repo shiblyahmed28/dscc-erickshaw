@@ -66,6 +66,9 @@ export const SETTINGS_ANY = [
   'settings.dscc.garage',
   'settings.dscc.licence',
   'settings.dscc.nid_limits',
+  'settings.dscc.driving',
+  'settings.dscc.chassis',
+  'settings.dscc.refund',
   'settings.police.fitness',
   'settings.police.countersign',
   'settings.police.assignment',
@@ -82,6 +85,11 @@ export const SETTINGS_ANY = [
   'settings.fleet_masters_manage',
   'finance.tax_manage',
 ]
+
+/** Is this a right that changes a master setting? Every `settings.*` code is one, even one this
+ * list does not name yet, so "select all" can never grant it (X10.3 audit, X3.5). */
+export const isSettingsRight = (code: string): boolean =>
+  code.startsWith('settings.') || SETTINGS_ANY.includes(code)
 
 /** Who may open the settings hub: who may change a setting, and who may read the settings pages
  * (`page.settings`, the auditor), who finds only those read-only cards there (audit X3). */

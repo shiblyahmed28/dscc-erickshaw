@@ -9,6 +9,7 @@ import {
   MODULES,
   OFFICER_MENU,
   SETTINGS_ANY,
+  isSettingsRight,
   SETTINGS_HUB,
 } from '@/apps/officer/menu'
 import { routes } from '@/apps/officer/routes'
@@ -128,6 +129,21 @@ describe('OfficerLayout', () => {
     expect(within(nav).getByRole('link', { name: /সেটিংস ও নিয়ম/ })).toBeInTheDocument()
     expect(settings.permission).toEqual(SETTINGS_HUB)
     expect(SETTINGS_ANY).not.toContain('page.settings') // reading is not changing
+  })
+
+  // X10.3 audit (X3.5): every DSCC settings group is a master-settings right
+  it('counts every settings group as a right that changes a master setting', async () => {
+    for (const code of ['settings.dscc.driving', 'settings.dscc.chassis', 'settings.dscc.refund']) {
+      expect(SETTINGS_ANY).toContain(code)
+      expect(SETTINGS_HUB).toContain(code)
+    }
+    expect(isSettingsRight('settings.dscc.some_future_group')).toBe(true)
+    expect(isSettingsRight('finance.tax_manage')).toBe(true)
+    expect(isSettingsRight('page.settings')).toBe(false)
+    mocks.me = meWith(['page.dashboard', 'settings.dscc.refund'])
+    renderAt('/')
+    const nav = await screen.findByRole('navigation')
+    expect(within(nav).getByRole('link', { name: /সেটিংস ও নিয়ম/ })).toBeInTheDocument()
   })
 
   it('closes a module and remembers it', async () => {

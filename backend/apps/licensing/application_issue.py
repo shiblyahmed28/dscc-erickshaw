@@ -66,17 +66,33 @@ def default_provider(app: Any) -> dict[str, Any]:
     return out
 
 
+def _renewed_by(app: Any, licence_id: Any) -> bool:
+    """Has this renewal application already extended its licence?"""
+    from .enums import LicenceEventType
+    from .models import LicenceEvent
+
+    return LicenceEvent.objects.filter(
+        licence_id=licence_id, type=LicenceEventType.RENEWED, data__application=str(app.pk)
+    ).exists()
+
+
 def issue_for_application(app: Any, actor: Any) -> Licence:
     """The licence of ``app`` (made now, or the one made before)."""
     from apps.workflow import licence_apps
     from apps.workflow.enums import ApplicationType
 
+    # a reversed or refunded application, renewal or licence fee stops the issue and the renewal
+    # (X10.3 audit, X3.2); the modules check their own stage fees as well. A repeat after the
+    # licence was made returns it unchanged.
     if app.type == ApplicationType.LICENCE_RENEWAL:
         renews = ((app.form_data or {}).get("licence") or {}).get("renews")
+        if not _renewed_by(app, renews):
+            licence_apps.assert_fees_stand(app)
         return services.renew(actor=actor, licence=renews, application=app)
     made = Licence.objects.filter(source_application=app).first()
     if made is not None:
         return made
+    licence_apps.assert_fees_stand(app)
     data = _providers.get(app.type, default_provider)(app)
     return services.issue(
         actor=actor,

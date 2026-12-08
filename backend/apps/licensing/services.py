@@ -538,7 +538,10 @@ def renew(
             locked.status = LicenceStatus.SUSPENDED if _held_back(locked) else LicenceStatus.ACTIVE
             locked.status_changed_at = timezone.now()
         locked.stamp(actor)
-        locked.save()
+        # an expired licence whose subject (or company) already holds a newer live licence of
+        # its kind cannot come back: the one-live constraints answer 409, not a server error
+        # (X10.3 audit, X3.1)
+        _save_new(locked)
         _tell_hub(locked)
         _event(
             locked,

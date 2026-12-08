@@ -135,6 +135,7 @@
     "FORM_FEE_OUTSIDE_SYSTEM": "Form fee paid outside the system",
     "DOCUMENT_BLURRY": "A document photo may be blurred",
     "FORM_FEE_REVERSED": "Form fee payment reversed",
+    "APP_FEE_REVERSED": "Application fee payment reversed",
     "HUB_UNAVAILABLE": "National NID hub not reached",
     "FEE_PENDING_DSCC": "Fee not decided by {{cityShort}} yet"
   },
