@@ -112,6 +112,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-08 21:20 — account unknown — X10.3 block A1 (audit of X0–X2)
+- State: block A1 done and committed, except X0 and the browser exit checks. `make ci` green (3660 passed, 4 skipped, coverage 94 %; frontend 857). `make e2e` not run.
+- Last commit: `8bffb41` fix(app): X10.3 audit block A1
+- Changed: NID refused in any API search query; counter-money scope and unique receipt number; garage licence at approval and issue; buyer-NID claim needs a verified link; hub told of licence changes, one count per thing; Blue Book refresh; SMS prefix from the city code. ADR-X94–X96.
+- Next: `/subphase X10.3` (block A2, X3). Report: `docs/reports/audit-X10.3.md`.
+- Open questions: do paper receipt books restart each year (ADR-X96)?
+- Traps: `.env` still sets `SMS_SENDER_PREFIX=DSCC`; `docs/prompts/X10.4-demo-seed-profile.md` (the human's edit) and `docs/images/erickshaw.png` are uncommitted; a numeric search text of 10, 13 or 17 digits is refused on every list.
+
 ### 2026-12-08 03:59 — account unknown — X10.2 (ports from `.env`, mock NID portal on 8030)
 - State: done and committed. `make ci` green (backend 3590 passed, 4 skipped, coverage 93.59 %; frontend 843 passed; build ok); `make e2e` 74 passed; `make e2e-ports` 35 passed; nidmock 37 passed.
 - Last commit: `dee1cb6` feat(infra): ports from .env and the mock NID portal on its own port

@@ -347,7 +347,9 @@ Order: X10.1 → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7. Rows f
   - **Gaps:** the System settings `CITIZEN_PORT`/`OFFICER_PORT` show registry defaults (unread; remove or show the running value); smoke scripts not run; `/nidmock/` redirect to be removed in a later revision.
   - **Bugs:** fixed — issuer written out in the IAM tests; fixed ports in `files-audit.spec.ts` and smoke scripts. Open: none.
   - **Manual tests (the human):** CHANGELOG `[X10.2]` (stale `.env` lines first: `PUBLIC_BASE_URL`). Result: pending.
-- [ ] **X10.3** Full audit X0.1–X10.2, browser walk, all tests green (Sonnet; Opus for blocks A3 and A6; blocks A1–A6, one session each) — `docs/prompts/X10.3-full-audit.md`
+- [~] **X10.3** Full audit X0.1–X10.2, browser walk, all tests green (Sonnet; Opus for blocks A3 and A6; blocks A1–A6, one session each) — `docs/prompts/X10.3-full-audit.md`
+  - **Block A1 (X0–X2), 2026-12-08:** report `docs/reports/audit-X10.3.md`. **Bugs:** 12 medium found, 11 fixed, 1 deferred (city name on homepage, X10.8). **Gaps:** X0 and the X0–X2 browser exit checks not run. **Manual tests (the human):** remove `SMS_SENDER_PREFIX=DSCC` from `.env` if the city code should lead; type a NID in the Owners search (refused); change a driver on the vehicle page and print the Blue Book. Result: pending.
+  - [ ] A2 (X3) · [ ] A3 (X4–X5, Opus) · [ ] A4 (X6–X7) · [ ] A5 (X8–X9, H1) · [ ] A6 (X10.1–X10.2, browser walk, Opus)
 - [ ] **X10.4** Demo data container (`--profile demo`); roles and admins always seeded (Sonnet) — `docs/prompts/X10.4-demo-seed-profile.md`
 - [ ] **X10.5** Help chatbot without an AI model (Sonnet) — `docs/prompts/X10.5-rule-chatbot.md`
 - [ ] **X10.6** VM deployment guide for spectrumbd.net, VM 36.255.69.12 — the AI writes the guide, **the human deploys by hand** (Sonnet) — `docs/prompts/X10.6-vm-deployment-guide.md`
@@ -1225,6 +1227,16 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ---
 
 ## Follow-ups
+
+### New from X10.3 block A1 (2026-12-08, low findings, open)
+- Hub: not told after a place status or owner change, a legacy driver card status change or a NID correction (the old hash keeps its counts); `hub_sync` is not scheduled.
+- Garage: the vehicle page moves a vehicle to a garage of another zone without scope, quota or zone update; a link ended on its start day loses its dates; one garage can be both primary and secondary.
+- Chassis: sale-code minimum length (6) hard-coded; claim token has no expiry or sale re-check; dead manual-chassis code.
+- Payments: no `Idempotency-Key` on counter, pay-order and bank-slip entry; `PAYMENT_ALLOW_MOCK` reopens citizen mock pay in production; a null actor skips the payee check.
+- Enforcement and reports: the cases report shows a refunded fine as paid and ignores VAT in "unpaid"; zero-amount fine stays FILED; Blue Book open fines miss forwarded cases.
+- Privacy: audit seals only the key `nid`; no `Cache-Control: no-store` on NID responses; export lifetime (24 h) hard-coded; a citizen can tell a valid QR token from an unknown one.
+- Citizen throttles: some views drop the default rates; the NID-try limit counts requests, not NIDs.
+- Documents: hand-written lists in `DATABASE.md` and `SYSTEM_INVENTORY.md` are stale; the city-name scan test skips `frontend/`, `homepage/`, `infra/`.
 
 ### New from manual testing (2026-12-08)
 Every flow of `MANUAL_TESTING.md` was walked in a browser; the fixed bugs are in CHANGELOG `[Manual testing]` (the `garage_inspector`/`dl_examiner` bug is fixed, ADR-X84). Open:
