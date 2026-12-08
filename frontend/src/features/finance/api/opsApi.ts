@@ -161,11 +161,12 @@ export function useMyDay() {
   })
 }
 
-export function useDays(status = 'CLOSED') {
+export function useDays(status = 'CLOSED', enabled = true) {
   return useQuery({
     queryKey: ['finance', 'day', 'list', status],
     queryFn: () => apiFetch<{ results: CounterDay[] }>(`/finance/counter-days/?status=${status}`),
     retry: false,
+    enabled,
   })
 }
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
+import { useDemoDates } from '@/shared/auth/useDemoDates'
 import { ChecklistPanel } from '@/features/checklists/components/ChecklistPanel'
 import { TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
@@ -47,6 +48,7 @@ export function AppointmentCard({
   const [reason, setReason] = useState('')
   const [officers, setOfficers] = useState<string[]>([])
   const [lists, setLists] = useState(false)
+  const demoDates = useDemoDates()
   const staff = useOfficers(moving)
   const failed = (e: unknown) => toast.error(apiError(e))
   const ok = () => toast.success(t('saved'))
@@ -59,7 +61,7 @@ export function AppointmentCard({
       ? a.application.applicant_bn
       : a.application.applicant_en || a.application.applicant_bn
   }`
-  const due = a.date <= todayIso()
+  const due = demoDates || a.date <= todayIso()
   // an officer who lost the role cannot be ticked off: a move leaves them out (the server refuses
   // an officer who may not be assigned). Without the list, the officers stay as they are.
   const assignable = staff.data?.map((o) => o.id)

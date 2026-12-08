@@ -12,6 +12,7 @@ from apps.fleet.enums import ModelStatus, Shift, VehicleStatus
 from apps.fleet.models import DriverAssignment, VehicleGarage, VehicleOwnership
 from apps.fleet.tests.factories import make_driver, make_garage, make_person, make_ward, make_zone
 from apps.geo.enums import GarageStatus
+from apps.person.models import DriverProfile
 
 pytestmark = pytest.mark.django_db
 
@@ -451,13 +452,11 @@ def test_ending_an_assignment_frees_the_shift_and_keeps_the_row(actor, owner):
 
 def test_driver_requirements(actor, owner):
     v = vehicle(actor, owner)
+    # ADR-X89: a driver is named without a profile, and naming them makes none
     plain = make_person(actor)
-    with pytest.raises(BusinessRuleError) as e:
-        services.assign_driver(actor=actor, vehicle=v, driver_person_id=plain.pk, shift="DAY")
-    assert e.value.code == "DRIVER_PROFILE_REQUIRED"
+    services.assign_driver(actor=actor, vehicle=v, driver_person_id=plain.pk, shift="NIGHT")
+    assert not DriverProfile.objects.filter(person=plain).exists()
     kid = make_person(actor, date_of_birth=date(TODAY.year - 12, 1, 1))
-    from apps.person.models import DriverProfile
-
     DriverProfile.objects.create(person=kid, driver_no="DSCC-DRV-TEST-000001")
     with pytest.raises(BusinessRuleError) as e:
         services.assign_driver(actor=actor, vehicle=v, driver_person_id=kid.pk, shift="DAY")

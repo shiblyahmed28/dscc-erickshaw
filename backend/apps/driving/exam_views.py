@@ -26,6 +26,7 @@ from rest_framework.views import APIView
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
 from apps.workflow import selectors as workflow_selectors
+from apps.workflow.enums import TaskStatus
 
 from . import enums, exam
 from .exam_serializers import (
@@ -202,7 +203,10 @@ class ExamListView(APIView):
 
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
-        qs = _scoped(request)
+        # only those whose EXAM stage is open: not the unverified and not the finished ones
+        qs = _scoped(request).filter(
+            approval_tasks__step__code="EXAM", approval_tasks__status=TaskStatus.PENDING
+        )
         rows = [
             {
                 "id": str(app.pk),

@@ -1,6 +1,6 @@
 /* The public homepage of the DSCC E-Rickshaw system (H1).
  *
- * Government-portal look: a slim top bar, a header with the emblem placeholder, a green menu bar,
+ * Government-portal look: a slim top bar, a header with the city emblem, a green menu bar,
  * a hero banner, service cards, a notice board, a steps strip and a footer.
  *
  * The theme tokens are CSS variables so one stylesheet serves every page and the whole look can be
@@ -192,16 +192,8 @@ main {
 
 .brand-logo {
   flex: 0 0 auto;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--green);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 1.15rem;
-  letter-spacing: 0.02em;
+  width: 72px;
+  height: 72px;
 }
 
 .brand-text h1 {
@@ -765,9 +757,8 @@ td.amount {
   }
 
   .brand-logo {
-    width: 48px;
-    height: 48px;
-    font-size: 0.95rem;
+    width: 52px;
+    height: 52px;
   }
 
   .brand-text h1 {

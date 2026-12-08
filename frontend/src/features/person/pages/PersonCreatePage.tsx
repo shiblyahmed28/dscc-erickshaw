@@ -74,7 +74,6 @@ export default function PersonCreatePage() {
         ...(r.body as PersonBody),
         ...(nid ? { nid } : {}), // a NID is optional: without one the person is added and flagged
         as_owner: r.asOwner,
-        as_driver: r.asDriver,
       })
       toast.success(t('form.created'))
       void navigate(`/persons/${made.id}`)

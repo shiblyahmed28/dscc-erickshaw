@@ -1,5 +1,6 @@
-"""The base licence PDF (X3.1): Bangla labels with English beside them, the city identity, the
-holder's photo, the QR and the signatory. A module adds its own block later by naming a template
+"""The base licence PDF (X3.1): Bangla only (a value stored only in English is printed as stored,
+ADR-X89), the city identity, the holder's photo, the QR and the signatory. A module adds its own
+block later by naming a template
 in ``KIND_BLOCKS`` (X5 to X7); the base prints every kind.
 
 The QR holds only the opaque link ``{OFFICER_BASE_URL}/q/<token>`` (R2.2): staff who scan it open
@@ -33,11 +34,14 @@ TITLES: dict[str, tuple[str, str]] = {
 }
 # REVISION_X §7: what the paper itself must say
 NOTES: dict[str, tuple[str, str]] = {
-    LicenceKind.DRIVING: ("এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়।", "This is not a BRTA driving licence."),
     LicenceKind.LEARNER: (
         "শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না",
         "For learning only; passengers may not be carried on the road.",
     ),
+}
+PLACE_HEADINGS: dict[str, str] = {
+    LicenceKind.GARAGE: "গ্যারেজের বিবরণ",
+    LicenceKind.CHARGING: "চার্জিং পয়েন্টের বিবরণ",
 }
 STATUS_WORDS: dict[str, tuple[str, str]] = {
     LicenceStatus.ACTIVE: ("চালু", "Active"),
@@ -87,6 +91,48 @@ def _signatory(licence: Licence) -> dict[str, Any]:
     }
 
 
+def _place(licence: Licence) -> dict[str, Any] | None:
+    """A garage or charging point licence prints the premises and who owns them (ADR-X89)."""
+    from apps.core import pii
+
+    heading = PLACE_HEADINGS.get(licence.kind)
+    place = licence.subject if heading and licence.subject_id else None
+    if place is None:
+        return None
+    ward = place.ward
+    # a charging point has no address of its own: it is that of the application's premises
+    sections = (getattr(licence.source_application, "form_data", None) or {}).get("sections") or {}
+    premises = sections.get("premises") or {}
+    address = (
+        getattr(place, "address_bn", "")
+        or getattr(place, "address_en", "")
+        or str(premises.get("address") or "")
+    )
+    rows = [
+        ("নাম", place.name_bn or place.name_en),
+        ("ঠিকানা", address),
+        ("ওয়ার্ড", ward.name_bn or bn_digits(ward.number)),
+        ("অঞ্চল", ward.op_zone.name_bn or ward.op_zone.name_en if ward.op_zone else ""),
+        ("ধারণক্ষমতা", bn_digits(place.capacity) if place.capacity else ""),
+    ]
+    person = place.owner_person or licence.holder_person
+    owner = []
+    if person is not None:
+        owner = [
+            ("নাম", person.name_bn or person.name_en),
+            ("পিতার নাম", person.father_name),
+            ("মাতার নাম", person.mother_name),
+            ("জাতীয় পরিচয়পত্র নম্বর", bn_digits(pii.plain_nid(person) or "")),
+            ("মোবাইল", bn_digits(person.mobile)),
+            ("ঠিকানা", person.present_address),
+        ]
+    return {
+        "heading": heading,
+        "rows": [(k, v) for k, v in rows if v],
+        "owner": [(k, v) for k, v in owner if v],
+    }
+
+
 def context(licence: Licence) -> dict[str, Any]:
     from apps.person.services import photo_data_uri
 
@@ -130,6 +176,7 @@ def context(licence: Licence) -> dict[str, Any]:
         "valid_from": _date(licence.valid_from),
         "valid_until": _date(licence.valid_until),
         "quota": quota,
+        "place": _place(licence),
         "photo": photo_data_uri(person) if person else "",
         "qr": qr_data_uri(licence),
         "signatory": _signatory(licence),

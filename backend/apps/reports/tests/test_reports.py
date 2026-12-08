@@ -457,6 +457,15 @@ def test_answers_are_cached_per_scope_and_dropped_by_events(full, admin, person)
     assert cache.scope_key(a) == cache.scope_key(b) != cache.scope_key(admin)
 
 
+def test_cached_revenue_is_never_served_to_a_user_without_the_right(full, admin, person):
+    """Manual testing (ADR-X87): same dashboard scope, so the cache entry was shared."""
+    reader = person("cro", scope=ScopeType.ALL)
+    assert api(admin).get(R + "kpis/").json()["revenue"]["total"] == "64250.00"
+    assert cache.scope_key(reader) == cache.scope_key(admin)  # the case that leaked
+    assert api(reader).get(R + "kpis/").json()["revenue"] is None
+    assert "64250" not in api(reader).get(R + "questions/").content.decode()
+
+
 def test_a_paid_invoice_and_a_scan_also_drop_the_cache(full, admin):
     client = api(admin)
     assert client.get(R + "kpis/").json()["revenue"]["total"] == "64250.00"

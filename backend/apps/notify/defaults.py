@@ -1374,6 +1374,66 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "licence.suspended": (
+        [
+            ("APPLICANT", ["EMAIL", "SMS", "IN_APP"]),
+            ("EVENT_ORGANISATION", ["EMAIL", "IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "লাইসেন্স স্থগিত: {{ licence_no }}",
+                "Licence suspended: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ licence_kind }} ({{ licence_no }}) স্থগিত করা হয়েছে। পুনর্বহাল না হওয়া পর্যন্ত এটি বৈধ নয়।\n\nকারণ: {{ reason }}",
+                "Dear {{ recipient_name }},\n\nThe {{ licence_kind }} ({{ licence_no }}) has been suspended. It is not valid until it is reinstated.\n\nReason: {{ reason }}",
+            ),
+            "IN_APP": Text(
+                "লাইসেন্স স্থগিত: {{ licence_no }}",
+                "Licence suspended: {{ licence_no }}",
+                "{{ licence_kind }} · {{ reason }}",
+                "{{ licence_kind }} · {{ reason }}",
+            ),
+        },
+    ),
+    "licence.reinstated": (
+        [
+            ("APPLICANT", ["EMAIL", "SMS", "IN_APP"]),
+            ("EVENT_ORGANISATION", ["EMAIL", "IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "লাইসেন্স পুনর্বহাল: {{ licence_no }}",
+                "Licence reinstated: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ licence_kind }} ({{ licence_no }}) পুনর্বহাল করা হয়েছে।\n\nকারণ: {{ reason }}",
+                "Dear {{ recipient_name }},\n\nThe {{ licence_kind }} ({{ licence_no }}) has been reinstated.\n\nReason: {{ reason }}",
+            ),
+            "IN_APP": Text(
+                "লাইসেন্স পুনর্বহাল: {{ licence_no }}",
+                "Licence reinstated: {{ licence_no }}",
+                "{{ licence_kind }} · {{ reason }}",
+                "{{ licence_kind }} · {{ reason }}",
+            ),
+        },
+    ),
+    "licence.cancelled": (
+        [
+            ("APPLICANT", ["EMAIL", "SMS", "IN_APP"]),
+            ("EVENT_ORGANISATION", ["EMAIL", "IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "লাইসেন্স বাতিল: {{ licence_no }}",
+                "Licence cancelled: {{ licence_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ licence_kind }} ({{ licence_no }}) বাতিল করা হয়েছে।\n\nকারণ: {{ reason }}",
+                "Dear {{ recipient_name }},\n\nThe {{ licence_kind }} ({{ licence_no }}) has been cancelled.\n\nReason: {{ reason }}",
+            ),
+            "IN_APP": Text(
+                "লাইসেন্স বাতিল: {{ licence_no }}",
+                "Licence cancelled: {{ licence_no }}",
+                "{{ licence_kind }} · {{ reason }}",
+                "{{ licence_kind }} · {{ reason }}",
+            ),
+        },
+    ),
     # X3.3: exams and visits of licence applications (SMS is a key event, REVISION_X §9)
     "appointment.scheduled": (
         [
@@ -1715,20 +1775,20 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "ড্রাইভিং লাইসেন্স ইস্যু: {{ licence_no }}",
                 "Driving licence issued: {{ licence_no }}",
-                "প্রিয় {{ recipient_name }},\n\nআপনার ড্রাইভিং লাইসেন্স ({{ licence_no }}) ইস্যু হয়েছে। এর মেয়াদ {{ valid_until }}। এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়।",
-                "Dear {{ recipient_name }},\n\nYour driving licence ({{ licence_no }}) has been issued, valid until {{ valid_until }}. This is not a BRTA driving licence.",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ড্রাইভিং লাইসেন্স ({{ licence_no }}) ইস্যু হয়েছে। এর মেয়াদ {{ valid_until }}।",
+                "Dear {{ recipient_name }},\n\nYour driving licence ({{ licence_no }}) has been issued, valid until {{ valid_until }}.",
             ),
             "IN_APP": Text(
                 "ড্রাইভিং লাইসেন্স ইস্যু: {{ licence_no }}",
                 "Driving licence issued: {{ licence_no }}",
-                "মেয়াদ {{ valid_until }} · এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়",
-                "Valid until {{ valid_until }} · not a BRTA driving licence",
+                "মেয়াদ {{ valid_until }}",
+                "Valid until {{ valid_until }}",
             ),
             "PUSH": Text(
                 "ড্রাইভিং লাইসেন্স ইস্যু: {{ licence_no }}",
                 "Driving licence issued: {{ licence_no }}",
-                "মেয়াদ {{ valid_until }} · এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়",
-                "Valid until {{ valid_until }} · not a BRTA driving licence",
+                "মেয়াদ {{ valid_until }}",
+                "Valid until {{ valid_until }}",
             ),
         },
     ),

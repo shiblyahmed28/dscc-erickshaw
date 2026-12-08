@@ -529,3 +529,38 @@ def test_the_summary_carries_the_rules_in_force(examiner, applicant):
     assert data["attempts_left"] == 5
     assert data["permit_valid"] is True
     assert data["can_attempt"] is True
+
+
+def test_the_exam_list_holds_only_applications_at_the_exam_stage(examiner, applicant):
+    """Manual testing: the list also showed applications that had not reached the exam."""
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    client.force_authenticate(examiner)
+
+    def listed():
+        got = client.get("/api/v1/driving/exam/applications/")
+        assert got.status_code == 200, got.content
+        return [r["id"] for r in got.json()["rows"]]
+
+    app = submitted(examiner, applicant)
+    assert str(app.pk) not in listed()  # not yet verified, no permit
+    app = pay_learner_fee(app, examiner)
+    _approve_verification(app, examiner)
+    assert listed().count(str(app.pk)) == 1
+
+
+def test_the_applicants_next_step_says_when_and_where_the_exam_is(examiner, applicant, centre):
+    """Manual testing: "attend at the booked time" with no date or place."""
+    from apps.citizen import next_actions
+
+    app = with_permit(examiner, applicant)
+    slot = slot_of(examiner, centre)
+    from apps.driving import exam
+
+    exam.book(actor=examiner, app=app, slot_id=slot.pk)
+    app.refresh_from_db()
+    step = next_actions.next_action(app)
+    assert step["code"] == "ATTEND_EXAM"
+    assert step["appointment"]["date"] == slot.date
+    assert step["appointment"]["place_en"] == "Exam Centre"

@@ -3,23 +3,23 @@
 <head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}</style></head>
 <body>
 <div class="head">
-  <div class="org">{{ city.name_bn }} · {{ city.name_en }}</div>
-  <h1>আপিলের সিদ্ধান্ত · Appeal Decision</h1>
-  <div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬, বিধি ৪(৭) / S.R.O. 384-Law/2026, Rule 4(7)</div>
+  <div class="org">{{ city.name_bn }}</div>
+  <h1>আপিলের সিদ্ধান্ত</h1>
+  <div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬, বিধি ৪(৭)</div>
 </div>
 <table class="kv">
-  <tr><td class="k">আপিল নম্বর / Appeal No.</td><td>{{ appeal_no }}</td><td class="k">আবেদন নম্বর / Application No.</td><td>{{ application_no }}</td></tr>
-  <tr><td class="k">আপিলকারী / Appellant</td><td>{{ applicant_bn }}{% if applicant_en %} · {{ applicant_en }}{% endif %}</td><td class="k">দাখিলের তারিখ / Filed on</td><td>{{ filed.bn }} · {{ filed.en }}</td></tr>
-  <tr><td class="k">সিদ্ধান্তের তারিখ / Decided on</td><td>{{ decided.bn }} · {{ decided.en }}</td><td class="k">সিদ্ধান্ত / Decision</td>
-    <td>{% if decision == "UPHELD" %}<b class="fail">প্রত্যাখ্যান বহাল · REJECTION UPHELD</b>{% else %}<b>প্রত্যাখ্যান বাতিল · REJECTION OVERTURNED</b>{% endif %}</td></tr>
+  <tr><td class="k">আপিল নম্বর</td><td>{{ appeal_no }}</td><td class="k">আবেদন নম্বর</td><td>{{ application_no }}</td></tr>
+  <tr><td class="k">আপিলকারী</td><td>{% firstof applicant_bn applicant_en %}</td><td class="k">দাখিলের তারিখ</td><td>{{ filed.bn }}</td></tr>
+  <tr><td class="k">সিদ্ধান্তের তারিখ</td><td>{{ decided.bn }}</td><td class="k">সিদ্ধান্ত</td>
+    <td>{% if decision == "UPHELD" %}<b class="fail">প্রত্যাখ্যান বহাল</b>{% else %}<b>প্রত্যাখ্যান বাতিল</b>{% endif %}</td></tr>
 </table>
-<h2>মূল প্রত্যাখ্যানের কারণ / Reason for the original rejection</h2>
-<table class="kv"><tr><td class="k">বাংলা</td><td>{{ reason_bn }}</td></tr><tr><td class="k">English</td><td>{{ reason_en }}</td></tr></table>
-<h2>সিদ্ধান্তের কারণ / Reason for the decision</h2>
+<h2>মূল প্রত্যাখ্যানের কারণ</h2>
+<p>{% firstof reason_bn reason_en %}</p>
+<h2>সিদ্ধান্তের কারণ</h2>
 <p>{{ note }}</p>
 <div class="banner" style="border-color:#0b6b4f;background:#eef7f2;color:#12211b">
-  {% if decision == "UPHELD" %}আপিলের সিদ্ধান্ত চূড়ান্ত; আর আপিল করা যাবে না। / The decision on appeal is final; no further appeal is possible.
-  {% else %}আবেদনটি আবার চূড়ান্ত অনুমোদনের ধাপে বিবেচনা করা হবে। / The application returns to the final approval step for a new decision.{% endif %}
+  {% if decision == "UPHELD" %}আপিলের সিদ্ধান্ত চূড়ান্ত; আর আপিল করা যাবে না।
+  {% else %}আবেদনটি আবার চূড়ান্ত অনুমোদনের ধাপে বিবেচনা করা হবে।{% endif %}
 </div>
 <div class="foot">{{ appeal_no }}</div>
 </body>

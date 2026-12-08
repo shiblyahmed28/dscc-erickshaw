@@ -73,8 +73,8 @@ The fonts are `Noto Sans Bengali` Regular and Bold as `woff2`, with `font-displa
 homepage has **no dark theme and no theme switcher** — it is a public page with one look.
 
 The icons are **inline SVG** written for this project (`js/site.js`, the `ICONS` map); there is
-no icon library and no third-party artwork. The logo and the emblem are placeholders until DSCC
-supplies the official files.
+no icon library and no third-party artwork. The header shows the DSCC emblem
+(`homepage/assets/logo.png`, supplied by the human, 2026-12-08).
 
 ## 2. Typography
 
@@ -135,7 +135,7 @@ Home (my e-rickshaws, dues, alerts) · New application · My applications (track
 
 **Owner profile:** identity block; all vehicles (plate, zone, status, dues); 5-limit meter (amber at limit, red above); garages owned; drivers employed; totals paid/outstanding; applications; cases.
 
-**Driver profile:** driver no.; ID card status; identity; age; blood group; family status; addresses; education; BRTA licence (optional); training; current vehicles & shifts; history; offences; owner link.
+**Driver profile:** driver no.; ID card status; identity; age; blood group; family status; addresses; education; training; current vehicles & shifts; history; offences; owner link.
 
 **Built in P2.4:** `/vehicles/:id`, `/owners/:id`, `/drivers/:id` follow the lists above. Parts owned by later phases (registration, fitness, dues) show "—" with the phase that fills them. Out-of-scope vehicles appear only as "+N in other zones". The 5-limit meter is neutral below the limit, amber at it, red above it, always with text. Badges: Owner-driver, Owns a garage, Garage owner = vehicle owner. Print: A4, no sidebar or top bar, "printed by … on …" line.
 

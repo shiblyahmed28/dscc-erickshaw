@@ -83,8 +83,8 @@ MATRIX: tuple[MatrixRow, ...] = (
         "police_inspector",
         ("page.fitness", "page.police_bookings", "page.police_dashboard"),
         ("page.users", "page.applications", "page.revenue", "page.manufacturer"),
-        ("inspection.record", "scan.perform", "violation.record"),
-        ("fitness.countersign", "approval.escalate"),
+        ("inspection.record", "scan.perform", "violation.record", "case.view"),
+        ("fitness.countersign", "approval.escalate", "case.manage"),
     ),
     MatrixRow(
         "police_countersigner",
@@ -143,8 +143,8 @@ MATRIX: tuple[MatrixRow, ...] = (
         "dl_examiner",
         ("page.appointments", "page.checklists", "page.licences"),
         ("page.users", "page.revenue", "page.police_dashboard", "page.manufacturer"),
-        ("appointment.schedule", "checklist.fill"),
-        ("approval.act", "invoice.create"),
+        ("appointment.schedule", "checklist.fill", "approval.act"),
+        ("application.verify_documents", "invoice.create"),
     ),
     MatrixRow(
         "committee_member",

@@ -29,23 +29,22 @@
 <div class="card">
   <div class="head">
     <div class="org">{{ city.name_bn }}</div>
-    <div class="sub">{{ city.name_en }}</div>
-    <div class="title">চালক পরিচয়পত্র<br>Driver ID card</div>
+    <div class="title">চালক পরিচয়পত্র</div>
   </div>
   <div class="body">
-    <div class="photo">{% if photo_data_uri %}<img src="{{ photo_data_uri }}" alt="">{% else %}<div class="ph">ছবি<br>Photo</div>{% endif %}</div>
+    <div class="photo">{% if photo_data_uri %}<img src="{{ photo_data_uri }}" alt="">{% else %}<div class="ph">ছবি</div>{% endif %}</div>
     <dl>
-      <dt>নাম / Name</dt>
-      <dd>{{ name_bn }}{% if name_en %}<br><span style="font-weight:400">{{ name_en }}</span>{% endif %}</dd>
-      <dt>চালক নম্বর / Driver no.</dt>
+      <dt>নাম</dt>
+      <dd>{% firstof name_bn name_en %}</dd>
+      <dt>চালক নম্বর</dt>
       <dd class="no">{{ card_no }}</dd>
-      <dt>রক্তের গ্রুপ / Blood group</dt>
+      <dt>রক্তের গ্রুপ</dt>
       <dd>{{ blood_group|default:"—" }}</dd>
-      <dt>ইস্যুর তারিখ / Issued on</dt>
-      <dd>{{ issued_on_bn }} · {{ issued_on_en }}</dd>
+      <dt>ইস্যুর তারিখ</dt>
+      <dd>{{ issued_on_bn }}</dd>
     </dl>
   </div>
-  <div class="foot"><span>ই-রিকশা ব্যবস্থাপনা / E-rickshaw management</span><span>#{{ version }}</span></div>
+  <div class="foot"><span>ই-রিকশা ব্যবস্থাপনা</span><span>#{{ version }}</span></div>
 </div>
 </body>
 </html>

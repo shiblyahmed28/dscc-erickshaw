@@ -7,8 +7,8 @@ The chain issues **twice** (X6.3):
   ``LICENCE_VALIDITY_LEARNER`` 90 days), the PDF carries the photo, the QR and the note "for
   learning only";
 * the second issue is the **driving licence** — the same record of the kind ``DRIVING``, valid
-  ``LICENCE_VALIDITY_DRIVING`` (60 months), whose PDF carries the photo, the QR and the note
-  "এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়" (REVISION_X §7). Issuing it closes the learner permit
+  ``LICENCE_VALIDITY_DRIVING`` (60 months), whose PDF carries the photo and the QR and no note
+  (ADR-X90). Issuing it closes the learner permit
   (ADR-X54, the human's decision of 2026-12-04).
 
 Which of the two is wanted is decided by asking the application what it already holds: no permit

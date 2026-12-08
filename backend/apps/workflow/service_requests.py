@@ -490,9 +490,6 @@ def _apply_driver_change(app: Application, reg: Registration, actor: Any, reques
     today = timezone.localdate()
     driver_id = request.get("driver_person_id")
     if request.get("action") == ADD:
-        driver = Person.objects.get(pk=str(driver_id))
-        # a new driver gets the profile first: the assignment refuses a person without one
-        person_services.ensure_driver_profile(actor=actor, person=driver)
         fleet_services.assign_driver(
             actor=actor,
             vehicle=vehicle,

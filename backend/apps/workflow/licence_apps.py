@@ -96,6 +96,8 @@ class ModuleForm:
     # the applicant may start this type at all (XR-2: the driving age at create, not only at
     # the submit, so an under-age application never holds a per-NID place)
     eligible: Callable[[Any], None] | None = None
+    # what the module does once the application is submitted (same transaction): ``(app, actor)``
+    on_submit: Callable[[Application, Any], None] | None = None
 
 
 _forms: dict[str, ModuleForm] = {}
@@ -107,9 +109,10 @@ def register_form(
     clean: Callable[[dict[str, Any], Any], dict[str, Any]],
     check: Callable[[dict[str, Any], Any], None],
     eligible: Callable[[Any], None] | None = None,
+    on_submit: Callable[[Application, Any], None] | None = None,
 ) -> None:
     """A module higher up says how its form is checked (in its ``AppConfig.ready``)."""
-    _forms[str(application_type)] = ModuleForm(clean, check, eligible)
+    _forms[str(application_type)] = ModuleForm(clean, check, eligible, on_submit)
 
 
 def _check_form(app: Application) -> None:
@@ -649,6 +652,9 @@ def submit(*, actor: Any, application: Application, request: Any = None) -> Appl
             after={"submitted": True},
             request=request,
         )
+        form = _forms.get(app.type)
+        if form is not None and form.on_submit is not None:
+            form.on_submit(app, actor)
         if not engine.start_workflow(app=app, actor=actor, request=request):
             # no active policy: it waits, submitted, for an officer (never lost)
             transitions.set_state(app, S.SUBMITTED, actor=actor, note="no policy")

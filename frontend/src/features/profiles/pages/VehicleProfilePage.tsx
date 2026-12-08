@@ -58,6 +58,7 @@ function History({ id }: { id: string }) {
 
 function Profile({ profile }: { profile: VehicleProfile }) {
   const { t } = useTranslation('profiles')
+  const { t: ta } = useTranslation('applications')
   const { t: tf } = useTranslation('fleet')
   const lang = useLang()
   const apiError = useApiError()
@@ -134,12 +135,17 @@ function Profile({ profile }: { profile: VehicleProfile }) {
             <Field label={tf('detail.colour')} value={v.body_colour} />
             <Field
               label={tf('detail.year')}
-              value={v.manufacture_year ? n(v.manufacture_year) : ''}
+              value={v.manufacture_year ? n(v.manufacture_year).replace(/,/g, '') : ''}
             />
             <Field label={tf('detail.insurance')} value={v.insurance_policy_no} />
             <Field
               label={tf('detail.battery')}
-              value={[v.battery_type, v.battery_count ? n(v.battery_count) : '']
+              value={[
+                v.battery_type
+                  ? tf(`battery.types.${v.battery_type}`, { defaultValue: v.battery_type })
+                  : '',
+                v.battery_count ? n(v.battery_count) : '',
+              ]
                 .filter(Boolean)
                 .join(' × ')}
             />
@@ -164,7 +170,10 @@ function Profile({ profile }: { profile: VehicleProfile }) {
                 <span className="text-xs text-muted">
                   {owner.owner_no ? `${owner.owner_no} · ` : ''}
                   {tf('detail.since', { date: formatDate(owner.since, lang) })} ·{' '}
-                  {t('owner.vehicleCount', { count: owner.vehicle_count })}
+                  {t('owner.vehicleCount', {
+                    count: owner.vehicle_count,
+                    n: n(owner.vehicle_count),
+                  })}
                 </span>
               </p>
               <PersonFacts p={owner} family={false} />
@@ -226,10 +235,14 @@ function Profile({ profile }: { profile: VehicleProfile }) {
               >
                 <p className="m-0 flex flex-wrap items-center gap-2">
                   <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>
-                  <Link to={`/drivers/${d.person_id}`} className="font-semibold">
-                    {pickLang(rec(d), 'name', lang)}
-                  </Link>
-                  <span className="text-xs text-muted">{d.driver_no}</span>
+                  {d.driver_no ? (
+                    <Link to={`/drivers/${d.person_id}`} className="font-semibold">
+                      {pickLang(rec(d), 'name', lang)}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold">{pickLang(rec(d), 'name', lang)}</span>
+                  )}
+                  <span className="text-xs text-muted">{d.driver_no ?? t('driver.noProfile')}</span>
                   {d.driver_is_owner ? (
                     <StatusChip variant="good">{t('badge.ownerDriver')}</StatusChip>
                   ) : null}
@@ -245,13 +258,6 @@ function Profile({ profile }: { profile: VehicleProfile }) {
                   </Can>
                 </p>
                 <PersonFacts p={d} />
-                <dl className="m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  <Field label={t('driver.licenceNo')} value={d.brta_licence_no} />
-                  <Field
-                    label={t('driver.licenceExpiry')}
-                    value={d.brta_licence_expiry ? formatDate(d.brta_licence_expiry, lang) : ''}
-                  />
-                </dl>
               </div>
             ))}
           </div>
@@ -295,7 +301,7 @@ function Profile({ profile }: { profile: VehicleProfile }) {
                 <Link to={a.link} className="font-semibold">
                   {a.application_no}
                 </Link>
-                <StatusChip variant="neutral">{a.state}</StatusChip>
+                <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
                 <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>
               </li>
             ))}

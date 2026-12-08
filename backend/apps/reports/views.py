@@ -10,6 +10,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.generics import GenericAPIView
+from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -56,8 +57,17 @@ def _filters(request: Request) -> filters.Filters:
         raise ValidationError({"detail": f"invalid {exc}"}) from exc
 
 
+class CityStaffOnly(BasePermission):
+    """The dashboard counts the whole city: a manufacturer's user never reads it, whatever a
+    role of theirs grants (ADR-X85)."""
+
+    def has_permission(self, request: Request, view: Any) -> bool:
+        user = _user(request)
+        return organisation_kind_of(user) != "MANUFACTURER" or is_super_admin(user)
+
+
 class _Dashboard(APIView):
-    permission_classes = [HasPermission]
+    permission_classes = [HasPermission, CityStaffOnly]
     permission_map = {"get": DASHBOARD}
 
 
@@ -120,7 +130,7 @@ class TrendsView(_Dashboard):
 class DrilldownView(GenericAPIView):
     """``GET /reports/drilldown/{kpi}/``: the rows behind a KPI, paginated, same filters."""
 
-    permission_classes = [HasPermission]
+    permission_classes = [HasPermission, CityStaffOnly]
     permission_map = {"get": DASHBOARD}
 
     @extend_schema(

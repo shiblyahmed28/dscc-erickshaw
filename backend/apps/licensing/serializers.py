@@ -223,10 +223,17 @@ class LicenceDetailSerializer(LicenceListSerializer):
 
 
 class CitizenLicenceSerializer(_Base):
+    status_reason = s.SerializerMethodField()
+
     class Meta:
         model = Licence
-        fields = _COMMON
+        fields = (*_COMMON, "status_reason")
         read_only_fields = _COMMON
+
+    def get_status_reason(self, obj: Licence) -> str:
+        """Why the holder's licence is suspended or cancelled (they are told the same)."""
+        told = (LicenceStatus.SUSPENDED, LicenceStatus.CANCELLED)
+        return obj.status_reason if obj.status in told else ""
 
 
 class ReasonInput(s.Serializer):

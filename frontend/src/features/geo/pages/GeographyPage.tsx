@@ -54,15 +54,18 @@ export default function GeographyPage() {
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <p className="m-0 text-sm text-muted">{t('sampleNote')}</p>
       <Tabs defaultValue="zones">
-        <TabsList>
-          <TabsTrigger value="zones">{t('tabs.zones')}</TabsTrigger>
-          <TabsTrigger value="routes">{t('tabs.routes')}</TabsTrigger>
-          <TabsTrigger value="roads">{t('tabs.roads')}</TabsTrigger>
-          <TabsTrigger value="slow">{t('tabs.slow')}</TabsTrigger>
-          <TabsTrigger value="admin">{t('tabs.admin')}</TabsTrigger>
-          <TabsTrigger value="areas">{t('tabs.areas')}</TabsTrigger>
-          <TabsTrigger value="unlisted">{t('tabs.unlisted')}</TabsTrigger>
-        </TabsList>
+        {/* seven tabs do not fit a phone: this row scrolls, the page does not */}
+        <div className="max-w-full overflow-x-auto">
+          <TabsList>
+            <TabsTrigger value="zones">{t('tabs.zones')}</TabsTrigger>
+            <TabsTrigger value="routes">{t('tabs.routes')}</TabsTrigger>
+            <TabsTrigger value="roads">{t('tabs.roads')}</TabsTrigger>
+            <TabsTrigger value="slow">{t('tabs.slow')}</TabsTrigger>
+            <TabsTrigger value="admin">{t('tabs.admin')}</TabsTrigger>
+            <TabsTrigger value="areas">{t('tabs.areas')}</TabsTrigger>
+            <TabsTrigger value="unlisted">{t('tabs.unlisted')}</TabsTrigger>
+          </TabsList>
+        </div>
         <TabsContent value="zones" className="pt-3">
           <ZonesTab />
         </TabsContent>

@@ -14,7 +14,7 @@
   },
   "drivers": {
     "title": "Driver profiles",
-    "subtitle": "People who drive e-rickshaws."
+    "subtitle": "People who drive e-rickshaws. A profile appears when a person applies for a driving licence."
   },
   "list": {
     "search": "Search name, owner no., driver no., mobile or last 4 NID digits",
@@ -33,7 +33,8 @@
     },
     "ward": "Ward {{n}}",
     "searchButton": "Search",
-    "overLimit": "Over the NID limit"
+    "overLimit": "Over the NID limit",
+    "noLicenceApplication": "No driving licence application"
   },
   "status": {
     "UNVERIFIED": "Not verified",
@@ -93,7 +94,6 @@
     "ward": "Present ward",
     "noWard": "Not selected",
     "asOwner": "This person is an owner",
-    "asDriver": "This person is a driver",
     "save": "Save person",
     "saving": "Saving…",
     "created": "Person saved",
@@ -146,7 +146,6 @@
     "verified": "NID check recorded",
     "verifyOff": "NID verification is switched off.",
     "makeOwner": "Register as owner",
-    "makeDriver": "Register as driver",
     "profileSaved": "Profile created",
     "notFound": "Person not found.",
     "tabs": {
@@ -190,8 +189,6 @@
   "driver": {
     "number": "Driver number",
     "blood": "Blood group",
-    "licence": "BRTA licence no.",
-    "licenceExpiry": "Licence expiry",
     "training": "Training status",
     "card": "Card status",
     "save": "Save driver details",

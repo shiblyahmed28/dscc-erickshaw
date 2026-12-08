@@ -264,18 +264,15 @@ def test_a_new_checklist_version_ends_the_old_one_and_started_inspections_keep_t
 # ------------------------------------------------------------------ Form-4
 
 
-def test_form4_prints_the_five_gazette_items_and_not_the_other_checklist_items(case, object_store):
-    text = _text(object_store, run(case).certificate.file)
-    for printed in (
-        "Brake system",
-        "Lighting system",
-        "Horn",
-        "Speed controller",
-        "Chassis and body condition",
-    ):
-        assert printed in text
-    for left_out in ("Tyres", "Battery mounting", "No illegal modification"):
-        assert left_out not in text
+def test_form4_prints_the_five_gazette_items_and_not_the_other_checklist_items(
+    case, object_store, pdf_html
+):
+    insp = run(case)
+    page = pdf_html("fitness_certificate")
+    names = dict(insp.results.values_list("item__code", "item__name_bn"))
+    printed = ("BRAKES", "LIGHTS", "HORN", "SPEED_CONTROLLER", "CHASSIS_BODY")
+    assert all(f"<li>{names[code]}" in page for code in printed)
+    assert page.count("<li>") == len(printed)
 
 
 # ------------------------------------------------------------------ review fixes (M1-M8)
@@ -450,3 +447,42 @@ def test_starting_the_inspection_marks_the_confirmed_booking_done(case):
     _start(case)
     booking.refresh_from_db()
     assert booking.status == BookingStatus.DONE
+
+
+def test_an_empty_optional_field_is_not_a_mismatch():
+    """Manual testing: a controller number the applicant left empty read "does not match"."""
+    from types import SimpleNamespace
+
+    from apps.workflow import inspection_context
+
+    shared = {
+        "chassis_no": "AB1",
+        "chassis_no_raw": "AB1",
+        "motor_no": "M1",
+        "motor_no_raw": "M1",
+        "manufacture_year": 2026,
+    }
+    master = SimpleNamespace(
+        **shared,
+        controller_no="CTL-1",
+        model="M",
+        approved_model=None,
+        colour="green",
+        seat_capacity=2,
+        speed_limiter_kmh=25,
+        horn_db=38,
+        speedometer_fitted=True,
+        manufacturer=SimpleNamespace(name_en="Maker"),
+    )
+    vehicle = SimpleNamespace(
+        **shared,
+        chassis_master=master,
+        controller_no="",
+        model=SimpleNamespace(model_name="M"),
+        manufacturer_name_text="",
+        body_colour="green",
+        passenger_capacity=2,
+    )
+    got = inspection_context.comparison(vehicle)  # type: ignore[arg-type]  # stand-in rows
+    assert got["mismatches"] == []
+    assert next(r for r in got["rows"] if r["key"] == "controller_no")["match"] is None

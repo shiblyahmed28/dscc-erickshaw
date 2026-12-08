@@ -13,32 +13,32 @@ td.num { text-align: right !important; white-space: nowrap }
 </style></head>
 <body>
 <div class="head">
-  <div class="org">{{ city.name_bn }} · {{ city.name_en }}</div>
-  <h1>পরিশোধের রসিদ · Payment Receipt</h1>
+  <div class="org">{{ city.name_bn }}</div>
+  <h1>পরিশোধের রসিদ</h1>
 </div>
-{% if reversed %}<div class="void">বাতিলকৃত পরিশোধ / REVERSED PAYMENT</div>{% endif %}
+{% if reversed %}<div class="void">বাতিলকৃত পরিশোধ</div>{% endif %}
 <table class="kv">
-  <tr><td class="k">রসিদ নম্বর / Receipt No.</td><td>{{ receipt_no }}</td><td class="k">তারিখ / Date</td><td>{{ paid_bn }} · {{ paid_en }} {{ paid_time }}</td></tr>
-  <tr><td class="k">প্রদানকারী / Payer</td><td>{{ payer_bn }}{% if payer_en %} · {{ payer_en }}{% endif %}{% if nid %}<br>NID {{ nid }}{% endif %}</td><td class="k">চালান / Invoice</td><td>{{ invoice_no }}</td></tr>
-  {% if application_no %}<tr><td class="k">আবেদন নম্বর / Application No.</td><td colspan="3"><strong>{{ application_no }}</strong></td></tr>{% endif %}
-  <tr><td class="k">প্রাপক / Payee</td><td colspan="3">{{ payee_bn }} · {{ payee_en }}{% if payee_bin %} · BIN {{ payee_bin }}{% endif %}</td></tr>
-  <tr><td class="k">মাধ্যম / Channel</td><td>{{ channel_bn }} · {{ channel_en }}</td><td class="k">লেনদেন আইডি / Transaction</td><td>{{ txn }}<br><span class="muted">{{ payment_no }}</span></td></tr>
+  <tr><td class="k">রসিদ নম্বর</td><td>{{ receipt_no }}</td><td class="k">তারিখ</td><td>{{ paid_bn }} {{ paid_time }}</td></tr>
+  <tr><td class="k">প্রদানকারী</td><td>{% firstof payer_bn payer_en %}{% if nid %}<br>এনআইডি {{ nid }}{% endif %}</td><td class="k">চালান</td><td>{{ invoice_no }}</td></tr>
+  {% if application_no %}<tr><td class="k">আবেদন নম্বর</td><td colspan="3"><strong>{{ application_no }}</strong></td></tr>{% endif %}
+  <tr><td class="k">প্রাপক</td><td colspan="3">{% firstof payee_bn payee_en %}{% if payee_bin %} · বিআইএন {{ payee_bin }}{% endif %}</td></tr>
+  <tr><td class="k">মাধ্যম</td><td>{{ channel_bn }}</td><td class="k">লেনদেন আইডি</td><td>{{ txn }}<br><span class="muted">{{ payment_no }}</span></td></tr>
 </table>
 <table class="lines">
-  <tr><th>বিবরণ / Description</th><th class="num">মোট / Amount</th></tr>
-  {% for l in lines %}<tr><td>{{ l.bn }}<br><span class="muted">{{ l.en }}</span></td><td class="num">{{ l.total_bn }}<br><span class="muted">{{ l.total_en }}</span></td></tr>{% endfor %}
-  <tr><td>মূল ফি / Fee (before VAT and Tax)</td><td class="num">{{ summary.base_bn }}<br><span class="muted">{{ summary.base_en }}</span></td></tr>
-  <tr><td>{{ summary.vat_label_bn }} / {{ summary.vat_label_en }}</td><td class="num">{{ summary.vat_bn }}<br><span class="muted">{{ summary.vat_en }}</span></td></tr>
-  {% if summary.show_tax %}<tr><td>{{ summary.tax_label_bn }} / {{ summary.tax_label_en }}</td><td class="num">{{ summary.tax_bn }}<br><span class="muted">{{ summary.tax_en }}</span></td></tr>{% endif %}
-  {% if summary.penalty_bn %}<tr><td>জরিমানা / Penalty</td><td class="num">{{ summary.penalty_bn }}</td></tr>{% endif %}
-  {% if summary.discount_bn %}<tr><td>ছাড় / Discount</td><td class="num">− {{ summary.discount_bn }}</td></tr>{% endif %}
-  <tr class="total"><td>প্রাপ্ত অর্থ / Amount received</td><td class="num">{{ amount_bn }}<br>{{ amount_en }}</td></tr>
+  <tr><th>বিবরণ</th><th class="num">মোট</th></tr>
+  {% for l in lines %}<tr><td>{% firstof l.bn l.en %}</td><td class="num">{{ l.total_bn }}</td></tr>{% endfor %}
+  <tr><td>মূল ফি</td><td class="num">{{ summary.base_bn }}</td></tr>
+  <tr><td>{{ summary.vat_label_bn }}</td><td class="num">{{ summary.vat_bn }}</td></tr>
+  {% if summary.show_tax %}<tr><td>{{ summary.tax_label_bn }}</td><td class="num">{{ summary.tax_bn }}</td></tr>{% endif %}
+  {% if summary.penalty_bn %}<tr><td>জরিমানা</td><td class="num">{{ summary.penalty_bn }}</td></tr>{% endif %}
+  {% if summary.discount_bn %}<tr><td>ছাড়</td><td class="num">− {{ summary.discount_bn }}</td></tr>{% endif %}
+  <tr class="total"><td>প্রাপ্ত অর্থ</td><td class="num">{{ amount_bn }}</td></tr>
 </table>
-<div class="words"><b>কথায়:</b> {{ words_bn }}<br><b>In words:</b> {{ words_en }}</div>
-{% if mushak %}<p class="muted">মূসক-৬.৩ / Mushak-6.3: {{ mushak }}</p>{% endif %}
+<div class="words"><b>কথায়:</b> {{ words_bn }}</div>
+{% if mushak %}<p class="muted">মূসক-৬.৩: {{ mushak }}</p>{% endif %}
 <div class="pay">
   <img src="{{ qr_svg }}" alt="">
-  <div><b>রসিদ যাচাই / Verify this receipt</b><br>QR কোড স্ক্যান করুন। Scan the QR code to check this receipt.</div>
+  <div><b>রসিদ যাচাই</b><br>QR কোড স্ক্যান করুন।</div>
 </div>
 <div class="foot">{{ receipt_no }}</div>
 </body>

@@ -49,7 +49,7 @@ def _answer_text(item: Any, answer: Any) -> str:
     if item.item_type == ChecklistItemType.YES_NO:
         if answer.value_yes is None:
             return "—"
-        return "হ্যাঁ / Yes" if answer.value_yes else "না / No"
+        return "হ্যাঁ" if answer.value_yes else "না"
     if item.item_type == ChecklistItemType.TEXT:
         return answer.value_text or "—"
     if answer.value_number is None:

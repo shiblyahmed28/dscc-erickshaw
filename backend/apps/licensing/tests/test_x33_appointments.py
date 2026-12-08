@@ -10,6 +10,7 @@ import time_machine
 from django.db import IntegrityError, connections, transaction
 from django.utils import timezone
 
+from apps.core import demo, settings_registry, settings_store
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import AuditLog, EventLog, WorkingDay
 from apps.licensing import appointments
@@ -559,3 +560,24 @@ def test_a_start_time_already_past_today_is_refused(boss):
             start_time=time(9, 0),
         )
     assert exc.value.code == "APPOINTMENT_DATE_INVALID"
+
+
+def test_the_demonstration_aid_allows_past_dates_and_early_completion(boss, settings):
+    """TEMPORARY (ADR-X93): a whole workflow can be shown in one sitting; never in production."""
+    definition = settings_registry.get_def(demo.SETTING)
+    assert definition is not None
+    settings_store.save_current(demo.SETTING, True, group=definition.group)
+
+    def book(day):
+        return appointments.schedule(
+            actor=boss, application=make_app(boss), purpose="SITE_VISIT", day=day
+        )
+
+    past = book(timezone.localdate() - timedelta(days=2))
+    assert past.date < timezone.localdate()
+    early = appointments.record_outcome(actor=boss, appointment=book(tomorrow()), status="DONE")
+    assert early.status == AppointmentStatus.DONE
+    settings.DEMO_DATES_POSSIBLE = False  # the production settings
+    with pytest.raises(BusinessRuleError) as refused:
+        book(timezone.localdate() - timedelta(days=2))
+    assert refused.value.code == "APPOINTMENT_DATE_INVALID"

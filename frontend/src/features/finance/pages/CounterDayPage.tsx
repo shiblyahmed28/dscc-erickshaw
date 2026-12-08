@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { TextField } from '@/features/iam/components/fields'
+import { useAccess } from '@/shared/auth/useAccess'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { LoadingState } from '@/shared/components/LoadingState'
@@ -42,7 +43,8 @@ export default function CounterDayPage() {
   const mine = useMyDay()
   const close = useCloseDay()
   const verify = useVerifyDay()
-  const waiting = useDays('CLOSED')
+  // the list of days waiting for a check is the supervisor's: others would only get a 404
+  const waiting = useDays('CLOSED', useAccess().has('reconciliation.manage'))
   const [counted, setCounted] = useState('')
   const [note, setNote] = useState('')
   const day = mine.data

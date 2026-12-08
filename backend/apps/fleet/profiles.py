@@ -224,15 +224,12 @@ def vehicle_profile(vehicle: Vehicle, user: Any) -> dict[str, Any]:
     drivers = []
     for a in selectors.current_drivers(vehicle, today):
         p = a.driver_person
-        prof = getattr(p, "driver_profile", None)
         block = person_block(user, p, today)
         drivers.append(
             {
                 **block,
                 "assignment_id": str(a.pk),
                 "shift": a.shift,
-                "brta_licence_no": prof.brta_licence_no if prof else "",
-                "brta_licence_expiry": prof.brta_licence_expiry if prof else None,
                 "since": a.period.lower,
                 "driver_is_owner": owner_person is not None and p.pk == owner_person.pk,
             }
@@ -360,6 +357,7 @@ def owner_summary(person: Person, user: Any) -> dict[str, Any]:
                 "name_en": a.driver_person.name_en,
                 "shift": a.shift,
                 "vehicle_id": str(a.vehicle_id),
+                "has_driver_profile": hasattr(a.driver_person, "driver_profile"),
             }
             for a in employed
         ],
@@ -395,6 +393,24 @@ def _driving_licence_block(person: Person, today: date) -> dict[str, Any] | None
     }
 
 
+def _licence_applications(person: Person) -> list[dict[str, Any]]:
+    """The person's submitted driving licence applications, newest first (ADR-X89)."""
+    from apps.workflow.models import Application
+
+    rows = Application.objects.filter(
+        applicant_person=person, type="DRIVING_LICENCE", submitted_at__isnull=False
+    ).order_by("-submitted_at")
+    return [
+        {
+            "id": str(a.pk),
+            "application_no": a.application_no,
+            "state": a.state,
+            "submitted_at": a.submitted_at,
+        }
+        for a in rows
+    ]
+
+
 def driver_summary(person: Person, user: Any) -> dict[str, Any]:
     today = _today()
     profile = person.driver_profile
@@ -415,13 +431,9 @@ def driver_summary(person: Person, user: Any) -> dict[str, Any]:
         "driver_no": profile.driver_no,
         "driver_profile_id": str(profile.pk),  # X4.1: "File case" on the driver's page
         "blood_group": profile.blood_group,
-        "licence": {
-            "brta_licence_no": profile.brta_licence_no,
-            "brta_licence_expiry": profile.brta_licence_expiry,
-            "expired": bool(profile.brta_licence_expiry and profile.brta_licence_expiry < today),
-        },
         # X6.3: the DSCC driving licence of the driver (the one X6.1 — X6.3 issues)
         "driving_licence": _driving_licence_block(person, today),
+        "licence_applications": _licence_applications(person),
         "training_status": profile.training_status,
         "trainings": [
             {

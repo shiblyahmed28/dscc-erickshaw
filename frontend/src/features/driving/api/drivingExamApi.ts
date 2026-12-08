@@ -82,6 +82,8 @@ export function useDrivingExamActions() {
     await qc.invalidateQueries({ queryKey: ['driving', 'exam'] })
     await qc.invalidateQueries({ queryKey: ['appointment-slots'] })
     await qc.invalidateQueries({ queryKey: ['appointments'] })
+    // booking opens the score sheet: what the checklist panel may start changes with the state
+    await qc.invalidateQueries({ queryKey: ['licensing-options'] })
     void applicationId
   }
   const post = (applicationId: string, path: string, body: unknown) =>

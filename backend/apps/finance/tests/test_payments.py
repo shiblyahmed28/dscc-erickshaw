@@ -545,8 +545,8 @@ def test_reversal_returns_the_invoice_to_unpaid_and_cancels_the_mushak(
 # ------------------------------------------------------------------ receipts
 
 
-def test_receipts_are_numbered_in_order_with_a_bilingual_pdf_and_a_public_page(
-    actor, invoice, _env
+def test_receipts_are_numbered_in_order_with_a_bangla_pdf_and_a_public_page(
+    actor, invoice, _env, pdf_html
 ):
     from apps.person.tests.factories import make_person
 
@@ -567,7 +567,9 @@ def test_receipts_are_numbered_in_order_with_a_bilingual_pdf_and_a_public_page(
         for page in PdfReader(io.BytesIO(_env[receipt.file.object_key])).pages
     )
     assert receipt.receipt_no in text and invoice.invoice_no in text
-    assert "Payment Receipt" in text and "৳" in text and "taka only" in text.lower()
+    page = pdf_html("receipt")
+    assert "পরিশোধের রসিদ" in page and "টাকা মাত্র" in page and "৳" in page
+    assert "Payment Receipt" not in page and "taka only" not in page.lower()  # ADR-X89
     assert "19876543210987654" in text.replace(" ", "")  # the payer's NID in full (ADR-X01)
     public = api().get(f"/api/v1/public/receipts/{receipt.token}/").json()
     assert public["status"] == "VALID" and public["amount"] == f"{p.amount:.2f}"

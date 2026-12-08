@@ -103,7 +103,6 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
             actor=_user(request),
             nid=data.pop("nid", None) or None,
             as_owner=data.pop("as_owner"),
-            as_driver=data.pop("as_driver"),
             request=request,
             **data,
         )
@@ -207,8 +206,6 @@ class PersonViewSet(_PersonListMixin, mixins.ListModelMixin, mixins.RetrieveMode
         person = self.get_object()
         if ser.validated_data["owner"]:
             services.ensure_owner_profile(actor=_user(request), person=person, request=request)
-        if ser.validated_data["driver"]:
-            services.ensure_driver_profile(actor=_user(request), person=person, request=request)
         return Response(_person_data(request, person))
 
     # -- documents

@@ -158,3 +158,16 @@ def test_x21_a_citizen_sees_only_their_own_nid_and_never_another_persons_record(
     assert got.status_code == 200 and "2987654321098" not in got.content.decode()
     staff_api = api(me).get(f"/api/v1/person/persons/{other.person_id}/")
     assert staff_api.status_code in (401, 403) and "2987654321098" not in staff_api.content.decode()
+
+
+def test_a_new_person_gets_the_contacts_the_account_proved(make_citizen):
+    """Manual testing: an e-mail sign-up left the person with no contact at all, so the
+    handover code could not be sent."""
+    user = make_citizen()
+    body = payload()
+    body.pop("mobile", None)
+    body.pop("email", None)
+    assert api(user).put(URL, body, format="json").status_code == 201
+    user.refresh_from_db()
+    person = Person.objects.get(pk=user.person_id)
+    assert person.email == user.email

@@ -15,7 +15,8 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from apps.geo.models import Ward
-from apps.iam.enums import ScopeType
+from apps.iam.enums import OrganisationKind, ScopeType
+from apps.iam.models import organisation_kind_of
 from apps.iam.selectors import effective_access
 
 from . import engine
@@ -120,6 +121,15 @@ def acting_task_for(user: Any, app: Application) -> ApprovalTask | None:
         if engine.can_act(user, task):
             return task
     return None
+
+
+def verifying_task_for(user: Any, app: Application) -> ApprovalTask | None:
+    """``acting_task_for`` for DSCC's own checks. The documents, the NID, the citizen link, the
+    garage and the area are DSCC's to verify: a police user's task (fitness, countersign) gives no
+    right to them (ADR-X88)."""
+    if organisation_kind_of(user) == OrganisationKind.POLICE:
+        return None
+    return acting_task_for(user, app)
 
 
 def progress(app: Application) -> dict[str, Any]:

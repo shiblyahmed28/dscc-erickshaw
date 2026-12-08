@@ -2439,3 +2439,62 @@ migration-reverse case for `licensing` goes back to `0007` (back to `0008` was a
 - **Context.** X10.2: changing a port in `.env` must be enough, and the mock NID portal moves from `/nidmock/` on the portals to its own port.
 - **Decision.** (1) Compose is the one place that builds addresses: an address line left empty in `.env` is `http://localhost:<its port>`; a filled line wins (LAN, proxy, HTTPS). `make ports` reads the resolved configuration and warns about a local address that names another port. (2) The prompt's names `MAILPIT_UI_PORT`, `MINIO_CONSOLE_PORT`, `DB_HOST_PORT` (and `MINIO_API_PORT`) are the new variables; the old `*_HOST_PORT` names stay as fallbacks so an existing `.env` keeps working. (3) `nidmock` is **published directly** (no nginx server block) and served at `/`; nothing proxies it, so it no longer trusts `X-Forwarded-Host` or `X-Forwarded-For`, and its session and CSRF cookies have their own names (ports of one host share cookies). (4) Nginx answers 302 for the old `/nidmock/` path on both portals; remove it in a later revision. (5) The record page's "verification history" is the hub's latest report per city and kind for that NID; the hub keeps no log of single checks, and none was added. (6) "No hard-coded port" is enforced by `scripts/check_ports.py` (part of `make compose-check`): a literal `localhost:<published port>` needs the words "default port" or "internal port" on its line. (7) The nidmock tests moved to the new addresses.
 - **Consequence.** Production is unchanged. `DEPLOY.md` §20 lists what an existing development `.env` needs.
+
+### ADR-X84 The garage inspector and the driving examiner decide their own stage (manual testing, 2026-12-08)
+
+The garage chain's `SITE_VISIT` stage names `garage_inspector` and the driving chain's `EXAM` stage names `dl_examiner`, but neither role held `approval.act` or `page.approvals`, so only an administrator could finish them. Both roles now hold the two rights; `engine.can_act` still limits them to tasks of their own role and area. The X10.1 role matrix listed `approval.act` as a "must not" of `dl_examiner`: that row recorded the old grant, not a rule, and now says the examiner must not verify documents. A test requires every role a default policy names to hold both rights. Existing servers receive them from `seed_roles --add-missing` (part of the one-shot `seed`).
+
+### ADR-X85 Manufacturer users never read the city dashboard (manual testing, 2026-12-08)
+
+A manufacturer's login is scoped `ALL` and holds `page.dashboard`, so a private company read the city's registered and eligible counts per zone, the application pipeline and recent registration numbers. The dashboard endpoints (KPIs, questions, map summary, trends, activity, pipeline, drill-down, revenue by payee) now refuse any user of a manufacturer organisation, whatever a role grants. The permission stays: the report builder uses it, and each of its datasets has its own permission and narrows a manufacturer to their own company (X5.5). The officer home sends a manufacturer to "Licence and models".
+
+### ADR-X86 Dashboard holders read the zone and ward lists (manual testing, 2026-12-08)
+
+`GET /geo/op-zones/`, `/geo/op-zones/geojson/` and `/geo/wards/` needed `page.map` or `page.settings`, but the dashboards call all three for their filters and map, so most staff roles had an empty zone filter and a map without boundaries. `page.dashboard` and `page.zone_dashboard` now open these three reads (zone-scoped by that permission, as before); writing and the other layers are unchanged.
+
+### ADR-X87 Three fixes from the browser walk of every workflow (manual testing, 2026-12-08)
+
+(1) **Report cache audience.** Dashboard, zone and map answers were cached by the `page.dashboard` scope alone, so a user without revenue rights was served the revenue another user had loaded within the 60 seconds, and two users with different map or zone-page scopes shared an entry. The key now carries the scope of each cached page and, only for those who may read revenue, the revenue permission's scope. (2) **A new person takes the account's contacts.** A citizen who signed up by e-mail and filled the profile had no e-mail and no mobile on the person record, so the handover code could not be sent. A person *created* from a profile now takes the proved e-mail or mobile when none is typed; linking an existing person changes nothing, and older records are not back-filled (the owner adds a contact under Profile). (3) **The driving applicant's next step.** The chain passes `ISSUED` and `LICENCE_FEE_DUE` twice (ADR-X53); while only the learner permit exists the citizen is told to wait for the exam (not "done"), the first fee is called the learner permit fee (not "approved"), and a booked exam shows its date and place.
+
+### ADR-X88 The human's answers to the manual-testing questions (2026-12-08)
+
+(1) **The police verify nothing of DSCC's.** Any open task used to give the right to mark documents verified, so the police inspector could. Documents, NID, citizen link, re-run of the checks, garage change and registration area are refused to every police user (`approval_selectors.verifying_task_for`); the review page hides the controls (`can_verify`). DSCC staff keep what they had, also while a police stage is open. (2) **Police may open any licence application,** with NID and details: kept. (3) **The garage inspector may keep the driving exam access** that the shared `checklist.fill` and `appointment.schedule` give: kept. (4) **The police inspector reads cases** (`case.view`: read only, within their division or zone), so the cases they file appear on the vehicle profile; the same right shows them accidents and opens the case and accident reports (two tests moved to a countersigner as "a role without the right"). (5) **The garage site visit comes before its approval:** `VISIT_DONE` and `CHECKLISTS_PASSED` are implicit gates of the `SITE_VISIT` step, so they hold for applications already open and a policy edit cannot remove them; a failed checklist is answered by return, reject or a new visit. The test that approved the stage without a visit moved to this rule. (6) **The registration fee is not free:** the line "নিবন্ধন ফি-মুক্ত (তফসিল-২)" left the Blue Book cover.
+
+### ADR-X89 Bangla-only papers and the driver profile that follows the application (the human, 2026-12-08)
+
+(1) **Every generated PDF is Bangla:** labels and values print in Bangla; a value stored only in English prints as stored. This replaces "Bangla with English beside it" (X3.1) for the licences, cards, certificates, letters, invoices, receipts, Mushak-6.3, minutes, checklists and the report PDF. Excel and CSV exports, e-mails and screens are unchanged. The Gazette Form-3 plate keeps its printed word "E-RICKSHAW". (2) **No "not a BRTA driving licence" line** on the driving licence or learner permit (replaces REVISION_X §7 for the paper; the notification texts are unchanged). (3) **Garage and charging point licences print the premises** (name, address, ward, zone, capacity) **and the owner** (name, parents, NID, mobile, address). (4) **A driver profile is created when a driving licence application is submitted,** and by no other screen: person creation, "register as driver", a registration application and a driver change no longer make one. A vehicle's driver is named without a profile (the human's choice); enforcement and accidents can identify only a driver who has one. Profiles that exist without a submitted application stay, marked with a warning (the human's choice; history is never deleted). The profile lists the person's driving licence applications. Demo data (`seed_starter`) still creates profiles for its sample drivers. (5) **Blue Book:** it already lists every case filed on the registration or its vehicle; no change. Stored papers are made again with `manage.py remake_pdfs`; receipts, invoices and letters already issued stay as issued.
+
+## ADR-X90 — No outside licensing agency is named in the system (2026-12-08)
+
+**Status:** accepted (the human, 2026-12-08). **Changes** REVISION_X §7 and ADR-X89.
+
+The SMS, e-mail, in-app and push messages, the screens, the public homepage and the papers name no
+outside licensing agency; the "not a … driving licence" sentence is gone everywhere. The optional
+outside licence number and expiry leave the screens, the API and the setting "Mandatory items for
+the driver licence". Their two database columns are only renamed (`other_licence_no`,
+`other_licence_expiry`), so nothing recorded is lost. A data migration cleans the stored message
+templates and settings. Older decisions, revision documents and migrations keep their wording as
+history. Messages already sent stay as sent.
+
+## ADR-X91 — Zone limits are optional; changes from the fresh-database walk (2026-12-08)
+
+**Status:** accepted for the zone default (the human, 2026-12-08); the rest are fixes.
+
+1. **Every role covers all zones by default.** Limiting a user to a zone or ward is an optional choice of the administrator. The seeded roles already did so (a test now holds it). The development users `officer@`, `reviewer@`, `approver@`, `inspector@` and `traffic@`, which were seeded for zone Z3, now cover all zones; `approver.z1@` keeps one zone as the example of the optional limit. `test_seed_dev_users` moved to this rule.
+2. **Naming a driver stays optional** in registration, on both channels (unchanged; the counter wizard now says so).
+3. **Drivers page:** "Add person" is gone from Driver profiles. A driver profile comes only from a driving licence application (ADR-X89), so the button added nobody to that list. `PersonListPage.test` moved to this rule.
+4. **A decided task:** a user without "view all" cannot open a task after deciding it. The page now says the task is finished and links to the inbox, instead of showing an error. Who may see what is unchanged.
+
+## ADR-X92 — Open questions of the fresh-database walk (2026-12-08)
+
+The human asked for best judgment on five questions.
+
+1. **Factory visit and document round.** The visit may be booked at any time (X3.4), but it is marked done, and the factory checklists are started, only after the committee has approved the documents (`VISIT_BEFORE_DOCUMENTS`).
+2. **Inspection before the booked day: unchanged (allowed).** No written rule forbids it, and a vehicle that arrives early would otherwise be turned away.
+3. **Lost plate or Blue Book:** the police GD number is compulsory (`REQUEST_GD_REQUIRED`); a damaged one needs none.
+4. **Licence status changes:** the holder is told of a suspension, reinstatement or cancellation (e-mail, SMS, in-app; company users e-mail and in-app) with the reason, and the portal shows the reason of a suspended or cancelled licence. A closed licence sends nothing: its replacement has its own notice.
+5. **Mushak-6.3 serial: unchanged.** One series per payee is the design; the format with the payee code is still for the treasury to confirm.
+
+## ADR-X93 — TEMPORARY: inspections on any date, for demonstrations (2026-12-08)
+
+The human cannot wait for future dates while showing a whole workflow. One System setting, `DEMO_ANY_INSPECTION_DATE` (default off), lets past or present times be booked and a visit be finished before its day. The production settings ignore it (`DEMO_DATES_POSSIBLE = False`, hard rule 18). `/iam/me/` tells the screens. To be switched off, or removed, before go-live.

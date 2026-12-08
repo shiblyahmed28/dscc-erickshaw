@@ -8,7 +8,7 @@ from typing import Any
 
 from django.core.cache import cache
 
-from .scope import scope_key
+from .scope import DASHBOARD, scope_key
 
 TTL_SECONDS = 60
 _VERSION = "reports:version"
@@ -42,8 +42,20 @@ def invalidate() -> None:
     cache.set(_VERSION, time.time_ns(), None)
 
 
+def _audience(user: Any) -> str:
+    """Everything about a user that shapes an answer: the scope of each page that is cached, and
+    whether (and where) the revenue is theirs to read. By the dashboard scope alone, a user
+    without revenue was served the revenue another user had just loaded (ADR-X87)."""
+    from . import revenue, selectors
+
+    parts = [scope_key(user, code) for code in (DASHBOARD, "page.zone_dashboard", "page.map")]
+    if selectors.can_see_revenue(user):
+        parts.append("revenue:" + scope_key(user, revenue.revenue_permission(user)))
+    return "|".join(parts)
+
+
 def cached(user: Any, endpoint: str, params: str, compute: Callable[[], Any]) -> Any:
-    raw = f"{version()}|{endpoint}|{scope_key(user)}|{params}"
+    raw = f"{version()}|{endpoint}|{_audience(user)}|{params}"
     key = "reports:" + hashlib.sha256(raw.encode()).hexdigest()[:40]
     hit = cache.get(key)
     if hit is not None:

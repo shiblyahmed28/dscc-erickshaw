@@ -7,7 +7,7 @@ from rest_framework import serializers as s
 
 from apps.core.permissions import user_has_permission
 
-from . import approvals, chassis_review, engine, fitness, limits
+from . import approval_selectors, approvals, chassis_review, engine, fitness, limits
 from .engine import STAGE_FIELDS
 from .enums import (
     OPEN_TASK_STATUSES,
@@ -71,6 +71,7 @@ class ApprovalTaskSerializer(s.ModelSerializer[ApprovalTask]):
     claimed_by = s.SerializerMethodField()
     paused = s.SerializerMethodField()
     can_act = s.SerializerMethodField()
+    can_verify = s.SerializerMethodField()
     claimed_by_me = s.SerializerMethodField()
 
     class Meta:
@@ -88,6 +89,7 @@ class ApprovalTaskSerializer(s.ModelSerializer[ApprovalTask]):
             "sla_state",
             "paused",
             "can_act",
+            "can_verify",
             "decided_at",
             "comment",
             "created_at",
@@ -110,6 +112,15 @@ class ApprovalTaskSerializer(s.ModelSerializer[ApprovalTask]):
         user = self._user()
         return bool(
             user is not None and obj.status in OPEN_TASK_STATUSES and engine.can_act(user, obj)
+        )
+
+    def get_can_verify(self, obj: ApprovalTask) -> bool:
+        """May the user verify documents and the applicant from this task? The police may not
+        (ADR-X88)."""
+        user = self._user()
+        return bool(
+            self.get_can_act(obj)
+            and approval_selectors.verifying_task_for(user, obj.application) is not None
         )
 
     def get_claimed_by_me(self, obj: ApprovalTask) -> bool:

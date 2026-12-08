@@ -23,7 +23,7 @@ from apps.core.models import File
 from apps.workflow.enums import LICENCE_TYPES
 from apps.workflow.models import Application
 
-from . import scoring
+from . import committees, scoring
 from .appointments import licence_kind_of
 from .enums import (
     CHECKLISTS_OF_KIND,
@@ -366,6 +366,7 @@ def start_run(
     app = _open_application(application.pk)
     if kind not in kinds_for_application(app):
         raise _err("CHECKLIST_KIND_INVALID")
+    committees.require_documents_approved(app)
     template = current_template(kind)
     if template is None:
         raise _err("CHECKLIST_NO_TEMPLATE")

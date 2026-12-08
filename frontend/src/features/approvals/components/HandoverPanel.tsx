@@ -52,12 +52,14 @@ export function HandoverPanel({ registrationId }: { registrationId: string }) {
   const apiError = useApiError()
   const q = useHandover(registrationId)
   const act = useHandoverAction(registrationId)
-  const [channel, setChannel] = useState<'EMAIL' | 'SMS'>('SMS')
+  const [chosen, setChannel] = useState<'EMAIL' | 'SMS' | null>(null)
   const [code, setCode] = useState('')
   const [items, setItems] = useState<string[]>([])
   const [others, setOthers] = useState('')
   if (q.isLoading || !q.data) return <LoadingState />
   const h = q.data
+  // SMS unless the owner has no mobile number: a channel without a contact cannot send
+  const channel = chosen ?? (h.contacts.SMS ? 'SMS' : 'EMAIL')
   const run = (action: 'start' | 'resend' | 'verify' | 'cancel', body?: Record<string, unknown>) =>
     act.mutate(
       { action, ...(body ? { body } : {}) },

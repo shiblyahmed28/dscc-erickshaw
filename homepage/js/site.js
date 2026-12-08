@@ -185,9 +185,14 @@
     // the brand
     var brand = el("header", { class: "brand" }, [
       el("div", { class: "wrap" }, [
-        el("div", { class: "brand-logo", "aria-hidden": "true" }, [
-          document.createTextNode("DSCC"),
-        ]),
+        el("img", {
+          class: "brand-logo",
+          src: base("assets/logo.png"),
+          alt: "",
+          "data-i18n-alt": "brand.logo_alt",
+          width: "72",
+          height: "72",
+        }),
         el("div", { class: "brand-text" }, [
           el("h1", { "data-i18n": "brand.title" }, []),
           el("p", { "data-i18n": "brand.subtitle" }, []),
@@ -657,6 +662,11 @@
       var key = nodes[i].getAttribute("data-i18n");
       var text = t(key);
       if (text) nodes[i].textContent = text;
+    }
+    var images = document.querySelectorAll("[data-i18n-alt]");
+    for (var k = 0; k < images.length; k += 1) {
+      var alt = t(images[k].getAttribute("data-i18n-alt"));
+      if (alt) images[k].setAttribute("alt", alt);
     }
     document.documentElement.setAttribute("lang", state.lang);
     var title = t("meta.title");

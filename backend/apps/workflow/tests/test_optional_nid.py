@@ -75,7 +75,7 @@ def test_the_api_creates_and_shows_a_person_without_a_nid(staff):
     )
     assert r.status_code == 201, r.content
     body = r.json()
-    assert body["has_nid"] is False and body["nid"] == "" and body["driver_no"]
+    assert body["has_nid"] is False and body["nid"] == "" and not body["driver_no"]  # ADR-X89
     with_nid = api(u).post(
         "/api/v1/person/persons/",
         {"nid": fake_nid(), "name_bn": "সুমন ২", "date_of_birth": "1990-01-01", "gender": "MALE"},

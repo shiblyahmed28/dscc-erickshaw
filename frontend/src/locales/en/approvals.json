@@ -37,6 +37,7 @@
     "full": "Open the application",
     "decision": "Decision",
     "escalations": "Escalations",
+    "closed": "This task is finished, or it is no longer yours.",
     "notFound": "Task not found.",
     "fitness": "Fitness inspection and certificate"
   },

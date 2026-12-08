@@ -326,7 +326,7 @@ def test_an_unknown_document_or_another_users_file_is_refused(issued, person):
         assert err.value.code == code
 
 
-def test_adding_a_new_driver_creates_the_profile_and_assigns(issued, person):
+def test_adding_a_new_driver_assigns_without_making_a_profile(issued, person):
     free_the_vehicle(issued)
     driver = a_driver(issued)
     assert not DriverProfile.objects.filter(person=driver).exists()
@@ -336,7 +336,7 @@ def test_adding_a_new_driver_creates_the_profile_and_assigns(issued, person):
         {"action": "ADD", "driver_person_id": str(driver.pk), "shift": "FULL"},
     )
     finish(issued, person, app, "DRIVER_CHANGE")
-    assert DriverProfile.objects.filter(person=driver).exists()
+    assert not DriverProfile.objects.filter(person=driver).exists()  # ADR-X89
     current = fleet_selectors.current_drivers(issued["reg"].vehicle, timezone.localdate())
     assert [a.driver_person_id for a in current] == [driver.pk]
 

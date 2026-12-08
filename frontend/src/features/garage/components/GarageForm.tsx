@@ -150,7 +150,7 @@ function Inputs({
                   <option value="">{t('application.choose')}</option>
                   {options.map((o) => (
                     <option key={o} value={o}>
-                      {o}
+                      {t(`options.${o}`, { defaultValue: o })}
                     </option>
                   ))}
                 </select>
@@ -343,7 +343,14 @@ export function GarageSections({ sections }: { sections: Sections }) {
   const { t } = useTranslation('garage')
   const wants = (sections.request ?? {}) as Record<string, unknown>
   const rows = (values: Values, fields: FieldDef[]) =>
-    fields.map((f): [string, string] => [t(`application.field.${f.name}`), values[f.name] ?? ''])
+    fields.map((f): [string, string] => {
+      const raw = values[f.name] ?? ''
+      let shown = raw
+      if (raw && f.kind === 'select') shown = t(`options.${raw}`, { defaultValue: raw })
+      if (raw && f.kind === 'check')
+        shown = raw === 'true' ? t('application.yes') : t('application.no')
+      return [t(`application.field.${f.name}`), shown]
+    })
   const block = (name: SectionName, fields: FieldDef[]) => {
     const values = asText(sections[name])
     if (!sections[name]) return null

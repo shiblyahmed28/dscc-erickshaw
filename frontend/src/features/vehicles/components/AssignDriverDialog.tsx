@@ -64,7 +64,7 @@ function Inner({ vehicleId, onClose }: { vehicleId: string; onClose: () => void 
         ) : (
           <PersonPicker
             label={t('assign.driverSearch')}
-            kind="drivers"
+            kind="persons"
             onPick={setDriver}
             emptyText={t('assign.noDrivers')}
           />

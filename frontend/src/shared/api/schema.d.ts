@@ -10695,8 +10695,8 @@ export interface components {
          */
         ApplicationTypeEnum: "NEW" | "REGULARISE" | "TRANSFER" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "DRIVER_CARD" | "GARAGE_LICENCE" | "FITNESS_RENEWAL" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE" | "MANUFACTURER_LICENCE" | "MODEL_APPROVAL" | "DRIVING_LICENCE" | "LICENCE_RENEWAL";
         /**
-         * @description Apply for a driver licence. Only new uploads are sent; NID verification, training and the
-         *     BRTA licence are read from the records, never taken from the caller.
+         * @description Apply for a driver licence. Only new uploads are sent; NID verification, training are
+         *     read from the records, never taken from the caller.
          */
         ApplyLicence: {
             /** Format: uuid */
@@ -10874,6 +10874,11 @@ export interface components {
             readonly sla_state: components["schemas"]["SlaStateEnum"];
             readonly paused: boolean;
             readonly can_act: boolean;
+            /**
+             * @description May the user verify documents and the applicant from this task? The police may not
+             *     (ADR-X88).
+             */
+            readonly can_verify: boolean;
             /** Format: date-time */
             readonly decided_at: string | null;
             readonly comment: string;
@@ -10897,6 +10902,11 @@ export interface components {
             readonly sla_state: components["schemas"]["SlaStateEnum"];
             readonly paused: boolean;
             readonly can_act: boolean;
+            /**
+             * @description May the user verify documents and the applicant from this task? The police may not
+             *     (ADR-X88).
+             */
+            readonly can_verify: boolean;
             /** Format: date-time */
             readonly decided_at: string | null;
             readonly comment: string;
@@ -12025,6 +12035,7 @@ export interface components {
             readonly kind_label: components["schemas"]["_Bilingual"];
             readonly licence_no: string;
             readonly status: components["schemas"]["LicenceStatusEnum"];
+            /** @description Why the holder's licence is suspended or cancelled (they are told the same). */
             readonly status_reason: string;
             /** Format: date */
             readonly valid_from: string;
@@ -12640,6 +12651,14 @@ export interface components {
             readonly status: components["schemas"]["StatusD88Enum"];
             readonly status_reason: string;
         };
+        DriverLicenceApplicationRow: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            state: string;
+            /** Format: date-time */
+            submitted_at: string;
+        };
         DriverList: {
             /** Format: uuid */
             readonly id: string;
@@ -12660,17 +12679,14 @@ export interface components {
             blood_group: string;
             /** @default  */
             training_status: string;
-            /** Format: date */
-            brta_licence_expiry?: string;
             /** @default  */
             card_status: string;
+            /** @default true */
+            has_licence_application: boolean;
         };
         DriverProfile: {
             readonly driver_no: string;
             readonly blood_group: components["schemas"]["BloodGroupEnum"];
-            readonly brta_licence_no: string;
-            /** Format: date */
-            readonly brta_licence_expiry: string | null;
             readonly training_status: components["schemas"]["DriverProfileTrainingStatusEnum"];
             readonly card_no: string | null;
             readonly card_status: components["schemas"]["CardStatusEnum"];
@@ -12684,9 +12700,6 @@ export interface components {
         DriverProfileTrainingStatusEnum: "NONE" | "ENROLLED" | "COMPLETED";
         DriverProfileWrite: {
             blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
-            brta_licence_no?: string;
-            /** Format: date */
-            brta_licence_expiry?: string | null;
             training_status?: components["schemas"]["DriverProfileWriteTrainingStatusEnum"];
         };
         /**
@@ -12698,11 +12711,11 @@ export interface components {
         DriverProfileWriteTrainingStatusEnum: "NONE" | "ENROLLED" | "COMPLETED";
         DriverSummary: {
             person: components["schemas"]["ProfilePersonBlock"];
+            licence_applications: components["schemas"]["DriverLicenceApplicationRow"][];
             driver_no: string;
             /** Format: uuid */
             driver_profile_id: string;
             blood_group: string;
-            licence: components["schemas"]["ProfileLicence"];
             driving_licence: components["schemas"]["ProfileDrivingLicence"] | null;
             training_status: string;
             trainings: components["schemas"]["ProfileTrainingRow"][];
@@ -13955,6 +13968,8 @@ export interface components {
             readonly contacts: {
                 [key: string]: boolean;
             };
+            /** @description TEMPORARY (ADR-X93): the screens then offer past dates and early completion. */
+            readonly demo_any_inspection_date: boolean;
             readonly user_type: components["schemas"]["UserTypeEnum"];
             readonly preferred_language: components["schemas"]["PreferredLanguageEnum"];
             readonly preferred_theme: components["schemas"]["PreferredThemeEnum"];
@@ -15015,9 +15030,6 @@ export interface components {
         };
         PatchedDriverProfileWrite: {
             blood_group?: components["schemas"]["BloodGroupEnum"] | components["schemas"]["BlankEnum"];
-            brta_licence_no?: string;
-            /** Format: date */
-            brta_licence_expiry?: string | null;
             training_status?: components["schemas"]["DriverProfileWriteTrainingStatusEnum"];
         };
         PatchedEventRule: {
@@ -15494,8 +15506,6 @@ export interface components {
             nid?: string;
             /** @default false */
             as_owner: boolean;
-            /** @default false */
-            as_driver: boolean;
         };
         PersonDetail: {
             /** Format: uuid */
@@ -16133,6 +16143,7 @@ export interface components {
             shift: string;
             /** Format: uuid */
             vehicle_id: string;
+            has_driver_profile: boolean;
         };
         ProfileGarageRow: {
             /** Format: uuid */
@@ -16142,12 +16153,6 @@ export interface components {
             name_en: string;
             ward_number: number;
             op_zone_code: string;
-        };
-        ProfileLicence: {
-            brta_licence_no: string;
-            /** Format: date */
-            brta_licence_expiry: string | null;
-            expired: boolean;
         };
         ProfilePersonBlock: {
             /** Format: uuid */
@@ -16248,8 +16253,6 @@ export interface components {
         Profiles: {
             /** @default false */
             owner: boolean;
-            /** @default false */
-            driver: boolean;
         };
         /**
          * @description * `DONE` - DONE
@@ -17780,9 +17783,6 @@ export interface components {
             /** Format: uuid */
             assignment_id: string;
             shift: string;
-            brta_licence_no: string;
-            /** Format: date */
-            brta_licence_expiry: string | null;
             /** Format: date */
             since: string;
             driver_is_owner: boolean;

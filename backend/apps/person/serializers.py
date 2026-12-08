@@ -43,8 +43,6 @@ class DriverProfileSerializer(serializers.ModelSerializer[DriverProfile]):
         fields = [
             "driver_no",
             "blood_group",
-            "brta_licence_no",
-            "brta_licence_expiry",
             "training_status",
             "card_no",
             "card_status",
@@ -112,18 +110,16 @@ class PersonListSerializer(_PersonBase):
 class DriverListSerializer(PersonListSerializer):
     blood_group = serializers.CharField(source="driver_profile.blood_group", default="")
     training_status = serializers.CharField(source="driver_profile.training_status", default="")
-    brta_licence_expiry = serializers.DateField(
-        source="driver_profile.brta_licence_expiry", default=None
-    )
     card_status = serializers.CharField(source="driver_profile.card_status", default="")
+    has_licence_application = serializers.BooleanField(default=True)
 
     class Meta(PersonListSerializer.Meta):
         fields = [
             *PersonListSerializer.Meta.fields,
             "blood_group",
             "training_status",
-            "brta_licence_expiry",
             "card_status",
+            "has_licence_application",
         ]
         read_only_fields = fields
 
@@ -283,7 +279,6 @@ class PersonCreateSerializer(PersonWriteSerializer):
     # optional: a person can be registered without a NID and get it later
     nid = serializers.CharField(max_length=40, write_only=True, required=False, allow_blank=True)
     as_owner = serializers.BooleanField(required=False, default=False)
-    as_driver = serializers.BooleanField(required=False, default=False)
 
 
 class PersonUpdateSerializer(PersonWriteSerializer):
@@ -308,15 +303,12 @@ class SimilarSerializer(serializers.Serializer[None]):
 
 class ProfilesSerializer(serializers.Serializer[None]):
     owner = serializers.BooleanField(required=False, default=False)
-    driver = serializers.BooleanField(required=False, default=False)
 
 
 class DriverProfileWriteSerializer(serializers.Serializer[None]):
     blood_group = serializers.ChoiceField(
         choices=BloodGroup.choices, required=False, allow_blank=True
     )
-    brta_licence_no = serializers.CharField(max_length=40, required=False, allow_blank=True)
-    brta_licence_expiry = serializers.DateField(required=False, allow_null=True)
     training_status = serializers.ChoiceField(
         choices=[("NONE", "None"), ("ENROLLED", "Enrolled"), ("COMPLETED", "Completed")],
         required=False,
@@ -410,8 +402,8 @@ class RelinkAccountSerializer(serializers.Serializer[None]):
 
 
 class ApplyLicenceSerializer(serializers.Serializer[None]):
-    """Apply for a driver licence. Only new uploads are sent; NID verification, training and the
-    BRTA licence are read from the records, never taken from the caller."""
+    """Apply for a driver licence. Only new uploads are sent; NID verification, training are
+    read from the records, never taken from the caller."""
 
     photo_file_id = serializers.UUIDField(required=False, allow_null=True)
     training_certificate_file_id = serializers.UUIDField(required=False, allow_null=True)

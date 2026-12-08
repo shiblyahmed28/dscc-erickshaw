@@ -308,7 +308,7 @@ def test_a_pay_order_scan_must_be_a_file_the_operator_uploaded(dscc_operator, ac
     assert r.status_code == 422 and r.json()["code"] == "FILE_NOT_FOUND"
 
 
-def test_the_receipt_names_the_payee_in_both_languages(dscc_operator, actor):
+def test_the_receipt_names_the_payee_in_bangla(dscc_operator, actor, pdf_html):
     from pypdf import PdfReader
 
     inv = make(actor, "REG_2P")
@@ -320,7 +320,10 @@ def test_the_receipt_names_the_payee_in_both_languages(dscc_operator, actor):
     import io
 
     text = " ".join(p.extract_text() for p in PdfReader(io.BytesIO(data)).pages)
-    assert "Dhaka South City Corporation" in text and "Payee" in text
+    page = pdf_html("receipt")
+    assert "প্রাপক" in page and inv.payee.name_bn in page
+    assert "Payee" not in page and "Dhaka South City Corporation" not in page  # ADR-X89
+    assert inv.invoice_no in text
     public = api().get(f"/api/v1/public/receipts/{receipt.token}/").json()
     assert public["payee"] == "DSCC" and public["channel"] == "PAY_ORDER"
 

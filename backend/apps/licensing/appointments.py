@@ -18,7 +18,7 @@ from typing import Any
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.core import audit, calendar, events
+from apps.core import audit, calendar, demo, events
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.workflow.enums import (
@@ -123,7 +123,7 @@ def publish_slots(
         or not hours
         or any(end <= start for start, end in hours)
         or capacity < 1
-        or date_from < today
+        or (date_from < today and not demo.any_inspection_date())
         or date_to < date_from
         or (date_to - date_from).days >= MAX_BULK_DAYS
     )
@@ -320,6 +320,8 @@ def _release(slot_id: Any) -> None:
 
 
 def _starts_in_past(day: date, start: time | None) -> bool:
+    if demo.any_inspection_date():
+        return False
     now = timezone.localtime()
     if day < now.date():
         return True
@@ -355,8 +357,9 @@ def _time_fields(
         raise _err("APPOINTMENT_TIME_REQUIRED")
     bad_order = start_time is not None and end_time is not None and end_time <= start_time
     now = timezone.localtime()
-    past = day < now.date() or (
-        day == now.date() and start_time is not None and start_time < now.time()
+    past = not demo.any_inspection_date() and (
+        day < now.date()
+        or (day == now.date() and start_time is not None and start_time < now.time())
     )
     if past or bad_order or (end_time is not None and start_time is None):
         raise _err("APPOINTMENT_DATE_INVALID")
@@ -630,8 +633,12 @@ def record_outcome(*, actor: Any, appointment: Appointment, status: str) -> Appo
     if status not in (AppointmentStatus.DONE, AppointmentStatus.MISSED):
         raise _err("validation")
     appt = _locked_scheduled(appointment)
-    if appt.date > timezone.localdate():
+    if appt.date > timezone.localdate() and not demo.any_inspection_date():
         raise _err("APPOINTMENT_TOO_EARLY")
+    if status == AppointmentStatus.DONE and appt.purpose == AppointmentPurpose.FACTORY_VISIT:
+        from . import committees  # it imports this module
+
+        committees.require_documents_approved(appt.application)
     return _end(appt, status, actor=actor, reason="")
 
 

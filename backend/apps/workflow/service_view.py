@@ -18,7 +18,11 @@ SHOWN_TYPES = (
     ApplicationType.VEHICLE_CHANGE,
     ApplicationType.DRIVER_CHANGE,
     ApplicationType.TRANSFER,
+    ApplicationType.DUPLICATE_PLATE,
+    ApplicationType.DUPLICATE_BLUE_BOOK,
+    ApplicationType.CANCEL,
 )
+DUPLICATES = (ApplicationType.DUPLICATE_PLATE, ApplicationType.DUPLICATE_BLUE_BOOK)
 BATTERY_KEYS = ("battery_type", "battery_count", "capacity_ah", "voltage_v", "brand", "serial_no")
 
 
@@ -136,6 +140,12 @@ def describe(app: Any, *, staff: bool = False) -> dict[str, Any] | None:
         row("driver", "", driver)
         if request.get("shift"):
             row("shift", "", request["shift"])
+    elif app.type in DUPLICATES:
+        row("reason", "", request.get("reason"))
+        if request.get("gd_number"):
+            row("gd_number", "", request["gd_number"])
+    elif app.type == ApplicationType.CANCEL:
+        row("reason", "", request.get("reason"))
     else:  # TRANSFER
         old = _person(form.get("requested_by"))
         row("owner", name_of(old), name_of(_person(request.get("new_owner_id"))))

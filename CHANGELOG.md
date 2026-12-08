@@ -13,6 +13,39 @@ Entry template:
 ### Known gaps
 ```
 
+## [Fresh-database walk] — 2026-12-08
+
+The dev database was emptied (backup `backups/dscc_20261208_120303.sql.gz`) and the workflows walked again in a browser.
+
+- **Walked:** staff users and committee; manufacturer licence, model, chassis, sale; garage licence; registration **without a driver**, fitness, approvals, handover; a driver named later; police case and fine; driving licence with a fail and a retake; duplicate Blue Book; suspend and reinstate; permission sweep; every menu page of 18 staff and 4 citizen accounts at 1280 px and 390 px.
+- **Fixed:** the automatic "chassis free" check showed **failed** on every submitted registration; an approver without "view all" saw "something went wrong" right after approving; duplicate plate, Blue Book and cancel requests showed the officer **no reason and no GD number**; raw status codes on profiles and the manufacturer report; raw key for the undecided-fee flag; the driver could not be named without a driver profile; two requests refused to users without the right; geography tabs scrolled the page on a phone; offence spelling (migration `enforcement/0011`).
+- **Changed:** every role covers all zones by default, now also the seeded dev users (`approver.z1@` stays limited); "Add person" removed from Driver profiles (ADR-X91). No "BRTA" anywhere; person fields renamed `other_licence_*` (migrations `person/0009`, `notify/0008`; ADR-X90). The police verify nothing of DSCC's; DSCC staff keep their rights during a police stage (ADR-X88, narrowed).
+- **Tests changed with the rule:** `test_seed_dev_users` (all zones), `PersonListPage.test` (no add button on Drivers), the Bangla-PDF assertions (ADR-X89), the driver-profile expectations and e2e specs (ADR-X89, X90).
+- **Decided (ADR-X92):** factory visit done and checklists only after the committee approves the documents; police GD number compulsory for a lost plate or Blue Book; licence holders told of suspension, reinstatement and cancellation, with the reason (three new events). Inspection date and Mushak serial unchanged.
+- **Temporary (ADR-X93):** System setting `DEMO_ANY_INSPECTION_DATE`: past times and early completion of inspections, visits and exam bookings, for demonstrations; ignored by the production settings. Switch it off before go-live.
+- **Tests changed with the rule:** "lost" requests in the request, billing, self-paid and case tests now give a GD number; e-mail event count 90 → 93; the request dialog test.
+- **Gaps:** TODO.md "Fresh-database walk". **Manual tests:** the human repeats `MANUAL_TESTING.md`.
+
+## [Decisions and papers] — 2026-12-08
+
+- Police stages no longer verify DSCC documents; the police inspector reads cases; the garage site visit stage needs the visit and passed checklists; the Blue Book cover no longer says registration is free (ADR-X88).
+- All PDFs in Bangla only; no BRTA line; garage and charging licences print premises and owner; `manage.py remake_pdfs` (ADR-X89).
+- A driver profile is created by a submitted driving licence application only; vehicle drivers need none; profiles without an application are flagged (ADR-X89).
+- Tests moved to the new rules (reasons in ADR-X88/X89): case rights of the police inspector, site visit approval, BRTA line, driver profile creation and assignment.
+
+## [Manual testing] — 2026-12-08
+
+- Added `MANUAL_TESTING.md` (end-to-end guide by role, no passwords) and then walked every flow in a real browser: users, committee, manufacturer licence and model, chassis and sale, garage licence, e-rickshaw registration with fitness and handover, police case and fines, driving licence with a failed and a passed exam. Test users are in the git-ignored `MANUAL_TEST.md`. No migration, no new permission, no new setting.
+- **Security fixes:** a manufacturer login could read the city dashboard (ADR-X85); cached dashboard answers could show revenue to a user without the right, and shared map and zone answers across scopes (ADR-X87).
+- **Blocking fixes:** garage inspector and driving examiner could not finish their own stage (ADR-X84); an owner who signed up by e-mail had no contact, so the handover code could not be sent (ADR-X87); the handover started on SMS even with no mobile; **Record an absence** appeared only after a score sheet was signed; booking an exam did not show the score-sheet button until a reload.
+- **Other fixes:** zone and ward lists for dashboard holders (ADR-X86); the driving applicant was told "done" with the exam still to come, and the exam date and place were missing (ADR-X87); the exam and garage-visit lists showed state codes and applications that were not waiting (the exam list now holds only those at the exam stage; the `/driving` list test is new); untranslated names (garage papers and options, missing chassis fields, battery type, NID check result, missing registration paper, exam result); an empty optional controller number read "does not match"; year written `২,০২৬` and Latin digits on Bangla pages; a needless 403 when a police inspector opens a vehicle profile.
+- **Tests changed with the rule:** `test_x94_next_action` (a driving application in `ISSUED` without a driving licence now waits, ADR-X87), `drivingExam.test.tsx` (Bangla digits), `OfficerLayout.test.tsx` (ADR-X85), the role matrix (ADR-X84).
+- **Gaps and open findings:** TODO.md, "Follow-ups" → "New from manual testing". **Manual tests:** the human repeats `MANUAL_TESTING.md`.
+
+- **Homepage:** the DSCC emblem (`homepage/assets/logo.png`) replaces the round "DSCC" text in the header of every homepage page, with a Bangla and English description. Checks: `make homepage-check`, e2e `homepage.spec.ts` 11 passed.
+
+- **Checks (all of the above):** `make ci` green (backend 3605 passed, 4 skipped, coverage 93.61 %; frontend 847; build); `make e2e` 73 passed, 1 skipped, and the skipped `manufacturer.spec.ts` passed on its own afterwards. Review: self.
+
 ## [X10.2] — 2026-12-08 — All ports from `.env`; the mock NID portal on its own port with a new look
 
 - **Ports:** `CITIZEN_PORT`, `OFFICER_PORT`, `KEYCLOAK_HOST_PORT`, `NIDMOCK_PORT`, `MAILPIT_UI_PORT`, `MINIO_CONSOLE_PORT`, `MINIO_API_PORT`, `DB_HOST_PORT` (the old `*_HOST_PORT` names still work). Address lines left empty in `.env` are built from them: portals, API, Keycloak (issuer, redirects, web origins), homepage links, download links, e2e. `make ports` (also at the end of `make up`) prints them and warns about a stale line; `make up-prefix` takes the ports too.

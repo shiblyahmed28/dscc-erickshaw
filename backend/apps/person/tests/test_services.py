@@ -176,9 +176,7 @@ def test_a_failed_profile_rolls_back_the_person(actor):
 
 def test_update_driver_profile(actor):
     p = make_person(actor, as_driver=True)
-    d = services.update_driver_profile(
-        actor=actor, person=p, blood_group="O+", brta_licence_no="L-1"
-    )
+    d = services.update_driver_profile(actor=actor, person=p, blood_group="O+")
     assert d.blood_group == "O+"
     with pytest.raises(TypeError):
         services.update_driver_profile(actor=actor, person=p, driver_no="X")

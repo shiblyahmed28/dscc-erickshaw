@@ -619,6 +619,16 @@ def _minutes_after_commit(round_: CommitteeRound) -> None:
 # ------------------------------------------------------------------ the member-secretary
 
 
+def require_documents_approved(app: Application) -> None:
+    """A manufacturer's factory visit is held and judged only after the committee has approved
+    the documents (REVISION_X §8.1). The visit may be **booked** before that (X3.4)."""
+    waiting = app.workflow_steps.filter(
+        code="COMMITTEE_DOCUMENTS", status__in=(StepStatus.PENDING, StepStatus.ACTIVE)
+    )
+    if waiting.exists():
+        raise _conflict("VISIT_BEFORE_DOCUMENTS")
+
+
 def may_set_visit(round_: CommitteeRound) -> bool:
     """The application's latest round that was not cancelled, of an active committee."""
     latest = (

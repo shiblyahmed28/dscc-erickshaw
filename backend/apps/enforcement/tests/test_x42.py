@@ -359,7 +359,10 @@ def test_history_follows_what_the_reader_may_read(
     seen = api(away).get(HISTORY, vehicle).json()
     assert (seen["case_count"], seen["accident_count"]) == (0, 0)
     inspector = officer(django_user_model, "police_inspector", division)
-    assert api(inspector).get(HISTORY, vehicle).status_code == 403
+    # ADR-X88: the inspector reads the cases of their division
+    assert api(inspector).get(HISTORY, vehicle).json()["case_count"] == 1
+    reader = officer(django_user_model, "police_countersigner", division)
+    assert api(reader).get(HISTORY, vehicle).status_code == 403
     assert api(case_officer).get(HISTORY, vehicle).json()["case_count"] == 1
     assert api(case_officer).get(HISTORY, {}).status_code == 400
     both = {**vehicle, "person": str(crash["first_owner"].pk)}

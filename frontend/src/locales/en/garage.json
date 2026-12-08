@@ -114,7 +114,8 @@
     "garage": "Garage licence",
     "charging": "Charging point licence",
     "open": "Open the visit",
-    "openApplication": "Open the application"
+    "openApplication": "Open the application",
+    "waiting": "Awaiting the visit"
   },
   "licence": {
     "title": "Garage and charging licence — the licences",
@@ -124,5 +125,12 @@
     "kind": "Kind",
     "validTo": "Valid until",
     "expired": "The licence has ended"
+  },
+  "options": {
+    "OWN": "Own",
+    "RENT": "Rented",
+    "AC": "AC charger",
+    "DC": "DC charger",
+    "AC_DC": "AC and DC charger"
   }
 }

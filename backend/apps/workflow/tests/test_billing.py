@@ -86,7 +86,10 @@ def test_withdrawing_an_unpaid_application_cancels_its_invoice(world, fees_on):
 def test_duplicate_plate_invoice_when_the_fee_is_active_else_the_flag(issued, fees_on):
     reg, actor = issued["reg"], issued["world"].actor
     off = requests.create_request(
-        actor=actor, type="DUPLICATE_PLATE", registration=reg, data={"reason": "LOST"}
+        actor=actor,
+        type="DUPLICATE_PLATE",
+        registration=reg,
+        data={"reason": "LOST", "gd_number": "GD-1"},
     )
     assert "FEE_PENDING_DSCC" in off.flags and not Invoice.objects.filter(application=off).exists()
     FeeType.objects.filter(code="DUP_PLATE").update(is_active=True, amount="500.00")
@@ -99,7 +102,7 @@ def test_duplicate_plate_invoice_when_the_fee_is_active_else_the_flag(issued, fe
         actor=actor,
         type="DUPLICATE_PLATE",
         registration=reg,
-        data={"reason": "LOST", "fee_receipt_no": "R-77"},
+        data={"reason": "LOST", "gd_number": "GD-1", "fee_receipt_no": "R-77"},
     )
     invoice = Invoice.objects.get(application=on)
     assert invoice.kind == InvoiceKind.REQUEST and invoice.total == 575  # 500 + 15 % VAT

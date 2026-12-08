@@ -889,6 +889,9 @@ def assign_driver(
     one vehicle per shift. FULL overlaps DAY and NIGHT. The vehicle and the driver are locked while
     checking, and the database exclusion constraints are the backstop.
 
+    The driver needs no driver profile: that comes with their own driving licence application
+    (ADR-X89).
+
     X6.3: when ``DRIVER_LICENCE_REQUIRED_FOR_ASSIGNMENT`` is on, the driver needs a valid driving
     licence."""
     start = start or _today()
@@ -896,8 +899,6 @@ def assign_driver(
     driver = person_selectors.get_person(driver_person_id)
     if driver is None:
         raise _err("PERSON_NOT_FOUND")
-    if not hasattr(driver, "driver_profile"):
-        raise _err("DRIVER_PROFILE_REQUIRED")
     # a back-dated start must not look up a rule from before the rules existed
     person_services.assert_driver_eligible(driver, max(start, _today()))
     assert_driver_licence_valid(driver, max(start, _today()), actor=actor, request=request)

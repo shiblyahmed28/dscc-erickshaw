@@ -3,21 +3,21 @@
 <head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}</style></head>
 <body>
 <div class="head">
-  <div class="org">{{ city.name_bn }} · {{ city.name_en }}</div>
-  <h1>ত্রুটি নোটিশ · Defect Notice</h1>
-  <div class="muted">ফিটনেস পরিদর্শনে ত্রুটি পাওয়া গেছে / Defects found at the fitness inspection</div>
+  <div class="org">{{ city.name_bn }}</div>
+  <h1>ত্রুটি নোটিশ</h1>
+  <div class="muted">ফিটনেস পরিদর্শনে ত্রুটি পাওয়া গেছে</div>
 </div>
 <table class="kv">
-  <tr><td class="k">পরিদর্শন নম্বর / Inspection No.</td><td>{{ inspection_no }}</td><td class="k">তারিখ / Date</td><td>{{ inspected_on_bn }} · {{ inspected_on_en }}</td></tr>
-  <tr><td class="k">চেসিস নম্বর / Chassis No.</td><td>{{ chassis_no }}</td><td class="k">ফলাফল / Result</td><td class="fail">অনুত্তীর্ণ · FAIL</td></tr>
+  <tr><td class="k">পরিদর্শন নম্বর</td><td>{{ inspection_no }}</td><td class="k">তারিখ</td><td>{{ inspected_on_bn }}</td></tr>
+  <tr><td class="k">চেসিস নম্বর</td><td>{{ chassis_no }}</td><td class="k">ফলাফল</td><td class="fail">অনুত্তীর্ণ</td></tr>
 </table>
-<h2>যেসব বিষয়ে ত্রুটি পাওয়া গেছে / Items that failed:</h2>
+<h2>যেসব বিষয়ে ত্রুটি পাওয়া গেছে:</h2>
 <table class="kv">
-{% for it in failed %}  <tr><td class="k">{{ it.name_bn }}<br>{{ it.name_en }}</td><td>{% if it.measured %}<b class="fail">{{ it.measured }} {{ it.unit }}</b> — সীমা / limit ≤ {{ it.limit }} {{ it.unit }}<br>{% endif %}{{ it.criteria_bn }}<br><span class="muted">{{ it.criteria_en }}</span>{% if it.remarks %}<br><i>{{ it.remarks }}</i>{% endif %}</td></tr>
+{% for it in failed %}  <tr><td class="k">{% firstof it.name_bn it.name_en %}</td><td>{% if it.measured %}<b class="fail">{{ it.measured }} {{ it.unit }}</b> — সীমা ≤ {{ it.limit }} {{ it.unit }}<br>{% endif %}{% firstof it.criteria_bn it.criteria_en %}{% if it.remarks %}<br><i>{{ it.remarks }}</i>{% endif %}</td></tr>
 {% endfor %}</table>
-<p>ত্রুটি মেরামতের পর পুনঃপরিদর্শনের জন্য আবেদন করুন। / After repairing the defects, ask for a re-inspection.</p>
+<p>ত্রুটি মেরামতের পর পুনঃপরিদর্শনের জন্য আবেদন করুন।</p>
 <div class="sig">
-  <div class="box">পরিদর্শনকারী কর্মকর্তা / Inspecting officer<br><b>{{ inspector_name_bn }}</b>{% if inspector_name_en %} · {{ inspector_name_en }}{% endif %}</div>
+  <div class="box">পরিদর্শনকারী কর্মকর্তা<br><b>{% firstof inspector_name_bn inspector_name_en %}</b></div>
   <div class="box"></div>
 </div>
 <div class="foot">{{ inspection_no }}</div>

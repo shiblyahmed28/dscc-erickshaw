@@ -83,7 +83,8 @@ def comparison(vehicle: Vehicle) -> dict[str, Any]:
     theirs = _master_values(master) if master is not None else {}
     for key, bn, en in _ROWS:
         a, m = applicant.get(key, ""), theirs.get(key, "")
-        match = None if master is None or not m else _same(a, m, key)
+        # an optional field the applicant left empty is nothing to compare, not a mismatch
+        match = None if master is None or not m or not a else _same(a, m, key)
         rows.append(
             {
                 "key": key,

@@ -43,6 +43,11 @@ export default function MyLicencesPage() {
                 {t('field.validUntil')}:{' '}
                 {l.valid_until ? formatDate(l.valid_until, lang) : t('field.followsCompany')}
               </span>
+              {l.status_reason ? (
+                <p className="m-0 text-sm text-warn">
+                  {t('mine.reason')}: {l.status_reason}
+                </p>
+              ) : null}
               <div>
                 <Button
                   variant="outline"

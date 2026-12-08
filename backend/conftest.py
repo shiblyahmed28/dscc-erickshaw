@@ -233,3 +233,25 @@ def admin_user(db, django_user_model):  # type: ignore[no-untyped-def]
 @pytest.fixture
 def super_admin_user(db, django_user_model):  # type: ignore[no-untyped-def]
     return _staff_with_role(django_user_model, "super.cfg@dscc.local", "super_admin")
+
+
+@pytest.fixture
+def pdf_html(monkeypatch):  # type: ignore[no-untyped-def]
+    """The page behind every PDF rendered in the test (template name, HTML without the style).
+    Bangla comes back reordered from a PDF's text layer, so the words are checked here."""
+    from apps.core import pdf
+
+    seen: list[tuple[str, str]] = []
+    real = pdf.render_to_string
+
+    def recording(template, context):  # type: ignore[no-untyped-def]
+        html = real(template, context)
+        seen.append((template, html.split("</style>")[-1]))
+        return html
+
+    monkeypatch.setattr(pdf, "render_to_string", recording)
+
+    def latest(name: str) -> str:
+        return next(html for template, html in reversed(seen) if template == f"pdf/{name}.html")
+
+    return latest

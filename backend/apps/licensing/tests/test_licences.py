@@ -239,6 +239,30 @@ def test_issuing_writes_an_event_an_audit_row_and_a_qr(officer, holder):
 # ------------------------------------------------------------------ actions
 
 
+def test_the_holder_is_told_why_and_sees_the_reason(officer, holder, django_user_model):
+    licence = issue(officer, "DRIVING", holder_person=holder)
+    me = django_user_model.objects.create_user(
+        "salma@example.com", None, user_type="CITIZEN", person=holder
+    )
+
+    def mine():
+        return client(me).get("/api/v1/citizen/licences/").json()[0]["status_reason"]
+
+    services.suspend(actor=officer, licence=licence, reason="medical check due")
+    assert mine() == "medical check due"
+    services.reinstate(actor=officer, licence=licence, reason="certificate shown")
+    assert mine() == ""  # an active licence carries no reason
+    services.cancel(actor=officer, licence=licence, reason="false documents")
+    assert mine() == "false documents"
+    for code, why in (
+        ("licence.suspended", "medical check due"),
+        ("licence.reinstated", "certificate shown"),
+        ("licence.cancelled", "false documents"),
+    ):
+        sent = EventLog.objects.get(code=code)
+        assert sent.payload == {"licence": str(licence.pk), "reason": why}
+
+
 def test_suspend_reinstate_cancel_move_the_status_with_a_reason_and_an_event(officer, holder):
     licence = issue(officer, "DRIVING", holder_person=holder)
     with pytest.raises(BusinessRuleError) as no_reason:
@@ -528,7 +552,7 @@ def test_the_pdf_says_what_revision_x_requires():
             },
         )
 
-    assert "এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়" in html("DRIVING")
+    assert "বিআরটিএ" not in html("DRIVING") and "BRTA" not in html("DRIVING")  # ADR-X89
     # X6.1 (ADR-X52): the learner permit's note is the prompt's exact text
     assert "শুধুমাত্র শেখার জন্য; রাস্তায় যাত্রী পরিবহন করা যাবে না" in html("LEARNER")
     assert "লাইসেন্স নম্বর" in html("GARAGE")
@@ -989,3 +1013,11 @@ def test_the_profile_lists_the_documents_of_the_application(
     assert [(d["file_name"], d["application_no"]) for d in body["documents"]] == [
         ("med.pdf", "DLA-AUDIT-1")
     ]
+
+
+def test_a_dashboard_holder_reads_the_zones_and_wards_of_its_filters(grant, django_user_model):
+    """ADR-X86: the dashboard filter and map answered 403 for most staff roles."""
+    staff = django_user_model.objects.create_user("dash-zone@dscc.local", "pw", user_type="STAFF")
+    grant(staff, "page.dashboard")
+    for path in ("op-zones/", "op-zones/geojson/", "wards/"):
+        assert client(staff).get(f"/api/v1/geo/{path}").status_code == 200, path

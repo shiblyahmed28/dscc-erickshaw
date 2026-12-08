@@ -188,10 +188,10 @@ def create_request(
             reason = str(data.get("reason", "")).strip().upper()
             if reason not in REASONS:
                 raise BusinessRuleError.from_code("REQUEST_REASON_INVALID")
-            form["request"] = {
-                "reason": reason,
-                "gd_number": str(data.get("gd_number", "")).strip(),
-            }
+            gd_number = str(data.get("gd_number", "")).strip()
+            if reason == "LOST" and not gd_number:
+                raise BusinessRuleError.from_code("REQUEST_GD_REQUIRED")
+            form["request"] = {"reason": reason, "gd_number": gd_number}
         kind = KIND_OF_TYPE.get(type, ApplicationKind.TRANSFER)
         app = Application(
             application_no=number_for(kind),

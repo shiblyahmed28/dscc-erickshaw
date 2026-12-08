@@ -14,6 +14,8 @@ export function ServiceRequestPanel({ rows }: { rows: ServiceRequestRow[] }) {
     if (!value) return '—'
     if (key === 'battery_type') return tf(`battery.types.${value}`, value)
     if (key === 'shift') return tf(`shift.${value}`, value)
+    // a duplicate's reason is a code; a cancellation's reason is the owner's own words
+    if (key === 'reason') return t(`requested.reason.${value}`, value)
     if (key === 'action') return tr(value === 'ADD' ? 'service.add' : 'service.remove')
     if (['battery_count', 'capacity_ah', 'voltage_v'].includes(key) && lang === 'bn')
       return toBnDigits(value)

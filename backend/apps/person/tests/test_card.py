@@ -83,7 +83,7 @@ def test_the_pdf_engine_renders_bangla_conjuncts_with_the_embedded_font():
     text = reader.pages[0].extract_text()
     # Bangla conjuncts come back reordered from text extraction, so only ASCII is compared; the
     # Bangla glyphs are proven by the embedded font below (and by the card screenshot in verify)
-    assert "DSCC-DRV-2026-000001" in text and "KHOMA" in text and "Driver ID card" in text
+    assert "DSCC-DRV-2026-000001" in text and "KHOMA" not in text  # the Bangla name only (ADR-X89)
     fonts = {
         f.get("/BaseFont", "")
         for r in reader.pages[0]["/Resources"]["/Font"].values()
@@ -113,7 +113,9 @@ def test_store_generated_keeps_the_hash_and_the_audit_row(actor, object_store):
         files.store_generated(actor=actor, data=b"", name="x.pdf")
 
 
-def test_issue_card_creates_a_bilingual_pdf_and_mirrors_the_profile(actor, driver, object_store):
+def test_issue_card_creates_a_bangla_pdf_and_mirrors_the_profile(
+    actor, driver, object_store, pdf_html
+):
     card = services.issue_driver_card(actor=actor, person=driver)
     profile = driver.driver_profile
     profile.refresh_from_db()
@@ -125,7 +127,9 @@ def test_issue_card_creates_a_bilingual_pdf_and_mirrors_the_profile(actor, drive
         "ACTIVE",
     ) and profile.card_issued_on == card.issued_on
     text = text_of(card.file, object_store)
-    assert profile.driver_no in text and "ABDUL KARIM" in text and "Driver ID card" in text
+    page = pdf_html("driver_card")
+    assert profile.driver_no in text and driver.name_bn in page and "চালক পরিচয়পত্র" in page
+    assert "ABDUL KARIM" not in page and "Driver ID card" not in page
     assert card.file.purpose == "GENERATED_PDF" and "person/" in card.file.object_key
     row = AuditLog.objects.get(action=AuditAction.ISSUE)
     assert row.entity == "person.driver_card" and row.after["version"] == 1 and row.before is None

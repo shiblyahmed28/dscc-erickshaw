@@ -533,3 +533,48 @@ export async function issueViaApi(page: Page, app: { id: string; no: string }): 
     .not.toBe('')
   return id
 }
+
+/** A person with a driver profile. ADR-X89: only a submitted driving licence application makes
+ * one, so the counter enters and submits a learner permit application. Needs the
+ * data_entry_operator role. */
+export async function makeDriver(
+  page: Page,
+  applicant: { nid: string; name_bn: string; name_en: string },
+): Promise<string> {
+  const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+    const res = await apiJson(page, method, path, body)
+    expect(res.status, `${method} ${path}: ${JSON.stringify(res.data)}`).toBeLessThan(300)
+    return res.data as T
+  }
+  const person = {
+    ...applicant,
+    father_name: 'পরীক্ষা পিতা',
+    mother_name: 'পরীক্ষা মাতা',
+    mobile: '01712344521',
+  }
+  const made = await call<{ id: string }>('POST', '/driving/counter/applications/', {
+    applicant: { ...person, date_of_birth: '1988-03-12' },
+    sections: {
+      personal: { ...person, email: '', blood_group: 'B+' },
+      address: {
+        address: '৪২ নবাবপুর রোড, ঢাকা ১১০০',
+        ward: 'ওয়ার্ড ৩২',
+        thana: 'পুরান ঢাকা',
+        district: 'ঢাকা',
+        post_code: '1100',
+      },
+    },
+  })
+  const { required_documents } = await call<{
+    required_documents: { key: string; required: boolean }[]
+  }>('GET', `/workflow/licence-applications/${made.id}/`)
+  const documents: Record<string, string[]> = {}
+  for (const doc of required_documents.filter((d) => d.required))
+    documents[doc.key] = [await upload(page, 'APPLICATION_DOC')]
+  await call('POST', `/driving/counter/applications/${made.id}/documents/`, { documents })
+  await call('POST', `/driving/counter/applications/${made.id}/submit/`)
+  const found = await call<{ id: string }>('POST', '/person/persons/lookup/', {
+    nid: applicant.nid,
+  })
+  return found.id
+}

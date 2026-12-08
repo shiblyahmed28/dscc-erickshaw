@@ -18,6 +18,7 @@ export interface PersonRow {
   driver_no: string | null
   is_owner: boolean
   is_driver: boolean
+  has_licence_application?: boolean
   present_ward: string | null
   present_ward_number: number | null
   nid_verify_status: NidVerifyStatus
@@ -28,7 +29,6 @@ export type NidVerifyStatus = 'UNVERIFIED' | 'MANUAL_VERIFIED' | 'API_VERIFIED' 
 export interface DriverRow extends PersonRow {
   blood_group: string
   training_status: string
-  brta_licence_expiry: string | null
   card_status: string
 }
 
@@ -41,8 +41,6 @@ export interface OwnerProfile {
 export interface DriverProfile {
   driver_no: string
   blood_group: string
-  brta_licence_no: string
-  brta_licence_expiry: string | null
   training_status: string
   card_no: string | null
   card_status: string

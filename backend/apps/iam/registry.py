@@ -1436,6 +1436,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "scan.perform",
             "violation.record",
             "page.enforcement",
+            "case.view",  # sees the cases they file (ADR-X88)
             "page.approvals",
             "approval.act",
             "page.vehicles",
@@ -1744,6 +1745,8 @@ DEFAULT_ROLES = (
         "ড্রাইভিং পরীক্ষার সময় নির্ধারণ ও নম্বর প্রদান",
         "Sets driving exams and fills the score sheets",
         _LICENCE_STAFF
+        # ADR-X84: the role owns a stage of its chain, so it must be able to finish it
+        | _DECIDER
         | {"page.appointments", "appointment.schedule", "page.checklists", "checklist.fill"},
     ),
     _role(
@@ -1763,6 +1766,8 @@ DEFAULT_ROLES = (
         "গ্যারেজ ও চার্জিং পয়েন্ট পরিদর্শন",
         "Visits garages and charging points and fills the site checklists",
         _LICENCE_STAFF
+        # ADR-X84: the role owns a stage of its chain, so it must be able to finish it
+        | _DECIDER
         | {
             "page.garages",
             "page.appointments",

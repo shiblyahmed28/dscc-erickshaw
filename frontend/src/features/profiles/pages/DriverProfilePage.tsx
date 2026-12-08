@@ -137,6 +137,7 @@ function CardSection({ s }: { s: DriverSummary }) {
 function Profile({ s }: { s: DriverSummary }) {
   const { t } = useTranslation('profiles')
   const { t: tf } = useTranslation('fleet')
+  const { t: ta } = useTranslation('applications')
   const lang = useLang()
   const p = s.person
   const n = (v: number) => formatNumber(v, lang)
@@ -165,10 +166,13 @@ function Profile({ s }: { s: DriverSummary }) {
             <StatusChip variant="good">{t('badge.ownerDriver')}</StatusChip>
           </Link>
         ) : null}
-        {s.licence.expired ? (
-          <StatusChip variant="critical">{t('driver.licenceExpired')}</StatusChip>
-        ) : null}
       </div>
+
+      {s.licence_applications.length === 0 ? (
+        <p role="alert" className="m-0 text-sm font-semibold text-warn">
+          {t('driver.noLicenceApplication')}
+        </p>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t('sections.identity')}>
@@ -176,23 +180,33 @@ function Profile({ s }: { s: DriverSummary }) {
         </Section>
         <div className="grid content-start gap-4">
           <CardSection s={s} />
-          <Section title={t('sections.licence')}>
+          <Section title={t('sections.training')}>
             <dl className="m-0 grid gap-3 sm:grid-cols-2">
-              <Field label={t('driver.licenceNo')} value={s.licence.brta_licence_no} />
-              <Field
-                label={t('driver.licenceExpiry')}
-                value={
-                  s.licence.brta_licence_expiry
-                    ? formatDate(s.licence.brta_licence_expiry, lang)
-                    : ''
-                }
-              />
               <Field label={t('driver.bloodGroup')} value={s.blood_group} />
               <Field
                 label={t('driver.training')}
                 value={t(`driver.trainingStatus.${s.training_status}`, s.training_status)}
               />
             </dl>
+          </Section>
+          <Section title={t('sections.licenceApplications')}>
+            {s.licence_applications.length === 0 ? (
+              <p className="m-0 text-sm text-muted">{t('driver.noApplications')}</p>
+            ) : (
+              <ul className="m-0 grid list-none gap-2 p-0">
+                {s.licence_applications.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <Can perm={['page.applications', 'page.approvals']} fallback={a.application_no}>
+                      <Link to={`/licence-applications/${a.id}`} className="font-semibold">
+                        {a.application_no}
+                      </Link>
+                    </Can>
+                    <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
+                    <span className="text-muted">{formatDate(a.submitted_at, lang)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Section>
           {/* X6.3: the DSCC driving licence of the driver */}
           <Section title={t('sections.drivingLicence')}>
@@ -236,7 +250,7 @@ function Profile({ s }: { s: DriverSummary }) {
                 <Link to={a.link} className="font-semibold">
                   {a.application_no}
                 </Link>
-                <StatusChip variant="neutral">{a.state}</StatusChip>
+                <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
                 <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>
               </li>
             ))}

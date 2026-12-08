@@ -189,7 +189,7 @@ describe('Add e-rickshaw: a new owner without a NID', () => {
       const call = mocks.apiFetch.mock.calls.find(
         (c) => c[0] === '/person/persons/' && c[1]?.method === 'POST',
       )
-      expect(call?.[1].body).toMatchObject({ as_owner: true, as_driver: false, name_bn: 'সুমন' })
+      expect(call?.[1].body).toMatchObject({ as_owner: true, name_bn: 'সুমন' })
       expect(call?.[1].body).not.toHaveProperty('nid')
     })
     expect(await screen.findByText(/সুমন/)).toBeInTheDocument()

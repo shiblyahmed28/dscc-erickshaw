@@ -15,6 +15,7 @@ import { routes } from '@/apps/officer/routes'
 import { createQueryClient } from '@/shared/api/queryClient'
 import i18n from '@/shared/i18n'
 import { ThemeProvider } from '@/shared/theme/ThemeProvider'
+import { visibleGroups } from './menuFilter'
 
 const mocks = vi.hoisted(() => ({ me: { data: undefined as unknown, isError: false } }))
 vi.mock('@/shared/auth/useMe', async (orig) => ({
@@ -54,7 +55,8 @@ describe('OfficerLayout', () => {
   it('renders every menu group and item the user may open', async () => {
     renderAt('/')
     const nav = await screen.findByRole('navigation')
-    expect(within(nav).getAllByRole('link')).toHaveLength(linkCount())
+    // the default user is a manufacturer, who has no city dashboard (ADR-X85)
+    expect(within(nav).getAllByRole('link')).toHaveLength(linkCount() - 1)
     expect(within(nav).getByText('নিবন্ধন')).toBeInTheDocument()
     expect(within(nav).getByText('প্রশাসন')).toBeInTheDocument()
   })
@@ -79,8 +81,15 @@ describe('OfficerLayout', () => {
     expect(within(nav).getAllByRole('link')).toHaveLength(linkCount())
   })
 
+  it('never shows the city dashboard to a manufacturer (ADR-X85)', () => {
+    const items = (kind: string) =>
+      visibleGroups(OFFICER_MENU, () => true, kind).flatMap((g) => g.items.map((i) => i.key))
+    expect(items('MANUFACTURER')).not.toContain('dashboard')
+    expect(items('DSCC')).toContain('dashboard')
+  })
+
   it('shows only permitted items and hides groups that end up empty', async () => {
-    mocks.me = meWith(['page.dashboard', 'page.users'])
+    mocks.me = meWith(['page.dashboard', 'page.users'], 'DSCC')
     renderAt('/')
     const nav = await screen.findByRole('navigation')
     expect(

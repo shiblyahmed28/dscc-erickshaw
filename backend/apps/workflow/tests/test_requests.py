@@ -94,7 +94,10 @@ def test_a_request_needs_a_live_registration_and_blocks_a_second_open_one(issued
     Registration.objects.filter(pk=reg.pk).update(status="CANCELLED")
     with pytest.raises(BusinessRuleError) as dead:
         requests.create_request(
-            actor=actor, type="DUPLICATE_PLATE", registration=reg, data={"reason": "LOST"}
+            actor=actor,
+            type="DUPLICATE_PLATE",
+            registration=reg,
+            data={"reason": "LOST", "gd_number": "GD-1"},
         )
     assert dead.value.code == "REGISTRATION_NOT_LIVE"
 
@@ -109,6 +112,12 @@ def test_duplicate_and_cancel_validate_their_reasons_and_flag_a_fee_dsccs_has_no
     with pytest.raises(BusinessRuleError) as empty:
         requests.create_request(actor=actor, type="CANCEL", registration=reg, data={"reason": " "})
     assert empty.value.code == "REQUEST_REASON_REQUIRED"
+    for kind in ("DUPLICATE_PLATE", "DUPLICATE_BLUE_BOOK"):
+        with pytest.raises(BusinessRuleError) as no_gd:
+            requests.create_request(
+                actor=actor, type=kind, registration=reg, data={"reason": "LOST", "gd_number": " "}
+            )
+        assert no_gd.value.code == "REQUEST_GD_REQUIRED"
     dup = requests.create_request(
         actor=actor,
         type="DUPLICATE_BLUE_BOOK",
@@ -269,7 +278,10 @@ def test_duplicate_plate_keeps_the_number_and_replaces_the_qr(
     reg, actor = issued["reg"], issued["world"].actor
     old = QrToken.objects.get(registration=reg)
     app = requests.create_request(
-        actor=actor, type="DUPLICATE_PLATE", registration=reg, data={"reason": "LOST"}
+        actor=actor,
+        type="DUPLICATE_PLATE",
+        registration=reg,
+        data={"reason": "LOST", "gd_number": "GD-1"},
     )
     walk(app, person, django_capture_on_commit_callbacks, roles=["officer"])
     effects.apply_effect(application_id=app.pk)
@@ -338,18 +350,24 @@ def test_the_officer_starts_a_request_with_the_permission_of_its_type(issued, pe
     reg = issued["reg"]
     url = f"/api/v1/fleet/registrations/{reg.pk}/requests/"
     officer = api(person("officer"))
-    out = officer.post(url, {"type": "DUPLICATE_PLATE", "reason": "LOST"}, format="json")
+    out = officer.post(
+        url, {"type": "DUPLICATE_PLATE", "reason": "LOST", "gd_number": "GD-1"}, format="json"
+    )
     # W5.1: a request has its own number series, linked to the original application
     assert out.status_code == 201 and out.json()["application_no"].startswith("DPL-")
     assert (
-        officer.post(url, {"type": "DUPLICATE_PLATE", "reason": "LOST"}, format="json").status_code
+        officer.post(
+            url, {"type": "DUPLICATE_PLATE", "reason": "LOST", "gd_number": "GD-1"}, format="json"
+        ).status_code
         == 422
     )
     assert officer.post(url, {"type": "CANCEL", "reason": "gone"}, format="json").status_code == 201
     approver = api(person("cro"))  # reads registrations but may not request a duplicate
     assert (
         approver.post(
-            url, {"type": "DUPLICATE_BLUE_BOOK", "reason": "LOST"}, format="json"
+            url,
+            {"type": "DUPLICATE_BLUE_BOOK", "reason": "LOST", "gd_number": "GD-1"},
+            format="json",
         ).status_code
         == 403
     )

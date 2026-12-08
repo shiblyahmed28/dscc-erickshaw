@@ -18,6 +18,7 @@ from weasyprint import HTML  # type: ignore[import-untyped]
 from apps.core import audit, events, files, storage
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
+from apps.core.i18n import bn_digits
 from apps.core.models import File
 from apps.iam.models import User
 
@@ -108,7 +109,7 @@ def _build_pdf(
             "font_dir": settings.BASE_DIR / "static" / "fonts",
             "title_bn": title_bn,
             "title_en": title_en,
-            "generated_on": timezone.localtime().strftime("%d %B %Y, %I:%M %p"),
+            "generated_on": bn_digits(timezone.localtime().strftime("%d/%m/%Y %H:%M")),
             "column_count": len(columns),
             "row_count": len(rows),
             "headings": headings,

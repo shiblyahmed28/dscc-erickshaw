@@ -8,7 +8,7 @@ from typing import Any
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.core import audit, events
+from apps.core import audit, demo, events
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.fleet import selectors as fleet_selectors
@@ -180,7 +180,7 @@ def publish_slots(
     created: list[InspectionSlot] = []
     with transaction.atomic():
         for day in sorted(set(dates)):
-            if day < today:
+            if day < today and not demo.any_inspection_date():
                 raise BusinessRuleError.from_code("SLOT_PAST")
             try:
                 with transaction.atomic():  # a savepoint: two publishers at once is not an error
@@ -218,6 +218,13 @@ def close_slot(*, actor: Any, slot: InspectionSlot) -> InspectionSlot:
     return locked
 
 
+def _has_begun(day: date, start: time) -> bool:
+    """A time that can no longer be booked (never so while the demonstration aid is on)."""
+    if demo.any_inspection_date():
+        return False
+    return selectors.when(day, start) <= timezone.now()
+
+
 def _take_slot(
     slot_id: Any, division: PoliceDivision, *, exclude: InspectionBooking | None = None
 ) -> InspectionSlot:
@@ -232,7 +239,7 @@ def _take_slot(
         raise BusinessRuleError.from_code("SLOT_CLOSED")
     if slot.place.division_id != division.pk:
         raise BusinessRuleError.from_code("SLOT_OTHER_DIVISION")
-    if selectors.when(slot.date, slot.start_time) <= timezone.now():
+    if _has_begun(slot.date, slot.start_time):
         raise BusinessRuleError.from_code("SLOT_PAST")
     taken = slot.bookings.filter(status__in=OPEN_STATUSES)
     if exclude is not None:
@@ -296,7 +303,8 @@ def request_booking(
     if dates and mode == BookingMode.SLOTS_ONLY:
         raise BusinessRuleError.from_code("BOOKING_MODE_OFF")
     today = timezone.localdate()
-    if dates and (len(dates) > MAX_PROPOSED_DATES or dates[0] <= today):
+    too_early = bool(dates) and dates[0] <= today and not demo.any_inspection_date()
+    if dates and (len(dates) > MAX_PROPOSED_DATES or too_early):
         raise BusinessRuleError.from_code("BOOKING_DATES_INVALID")
     with transaction.atomic():
         app = Application.objects.select_for_update().get(pk=application.pk)
@@ -366,7 +374,7 @@ def _target(
         raise BusinessRuleError.from_code("SLOT_OTHER_DIVISION")
     if require_proposed and booking.proposed_dates and on not in booking.proposed_dates:
         raise BusinessRuleError.from_code("BOOKING_DATE_NOT_PROPOSED")
-    if selectors.when(on, start) <= timezone.now():
+    if _has_begun(on, start):
         raise BusinessRuleError.from_code("SLOT_PAST")
     booking.slot = None
     booking.place = place
@@ -405,7 +413,7 @@ def confirm(
             )
         if slot_id is None and place_id is None and locked.slot_id is not None:
             held = locked.slot
-            if held is not None and selectors.when(held.date, held.start_time) <= timezone.now():
+            if held is not None and _has_begun(held.date, held.start_time):
                 raise BusinessRuleError.from_code("SLOT_PAST")  # the held slot has begun already
         _set_confirmed(locked, actor)
         _audit(
@@ -517,7 +525,7 @@ def mark_no_show(*, actor: Any, booking: InspectionBooking) -> InspectionBooking
         if locked.status != BookingStatus.CONFIRMED or locked.scheduled_on is None:
             raise BusinessRuleError.from_code("BOOKING_STATE")
         starts: datetime = selectors.when(locked.scheduled_on, locked.start_time)  # type: ignore[arg-type]
-        if starts > timezone.now():
+        if starts > timezone.now() and not demo.any_inspection_date():
             raise BusinessRuleError.from_code("BOOKING_STATE")
         locked.status = BookingStatus.NO_SHOW
         locked.stamp(actor)

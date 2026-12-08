@@ -39,6 +39,7 @@ function History({ id }: { id: string }) {
 
 function Profile({ s }: { s: OwnerSummary }) {
   const { t } = useTranslation('profiles')
+  const { t: ta } = useTranslation('applications')
   const { t: tf } = useTranslation('fleet')
   const lang = useLang()
   const p = s.person
@@ -168,9 +169,13 @@ function Profile({ s }: { s: OwnerSummary }) {
                   className="flex flex-wrap items-center gap-2"
                 >
                   <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>
-                  <Link to={`/drivers/${d.person_id}`} className="font-semibold">
-                    {pickLang(rec(d), 'name', lang)}
-                  </Link>
+                  {d.has_driver_profile ? (
+                    <Link to={`/drivers/${d.person_id}`} className="font-semibold">
+                      {pickLang(rec(d), 'name', lang)}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold">{pickLang(rec(d), 'name', lang)}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -188,7 +193,7 @@ function Profile({ s }: { s: OwnerSummary }) {
                 <Link to={a.link} className="font-semibold">
                   {a.application_no}
                 </Link>
-                <StatusChip variant="neutral">{a.state}</StatusChip>
+                <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
                 <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>
               </li>
             ))}

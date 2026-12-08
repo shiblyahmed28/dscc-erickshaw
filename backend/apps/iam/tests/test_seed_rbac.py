@@ -160,3 +160,18 @@ def test_admin_and_super_admin_always_hold_every_permission():
     admin.permissions.remove(*admin.permissions.all()[:3])
     run("seed_roles")  # a plain re-seed restores what admin lost
     assert admin.permissions.count() == total - len(DSCC_EXCLUDED)
+
+
+@pytest.mark.django_db
+def test_every_seeded_role_covers_all_zones_by_default():
+    """The human, 2026-12-08: a role gets all zones; limiting it to zones is optional."""
+    from django.core.management import call_command
+
+    from apps.iam.enums import ScopeType
+    from apps.iam.models import Role
+
+    call_command("seed_permissions", verbosity=0)
+    call_command("seed_roles", verbosity=0)
+    narrowed = Role.objects.exclude(default_scope_type=ScopeType.ALL)
+    assert not list(narrowed.values_list("code", flat=True))
+    assert Role.objects.filter(code__in=["cro", "officer"]).count() == 2

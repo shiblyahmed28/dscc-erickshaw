@@ -135,7 +135,8 @@
     "FORM_FEE_OUTSIDE_SYSTEM": "Form fee paid outside the system",
     "DOCUMENT_BLURRY": "A document photo may be blurred",
     "FORM_FEE_REVERSED": "Form fee payment reversed",
-    "HUB_UNAVAILABLE": "National NID hub not reached"
+    "HUB_UNAVAILABLE": "National NID hub not reached",
+    "FEE_PENDING_DSCC": "Fee not decided by {{cityShort}} yet"
   },
   "wizard": {
     "title": "Counter application {{no}}",
@@ -286,7 +287,7 @@
     "owner": "The owner drives",
     "existingP": "An existing person",
     "newP": "A new person",
-    "hint": "At most two drivers: one day and one night, or one full-day driver.",
+    "hint": "Optional. At most two drivers: one day and one night, or one full-day driver.",
     "none": "No drivers added yet.",
     "use": "Use this driver",
     "driver": "Driver {{n}}"
@@ -477,7 +478,13 @@
       "driver": "Driver",
       "shift": "Shift",
       "owner": "Owner",
-      "present_ward": "Ward"
+      "present_ward": "Ward",
+      "reason": "Reason",
+      "gd_number": "Police GD number"
+    },
+    "reason": {
+      "LOST": "Lost",
+      "DAMAGED": "Damaged"
     }
   }
 }

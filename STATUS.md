@@ -2,6 +2,10 @@
 
 > Updated at the end of every sub-phase and phase, and before any session stops with unfinished work. Read after `CONTEXT_CLAUDE.md`. Keep it short (session log: last 10). History before Revision X: [`docs/archive/STATUS-before-X.md`](docs/archive/STATUS-before-X.md).
 
+## Temporary setting to change later
+
+**TEMPORARY, change before go-live (ADR-X93, the human, 2026-12-08):** the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`) is **ON in the dev database**, for full end-to-end demonstrations in one sitting. Switch it off in the System settings screen; details in TODO.md "Remove or switch off before go-live".
+
 ## Now
 
 | | |
@@ -12,7 +16,7 @@
 | In progress | nothing half built. Development is **localhost only**. |
 | **Next sub-phase** | **Master (X):** **X10.3** — full audit X0.1–X10.2, browser walk, all tests green (`/subphase X10.3`; blocks A1–A6, one session each; Opus for A3 and A6). **Mobile (Phase M):** M0.1 and M0.2 are safe any time; M0.3 may now start (X10.2 is in); M1.2+ may start. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-08 (X10.2): green** — backend 3590 passed, 4 skipped, coverage 93.59 %; frontend 843 passed; build ok; `make e2e` 74 passed; `make e2e-ports` 35 passed; nidmock 37 passed. Earlier: **2026-12-08 (X10.1): green** — backend 3590 passed, 4 skipped, coverage 93.59 %; frontend 843 passed; build ok; e2e `rbac-custom-role.spec.ts` and `rbac.spec.ts` green (the other renamed specs not re-run). Earlier: **2026-12-07 (X9.2): green** — backend 3540 passed, 4 skipped, coverage 93.57 %; frontend 831 passed; build ok; `make e2e` not run for X9.2. Earlier: **X9.4 green** — backend 3517 passed, 4 skipped; frontend 831 passed; build ok; e2e `citizen-apply.spec.ts` green. Earlier: X9.3 green (3508 / 827). Earlier: XR-6 **green** — backend 3446 passed, 4 skipped, coverage 93.67 %; frontend 820 passed; build ok. `make e2e` (with `OTP_MAX_PER_IP_PER_HOUR=200`): 62 passed, 1 red (`licensing.spec.ts`, owner X9.1). Tested commit: the XR-6 commit's parent plus the e2e and `parallel-lint.sh` fixes in it. |
+| `make ci` on last commit | **2026-12-08 (walk, ADR-X92 and X93, uncommitted on `643682d`): green in one run** — backend 3616 passed, 4 skipped, coverage 93.57 %; frontend 853 passed; build ok; `make e2e` 74 passed (demo setting off). Earlier: **2026-12-08 (manual-testing fixes, uncommitted on `643682d`): green** — backend 3605 passed, 4 skipped, coverage 93.61 %; frontend 847 passed; build ok; `make e2e` 73 passed, 1 skipped (the walk's committee was active), then `manufacturer.spec.ts` passed alone after retiring it. Earlier: **2026-12-08 (X10.2): green** — backend 3590 passed, 4 skipped, coverage 93.59 %; frontend 843 passed; build ok; `make e2e` 74 passed; `make e2e-ports` 35 passed; nidmock 37 passed. Earlier: **2026-12-08 (X10.1): green** — backend 3590 passed, 4 skipped, coverage 93.59 %; frontend 843 passed; build ok; e2e `rbac-custom-role.spec.ts` and `rbac.spec.ts` green (the other renamed specs not re-run). Earlier: **2026-12-07 (X9.2): green** — backend 3540 passed, 4 skipped, coverage 93.57 %; frontend 831 passed; build ok; `make e2e` not run for X9.2. Earlier: **X9.4 green** — backend 3517 passed, 4 skipped; frontend 831 passed; build ok; e2e `citizen-apply.spec.ts` green. Earlier: X9.3 green (3508 / 827). Earlier: XR-6 **green** — backend 3446 passed, 4 skipped, coverage 93.67 %; frontend 820 passed; build ok. `make e2e` (with `OTP_MAX_PER_IP_PER_HOUR=200`): 62 passed, 1 red (`licensing.spec.ts`, owner X9.1). Tested commit: the XR-6 commit's parent plus the e2e and `parallel-lint.sh` fixes in it. |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
@@ -26,6 +30,23 @@
 Nothing half built.
 
 Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing (a daemon-started background Claude session once kept relaunching `make ci`). The e2e sign-up limit is 60 an hour per address and one full run uses about 20: never repeat runs. Docker may need `sg docker -c '…'` in a session started before the group change.
+
+## Manual testing (2026-12-08, not a sub-phase)
+
+Two browser walks; the second on an **empty database** (test logins in `MANUAL_TEST.md`, git-ignored). **Everything is uncommitted.**
+
+| Flow (fresh database) | Result |
+| --- | --- |
+| Users, committee, speedometer | pass |
+| Manufacturer licence with model, company login, chassis, sale | pass (visit now waits for the document approval) |
+| Garage licence, suspend and reinstate | pass (holder now told, with the reason) |
+| E-rickshaw registration without a driver → fitness → approvals → handover → Blue Book | pass after fixes (`DSCC-ER-2026-000001`) |
+| Police case → profile, dues, Blue Book → fine paid | pass |
+| Driving licence: permit, driver profile, fail, retake, pass, licence | pass |
+| Duplicate Blue Book | pass after fix |
+| Permission sweep and every menu page, desktop and phone width | pass after fixes |
+
+Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manual testing]`. The five questions were decided (ADR-X92). Open findings and what was not walked: TODO.md "Fresh-database walk". `DL_RETAKE_WAIT_DAYS` was set to 0 for the retake and put back to 7.
 
 ## Completed sub-phases (Revision X; earlier ones in the archive)
 
@@ -130,6 +151,8 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-08 | Fresh-database walk | Dev database emptied (backup kept); workflows walked again; bugs fixed (ADR-X88–X92); documents updated; nothing committed |
+| 2026-12-08 | Manual testing | Every main workflow walked in a browser; two security and several blocking bugs fixed (ADR-X84–X87); `MANUAL_TESTING.md`, `MANUAL_TEST.md`; nothing committed |
 | 2026-12-08 | X10.2 | Ports from `.env`, nidmock on 8030 with a new UI; `make ci`, `make e2e` (74) and the other-ports run (35) green |
 | 2026-12-08 | X10.1 ★ | Reviewer merged into Officer, role default zones, role editor, HomeGate, RBAC tests (endpoint walk, matrix, zones, migrations), e2e custom role; police API root closed; copy-from bug fixed; the human kept ADR-R-022; in-session review pass with fixes. |
 | 2026-12-08 | Planning | The human added the X10.1–X10.8 and X11 prompts and a new mobile pack (`mobileapp/`, 16 prompts, `/m-*` commands, mockups). Analysed and recorded in TODO.md: the X10 rows, the order of X10 and the mobile app on `master` (no branch, `AGENTS.md` §8) with the clash points (Keycloak realm, `iam/registry.py`, ports, `.env`), and that `mobileapp/` is the new 16-sub-phase citizen-and-officer pack, built with Claude Code only (no Kilo). No code changed; nothing committed. |
@@ -139,4 +162,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-07 | XR-6 | Full `make ci` green (backend 3446 passed, coverage 93.67 %, frontend 820, build) after fixing `parallel-lint.sh` (`pipefail` under dash); `make e2e` 62 passed, 1 red (licensing spec, X9.1) after repairing five stale specs; seed garages' capacity raised on the dev DB; tag `xr-reviewed`. |
 | 2026-12-07 | XR-2 | Reviewed X6.1 ★ (independent review done), X6.2, X6.3: 16 bugs fixed with regression tests (counter entry atomic, age at create, retake booking and state, attempt lock, exam date, exam scope, legacy card validity `licensing/0009`), ADR-X77. `apps/driving`, `workflow`, `licensing`, `person`, `fleet`, `core`: **1710 passed**; driving vitest 11 passed; ruff, mypy, eslint, tsc, prettier clean; `make check-docs` green after regenerating RBAC. Report `docs/reports/review-XR-2.md` |
 | 2026-12-07 | XR-0 | Verified leaks #1–#3 are fixed on `master` (`4fd2ea5`, the session-start flush and the `requests.post` guard; probes gone). Guards + `apps/iam`, `notify`, `person`, `reports`: 831 passed. Report `docs/reports/review-XR-0.md`. Documents only. Full suite is XR-6. |
-| 2026-12-07 | XR (planning) | Back on `master` (`puku` fast-forwarded and deleted, tag `pre-review`); branch rules fixed, XR-0…XR-6, X9.3, X9.4 added to the playbook, TODO and the commands (`8e8cb54`, `Refs: XR`). Documents only; `make hygiene` green. |

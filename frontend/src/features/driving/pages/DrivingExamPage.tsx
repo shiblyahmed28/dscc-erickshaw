@@ -13,7 +13,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate } from '@/shared/i18n/format'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   useDrivingExamActions,
@@ -56,7 +56,9 @@ export default function DrivingExamPage() {
                 <span className="font-semibold">
                   {row.application_no} · {row.applicant_name}
                 </span>
-                <StatusChip variant={STATE_VARIANT[row.state] ?? 'neutral'}>{row.state}</StatusChip>
+                <StatusChip variant={STATE_VARIANT[row.state] ?? 'neutral'}>
+                  {t(`exam.state.${row.state}`, { defaultValue: row.state })}
+                </StatusChip>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -112,16 +114,16 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
         <div>
           <dt className="text-muted">{t('exam.attempts')}</dt>
           <dd className="m-0 font-medium">
-            {data.attempts_made} / {data.max_attempts}
+            {formatNumber(data.attempts_made, lang)} / {formatNumber(data.max_attempts, lang)}
           </dd>
         </div>
         <div>
           <dt className="text-muted">{t('exam.waitDays')}</dt>
-          <dd className="m-0 font-medium">{data.retake_wait_days}</dd>
+          <dd className="m-0 font-medium">{formatNumber(data.retake_wait_days, lang)}</dd>
         </div>
         <div>
           <dt className="text-muted">{t('exam.passPercent')}</dt>
-          <dd className="m-0 font-medium">{data.pass_percent}</dd>
+          <dd className="m-0 font-medium">{formatNumber(data.pass_percent, lang)}</dd>
         </div>
       </dl>
 
@@ -232,7 +234,8 @@ function ExamResult({
   const runs = useRuns(applicationId)
   const { attempt, absence } = useDrivingExamActions()
   const signed = (runs.data ?? []).filter((r) => r.kind === 'DL_EXAM' && r.status === 'SIGNED')
-  if (signed.length === 0) return null
+  // an absent applicant has no score sheet: the absence must be recordable on its own
+  if (signed.length === 0 && !appointmentId) return null
   return (
     <section className="grid gap-2">
       <h3 className="m-0 text-sm font-semibold">{t('exam.recordResult')}</h3>
@@ -244,7 +247,7 @@ function ExamResult({
             </Link>
             {r.result ? (
               <StatusChip variant={r.result === 'PASS' ? 'good' : 'critical'}>
-                {r.result}
+                {t(`exam.outcome.${r.result}`, { defaultValue: r.result })}
               </StatusChip>
             ) : null}
             <Button

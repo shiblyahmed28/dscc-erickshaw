@@ -49,22 +49,21 @@ test('create with a Bangla NID, find it, duplicate offers the existing record, N
     await page.getByLabel('জন্ম তারিখ').fill('1990-05-01')
     await page.getByLabel('লিঙ্গ').selectOption('MALE')
     await page.getByLabel('মোবাইল নম্বর').fill('01712344521')
-    await page.getByLabel('ইনি একজন চালক').check()
+    // ADR-X89: no driver profile without a driving licence application
     await page.getByRole('button', { name: 'ব্যক্তি সংরক্ষণ করুন' }).click()
     await expect(page).toHaveURL(/\/officer\/persons\/[0-9a-f-]{36}$/)
     const personUrl = page.url()
     const personId = personUrl.split('/').pop() ?? ''
 
-    // 2) X2.1 (ADR-X01): the profile shows the full NID, no reveal step; driver number at once
+    // 2) X2.1 (ADR-X01): the profile shows the full NID, no reveal step
     const card = page.getByRole('region', { name: 'পরীক্ষামূলক চালক' })
     await expect(card.getByTestId('nid-value')).toHaveText(toBn(nid))
-    await expect(card.getByText(/চালক DSCC-DRV-২০২৬-\d{6}|চালক DSCC-DRV-[০-৯-]+/)).toBeVisible()
 
-    // 3) it shows in the drivers list and search finds it by name and by last four digits
-    await page.goto('/officer/drivers')
-    await page.getByLabel(/নাম, মালিক নং/).fill('পরীক্ষামূলক')
-    await page.getByRole('button', { name: 'খুঁজুন' }).click()
-    await expect(page.getByRole('link', { name: 'পরীক্ষামূলক চালক' }).first()).toBeVisible()
+    // 3) it is not in the drivers list (ADR-X89); search finds it by name and by last four digits
+    const drivers = await apiJson(page, 'GET', `/person/drivers/?q=${last4}`)
+    expect(
+      (drivers.data as { results: Array<{ id: string }> }).results.map((r) => r.id),
+    ).not.toContain(personId)
     const byLast4 = await apiJson(page, 'GET', `/person/persons/?q=${last4}`)
     expect((byLast4.data as { results: Array<{ id: string }> }).results.map((r) => r.id)).toContain(
       personId,

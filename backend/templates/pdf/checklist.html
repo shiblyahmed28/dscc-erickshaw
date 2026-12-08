@@ -29,24 +29,23 @@
 <div class="head">
   {% if city.logo %}<img src="{{ city.logo }}" alt="">{% endif %}
   <div class="org">{{ city.name_bn }}</div>
-  <div>{{ city.name_en }}</div>
-  <div class="title">{{ title_bn }} · {{ title_en }}</div>
+  <div class="title">{% firstof title_bn title_en %}</div>
 </div>
 
 <table class="meta">
-  <tr><td class="l">আবেদন / Application</td><td>{{ application_no }}</td></tr>
-  <tr><td class="l">আবেদনকারী / Applicant</td><td>{{ applicant_bn }}{% if applicant_en %} · {{ applicant_en }}{% endif %}</td></tr>
-  <tr><td class="l">নমুনা / Template</td><td>{{ template_name_bn }} · {{ template_name_en }} (সংস্করণ {{ version }})</td></tr>
-  <tr><td class="l">স্বাক্ষরের সময় / Signed</td><td>{{ signed_on_bn }} · {{ signed_on_en }}</td></tr>
+  <tr><td class="l">আবেদন</td><td>{{ application_no }}</td></tr>
+  <tr><td class="l">আবেদনকারী</td><td>{% firstof applicant_bn applicant_en %}</td></tr>
+  <tr><td class="l">নমুনা</td><td>{% firstof template_name_bn template_name_en %} (সংস্করণ {{ version }})</td></tr>
+  <tr><td class="l">স্বাক্ষরের সময়</td><td>{{ signed_on_bn }}</td></tr>
 </table>
 
 {% for section in sections %}
-<h2>{{ section.name_bn }} · {{ section.name_en }} — {{ section.percent }}%{% if section.pass_mark %} (পাস · pass {{ section.pass_mark }}%){% endif %}{% if not section.passed %} <span class="failed">অনুত্তীর্ণ · FAIL</span>{% endif %}</h2>
+<h2>{% firstof section.name_bn section.name_en %} — {{ section.percent }}%{% if section.pass_mark %} (পাস {{ section.pass_mark }}%){% endif %}{% if not section.passed %} <span class="failed">অনুত্তীর্ণ</span>{% endif %}</h2>
 <table class="items">
-  <tr><th style="width:42%">বিষয় / Item</th><th>উত্তর / Answer</th><th style="width:17%">সীমা / Limit</th><th style="width:12%">নম্বর / Points</th></tr>
+  <tr><th style="width:42%">বিষয়</th><th>উত্তর</th><th style="width:17%">সীমা</th><th style="width:12%">নম্বর</th></tr>
   {% for item in section.items %}
   <tr>
-    <td>{{ item.name_bn }}<br>{{ item.name_en }}{% if item.remarks %}<br><em>{{ item.remarks }}</em>{% endif %}{% if item.photo %}<img class="photo" src="{{ item.photo }}" alt="">{% endif %}</td>
+    <td>{% firstof item.name_bn item.name_en %}{% if item.remarks %}<br><em>{{ item.remarks }}</em>{% endif %}{% if item.photo %}<img class="photo" src="{{ item.photo }}" alt="">{% endif %}</td>
     <td{% if item.failed %} class="failed"{% endif %}>{{ item.answer }}</td>
     <td>{{ item.limit }}</td>
     <td>{% if item.max_points and item.max_points != "0" %}{{ item.points }} / {{ item.max_points }}{% endif %}</td>
@@ -56,10 +55,10 @@
 {% endfor %}
 
 <div class="result{% if not passed %} fail{% endif %}">
-  ফলাফল / Result: {{ result_bn }} · {{ result_en }}<br>
-  মোট / Total: {{ total }} / {{ max_total }} ({{ percent }}%){% if pass_mark %} · পাস · pass {{ pass_mark }}%{% endif %}
+  ফলাফল: {% firstof result_bn result_en %}<br>
+  মোট: {{ total }} / {{ max_total }} ({{ percent }}%){% if pass_mark %} · পাস {{ pass_mark }}%{% endif %}
 </div>
 
-<div class="sign">{{ filled_by }}{% if designation %}<br>{{ designation }}{% endif %}<br>পূরণকারী কর্মকর্তা · Officer</div>
+<div class="sign">{{ filled_by }}{% if designation %}<br>{{ designation }}{% endif %}<br>পূরণকারী কর্মকর্তা</div>
 </body>
 </html>

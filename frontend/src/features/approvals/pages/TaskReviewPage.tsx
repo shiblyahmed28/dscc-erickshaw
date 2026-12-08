@@ -4,7 +4,9 @@ import { Link, Navigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApplicationPaymentsPanel } from '@/features/finance/components/ApplicationPaymentsPanel'
 import { Can } from '@/shared/auth/Can'
+import { ApiError } from '@/shared/api/errors'
 import { useApiError } from '@/shared/api/useApiError'
+import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -100,7 +102,7 @@ function ApplicantChecks({ app, task }: { app: ApplicationDetail; task: Approval
       .mutateAsync()
       .then(() => toast.success(done))
       .catch((e: unknown) => toast.error(apiError(e)))
-  if (!task.can_act) return null
+  if (!task.can_verify) return null
   return (
     <Section title={t('checks.title')}>
       <div className="flex flex-wrap gap-2">
@@ -147,6 +149,17 @@ export default function TaskReviewPage() {
   const app = useApplication(task.data?.application.id)
   const tracker = useStaffTracker(task.data?.application.id)
   if (task.isLoading) return <LoadingState />
+  // a decided task is no longer open to somebody without "view all": the refetch after their own
+  // decision answers 404, which is not an error to them
+  if (task.error instanceof ApiError && task.error.status === 404)
+    return (
+      <div className="grid justify-items-center gap-3">
+        <EmptyState title={t('review.closed')} />
+        <Link to="/approvals" className="inline-flex min-h-11 content-center underline">
+          {t('review.back')}
+        </Link>
+      </div>
+    )
   if (task.isError || !task.data)
     return (
       <ErrorState
@@ -195,7 +208,10 @@ export default function TaskReviewPage() {
               {app.data.service_request ? (
                 <ServiceRequestPanel rows={app.data.service_request.rows} />
               ) : null}
-              <Documents app={app.data} canVerify={d.can_act && d.status === 'PENDING'} />
+              <Documents
+                app={app.data}
+                canVerify={Boolean(d.can_verify) && d.status === 'PENDING'}
+              />
               <ApplicantChecks app={app.data} task={d} />
               <RegistrationAreaPanel app={app.data} />
               <ApplicationSections app={app.data} documents={<></>} requestShownAbove />
@@ -235,10 +251,10 @@ export default function TaskReviewPage() {
                 <ChecksPanel
                   applicationId={d.application.id}
                   checks={tracker.data.checks ?? []}
-                  canRerun={d.can_act && d.status === 'PENDING'}
+                  canRerun={Boolean(d.can_verify) && d.status === 'PENDING'}
                 />
               </Section>
-              {d.can_act && d.application.state === 'UNDER_DSCC_VERIFICATION' ? (
+              {d.can_verify && d.application.state === 'UNDER_DSCC_VERIFICATION' ? (
                 <Can perm="application.change_garage">
                   <Section title={t('garage.title')}>
                     <GarageChange applicationId={d.application.id} />

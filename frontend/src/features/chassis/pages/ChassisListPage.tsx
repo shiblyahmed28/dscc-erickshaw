@@ -6,6 +6,7 @@ import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useManufacturers } from '@/features/vehicles/api/vehicleApi'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
+import { useAccess } from '@/shared/auth/useAccess'
 import { DataTable } from '@/shared/components/DataTable'
 import { createColumns } from '@/shared/components/dataTableColumns'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -34,7 +35,9 @@ export default function ChassisListPage() {
   const lang = useLang()
   const navigate = useNavigate()
   const apiError = useApiError()
-  const makers = useManufacturers()
+  // the manufacturers' list is a settings master: without that right there is no filter to fill
+  const mayListMakers = useAccess().has('page.settings')
+  const makers = useManufacturers(mayListMakers)
   const [filters, setFilters] = useState<ChassisFilters>(EMPTY_CHASSIS_FILTERS)
   const [draft, setDraft] = useState<ChassisFilters>(EMPTY_CHASSIS_FILTERS)
   const [page, setPage] = useState(1)
@@ -157,23 +160,25 @@ export default function ChassisListPage() {
           autoComplete="off"
           onChange={(e) => setDraft({ ...draft, q: e.target.value })}
         />
-        <Field label={t('chassis.manufacturer')}>
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={draft.manufacturer}
-              onChange={(e) => setDraft({ ...draft, manufacturer: e.target.value })}
-            >
-              <option value="">{t('chassis.allMakers')}</option>
-              {(makers.data ?? []).map((m) => (
-                <option key={m.id} value={m.id}>
-                  {pickLang(m as unknown as Record<string, unknown>, 'name', lang)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        {mayListMakers ? (
+          <Field label={t('chassis.manufacturer')}>
+            {(id) => (
+              <select
+                id={id}
+                className={selectClass}
+                value={draft.manufacturer}
+                onChange={(e) => setDraft({ ...draft, manufacturer: e.target.value })}
+              >
+                <option value="">{t('chassis.allMakers')}</option>
+                {(makers.data ?? []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {pickLang(m as unknown as Record<string, unknown>, 'name', lang)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        ) : null}
         <Field label={t('chassis.statusLabel')}>
           {(id) => (
             <select

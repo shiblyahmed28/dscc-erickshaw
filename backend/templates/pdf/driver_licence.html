@@ -26,47 +26,46 @@
 <body>
 <div class="head">
   <div class="org">{{ city.name_bn }}</div>
-  <div class="sub">{{ city.name_en }}</div>
-  <div class="title">চালক লাইসেন্স<br>Driver Licence</div>
+  <div class="title">চালক লাইসেন্স</div>
 </div>
 
 <div class="box">
-  <h2>লাইসেন্সের বিবরণ / Licence details</h2>
+  <h2>লাইসেন্সের বিবরণ</h2>
   <table>
     <tr>
-      <td style="width: 45%"><dt>নাম / Name</dt></td>
-      <td><dd>{{ name_bn }}{% if name_en %}<br><span style="font-weight:400">{{ name_en }}</span>{% endif %}</dd></td>
+      <td style="width: 45%"><dt>নাম</dt></td>
+      <td><dd>{% firstof name_bn name_en %}</dd></td>
     </tr>
     <tr>
-      <td><dt>চালক নম্বর / Driver no.</dt></td>
+      <td><dt>চালক নম্বর</dt></td>
       <td><dd class="no">{{ driver_no }}</dd></td>
     </tr>
     <tr>
-      <td><dt>লাইসেন্স নম্বর / Licence no.</dt></td>
+      <td><dt>লাইসেন্স নম্বর</dt></td>
       <td><dd class="no">{{ licence_no }}</dd></td>
     </tr>
     <tr>
-      <td><dt>ইস্যুর তারিখ / Issued on</dt></td>
-      <td><dd>{{ issued_on_bn }} · {{ issued_on_en }}</dd></td>
+      <td><dt>ইস্যুর তারিখ</dt></td>
+      <td><dd>{{ issued_on_bn }}</dd></td>
     </tr>
     <tr>
-      <td><dt>মেয়াদ শেষ / Expiry on</dt></td>
-      <td><dd>{{ expiry_on_bn }} · {{ expiry_on_en }}</dd></td>
+      <td><dt>মেয়াদ শেষ</dt></td>
+      <td><dd>{{ expiry_on_bn }}</dd></td>
     </tr>
     <tr>
-      <td><dt>মেয়াদকাল / Validity</dt></td>
-      <td><dd>{{ validity_months }} মাস / months</dd></td>
+      <td><dt>মেয়াদকাল</dt></td>
+      <td><dd>{{ validity_months_bn }} মাস</dd></td>
     </tr>
   </table>
 </div>
 
 <div class="box">
-  <h2>শর্তাবলী / Conditions</h2>
-  <p style="margin:0; font-size:9pt">এই লাইসেন্স {{ city.name_bn }}-এর এলাকায় ই-রিকশা চালানোর জন্য উল্লিখিত মেয়াদ পর্যন্ত বৈধ। লাইসেন্সধারীকে প্রযোজ্য সকল সড়ক পরিবহন আইন ও বিধি মেনে চলতে হবে। This licence is valid for driving an e-rickshaw under the jurisdiction of {{ city.name_en }}. The licence holder must comply with all applicable traffic laws and regulations.</p>
+  <h2>শর্তাবলী</h2>
+  <p style="margin:0; font-size:9pt">এই লাইসেন্স {{ city.name_bn }}-এর এলাকায় ই-রিকশা চালানোর জন্য উল্লিখিত মেয়াদ পর্যন্ত বৈধ। লাইসেন্সধারীকে প্রযোজ্য সকল সড়ক পরিবহন আইন ও বিধি মেনে চলতে হবে।</p>
 </div>
 
 <div class="foot">
-  {{ city.short_bn }} ই-রিকশা ব্যবস্থাপনা · {{ city.short_en }} E-rickshaw Management System
+  {{ city.short_bn }} ই-রিকশা ব্যবস্থাপনা
 </div>
 </body>
 </html>

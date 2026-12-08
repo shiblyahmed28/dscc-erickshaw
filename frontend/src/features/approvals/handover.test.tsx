@@ -64,6 +64,18 @@ describe('Handover panel', () => {
     expect(email).toBeDisabled()
   })
 
+  // manual testing: SMS stayed selected for an owner without a mobile, so nothing could be sent
+  it('starts on e-mail when the owner has no mobile number', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      ...base,
+      contacts: { EMAIL: 'owner@example.com', SMS: null },
+    })
+    renderWithProviders(<HandoverPanel registrationId="r1" />)
+    const panel = await screen.findByTestId('handover-panel')
+    expect(within(panel).getByLabelText('কোড পাঠান')).toHaveValue('EMAIL')
+    expect(within(panel).getByRole('button', { name: 'কোড পাঠান' })).toBeEnabled()
+  })
+
   it('verifies with the ticked items and the code, and needs both', async () => {
     mocks.apiFetch.mockResolvedValue(started)
     renderWithProviders(<HandoverPanel registrationId="r1" />)

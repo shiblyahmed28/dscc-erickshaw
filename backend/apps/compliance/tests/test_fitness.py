@@ -535,18 +535,20 @@ def _has_bangla_font(store, file) -> bool:
 
 
 def test_the_certificate_pdf_has_the_schedule_iv_content_and_embeds_the_bangla_font(
-    case, object_store
+    case, object_store, pdf_html
 ):
     cert = run(case).certificate
     pending = _text(object_store, cert.file)
-    assert cert.cert_no in pending and "Fitness Certificate" in pending and "Schedule IV" in pending
-    assert "Brake system" in pending and "Horn" in pending and "Speed controller" in pending
-    assert "Chassis and body condition" in pending and case["vehicle"].chassis_no in pending
-    assert "Waiting for countersignature" in pending
+    page = pdf_html("fitness_certificate")
+    assert cert.cert_no in pending and "ফিটনেস সনদ" in page
+    assert "তফসিল-৪" in page  # noqa: RUF001
+    assert case["vehicle"].chassis_no in pending and "প্রতিস্বাক্ষরের অপেক্ষায়" in page
+    assert "Fitness Certificate" not in page and "Brake system" not in page  # ADR-X89
     signed = services.countersign_certificate(actor=case["traffic"], certificate=cert)
     text = _text(object_store, signed.file)
-    assert "Waiting for countersignature" not in text and signed.cert_no in text
-    assert documents.date_en(signed.valid_until) in text and "Traffic Division" in text
+    page = pdf_html("fitness_certificate")
+    assert "প্রতিস্বাক্ষরের অপেক্ষায়" not in page and signed.cert_no in text
+    assert documents.date_bn(signed.valid_until) in page and "ট্রাফিক বিভাগ" in page
     assert signed.file is not None
     raw = object_store[signed.file.object_key]
     assert raw.startswith(b"%PDF") and _has_bangla_font(object_store, signed.file)
@@ -572,11 +574,14 @@ def test_the_certificate_pdf_names_the_inspector_and_the_countersigner_with_desi
     assert api_row["countersigned_by_designation"]["en"] == "Traffic Officer"
 
 
-def test_the_defect_notice_lists_the_failed_items_in_both_languages(case, object_store):
+def test_the_defect_notice_lists_the_failed_items_in_bangla(case, object_store, pdf_html):
     insp = run(case, {"HORN": 45})
     text = _text(object_store, insp.defect_file)
-    assert "Defect Notice" in text and "Horn" in text and "45" in text and "40" in text
-    assert insp.inspection_no in text and "FAIL" in text
+    page = pdf_html("defect_notice")
+    horn = insp.results.get(item__code="HORN").item
+    assert "ত্রুটি নোটিশ" in page and horn.name_bn in page and "45" in text and "40" in text
+    assert insp.inspection_no in text and "অনুত্তীর্ণ" in page
+    assert "Defect Notice" not in page and "FAIL" not in page  # ADR-X89
     assert insp.defect_file is not None
     assert _has_bangla_font(object_store, insp.defect_file)
     assert Inspection.objects.get(pk=insp.pk).needs_reinspection

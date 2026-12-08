@@ -86,6 +86,9 @@ SMS_TEXTS: dict[str, str] = {
     # ---- the licences
     "licence.expiring": "Licence {{ licence_no }} ends {{ valid_until }}.",
     "licence.expired": "Licence {{ licence_no }} expired on {{ valid_until }}.",
+    "licence.suspended": "Licence {{ licence_no }} is suspended.",
+    "licence.reinstated": "Licence {{ licence_no }} is active again.",
+    "licence.cancelled": "Licence {{ licence_no }} is cancelled.",
     # ---- the manufacturer and the chassis
     "manufacturer.decided": "App {{ application_no }}: committee {{ decision }} it.",
     "manufacturer.fee_due": "App {{ application_no }} approved. Fee {{ amount }} due.",
@@ -114,7 +117,7 @@ SMS_TEXTS: dict[str, str] = {
     "driving.approved": "Permit {{ licence_no }} issued for learning only.",
     "driving.exam_result": "{{ application_no }} exam {{ exam_outcome }}, next {{ next_attempt_on }}.",
     "driving.licence_fee_due": "Pay the fee {{ fee_amount }} for app {{ application_no }}.",
-    "driving.licence_issued": "Licence {{ licence_no }} (not a BRTA licence).",
+    "driving.licence_issued": "Licence {{ licence_no }} issued.",
     # ---- the garage and charging point licence
     "garage.fee_due": "App {{ application_no }} ({{ licence_kind }}): pay {{ fee_amount }}.",
     "garage.returned": "{{ application_no }} back: {{ reason }}",

@@ -5,7 +5,7 @@ from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
-from django.db.models import Q, QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet
 
 from apps.core import pii
 
@@ -37,6 +37,13 @@ def similar_persons(
     return person_queryset().filter(cond)[:limit]
 
 
+def _licence_applications(application_model: Any) -> Any:
+    """Submitted driving licence applications of the outer person."""
+    return application_model.objects.filter(
+        applicant_person_id=OuterRef("pk"), type="DRIVING_LICENCE", submitted_at__isnull=False
+    )
+
+
 def search_persons(
     *,
     q: str = "",
@@ -50,6 +57,10 @@ def search_persons(
     mobile, or the last four NID digits. A full NID is never matched here (use ``lookup_by_nid``
     through POST) so it cannot end up in a URL."""
     qs = person_queryset()
+    if is_driver:
+        from apps.workflow.models import Application
+
+        qs = qs.annotate(has_licence_application=Exists(_licence_applications(Application)))
     term = q.strip()
     if term:
         digits = pii.normalise_nid(term)

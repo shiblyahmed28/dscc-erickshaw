@@ -51,6 +51,7 @@ def test_me_shape(staff):
         "scopes": {},
         "all_scope_codes": [],
         "is_super_admin": False,
+        "demo_any_inspection_date": False,  # ADR-X93, temporary
     }
 
 

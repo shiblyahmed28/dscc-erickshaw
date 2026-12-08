@@ -27,7 +27,6 @@ const ROW = {
   nid_verify_status: 'UNVERIFIED',
   blood_group: 'O+',
   training_status: 'COMPLETED',
-  brta_licence_expiry: null,
   card_status: 'NOT_ISSUED',
 }
 
@@ -65,12 +64,13 @@ describe('Owners and Drivers lists', () => {
   })
 
   it('drivers: driver number, training and card columns', async () => {
-    setup('drivers', ['page.drivers'])
+    setup('drivers', ['page.drivers', 'person.create'])
     const table = await screen.findByRole('table', { name: 'চালক প্রোফাইল' })
     expect(within(table).getByText('DSCC-DRV-২০২৬-০০০০০১')).toBeInTheDocument()
     expect(within(table).getByText('সম্পন্ন')).toBeInTheDocument()
     expect(within(table).getByText('ইস্যু হয়নি')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'ব্যক্তি যোগ করুন' })).toBeNull() // no person.create
+    // a driver profile comes from a driving licence application, never from this button
+    expect(screen.queryByRole('link', { name: 'ব্যক্তি যোগ করুন' })).toBeNull()
   })
 
   it('searching sends the text and the status filter, never as an NID lookup', async () => {

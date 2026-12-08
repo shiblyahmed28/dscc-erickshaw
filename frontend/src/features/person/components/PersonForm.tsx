@@ -37,7 +37,6 @@ export interface FormResult {
   /** Create: every field. Edit: only what changed. */
   body: Partial<PersonBody>
   asOwner: boolean
-  asDriver: boolean
   /** Only on edit, only when the user filled both. */
   nid?: string
   reason?: string
@@ -132,7 +131,6 @@ export function PersonForm({
   const lang = useLang()
   const [body, setBody] = useState<PersonBody>(initial ? fromDetail(initial) : EMPTY)
   const [asOwner, setAsOwner] = useState(false)
-  const [asDriver, setAsDriver] = useState(false)
   const [same, setSame] = useState(false)
   const [newNid, setNewNid] = useState('')
   const [reason, setReason] = useState('')
@@ -188,7 +186,7 @@ export function PersonForm({
           : (writeAddress('permanent', permanentValue, true) as Partial<PersonBody>)),
       }
     }
-    const result: FormResult = { body: out, asOwner, asDriver }
+    const result: FormResult = { body: out, asOwner }
     const corrected = nidState(newNid)
     if (mode === 'edit' && corrected.state === 'valid') {
       result.nid = corrected.digits
@@ -332,14 +330,6 @@ export function PersonForm({
               onChange={(e) => setAsOwner(e.target.checked)}
             />
             {t('form.asOwner')}
-          </label>
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={asDriver}
-              onChange={(e) => setAsDriver(e.target.checked)}
-            />
-            {t('form.asDriver')}
           </label>
         </Section>
       ) : mode === 'edit' ? (

@@ -266,42 +266,13 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
     const slot = openList.find((s) => s.place === place.id)
     expect(slot, 'an open slot at the place').toBeTruthy()
 
-    // ---- the scored checklist: the factory visit's own score sheet
-    const run = await call<Row>(page, 'POST', '/licensing/checklist-runs/', {
+    // the factory score sheet waits for the committee's approval of the documents (ADR-X92)
+    const early = await apiJson(page, 'POST', '/licensing/checklist-runs/', {
       application: appId,
       kind: 'FACTORY',
       appointment: null,
     })
-    const template = (
-      await call<{
-        template: {
-          sections: {
-            code: string
-            items: { code: string; item_type: string; photo_required: boolean }[]
-          }[]
-        }
-      }>(page, 'GET', `/licensing/checklist-runs/${run.id}/`)
-    ).template
-    expect(template.sections.length, 'the factory template has its sections').toBeGreaterThan(0)
-    const answers: Record<string, unknown>[] = []
-    for (const section of template.sections)
-      for (const item of section.items) {
-        const key = `${section.code}.${item.code}`
-        const answer: Record<string, unknown> = { item: key }
-        if (item.item_type === 'YES_NO') answer.yes = true
-        if (item.item_type === 'NUMBER') answer.number = '1'
-        if (item.item_type === 'TEXT') answer.text = 'ঠিক আছে'
-        if (item.photo_required)
-          answer.photo = await upload(page, '/core/files/', 'CHECKLIST_PHOTO')
-        answers.push(answer)
-      }
-    await call(page, 'PUT', `/licensing/checklist-runs/${run.id}/answers/`, { answers })
-    const signed = await call<{ result: string; percent: string }>(
-      page,
-      'POST',
-      `/licensing/checklist-runs/${run.id}/sign/`,
-    )
-    expect(signed.result, 'the factory score sheet passed').toBe('PASS')
+    expect(early.status, JSON.stringify(early.data)).toBe(409)
 
     // ---- the committee round: the engine opens it when the application reaches the stage
     const rounds = async () => {
@@ -345,6 +316,43 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
       { decision: 'APPROVE', remarks: `X9.1 ${tag}` },
     )
     expect(decided.decision ?? 'APPROVE').toBe('APPROVE')
+
+    // ---- the scored checklist: the factory visit's own score sheet
+    const run = await call<Row>(page, 'POST', '/licensing/checklist-runs/', {
+      application: appId,
+      kind: 'FACTORY',
+      appointment: null,
+    })
+    const template = (
+      await call<{
+        template: {
+          sections: {
+            code: string
+            items: { code: string; item_type: string; photo_required: boolean }[]
+          }[]
+        }
+      }>(page, 'GET', `/licensing/checklist-runs/${run.id}/`)
+    ).template
+    expect(template.sections.length, 'the factory template has its sections').toBeGreaterThan(0)
+    const answers: Record<string, unknown>[] = []
+    for (const section of template.sections)
+      for (const item of section.items) {
+        const key = `${section.code}.${item.code}`
+        const answer: Record<string, unknown> = { item: key }
+        if (item.item_type === 'YES_NO') answer.yes = true
+        if (item.item_type === 'NUMBER') answer.number = '1'
+        if (item.item_type === 'TEXT') answer.text = 'ঠিক আছে'
+        if (item.photo_required)
+          answer.photo = await upload(page, '/core/files/', 'CHECKLIST_PHOTO')
+        answers.push(answer)
+      }
+    await call(page, 'PUT', `/licensing/checklist-runs/${run.id}/answers/`, { answers })
+    const signed = await call<{ result: string; percent: string }>(
+      page,
+      'POST',
+      `/licensing/checklist-runs/${run.id}/sign/`,
+    )
+    expect(signed.result, 'the factory score sheet passed').toBe('PASS')
 
     // ---- the minutes: a PDF, made after the decision
     await expect

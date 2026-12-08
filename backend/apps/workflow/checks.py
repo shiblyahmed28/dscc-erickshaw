@@ -78,7 +78,12 @@ def _chassis_free(app: Application) -> Result:
     vehicle = app.vehicle
     if vehicle is None:
         return CheckStatus.SKIPPED, {}
-    chassis = vehicle.chassis_master
+    # read the row again: at submit the object on the vehicle was loaded before the chassis
+    # was reserved, and every registration showed "not free"
+    from apps.fleet.models import ChassisMaster
+
+    master_id = vehicle.chassis_master_id
+    chassis = ChassisMaster.objects.filter(pk=master_id).first() if master_id else None
     if chassis is None:
         return CheckStatus.WARN, {"reason": "not in the chassis master"}
     if chassis.frozen_at is not None:  # X5.4: an officer unfreezes it first

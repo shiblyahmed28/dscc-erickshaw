@@ -153,7 +153,10 @@ function Row({ c, onEdit }: { c: PortalChassis; onEdit: (c: PortalChassis) => vo
       ) : null}
       {c.missing.length > 0 ? (
         <p className="m-0 text-sm text-warn" data-testid="missing">
-          {t('chassis.missing')}: {c.missing.join(', ')}
+          {t('chassis.missing')}:{' '}
+          {c.missing
+            .map((m) => t(`chassis.missingField.${m.replaceAll(' ', '_')}`, { defaultValue: m }))
+            .join(', ')}
         </p>
       ) : null}
       {c.frozen ? (

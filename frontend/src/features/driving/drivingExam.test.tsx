@@ -145,7 +145,8 @@ describe('the driving exam (X6.2)', () => {
     // the pass mark, the attempts and the retake wait come from the settings
     expect(await screen.findByText(drv.exam.passPercent)).toBeInTheDocument()
     expect(screen.getByText(drv.exam.attempts)).toBeInTheDocument()
-    expect(screen.getByText('0 / 3')).toBeInTheDocument()
+    // manual testing: counts follow the language, so Bangla digits on a Bangla page
+    expect(screen.getByText('০ / ৩')).toBeInTheDocument()
     expect(screen.getByText(drv.exam.waitDays)).toBeInTheDocument()
   })
 
@@ -167,6 +168,28 @@ describe('the driving exam (X6.2)', () => {
         body: { slot: 's1' },
       }),
     )
+  })
+
+  // manual testing: an absent applicant has no score sheet, so the button never appeared
+  it('offers to record an absence for a booked exam without a score sheet', async () => {
+    const user = userEvent.setup()
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path === '/driving/exam/applications/') return Promise.resolve(LIST)
+      if (path.startsWith('/driving/exam/applications/'))
+        return Promise.resolve({
+          ...SUMMARY,
+          appointment: { id: 'ap1', date: '2026-12-10', start_time: '10:00:00' },
+        })
+      return Promise.resolve([])
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/driving/exam" element={<DrivingExamPage />} />
+      </Routes>,
+      { route: '/driving/exam' },
+    )
+    await user.click(await screen.findByRole('button', { name: drv.exam.open }))
+    expect(await screen.findByRole('button', { name: drv.exam.recordAbsence })).toBeInTheDocument()
   })
 
   it('records the attempt from the signed score sheet', async () => {

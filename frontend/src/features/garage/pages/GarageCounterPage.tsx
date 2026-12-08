@@ -169,7 +169,7 @@ export default function GarageCounterPage() {
                 <option value="">{t('application.choose')}</option>
                 {opts.map((o) => (
                   <option key={o} value={o}>
-                    {o}
+                    {t(`options.${o}`, { defaultValue: o })}
                   </option>
                 ))}
               </select>

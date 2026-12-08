@@ -139,6 +139,7 @@ def test_the_blue_book_cover_and_the_card_use_the_setting(admin):
     switch_to_ccc(admin)
     cover = render_to_string("pdf/blue_book.html", {"city": city.pdf_context(), "v": {"zone": {}}})
     assert "চট্টগ্রাম সিটি কর্পোরেশন" in cover and "ঢাকা" not in cover
+    assert "ফি-মুক্ত" not in cover  # the registration fee is paid (ADR-X88)
     card = render_to_string("pdf/card.html", {"city": city.pdf_context(), "d": {}})
     assert "ওয়াসা ভবন, চট্টগ্রাম" in card and "www.ccc.example" in card
 

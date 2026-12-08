@@ -14,7 +14,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.core import audit
+from apps.core import audit, events
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
@@ -62,6 +62,14 @@ def _reason(reason: str) -> str:
     if not text:
         raise _err("LICENCE_REASON_REQUIRED")
     return text[:300]
+
+
+# a closed licence is replaced by another one, whose own notice is sent
+TOLD_TO_HOLDER: dict[str, str] = {
+    LicenceEventType.SUSPENDED: "licence.suspended",
+    LicenceEventType.REINSTATED: "licence.reinstated",
+    LicenceEventType.CANCELLED: "licence.cancelled",
+}
 
 
 def _event(
@@ -247,6 +255,12 @@ def _set_status(
         locked.stamp(actor)
         locked.save()
         _event(locked, event, actor=actor, reason=reason, data=data)
+        if event in TOLD_TO_HOLDER:  # sent after the commit
+            events.emit(
+                TOLD_TO_HOLDER[event],
+                payload={"licence": str(locked.pk), "reason": reason},
+                actor=actor,
+            )
         audit.record(
             actor=actor,
             action=audit_action,

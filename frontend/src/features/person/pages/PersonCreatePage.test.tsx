@@ -104,7 +104,8 @@ describe('PersonCreatePage', () => {
     await userEvent.type(screen.getByLabelText('নাম (বাংলা)'), 'করিম আলী')
     await userEvent.type(screen.getByLabelText('জন্ম তারিখ'), '1990-05-01')
     await userEvent.selectOptions(screen.getByLabelText('লিঙ্গ'), 'MALE')
-    await userEvent.click(screen.getByLabelText('ইনি একজন চালক'))
+    // ADR-X89: a person is not made a driver here; a driving licence application does that
+    expect(screen.queryByLabelText('ইনি একজন চালক')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'ব্যক্তি সংরক্ষণ করুন' }))
     await waitFor(() => expect(posts('/person/persons/')).toHaveLength(1))
     const body = posts('/person/persons/')[0]?.[1].body
@@ -113,7 +114,6 @@ describe('PersonCreatePage', () => {
       name_bn: 'করিম আলী',
       date_of_birth: '1990-05-01',
       gender: 'MALE',
-      as_driver: true,
       as_owner: false,
     })
     expect(await screen.findByText('detail page')).toBeInTheDocument()

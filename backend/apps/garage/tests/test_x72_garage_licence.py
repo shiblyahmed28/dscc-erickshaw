@@ -587,17 +587,20 @@ def test_a_reversed_payment_stops_the_issue(officer, applicant):
 
 
 def test_a_failed_checklist_stops_the_decision(officer, applicant):
-    """The CRO cannot approve before the checklists have passed."""
+    """The visit stage cannot be approved before the visit and the passed checklists (ADR-X88),
+    so the application never reaches the CRO without them."""
     app = submitted(officer, applicant)
     approvals.approve(actor=officer, task=open_task(app, "VERIFICATION"), comment="ok")
     app.refresh_from_db()
-    approvals.approve(actor=officer, task=open_task(app, "SITE_VISIT"), comment="ok")
-    app.refresh_from_db()
-    # no visit, no checklist: the gate refuses
-    task = open_task(app, "DECISION")
+    task = open_task(app, "SITE_VISIT")
+    failed = [g["gate"] for g in approvals.gate_failures(app, task.step)]
+    assert failed == ["VISIT_DONE", "CHECKLISTS_PASSED"]
     with pytest.raises(BusinessRuleError):
         approvals.approve(actor=officer, task=task, comment="ok")
-    assert not Licence.objects.filter(source_application=app).exists()
+    assert not app.approval_tasks.filter(step__code="DECISION").exists()
+    visited(officer, app)
+    approvals.approve(actor=officer, task=open_task(app, "SITE_VISIT"), comment="ok")
+    assert open_task(app, "DECISION")
 
 
 def test_the_licence_kinds_follow_the_ticks(officer, applicant):
@@ -993,6 +996,19 @@ def test_the_list_holds_only_the_garage_applications(officer, applicant):
     assert {row["id"] for row in rows} >= {str(app.pk)}
 
 
+def test_a_decided_application_leaves_the_list(officer, applicant):
+    """Manual testing: issued applications stayed under "waiting for the visit", and the chip
+    showed the raw state code."""
+    from apps.garage import site_visit
+
+    app = submitted(officer, applicant)
+    row = next(r for r in site_visit.rows_for(officer) if r["id"] == str(app.pk))
+    assert row["stage_bn"] and row["stage_en"]
+    approvals.approve(actor=officer, task=open_task(app, "VERIFICATION"), comment="ok")
+    decided(officer, app)
+    assert str(app.pk) not in {r["id"] for r in site_visit.rows_for(officer)}
+
+
 def test_the_site_visit_list_is_a_staff_screen(officer, applicant):
     """The list is a staff screen: the applicant does not read it, and an officer does."""
     from rest_framework.test import APIClient
@@ -1008,3 +1024,24 @@ def test_the_site_visit_list_is_a_staff_screen(officer, applicant):
     citizen = APIClient()
     citizen.force_authenticate(applicant)
     assert citizen.get("/api/v1/garage/site-visit/applications/").status_code == 403
+
+
+def test_the_garage_licence_paper_names_the_premises_and_the_owner(officer, applicant):
+    """ADR-X89."""
+    from apps.core import pii
+    from apps.core.i18n import bn_digits
+    from apps.licensing import documents
+
+    app = submitted(officer, applicant, charging=True)
+    approvals.approve(actor=officer, task=open_task(app, "VERIFICATION"), comment="ok")
+    app.refresh_from_db()
+    decided(officer, app)
+    pay_licence_fee(officer, app)
+    for licence in Licence.objects.filter(source_application=app):
+        place = documents.context(licence)["place"]
+        assert place, licence.kind
+        rows, owner = dict(place["rows"]), dict(place["owner"])
+        assert rows["নাম"] and rows["ঠিকানা"] and rows["ওয়ার্ড"]
+        assert owner["নাম"] == applicant.person.name_bn
+        assert owner["জাতীয় পরিচয়পত্র নম্বর"] == bn_digits(pii.plain_nid(applicant.person))
+    assert Licence.objects.filter(source_application=app).count() == 2

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDemoDates } from '@/shared/auth/useDemoDates'
 import { Field, selectClass } from '@/features/iam/components/fields'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
@@ -20,6 +21,7 @@ interface Props {
 /** When an appointment is: a published slot, or (visits only) a date of the officer's own. */
 export function TimeForm({ purpose, busy, submitLabel, onSubmit, onCancel, allowKeep }: Props) {
   const { t } = useTranslation('appointments')
+  const demoDates = useDemoDates()
   const lang = useLang()
   const exam = purpose === 'DL_EXAM'
   const [useDate, setUseDate] = useState(false)
@@ -62,7 +64,7 @@ export function TimeForm({ purpose, busy, submitLabel, onSubmit, onCancel, allow
               <Input
                 id={id}
                 type="date"
-                min={todayIso()}
+                min={demoDates ? undefined : todayIso()}
                 className="min-h-11"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}

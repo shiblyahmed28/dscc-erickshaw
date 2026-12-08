@@ -21,6 +21,7 @@ from apps.core import audit, calendar, events, pdf, rules, settings_store
 from apps.core.bangla_calendar import format_gregorian_bn
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
+from apps.core.i18n import bn_digits
 from apps.core.models import File
 from apps.core.numbering import driver_licence_no
 from apps.person.enums import (
@@ -77,7 +78,6 @@ def _has_document(person: Any, doc_type: str) -> bool:
 
 
 def _satisfied(item: str, person: Any, profile: DriverProfile, files: dict[str, File]) -> bool:
-    today = timezone.localdate()
     if item == "photo":
         return bool(
             "photo_file_id" in files
@@ -92,9 +92,6 @@ def _satisfied(item: str, person: Any, profile: DriverProfile, files: dict[str, 
         )
     if item == "medical_certificate":
         return "medical_certificate_file_id" in files or _has_document(person, DocumentType.MEDICAL)
-    if item == "brta_licence":
-        expiry = profile.brta_licence_expiry
-        return bool(profile.brta_licence_no) and (expiry is None or expiry >= today)
     if item == "training":
         return profile.training_status == TrainingStatus.COMPLETED
     return False  # an item nothing can prove is never satisfied
@@ -307,7 +304,7 @@ def issue_driver_licence(*, application_id: Any, actor: Any) -> DriverLicence:
                 "issued_on_en": today.strftime("%d %B %Y"),
                 "expiry_on_bn": format_gregorian_bn(expiry),
                 "expiry_on_en": expiry.strftime("%d %B %Y"),
-                "validity_months": _validity_months(),
+                "validity_months_bn": bn_digits(_validity_months()),
             },
             actor=actor,
             name=f"driver_licence_{licence_no}.pdf",

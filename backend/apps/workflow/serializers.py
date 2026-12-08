@@ -287,7 +287,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             return False
         return (
             obj.state in AREA_CORRECTABLE_STATES
-            and approval_selectors.acting_task_for(user, obj) is not None
+            and approval_selectors.verifying_task_for(user, obj) is not None
         )
 
     @extend_schema_field(dict)

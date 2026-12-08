@@ -39,6 +39,7 @@ from apps.person.serializers import PersonWriteSerializer
 from . import limits, upload_quality
 from .enums import LIMIT_COUNTED_TYPES, SUBMITTED_OPEN_STATES, ApplicationType, Channel, Flag
 from .models import Application
+from .required_documents import NAMES as DOCUMENT_NAMES
 from .required_documents import documents_of
 
 # counter paper items an online applicant does not provide: the receipt (fee paid online) and the
@@ -62,6 +63,19 @@ class StepResult:
 def issue(code: str, fld: str = "", **fmt: Any) -> dict[str, Any]:
     bn, en = message_pair(code, **fmt)
     return {"code": code, "field": fld, "message_bn": bn, "message_en": en}
+
+
+def _missing_document(key: str) -> dict[str, Any]:
+    """The paper's name in each language, never its internal key."""
+    name_bn, name_en = DOCUMENT_NAMES.get(key, (key, key))
+    bn = message_pair("DOCUMENT_MISSING", doc=name_bn)[0]
+    en = message_pair("DOCUMENT_MISSING", doc=name_en)[1]
+    return {
+        "code": "DOCUMENT_MISSING",
+        "field": f"items.{key}",
+        "message_bn": bn,
+        "message_en": en,
+    }
 
 
 NEUTRAL_REFUSAL = "CITIZEN_NEUTRAL_REFUSAL"
@@ -791,7 +805,7 @@ def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:
             ):
                 errors.append(issue("RECEIPT_REQUIRED", "receipt_no"))
         elif doc.required and have < doc.count:
-            errors.append(issue("DOCUMENT_MISSING", f"items.{doc.key}", doc=doc.key))
+            errors.append(_missing_document(doc.key))
     warnings = []
     if not any(it["key"] == "fitness_cert" for it in items):
         warnings.append(warning(Flag.MISSING_FITNESS))

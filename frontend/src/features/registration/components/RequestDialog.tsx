@@ -38,7 +38,7 @@ export function RequestDialog({ kind, endpoint, citizen = false, onClose, onDone
       ? Boolean(consent) && (Boolean(nid.replace(/\D/g, '')) || Boolean(personId.trim()))
       : kind === 'CANCEL'
         ? reason.trim().length > 0
-        : true
+        : reason !== 'LOST' || gd.trim().length > 0
 
   const submit = () => {
     setBusy(true)
@@ -123,6 +123,7 @@ export function RequestDialog({ kind, endpoint, citizen = false, onClose, onDone
               <TextField
                 label={t('request.gd')}
                 value={gd}
+                required={reason === 'LOST'}
                 onChange={(e) => setGd(e.target.value)}
                 dir="ltr"
               />

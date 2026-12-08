@@ -302,6 +302,29 @@ def test_the_post_visit_approval_needs_the_visit_the_checklists_and_a_quota(
     ).exists()
 
 
+def test_the_visit_and_checklists_wait_for_the_document_approval(
+    admin, citizen, person, speedometer, officer, trio
+):
+    app = submitted(admin, citizen, person, speedometer)
+    forward(officer, app)
+    round_ = round_of(app)
+    assert round_.purpose == "DOCUMENTS"
+    committees.schedule_visit(  # booking ahead stays allowed
+        actor=trio["SECRETARY"], round=round_, day=timezone.localdate(), location="শ্যামপুর"
+    )
+    for refused in (
+        lambda: committees.record_visit(actor=trio["SECRETARY"], round=round_, status="DONE"),
+        lambda: checklists.start_run(actor=trio["SECRETARY"], application=app, kind="FACTORY"),
+    ):
+        with pytest.raises(BusinessRuleError) as early:
+            refused()
+        assert early.value.code == "VISIT_BEFORE_DOCUMENTS"
+    vote_all(round_, trio)
+    committees.decide(actor=trio["CHAIR"], round=round_, decision="APPROVE")
+    committees.record_visit(actor=trio["SECRETARY"], round=round_of(app), status="DONE")
+    checklists.start_run(actor=trio["SECRETARY"], application=app, kind="FACTORY")
+
+
 def test_only_the_member_secretary_records_the_visit_and_not_before_its_day(
     admin, citizen, person, speedometer, officer, trio
 ):

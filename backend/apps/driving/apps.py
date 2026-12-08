@@ -27,6 +27,7 @@ class DrivingConfig(AppConfig):
             clean=application_form.clean_sections,
             check=application_form.check_complete,
             eligible=services.assert_person_eligible,
+            on_submit=services.open_driver_profile,
         )
         application_issue.register_issuer(ApplicationType.DRIVING_LICENCE, issue.on_issue_stage)
         gates.register()  # X6.2: the gate of the exam stage

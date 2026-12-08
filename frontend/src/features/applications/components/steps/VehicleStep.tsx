@@ -123,6 +123,7 @@ interface ChassisInfo {
 /** Everything the chassis record says, read only (filled in when the chassis is picked). */
 function ChassisDetails({ info }: { info: ChassisInfo | undefined }) {
   const { t } = useTranslation('applications')
+  const { t: tf } = useTranslation('fleet')
   const lang = useLang()
   if (!info) return null
   const n = (v: string | number) => (lang === 'bn' ? toBnDigits(String(v)) : String(v))
@@ -136,7 +137,7 @@ function ChassisDetails({ info }: { info: ChassisInfo | undefined }) {
     ['model', info.model],
     ['chassisNo', info.chassis_no],
     ['motorNo', info.motor_no],
-    ['year', info.manufacture_year ? n(info.manufacture_year) : ''],
+    ['year', info.manufacture_year ? n(info.manufacture_year).replace(/,/g, '') : ''],
     ['colour', info.colour],
     ['seats', n(info.seat_capacity)],
     ['passengers', n(info.passenger_capacity)],
@@ -146,7 +147,7 @@ function ChassisDetails({ info }: { info: ChassisInfo | undefined }) {
       'battery',
       info.battery
         ? [
-            info.battery.type,
+            tf(`battery.types.${info.battery.type}`, { defaultValue: info.battery.type }),
             info.battery.count > 1 ? `× ${n(info.battery.count)}` : '',
             info.battery.capacity_ah ? `${n(info.battery.capacity_ah)} Ah` : '',
             info.battery.voltage_v ? `${n(info.battery.voltage_v)} V` : '',

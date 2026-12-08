@@ -82,27 +82,26 @@ def test_dev_users_get_their_roles_once(kc):
     }
     assert roles == {
         "admin@dscc.local": [("super_admin", "ALL")],
-        "officer@dscc.local": [("officer", "OP_ZONE")],
+        "officer@dscc.local": [("officer", "ALL")],
         "approver.z1@dscc.local": [("cro", "OP_ZONE")],
         "e2e.officer@dscc.local": [("dscc_admin", "ALL")],
         "operator@dscc.local": [("data_entry_operator", "OFFICE")],
-        # the approval chain users (P3.2), all in zone Z3
-        "reviewer@dscc.local": [("officer", "OP_ZONE")],
-        "inspector@dscc.local": [("police_inspector", "OP_ZONE")],
-        "traffic@dscc.local": [("police_countersigner", "OP_ZONE")],
-        "approver@dscc.local": [("cro", "OP_ZONE")],
+        # the approval chain users (P3.2): all zones by default (ADR-X91); only
+        # approver.z1@ is limited to a zone, the example of the optional limit
+        "reviewer@dscc.local": [("officer", "ALL")],
+        "inspector@dscc.local": [("police_inspector", "ALL")],
+        "traffic@dscc.local": [("police_countersigner", "ALL")],
+        "approver@dscc.local": [("cro", "ALL")],
         "police@dscc.local": [("police_viewer", "ALL")],
         "police.admin@dscc.local": [("police_admin", "ALL")],
         "manufacturer.admin@dscc.local": [("manufacturer_admin", "ALL")],
     }
     from apps.geo.models import OpZone
 
-    z3 = OpZone.objects.get(code="Z3").pk
     z1 = OpZone.objects.get(code="Z1").pk
-    assert UserRole.objects.get(user__email="officer@dscc.local").scope_ids == [z3]
     assert UserRole.objects.get(user__email="approver.z1@dscc.local").scope_ids == [z1]
-    for email in ("reviewer", "inspector", "traffic", "approver"):
-        assert UserRole.objects.get(user__email=f"{email}@dscc.local").scope_ids == [z3]
+    for email in ("officer", "reviewer", "inspector", "traffic", "approver"):
+        assert UserRole.objects.get(user__email=f"{email}@dscc.local").scope_ids == []
     hq = Office.objects.get(code="HQ").pk
     assert UserRole.objects.get(user__email="operator@dscc.local").scope_ids == [hq]
     assert effective_access(User.objects.get(email="e2e.officer@dscc.local")).has("user.manage")

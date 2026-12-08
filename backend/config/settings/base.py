@@ -448,6 +448,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # record a fake payment (development and tests only); anything else disables the mock endpoint
 PAYMENT_MODE = env.str("PAYMENT_MODE", default="mock")
 
+# TEMPORARY (ADR-X93): lets the System setting DEMO_ANY_INSPECTION_DATE take effect; off in prod.py
+DEMO_DATES_POSSIBLE = True
+
 # P4.2 real payment channels: off unless enabled AND credentials are set
 # (docs/integrations/PAYMENTS.md).
 # Credentials come from the environment only; nothing here has a real value.

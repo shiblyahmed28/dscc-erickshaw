@@ -81,7 +81,6 @@ export interface CreateBody extends PersonBody {
   /** Optional: a person can be added without a NID. */
   nid?: string
   as_owner: boolean
-  as_driver: boolean
 }
 
 export interface SimilarQuery {
@@ -132,7 +131,7 @@ export function usePersonActions(id: string) {
   return {
     verifyNid: useMutation({ mutationFn: () => post<PersonDetail>('verify-nid/'), ...done }),
     profiles: useMutation({
-      mutationFn: (b: { owner?: boolean; driver?: boolean }) => post<PersonDetail>('profiles/', b),
+      mutationFn: (b: { owner?: boolean }) => post<PersonDetail>('profiles/', b),
       ...done,
     }),
     addDocument: useMutation({
@@ -159,12 +158,8 @@ export function usePersonActions(id: string) {
       ...done,
     }),
     updateDriver: useMutation({
-      mutationFn: (b: {
-        blood_group?: string
-        brta_licence_no?: string
-        brta_licence_expiry?: string | null
-        training_status?: string
-      }) => apiFetch<DriverRow>(`${ROOT}/drivers/${id}/`, { method: 'PATCH', body: b }),
+      mutationFn: (b: { blood_group?: string; training_status?: string }) =>
+        apiFetch<DriverRow>(`${ROOT}/drivers/${id}/`, { method: 'PATCH', body: b }),
       ...done,
     }),
   }

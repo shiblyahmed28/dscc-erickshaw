@@ -247,7 +247,9 @@ describe('Request dialog', () => {
         onClose={() => {}}
       />,
     )
-    await user.type(screen.getByLabelText('থানার জিডি নম্বর (হারালে)'), 'GD-12')
+    // a lost plate cannot be asked for without the police GD number (ADR-X92)
+    expect(screen.getByRole('button', { name: 'অনুরোধ জমা দিন' })).toBeDisabled()
+    await user.type(screen.getByLabelText(/থানার জিডি নম্বর/), 'GD-12')
     await user.click(screen.getByRole('button', { name: 'অনুরোধ জমা দিন' }))
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/vehicles/v1/requests/', {

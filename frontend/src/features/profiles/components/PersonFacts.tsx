@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { NidValue } from '@/features/person/components/NidValue'
 import { NidCheckPanel } from '@/features/person/nidCheck/NidCheckPanel'
 import { useNidChecks } from '@/features/person/nidCheck/useNidChecks'
+import { useAccess } from '@/shared/auth/useAccess'
 import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import type { OwnerSummary } from '../types'
@@ -15,7 +16,9 @@ export function PersonFacts({ p, family = true }: { p: PersonBlock; family?: boo
   const { t: tp } = useTranslation('person')
   const lang = useLang()
   const n = (v: number) => formatNumber(v, lang)
-  const checks = useNidChecks(p.person_id, Boolean(p.nid))
+  // the API's read permission for a person: others (a police inspector) would only get a 403
+  const mayRead = useAccess().hasAny('page.owners', 'page.drivers')
+  const checks = useNidChecks(p.person_id, Boolean(p.nid) && mayRead)
   return (
     <>
       <dl className="m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -79,6 +79,12 @@
     "education_certificate": "Education certificate"
   },
   "exam": {
+    "state": {
+      "ISSUED": "Waiting for a time",
+      "EXAM_SCHEDULED": "Exam booked",
+      "EXAM_FAILED": "Failed — retake",
+      "EXAM_PASSED": "Passed"
+    },
     "title": "Driving licence — the exam",
     "subtitle": "Give the applicant a time at an exam centre, fill the score sheet and record the result.",
     "none": "No driving application is waiting for an exam here.",

@@ -146,7 +146,7 @@
     "primary": "Primary garage",
     "garageSaved": "Garage assigned",
     "none": "No garages available.",
-    "noDrivers": "No drivers found."
+    "noDrivers": "No person found."
   },
   "garages": {
     "title": "Garages & charging",

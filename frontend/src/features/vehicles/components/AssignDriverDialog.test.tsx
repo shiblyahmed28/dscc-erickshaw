@@ -56,7 +56,7 @@ describe('AssignDriverDialog', () => {
   it('posts the driver, shift and start date and closes on success', async () => {
     const onClose = vi.fn()
     mocks.apiFetch.mockImplementation((url: string) =>
-      url.startsWith('/person/drivers/')
+      url.startsWith('/person/persons/') // ADR-X89: any person may be named
         ? Promise.resolve({ count: 1, results: [DRIVER] })
         : Promise.resolve({}),
     )
@@ -74,7 +74,7 @@ describe('AssignDriverDialog', () => {
   it('shows the server conflict message in Bangla inside the dialog and stays open', async () => {
     const onClose = vi.fn()
     mocks.apiFetch.mockImplementation((url: string) => {
-      if (url.startsWith('/person/drivers/'))
+      if (url.startsWith('/person/persons/'))
         return Promise.resolve({ count: 1, results: [DRIVER] })
       return Promise.reject(conflict)
     })

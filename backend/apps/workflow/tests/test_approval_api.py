@@ -118,6 +118,24 @@ def test_verifying_documents_nid_and_link_needs_an_open_task_on_the_application(
     )  # a counter application has no citizen account to verify
 
 
+def test_a_police_stage_gives_no_right_to_verify_the_dscc_documents(case):
+    """ADR-X88: the documents are DSCC's to verify; the inspector's own open task gives nothing."""
+    app = case["app"]
+    officer, inspector = case["users"]["officer"], case["users"]["police_inspector"]
+    verify_docs(app)
+    api(officer).post(f"{T}{open_task(app, 'officer').pk}/approve/", {}, format="json")
+    task = open_task(app, "police_inspector")
+    detail = api(inspector).get(f"{T}{task.pk}/").json()
+    assert detail["can_act"] is True and detail["can_verify"] is False
+    doc = ApplicationDocument.objects.filter(application=app, file__isnull=False).first()
+    base = f"/api/v1/workflow/applications/{app.pk}/"
+    for url in (f"documents/{doc.pk}/verify/", "verify-link/", "recheck/"):
+        sent = api(inspector).post(base + url, {"status": "REJECTED"}, format="json")
+        assert sent.status_code == 403, url
+    doc.refresh_from_db()
+    assert doc.status == "VERIFIED"
+
+
 def test_reject_needs_both_reasons_and_the_final_step(case):
     task = open_task(case["app"])
     r = case["users"]["officer"]

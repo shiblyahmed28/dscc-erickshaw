@@ -190,9 +190,14 @@ def test_the_licensing_roles_of_revision_x_are_dscc_roles_with_their_pages():
     by_code = {r.code: r for r in DEFAULT_ROLES}
     needs = {
         "licence_verification_officer": {"application.verify_documents", "approval.act"},
-        "dl_examiner": {"appointment.schedule", "checklist.fill"},
+        "dl_examiner": {"appointment.schedule", "checklist.fill", "approval.act"},
         "dl_issuing_officer": {"approval.act", "page.licences"},
-        "garage_inspector": {"page.garages", "appointment.schedule", "checklist.fill"},
+        "garage_inspector": {
+            "page.garages",
+            "appointment.schedule",
+            "checklist.fill",
+            "approval.act",
+        },
         "licence_issuer": {"approval.act", "page.licences"},
     }
     for code, permissions in needs.items():
@@ -201,3 +206,26 @@ def test_the_licensing_roles_of_revision_x_are_dscc_roles_with_their_pages():
         assert permissions <= role.permissions, code
         # no money, no user or settings administration
         assert not {p for p in role.permissions if p.startswith(("payment.", "user.", "settings."))}
+
+
+def test_every_role_a_default_policy_names_can_act_on_its_stage():
+    """ADR-X84: a stage whose role lacks ``approval.act`` can only be finished by an
+    administrator. The garage site visit and the driving exam were like that until 2026-12-08."""
+    from apps.workflow.management.commands import seed_policies as policies
+
+    chains = [policies.NEW_REGISTRATION]
+    chains += [policies._licence_chain(t, fee) for t, _bn, _en, fee in policies.LICENCE_CHAINS]
+    named = {
+        step["role"]
+        for chain in chains
+        for step in chain
+        if step.get("role") and step["stage_kind"] == policies.StageKind.TASK
+    }
+    by_code = {r.code: r for r in DEFAULT_ROLES}
+    assert {"garage_inspector", "dl_examiner"} <= named
+    missing = sorted(
+        code
+        for code in named
+        if not {"approval.act", "page.approvals"} <= by_code[code].permissions
+    )
+    assert missing == []

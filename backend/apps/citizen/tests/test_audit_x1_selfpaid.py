@@ -56,6 +56,7 @@ def test_a_citizen_receipt_number_pays_nothing(issued, owner_user, kind):
         buyer.save(update_fields=["nid_hash"])
     else:
         body["reason"] = "LOST"
+        body["gd_number"] = "GD-1"
     client = APIClient()
     client.force_authenticate(owner_user)
     vehicle = issued["reg"].vehicle_id

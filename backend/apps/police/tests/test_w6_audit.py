@@ -321,3 +321,21 @@ def test_a_failed_application_says_why_a_reinspection_cannot_start(
     assert reason() == "REINSPECTION_NOT_ALLOWED"
     allow_reinspection()
     assert reason() == "REINSPECTION_BOOKING_REQUIRED"
+
+
+def test_the_demonstration_aid_allows_a_past_inspection_time(
+    world, division, place, django_user_model
+):
+    """TEMPORARY (ADR-X93)."""
+    police = officer(django_user_model, "police_inspector", division)
+    app = paid_app(world, division)
+    slot = slot_of(place, day=tomorrow(1))
+    booking = services.request_booking(actor=world.actor, application=app, slot_id=slot.pk)
+    later = selectors.when(slot.date, slot.start_time) + timedelta(minutes=5)
+    definition = settings_registry.get_def("DEMO_ANY_INSPECTION_DATE")
+    assert definition is not None
+    settings_store.save_current("DEMO_ANY_INSPECTION_DATE", True, group=definition.group)
+    with time_machine.travel(later, tick=False):
+        services.confirm(actor=police, booking=booking)
+    booking.refresh_from_db()
+    assert booking.status == "CONFIRMED"

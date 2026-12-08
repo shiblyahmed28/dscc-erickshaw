@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDemoDates } from '@/shared/auth/useDemoDates'
 import { ManufacturerSections } from '@/features/manufacturing/components/ManufacturerSections'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -228,7 +229,8 @@ function Secretary({ round }: { round: CommitteeRoundDetail }) {
   const scheduled = round.visits.find((v) => v.status === 'SCHEDULED')
   const moving = scheduled !== undefined
   // from its day on, the member-secretary says whether the visit took place (X5.2)
-  const due = scheduled !== undefined && scheduled.date <= todayIso()
+  const demoDates = useDemoDates()
+  const due = scheduled !== undefined && (demoDates || scheduled.date <= todayIso())
   return (
     <section className={box} aria-labelledby="committee-secretary">
       <h2 id="committee-secretary" className="m-0 text-base font-semibold">
@@ -251,7 +253,7 @@ function Secretary({ round }: { round: CommitteeRoundDetail }) {
               <Input
                 id={id}
                 type="date"
-                min={todayIso()}
+                min={demoDates ? undefined : todayIso()}
                 className="min-h-11"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}

@@ -53,6 +53,7 @@ export interface ApprovalTask {
   sla_state: SlaState
   paused: boolean
   can_act: boolean
+  can_verify?: boolean
   decided_at: string | null
   comment: string
   created_at: string

@@ -154,6 +154,9 @@ NAMES: dict[str, tuple[str, str]] = {
     "manufacturer.model_licensed": ("মডেল ও কোটা অনুমোদিত", "Model and quota approved"),
     "licence.expiring": ("লাইসেন্সের মেয়াদ শেষ হচ্ছে", "Licence ending soon"),  # X3.1
     "licence.expired": ("লাইসেন্সের মেয়াদ শেষ", "Licence expired"),
+    "licence.suspended": ("লাইসেন্স স্থগিত", "Licence suspended"),
+    "licence.reinstated": ("লাইসেন্স পুনর্বহাল", "Licence reinstated"),
+    "licence.cancelled": ("লাইসেন্স বাতিল", "Licence cancelled"),
     # ---- X6.1: the driving licence (the learner permit)
     "driving.fee_due": ("শিক্ষানবিশ ফি পরিশোধের আহ্বান", "Learner permit fee due"),
     "driving.returned": ("শিক্ষানবিশ আবেদন ফেরত", "Learner permit application returned"),
@@ -215,6 +218,9 @@ DYNAMIC_EMITS: dict[str, frozenset[str]] = {
     "police/jobs.py": frozenset({"booking.reminder_day", "booking.reminder_soon"}),
     "licensing/committees.py": frozenset(  # X3.4
         {"committee.round_opened", "committee.decided"}
+    ),
+    "licensing/services.py": frozenset(  # the holder is told of a status change
+        {"licence.suspended", "licence.reinstated", "licence.cancelled"}
     ),
     "licensing/appointments.py": frozenset(  # X3.3
         {"appointment.scheduled", "appointment.changed", "appointment.cancelled"}

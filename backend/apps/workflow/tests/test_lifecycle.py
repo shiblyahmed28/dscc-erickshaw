@@ -281,6 +281,8 @@ def test_the_checks_are_stored_at_submit(world):
         "DOC_QUALITY",
     }
     assert results["AGE"] == "PASS" and results["DUPLICATE"] == "PASS"
+    # the chassis this submit has just reserved is free for it (found by the manual walk)
+    assert results["CHASSIS_FREE"] == "PASS"
     assert results["NID_MOCK"] in ("WARN", "PASS")  # not verified yet in this world
 
 
@@ -301,6 +303,11 @@ def test_a_later_request_has_its_own_number_and_links_to_the_original(world, adm
     assert req.application_no.startswith("DPL-") and req.kind == "DUPLICATE_PLATE"
     assert req.root_application_id == app.pk
     assert req.state not in (S.DRAFT, "SUBMITTED")
+    # the officer sees what they are approving: why, and the police GD (found by the manual walk)
+    from apps.workflow import service_view
+
+    shown = {r["key"]: r["after"] for r in service_view.describe(req, staff=True)["rows"]}
+    assert shown == {"reason": "LOST", "gd_number": "GD-1"}
 
 
 def test_seed_policies_replaces_an_old_new_registration_chain_as_a_new_version():

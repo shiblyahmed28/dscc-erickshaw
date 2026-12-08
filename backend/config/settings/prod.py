@@ -2,6 +2,7 @@ from .base import *
 from .base import env
 
 DEBUG = False
+DEMO_DATES_POSSIBLE = False  # demonstration aids never run in production (hard rule 18)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
 # An install reached over plain HTTP (demo, or TLS ended by a proxy that does not forward the

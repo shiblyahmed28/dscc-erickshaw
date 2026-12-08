@@ -241,3 +241,12 @@ def raise_flag(application: Any, flag: str, *, actor: Any = None, request: Any =
 
 
 AGE_FLAG = Flag.AGE_CHECK
+
+
+def open_driver_profile(app: Any, actor: Any) -> None:
+    """A person gets a driver profile when they apply for a driving licence, and only then
+    (ADR-X89)."""
+    from apps.person import services as person_services
+
+    if app.applicant_person is not None:
+        person_services.ensure_driver_profile(actor=actor, person=app.applicant_person)

@@ -316,6 +316,17 @@ def test_a_zone_officer_previews_only_vehicles_of_their_zone(issued, django_user
     assert api(mine).post(SEARCH_URL, term, format="json").json()["results"]
 
 
+def test_the_police_inspector_reads_cases_and_changes_none(db):
+    """ADR-X88: the inspector files cases, so they read them; managing stays the case officer's."""
+    from apps.iam.models import Role
+
+    codes = set(
+        Role.objects.get(code="police_inspector").permissions.values_list("code", flat=True)
+    )
+    assert {"violation.record", "case.view"} <= codes
+    assert "case.manage" not in codes
+
+
 def test_filing_screens_need_violation_record(issued, django_user_model, grant):
     reader = django_user_model.objects.create_user(
         "x41-reader@dscc.local", "pw-12345-test", user_type="STAFF"
@@ -547,7 +558,7 @@ def test_an_unpaid_fine_blocks_the_vehicles_services(
             actor=clerk,
             type=ApplicationType.DUPLICATE_PLATE,
             registration=issued["reg"],
-            data={"reason": "LOST"},
+            data={"reason": "LOST", "gd_number": "GD-1"},
         )
     assert exc.value.code == "FINE_UNPAID_BLOCKS"
     # the owner gets the neutral text: no case, no reason

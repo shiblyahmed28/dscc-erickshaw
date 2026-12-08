@@ -139,20 +139,6 @@ function Detail({ person }: { person: PersonDetail }) {
                   {t('detail.makeOwner')}
                 </Button>
               )}
-              {person.is_driver ? null : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    void run(
-                      () => actions.profiles.mutateAsync({ driver: true }),
-                      'detail.profileSaved',
-                    )
-                  }
-                >
-                  {t('detail.makeDriver')}
-                </Button>
-              )}
             </div>
           </Can>
         </div>

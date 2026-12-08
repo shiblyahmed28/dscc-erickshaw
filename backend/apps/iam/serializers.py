@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.core import demo
+
 from .enums import Language, Theme
 from .models import User
 from .selectors import ALL_SCOPE, effective_access, is_super_admin, valid_today_q
@@ -14,6 +16,7 @@ class MeSerializer(serializers.ModelSerializer[User]):
     roles = serializers.SerializerMethodField()
     unit = serializers.SerializerMethodField()
     contacts = serializers.SerializerMethodField()
+    demo_any_inspection_date = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -30,6 +33,7 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "roles",
             "unit",
             "contacts",
+            "demo_any_inspection_date",
             "user_type",
             "preferred_language",
             "preferred_theme",
@@ -39,6 +43,10 @@ class MeSerializer(serializers.ModelSerializer[User]):
             "is_super_admin",
         ]
         read_only_fields = fields
+
+    def get_demo_any_inspection_date(self, obj: User) -> bool:
+        """TEMPORARY (ADR-X93): the screens then offer past dates and early completion."""
+        return demo.any_inspection_date()
 
     def get_permissions(self, obj: User) -> list[str]:
         return sorted(effective_access(obj).permissions)

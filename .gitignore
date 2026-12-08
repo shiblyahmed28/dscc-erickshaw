@@ -58,3 +58,5 @@ docs/geo/source/bdg_admin_boundaries.geojson/
 # not part of the product (W0.2)
 claude-code-autopilot/
 *.local.txt
+# local test findings with test-user passwords (never committed)
+MANUAL_TEST.md

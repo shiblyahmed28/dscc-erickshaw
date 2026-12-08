@@ -22,7 +22,7 @@ OFFENCES: tuple[tuple[str, str, str, str], ...] = (
     ("R19-NOREG", "নিবন্ধন ছাড়া গাড়ি চালানো", "Driving without registration", "500"),
     ("R19-OVERSPEED", "অতিরিক্ত গতিতে গাড়ি চালানো", "Over speeding", "1000"),
     ("R19-PASSENGER", "অধিক যাত্রী বহন", "Carrying too many passengers", "500"),
-    ("R19-BATTERY", "অনুমোদিত ছাড়া ব্যাটেরি ব্যবহার", "Unauthorised battery", "750"),
+    ("R19-BATTERY", "অনুমোদিত ছাড়া ব্যাটারি ব্যবহার", "Unauthorised battery", "750"),
     ("R19-MOTOR", "মোটর বা কাঠামো পরিবর্তন", "Modified motor/structure", "1500"),
     ("R19-AREA", "নিষিদ্ধ এলাকায় গাড়ি চালানো", "Driving in prohibited area", "1000"),
     ("R19-DANGEROUS", "ঝুঁকিপূর্ণ গাড়ি চালানো", "Dangerous driving", "2000"),

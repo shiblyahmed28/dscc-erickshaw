@@ -409,3 +409,11 @@ def test_items_seven_and_eight_print_the_built_address(
     ctx = form1.build_context(app)
     assert ctx["present_address"].endswith("ওয়ার্ড নং ১৫")
     assert ctx["permanent_address"] == "গ্রাম কাজীপুর, কুমিল্লা"
+
+
+def test_every_registration_paper_has_a_name_for_its_message():
+    """Manual testing: the Bangla message read "প্রয়োজনীয় নথি নেই: photo"."""
+    from apps.workflow import required_documents as rd
+
+    keys = {d.key for papers in rd.REQUIRED.values() for d in papers}
+    assert keys <= set(rd.NAMES)

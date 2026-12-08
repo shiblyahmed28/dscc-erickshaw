@@ -40,6 +40,22 @@ OWNER_NAME_FIELDS = ("name_bn", "name_en")
 NAME_PROOF = RequiredDocument("name_proof", DocType.OTHER, subtype="NAME_PROOF", required=False)
 REQUEST_FEE = RequiredDocument("fee_receipt", DocType.FEE_RECEIPT, required=False, needs_file=False)
 
+# what a message calls each paper of a registration application: (Bangla, English)
+NAMES: dict[str, tuple[str, str]] = {
+    "nid_copy": ("সত্যায়িত এনআইডি কপি", "attested NID copy"),
+    "photo": ("পাসপোর্ট সাইজ ছবি (২টি)", "two passport-size photos"),
+    "signature": ("আপনার স্বাক্ষরের ছবি", "picture of your signature"),
+    "fee_receipt": ("ফি রশিদ", "fee receipt"),
+    "signed_form": ("স্বাক্ষরিত ফরম", "signed form"),
+    "fitness_cert": ("ফিটনেস সনদ", "fitness certificate"),
+    "buet_clearance": ("বুয়েটের ছাড়পত্র", "BUET clearance"),
+    "insurance": ("বিমা", "insurance"),
+    "ownership_consent": ("মালিকানা হস্তান্তরের সম্মতিপত্র", "signed consent to the transfer"),
+    "gd_copy": ("জিডির কপি", "copy of the general diary"),
+    "name_proof": ("নাম পরিবর্তনের প্রমাণ", "proof of the new name"),
+    "vehicle_proof": ("গাড়িটি আপনার, তার প্রমাণ", "proof that the vehicle is yours"),
+}
+
 _COMMON = (NID_COPY, PHOTO, SIGNATURE, FEE_RECEIPT, SIGNED_FORM, FITNESS, BUET, INSURANCE)
 # Rule 4(13): an e-rickshaw already on the road has no sale from an approved model, so the
 # applicant shows how it is theirs (X1.4, ADR-X21)

@@ -13,6 +13,14 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ---
 
+## Remove or switch off before go-live
+
+- [ ] **TEMPORARY, change before go-live (ADR-X93, the human, 2026-12-08):** the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`) is **ON in the dev database**, for full end-to-end demonstrations in one sitting.
+  - Off by default in a new database; switch it in the System settings screen (super administrator). The production settings ignore it (`DEMO_DATES_POSSIBLE = False` in `config/settings/prod.py`).
+  - While on: past or today's times can be booked (police fitness, garage site visit, driving exam, factory visit); a visit or exam booking can be marked done before its day; a police booking can be marked no-show early.
+  - Not covered by it: `DL_RETAKE_WAIT_DAYS` (retake wait, set it to 0 for a demo and back to 7); lists of published slots still start from today.
+  - To remove it altogether: `apps/core/demo.py` and its uses, `DEMO_DATES_POSSIBLE`, the setting in the registry, `demo_any_inspection_date` in `/iam/me/`, `shared/auth/useDemoDates.ts`.
+
 ## Reviews due at the end of the current phase (ADR-X38)
 
 - X4: done 2026-12-03 (audit and the independent review of X4.1; `docs/reports/audit-phase-X4.md`).
@@ -1216,6 +1224,64 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ---
 
 ## Follow-ups
+
+### New from manual testing (2026-12-08)
+Every flow of `MANUAL_TESTING.md` was walked in a browser; the fixed bugs are in CHANGELOG `[Manual testing]` (the `garage_inspector`/`dl_examiner` bug is fixed, ADR-X84). Open:
+
+**Decisions of the human (2026-12-08, ADR-X88):**
+- [x] 1. The police can no longer verify DSCC documents, NID, citizen link, garage or area (answer: yes).
+- [x] 2. Police may open any licence application, with NID and details: stays as it is, no change.
+- [x] 3. The garage inspector may keep the driving exam access that the shared permissions give: no change.
+- [x] 4. The police inspector now reads the cases on the vehicle profile (`case.view`, read only).
+- [x] 5. The garage site visit stage needs the visit done and the checklists passed before approval.
+- [x] 6. "নিবন্ধন ফি-মুক্ত (তফসিল-২)" removed from the Blue Book cover (the registration fee is not free).
+- [ ] After pulling on a server: `seed_roles --add-missing` (decision 4); Blue Books printed earlier keep the old line until printed again.
+
+**Requests of the human (2026-12-08, ADR-X89):**
+- [x] Every generated PDF in Bangla only; English only where the stored value is English.
+- [x] No "not a BRTA driving licence" line on the driving licence and learner permit.
+- [x] Garage and charging point licences print the premises and the owner (name, NID …).
+- [x] Driver profile only from a driving licence application; the profile shows the applications; old ones carry a warning.
+- [x] Blue Book cases: checked, every case of a registration or vehicle is listed (no change). If a case is missing for you, send its number.
+- [x] The human: no "BRTA" anywhere in the system, SMS and e-mail included (ADR-X90).
+- [ ] `seed_starter` demo drivers have profiles without applications (they show the warning).
+- [ ] After pulling on a server: `manage.py remake_pdfs` (old licence PDFs and Blue Books).
+
+**Defects left open (low):**
+- [ ] History reasons are raw English on Bangla pages ("paid INV-…", "ONLINE", "no application fee is due", "Issued").
+- [ ] During a garage site visit the state reads "ইস্যুর অপেক্ষায়"; a driving application with only a permit reads "লাইসেন্স ইস্যু হয়েছে".
+- [ ] Citizen pages call `/citizen/notifications/` before the token is ready after a full reload (401); a decided approval task is re-fetched once (404; the page now says the task is finished).
+- [ ] "My approvals" opens on "Mine (0)" while the work is under "Unclaimed".
+- [ ] After a passed exam "Give a time" is still shown, and "Record the attempt" stays on sheets already recorded (the server refuses).
+- [ ] The driving form is not pre-filled from the citizen's profile; the officer's applicant block shows no mobile for it.
+- [ ] Latin digits in a few Bangla texts (date proposals "তারিখ 1/2/3", "18 বছর", slot counts and times); booking date inputs have no minimum; the police place box starts on an unlabelled blank.
+- [x] Offence seed spelling "ব্যাটেরি" → "ব্যাটারি" (migration `enforcement/0011`).
+- [ ] The registration approval page offers two pairs of approve/reject buttons to the countersigner.
+- [ ] Existing citizen profiles without contacts are not back-filled (ADR-X87).
+
+**The earlier "not tested" list** is dealt with in the fresh-database walk below.
+
+### Fresh-database walk (2026-12-08, second walk; ADR-X90, ADR-X91)
+Fixed bugs: CHANGELOG `[Fresh-database walk]`.
+
+**Questions, decided with best judgment as the human asked (ADR-X92):**
+- [x] Factory visit: booking stays open; done and checklists wait for the document approval.
+- [x] Inspection before the booked day: stays allowed.
+- [x] GD number compulsory for a lost plate or Blue Book.
+- [x] Licence holder told of suspension, reinstatement and cancellation, with the reason.
+- [x] Mushak-6.3 serial: unchanged (treasury to confirm the format).
+
+**Open (low):**
+- [ ] After the learner permit the citizen's status reads "licence issued" although the exam is still to come.
+- [ ] Between document verification and the site visit a garage application reads "awaiting issue".
+- [ ] The licence-issue stage has no task in "My approvals" (the issuer finds it in Applications); that list's filters offer registration states and types only.
+- [ ] The driver profile lists a driving application twice (its own section and "Applications").
+- [ ] A person named as driver without a driver profile cannot be chosen as the identified driver of a case (by the rule), and driver reports leave them out.
+- [ ] A fresh installation has no area (mahalla) list; load the areas before go-live. Ward options read "ওয়ার্ড ১ · ওয়ার্ড ১".
+- [ ] `seed_starter` warns that invented signature files are not in storage.
+- [ ] After pulling on a server: `make migrate`, `seed_roles --add-missing`, `seed_templates`, `seed_settings`, `manage.py remake_pdfs`.
+
+**Not walked by hand** (covered by automated tests only): ownership transfer, refunds and reconciliation, adding a model or quota, chassis import, return-and-resubmit, rejection and appeal, fitness renewal, accidents, report exports, citizen account administration, a zone-limited user.
 
 ### New from XR-2 — the review of X6.1–X6.3 (2026-12-07)
 Deferred (low or a design decision; details in `docs/reports/review-XR-2.md`):

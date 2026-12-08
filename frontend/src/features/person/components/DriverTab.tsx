@@ -6,7 +6,7 @@ import { Can } from '@/shared/auth/Can'
 import { Button } from '@/shared/components/ui/button'
 import { toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { Field, selectClass, TextField } from '@/features/iam/components/fields'
+import { Field, selectClass } from '@/features/iam/components/fields'
 import { usePersonActions } from '../api/personApi'
 import type { DriverProfile } from '../types'
 
@@ -20,8 +20,6 @@ export function DriverTab({ personId, profile }: { personId: string; profile: Dr
   const apiError = useApiError()
   const actions = usePersonActions(personId)
   const [blood, setBlood] = useState(profile.blood_group)
-  const [licence, setLicence] = useState(profile.brta_licence_no)
-  const [expiry, setExpiry] = useState(profile.brta_licence_expiry ?? '')
   const [training, setTraining] = useState(profile.training_status)
 
   const submit = async (e: FormEvent) => {
@@ -29,8 +27,6 @@ export function DriverTab({ personId, profile }: { personId: string; profile: Dr
     try {
       await actions.updateDriver.mutateAsync({
         blood_group: blood,
-        brta_licence_no: licence,
-        brta_licence_expiry: expiry || null,
         training_status: training,
       })
       toast.success(t('driver.saved'))
@@ -66,17 +62,6 @@ export function DriverTab({ personId, profile }: { personId: string; profile: Dr
           </select>
         )}
       </Field>
-      <TextField
-        label={t('driver.licence')}
-        value={licence}
-        onChange={(e) => setLicence(e.target.value)}
-      />
-      <TextField
-        label={t('driver.licenceExpiry')}
-        type="date"
-        value={expiry}
-        onChange={(e) => setExpiry(e.target.value)}
-      />
       <Field label={t('driver.training')}>
         {(id) => (
           <select

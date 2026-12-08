@@ -81,8 +81,6 @@ PERSON_FIELDS = (
 )
 DRIVER_FIELDS = (
     "blood_group",
-    "brta_licence_no",
-    "brta_licence_expiry",
     "training_status",
 )
 _SNAPSHOT = (

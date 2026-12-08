@@ -129,7 +129,7 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/person/owners/` | GET | persons with an owner profile (`page.owners`) | P2.1 |
 | `/person/owners/{id}/summary/` | GET | `page.owners`. `{person, over_limit_flag, nid_meter{count,limit,mode,level OK\|AT_LIMIT\|OVER}, vehicles[] (in scope), hidden_vehicle_count, garages[], drivers[], is_driver, applications[], totals:null (P4)}`; since W8.2 also `renewals[]{request_no, registration_no, vehicle_id, status, period_start, period_end}` (the `REN-…` years billed to this owner, for vehicles in the caller's scope, no money, newest first, at most 50); vehicles in other zones are only counted. Mounted under `/person/` but implemented in `fleet` (needs vehicles) | P2.4 |
 | `/person/drivers/` | GET | persons with a driver profile, incl. blood group, training, card status (`page.drivers`) | P2.1 |
-| `/person/drivers/{person_id}/` | PATCH | driver profile fields `blood_group, brta_licence_no, brta_licence_expiry, training_status` (`person.edit`) | P2.1 |
+| `/person/drivers/{person_id}/` | PATCH | driver profile fields `blood_group, training_status` (`person.edit`) | P2.1 |
 | `/person/drivers/{id}/summary/` | GET | `page.drivers`. `{person, driver_no, blood_group, licence{…,expired}, training_status, trainings[], card{card_no,status,issued_on,history[],can_reissue}, vehicles[] (in scope, with shift and driver_is_owner), hidden_vehicle_count, is_owner, applications[]}` | P2.4 |
 | `/person/drivers/{id}/issue-card/` | POST | `{reason?, previous_status?: LOST\|REVOKED}` (`driver.issue_card`) → 201 `{id, card_no, version, issued_on, status, status_reason}`; a re-issue needs `reason` (422 `REASON_REQUIRED`) and keeps the old card as history; 422 `DRIVER_PROFILE_REQUIRED`, `PERSON_TOO_YOUNG_DRIVER`. Audited `ISSUE` | P2.4 |
 | `/person/drivers/{id}/card-pdf/` | GET | `page.drivers`; `?version=` for an older card. `{url, expires_at, card_no, version, status}` (5-minute link); 404 `CARD_NOT_FOUND` | P2.4 |
@@ -1078,8 +1078,8 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/geo/garages/{pk}/vehicles/` | GET | `page.garages` or `page.map` |
 | `/api/v1/geo/lookup/areas/` | GET | IsAuthenticated |
 | `/api/v1/geo/lookup/wards/` | GET | IsAuthenticated |
-| `/api/v1/geo/op-zones/` | GET | `page.map` or `page.settings` |
-| `/api/v1/geo/op-zones/geojson/` | GET | `page.map` or `page.settings` |
+| `/api/v1/geo/op-zones/` | GET | `page.map` or `page.settings` or `page.dashboard` or `page.zone_dashboard` |
+| `/api/v1/geo/op-zones/geojson/` | GET | `page.map` or `page.settings` or `page.dashboard` or `page.zone_dashboard` |
 | `/api/v1/geo/op-zones/{pk}/` | GET | `page.map` or `page.settings` |
 | `/api/v1/geo/op-zones/{pk}/` | PUT | `settings.geo_manage` |
 | `/api/v1/geo/op-zones/{pk}/` | PATCH | `settings.geo_manage` |
@@ -1107,7 +1107,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/geo/slow-areas/{pk}/` | GET | `page.map` or `page.settings` |
 | `/api/v1/geo/slow-areas/{pk}/` | PUT | `settings.geo_manage` |
 | `/api/v1/geo/slow-areas/{pk}/` | PATCH | `settings.geo_manage` |
-| `/api/v1/geo/wards/` | GET | `page.map` or `page.settings` or `page.licences` |
+| `/api/v1/geo/wards/` | GET | `page.map` or `page.settings` or `page.dashboard` or `page.zone_dashboard` or `page.licences` |
 | `/api/v1/geo/wards/assign/` | POST | `settings.geo_manage` |
 | `/api/v1/geo/wards/geojson/` | GET | `page.map` or `page.settings` |
 | `/api/v1/geo/wards/{pk}/` | GET | `page.map` or `page.settings` |

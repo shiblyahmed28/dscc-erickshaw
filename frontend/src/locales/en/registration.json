@@ -64,7 +64,7 @@
     "reason": "Reason",
     "lost": "Lost",
     "damaged": "Damaged",
-    "gd": "Police GD number (if lost)",
+    "gd": "Police GD number (required if lost)",
     "newOwnerNid": "New owner's NID",
     "newOwnerId": "New owner (person id, officers only)",
     "consent": "The current owner's signed consent",

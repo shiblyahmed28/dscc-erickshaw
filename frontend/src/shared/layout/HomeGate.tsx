@@ -14,7 +14,9 @@ export function HomeGate({ children }: { children: ReactNode }) {
   const access = useAccess()
   const me = useMe()
   if (!access.ready && !access.isError) return <LoadingState />
-  if (!access.ready || access.hasAny('page.dashboard')) return <>{children}</>
+  // ADR-X85: the dashboard counts the whole city, so it is not a manufacturer's home
+  const maker = me.data?.organisation?.kind === 'MANUFACTURER' && me.data?.is_super_admin !== true
+  if (!access.ready || (access.hasAny('page.dashboard') && !maker)) return <>{children}</>
   if (access.hasAny('page.committee')) return <Navigate to="/committee" replace />
   const first = visibleGroups(
     OFFICER_MENU,

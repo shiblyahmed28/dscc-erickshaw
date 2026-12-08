@@ -123,7 +123,7 @@ def test_the_driver_card_cannot_be_applied_for_any_more(actor, driver_person):
         apply_driver_licence(
             actor=actor,
             person=driver_person,
-            data={"brta_licence_no": "BRTA-12345"},
+            data={},
         )
     assert exc.value.code == "DRIVER_CARD_RETIRED"
 

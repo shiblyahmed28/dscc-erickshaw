@@ -91,8 +91,6 @@ class VehicleOwnerBlock(ProfilePersonBlock):
 class VehicleDriverBlock(ProfilePersonBlock):
     assignment_id = s.UUIDField()
     shift = s.CharField()
-    brta_licence_no = s.CharField(allow_blank=True)
-    brta_licence_expiry = s.DateField(allow_null=True)
     since = s.DateField()
     driver_is_owner = s.BooleanField()
 
@@ -181,6 +179,7 @@ class ProfileEmployedDriver(s.Serializer[Any]):
     name_en = s.CharField(allow_blank=True)
     shift = s.CharField()
     vehicle_id = s.UUIDField()
+    has_driver_profile = s.BooleanField()
 
 
 class ProfileRenewalRow(s.Serializer[Any]):
@@ -205,12 +204,6 @@ class OwnerSummary(s.Serializer[Any]):
     applications = ProfileApplicationRow(many=True)
     renewals = ProfileRenewalRow(many=True)  # W8.2
     totals = s.JSONField(allow_null=True)  # P4
-
-
-class ProfileLicence(s.Serializer[Any]):
-    brta_licence_no = s.CharField(allow_blank=True)
-    brta_licence_expiry = s.DateField(allow_null=True)
-    expired = s.BooleanField()
 
 
 class ProfileDrivingLicence(s.Serializer[Any]):
@@ -255,12 +248,19 @@ class DriverVehicleRow(ProfileVehicleRow):
     driver_is_owner = s.BooleanField()
 
 
+class DriverLicenceApplicationRow(s.Serializer[Any]):
+    id = s.UUIDField()
+    application_no = s.CharField()
+    state = s.CharField()
+    submitted_at = s.DateTimeField()
+
+
 class DriverSummary(s.Serializer[Any]):
     person = ProfilePersonBlock()
+    licence_applications = DriverLicenceApplicationRow(many=True)
     driver_no = s.CharField()
     driver_profile_id = s.UUIDField()
     blood_group = s.CharField(allow_blank=True)
-    licence = ProfileLicence()
     driving_licence = ProfileDrivingLicence(allow_null=True)  # X6.3
     training_status = s.CharField()
     trainings = ProfileTrainingRow(many=True)

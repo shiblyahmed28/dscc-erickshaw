@@ -209,8 +209,8 @@ def test_overturned_without_another_approver_reopens_unrestricted_and_says_so(
     assert task.excluded_user is None and "No other eligible approver" in done.decision_note
 
 
-def test_the_decision_letter_names_the_outcome_in_both_languages(
-    case, django_user_model, person, object_store
+def test_the_decision_letter_names_the_outcome_in_bangla(
+    case, django_user_model, person, object_store, pdf_html
 ):
     appeal, _ = file(case, django_user_model)
     done = appeals.decide_appeal(
@@ -220,8 +220,9 @@ def test_the_decision_letter_names_the_outcome_in_both_languages(
     done.refresh_from_db()
     pages = PdfReader(io.BytesIO(object_store[done.letter_file.object_key])).pages
     text = " ".join(" ".join(p.extract_text().split()) for p in pages)
-    assert done.appeal_no in text and "REJECTION UPHELD" in text and "Rejection stands." in text
-    assert "final" in text
+    page = pdf_html("appeal_letter")
+    assert done.appeal_no in text and "প্রত্যাখ্যান বহাল" in page and "Rejection stands." in page
+    assert "চূড়ান্ত" in page and "REJECTION UPHELD" not in page  # ADR-X89
 
 
 # ------------------------------------------------------------------ API

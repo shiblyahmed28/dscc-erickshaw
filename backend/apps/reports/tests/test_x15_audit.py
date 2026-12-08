@@ -80,7 +80,7 @@ def test_cases_are_those_of_the_case_list_and_stay_in_the_division(
     assert [r["case_no"] for r in rows] == ["CASE-X15-1"]
 
 
-@pytest.mark.parametrize("role", ["police_inspector", "auditor"])
+@pytest.mark.parametrize("role", ["police_countersigner", "auditor"])
 def test_a_page_permission_alone_opens_no_case_or_accident_report(person, role):
     user = person(role, scope="ALL")
     assert not datasets.can_access_dataset(user, "CASES")

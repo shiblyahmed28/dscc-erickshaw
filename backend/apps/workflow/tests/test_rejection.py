@@ -65,17 +65,20 @@ def test_the_deadlines_always_land_on_a_working_day():
             assert calendar.is_working_day(calendar.add_working_days(start, n))
 
 
-def test_the_letter_names_the_application_both_reasons_and_the_appeal_deadline(
-    rejected, object_store
+def test_the_letter_names_the_application_the_reason_and_the_appeal_deadline(
+    rejected, object_store, pdf_html
 ):
     app = rejection.generate_rejection_letter(rejected["app"].pk)
     assert app.rejection_letter_file_id and app.rejection_letter_issued_at
     text = text_of(object_store, app.rejection_letter_file)
-    assert app.application_no in text and "Notice of Rejection" in text
-    assert REASON_EN in text and "OWNER" in text
-    from apps.compliance.documents import date_en
+    page = pdf_html("rejection_letter")
+    assert app.application_no in text and "প্রত্যাখ্যানের নোটিশ" in page
+    from apps.compliance.documents import date_bn
 
-    assert date_en(letters.appeal_deadline(app)) in text and "10 working days" in text
+    # the Bangla reason, never both (ADR-X89)
+    assert REASON_BN in page and REASON_EN not in page
+    assert date_bn(letters.appeal_deadline(app)) in page and "১০ কার্যদিবসের" in page
+    assert "Notice of Rejection" not in page and "working days" not in page
     reader = PdfReader(io.BytesIO(object_store[app.rejection_letter_file.object_key]))
     fonts = {
         f.get_object().get("/BaseFont", "") for f in reader.pages[0]["/Resources"]["/Font"].values()

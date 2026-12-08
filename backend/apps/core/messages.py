@@ -2250,6 +2250,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
     ),
     "COMMITTEE_SEAT_ENDED": ("আসনটি আগেই শেষ হয়েছে।", "The seat has ended already."),
     "ROUND_NOT_OPEN": ("পর্যায়টি আর খোলা নেই।", "The round is no longer open."),
+    "VISIT_BEFORE_DOCUMENTS": (
+        "কমিটি নথি অনুমোদন করার পর কারখানা পরিদর্শন সম্পন্ন ও চেকলিস্ট পূরণ করা যায়।",
+        "The factory visit and its checklists wait until the committee approves the documents.",
+    ),
+    "REQUEST_GD_REQUIRED": (
+        "হারিয়ে গেলে থানার জিডি নম্বর দিতে হবে।",
+        "Give the police GD number for a lost plate or Blue Book.",
+    ),
     "ROUND_NOT_CURRENT": (
         "পরিদর্শন শুধু আবেদনের সর্বশেষ পর্যায় থেকে (চালু কমিটির) নির্ধারণ করা যায়।",
         "The visit is set only from the application's latest round, of an active committee.",

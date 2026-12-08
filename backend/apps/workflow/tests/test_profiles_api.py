@@ -46,11 +46,11 @@ OWNER_KEYS = {
     "totals",
 }
 DRIVER_KEYS = {
+    "licence_applications",
     "person",
     "driver_no",
     "driver_profile_id",  # X4.1: "File case" on the driver's page names the driver profile
     "blood_group",
-    "licence",
     "driving_licence",  # X6.3: the DSCC driving licence of the driver
     "training_status",
     "trainings",
@@ -172,7 +172,6 @@ def test_vehicle_profile_has_the_frozen_keys_and_empty_later_phase_parts(staff, 
         "driver_no",
         "nid",
         "age",
-        "brta_licence_no",
         "marital_status",
         "dependants_count",
         "education",
@@ -301,7 +300,7 @@ def test_driver_summary_has_card_history_scoped_vehicles_and_owner_link(staff, c
     assert body["card"]["status"] == "NOT_ISSUED" and body["card"]["history"] == []
     od = get(z9, f"/api/v1/person/drivers/{city['od'].pk}/summary/").json()
     assert od["is_owner"] is True and od["vehicles"][0]["driver_is_owner"] is True
-    assert od["licence"]["expired"] is False
+    assert "licence" not in od  # ADR-X90: no outside licence on the profile
     assert admin  # the admin issued the data above
 
 

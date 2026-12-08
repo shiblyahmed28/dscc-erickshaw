@@ -47,9 +47,14 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
       id: 'name',
       header: t('list.columns.name'),
       cell: ({ row }) => (
-        <Link to={`/${kind}/${row.original.id}`} className="font-semibold">
-          {pickLang(row.original as unknown as Record<string, unknown>, 'name', lang)}
-        </Link>
+        <span className="flex flex-wrap items-center gap-2">
+          <Link to={`/${kind}/${row.original.id}`} className="font-semibold">
+            {pickLang(row.original as unknown as Record<string, unknown>, 'name', lang)}
+          </Link>
+          {kind === 'drivers' && row.original.has_licence_application === false ? (
+            <StatusChip variant="warning">{t('list.noLicenceApplication')}</StatusChip>
+          ) : null}
+        </span>
       ),
     }),
     col.display({
@@ -114,12 +119,16 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
       <PageHeader
         title={t(`${kind}.title`)}
         subtitle={t(`${kind}.subtitle`)}
+        // a driver profile comes only from a driving licence application, so adding a person
+        // here would add nobody to this list
         actions={
-          <Can perm="person.create">
-            <Button asChild>
-              <Link to="/persons/new">{t('list.add')}</Link>
-            </Button>
-          </Can>
+          kind === 'owners' ? (
+            <Can perm="person.create">
+              <Button asChild>
+                <Link to="/persons/new">{t('list.add')}</Link>
+              </Button>
+            </Can>
+          ) : null
         }
       />
       <form

@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { banglaTag, apiJson } from './helpers'
+import { grantRoles, makeDriver, revokeRoles } from './workflow-helpers'
 
 // 360° profiles (P2.4). The e2e officer has role `admin`, which cannot create vehicles or persons,
 // so the test temporarily gives it the `officer` role and ends that assignment at the end.
@@ -51,7 +52,13 @@ test('vehicle, owner and driver profiles, the driver card and the global search'
     }
     const ownerNid = nid()
     const ownerId = await person('owner', { nid: ownerNid, as_owner: true })
-    const driverId = await person('driver', { as_driver: true })
+    const desk = await grantRoles(page, ['data_entry_operator'])
+    const driverId = await makeDriver(page, {
+      nid: nid(),
+      name_bn: banglaTag(`পরীক্ষা driver ${tag}`),
+      name_en: `E2E driver ${tag}`,
+    })
+    await revokeRoles(page, desk.me, desk.grants)
     const vehicle = await apiJson(page, 'POST', '/fleet/vehicles/', {
       owner_person: ownerId,
       acquired_by: 'MIGRATION',

@@ -197,6 +197,8 @@ def implicit_gates(app: Application, step: ApplicationStep | None = None) -> lis
     """Gates a step always has, whatever its policy step lists: they also hold for applications
     opened before the rule, and an edit of the policy cannot remove them."""
     names = list(_REQUEST_GATES.get(app.type, ()))
+    if step and step.code == "SITE_VISIT" and app.type == ApplicationType.GARAGE_LICENCE:
+        names += ["VISIT_DONE", "CHECKLISTS_PASSED"]  # the visit comes first (ADR-X88)
     if step is not None and step.is_final and app.type in ISSUING_TYPES:
         names.append("GARAGE_APPROVED")
     return names

@@ -137,8 +137,8 @@ class DriverProfile(BaseModel):
     person = models.OneToOneField(Person, on_delete=models.PROTECT, related_name="driver_profile")
     driver_no = models.CharField(max_length=30, unique=True)
     blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, blank=True)
-    brta_licence_no = models.CharField(max_length=40, blank=True)
-    brta_licence_expiry = models.DateField(null=True, blank=True)
+    other_licence_no = models.CharField(max_length=40, blank=True)
+    other_licence_expiry = models.DateField(null=True, blank=True)
     training_status = models.CharField(
         max_length=10, choices=TrainingStatus.choices, default=TrainingStatus.NONE
     )

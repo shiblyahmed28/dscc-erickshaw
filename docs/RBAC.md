@@ -294,13 +294,13 @@ another record.
 | `dscc_admin` | `page.dashboard`, `page.users`, `page.roles`, `page.audit`, `page.settings`, `page.revenue`, `page.applications` | — | `user.manage`, `role.manage`, `audit.view`, `approval.act` | `settings.system`, `settings.police.fitness`, `citizen_account.set_password` |
 | `data_entry_operator` | `page.dashboard`, `page.applications`, `page.owners`, `page.revenue` | `page.users`, `page.roles`, `page.audit`, `page.approvals`, `page.police_dashboard`, `page.manufacturer` | `application.create_counter`, `person.create`, `payment.record_counter` | `approval.act`, `invoice.cancel`, `role.manage` |
 | `officer` | `page.dashboard`, `page.applications`, `page.approvals`, `page.owners`, `page.garages`, `page.chassis_review` | `page.users`, `page.roles`, `page.audit`, `page.police_dashboard`, `page.manufacturer` | `application.verify_documents`, `application.return`, `application.request_clarification`, `person.nid_verify`, `registration.issue_documents` | `registration.approve_final`, `invoice.cancel`, `role.manage`, `fitness.countersign` |
-| `police_inspector` | `page.fitness`, `page.police_bookings`, `page.police_dashboard` | `page.users`, `page.applications`, `page.revenue`, `page.manufacturer` | `inspection.record`, `scan.perform`, `violation.record` | `fitness.countersign`, `approval.escalate` |
+| `police_inspector` | `page.fitness`, `page.police_bookings`, `page.police_dashboard` | `page.users`, `page.applications`, `page.revenue`, `page.manufacturer` | `inspection.record`, `scan.perform`, `violation.record`, `case.view` | `fitness.countersign`, `approval.escalate`, `case.manage` |
 | `police_countersigner` | `page.fitness`, `page.police_dashboard` | `page.users`, `page.applications`, `page.manufacturer` | `fitness.countersign` | `inspection.record` |
 | `cro` | `page.applications`, `page.approvals`, `page.enforcement` | `page.users`, `page.roles`, `page.police_dashboard`, `page.manufacturer` | `registration.approve_final`, `registration.reject`, `approval.escalate`, `registration.suspend`, `appeal.decide` | `invoice.cancel`, `role.manage` |
 | `finance_officer` | `page.revenue`, `page.reports` | `page.users`, `page.applications`, `page.approvals`, `page.police_dashboard`, `page.manufacturer` | `invoice.create`, `invoice.cancel`, `cycle.waive`, `report.revenue`, `finance.refund_decide` | `approval.act`, `registration.approve_final` |
 | `case_officer` | `page.enforcement`, `page.vehicles` | `page.users`, `page.applications`, `page.revenue`, `page.manufacturer` | `case.manage`, `violation.record` | `approval.act`, `invoice.create` |
 | `auditor` | `page.dashboard`, `page.audit`, `page.users`, `page.revenue`, `page.police_dashboard` | — | `audit.view` | `user.manage`, `role.manage`, `approval.act`, `invoice.create`, `payment.record_counter` |
-| `dl_examiner` | `page.appointments`, `page.checklists`, `page.licences` | `page.users`, `page.revenue`, `page.police_dashboard`, `page.manufacturer` | `appointment.schedule`, `checklist.fill` | `approval.act`, `invoice.create` |
+| `dl_examiner` | `page.appointments`, `page.checklists`, `page.licences` | `page.users`, `page.revenue`, `page.police_dashboard`, `page.manufacturer` | `appointment.schedule`, `checklist.fill`, `approval.act` | `application.verify_documents`, `invoice.create` |
 | `committee_member` | `page.committee` | `page.dashboard`, `page.applications`, `page.users` | `committee.vote` | `committee.decide`, `approval.act` |
 
 <!-- END GENERATED: role_matrix -->
@@ -319,10 +319,10 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
 | `dscc_admin` | DSCC administrator | DSCC | 80 | 155 |
 | `cro` | CRO | DSCC | 50 | 40 |
-| `dl_examiner` | Driving examiner | DSCC | 30 | 12 |
+| `dl_examiner` | Driving examiner | DSCC | 30 | 14 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
-| `garage_inspector` | Garage inspector | DSCC | 30 | 13 |
+| `garage_inspector` | Garage inspector | DSCC | 30 | 15 |
 | `licence_issuer` | Licence issuer | DSCC | 30 | 11 |
 | `licence_verification_officer` | Licence verification officer | DSCC | 30 | 15 |
 | `officer` | Officer | DSCC | 30 | 53 |
@@ -332,10 +332,10 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `auditor` | Auditor | DSCC | 0 | 37 |
 | `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 13 |
 | `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 6 |
-| `police_admin` | Police administrator | POLICE | 70 | 45 |
+| `police_admin` | Police administrator | POLICE | 70 | 46 |
 | `police_countersigner` | Police countersigner | POLICE | 40 | 16 |
 | `case_officer` | Case officer | POLICE | 30 | 20 |
-| `police_inspector` | Police inspector | POLICE | 30 | 22 |
+| `police_inspector` | Police inspector | POLICE | 30 | 23 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
 | `super_admin` | Super administrator | SYSTEM | 90 | 161 |
@@ -389,7 +389,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `accident.manage` | enforcement | ACTION | Manage accidents | case_officer, dscc_admin, police_admin |
 | `accident.record` | enforcement | ACTION | Record accident | case_officer, dscc_admin, officer, police_admin |
 | `case.manage` | enforcement | ACTION | Manage cases | case_officer, dscc_admin, police_admin |
-| `case.view` | enforcement | ACTION | View cases | cro, dscc_admin, officer |
+| `case.view` | enforcement | ACTION | View cases | cro, dscc_admin, officer, police_admin, police_inspector |
 | `gps.view_live` | enforcement | ACTION | View live GPS | auditor, case_officer, cro, dscc_admin, police_admin |
 | `gps.view_tracks` | enforcement | ACTION | View GPS tracks | case_officer, dscc_admin, police_admin |
 | `page.enforcement` | enforcement | PAGE | Field & enforcement | auditor, case_officer, cro, dscc_admin, officer, police_admin, police_inspector |
@@ -467,14 +467,14 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `application.verify_documents` | registration | ACTION | Verify documents | dscc_admin, licence_verification_officer, officer |
 | `application.view` | registration | ACTION | View application | collection_desk, cro, data_entry_operator, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, licence_issuer, licence_verification_officer, officer |
 | `application.withdraw` | registration | ACTION | Withdraw application | dscc_admin |
-| `approval.act` | registration | ACTION | Act on approval tasks | collection_desk, cro, dl_issuing_officer, dscc_admin, licence_issuer, licence_verification_officer, officer, police_admin, police_countersigner, police_inspector |
+| `approval.act` | registration | ACTION | Act on approval tasks | collection_desk, cro, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, licence_issuer, licence_verification_officer, officer, police_admin, police_countersigner, police_inspector |
 | `approval.escalate` | registration | ACTION | Escalate task | cro, dscc_admin |
 | `approval.reassign` | registration | ACTION | Reassign task | dscc_admin |
 | `approval.view_all` | registration | ACTION | View all approval tasks | cro, dscc_admin |
 | `document.view` | registration | ACTION | View documents and photos | auditor, case_officer, collection_desk, cro, data_entry_operator, dl_examiner, dl_issuing_officer, dscc_admin, finance_officer, garage_inspector, licence_issuer, licence_verification_officer, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer |
 | `form.mark_legacy_paid` | registration | ACTION | Mark a legacy paper form as paid | dscc_admin |
 | `page.applications` | registration | PAGE | Applications | auditor, collection_desk, cro, data_entry_operator, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, licence_issuer, licence_verification_officer, officer |
-| `page.approvals` | registration | PAGE | My approvals | auditor, collection_desk, cro, dl_issuing_officer, dscc_admin, licence_issuer, licence_verification_officer, officer, police_admin, police_countersigner, police_inspector |
+| `page.approvals` | registration | PAGE | My approvals | auditor, collection_desk, cro, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, licence_issuer, licence_verification_officer, officer, police_admin, police_countersigner, police_inspector |
 | `page.drivers` | registration | PAGE | Driver profiles | auditor, data_entry_operator, dscc_admin, officer |
 | `page.owners` | registration | PAGE | Owner profiles | auditor, collection_desk, data_entry_operator, dscc_admin, officer, police_admin, police_operator, police_viewer |
 | `page.vehicles` | registration | PAGE | E-rickshaw profiles | auditor, case_officer, collection_desk, cro, data_entry_operator, dscc_admin, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer |
@@ -589,7 +589,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `page.checklists` | GET `/api/v1/driving/exam/applications/`<br>GET `/api/v1/driving/exam/applications/{pk}/`<br>GET `/api/v1/licensing/applications/{pk}/options/`<br>GET `/api/v1/licensing/checklist-runs/`<br>GET `/api/v1/licensing/checklist-runs/{pk}/`<br>GET `/api/v1/licensing/checklist-runs/{pk}/pdf/`<br>GET `/api/v1/licensing/checklist-templates/`<br>GET `/api/v1/licensing/checklist-templates/{pk}/` |
 | `page.citizen_accounts` | GET `/api/v1/iam/citizen-accounts/`<br>GET `/api/v1/iam/citizen-accounts/export/`<br>POST `/api/v1/iam/citizen-accounts/search/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/applications/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/cases/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/history/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/invoices/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/licences/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/messages/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/payments/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/sms/`<br>GET `/api/v1/iam/citizen-accounts/{pk}/vehicles/` |
 | `page.committee` | GET `/api/v1/licensing/committee-rounds/`<br>GET `/api/v1/licensing/committee-rounds/{pk}/`<br>GET `/api/v1/licensing/committee-rounds/{pk}/minutes/` |
-| `page.dashboard` | GET `/api/v1/reports/activity/`<br>GET `/api/v1/reports/datasets/`<br>GET `/api/v1/reports/drilldown/{kpi}/`<br>GET `/api/v1/reports/fixed/revenue-by-payee/`<br>GET `/api/v1/reports/kpis/`<br>GET `/api/v1/reports/map-summary/`<br>GET `/api/v1/reports/pipeline/`<br>GET `/api/v1/reports/questions/`<br>GET `/api/v1/reports/saved/`<br>POST `/api/v1/reports/saved/`<br>GET `/api/v1/reports/saved/{pk}/`<br>PATCH `/api/v1/reports/saved/{pk}/`<br>DELETE `/api/v1/reports/saved/{pk}/`<br>POST `/api/v1/reports/saved/{pk}/run/`<br>POST `/api/v1/reports/saved/{pk}/share/`<br>GET `/api/v1/reports/trends/` |
+| `page.dashboard` | GET `/api/v1/geo/op-zones/`<br>GET `/api/v1/geo/op-zones/geojson/`<br>GET `/api/v1/geo/wards/`<br>GET `/api/v1/reports/activity/`<br>GET `/api/v1/reports/datasets/`<br>GET `/api/v1/reports/drilldown/{kpi}/`<br>GET `/api/v1/reports/fixed/revenue-by-payee/`<br>GET `/api/v1/reports/kpis/`<br>GET `/api/v1/reports/map-summary/`<br>GET `/api/v1/reports/pipeline/`<br>GET `/api/v1/reports/questions/`<br>GET `/api/v1/reports/saved/`<br>POST `/api/v1/reports/saved/`<br>GET `/api/v1/reports/saved/{pk}/`<br>PATCH `/api/v1/reports/saved/{pk}/`<br>DELETE `/api/v1/reports/saved/{pk}/`<br>POST `/api/v1/reports/saved/{pk}/run/`<br>POST `/api/v1/reports/saved/{pk}/share/`<br>GET `/api/v1/reports/trends/` |
 | `page.drivers` | GET `/api/v1/person/drivers/`<br>GET `/api/v1/person/drivers/{pk}/card-pdf/`<br>GET `/api/v1/person/drivers/{pk}/licence-pdf/`<br>GET `/api/v1/person/drivers/{pk}/summary/`<br>GET `/api/v1/person/persons/`<br>POST `/api/v1/person/persons/lookup/`<br>POST `/api/v1/person/persons/similar/`<br>GET `/api/v1/person/persons/{pk}/`<br>GET `/api/v1/person/persons/{pk}/documents/`<br>GET `/api/v1/person/persons/{pk}/nid-checks/`<br>GET `/api/v1/person/persons/{pk}/timeline/`<br>GET `/api/v1/person/persons/{pk}/training/`<br>GET `/api/v1/search/`<br>POST `/api/v1/search/` |
 | `page.enforcement` | GET `/api/v1/enforcement/offence-types/`<br>GET `/api/v1/enforcement/offence-types/{pk}/`<br>GET `/api/v1/fleet/vehicles/{pk}/profile/`<br>GET `/api/v1/fleet/vehicles/{pk}/timeline/` |
 | `page.fitness` | GET `/api/v1/compliance/certificates/`<br>GET `/api/v1/compliance/certificates/{pk}/`<br>GET `/api/v1/compliance/certificates/{pk}/pdf/`<br>GET `/api/v1/compliance/checklists/`<br>GET `/api/v1/compliance/checklists/centres/`<br>GET `/api/v1/compliance/checklists/{pk}/`<br>GET `/api/v1/compliance/inspections/`<br>GET `/api/v1/compliance/inspections/{pk}/`<br>GET `/api/v1/compliance/inspections/{pk}/context/`<br>GET `/api/v1/compliance/inspections/{pk}/defect-notice/`<br>GET `/api/v1/fleet/vehicles/{pk}/profile/`<br>GET `/api/v1/fleet/vehicles/{pk}/timeline/` |
@@ -607,7 +607,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `page.speedometers` | GET `/api/v1/manufacturing/speedometers/`<br>GET `/api/v1/manufacturing/speedometers/{pk}/` |
 | `page.users` | GET `/api/v1/iam/offices/`<br>GET `/api/v1/iam/offices/{pk}/`<br>GET `/api/v1/iam/organisations/`<br>GET `/api/v1/iam/organisations/{pk}/`<br>GET `/api/v1/iam/users/`<br>GET `/api/v1/iam/users/{pk}/`<br>GET `/api/v1/iam/users/{pk}/postings/`<br>GET `/api/v1/iam/users/{pk}/profile/`<br>GET `/api/v1/iam/users/{pk}/roles/` |
 | `page.vehicles` | GET `/api/v1/compliance/annual-cycles/`<br>GET `/api/v1/compliance/annual-cycles/{pk}/`<br>GET `/api/v1/fleet/models/`<br>GET `/api/v1/fleet/registrations/`<br>GET `/api/v1/fleet/registrations/{pk}/`<br>GET `/api/v1/fleet/registrations/{pk}/fitness-renewal/`<br>POST `/api/v1/fleet/registrations/{pk}/fitness-renewal/`<br>GET `/api/v1/fleet/registrations/{pk}/history/`<br>POST `/api/v1/fleet/registrations/{pk}/requests/`<br>GET `/api/v1/fleet/vehicles/`<br>GET `/api/v1/fleet/vehicles/check-duplicates/`<br>GET `/api/v1/fleet/vehicles/{pk}/`<br>GET `/api/v1/fleet/vehicles/{pk}/batteries/`<br>GET `/api/v1/fleet/vehicles/{pk}/photos/`<br>GET `/api/v1/fleet/vehicles/{pk}/profile/`<br>GET `/api/v1/fleet/vehicles/{pk}/timeline/`<br>GET `/api/v1/search/` |
-| `page.zone_dashboard` | GET `/api/v1/reports/zone/{code}/` |
+| `page.zone_dashboard` | GET `/api/v1/geo/op-zones/`<br>GET `/api/v1/geo/op-zones/geojson/`<br>GET `/api/v1/geo/wards/`<br>GET `/api/v1/reports/zone/{code}/` |
 | `payment.record_counter` | GET `/api/v1/finance/counter-days/`<br>POST `/api/v1/finance/counter-days/close/`<br>POST `/api/v1/finance/invoices/{pk}/mock-pay/`<br>POST `/api/v1/finance/invoices/{pk}/pay/`<br>POST `/api/v1/finance/payments/bank-deposit/`<br>POST `/api/v1/finance/payments/counter/`<br>POST `/api/v1/finance/payments/pay-order/`<br>POST `/api/v1/finance/payments/{pk}/requery/`<br>POST `/api/v1/finance/payments/{pk}/verify/`<br>POST `/api/v1/finance/refunds/request/`<br>POST `/api/v1/workflow/drafts/{pk}/sell/` |
 | `payment.reverse` | POST `/api/v1/finance/payments/{pk}/reverse/` |
 | `person.create` | POST `/api/v1/person/persons/`<br>POST `/api/v1/person/persons/lookup/`<br>POST `/api/v1/person/persons/similar/`<br>POST `/api/v1/person/persons/{pk}/documents/` |

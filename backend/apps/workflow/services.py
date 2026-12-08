@@ -322,9 +322,7 @@ def _person_kwargs(block: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _resolve_person(
-    actor: Any, block: dict[str, Any], *, as_owner: bool, as_driver: bool, request: Any
-) -> Person:
+def _resolve_person(actor: Any, block: dict[str, Any], *, as_owner: bool, request: Any) -> Person:
     """The existing person of a block, or the new one created now (with the needed profile)."""
     if block["mode"] == "existing":
         person = person_selectors.get_person(block["person_id"])
@@ -332,15 +330,12 @@ def _resolve_person(
             raise BusinessRuleError.from_code("PERSON_NOT_FOUND")
         if as_owner:
             person_services.ensure_owner_profile(actor=actor, person=person, request=request)
-        if as_driver:
-            person_services.ensure_driver_profile(actor=actor, person=person, request=request)
         return person
     data = block["person"]
     return person_services.create_person(
         actor=actor,
         nid=steps.decrypt_nid(data),
         as_owner=as_owner,
-        as_driver=as_driver,
         request=request,
         **_person_kwargs(data),
     )
@@ -375,9 +370,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         today = timezone.localdate()
 
         with _in_step("owner"):
-            owner = _resolve_person(
-                actor, form["owner"], as_owner=True, as_driver=False, request=request
-            )
+            owner = _resolve_person(actor, form["owner"], as_owner=True, request=request)
 
         # the per-NID limit is decided under a lock on the person row (a concurrent submission of
         # the same owner waits here), with the rule mode read now (docs/BUSINESS_RULES.md §6)
@@ -480,9 +473,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                         **{k: entry[k] for k in ("person_id", "person") if k in entry},
                     }
                 )
-                driver = _resolve_person(
-                    actor, block, as_owner=False, as_driver=True, request=request
-                )
+                driver = _resolve_person(actor, block, as_owner=False, request=request)
                 if vehicle is not None:
                     fleet_services.assign_driver(
                         actor=actor,

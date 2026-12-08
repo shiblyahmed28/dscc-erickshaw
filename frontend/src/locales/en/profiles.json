@@ -33,14 +33,15 @@
     "garagesOwned": "Garages owned",
     "driversEmployed": "Drivers employed",
     "card": "Driver ID card",
-    "licence": "Licence and training",
     "drivingLicence": "{{cityShort}} driving licence",
     "trainings": "Training records",
     "drives": "Vehicles driven",
-    "documents": "Documents"
+    "documents": "Documents",
+    "licenceApplications": "Driving licence applications",
+    "training": "Training"
   },
   "owner": {
-    "vehicleCount": "{{count}} vehicle(s) owned",
+    "vehicleCount": "{{n}} vehicle(s) owned",
     "noVehicles": "No vehicles in your area.",
     "status": "Status"
   },
@@ -49,9 +50,6 @@
     "map": "Garage location"
   },
   "driver": {
-    "licenceNo": "BRTA licence no.",
-    "licenceExpiry": "Licence expiry",
-    "licenceExpired": "Licence expired",
     "drivingLicenceNo": "{{cityShort}} driving licence no.",
     "drivingLicenceExpiry": "Driving licence expiry",
     "drivingLicenceExpired": "Driving licence expired",
@@ -64,7 +62,10 @@
       "ENROLLED": "Enrolled",
       "COMPLETED": "Completed"
     },
-    "noVehicles": "Not driving any vehicle in your area."
+    "noVehicles": "Not driving any vehicle in your area.",
+    "noLicenceApplication": "Warning: this driver has no driving licence application.",
+    "noApplications": "No application",
+    "noProfile": "No driver profile"
   },
   "person": {
     "nid": "National ID",

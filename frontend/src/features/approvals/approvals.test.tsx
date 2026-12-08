@@ -8,6 +8,8 @@ import { DecisionPanel } from './components/DecisionPanel'
 import { SlaChip } from './components/SlaChip'
 import InboxPage from './pages/InboxPage'
 import PolicyEditorPage from './pages/PolicyEditorPage'
+import TaskReviewPage from './pages/TaskReviewPage'
+import { ApiError } from '@/shared/api/errors'
 import type { ApprovalTask, ApprovalTaskDetail, Policy, TaskLimits } from './types'
 
 const mocks = vi.hoisted(() => ({
@@ -522,5 +524,31 @@ describe('Policy editor', () => {
     await screen.findByRole('list', { name: 'অনুমোদন নীতি' })
     expect(screen.queryByRole('button', { name: 'নতুন নীতি' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'সম্পাদনা' })).toBeNull()
+  })
+})
+
+describe('a task that is no longer open to the user', () => {
+  it('says it is finished and links to the inbox, not that something went wrong', async () => {
+    as(['approval.act'])
+    mocks.apiFetch.mockRejectedValue(
+      new ApiError({
+        status: 404,
+        type: 'not_found',
+        code: 'not_found',
+        messageBn: 'পাওয়া যায়নি।',
+        messageEn: 'Not found.',
+      }),
+    )
+    renderWithProviders(
+      <Routes>
+        <Route path="/approvals/:id" element={<TaskReviewPage />} />
+      </Routes>,
+      { route: '/approvals/t1' },
+    )
+    expect(await screen.findByText(bnApprovals.review.closed)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: bnApprovals.review.back })).toHaveAttribute(
+      'href',
+      '/approvals',
+    )
   })
 })

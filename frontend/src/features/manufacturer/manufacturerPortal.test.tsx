@@ -174,7 +174,11 @@ describe('Chassis page', () => {
     renderWithProviders(<ManufacturerChassisPage />)
     const rows = await screen.findAllByTestId('chassis')
     expect(rows).toHaveLength(2)
-    expect(screen.getByTestId('missing')).toHaveTextContent('colour')
+    // the server's field names are shown in the user's language, never raw (manual testing)
+    expect(screen.getByTestId('missing')).toHaveTextContent(
+      manufacturer.chassis.missingField.photo_back,
+    )
+    expect(screen.getByTestId('missing')).not.toHaveTextContent('colour')
     const submits = screen.getAllByRole('button', { name: manufacturer.chassis.submit })
     expect(submits[0]).toBeDisabled()
     expect(submits[1]).toBeEnabled()

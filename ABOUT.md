@@ -101,7 +101,7 @@ Citizen account → buy the form → Form-1 → fitness fee and police inspectio
 
 ### Driver licence
 
-- **What the server does:** a counter user with `driver.apply_licence` (officer, data entry operator, DSCC admin) applies for an eligible driver; the request gets its own number (`DLC-…`) and one officer approval; the licence (`DL-YYYY-NNNNNN`) is then issued with a PDF. One active licence per driver. DSCC settings: which items are mandatory (photo, NID, training certificate, medical certificate, BRTA licence, training; **none by default**) and the validity in months (12).
+- **What the server does:** a counter user with `driver.apply_licence` (officer, data entry operator, DSCC admin) applies for an eligible driver; the request gets its own number (`DLC-…`) and one officer approval; the licence (`DL-YYYY-NNNNNN`) is then issued with a PDF. One active licence per driver. DSCC settings: which items are mandatory (photo, NID, training certificate, medical certificate, training; **none by default**) and the validity in months (12).
 - **Not built:** every screen (apply, PDF, licence history); applying from the citizen portal; **a licence fee** (none is configured); expiry, suspension and renewal (the PDF of an expired licence still shows it as active); officers limited to a zone cannot see licence requests.
 - Not the same thing as the **driver identity card**, which works with its screen (issue, re-issue with a reason, card PDF, history).
 
@@ -121,7 +121,7 @@ The DSCC e-rickshaw **learner permit**, a system of its own (`apps/driving`), se
 The **driving licence** itself, and everything that happens to it afterwards.
 
 - **After the exam:** the applicant pays the `DL_LIC` fee, and an issuing officer approves or disapproves with a reason.
-- **The licence:** valid for five years, with the applicant's photo, a QR code and the note *This is not a BRTA driving licence.* It is issued once — a repeat never issues a second one.
+- **The licence:** valid for five years, with the applicant's photo and a QR code. It is issued once — a repeat never issues a second one.
 - **The learner permit** is closed when the driving licence is issued, and stays readable.
 - **A disapproval** rejects the application; the learner permit stays valid, and the applicant may apply again later.
 - **Renewal:** no exam and no retest; the licence runs five years on from the day after its last day. A medical certificate is needed when the setting says so.

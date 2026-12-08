@@ -48,8 +48,7 @@ def _name(user: Any, lang: str) -> str:
 def _designation(user: Any) -> str:
     if user is None:
         return ""
-    parts = [user.designation_bn, user.designation_en]
-    return " / ".join(p for p in parts if p) or str(user.job_role or "")
+    return str(user.designation_bn or user.designation_en or user.job_role or "")
 
 
 def staff_signature_uri(user: Any) -> str:
@@ -131,6 +130,7 @@ def render_certificate(cert: FitnessCertificate, *, actor: Any) -> File:
         "qr_svg": qr_svg,
         "chassis_no": cert.vehicle.chassis_no,
         "inspection_no": insp.inspection_no,
+        "inspected_on_bn": date_bn(timezone.localtime(insp.inspected_at).date()),
         "inspected_on_en": date_en(timezone.localtime(insp.inspected_at).date()),
         "vehicle_desc": vehicle_description(insp),
         "items": [_measure(r) for r in results],
@@ -142,6 +142,12 @@ def render_certificate(cert: FitnessCertificate, *, actor: Any) -> File:
         "countersigner_designation": _designation(cert.countersigned_by),
         "inspector_signature": staff_signature_uri(insp.inspector),
         "countersigner_signature": staff_signature_uri(cert.countersigned_by),
+        "countersigned_at_bn": (
+            f"{date_bn(timezone.localtime(cert.countersigned_at).date())}, "
+            f"{timezone.localtime(cert.countersigned_at):%H:%M}".translate(BN_DIGITS)
+            if cert.countersigned_at
+            else ""
+        ),
         "countersigned_at_en": (
             timezone.localtime(cert.countersigned_at).strftime("%d %B %Y, %H:%M")
             if cert.countersigned_at

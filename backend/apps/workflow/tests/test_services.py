@@ -467,7 +467,8 @@ def test_submit_creates_exactly_the_expected_records(actor, world):
     assert sorted(a.shift for a in assigns) == ["DAY", "NIGHT"] and all(
         a.period.lower == TODAY for a in assigns
     )
-    assert all(a.driver_person.driver_profile.driver_no for a in assigns)
+    # ADR-X89: naming a driver on a registration makes no driver profile
+    assert not any(hasattr(a.driver_person, "driver_profile") for a in assigns)
     # X7.3: the submit creates the owner and the two drivers — three people. The world's garage
     # owner is a fourth, made by the fixture (a garage licence needs a person as its holder).
     assert Person.objects.count() == 4 and Garage.objects.filter(pk=garage.pk).exists()
@@ -654,7 +655,8 @@ def test_the_owner_can_be_the_driver_and_a_picked_garage_keeps_its_own_owner(act
     )
     done = services.submit_application(actor=actor, application=app)
     owner = done.applicant_person
-    assert owner.driver_profile.driver_no and DriverAssignment.objects.get().driver_person == owner
+    assert not hasattr(owner, "driver_profile")  # ADR-X89
+    assert DriverAssignment.objects.get().driver_person == owner
     # X7.3: the world's garage has an owner of its own (a garage licence needs a holder), and
     # the submit does not make the applicant that owner — the garage keeps its own.
     garage_owner = VehicleGarage.objects.get().garage.owner_person

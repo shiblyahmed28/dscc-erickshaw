@@ -102,6 +102,8 @@ export interface MenuItem {
   /** Only for users of this kind of organisation (a permission alone is not enough: an
    * administrator holds every permission, but the manufacturer portal is not theirs). */
   organisationKind?: 'MANUFACTURER'
+  /** Never shown to users of this organisation, whatever they hold (ADR-X85). */
+  hiddenFor?: 'MANUFACTURER'
   /** The module the item belongs to: its group's (the top items report on the city). */
   module: ModuleCode
 }
@@ -129,6 +131,7 @@ const GROUPS: GroupDefinition[] = [
         path: '/',
         icon: LayoutDashboard,
         permission: 'page.dashboard',
+        hiddenFor: 'MANUFACTURER',
         phase: 'P5.2',
         ready: true,
       },

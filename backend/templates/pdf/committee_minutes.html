@@ -27,43 +27,42 @@
 <div class="head">
   {% if city.logo %}<img src="{{ city.logo }}" alt="">{% endif %}
   <div class="org">{{ city.name_bn }}</div>
-  <div>{{ city.name_en }}</div>
-  <div class="title">কমিটি সভার কার্যবিবরণী · Committee minutes</div>
+  <div class="title">কমিটি সভার কার্যবিবরণী</div>
 </div>
 
 <table class="meta">
-  <tr><td class="l">কমিটি / Committee</td><td>{{ committee_bn }} · {{ committee_en }}</td></tr>
-  <tr><td class="l">আবেদন / Application</td><td>{{ application_no }}</td></tr>
-  <tr><td class="l">আবেদনকারী / Applicant</td><td>{{ applicant_bn }}{% if applicant_en %} · {{ applicant_en }}{% endif %}</td></tr>
-  <tr><td class="l">পর্যায় / Round</td><td>{{ number }} · {{ purpose_bn }} · {{ purpose_en }}</td></tr>
-  <tr><td class="l">সিদ্ধান্তের সময় / Decided</td><td>{{ decided_on_bn }} · {{ decided_on_en }}</td></tr>
-  <tr><td class="l">কোরাম / Quorum</td><td>{{ total }} জনের মধ্যে {{ voted }} জন ভোট দিয়েছেন (প্রয়োজন {{ needed }}; {{ percent }}%)</td></tr>
+  <tr><td class="l">কমিটি</td><td>{% firstof committee_bn committee_en %}</td></tr>
+  <tr><td class="l">আবেদন</td><td>{{ application_no }}</td></tr>
+  <tr><td class="l">আবেদনকারী</td><td>{% firstof applicant_bn applicant_en %}</td></tr>
+  <tr><td class="l">পর্যায়</td><td>{{ number }} · {{ purpose_bn }}</td></tr>
+  <tr><td class="l">সিদ্ধান্তের সময়</td><td>{{ decided_on_bn }}</td></tr>
+  <tr><td class="l">কোরাম</td><td>{{ total }} জনের মধ্যে {{ voted }} জন ভোট দিয়েছেন (প্রয়োজন {{ needed }}; {{ percent }}%)</td></tr>
 </table>
 
-<h2>সদস্য ও ভোট / Members and votes</h2>
+<h2>সদস্য ও ভোট</h2>
 <table class="items">
-  <tr><th>নাম / Name</th><th>দায়িত্ব / Seat</th><th>ভোট / Vote</th><th>মন্তব্য / Remarks</th></tr>
+  <tr><th>নাম</th><th>দায়িত্ব</th><th>ভোট</th><th>মন্তব্য</th></tr>
   {% for m in members %}
   <tr>
-    <td>{{ m.name_bn }}<br>{{ m.name_en }}{% if m.designation %}<br>{{ m.designation }}{% endif %}{% if m.organisation_bn %}<br>{{ m.organisation_bn }}{% endif %}</td>
-    <td>{{ m.role_bn }}<br>{{ m.role_en }}</td>
-    <td>{{ m.choice_bn }}<br>{{ m.choice_en }}{% if not m.counted %}<br>(গণনায় ধরা হয়নি · not counted){% endif %}</td>
+    <td>{% firstof m.name_bn m.name_en %}{% if m.designation %}<br>{{ m.designation }}{% endif %}{% if m.organisation_bn %}<br>{{ m.organisation_bn }}{% endif %}</td>
+    <td>{{ m.role_bn }}</td>
+    <td>{{ m.choice_bn }}{% if not m.counted %}<br>(গণনায় ধরা হয়নি){% endif %}</td>
     <td>{{ m.remarks }}</td>
   </tr>
   {% endfor %}
 </table>
 
 <div class="result">
-  সিদ্ধান্ত / Decision: {{ decision_bn }} · {{ decision_en }}
-  {% if quota_en %}<p>অনুমোদিত সংখ্যা / Approved number: {{ quota_bn }} · {{ quota_en }}</p>{% endif %}
+  সিদ্ধান্ত: {{ decision_bn }}
+  {% if quota_bn %}<p>অনুমোদিত সংখ্যা: {{ quota_bn }}</p>{% endif %}
   {% if decision_remarks %}<p>{{ decision_remarks }}</p>{% endif %}
 </div>
 
 {% if attachments %}
-<h2>সংযুক্তি / Attachments</h2>
+<h2>সংযুক্তি</h2>
 <ol>{% for name in attachments %}<li>{{ name }}</li>{% endfor %}</ol>
 {% endif %}
 
-<div class="sign">{{ chair }}{% if chair_designation %}<br>{{ chair_designation }}{% endif %}<br>সভাপতি · Chair</div>
+<div class="sign">{{ chair }}{% if chair_designation %}<br>{{ chair_designation }}{% endif %}<br>সভাপতি</div>
 </body>
 </html>

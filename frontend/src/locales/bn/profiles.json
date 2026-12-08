@@ -33,14 +33,15 @@
     "garagesOwned": "মালিকানাধীন গ্যারেজ",
     "driversEmployed": "নিযুক্ত চালক",
     "card": "চালক পরিচয়পত্র",
-    "licence": "লাইসেন্স ও প্রশিক্ষণ",
     "drivingLicence": "{{cityShort}} ড্রাইভিং লাইসেন্স",
     "trainings": "প্রশিক্ষণের তথ্য",
     "drives": "চালানো যানবাহন",
-    "documents": "নথিপত্র"
+    "documents": "নথিপত্র",
+    "licenceApplications": "ড্রাইভিং লাইসেন্সের আবেদন",
+    "training": "প্রশিক্ষণ"
   },
   "owner": {
-    "vehicleCount": "{{count}}টি যানবাহনের মালিক",
+    "vehicleCount": "{{n}}টি যানবাহনের মালিক",
     "noVehicles": "আপনার এলাকায় কোনো যানবাহন নেই।",
     "status": "অবস্থা"
   },
@@ -49,9 +50,6 @@
     "map": "গ্যারেজের অবস্থান"
   },
   "driver": {
-    "licenceNo": "বিআরটিএ লাইসেন্স নম্বর",
-    "licenceExpiry": "লাইসেন্সের মেয়াদ",
-    "licenceExpired": "লাইসেন্সের মেয়াদ শেষ",
     "drivingLicenceNo": "{{cityShort}} ড্রাইভিং লাইসেন্স নম্বর",
     "drivingLicenceExpiry": "ড্রাইভিং লাইসেন্সের মেয়াদ",
     "drivingLicenceExpired": "ড্রাইভিং লাইসেন্সের মেয়াদ শেষ",
@@ -64,7 +62,10 @@
       "ENROLLED": "ভর্তি",
       "COMPLETED": "সম্পন্ন"
     },
-    "noVehicles": "আপনার এলাকায় কোনো যানবাহন চালাচ্ছেন না।"
+    "noVehicles": "আপনার এলাকায় কোনো যানবাহন চালাচ্ছেন না।",
+    "noLicenceApplication": "সতর্কতা: এই চালকের কোনো ড্রাইভিং লাইসেন্স আবেদন নেই।",
+    "noApplications": "কোনো আবেদন নেই",
+    "noProfile": "চালক প্রোফাইল নেই"
   },
   "person": {
     "nid": "জাতীয় পরিচয়পত্র",

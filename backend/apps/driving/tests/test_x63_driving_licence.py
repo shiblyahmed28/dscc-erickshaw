@@ -201,15 +201,14 @@ def test_a_disapproval_rejects_the_application_and_the_permit_stays_valid(examin
     assert not Licence.objects.filter(source_application=app, kind="DRIVING").exists()
 
 
-def test_the_driving_licence_pdf_says_it_is_not_a_brta_licence(examiner, applicant):
-    """REVISION_X §7: the paper itself says what it is not."""
+def test_the_driving_licence_pdf_carries_no_brta_line(examiner, applicant):
+    """ADR-X89: the human removed the "not a BRTA licence" line from the paper."""
     from apps.licensing import documents as licensing_documents
 
     app = licensed(examiner, applicant)
     licence = Licence.objects.get(source_application=app, kind="DRIVING")
     context = licensing_documents.context(licence)
-    assert context["note_bn"] == "এটি বিআরটিএ ড্রাইভিং লাইসেন্স নয়।"
-    assert context["note_en"] == "This is not a BRTA driving licence."
+    assert context["note_bn"] == "" and context["note_en"] == ""
     assert context["qr"]  # the QR is on the paper
     assert context["title_bn"] == "ই-রিকশা ড্রাইভিং লাইসেন্স"
 
@@ -233,7 +232,7 @@ def test_the_driver_profile_is_created_for_the_holder(examiner, applicant):
 
 
 def test_the_driving_licence_is_shown_on_the_driver_profile(examiner, applicant):
-    """X6.3: the driver's page shows the DSCC driving licence next to the BRTA one."""
+    """X6.3: the driver's page shows the DSCC driving licence."""
     from apps.fleet import profiles
 
     app = licensed(examiner, applicant)

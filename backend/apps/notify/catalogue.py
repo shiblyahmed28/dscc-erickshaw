@@ -1275,6 +1275,19 @@ def _licence_context(payload: dict[str, Any]) -> EventContext | None:
 event("licence.expiring", LICENCE_VARS)(_licence_context)
 
 
+def _licence_status_context(payload: dict[str, Any]) -> EventContext | None:
+    """The licence with the reason the officer gave for this change."""
+    ctx = _licence_context(payload)
+    if ctx is not None:
+        ctx.values["reason"] = str(payload.get("reason", ""))
+    return ctx
+
+
+LICENCE_REASON_VARS = {**LICENCE_VARS, "reason": REASON_VARS["reason"]}
+for _code in ("licence.suspended", "licence.reinstated", "licence.cancelled"):
+    event(_code, LICENCE_REASON_VARS)(_licence_status_context)
+
+
 def _licence_expired_context(payload: dict[str, Any]) -> EventContext | None:
     """The generic expiry message, except for the garage and charging licences: the garage module
     sends its own (``garage.licence_expired``, which names the garage), so the holder gets one

@@ -160,6 +160,9 @@ def test_every_application_type_has_a_next_step_and_a_tracker_in_every_state(app
         app = Application.objects.create(type=app_type, state=state)
         step = next_actions.next_action(app)
         code, party = next_actions.STATE_MAP[state]
+        # ADR-X53/X87: a driving application is ISSUED while only the learner permit exists
+        if app_type == "DRIVING_LICENCE" and state == ApplicationState.ISSUED:
+            code, party = "WAIT_DSCC", "DSCC"
         if state == ApplicationState.DRAFT:
             assert step["code"] == "FILL_FORM"
         elif code == "PAY_FEE":  # no invoice is open here: the answer waits for the office
@@ -225,3 +228,12 @@ def test_every_event_that_gets_the_next_step_declares_it_and_shows_it_in_both_la
     assert {"driving.fee_due", "garage.licence_issued", "booking.confirmed"} <= set(
         defaults.NEXT_STEP_EVENTS
     )
+
+
+def test_a_held_learner_permit_is_not_called_done():
+    """Manual testing: after the learner permit the citizen read "done" with the exam to come."""
+    app = Application.objects.create(type="DRIVING_LICENCE", state=ApplicationState.ISSUED)
+    step = next_actions.next_action(app)
+    assert step["code"] == "WAIT_DSCC" and "exam" in step["text_en"]
+    other = Application.objects.create(type="GARAGE_LICENCE", state=ApplicationState.ISSUED)
+    assert next_actions.next_action(other)["code"] == "DOWNLOAD_LICENCE"

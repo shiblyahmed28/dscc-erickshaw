@@ -202,7 +202,7 @@ export default function ManufacturerProductionPage() {
                   <td className="p-2">{row.chassis_no}</td>
                   <td className="p-2">{row.manufacturer}</td>
                   <td className="p-2">{row.model_name || '—'}</td>
-                  <td className="p-2">{row.status}</td>
+                  <td className="p-2">{t(`reports.statusOptions.${row.status}`, row.status)}</td>
                   <td className="p-2">{row.sale_date ?? '—'}</td>
                   <td className="p-2">{row.buyer_nid || '—'}</td>
                   <td className="p-2">{row.registration_no || '—'}</td>

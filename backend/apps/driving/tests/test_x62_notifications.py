@@ -165,7 +165,7 @@ def test_the_licence_issued_reaches_the_applicant_with_its_number(
     assert sms, channels_of(msgs)
     assert licence.licence_no in sms[0].body
     # the note that says what the licence is not (X8.2: the text message is short English)
-    assert "not a BRTA licence" in sms[0].body, sms[0].body
+    assert "issued" in sms[0].body and "BRTA" not in sms[0].body, sms[0].body  # ADR-X90
 
 
 def test_every_driving_event_goes_to_the_applicant_on_every_channel(

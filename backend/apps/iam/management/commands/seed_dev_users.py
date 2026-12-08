@@ -31,7 +31,7 @@ DEV_USERS: list[dict[str, Any]] = [
         "actions": ["CONFIGURE_TOTP"],
         "role": None,
         "password": True,
-        "rbac": ("officer", "OP_ZONE", "Z3"),
+        "rbac": ("officer", "ALL", None),
     },
     # DEV/TEST ONLY: skips TOTP so e2e tests can sign in (realm role mfa-exempt-e2e)
     {
@@ -64,8 +64,8 @@ DEV_USERS: list[dict[str, Any]] = [
         "password": True,
         "rbac": ("cro", "OP_ZONE", "Z1"),
     },
-    # approval chain users (P3.2), all in operating zone Z3 (the inspector and the countersigner
-    # belong to the Police organisation since W1.1)
+    # approval chain users (P3.2), all zones like every role by default (ADR-X91); the inspector
+    # and the countersigner belong to the Police organisation since W1.1
     *[
         {
             "email": f"{local}@dscc.local",
@@ -75,7 +75,7 @@ DEV_USERS: list[dict[str, Any]] = [
             "actions": ["CONFIGURE_TOTP"],
             "role": None,
             "password": True,
-            "rbac": (role, "OP_ZONE", "Z3"),
+            "rbac": (role, "ALL", None),
         }
         for local, name, role in (
             ("reviewer", "DSCC Officer (reviewer)", "officer"),

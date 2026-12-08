@@ -234,13 +234,13 @@ def test_the_pdf_has_every_field_and_a_pending_watermark_until_the_bin_is_set(ac
     assert ctx["lines"][0]["base_bn"] == "৳ ১০,০০০.০০" and ctx["lines"][0]["vat_bn"] == "৳ ১,৫০০.০০"
     assert ctx["lines"][0]["rate_bn"] == "১৫%" and ctx["total_bn"] == "৳ ১১,৫০০.০০"
     assert ctx["words_bn"] == "এগারো হাজার পাঁচশত টাকা মাত্র"
-    assert "BIN pending" in html and ctx["bin_pending"] is True  # the watermark
-    assert "বাতিল" not in html and '<th class="num">কর<br>Tax</th>' not in html  # Tax hidden at 0
+    assert "বিআইএন অপেক্ষমাণ" in html and ctx["bin_pending"] is True  # the watermark
+    assert "বাতিল" not in html and '<th class="num">কর</th>' not in html  # Tax hidden at 0
     mushak.save_settings(actor=actor, data={"bin": "000000000-0101"})
     done = mushak.generate_pdf(row, actor=actor)
     assert done.serial == row.serial and done.supplier_bin == "0000000000101" and done.pdf_id
     _, html2 = html_of(row)
-    assert "BIN pending" not in html2 and "০০০০০০০০০০১০১" in html2  # the watermark is gone
+    assert 'class="mark pending"' not in html2 and "০০০০০০০০০০১০১" in html2  # the watermark is gone
 
 
 def test_a_cancelled_document_says_so_and_tax_shows_when_charged(actor):
@@ -257,7 +257,7 @@ def test_a_cancelled_document_says_so_and_tax_shows_when_charged(actor):
     mushak.cancel(actor=actor, mushak=row, reason="Wrong buyer")
     ctx, html = html_of(row)
     assert ctx["cancelled"] and "বাতিল" in html and "Wrong buyer" in html
-    assert '<th class="num">কর<br>Tax</th>' in html
+    assert '<th class="num">কর</th>' in html
 
 
 def test_issuing_and_regenerating_make_a_real_pdf_file(actor, django_capture_on_commit_callbacks):

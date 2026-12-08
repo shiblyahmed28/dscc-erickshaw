@@ -93,7 +93,8 @@
   "mine": {
     "title": "My licences",
     "none": "You hold no licence yet.",
-    "pdf": "Download the PDF"
+    "pdf": "Download the PDF",
+    "reason": "Reason"
   },
   "apps": {
     "chooser": {
@@ -107,7 +108,7 @@
         },
         "DRIVING_LICENCE": {
           "title": "Driving licence",
-          "body": "The city's e-rickshaw driver licence (not a BRTA licence)."
+          "body": "The city's e-rickshaw driver licence."
         },
         "GARAGE_LICENCE": {
           "title": "Garage or charging licence",
@@ -127,7 +128,7 @@
       "feeTitle": "Pay the application fee first",
       "feeHelp": "The form opens once the fee is paid.",
       "pay": "Pay the fee",
-      "formHelp": "Add the documents below and submit. The full form for this licence is added soon.",
+      "formHelp": "Add the documents below, then submit.",
       "documents": "Documents",
       "required": "Required",
       "optional": "Optional",
@@ -198,7 +199,13 @@
       "model_photo_front": "Model photo: front",
       "model_photo_back": "Model photo: back",
       "model_photo_left": "Model photo: left side",
-      "model_photo_right": "Model photo: right side"
+      "model_photo_right": "Model photo: right side",
+      "garage_photo_front": "Garage photo: front",
+      "garage_photo_inside": "Garage photo: inside",
+      "garage_photo_chargers": "Photo of the chargers",
+      "garage_photo_meter": "Photo of the meter",
+      "electricity_meter": "Copy of the electricity meter papers",
+      "government_approval": "Government approval"
     },
     "docStatus": {
       "PENDING": "Waiting",

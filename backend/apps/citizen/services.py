@@ -17,6 +17,7 @@ from apps.finance import tax
 from apps.finance.enums import FeeCode, InvoiceStatus
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import Shift
+from apps.iam import contact
 from apps.iam.models import User
 from apps.person import services as person_services
 from apps.person.models import Person
@@ -58,6 +59,16 @@ def _refuse() -> BusinessRuleError:
     return BusinessRuleError.from_code("PROFILE_LINK_FAILED")
 
 
+def _add_account_contacts(fields: dict[str, Any], user: User) -> None:
+    """A new person starts with the contacts the account proved at sign-up: without them the
+    owner has no e-mail or mobile and the handover code cannot be sent (manual testing)."""
+    email = user.email or ""
+    if not fields.get("email") and email and not email.endswith("@" + contact.PLACEHOLDER_DOMAIN):
+        fields["email"] = email
+    if not fields.get("mobile") and user.phone:
+        fields["mobile"] = user.phone
+
+
 def link_or_create_person(
     *, user: User, nid: str, data: dict[str, Any], request: Any = None
 ) -> Person:
@@ -76,6 +87,7 @@ def link_or_create_person(
             raise BusinessRuleError.from_code("PROFILE_ALREADY_LINKED")
         person = Person.objects.select_for_update().filter(nid_hash=digest).first()
         if person is None:
+            _add_account_contacts(fields, locked)
             try:
                 person = person_services.create_person(
                     actor=locked, nid=normalised, request=request, **fields

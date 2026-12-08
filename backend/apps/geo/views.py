@@ -26,6 +26,8 @@ from .models import AdminZone, OpZone, RestrictedRoad, Route, SlowArea, Ward
 
 READ = ("page.map", "page.settings")
 WRITE = "settings.geo_manage"
+# the dashboards filter and draw by zone and ward, so their holders read the zones (ADR-X86)
+CHOOSE = (*READ, "page.dashboard", "page.zone_dashboard")
 
 
 class _Base(viewsets.GenericViewSet):
@@ -74,9 +76,9 @@ class OpZoneViewSet(
     _Base,
 ):
     permission_map = {
-        "list": READ,
+        "list": CHOOSE,
         "retrieve": READ,
-        "geojson": READ,
+        "geojson": CHOOSE,
         "update": WRITE,
         "partial_update": WRITE,
     }
@@ -164,7 +166,7 @@ class WardViewSet(
 ):
     permission_map = {
         # audit X3: the ward filter of the licence list needs the names (scoped like the rest)
-        "list": (*READ, "page.licences"),
+        "list": (*CHOOSE, "page.licences"),
         "retrieve": READ,
         "geojson": READ,
         "update": WRITE,

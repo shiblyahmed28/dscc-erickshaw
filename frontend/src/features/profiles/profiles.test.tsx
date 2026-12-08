@@ -106,8 +106,6 @@ const VEHICLE_PROFILE = {
       }),
       assignment_id: 'a1',
       shift: 'DAY',
-      brta_licence_no: 'L-77',
-      brta_licence_expiry: '2028-01-01',
       since: '2026-11-03',
       driver_is_owner: false,
     },
@@ -115,8 +113,6 @@ const VEHICLE_PROFILE = {
       ...person({ driver_no: 'DRV-2' }),
       assignment_id: 'a2',
       shift: 'NIGHT',
-      brta_licence_no: '',
-      brta_licence_expiry: null,
       since: '2026-11-03',
       driver_is_owner: true,
     },
@@ -172,8 +168,15 @@ function driver(over: Record<string, unknown> = {}) {
   return {
     person: person({ person_id: 'p-drv', name_bn: 'সালাম', driver_no: 'DRV-1', owner_no: null }),
     driver_no: 'DRV-1',
+    licence_applications: [
+      {
+        id: 'dl1',
+        application_no: 'DLA-2026-000006',
+        state: 'ISSUED',
+        submitted_at: '2026-11-01T10:00:00+06:00',
+      },
+    ],
     blood_group: 'O+',
-    licence: { brta_licence_no: 'L-77', brta_licence_expiry: '2028-01-01', expired: false },
     training_status: 'COMPLETED',
     trainings: [],
     card: { card_no: null, status: 'NOT_ISSUED', issued_on: null, history: [], can_reissue: false },
@@ -304,7 +307,6 @@ describe('Vehicle profile', () => {
       '/drivers/p-drv',
     )
     expect(drivers).toHaveTextContent('1987654324567')
-    expect(drivers).toHaveTextContent('L-77')
     expect(screen.queryByText(/999\d{7}/)).toBeNull()
   })
 
@@ -429,6 +431,18 @@ describe('Driver profile', () => {
     )
   })
 
+  it('shows the driving licence applications, and warns when there is none', async () => {
+    as(['page.drivers'])
+    const first = open(driver())
+    expect(await screen.findByText('DLA-2026-000006')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+    first.unmount()
+    open(driver({ licence_applications: [] }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'এই চালকের কোনো ড্রাইভিং লাইসেন্স আবেদন নেই',
+    )
+  })
+
   it('lists the request numbers of the driver', async () => {
     as(['page.drivers'])
     open(
@@ -448,6 +462,8 @@ describe('Driver profile', () => {
       'href',
       '/applications/a1',
     )
+    // the status is words, never the stored code (found by the manual walk)
+    expect(screen.queryByText('COLLECTED')).toBeNull()
   })
 
   it('hides the issue button without the permission', async () => {
@@ -523,15 +539,13 @@ describe('Driver profile', () => {
     )
   })
 
-  it('shows the owner-driver link, an expired licence, and the hidden vehicle count', async () => {
+  it('shows the owner-driver link and the hidden vehicle count', async () => {
     open(
       driver({
-        licence: { brta_licence_no: 'L-1', brta_licence_expiry: '2020-01-01', expired: true },
         hidden_vehicle_count: 1,
       }),
     )
-    expect(await screen.findByText('লাইসেন্সের মেয়াদ শেষ')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'মালিক-চালক' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'মালিক-চালক' })).toHaveAttribute(
       'href',
       '/owners/p-drv',
     )

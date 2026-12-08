@@ -7,6 +7,9 @@ export interface GarageSiteVisitRow {
   id: string
   application_no: string
   state: string
+  /** The open stage's name: the state alone says "awaiting issue" during the visit. */
+  stage_bn: string
+  stage_en: string
   applicant_name: string
   /** What the application asks for: the garage, the charging point, or both. */
   wants_garage: boolean

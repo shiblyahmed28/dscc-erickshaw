@@ -376,8 +376,8 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
 
     def _acting(self, request: Request, app: Application) -> None:
         """Verifying documents, the NID or the citizen link belongs to whoever may act on an open
-        task of this application."""
-        if approval_selectors.acting_task_for(_user(request), app) is None:
+        DSCC task of this application; a police stage does not give it (ADR-X88)."""
+        if approval_selectors.verifying_task_for(_user(request), app) is None:
             raise PermissionDenied()
 
     @extend_schema(request=approval_serializers.DocumentVerifySerializer, responses={200: dict})

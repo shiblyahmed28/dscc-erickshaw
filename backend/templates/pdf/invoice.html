@@ -12,39 +12,37 @@ td.num { text-align: right !important; white-space: nowrap }
 </style></head>
 <body>
 <div class="head">
-  <div class="org">{{ city.name_bn }} · {{ city.name_en }}</div>
-  <h1>চালান · Invoice</h1>
-  <div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬ (সংশোধিত) / S.R.O. 384-Law/2026 as amended</div>
+  <div class="org">{{ city.name_bn }}</div>
+  <h1>চালান</h1>
+  <div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬ (সংশোধিত)</div>
 </div>
 <table class="kv">
-  <tr><td class="k">প্রাপক / Payee</td><td colspan="3">{{ payee_bn }} · {{ payee_en }}</td></tr>
-  <tr><td class="k">চালান নম্বর / Invoice No.</td><td>{{ invoice_no }}</td><td class="k">তারিখ / Date</td><td>{{ issue_bn }} · {{ issue_en }}</td></tr>
-  <tr><td class="k">প্রদানকারী / Payer</td><td>{{ payer_bn }}{% if payer_en %} · {{ payer_en }}{% endif %}{% if nid %}<br>NID {{ nid }}{% endif %}</td><td class="k">পরিশোধের শেষ তারিখ / Due date</td><td>{{ due_bn }} · {{ due_en }}</td></tr>
-  <tr><td class="k">রেফারেন্স / Reference</td><td colspan="3">{{ subject_ref|default:"—" }}</td></tr>
+  <tr><td class="k">প্রাপক</td><td colspan="3">{% firstof payee_bn payee_en %}</td></tr>
+  <tr><td class="k">চালান নম্বর</td><td>{{ invoice_no }}</td><td class="k">তারিখ</td><td>{{ issue_bn }}</td></tr>
+  <tr><td class="k">প্রদানকারী</td><td>{% firstof payer_bn payer_en %}{% if nid %}<br>এনআইডি {{ nid }}{% endif %}</td><td class="k">পরিশোধের শেষ তারিখ</td><td>{{ due_bn }}</td></tr>
+  <tr><td class="k">রেফারেন্স</td><td colspan="3">{{ subject_ref|default:"—" }}</td></tr>
 </table>
 <table class="lines">
-  <tr><th>বিবরণ / Description</th><th class="num">পরিমাণ / Qty</th><th class="num">একক / Unit</th><th class="num">মোট / Amount</th></tr>
+  <tr><th>বিবরণ</th><th class="num">পরিমাণ</th><th class="num">একক</th><th class="num">মোট</th></tr>
   {% for l in lines %}
-  <tr><td>{{ l.bn }}<br><span class="muted">{{ l.en }}</span></td><td class="num">{{ l.qty }}</td><td class="num">{{ l.unit_bn }}<br><span class="muted">{{ l.unit_en }}</span></td><td class="num">{{ l.total_bn }}<br><span class="muted">{{ l.total_en }}</span></td></tr>
+  <tr><td>{% firstof l.bn l.en %}</td><td class="num">{{ l.qty }}</td><td class="num">{{ l.unit_bn }}</td><td class="num">{{ l.total_bn }}</td></tr>
   {% endfor %}
-  <tr><td colspan="3">মূল ফি (ভ্যাট ও করের আগে) / Fee (before VAT and Tax)</td><td class="num">{{ summary.base_bn }}<br><span class="muted">{{ summary.base_en }}</span></td></tr>
-  <tr><td colspan="3">{{ summary.vat_label_bn }} / {{ summary.vat_label_en }}</td><td class="num">{{ summary.vat_bn }}<br><span class="muted">{{ summary.vat_en }}</span></td></tr>
-  {% if summary.show_tax %}<tr><td colspan="3">{{ summary.tax_label_bn }} / {{ summary.tax_label_en }}</td><td class="num">{{ summary.tax_bn }}<br><span class="muted">{{ summary.tax_en }}</span></td></tr>{% endif %}
-  {% if summary.penalty_bn %}<tr><td colspan="3">জরিমানা / Penalty</td><td class="num">{{ summary.penalty_bn }}<br><span class="muted">{{ summary.penalty_en }}</span></td></tr>{% endif %}
-  {% if summary.discount_bn %}<tr><td colspan="3">ছাড় / Discount</td><td class="num">− {{ summary.discount_bn }}<br><span class="muted">− {{ summary.discount_en }}</span></td></tr>{% endif %}
-  <tr class="total"><td colspan="3">মোট প্রদেয় (ভ্যাটসহ) / Total payable (VAT incl.)</td><td class="num">{{ total_bn }}<br>{{ total_en }}</td></tr>
+  <tr><td colspan="3">মূল ফি (ভ্যাট ও করের আগে)</td><td class="num">{{ summary.base_bn }}</td></tr>
+  <tr><td colspan="3">{{ summary.vat_label_bn }}</td><td class="num">{{ summary.vat_bn }}</td></tr>
+  {% if summary.show_tax %}<tr><td colspan="3">{{ summary.tax_label_bn }}</td><td class="num">{{ summary.tax_bn }}</td></tr>{% endif %}
+  {% if summary.penalty_bn %}<tr><td colspan="3">জরিমানা</td><td class="num">{{ summary.penalty_bn }}</td></tr>{% endif %}
+  {% if summary.discount_bn %}<tr><td colspan="3">ছাড়</td><td class="num">− {{ summary.discount_bn }}</td></tr>{% endif %}
+  <tr class="total"><td colspan="3">মোট প্রদেয় (ভ্যাটসহ)</td><td class="num">{{ total_bn }}</td></tr>
 </table>
 <div class="words">
-  <b>কথায়:</b> {{ words_bn }}<br>
-  <b>In words:</b> {{ words_en }}
+  <b>কথায়:</b> {{ words_bn }}
 </div>
-{% if status == "PAID" %}<div class="banner" style="border-color:#0b6b4f;background:#eef7f2;color:#12211b">পরিশোধিত / PAID</div>{% endif %}
+{% if status == "PAID" %}<div class="banner" style="border-color:#0b6b4f;background:#eef7f2;color:#12211b">পরিশোধিত</div>{% endif %}
 <div class="pay">
   <img src="{{ qr_svg }}" alt="">
   <div>
-    <b>পরিশোধের উপায় / How to pay</b><br>
-    অনলাইনে নাগরিক পোর্টালে "বকেয়া" পাতা থেকে অথবা {{ city.short_bn }}-এর কাউন্টারে বা ব্যাংকে। QR কোড স্ক্যান করুন।<br>
-    Online from the "Dues" page of the {{ city.short_en }} citizen portal, or at a {{ city.short_en }} counter or bank. Scan the QR code.
+    <b>পরিশোধের উপায়</b><br>
+    অনলাইনে নাগরিক পোর্টালে "বকেয়া" পাতা থেকে অথবা {{ city.short_bn }}-এর কাউন্টারে বা ব্যাংকে। QR কোড স্ক্যান করুন।
   </div>
 </div>
 <div class="foot">{{ invoice_no }}</div>

@@ -51,7 +51,6 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
       gender: 'MALE',
       mobile: '01712344521',
       as_owner: !driver,
-      as_driver: driver,
     })
     expect(r.status).toBe(201)
     people[label] = (r.data as Id).id

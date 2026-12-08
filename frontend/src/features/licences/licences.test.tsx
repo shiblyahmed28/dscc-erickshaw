@@ -109,6 +109,14 @@ function profile() {
 }
 
 describe('licence screens (X3.1)', () => {
+  it('tells the holder why the licence is suspended', async () => {
+    mocks.apiFetch.mockResolvedValue([
+      { ...ROW, status: 'SUSPENDED', status_reason: 'অগ্নিনির্বাপক যন্ত্রের মেয়াদ শেষ' },
+    ])
+    renderWithProviders(<MyLicencesPage />)
+    expect(await screen.findByText(/অগ্নিনির্বাপক যন্ত্রের মেয়াদ শেষ/)).toBeInTheDocument()
+  })
+
   it('lists licences, links each to its profile and filters by kind', async () => {
     as(['page.licences'])
     const user = userEvent.setup()

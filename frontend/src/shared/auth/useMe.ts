@@ -4,6 +4,8 @@ import { apiFetch } from '@/shared/api/client'
 
 export interface Me {
   id: string
+  /** TEMPORARY (ADR-X93): demonstrations may book past dates and finish visits early. */
+  demo_any_inspection_date?: boolean
   email: string
   full_name_bn: string
   full_name_en: string

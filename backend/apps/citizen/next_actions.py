@@ -16,7 +16,7 @@ from typing import Any
 
 from apps.core import city
 from apps.workflow import transitions
-from apps.workflow.enums import LICENCE_TYPES
+from apps.workflow.enums import LICENCE_TYPES, ApplicationType
 from apps.workflow.enums import ApplicationState as S
 
 logger = logging.getLogger(__name__)
@@ -123,6 +123,56 @@ def target_for(app: Any, code: str, invoice: Any = None) -> str:
     return f"/applications/{app.pk}"
 
 
+def _driving_words(app: Any, state: str) -> tuple[str | None, dict[str, str] | None]:
+    """The driving chain uses two states twice (ADR-X53): ISSUED first means "the learner permit
+    is held, the exam is to come", and LICENCE_FEE_DUE first means the learner fee, before anything
+    was approved. The state's own words would say "done" and "approved" (manual testing)."""
+    if app.type != ApplicationType.DRIVING_LICENCE or state not in (S.ISSUED, S.LICENCE_FEE_DUE):
+        return None, None
+    from apps.driving import issue
+
+    if state == S.ISSUED and issue.driving_licence_of(app) is None:
+        return "WAIT_DSCC", {
+            "bn": "শিক্ষানবিশ অনুমতিপত্র ইস্যু হয়েছে। ড্রাইভিং পরীক্ষার সময় জানানো হবে।",
+            "en": "Your learner permit is issued. You will be told the time of the driving exam.",
+        }
+    if state == S.LICENCE_FEE_DUE and issue.permit_of(app) is None:
+        return None, {
+            "bn": "শিক্ষানবিশ অনুমতিপত্রের ফি পরিশোধ করুন।",
+            "en": "Pay the learner permit fee.",
+        }
+    return None, None
+
+
+def _exam_time(app: Any) -> dict[str, Any]:
+    """When and where the booked driving exam is: "attend at the booked time" alone did not say
+    (manual testing)."""
+    from apps.licensing.enums import AppointmentPurpose, AppointmentStatus
+    from apps.licensing.models import Appointment
+
+    row = (
+        Appointment.objects.filter(
+            application=app,
+            purpose=AppointmentPurpose.DL_EXAM,
+            status=AppointmentStatus.SCHEDULED,
+        )
+        .select_related("place")
+        .order_by("-date")
+        .first()
+    )
+    if row is None:
+        return {}
+    return {
+        "due_at": row.date,
+        "appointment": {
+            "date": row.date,
+            "start_time": row.start_time,
+            "place_bn": row.place.name_bn if row.place else "",
+            "place_en": row.place.name_en if row.place else "",
+        },
+    }
+
+
 def next_action(app: Any, user: Any = None) -> dict[str, Any]:
     """The next step of ``app``: ``code``, texts in both languages, the ``button`` (or ``None``),
     ``due_at`` and ``amount`` when a fee waits, the ``appointment`` when one is booked, and
@@ -136,8 +186,11 @@ def next_action(app: Any, user: Any = None) -> dict[str, Any]:
     else:
         logger.warning("next_action: state %s has no mapping; answering WAIT_DSCC", state)
         code, party = "WAIT_DSCC", DSCC
+    driving_code, driving_text = _driving_words(app, state)
+    if driving_code is not None:
+        code, party = driving_code, DSCC
     title_bn, title_en, button_bn, button_en = CATALOGUE[code]
-    text = transitions.next_action(state)
+    text = driving_text or transitions.next_action(state)
     if state == S.DRAFT and app.submitted_at is not None:
         text = {"bn": "সেবা ফি পরিশোধ করুন।", "en": "Pay the service fee."}
     invoice = _open_invoice(app) if code == "PAY_FEE" else None
@@ -166,6 +219,8 @@ def next_action(app: Any, user: Any = None) -> dict[str, Any]:
     if invoice is not None:
         out["due_at"] = invoice.due_date
         out["amount"] = str(invoice.total - invoice.paid_total)
+    if code == "ATTEND_EXAM":
+        out.update(_exam_time(app))
     if code == "ATTEND_APPOINTMENT" and app.type not in LICENCE_TYPES:
         booking = _booking(app)
         if booking is not None and booking.scheduled_on:

@@ -28,6 +28,11 @@ test.describe('the public homepage', () => {
     await expect(page).toHaveTitle(/ই-রিকশা সেবা পোর্টাল/)
     await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
 
+    // the city emblem in the header, loaded and named
+    const logo = page.locator('img.brand-logo')
+    await expect(logo).toHaveAttribute('alt', 'ঢাকা দক্ষিণ সিটি কর্পোরেশনের প্রতীক')
+    await expect(logo).toHaveJSProperty('naturalWidth', 447)
+
     // four registration cards and the track card
     await expect(page.locator('#service-cards .card')).toHaveCount(5)
     await expect(page.locator('#service-cards')).toContainText('ই-রিকশা নিবন্ধন')
@@ -118,7 +123,7 @@ test.describe('the public homepage', () => {
     await expect(first).not.toHaveAttribute('open', '')
     await first.locator('summary').click()
     await expect(first).toHaveAttribute('open', '')
-    await expect(page.locator('.faq details')).toHaveCount(13)
+    await expect(page.locator('.faq details')).toHaveCount(12)
 
     await page.goto(`${HOME_URL}/pages/contact.html`)
     await expect(page.locator('#contact-details')).not.toBeEmpty()

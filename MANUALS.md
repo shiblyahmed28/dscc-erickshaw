@@ -36,7 +36,7 @@ Contents: 1 Getting started · 2 Roles · 3 Dashboard · 4 Map view · 5 Applica
 | Officer (`officer`) | Processing officer (zone) | Verify documents, return an application, request clarification, check NID; profiles, garages, applications, issue documents. **X10.1: the former Reviewer is part of this role** |
 | Inspector (`police_inspector`) | Fitness inspector (zone) | Record inspections, field scans, violations |
 | Traffic countersigner (`police_countersigner`) | Traffic Division | Countersign fitness certificates |
-| Approver (`cro`) | Final decision maker (zone) | Final approval or rejection, escalation, suspension, appeals |
+| Approver (`cro`) | Final decision maker (all zones, unless limited) | Final approval or rejection, escalation, suspension, appeals |
 | Tax officer (`finance_officer`) | Revenue staff | Invoices, cancellations, waivers, revenue reports, refunds (P4.3) |
 | Enforcement officer (`case_officer`) | Field enforcement (zone) | Cases and actions (P6.2) |
 | Auditor (`auditor`) | Oversight | Read-only everywhere, audit log |
@@ -145,6 +145,8 @@ Draft → Submitted → In review → Approved → Issued. Other paths: Returned
 - *Approver:* documents verified, fee paid, per-owner limit acknowledged if flagged, zone quota available.
 A red message under **Approve** explains exactly what is missing.
 
+The chains in force today (with the licence applications) are listed in [MANUAL_TESTING.md §17](MANUAL_TESTING.md); long inboxes need the search box.
+
 **Deadlines.** 30 working days from submission (holidays and weekends excluded). Overdue applications are counted on the dashboard.
 
 ---
@@ -168,9 +170,9 @@ Status words on a registration: **Valid**, **Expiring**, **Expired**, **Suspende
 
 **Owner profile (`/owners/<id>`).** Identity, all vehicles with status and dues, the **5-vehicle meter** (neutral below the limit, amber at it, red above it — always with text), garages owned, drivers employed, totals paid and outstanding, applications.
 
-**Driver profile (`/drivers/<id>`).** Driver number, ID card status, identity, age, addresses, education, BRTA licence (optional), current vehicles and shifts, history.
+**Driver profile (`/drivers/<id>`).** Driver number, ID card status, identity, age, addresses, education, driving licence applications, current vehicles and shifts, history. A driver profile appears when the person submits a driving licence application; naming someone as a vehicle's driver does not make one. An older profile without an application shows a warning.
 
-**Print.** Each profile prints on A4 without the menu, with a "printed by … on …" line. **Add person / Add e-rickshaw** buttons create records outside the wizard (permission required). Data is never deleted: ownerships, driver assignments and registrations are closed with an end date, so history stays.
+**Print.** Each profile prints on A4 without the menu, with a "printed by … on …" line. **Add person** (Owner profiles) and **Add e-rickshaw** create records outside the wizard (permission required); Driver profiles have no add button, because a profile comes only from a driving licence application. Data is never deleted: ownerships, driver assignments and registrations are closed with an end date, so history stays.
 
 ---
 
@@ -189,9 +191,9 @@ For a **manufacturer's user** (officer portal): add your models; enter chassis b
 
 For **DSCC**: the verification officer opens the chassis review page and verifies, returns or rejects; the CRO then approves or disapproves. A reason is needed for anything but approval. Only approved chassis of a licensed manufacturer can be chosen in an application. The administrator records each maker's licence number, expiry and allowed seats under Settings → Manufacturers & models; the first user of a new manufacturer is added by the super admin.
 
-### 9B. Driver licence (no screen yet, W9.2)
+### 9B. Driving licence (Available, X6)
 
-The server can take a driver-licence application, have an officer approve it and make the licence PDF, but **there is no page for it yet**, no fee, and no renewal or suspension. The **driver identity card** is a different document: issue and re-issue it from the driver's profile.
+The citizen (or the counter) applies, pays the learner fee after submitting, and the licence verification officer approves: the **learner permit** is issued. The examiner books the exam at a published slot, signs the score sheet and records the attempt (or an absence); after a pass the examiner approves the exam stage, the applicant pays the licence fee and the issuing officer decides. The driving licence then replaces the permit. Step by step: [MANUAL_TESTING.md §15](MANUAL_TESTING.md). The **driver identity card** is a different document, issued from the driver's profile.
 
 ---
 
@@ -342,18 +344,14 @@ Scanning a plate's or card's QR opens a link that asks you to sign in. Staff are
 
 ---
 
-## 18. Not built yet (30 Nov 2026)
+## 18. Not built yet (8 Dec 2026)
 
 | Area | What is missing |
 | --- | --- |
-| Garages (W9.1) | photos, approval number, occupancy on screen, freeing places, some capacity rules |
-| Driver licence (W9.2) | all screens, citizen application, fee, expiry, suspension, renewal |
-| Enforcement and accidents (W10) | a form to file a case, accident entry, violation and accident lists on profiles |
-| Demo data and final check (W12) | the demo data set, demo script, end-to-end audit |
 | Real integrations | payment providers, SMS and push providers, real NID service (all are mocks today) |
 | Later phases | security and performance hardening, deployment pipeline, AI assistant, optional GPS |
 
-Sections elsewhere in this manual that still describe older plans (field app, complaints) were replaced by Revision W (`docs/REVISION_W.md`).
+Open defects and questions: `TODO.md`. Sections elsewhere in this manual that still describe older plans (field app, complaints) were replaced by Revision W (`docs/REVISION_W.md`).
 
 ---
 
@@ -424,14 +422,15 @@ TOTP enrolment. The **citizen** user has no password at all — it signs in with
 | `admin@dscc.local` | Super admin | `super_admin`, everything (this is `SUPER_ADMIN_EMAIL`) |
 | `dscc.admin@dscc.local` | DSCC administrator | `dscc_admin`, all of DSCC |
 | `e2e.officer@dscc.local` | The e2e officer | `dscc_admin`, all of DSCC, **TOTP-exempt** (the Keycloak realm role `mfa-exempt-e2e`) — the Playwright suite signs in as this one (`E2E_OFFICER` in `frontend/e2e/helpers.ts`) |
-| `officer@dscc.local` | Processing officer | `officer`, operating zone `Z3` — the profiles, the garages, the applications, the issued documents |
+| `officer@dscc.local` | Processing officer | `officer`, all zones — the profiles, the garages, the applications, the issued documents |
 | `operator@dscc.local` | Counter operator | `data_entry_operator`, office scope `HQ` — files counter applications and takes counter payments |
-| `approver.z1@dscc.local` | Approver | `cro`, operating zone `Z1` — the final approval |
-| `reviewer@dscc.local` | DSCC officer (the former reviewer) | `officer`, zone `Z3` — checks the documents (X10.1: the Reviewer was merged into the Officer) |
-| `inspector@dscc.local` | Police inspector | `police_inspector`, zone `Z3` — the fitness inspection |
-| `traffic@dscc.local` | Police countersigner | `police_countersigner`, zone `Z3` — the countersign |
+| `approver.z1@dscc.local` | Approver | `cro`, operating zone `Z1` only (the example of the optional zone limit) — the final approval |
+| `reviewer@dscc.local` | DSCC officer (the former reviewer) | `officer`, all zones — checks the documents (X10.1: the Reviewer was merged into the Officer) |
+| `inspector@dscc.local` | Police inspector | `police_inspector`, all zones — the fitness inspection |
+| `traffic@dscc.local` | Police countersigner | `police_countersigner`, all zones — the countersign |
 | `police@dscc.local` | Police viewer | `police_viewer`, all — read-only |
 | `police.admin@dscc.local` | Police administrator | `police_admin`, all — configures the police TOTP settings |
+| `approver@dscc.local` | CRO | `cro`, all zones — the final approval |
 | `manufacturer.admin@dscc.local` | Manufacturer administrator | `manufacturer_admin`, all, organisation `MFR-SAMPLE` |
 | `citizen@example.com` | The demo citizen | a citizen — **no password**; the one-time code arrives by e-mail (Mailpit) or SMS |
 

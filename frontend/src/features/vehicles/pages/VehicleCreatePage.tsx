@@ -117,7 +117,7 @@ export default function VehicleCreatePage() {
             onSubmit={(r) => {
               setAddError(null)
               createPerson
-                .mutateAsync({ ...(r.body as PersonBody), as_owner: true, as_driver: false })
+                .mutateAsync({ ...(r.body as PersonBody), as_owner: true })
                 .then((made) => {
                   setOwner(made)
                   setAdding(false)

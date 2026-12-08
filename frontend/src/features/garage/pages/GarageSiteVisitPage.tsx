@@ -9,20 +9,11 @@ import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
-import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
+import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
+import { pickLang } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
 import { useGarageSiteVisitList } from '../api/garageSiteVisitApi'
-
-const STATE_VARIANT: Record<string, ChipVariant> = {
-  IN_REVIEW: 'warning',
-  VERIFICATION: 'warning',
-  SITE_VISIT: 'warning',
-  AWAITING_DECISION: 'warning',
-  LICENCE_FEE_DUE: 'warning',
-  ISSUED: 'good',
-  REJECTED: 'critical',
-  CANCELLED: 'critical',
-}
 
 /** The garage inspector's screen (X7.2): the garage and charging applications waiting for the
  * visit to the premises.
@@ -34,6 +25,7 @@ const STATE_VARIANT: Record<string, ChipVariant> = {
  * The applicant is shown in full (ADR-X01): nothing is masked on a staff screen. */
 export default function GarageSiteVisitPage() {
   const { t } = useTranslation('garage')
+  const lang = useLang()
   const apiError = useApiError()
   const list = useGarageSiteVisitList()
   const [openId, setOpenId] = useState<string | null>(null)
@@ -55,7 +47,9 @@ export default function GarageSiteVisitPage() {
                 <span className="font-semibold">
                   {row.application_no} · {row.applicant_name}
                 </span>
-                <StatusChip variant={STATE_VARIANT[row.state] ?? 'neutral'}>{row.state}</StatusChip>
+                <StatusChip variant="warning">
+                  {pickLang({ ...row }, 'stage', lang) || t('siteVisit.waiting')}
+                </StatusChip>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 {row.wants_garage ? (

@@ -65,7 +65,8 @@ def test_create_with_bangla_nid_shows_it_in_full_everywhere(staff):
     r = api(u).post(P + "persons/", body(nid="৯৯৯১২৩৪৫৬৭", as_driver=True), format="json")
     assert r.status_code == 201, r.json()
     d = r.json()
-    assert d["nid"] == "9991234567" and d["driver_no"].startswith("DSCC-DRV-")
+    # ADR-X89: no staff screen makes a driver profile; a driving licence application does
+    assert d["nid"] == "9991234567" and not d["driver_no"]
     assert "nid_masked" not in d and "nid_encrypted" not in d and "nid_hash" not in d
     assert d["mobile"] == "01712344521"
     lst = api(u).get(P + "persons/").json()["results"][0]

@@ -22,8 +22,7 @@
 </head>
 <body>
 <div class="head">
-  <div class="title">{{ title_bn }}</div>
-  <div class="title-en">{{ title_en }}</div>
+  <div class="title">{% firstof title_bn title_en %}</div>
   <div class="meta">প্রস্তুত হয়েছে: {{ generated_on }} · কলাম: {{ column_count }} · সারি: {{ row_count }}</div>
 </div>
 {% if rows %}
@@ -31,7 +30,7 @@
   <thead>
     <tr>
       {% for label_bn, label_en in headings %}
-      <th>{{ label_bn }}<br>{{ label_en }}</th>
+      <th>{% firstof label_bn label_en %}</th>
       {% endfor %}
     </tr>
   </thead>
@@ -46,7 +45,7 @@
   </tbody>
 </table>
 {% else %}
-<div class="empty">কোনো তথ্য নেই / No data</div>
+<div class="empty">কোনো তথ্য নেই</div>
 {% endif %}
 </body>
 </html>
