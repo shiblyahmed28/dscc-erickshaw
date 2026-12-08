@@ -285,3 +285,17 @@ def test_a_citizen_sending_the_header_stays_themselves(
     token = make_token(azp="citizen-portal", sub="me-sub")
     res = auth_client(token, HTTP_X_ACT_AS_CITIZEN=str(other.pk)).get("/api/v1/citizen/me/")
     assert res.status_code == 200 and res.json()["email"] == mine.email
+
+
+def test_the_super_admin_reads_the_manufacturer_models_page_as_the_manufacturer(root):
+    """The models page (``/officer/manufacturer/models``) reads the chassis portal **and** the
+    licence-application portal; the super admin acting as a manufacturer opens both (the browser
+    sends the header to both since the fix of 2026-12-09)."""
+    maker = _maker()
+    overview = "/api/v1/manufacturing/portal/applications/overview/"
+    asked = api(root).get(overview)
+    assert asked.status_code == 422 and asked.json()["code"] == "ACT_AS_MANUFACTURER_REQUIRED"
+    acting = api(root, HTTP_X_ACT_AS_MANUFACTURER=str(maker.pk)).get(overview)
+    assert acting.status_code == 200, acting.content
+    models = api(root, HTTP_X_ACT_AS_MANUFACTURER=str(maker.pk)).get("/api/v1/fleet/portal/models/")
+    assert models.status_code == 200

@@ -7,7 +7,8 @@
   ended from the API (``SUPER_ADMIN_PROTECTED``).
 * **Everything.** The role holds every active permission with the widest scope. The two things a
   permission cannot give are other organisations' own portals, so the super admin *acts as* one:
-  a manufacturer (header ``X-Act-As-Manufacturer``) on ``/fleet/portal/`` and a citizen (header
+  a manufacturer (header ``X-Act-As-Manufacturer``) on ``/fleet/portal/`` and
+  ``/manufacturing/portal/`` and a citizen (header
   ``X-Act-As-Citizen``) on ``/citizen/``. Only the super admin can do it; each use is audited
   (every change, and a read once per ten minutes per target).
 """

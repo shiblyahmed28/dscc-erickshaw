@@ -11,9 +11,11 @@ const HEADER: Record<ActAsKind, string> = {
   citizen: 'X-Act-As-Citizen',
   manufacturer: 'X-Act-As-Manufacturer',
 }
-const PREFIX: Record<ActAsKind, string> = {
-  citizen: '/citizen/',
-  manufacturer: '/fleet/portal/',
+// the manufacturer's own portal is two APIs: the chassis and sales (`/fleet/portal/`) and the
+// licence and model applications (`/manufacturing/portal/`, X5); the models page reads both
+const PREFIX: Record<ActAsKind, readonly string[]> = {
+  citizen: ['/citizen/'],
+  manufacturer: ['/fleet/portal/', '/manufacturing/portal/'],
 }
 const EVENT = 'dscc:act-as-change'
 
@@ -50,7 +52,7 @@ export function onActAsChange(listener: () => void): () => void {
 export function actAsHeaders(path: string): Record<string, string> {
   const out: Record<string, string> = {}
   for (const kind of Object.keys(PREFIX) as ActAsKind[]) {
-    const choice = path.includes(PREFIX[kind]) ? getActAs(kind) : null
+    const choice = PREFIX[kind].some((prefix) => path.includes(prefix)) ? getActAs(kind) : null
     if (choice) out[HEADER[kind]] = choice.id
   }
   return out
