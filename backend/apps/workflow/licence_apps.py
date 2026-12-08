@@ -747,7 +747,11 @@ def open_applications_counter(kind: str) -> Any:
     X7.1: an application of a type that registered its own limit kinds (the garage application
     takes a place of the garage **and/or** the charging limit) counts for the kinds its own
     ticks ask for; a type with the one kind of ``NID_KIND`` counts for that kind."""
-    types = [t for t, k in NID_KIND.items() if k == kind]
+
+    # X10.3 audit (block A4): a type with its own rule (the garage application) is counted only
+    # by that rule, never also as the one kind of ``NID_KIND``
+    def plain_types() -> list[str]:
+        return [t for t, k in NID_KIND.items() if k == kind and t not in _limit_kinds]
 
     def count(
         person: Any, *, exclude_application: Any = None, registered_only: bool = False, **_: Any
@@ -759,12 +763,10 @@ def open_applications_counter(kind: str) -> Any:
             mine = mine.exclude(pk=exclude_application)
         renewals = mine.filter(type=T.LICENCE_RENEWAL, form_data__licence__kind=kind)
         lapsed = sum(1 for app in renewals if limit_kind(app.type, app.form_data) is not None)
-        plain = mine.filter(type__in=types).count()
+        plain = mine.filter(type__in=plain_types()).count()
         # the types that register their own kinds: counted only when their ticks ask for this one
         own = 0
         for app_type, rule in _limit_kinds.items():
-            if app_type in types:
-                continue
             for app in mine.filter(type=app_type):
                 if kind in rule(app.form_data):
                     own += 1

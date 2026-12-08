@@ -675,26 +675,36 @@
     if (description) description.setAttribute("content", t("meta.description"));
   }
 
+  /** The element with this id, emptied: the renderers append, so a language switch would
+   * otherwise show the content twice (X10.3 audit, block A5). */
+  function emptied(id) {
+    var host = document.getElementById(id);
+    if (host) {
+      while (host.firstChild) host.removeChild(host.firstChild);
+    }
+    return host;
+  }
+
   /** Rebuild the page's own content in the new language. */
   function renderPage() {
     var page = document.body.getAttribute("data-page") || "";
     if (page === "home") {
-      renderServiceCards(document.getElementById("service-cards"));
-      renderNotices(document.getElementById("notice-board"), 5);
+      renderServiceCards(emptied("service-cards"));
+      renderNotices(emptied("notice-board"), 5);
     } else if (page === "services") {
-      renderServiceDetails(document.getElementById("service-details"));
+      renderServiceDetails(emptied("service-details"));
     } else if (page === "fees") {
-      renderFees(document.getElementById("fee-table"));
+      renderFees(emptied("fee-table"));
     } else if (page === "notices") {
-      renderNotices(document.getElementById("notice-board"));
+      renderNotices(emptied("notice-board"));
     } else if (page === "faq") {
-      renderFaq(document.getElementById("faq-list"));
+      renderFaq(emptied("faq-list"));
     } else if (page === "signin") {
-      renderSignin(document.getElementById("signin-choices"));
+      renderSignin(emptied("signin-choices"));
     } else if (page === "contact") {
-      renderContact(document.getElementById("contact-details"));
+      renderContact(emptied("contact-details"));
     } else if (page === "address") {
-      renderAddress(document.getElementById("address-details"));
+      renderAddress(emptied("address-details"));
     }
     renderFooterContact();
     applyI18n();

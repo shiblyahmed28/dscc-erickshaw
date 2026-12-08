@@ -44,7 +44,7 @@ from apps.compliance.models import AnnualCycle, FitnessCertificate
 from apps.core import modules
 from apps.core.permissions import user_has_permission
 from apps.enforcement.enums import CaseStatus
-from apps.finance.enums import InvoiceStatus
+from apps.finance.enums import PaymentStatus, RefundStatus
 from apps.fleet.enums import ChassisStatus, RegistrationStatus
 from apps.fleet.models import Registration, VehicleGarage
 from apps.geo.enums import GarageStatus
@@ -102,8 +102,10 @@ NO_WARD_FILTERS: tuple[str, ...] = tuple(f for f in COMMON_FILTERS if f != "ward
 # the filter bar, which shows them as a list instead of a free-text box (X8.1's review: the
 # officer had to guess the spelling of a state, and a wrong guess silently showed everything).
 
-#: the invoice's states — the revenue reports filter by the invoice's state
-INVOICE_STATES: tuple[str, ...] = tuple(s.value for s in InvoiceStatus)
+#: the money row's own state — the revenue reports hold payments that went through and refunds
+#: that were paid out, and filter by **that** state (X10.3 audit, block A5: the invoice's states
+#: were offered, and every choice gave 0.00)
+MONEY_STATES: tuple[str, ...] = (PaymentStatus.SUCCESS.value, RefundStatus.PAID_OUT.value)
 #: the renewal cycle's states — the dues report filters by the cycle's state
 CYCLE_STATES: tuple[str, ...] = tuple(s.value for s in CycleStatus)
 #: the registration's states — the registrations report filters by the registration's state
@@ -1050,7 +1052,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.revenue", "page.revenue"),
         filters=COMMON_FILTERS,
         builder=report_revenue_by_application,
-        status_options=INVOICE_STATES,
+        status_options=MONEY_STATES,
         columns=(
             "application_no",
             "invoice_no",
@@ -1074,7 +1076,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.revenue", "page.revenue"),
         filters=COMMON_FILTERS,
         builder=report_revenue_by_registration,
-        status_options=INVOICE_STATES,
+        status_options=MONEY_STATES,
         columns=(
             "registration_no",
             "ward",
@@ -1096,7 +1098,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.revenue", "page.revenue"),
         filters=COMMON_FILTERS,
         builder=report_revenue_summary,
-        status_options=INVOICE_STATES,
+        status_options=MONEY_STATES,
         columns=("breakdown", "key", "gross", "refunded", "net", "module"),
     ),
     ReportSpec(
@@ -1109,7 +1111,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.revenue", "page.revenue"),
         filters=COMMON_FILTERS,
         builder=report_licence_fee_revenue,
-        status_options=INVOICE_STATES,
+        status_options=MONEY_STATES,
         columns=("module", "fee_code", "gross", "refunded", "net", "transactions"),
     ),
     ReportSpec(

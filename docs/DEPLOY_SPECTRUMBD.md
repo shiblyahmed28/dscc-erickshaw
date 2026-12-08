@@ -35,10 +35,30 @@ internally, so the homepage's files and the apps' routes need no prefix of their
 
 ### 1.1 The front-proxy example
 
+The stack's own nginx redirects every **plain HTTP** request to `https://$host:<port>$request_uri`
+— without the prefix, which the front proxy has already stripped. So the front proxy must talk to
+the stack's **HTTPS** ports, never to its HTTP ones (X10.3 audit). On the VM the front proxy owns 80
+and 443, so the stack publishes its HTTPS ports on the loopback only, in `.env`:
+
+```bash
+BIND_HOST=127.0.0.1
+PUBLIC_PORT=8080          # plain HTTP, only for the health check
+PUBLIC_HTTPS_PORT=8443    # the citizen origin (and the homepage, the API, Keycloak)
+OFFICER_PORT=8090
+OFFICER_HTTPS_PORT=8453   # the officer origin
+```
+
+The stack's certificate is self-signed; on the loopback the front proxy does not check it.
+
 ```nginx
 # /etc/nginx/conf.d/spectrumbd.conf on the VM
-upstream dscc_citizen { server 127.0.0.1:8080; }
-upstream dscc_officer { server 127.0.0.1:8090; }
+map $http_upgrade $connection_upgrade {
+  default upgrade;
+  ''      close;
+}
+
+upstream dscc_citizen { server 127.0.0.1:8443; }
+upstream dscc_officer { server 127.0.0.1:8453; }
 
 server {
   listen 80;
@@ -63,7 +83,8 @@ server {
 
   # the officer portal has its own origin inside the stack
   location /erickshaw/officer/ {
-    proxy_pass http://dscc_officer/officer/;
+    proxy_pass https://dscc_officer/officer/;
+    proxy_ssl_verify off;   # the stack's own self-signed certificate, on the loopback
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $connection_upgrade;   # the Vite/Keycloak websocket
@@ -79,7 +100,8 @@ server {
   # everything else under the prefix: the homepage, the citizen portal, the API and Keycloak.
   # The prefix is **stripped**: the stack answers at "/".
   location /erickshaw/ {
-    proxy_pass http://dscc_citizen/;
+    proxy_pass https://dscc_citizen/;
+    proxy_ssl_verify off;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $connection_upgrade;
@@ -269,6 +291,10 @@ homepage itself is complete and works at `/` and under `/erickshaw/` (relative l
 6. **`make up-prefix` proves the homepage only.** The development Vite apps are not built with a
    prefix (the dev compose passes no `VITE_BASE_PATH`) and Keycloak is not proxied there, so the
    login redirects under the prefix can be tested only on a production-style build.
+7. **The front proxy must use the stack's HTTPS ports** (X10.3 audit, block A5). The stack 301s plain
+   HTTP to `https://$host:<port>$request_uri` without the prefix; an example that proxied to the HTTP
+   ports looped the browser out of `/erickshaw/`. §1.1 now proxies to `127.0.0.1:8443` and `:8453`.
+   Not yet tried on the VM.
 
 ---
 

@@ -189,8 +189,11 @@ def test_the_startup_check_refuses_a_half_configured_gateway(settings):
 
 
 def test_the_text_is_cut_to_the_limit_as_a_last_guard(gateway, settings):
-    gateway.send("+8801712345678", "x" * 200, "DSCC")
-    assert len(gateway.calls[0]["data"]["msg"]) == 60
+    # X10.3 audit (block A5): the last guard cuts at the **widest** limit — the caller has cut each
+    # text to its own limit already, and a cut at the plain limit broke the set-password link
+    settings.SMS_LINK_MAX_CHARS = 300
+    gateway.send("+8801712345678", "x" * 400, "DSCC")
+    assert len(gateway.calls[0]["data"]["msg"]) == 300
 
 
 def test_the_last_guard_never_cuts_a_number_in_half(gateway):

@@ -94,6 +94,7 @@ def test_driving_counts_active_unexpired_licences_and_blocks_the_second():
     assert err.data["breakdown"] == {
         "active": 1,
         "licences": 0,
+        "learner_permits": 0,  # X10.3 audit (block A4): a live learner permit counts too
         "open_applications": 0,
         "other_cc": 0,
     }

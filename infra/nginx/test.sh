@@ -28,6 +28,29 @@ docker run --rm -e NGINX_ENVSUBST_FILTER='^WEB_' -e WEB_S3_BUCKET=dscc-er -e WEB
     /docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null
     nginx -t' 2>&1 | tail -2
 
+# X10.3 audit (block A5): /assets/ serves the homepage's files AND the apps' hashed bundles
+echo "== prod /assets/ (homepage logo and the apps' bundles)"
+docker run --rm -e NGINX_ENVSUBST_FILTER='^WEB_' -e WEB_S3_BUCKET=dscc-er -e WEB_HTTPS_PORT=443 \
+  -e WEB_OFFICER_HTTPS_PORT=8453 -e WEB_CITIZEN_URL=https://citizen.example \
+  -v "$PWD/nginx.prod.conf.template:/etc/nginx/templates/default.conf.template:ro" \
+  -v "$PWD/nginx.prod.common.inc.template:/etc/nginx/templates/common.inc.template:ro" \
+  -v "$PWD/proxy_params.conf:/etc/nginx/proxy_params.conf:ro" \
+  -v "$PWD/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro" \
+  --entrypoint sh "$IMG" -c '
+    apk add -q openssl >/dev/null 2>&1; mkdir -p /etc/nginx/certs
+    openssl req -x509 -newkey rsa:2048 -nodes -keyout /etc/nginx/certs/tls.key \
+      -out /etc/nginx/certs/tls.crt -subj /CN=x -days 1 2>/dev/null
+    /docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null
+    mkdir -p /usr/share/nginx/homepage/assets /usr/share/nginx/html/assets
+    echo logo > /usr/share/nginx/homepage/assets/logo.png
+    echo app > /usr/share/nginx/html/assets/citizen-Abc123.js
+    nginx
+    code() { curl -sk -o /dev/null -w "%{http_code}" "https://127.0.0.1$1"; }
+    [ "$(code /assets/logo.png)" = 200 ] || { echo "FAIL: homepage logo"; exit 1; }
+    [ "$(code /assets/citizen-Abc123.js)" = 200 ] || { echo "FAIL: app bundle"; exit 1; }
+    [ "$(code /assets/nothing.js)" = 404 ] || { echo "FAIL: unknown asset"; exit 1; }
+    echo "prod /assets/: ok"'
+
 # H1: the homepage's runtime configuration (10-homepage-config.sh renders config.template.js).
 # With the variables set, the file carries them; with none set, the development defaults.
 echo "== homepage config.js (envsubst)"

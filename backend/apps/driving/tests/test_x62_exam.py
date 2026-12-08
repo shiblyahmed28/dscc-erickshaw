@@ -275,7 +275,11 @@ def test_the_pass_mark_of_each_part_is_the_setting(examiner, applicant):
     assert run.result == "PASS"
 
     setting.change_setting(actor=examiner, key="DL_EXAM_PASS_PERCENT", value=80)
-    app2 = with_permit(examiner, applicant)
+    # another applicant: one person holds one learner permit at a time (X10.3 audit, block A4)
+    from apps.person.tests.factories import make_person
+
+    other = make_person(examiner, name_bn="দ্বিতীয় পরীক্ষার্থী", name_en="SECOND APPLICANT")
+    app2 = with_permit(examiner, other)
     run2 = sign_run(examiner, app2, marks={"written": 70, "oral": 70, "practical": 70})
     assert run2.result == "FAIL"
 

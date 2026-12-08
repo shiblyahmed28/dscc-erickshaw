@@ -676,14 +676,24 @@ def _same(stored: str | None, given: str) -> bool:
 
 
 def claim(
-    *, chassis_no: str, sale_code: str, citizen_nid_hash: str | None = None, user: Any = None
+    *,
+    chassis_no: str,
+    sale_code: str,
+    citizen_nid_hash: str | None = None,
+    buyer_link_verified: bool = True,
+    user: Any = None,
 ) -> ChassisMaster | None:
     """The citizen's silent check (X2.2). Accepts only an approved, available chassis whose sale
     record names this citizen: the sale code matches, or the citizen's NID is the recorded buyer.
     Every other case (unknown number, wrong code, not sold yet, already registered, blocked, not
     approved, frozen) returns ``None`` alike. The same hashing, comparisons and writes run in
     every case, so the answer and its time do not tell which one it was. A wrong code on a free,
-    approved chassis counts towards its freeze (X5.4)."""
+    approved chassis counts towards its freeze (X5.4).
+
+    X10.3 audit: the NID stands for "I am the buyer" only when the citizen's account link was
+    verified by an officer (``buyer_link_verified``). The recorded buyer whose link is not
+    verified yet gets the same neutral refusal, but it is **not** counted as a wrong guess: their
+    own tries must never freeze their own chassis (ADR-X44 point 6)."""
     norm = normalise_serial(chassis_no)
     row = (
         ChassisMaster.objects.select_related("manufacturer").filter(chassis_no=norm).first()
@@ -691,11 +701,12 @@ def claim(
         else None
     )
     code_ok = _same(row.claim_code_hash if row else None, pii.code_hash(sale_code or ""))
-    buyer_ok = _same(row.sold_to_nid_hash if row else None, citizen_nid_hash or "")
+    buyer_match = _same(row.sold_to_nid_hash if row else None, citizen_nid_hash or "")
+    buyer_ok = buyer_match and buyer_link_verified
     if row is None or not (code_ok or buyer_ok) or unselectable_reason(row):
         # only a free, approved chassis can be attacked. Officers never see a draft to unfreeze
         # it, and freezing a reserved one would let a stranger stall someone's application.
-        guessed = not (code_ok or buyer_ok) and (
+        guessed = not (code_ok or buyer_match) and (
             row is not None
             and row.approval_status == ChassisApproval.APPROVED
             and row.status == ChassisStatus.AVAILABLE

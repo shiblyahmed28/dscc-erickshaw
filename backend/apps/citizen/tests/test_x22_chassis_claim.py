@@ -102,6 +102,26 @@ def test_a_citizen_whose_nid_is_the_recorded_buyer_needs_no_code(citizen, world)
     assert check(citizen, "CLM-3001").json()["found"] is True
 
 
+def test_the_unverified_buyer_is_refused_but_never_counted_as_a_guess(citizen, world):
+    """X10.3 audit, block A3 (ADR-X44 point 6): the recorded buyer whose account link is not
+    verified yet gets the neutral refusal, but their own tries never freeze their own chassis."""
+    from apps.core import settings_store
+    from apps.fleet.models import ChassisClaimAttempt
+
+    chassis = a_chassis(world, "CLM-3003", "CLM-M3003")
+    chassis.sold_to_nid_hash = Person.objects.get(pk=citizen.person_id).nid_hash
+    chassis.save()
+    citizen.person_link_verified = False
+    citizen.save(update_fields=["person_link_verified"])
+    tries = int(settings_store.get_value("CHASSIS_FAILED_ATTEMPTS_FREEZE")) + 1
+    for _ in range(tries):
+        assert check(citizen, "CLM-3003").json()["found"] is False
+    chassis.refresh_from_db()
+    assert chassis.frozen_at is None
+    assert not ChassisClaimAttempt.objects.filter(chassis=chassis, counted=True).exists()
+    # (a stranger's wrong code still counts: the X5.4 freeze tests)
+
+
 def test_another_citizens_nid_as_buyer_does_not_open_it(citizen, make_citizen, world):
     chassis = a_chassis(world, "CLM-3002", "CLM-M3002")
     chassis.sold_to_nid_hash = "a" * 64

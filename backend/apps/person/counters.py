@@ -25,11 +25,35 @@ def owned_places(person: Person, kind: str) -> Any:
     model = models.get(kind)
     if model is None:
         return None
-    return model.objects.filter(
+    places = model.objects.filter(
         owner_person=person,
         is_active=True,
         status__in=(GarageStatus.APPROVED, GarageStatus.PENDING, GarageStatus.SUSPENDED),
     )
+    return places.exclude(pk__in=_lapsed_licence_places(model, kind))
+
+
+def _lapsed_licence_places(model: Any, kind: str) -> Any:
+    """X10.3 audit (block A4): a place counts only while its licence is live. A place whose
+    licences of this kind have all expired, ended or been cancelled is no longer counted, so its
+    holder may renew it at the limit. A place with no licence at all (recorded before the
+    licences, or still waiting) keeps counting. The licence model is looked up by name: the
+    licensing app sits above this one."""
+    from django.apps import apps as django_apps
+    from django.contrib.contenttypes.models import ContentType
+    from django.db.models import Q
+    from django.utils import timezone
+
+    licence = django_apps.get_model("licensing", "Licence")
+    of_places = licence.objects.filter(
+        kind=kind, subject_type=ContentType.objects.get_for_model(model)
+    )
+    live = (
+        of_places.filter(status__in=("ACTIVE", "SUSPENDED"))
+        .filter(Q(valid_until__isnull=True) | Q(valid_until__gte=timezone.localdate()))
+        .values("subject_id")
+    )
+    return of_places.exclude(subject_id__in=live).values("subject_id")
 
 
 def driving(person: Person, *, on: date, **_: Any) -> dict[str, int]:

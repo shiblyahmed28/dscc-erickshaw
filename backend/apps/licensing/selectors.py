@@ -210,6 +210,20 @@ def _not_counted_already(rows: Any, person: Any, kind: str, day: date) -> Any:
     )
 
 
+def live_learner_permits(person: Any, *, on: date | None = None, **_: Any) -> dict[str, int]:
+    """X10.3 audit (block A4): a live learner permit takes a place of the DRIVING limit. Its
+    application waits in ISSUED (no longer an open application) until the exam is passed and the
+    driving licence is issued, which closes the permit — so the two never count together."""
+    day = on or timezone.localdate()
+    rows = Licence.objects.filter(
+        holder_person=person,
+        kind=LicenceKind.LEARNER,
+        status__in=(LicenceStatus.ACTIVE, LicenceStatus.SUSPENDED),
+        valid_until__gte=day,
+    )
+    return {"learner_permits": rows.count()}
+
+
 def active_licences_counter(kind: str) -> Any:
     """X3.2: a person's active, unexpired licences of one kind (a part of the per-NID count)."""
 

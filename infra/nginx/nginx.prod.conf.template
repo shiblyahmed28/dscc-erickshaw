@@ -98,10 +98,18 @@ server {
     add_header Cache-Control "public, max-age=604800" always;
     try_files $uri =404;
   }
+  # /assets/ is shared: the homepage keeps its logo, fonts and notices there, and the built apps
+  # their hashed bundles (Vite's default ``assetsDir``). The homepage's file wins; anything else is
+  # looked up in the apps' build (X10.3 audit, block A5: the apps' JavaScript answered 404).
   location /assets/ {
     root /usr/share/nginx/homepage;
     include /etc/nginx/homepage_headers.conf;
     add_header Cache-Control "public, max-age=604800" always;
+    try_files $uri @app_assets;
+  }
+  location @app_assets {
+    root /usr/share/nginx/html;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
     try_files $uri =404;
   }
   location /content/ {

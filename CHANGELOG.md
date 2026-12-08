@@ -13,6 +13,42 @@ Entry template:
 ### Known gaps
 ```
 
+## [X10.3] — 2026-12-09 — full audit, block A3, A4 and A5 fixes (X4–X9, H1)
+
+### Fixed
+- **A3 (X5.4):** the recorded buyer whose account link is not verified yet is refused neutrally but **never counted as a wrong guess**: their own tries cannot freeze their own chassis or alert DSCC and police (ADR-X44 point 6; caused by block A1's verified-link rule).
+- **A4 (X7, high):** the per-NID limits follow the ticks of the garage application: a charging-only application takes a CHARGING place only (CHARGING was never counted; every garage application counted as GARAGE).
+- **A4 (X7):** a garage or charging point counts only while its licence is live, so an expired licence can be renewed at the limit. A place with no licence keeps counting.
+- **A4 (X7):** garage and charging licences carry the ward of the premises, so ward- and zone-scoped readers see them.
+- **A4 (X6):** a live learner permit takes a place of the DRIVING limit (its application waits in ISSUED, which is not an open state): no second permit, no second licence.
+- **A5 (X8.1):** revenue reports 1–4 offer the states their rows are in (payment received, refund paid out) instead of the invoice's states, which always gave 0.00.
+- **A5 (X8.2):** `make sms-test` waits for the first try (and sends itself if no worker took the row) instead of reporting PENDING as a refusal; the provider's last cut keeps a link text whole (`SMS_LINK_MAX_CHARS`).
+- **A5 (H1, high):** production: `/assets/` serves the homepage's files and falls back to the apps' bundles, so the apps' JavaScript no longer answers 404 (`infra/nginx/test.sh` checks it live).
+- **A5 (H1, high, docs):** `docs/DEPLOY_SPECTRUMBD.md` §1.1: the front proxy talks to the stack's HTTPS ports (the stack redirects plain HTTP without the prefix); the missing `map $connection_upgrade` added; new blocker item 7.
+- **A5 (H1):** switching the homepage language no longer shows the content twice.
+
+- **The human's request (2026-12-09):** the super administrator opens `/officer/manufacturer/models` acting as a manufacturer. The page reads two APIs and the browser sent the act-as header only to `/fleet/portal/`; `/manufacturing/portal/` refused with "act as a manufacturer required". The header now goes to both (`shared/api/actAs.ts`; tests `actAs.test.ts`, `iam/tests/test_super_admin.py`).
+
+### Tests changed with a rule
+- `notify/tests/test_x82_sms.py` (the provider's last guard cuts at the widest limit, `SMS_LINK_MAX_CHARS`: the cut at the plain limit was the bug that broke the set-password link).
+- `person/tests/test_x26_nid_limits.py` (the DRIVING breakdown has the new `learner_permits` part).
+- `driving/tests/test_x62_exam.py` (the second exam is a second person's: one person holds one learner permit at a time).
+- `workflow/tests/test_x32_licence_apps.py` (the warn test sets the charging limit to WARN too: it passed only because CHARGING was never counted).
+
+### Bugs
+- Found 10 (3 high, 7 medium), fixed 10; plus the super administrator's models page (fixed). Lows: TODO.md blocks A3–A5 (open).
+
+### Manual tests
+- Citizen with an unverified link types their chassis number five times: refused each time, the chassis is not frozen. Result: pending.
+- Charging-only garage application, then a second garage application at garage limit 1: accepted. Result: pending.
+- Reports → Revenue by application → status "Payment received": rows shown. Result: pending.
+- Homepage: switch the language twice: five cards, not ten. Result: pending.
+- Sign in as Super Admin → Manufacturer → Models (`http://localhost:8090/officer/manufacturer/models`) → pick a manufacturer: the models and applications show. Result: pending.
+- On the VM (X10.6): the front proxy of §1.1 and a login under `/erickshaw/`. Result: pending.
+
+### Known gaps
+- `infra/nginx/test.sh` (`make nginx-test`) is not part of `make ci`.
+
 ## [X10.3] — 2026-12-08 — full audit, block A2 fixes (X3)
 
 ### Fixed

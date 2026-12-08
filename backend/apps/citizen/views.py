@@ -993,10 +993,10 @@ class ChassisLookupView(_CitizenView):
             sale_code=body.validated_data.get("sale_code", ""),
             # X10.3 audit: only a link an officer has verified stands for "I am the buyer"; anyone
             # can link an account by typing a NID and a date of birth. Without it the sale code
-            # printed on the invoice is needed.
-            citizen_nid_hash=(
-                person.nid_hash if person is not None and user.person_link_verified else None
-            ),
+            # printed on the invoice is needed — but the recorded buyer's own tries are never
+            # counted as wrong guesses (block A3, ADR-X44 point 6).
+            citizen_nid_hash=person.nid_hash if person is not None else None,
+            buyer_link_verified=bool(user.person_link_verified),
             user=user,
         )
         if chassis is None:

@@ -25,7 +25,9 @@ class WorkflowConfig(AppConfig):
         # X3.2: open licence applications count toward the licence kinds' limits
         from .licence_apps import NID_KIND, open_applications_counter
 
-        for kind in set(NID_KIND.values()):
+        # X10.3 audit (block A4): every licence kind, not only those of ``NID_KIND`` — a charging
+        # point is applied for on the garage application (its ticks), so CHARGING must count too
+        for kind in sorted({*NID_KIND.values(), NidLimitKind.CHARGING}):
             nid_limits.register_part(kind, open_applications_counter(kind))
 
         from . import appeals, issuance, open_requests, rejection, timeline  # noqa: F401

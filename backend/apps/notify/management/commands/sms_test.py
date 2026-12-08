@@ -10,6 +10,7 @@ The message goes through the **outbox**, exactly like every other text message, 
 shows the test as well. The command sends it now (not on the next sweep).
 """
 
+import time
 from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError
@@ -42,11 +43,35 @@ class Command(BaseCommand):
                 "nothing was sent: SMS is switched off (the setting SMS_ENABLED), or the number "
                 "is empty."
             )
-        row.refresh_from_db()
+        row = self._outcome(row)
         answer = row.provider_response or row.error or ""
         if row.status == SmsStatus.SENT:
             self.stdout.write(self.style.SUCCESS(f"sent to {number}: {answer or 'OK'}"))
             self.stdout.write(f"outbox row #{row.pk}: {row.status}")
             return
-        self.stderr.write(f"the gateway refused it ({row.status}): {answer}")
+        if row.status == SmsStatus.PENDING:
+            self.stderr.write(
+                f"not sent yet; the outbox will try again ({row.attempts} tries): {answer}"
+            )
+        else:
+            self.stderr.write(f"the gateway refused it ({row.status}): {answer}")
         raise CommandError("the test message did not go out")
+
+    def _outcome(self, row: Any) -> Any:
+        """X10.3 audit (block A5): ``queue`` hands the row to the worker, so right after it the row
+        is still PENDING. Wait for the first try (the gateway's own time-out and a little more);
+        if no worker took it, send it here. The row lock in ``send`` keeps it from going twice."""
+        from django.conf import settings
+
+        wait = float(getattr(settings, "SMS_TIMEOUT_SECONDS", 10) or 10) + 5
+        deadline = time.monotonic() + wait
+        while True:
+            row.refresh_from_db()
+            if row.status != SmsStatus.PENDING or row.attempts > 0:
+                return row
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.5)
+        sms_service.send(row.pk)
+        row.refresh_from_db()
+        return row

@@ -1,4 +1,5 @@
-# ruff: noqa: F401, F811 — the fixtures are imported from the X3.2 and X3.3 tests and used by name
+# ruff: noqa: F401, F811
+# (the fixtures are imported from the earlier tests of the module and used by name)
 """X10.3 audit, block A2 (X3): regression tests for the medium findings.
 
 1. X3.2: a reversed or refunded application or renewal fee stops the issue and the renewal, and

@@ -141,14 +141,17 @@ class SendMySmsSender:
         return local
 
     def _text(self, text: str) -> str:
-        """The text, cut to the limit as a last guard (the caller already cuts it).
+        """The text, cut to the widest limit as a last guard (the caller already cuts it).
 
         The cut is the safe one (``integrations.sms.text``): at a word boundary and never inside a
         number, so a one-time code or an application number survives even here.
         """
-        from .text import cut
+        from .text import cut, limit
 
-        return cut(str(text or ""))
+        # X10.3 audit (block A5): the caller cuts each text to its own limit, and a link text (the
+        # set-password SMS) may be longer than the plain one; this guard must not cut its URL
+        widest = max(limit(), int(getattr(settings, "SMS_LINK_MAX_CHARS", 0) or 0))
+        return cut(str(text or ""), widest)
 
     def _timeout(self) -> float:
         return float(getattr(settings, "SMS_TIMEOUT_SECONDS", 10) or 10)

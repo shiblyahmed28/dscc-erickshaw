@@ -52,11 +52,17 @@ test.describe('the public homepage', () => {
     const title = page.locator('html')
     await expect(title).toHaveAttribute('lang', 'bn')
 
+    const cards = page.locator('#service-cards > li')
+    const before = await cards.count()
+    expect(before).toBeGreaterThan(0)
+
     await page.locator('#lang-switch').click()
 
     await expect(title).toHaveAttribute('lang', 'en')
     await expect(page).toHaveTitle(/E-Rickshaw Services Portal/)
     await expect(page.locator('#service-cards')).toContainText('E-Rickshaw registration')
+    // X10.3 audit (block A5): the switch rebuilds the cards, it does not add a second set
+    await expect(cards).toHaveCount(before)
 
     // the choice survives a reload
     await page.reload()

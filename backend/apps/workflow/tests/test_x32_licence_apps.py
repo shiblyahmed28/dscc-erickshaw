@@ -667,6 +667,9 @@ def test_a_live_renewal_takes_no_new_place(officer, person):
 
 def test_a_warn_limit_is_kept_on_the_application(officer, person):
     setting.change_setting(actor=officer, key="NID_LIMIT_GARAGE_MODE", value="WARN")
+    # a garage application takes a charging place too until its ticks are known; the charging
+    # limit is counted since the X10.3 audit (block A4), so it is a WARN limit here as well
+    setting.change_setting(actor=officer, key="NID_LIMIT_CHARGING_MODE", value="WARN")
     licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
     second = licence_apps.create(actor=officer, type=T.GARAGE_LICENCE, applicant=person)
     assert "OVER_NID_LIMIT" in second.flags

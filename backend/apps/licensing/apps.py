@@ -38,3 +38,5 @@ class LicensingConfig(AppConfig):
         # X3.2: active licences count toward the per-NID licence limits (X2.6)
         for kind in ("DRIVING", "GARAGE", "CHARGING", "MANUFACTURER"):
             nid_limits.register_part(kind, selectors.active_licences_counter(kind))
+        # X10.3 audit (block A4): a live learner permit counts under DRIVING
+        nid_limits.register_part("DRIVING", selectors.live_learner_permits)

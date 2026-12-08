@@ -277,6 +277,9 @@ def _issue_one(*, app: Any, kind: str, actor: Any, request: Any = None) -> tuple
             holder_person=app.applicant_person,
             source_application=app,
             request=request,
+            # X10.3 audit (block A4): the ward of the premises, so ward- and zone-scoped readers
+            # see the licence
+            **licence_data(app),
         )
     if kind == kinds.KIND_OF_WANTS["wants_garage"]:
         place = garage_place(app)
