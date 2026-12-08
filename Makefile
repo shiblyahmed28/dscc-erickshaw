@@ -30,7 +30,7 @@ FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: ports e2e-ports seed-starter ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
+.PHONY: demo-seed up-demo migrate-run ports e2e-ports seed-starter ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check
 
@@ -42,6 +42,12 @@ PORTS = $(DC) --profile backend --profile frontend config --format json | python
 
 up: ## Start the stack (infra; app services too when COMPOSE_PROFILES includes them)
 	$(DC) up -d
+	@$(MAKE) --no-print-directory ports
+
+up-demo: ## Start the stack and load the demo data set once (X10.4; needs DEMO_STAFF_PASSWORD)
+	$(DC) --profile demo up -d
+	@$(FULL_SPEED_RUN) $(DC) --profile demo logs -f demo-seed
+	@$(DC) --profile demo wait demo-seed >/dev/null
 	@$(MAKE) --no-print-directory ports
 
 ports: ## Print the active addresses and ports (warns when a URL in .env disagrees with its port)
@@ -114,6 +120,8 @@ nuke: ## DESTRUCTIVE: stop and delete all volumes (asks for 'yes')
 
 # ---- Guarded targets: run in the container if it is up, else "Not available yet" ----
 migrate: ## Apply migrations
+	$(FULL_SPEED_RUN) $(MAKE) --no-print-directory migrate-run
+migrate-run: # through "make migrate"
 	$(call BE,P0.2,python manage.py migrate)
 makemigrations: ## Create migrations (review the file!)
 	$(call BE,P0.2,python manage.py makemigrations)
@@ -142,8 +150,10 @@ test-fe: ## Frontend unit tests (vitest)
 	$(FULL_SPEED_RUN) $(FEX) npm run test
 simulate-application: ## Dev only (W5.1): one synthetic application walked through every status (PAUSE=2 to watch)
 	$(BEX) python manage.py simulate_application --pause $(or $(PAUSE),0)
+demo-seed: ## Dev/demo only (X10.4): the demo data set on a running stack; safe to run again (SCALE=0.2 for a small one)
+	$(FULL_SPEED_RUN) $(DC) --profile demo run --rm demo-seed python manage.py seed_demo --scale $(or $(SCALE),1)
 seed-starter: ## Dev only (X9.2): the starter data set (vehicles, drivers, makers, committee, cases); safe to run again
-	$(BEX) python manage.py seed_starter
+	$(FULL_SPEED_RUN) $(BEX) python manage.py seed_starter
 simulate-committee: ## Dev only (X3.4): one synthetic model-approval application in a committee document round
 	$(BEX) python manage.py simulate_committee
 mock-statement: ## A mock channel statement (CSV) from our own payments: make mock-statement CHANNEL=bkash DATE=2026-11-26
@@ -159,7 +169,7 @@ e2e: ## Playwright e2e in Docker (needs the stack up with the frontend profile)
 e2e-ports: ## Playwright with other ports (default 9080/9090/9030/9081), then put the stack back
 	$(FULL_SPEED_RUN) bash infra/scripts/e2e-ports.sh
 lint: ## All linters + type checks (backend and frontend side by side)
-	@$(MAKE) --no-print-directory -j2 --output-sync=target lint-be lint-fe
+	@$(FULL_SPEED_RUN) $(MAKE) --no-print-directory -j2 --output-sync=target lint-be lint-fe
 fmt: ## Auto-format
 	$(call BE,P0.2,sh -c 'ruff check --fix . && ruff format .')
 	$(call FE,P0.3,sh -c 'npm run lint:fix && npm run format')
@@ -184,6 +194,7 @@ compose-check: ## Validate docker-compose.yml (every profile) and docker-compose
 	$(DC) config -q
 	$(DC) --profile app config -q
 	$(DC) --profile e2e config -q
+	$(DC) --profile demo config -q
 	@$(MAKE) --no-print-directory prod-config
 	@python3 scripts/check_ports.py
 	@echo "compose config OK"
@@ -239,7 +250,7 @@ nidmock-test: ## Tests of the mock NID portal
 nidmock-admin: ## Create the mock portal's own admin login (asks for a password)
 	$(DC) --profile nidmock exec nidmock python manage.py createsuperuser
 seed: ## Load masters (rules, calendar; safe to run again)
-	$(BEX) python manage.py seed_all
+	$(FULL_SPEED_RUN) $(BEX) python manage.py seed_all
 simulate-days: ## Dev only: run the nightly compliance jobs for the next DAYS days (writes to the DB!)
 	$(BEX) python manage.py simulate_days --days $(DAYS)
 refresh-kpis: ## Refresh the KPI materialised view now

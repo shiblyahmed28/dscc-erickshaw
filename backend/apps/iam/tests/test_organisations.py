@@ -596,11 +596,13 @@ def test_seed_super_admin_creates_and_updates_without_printing_the_password(monk
     assert user.organisation.kind == "DSCC"
     assert user.role_assignments.get().role.code == "super_admin"
     _, _, kw = kc.call("create_user")
-    assert kw["password"] == secret and kw["required_actions"] == ["CONFIGURE_TOTP"]
+    # X10.4 (ADR-X97): the password is temporary and an existing account keeps its own
+    assert kw["temporary_password"] == secret and kw["password"] is None
+    assert kw["required_actions"] == ["UPDATE_PASSWORD", "CONFIGURE_TOTP"]
     kc.existing["boss@example.com"] = {"id": "kc-existing"}
     out2 = StringIO()
     call_command("seed_super_admin", stdout=out2)
-    assert "reset_password" in kc.names()
+    assert "reset_password" not in kc.names()
     assert secret not in out.getvalue() + out2.getvalue()
     audit_text = " ".join(str(r.after) for r in AuditLog.objects.all())
     assert secret not in audit_text and user.role_assignments.count() == 1

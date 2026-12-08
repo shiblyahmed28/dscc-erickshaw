@@ -1,16 +1,19 @@
-"""Create or update the super administrator from the environment (W1.1, ADR-W-001).
+"""Create or update the super administrator from the environment (W1.1, ADR-W-001, ADR-X97).
 
 Reads ``SUPER_ADMIN_EMAIL``, ``SUPER_ADMIN_PASSWORD`` and optionally ``SUPER_ADMIN_NAME``. Without
 an email or a password it does nothing (so a stack without the setting still starts). The user is
-created in Keycloak with that password (permanent; TOTP is still enrolled at the first sign-in) and
-in Django with the ``super_admin`` role in the DSCC organisation. Run again, it sets the Keycloak
-password to the current value, so changing ``.env`` and recreating the one-shot service rotates it.
-The password is read from the environment only and is never printed, logged or audited.
+created in Keycloak with that password and in Django with the ``super_admin`` role in the DSCC
+organisation. The password is temporary (Keycloak asks for a new one at the first sign-in, TOTP
+too) and an existing account keeps the password its owner chose. With ``DEMO_KEEP_PASSWORDS`` on,
+the password is permanent and every run sets it to the ``.env`` value again; ``--reset-password``
+does that once (temporary unless the passwords are kept). The password is read from the
+environment only and is never printed, logged or audited.
 """
 
 import os
 from typing import Any
 
+from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
@@ -24,8 +27,36 @@ from apps.iam.models import Role, User, UserRole, organisation_of_kind
 MIN_PASSWORD = 12
 
 
+def keycloak_login(email: str, name: str, password: str, *, reset: bool = False) -> tuple[str, str]:
+    """(Keycloak id, what was done) for a seeded administrator (ADR-X97)."""
+    keep = settings.DEMO_KEEP_PASSWORDS
+    kc = keycloak_admin.find_user_by_email(email)
+    if kc is None:
+        kc_id = keycloak_admin.create_user(
+            email=email,
+            first_name=name,
+            email_verified=True,
+            required_actions=["CONFIGURE_TOTP"] if keep else ["UPDATE_PASSWORD", "CONFIGURE_TOTP"],
+            password=password if keep else None,
+            temporary_password=None if keep else password,
+        )
+        return kc_id, "created"
+    kc_id = str(kc["id"])
+    if not User.objects.filter(email__iexact=email, user_type=UserType.CITIZEN):
+        keycloak_admin.unmark_citizen(kc_id)
+    if not (keep or reset):
+        return kc_id, "password left as it is"
+    keycloak_admin.reset_password(kc_id, password, temporary=not keep)
+    return kc_id, "password updated"
+
+
 class Command(BaseCommand):
     help = "Create or update the super admin from SUPER_ADMIN_EMAIL / SUPER_ADMIN_PASSWORD."
+
+    def add_arguments(self, parser: Any) -> None:
+        parser.add_argument(
+            "--reset-password", action="store_true", help="set the .env password again"
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         email = os.environ.get("SUPER_ADMIN_EMAIL", "").strip().lower()
@@ -52,22 +83,7 @@ class Command(BaseCommand):
         for seed in ("seed_permissions", "seed_roles"):
             call_command(seed, stdout=self.stdout)  # the role must exist before it is assigned
         try:
-            kc = keycloak_admin.find_user_by_email(email)
-            if kc is None:
-                kc_id = keycloak_admin.create_user(
-                    email=email,
-                    first_name=name,
-                    email_verified=True,
-                    required_actions=["CONFIGURE_TOTP"],
-                    password=password,
-                )
-                kc_state = "created"
-            else:
-                kc_id = str(kc["id"])
-                if not User.objects.filter(email__iexact=email, user_type=UserType.CITIZEN):
-                    keycloak_admin.unmark_citizen(kc_id)
-                keycloak_admin.reset_password(kc_id, password, temporary=False)
-                kc_state = "password updated"
+            kc_id, kc_state = keycloak_login(email, name, password, reset=options["reset_password"])
         except (KeycloakAdminError, OSError) as exc:
             raise CommandError(f"Keycloak error: {exc}") from exc
 

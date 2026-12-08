@@ -326,6 +326,13 @@ KEYCLOAK_AUTOPROVISION_STAFF = env.bool("KEYCLOAK_AUTOPROVISION_STAFF", default=
 KEYCLOAK_JWKS_CACHE_SECONDS = 600
 # Password for `manage.py seed_dev_users` (only usable when DEBUG=True).
 DEV_SEED_PASSWORD = env.str("DEV_SEED_PASSWORD", default="")
+# X10.4: the demonstration data set (``seed_demo``). A production build refuses it unless
+# ALLOW_DEMO_SEED is on; the demo logins take DEMO_STAFF_PASSWORD (never printed), which Keycloak
+# asks to change at the first sign-in unless DEMO_KEEP_PASSWORDS is on.
+ALLOW_DEMO_SEED = env.bool("ALLOW_DEMO_SEED", default=False)
+DEMO_STAFF_PASSWORD = env.str("DEMO_STAFF_PASSWORD", default="")
+DEMO_KEEP_PASSWORDS = env.bool("DEMO_KEEP_PASSWORDS", default=False)
+DEMO_SHEET_DIR = env.str("DEMO_SHEET_DIR", default=str(BASE_DIR / "backups"))
 
 # --- Personal data protection (ADR-007, P2.1) ---
 # PII_ENCRYPTION_KEY: base64 of 32 random bytes (AES-256-GCM). PII_KEY_ID (1-255) names it

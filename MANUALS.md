@@ -573,7 +573,7 @@ token and do not depend on a key).
 
 ## 21. Role guides (Revision X, X9.2)
 
-Short step lists for seven roles. Each page named here is in the menu only when your role holds its permission (an administrator can build custom roles, so a menu may differ). Staff screens show the NID, mobile, e-mail and address in full; passwords, codes and tokens are never shown. The starter demo data (`make seed-starter`, development only) gives every list something to open: about 20 vehicles in different states, 10 drivers (one learner), two makers with models and chassis, a committee and four cases.
+Short step lists for seven roles. Each page named here is in the menu only when your role holds its permission (an administrator can build custom roles, so a menu may differ). Staff screens show the NID, mobile, e-mail and address in full; passwords, codes and tokens are never shown. The demonstration data (`make demo-seed`, development or demo installs only; the logins and numbers are in `backups/demo-sheet.md`) fills every list, map and report. The smaller starter data (`make seed-starter`) gives: about 20 vehicles in different states, 10 drivers (one learner), two makers with models and chassis, a committee and four cases.
 
 ### 21.1 Citizen (owner)
 *Bangla: নাগরিক — মালিক*

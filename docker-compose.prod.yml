@@ -31,6 +31,9 @@ x-backend-env: &backend-env
   <<: *beat-env
   # ADR-W-025: the designated super admin (never the password)
   SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@dscc.local}
+  # X10.4: a demonstration install only (`--profile demo`)
+  ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+  DEMO_KEEP_PASSWORDS: ${DEMO_KEEP_PASSWORDS:-false}
   S3_ENDPOINT: http://minio:9000
   S3_BUCKET: ${S3_BUCKET:-dscc-er}
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:-dscc-app}
@@ -288,7 +291,7 @@ services:
   seed-admins:
     <<: *backend
     restart: "no"
-    command: ["sh", "-c", "python manage.py seed_admins && python manage.py seed_super_admin"]
+    command: ["sh", "-c", "python manage.py seed_admins && python manage.py seed_super_admin && python manage.py seed_org_admins"]
     depends_on:
       seed: {condition: service_completed_successfully}
       keycloak-config: {condition: service_completed_successfully}
@@ -298,6 +301,28 @@ services:
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@dscc.local}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
       SUPER_ADMIN_NAME: ${SUPER_ADMIN_NAME:-}
+      DSCC_ADMIN_EMAIL: ${DSCC_ADMIN_EMAIL:-}
+      DSCC_ADMIN_PASSWORD: ${DSCC_ADMIN_PASSWORD:-}
+      DSCC_ADMIN_NAME: ${DSCC_ADMIN_NAME:-}
+      POLICE_ADMIN_EMAIL: ${POLICE_ADMIN_EMAIL:-}
+      POLICE_ADMIN_PASSWORD: ${POLICE_ADMIN_PASSWORD:-}
+      POLICE_ADMIN_NAME: ${POLICE_ADMIN_NAME:-}
+
+  # One-shot, opt-in (X10.4): the demonstration data set, for a demonstration install only. Needs
+  # ALLOW_DEMO_SEED=true, PAYMENT_MODE=mock and DEMO_STAFF_PASSWORD (DEPLOY.md).
+  demo-seed:
+    <<: *backend
+    restart: "no"
+    profiles: ["demo"]
+    command: ["python", "manage.py", "seed_demo"]
+    depends_on:
+      seed-admins: {condition: service_completed_successfully}
+    environment:
+      <<: *backend-env
+      DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:-}
+      DEMO_SHEET_DIR: /demo-out
+    volumes:
+      - ./backups:/demo-out
 
   backend:
     <<: [*restart, *backend]

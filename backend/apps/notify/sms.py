@@ -26,6 +26,7 @@ from django.db import connection, transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
+from apps.core.demo_data.numbers import is_demo_mobile
 from integrations.sms import SmsOutcome, get_sender, sender_name
 from integrations.sms.text import fit as fit_text
 
@@ -104,6 +105,10 @@ def queue(
         return None
     if not enabled(event_code):
         logger.info("SMS for %s skipped: SMS is switched off", event_code or purpose or "the event")
+        return None
+    # X10.4: a demonstration install with a real gateway never texts the invented demo numbers
+    if settings.ALLOW_DEMO_SEED and settings.SMS_PROVIDER != "mock" and is_demo_mobile(number):
+        logger.info("SMS for %s skipped: a demo number", event_code or purpose or "the event")
         return None
     body = fit_text(str(text or ""), max_chars)  # the prefix and the limit are applied here, once
     row = SmsMessage.objects.create(

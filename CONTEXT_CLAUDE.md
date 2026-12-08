@@ -88,6 +88,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 - `EMAIL_MODE=gmail` sends real mail; use `mailpit` for tests. The daily e-mail cap (`EMAIL_MAX_PER_DAY`, 400) applies to Mailpit too: after many test runs in a day, mail stays queued until 00:01 and `notifications.spec.ts` fails.
 - `.tools/`, the git hook and running containers keep absolute paths (this bit us after a folder rename; fixed 30 Nov). If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
 - Never edit a committed migration without asking (hard rule 12).
+- **Demo data (X10.4):** `seed_demo` (`core/demo_data/`, compose profile `demo`, `make demo-seed`); demo mobiles `013000…` are never texted while `ALLOW_DEMO_SEED` is on; citizen accounts are made by an on-commit task before the seed reaches them.
 - **Starter data (X9.2):** `core/management/commands/seed_starter.py` loads the demo data set through the real workflow (`make seed-starter`; dev only; ADR-X80).
 - **Next step (X9.4):** `apps/citizen/next_actions.next_action(app)` is the only place that says what happens next (list, tracker, dashboard, officer panel, e-mails); API field `next_step`. A new `ApplicationState` needs a row in `STATE_MAP` (a test fails otherwise).
 - **Citizen accounts (X9.3):** officer page `/citizen-accounts`, backend `apps/citizen/account_admin*.py`, routes `/api/v1/iam/citizen-accounts/`. Keycloak first, DB second, undo on failure (ADR-X78); the realm needs `editUsernameAllowed=true` (`make kc-config` on an existing server). Audience `ACCOUNT_HOLDER` for its four events.
@@ -112,6 +113,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-09 05:00 — account unknown — X10.4 done; X10.6 started
+- State: X10.4 done (`make ci` 3694 / 860, 93.67 %; `make e2e` 76). X10.5 skipped by the human. X10.6 in progress, **uncommitted** (STATUS "In progress"), its tests not run.
+- Last commit: 07df831 docs(audit): X10.3 block A6
+- Changed: `seed_demo` (`apps/core/demo_data/`), `seed_org_admins`, compose profile `demo`, ADR-X97/X98, heavy make targets at full speed.
+- Next: `/subphase X10.6` (scratch drafts of the backend fixes and the rehearsal are outside git; rewrite from STATUS if gone).
+- Open questions: whether to commit the human's edit of the X10.4 prompt; whether the VM facts will be pasted by the human (the AI does not log in).
+- Traps: throwaway volumes `dscc-seedtest_*` still exist (ask before removing). Prod `docker-compose.prod.yml` is standalone, not an override. The X10.4 tests do not run on-commit tasks.
 ### 2026-12-09 — account unknown — X10.3 done (block A6 finished)
 - State: done. `make migrate && make seed` nothing new; `make ci` green (backend 3681 passed, 4 skipped, coverage 93.61 %; frontend 860; build ok) on `6c39a58`; `make e2e` 76 passed, then 76 passed again (0 skipped, 0 flaky). Tag `x10.3-audited`.
 - Last commit: `6c39a58` test(e2e): X10.3 A6 — workflow 1, online application to handover

@@ -64,6 +64,8 @@ x-backend-env: &backend-env
   KEYCLOAK_API_AUDIENCE: ${KEYCLOAK_API_AUDIENCE:-dscc-api}
   KEYCLOAK_AUTOPROVISION_STAFF: ${KEYCLOAK_AUTOPROVISION_STAFF:-false}
   DEV_SEED_PASSWORD: ${DEV_SEED_PASSWORD:-}
+  ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+  DEMO_KEEP_PASSWORDS: ${DEMO_KEEP_PASSWORDS:-false}
   EMAIL_MODE: ${EMAIL_MODE}
   MAILPIT_SMTP_HOST: ${MAILPIT_SMTP_HOST}
   MAILPIT_SMTP_PORT: ${MAILPIT_SMTP_PORT}
@@ -350,7 +352,7 @@ services:
   # `make nidmock-up` once: it creates the database and user, then starts this service.
   nidmock:
     <<: *restart
-    profiles: ["nidmock", "app", "backend"]
+    profiles: ["nidmock", "app", "backend", "demo"]
     build: ./nidmock
     # X2.6: the hub's cities and keys exist as soon as the service runs (idempotent)
     command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_hub && python manage.py runserver 0.0.0.0:8000"]
@@ -381,7 +383,7 @@ services:
   # ---- App services: declared now, started from P0.2 / P0.3 ----
   backend:
     <<: *app
-    profiles: ["app", "backend"]
+    profiles: ["app", "backend", "demo"]
     build:
       context: ./backend
       args:
@@ -411,12 +413,12 @@ services:
   seed-admins:
     <<: *restart
     restart: "no"
-    profiles: ["app", "backend"]
+    profiles: ["app", "backend", "demo"]
     image: dscc/backend:dev
     command:
       - sh
       - -c
-      - python manage.py migrate --noinput && python manage.py seed_all && python manage.py seed_admins && python manage.py seed_super_admin
+      - python manage.py migrate --noinput && python manage.py seed_all && python manage.py seed_admins && python manage.py seed_super_admin && python manage.py seed_org_admins
     depends_on:
       db: {condition: service_healthy}
       keycloak-config: {condition: service_completed_successfully}
@@ -426,6 +428,12 @@ services:
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@dscc.local}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD-}
       SUPER_ADMIN_NAME: ${SUPER_ADMIN_NAME-}
+      DSCC_ADMIN_EMAIL: ${DSCC_ADMIN_EMAIL-}
+      DSCC_ADMIN_PASSWORD: ${DSCC_ADMIN_PASSWORD-}
+      DSCC_ADMIN_NAME: ${DSCC_ADMIN_NAME-}
+      POLICE_ADMIN_EMAIL: ${POLICE_ADMIN_EMAIL-}
+      POLICE_ADMIN_PASSWORD: ${POLICE_ADMIN_PASSWORD-}
+      POLICE_ADMIN_NAME: ${POLICE_ADMIN_NAME-}
     volumes:
       - ./backend:/app
     networks: [dscc_net]
@@ -446,9 +454,30 @@ services:
       - ./backend:/app
     networks: [dscc_net]
 
+  # One-shot, opt-in (profile `demo`, X10.4): the demonstration data set. `docker compose --profile
+  # demo up` brings the stack up and runs it once the administrators exist; `make demo-seed` runs it
+  # on a running stack. The demo sheet is written to ./backups (git-ignored).
+  demo-seed:
+    <<: *restart
+    restart: "no"
+    profiles: ["demo"]
+    image: dscc/backend:dev
+    command: ["python", "manage.py", "seed_demo"]
+    depends_on:
+      backend: {condition: service_healthy}
+      seed-admins: {condition: service_completed_successfully}
+    environment:
+      <<: *backend-env
+      DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:-}
+      DEMO_SHEET_DIR: /demo-out
+    volumes:
+      - ./backend:/app
+      - ./backups:/demo-out
+    networks: [dscc_net]
+
   worker:
     <<: *app
-    profiles: ["app", "backend"]
+    profiles: ["app", "backend", "demo"]
     image: dscc/backend:dev
     command: ["celery", "-A", "config", "worker", "-l", "info"]
     depends_on:
@@ -467,7 +496,7 @@ services:
 
   beat:
     <<: *app
-    profiles: ["app", "backend"]
+    profiles: ["app", "backend", "demo"]
     image: dscc/backend:dev
     command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
     depends_on:
@@ -487,7 +516,7 @@ services:
 
   frontend:
     <<: *app
-    profiles: ["app", "frontend"]
+    profiles: ["app", "frontend", "demo"]
     build: ./frontend
     image: dscc/frontend:dev
     command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]

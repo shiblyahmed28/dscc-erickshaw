@@ -13,6 +13,39 @@ Entry template:
 ### Known gaps
 ```
 
+## [X10.4] — 2026-12-09 — demo data in its own container; the administrators always seeded
+
+### Added
+- `seed_demo` (`apps/core/demo_data/`): the demonstration data set built through the real services (`--scale`, `--reset` on a demo-only development database). Compose service `demo-seed` (profile `demo`, dev and prod), `make demo-seed`, `make up-demo`. The demo sheet `backups/demo-sheet.md` (git-ignored) lists logins, registration numbers, QR links, the sale codes of the free chassis and licence numbers; no passwords.
+- `seed_org_admins`: the DSCC and police administrators from `DSCC_ADMIN_*` and `POLICE_ADMIN_*` when the stack starts.
+- Settings `ALLOW_DEMO_SEED`, `DEMO_STAFF_PASSWORD`, `DEMO_KEEP_PASSWORDS`, `DEMO_SHEET_DIR`. A demonstration install with a real SMS gateway never texts the demo block `013000…`.
+
+### Changed
+- ADR-X97: a seeded administrator's password (the super admin's too) is **temporary and set once**; `DEMO_KEEP_PASSWORDS=true` keeps the old behaviour (permanent, set on every start). The W1.1 test moved to this rule.
+- `make migrate`, `seed`, `seed-starter`, `demo-seed`, `up-demo` and `lint` run at full CPU speed.
+
+### Database
+- No migration.
+
+### Docs
+- ADR-X97, ADR-X98; README, DEPLOY §19a, MANUALS, `.env.example`, `.env.prod.example`, CLAUDE.md.
+
+### Bugs (found by the full-scale run, fixed)
+- No demo citizen could sign in: filing at the counter had already made the account, so the seed skipped the password and the verified link. The tests missed it because on-commit tasks do not run in a test transaction. Regression test added.
+
+### Known gaps
+- The annual renewal report ("Dues and overdue renewals") stays empty: a cycle opens 60 days before the first anniversary. "Renewals due" = two fitness certificates and one garage licence ending soon, written directly (the only direct writes).
+- In progress: new registration, vehicle change, driving, garage, manufacturer licence and licence renewal only (no transfer, duplicate or model approval).
+- BUET speedometers are not in the base stack (no official list; ADR-X98).
+- Idempotency is by fixed identities, not a `demo_batch` marker; `--reset` works only when every person is a demo person.
+- The production `demo-seed` service was validated as configuration only, not run.
+
+### Checks
+- `make ci` green: backend 3694 passed, 4 skipped, coverage 93.67 %; frontend 860; build ok. `make e2e` 76 passed. A full-scale run on a throwaway compose project; a repeat run changed none of 147 tables.
+
+### Manual tests (the human, open)
+- `make up-demo` on a fresh project; as admin: dashboard, map, reports; scan a demo QR; sign in as a demo citizen and a demo manufacturer.
+
 ## [X10.3] — 2026-12-09 — full audit, block A6: the workflow specs, `make ci`, `make e2e` twice (X10.3 done)
 
 ### Added

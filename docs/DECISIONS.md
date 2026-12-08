@@ -2510,3 +2510,17 @@ X10.3 audit, approved by the human. An account is linked to a person by typing a
 ## ADR-X96 — One paper receipt number pays one invoice per payee (2026-12-08)
 
 X10.3 audit, approved by the human. A counter payment whose receipt number is already on a successful counter payment of the same payee is refused (`RECEIPT_NO_USED`); before, only the form fee was checked. **Open:** if paper receipt books restart each year, limit the check to the fiscal year.
+
+## ADR-X97 — Seeded administrators: a temporary password, set once (2026-12-09)
+
+X10.4. The super admin (`SUPER_ADMIN_*`), the DSCC admin (`DSCC_ADMIN_*`) and the police admin (`POLICE_ADMIN_*`) are made from `.env` when the stack starts. Their password is **temporary** (Keycloak asks for a new one and for TOTP at the first sign-in) and an existing account keeps the password its owner chose. With `DEMO_KEEP_PASSWORDS=true` the password is permanent and every start sets it to the `.env` value again. `seed_super_admin --reset-password` sets it once more. This replaces the part of ADR-W-001 under which every start reset the super admin's password.
+
+## ADR-X98 — The demo data set: real services, quiet, and safe numbers (2026-12-09)
+
+X10.4. `seed_demo` (compose profile `demo`) builds the data through the services the screens use, stage by stage, each unit in one transaction, and skips what it already made, so an interrupted run is resumed by running it again.
+
+- **Nothing is sent** while it runs. Demo mobiles must look real, so they all start `013000`, and a demonstration install with a real SMS gateway never texts that block. Demo e-mail addresses use the reserved `.example` domain.
+- **Refused** on a production build unless `ALLOW_DEMO_SEED=true`, and without `PAYMENT_MODE=mock`.
+- **`--reset`** deletes records only on a development build and only when every person in the database is a demo person; history is never deleted piece by piece (rule 6).
+- **Written directly** (no service shortens a validity): the end date of two fitness certificates and one garage licence, so that some renewals are due.
+- **Not in the base stack:** BUET speedometer approvals. There is no official list to load, and inventing one would put false approvals on a real server; the demo set makes its own.

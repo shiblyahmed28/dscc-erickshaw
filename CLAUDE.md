@@ -32,7 +32,7 @@ Subagents are **read-only for tests**: tell a reviewer or auditor not to run pyt
 
 ## Full machine, every session (standing instruction, 2026-12-07)
 
-Every heavy task (`make ci`, `make test-be`, `make test-fe`, `make e2e`, direct pytest/vitest/playwright, re-runs, migrations, lint, build) must use all CPU threads and all RAM: run it through `make`, or wrap it with `infra/scripts/full-speed.sh`. No CPU or memory limit on containers, `PYTEST_WORKERS` stays `logical`. Details: AGENTS.md §10a.
+Every heavy task (`make ci`, `make test-be`, `make test-fe`, `make e2e`, direct pytest/vitest/playwright, re-runs, migrations, lint, build) must use all CPU threads and all RAM: run it through `make`, or wrap it with `infra/scripts/full-speed.sh`. No CPU or memory limit on containers, `PYTEST_WORKERS` stays `logical`. Details: AGENTS.md §10a. **Repeated by the human on 2026-12-09** (it was missed): this includes every long one-off command you type yourself (a targeted `pytest` through `docker compose exec`, a seed, a throwaway compose project): prefix it with `bash infra/scripts/full-speed.sh`. `make migrate`, `seed`, `seed-starter`, `demo-seed`, `up-demo` and `lint` now do it themselves.
 
 ## Key commands
 

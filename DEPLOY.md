@@ -115,7 +115,7 @@ DJANGO_SECURE_COOKIES=true
 | --- | --- |
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | The first administrator and a temporary password of 12+ characters |
 | `SEED_ADMIN_EMAILS` | Optional. Comma-separated emails that are created as DSCC administrators on every `docker compose up` (role `dscc_admin`, every DSCC permission, all zones, plus the DSCC work roles). Leave it unset to get `shiblyahmed28@gmail.com` and `sis.sumon@gmail.com`; set it empty (`SEED_ADMIN_EMAILS=`) for none. No password is needed here (see §6) |
-| `SUPER_ADMIN_EMAIL` (default `admin@dscc.local`), `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` | Optional (W1.1). The **super administrator** holds every permission of every organisation (DSCC, police, manufacturers) and is repaired after every migrate and start. Give it a password of 12+ characters only if you want to sign in as it; leave the password empty to create no login. Change the default address to a real mailbox in production |
+| `SUPER_ADMIN_EMAIL` (default `admin@dscc.local`), `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` | Optional (W1.1). The **super administrator** holds every permission of every organisation (DSCC, police, manufacturers) and is repaired after every migrate and start. Give it a password of 12+ characters only if you want to sign in as it (temporary, ADR-X97); leave the password empty to create no login. Change the default address to a real mailbox in production |
 | `SMS_PROVIDER` | `mock` (default): **no text message is really sent**; every SMS is stored on the officer page *Dev → SMS outbox*. `sendmysms`: the **real** gateway (sendmysms.net, X8.2) — then the three lines below are **required** and the app refuses to start without them |
 | `SMS_ALLOW_MOCK` (`false`) | Production refuses to start with `SMS_PROVIDER=mock` (no text is sent and codes sit in a table); set `true` only for a demo install. `SMS_API_URL` must be `https://` (XR-4) |
 | `SMS_API_URL`, `SMS_API_USER`, `SMS_API_KEY` | The real gateway (X8.2). `SMS_API_URL=https://sendmysms.net/api.php`, `SMS_API_USER` is the account name, `SMS_API_KEY` is the **API key** from the sendmysms.net panel. The key is written **only** in `.env.prod` (`chmod 600`) — never in the code, the docs or a command line, and it never appears in a log or in an access log (the request is a POST body by default) |
@@ -606,6 +606,16 @@ Restart `worker` and `beat`.
 ## 19. Starter demo data (X9.2)
 
 `make seed-starter` (or `docker compose --profile starter run --rm seed-starter`) loads the starter data set through the real workflow. It is for a development or demonstration build only: it refuses to run unless `DJANGO_DEBUG=true` and `PAYMENT_MODE=mock`, so it never runs on a production server. Run `make seed` and make sure an administrator exists first. It is safe to repeat. The sale codes of the two sold chassis are written once to `backend/starter_sale_codes.local.txt` (git-ignored; keep it local).
+
+## 19a. Demonstration data (X10.4)
+
+Without the `demo` profile no demo data is made. The base stack only makes the masters and the administrators (`SUPER_ADMIN_*`, `DSCC_ADMIN_*`, `POLICE_ADMIN_*`; temporary passwords, ADR-X97).
+
+**Local (development):** put `SUPER_ADMIN_PASSWORD` and `DEMO_STAFF_PASSWORD` (12+ characters) in `.env`, then `make up-demo` (or `make demo-seed` on a running stack). It takes several minutes.
+
+**A demonstration server (production settings):** in `.env.prod` set `ALLOW_DEMO_SEED=true`, `PAYMENT_MODE=mock`, `PAYMENT_ALLOW_MOCK=true`, `SUPER_ADMIN_PASSWORD` and `DEMO_STAFF_PASSWORD`, make the sheet folder writable for the application user (`mkdir -p backups && sudo chown 1000 backups`), then `docker compose -f docker-compose.prod.yml --env-file .env.prod --profile demo up -d`. Never on a real installation. Keep `ALLOW_DEMO_SEED=true` as long as the demo records stay: while it is on, a real gateway never texts the demo mobiles (`013000…`), which may belong to real people; demo e-mail addresses end in `.example` and are not delivered.
+
+The demo logins, registration numbers, QR links and the sale codes of the free chassis are in `backups/demo-sheet.md` (no passwords). Staff and manufacturer logins set up an authenticator app at the first sign-in. The annual renewal report stays empty until about ten months after seeding (a cycle opens 60 days before a registration's first anniversary). Running it again changes nothing; a run that was stopped is finished by running it again. `seed_demo --reset` is for a development build that holds demo data only.
 
 ## 20. Upgrading to the X10.2 code (ports from `.env`, the mock NID portal on its own port)
 
