@@ -33,3 +33,5 @@ No high finding. Medium findings:
 | 12 | X2.1 | NID reached the address from several search boxes | fixed |
 
 Fixes are in the commit with footer `Refs: X10.3`. Low findings: TODO.md "New from X10.3 block A1". Remaining risk: those lows; the manual tests; no browser run in this block.
+
+Also found after the block (X8.2, medium, **fixed**): neither Compose file passed the SMS or one-time-code variables on, nor `SMS_ALLOW_MOCK` to production.

@@ -23,6 +23,7 @@ Entry template:
 - National hub: told when a licence is suspended, reinstated, cancelled, closed, expired or renewed. A driver card, a garage and a charging point count once with their licence.
 - Blue Book: refreshed on new dues, reversed and refunded payments and overdue years; drivers and garage changed on the vehicle page show under the same number (ADR-X94).
 - The SMS prefix follows the city code unless `SMS_SENDER_PREFIX` is set.
+- Compose (dev and prod) now passes the SMS and one-time-code variables to the containers; before, only `SMS_PROVIDER` arrived, so the real gateway could not be set up and a demo install with mock SMS could not start (`SMS_ALLOW_MOCK`). `SMS_SENDER_PREFIX` is passed only when set. An existing `.env` or `.env.prod` now takes effect for these lines.
 
 ### Tests changed with a rule
 - `person/tests/test_api.py` (a full NID in a query is refused, not "no result"); `finance/tests/test_mushak.py` (each payment has its own receipt number); `citizen/tests/test_x22_chassis_claim.py` (the buyer needs a verified link).
