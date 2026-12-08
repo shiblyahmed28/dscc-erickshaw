@@ -112,6 +112,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-09 02:20 — account unknown — X10.3 fixes of blocks A2–A5, super admin models page
+- State: every high and medium finding of blocks A1–A5 is fixed and committed; `make ci` green (backend 3681 passed, 4 skipped, coverage 93.61 %; frontend 860). `make e2e` not run (block A6); `homepage.spec.ts` 11 passed alone; `make nginx-test` ok.
+- Last commits: `85e2c94` (A2), `f987fe1` (super admin opens `/officer/manufacturer/models`: the act-as header now also goes to `/manufacturing/portal/`), `5077b97` (A3–A5).
+- Changed: licence fees must stand at issue/renewal (`licence_apps.assert_fees_stand`, flag `APP_FEE_REVERSED`); per-NID CHARGING counted and the garage ticks decide; places count only with a live licence; learner permit counts under DRIVING; garage licences carry the ward; revenue report states; `sms-test`; prod `/assets/` fallback; front-proxy doc uses the HTTPS ports.
+- Next: `/subphase X10.3` block A6 (Opus): the 13 workflow specs in `frontend/e2e/workflows/`, `make e2e` twice, the browser walk, tag `x10.3-audited`.
+- Traps: `docs/prompts/X10.4-demo-seed-profile.md` (the human's edit) and `docs/images/erickshaw.png` are still uncommitted; a full `make ci` takes about 30 minutes on this laptop now (3681 tests).
+
 ### 2026-12-08 21:20 — account unknown — X10.3 block A1 (audit of X0–X2)
 - State: block A1 done and committed, except X0 and the browser exit checks. `make ci` green (3660 passed, 4 skipped, coverage 94 %; frontend 857). `make e2e` not run.
 - Last commit: `8bffb41` fix(app): X10.3 audit block A1
