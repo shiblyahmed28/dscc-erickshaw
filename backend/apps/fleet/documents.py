@@ -128,11 +128,16 @@ def render_blue_book(book: BlueBook, *, actor: Any) -> File:
     )
 
 
-def refresh_blue_book(registration: Registration, *, actor: Any = None) -> BlueBook | None:
+def refresh_blue_book(
+    registration: Registration, *, actor: Any = None, current_use: bool = False
+) -> BlueBook | None:
     """X2.4 (ADR-X27): rebuild the live ``records`` of the registration's current Blue Book from
     the records and render its PDF again. The Blue Book keeps its number and its identity
     sections; the previous PDF stays in the file store. Returns ``None`` when it has no Blue
-    Book yet (nothing is made). Safe to repeat: a second call gives the same content."""
+    Book yet (nothing is made). Safe to repeat: a second call gives the same content.
+
+    ``current_use`` (ADR-X94): staff changed the drivers or the garage on the vehicle page, so
+    those two sections are rebuilt as well, under the same number."""
     with transaction.atomic():
         book = (
             BlueBook.objects.select_for_update()
@@ -147,6 +152,9 @@ def refresh_blue_book(registration: Registration, *, actor: Any = None) -> BlueB
             **book.snapshot,
             "records": bluebook_records.build_records(registration, today),
         }
+        if current_use:
+            now = bluebook.build_snapshot(registration, today)
+            book.snapshot = {**book.snapshot, "drivers": now["drivers"], "garage": now["garage"]}
         book.file = render_blue_book(book, actor=actor)
         if actor is not None:
             book.stamp(actor)
@@ -157,7 +165,11 @@ def refresh_blue_book(registration: Registration, *, actor: Any = None) -> BlueB
             entity="fleet.blue_book",
             entity_id=book.pk,
             before={"records_as_of": before},
-            after={"records_as_of": today.isoformat(), "blue_book_no": book.blue_book_no},
+            after={
+                "records_as_of": today.isoformat(),
+                "blue_book_no": book.blue_book_no,
+                "current_use": current_use,
+            },
         )
     return book
 

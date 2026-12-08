@@ -13,6 +13,24 @@ Entry template:
 ### Known gaps
 ```
 
+## [X10.3] — 2026-12-08 — full audit, block A1 (X0–X2) (in progress: blocks A2–A6 to come)
+
+### Fixed
+- A NID can no longer be sent in a search address: the whole API refuses it (`core/nid_guard.py`) and the browser does not send it.
+- Zone-scoped counter staff see and take the fees of applications without a vehicle; taking money follows the zone of `payment.record_counter`, not of `page.revenue`; a paper receipt number cannot be used twice for one payee (ADR-X96).
+- Approval and issuance check the garage's licence and that the garage is in use, not only its status.
+- The buyer-NID chassis claim needs a verified account link (ADR-X95).
+- National hub: told when a licence is suspended, reinstated, cancelled, closed, expired or renewed. A driver card, a garage and a charging point count once with their licence.
+- Blue Book: refreshed on new dues, reversed and refunded payments and overdue years; drivers and garage changed on the vehicle page show under the same number (ADR-X94).
+- The SMS prefix follows the city code unless `SMS_SENDER_PREFIX` is set.
+
+### Tests changed with a rule
+- `person/tests/test_api.py` (a full NID in a query is refused, not "no result"); `finance/tests/test_mushak.py` (each payment has its own receipt number); `citizen/tests/test_x22_chassis_claim.py` (the buyer needs a verified link).
+
+### Known gaps
+- The city name on the homepage and the page titles is fixed text (deferred to X10.8, the human).
+- Low findings: TODO.md "New from X10.3 block A1".
+
 ## [Fresh-database walk] — 2026-12-08
 
 The dev database was emptied (backup `backups/dscc_20261208_120303.sql.gz`) and the workflows walked again in a browser.

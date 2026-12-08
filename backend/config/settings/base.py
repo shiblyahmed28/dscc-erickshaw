@@ -53,6 +53,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "apps.core.middleware.RequestIdMiddleware",
     "apps.core.audit.AuditContextMiddleware",
+    "apps.core.nid_guard.NidInQueryMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -286,8 +287,8 @@ SMS_TIMEOUT_SECONDS = env.int("SMS_TIMEOUT_SECONDS", default=10)
 SMS_MAX_CHARS = env.int("SMS_MAX_CHARS", default=60)
 # LOCAL = 01XXXXXXXXX, E164 = 8801XXXXXXXXX (no plus)
 SMS_PHONE_FORMAT = env.str("SMS_PHONE_FORMAT", default="LOCAL").upper()
-# the text put at the start of every message
-SMS_SENDER_PREFIX = env.str("SMS_SENDER_PREFIX", default="DSCC")
+# the text put at the start of every message; unset: the city code (CITY_CODE); empty: none
+SMS_SENDER_PREFIX = env.str("SMS_SENDER_PREFIX", default=None)
 # how many times a failed message is tried again
 SMS_RETRY_MAX = env.int("SMS_RETRY_MAX", default=3)
 # who is told when the gateway refuses our messages (a wrong key, or no credit left)

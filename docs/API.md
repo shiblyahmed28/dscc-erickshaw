@@ -134,7 +134,7 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/person/drivers/{id}/issue-card/` | POST | `{reason?, previous_status?: LOST\|REVOKED}` (`driver.issue_card`) → 201 `{id, card_no, version, issued_on, status, status_reason}`; a re-issue needs `reason` (422 `REASON_REQUIRED`) and keeps the old card as history; 422 `DRIVER_PROFILE_REQUIRED`, `PERSON_TOO_YOUNG_DRIVER`. Audited `ISSUE` | P2.4 |
 | `/person/drivers/{id}/card-pdf/` | GET | `page.drivers`; `?version=` for an older card. `{url, expires_at, card_no, version, status}` (5-minute link); 404 `CARD_NOT_FOUND` | P2.4 |
 | `/person/persons/{id}/timeline/` | GET | `?before=<iso>&limit=1-50`. `{items[{at, kind, title_bn, title_en, actor{id,name_bn,name_en}\|null, link}], next_before}`, newest first; vehicle-related items only for vehicles in the caller's scope; 422 `TIMELINE_CURSOR_INVALID` | P2.4 |
-| `/search/` | GET POST | `GET ?q=` (min 3 characters, 422 `SEARCH_TOO_SHORT`) and `POST {q}` for a full NID (10/13/17 digits, exact hash lookup; GET refuses it with `SEARCH_NID_USE_POST`). `{persons[], vehicles[], applications[]}`, max 5 each, each group scoped and gated by its page permission, NID in full | P2.4 |
+| `/search/` | GET POST | `GET ?q=` (min 3 characters, 422 `SEARCH_TOO_SHORT`) and `POST {q}` for a full NID (10/13/17 digits, exact hash lookup; GET refuses it with `SEARCH_NID_USE_POST`; since X10.3 **every** `/api/` route refuses a NID in `q` or `search`, and any `nid` query parameter; citizen accounts keep their own `NID_IN_QUERY`). `{persons[], vehicles[], applications[]}`, max 5 each, each group scoped and gated by its page permission, NID in full | P2.4 |
 
 ### fleet
 | Endpoint | Methods | Notes | Phase |

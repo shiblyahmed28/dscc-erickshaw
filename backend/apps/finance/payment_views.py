@@ -232,7 +232,9 @@ class PaymentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         return Response(self.get_serializer(payment_queryset().get(pk=payment.pk)).data, status=201)
 
     def _invoice(self, request: Request, pk: Any) -> Invoice:
-        invoice = selectors.visible_invoices(_user(request)).filter(pk=pk).first()
+        """The invoice the counter may take money for: in the scope of ``payment.record_counter``
+        (the right in use), not of ``page.revenue`` (X10.3 audit)."""
+        invoice = selectors.visible_invoices(_user(request), PAY_COUNTER).filter(pk=pk).first()
         if invoice is None:
             raise NotFound()
         return invoice

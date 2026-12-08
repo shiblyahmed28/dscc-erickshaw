@@ -14,6 +14,7 @@ from apps.compliance import selectors as compliance
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration
+from apps.geo import licensing_view as geo_licensing
 from apps.geo.enums import GarageStatus
 from apps.person.models import Person
 
@@ -188,9 +189,18 @@ def name_proof_verified(app: Application) -> bool:
 
 
 def garage_approved(app: Application) -> bool:
-    """The vehicle's garage is approved (X1.2): a garage typed on the form waits for DSCC."""
+    """The vehicle's garage may still take it: approved (X1.2), in use and holding a live licence
+    (X7.3; X10.3 audit: a licence suspended, cancelled or ended while the application waited did
+    not stop the approval or the issue)."""
     link = fleet_selectors.current_garage(app.vehicle) if app.vehicle else None
-    return link is not None and link.garage.status == GarageStatus.APPROVED
+    if link is None:
+        return False
+    garage = link.garage
+    return (
+        garage.status == GarageStatus.APPROVED
+        and garage.is_active
+        and geo_licensing.is_licensed(garage)
+    )
 
 
 def implicit_gates(app: Application, step: ApplicationStep | None = None) -> list[str]:

@@ -236,3 +236,98 @@ def test_a_malformed_id_filter_is_a_client_error_not_a_server_error(counter):
     for key in ("application", "registration", "payer"):
         r = client.get(f"{F}invoices/?{key}=not-an-id")
         assert r.status_code == 400, (key, r.status_code)
+
+
+# X10.3 audit: an application without a vehicle ------------------------------------------
+
+
+def test_a_zone_scoped_operator_sees_and_pays_the_fees_of_an_application_without_a_vehicle(
+    actor, django_user_model, grant
+):
+    """A bought form, a draft and every licence application have no vehicle. Before the fix only a
+    vehicle put an invoice in a zone, so a zone-scoped operator saw nothing and the counter could
+    not take the fee (404). Its zone puts it in scope; an unzoned one is its creator's."""
+    from apps.fleet.tests.factories import make_zone
+
+    z1, z2 = make_zone("Z81", "ক১", "K1"), make_zone("Z82", "ক২", "K2")
+    operator = staff(django_user_model, grant)
+    grant(operator, *COUNTER, scope_type=ScopeType.OP_ZONE, scope_ids=[str(z1.pk)])
+    owner = make_person(actor, nid=fake_nid())
+    mine, (mine_inv,) = application_with_invoices(actor, owner, "FORM")
+    theirs, (their_inv,) = application_with_invoices(actor, owner, "FORM")
+    _, (unzoned_inv,) = application_with_invoices(actor, owner, "FORM")
+    own_draft, (own_inv,) = application_with_invoices(actor, owner, "FORM")
+    Application.objects.filter(pk=mine.pk).update(op_zone=z1)
+    Application.objects.filter(pk=theirs.pk).update(op_zone=z2)
+    Application.objects.filter(pk=own_draft.pk).update(created_by=operator)
+
+    seen = numbers(api(operator).get(F + "invoices/"))
+    assert mine_inv.invoice_no in seen and own_inv.invoice_no in seen
+    assert their_inv.invoice_no not in seen  # another zone
+    assert unzoned_inv.invoice_no not in seen  # another user's unzoned draft
+    listed = numbers(api(operator).get(F + "invoices/", {"application": str(mine.pk)}))
+    assert listed == {mine_inv.invoice_no}
+
+    paid = api(operator).post(
+        F + "payments/counter/",
+        {"invoice_id": str(mine_inv.pk), "amount": str(mine_inv.total), "reference": "Z-1"},
+        format="json",
+    )
+    assert paid.status_code == 201, paid.json()
+    refused = api(operator).post(
+        F + "payments/counter/",
+        {"invoice_id": str(their_inv.pk), "amount": str(their_inv.total), "reference": "Z-2"},
+        format="json",
+    )
+    assert refused.status_code == 404
+
+
+def test_money_is_taken_only_in_the_zone_of_the_counter_right_not_of_the_revenue_page(
+    actor, django_user_model, grant
+):
+    """A user who reads revenue everywhere but takes cash only in zone 1 cannot record a payment
+    for zone 2: the scope of the right in use decides (rule 3)."""
+    from apps.fleet.tests.factories import make_zone
+
+    z1, z2 = make_zone("Z83", "ক৩", "K3"), make_zone("Z84", "ক৪", "K4")
+    operator = staff(django_user_model, grant, "page.revenue")  # all zones
+    grant(
+        operator,
+        "payment.record_counter",
+        "payment.record_dscc",
+        scope_type=ScopeType.OP_ZONE,
+        scope_ids=[str(z1.pk)],
+    )
+    owner = make_person(actor, nid=fake_nid())
+    near, (near_inv,) = application_with_invoices(actor, owner, "FORM")
+    far, (far_inv,) = application_with_invoices(actor, owner, "FORM")
+    Application.objects.filter(pk=near.pk).update(op_zone=z1)
+    Application.objects.filter(pk=far.pk).update(op_zone=z2)
+    assert far_inv.invoice_no in numbers(api(operator).get(F + "invoices/"))  # may read it
+
+    def pay(inv, ref):
+        body = {"invoice_id": str(inv.pk), "amount": str(inv.total), "reference": ref}
+        return api(operator).post(F + "payments/counter/", body, format="json")
+
+    assert pay(far_inv, "Z-3").status_code == 404
+    far_inv.refresh_from_db()
+    assert far_inv.status == InvoiceStatus.UNPAID
+    assert pay(near_inv, "Z-4").status_code == 201
+
+
+def test_one_paper_receipt_number_pays_one_invoice_only(actor, counter):
+    """X10.3 audit: the same slip number could mark several invoices paid at the counter. Only the
+    form fee was checked; now every counter payment of the same payee is."""
+    owner = make_person(actor, nid=fake_nid())
+    _, (first, second) = application_with_invoices(actor, owner, "REG_2P", "REG_2P")
+
+    def pay(inv, ref):
+        body = {"invoice_id": str(inv.pk), "amount": str(inv.total), "reference": ref}
+        return api(counter).post(F + "payments/counter/", body, format="json")
+
+    assert pay(first, "SLIP-77").status_code == 201
+    again = pay(second, " SLIP-77 ")
+    assert again.status_code == 422 and again.json()["code"] == "RECEIPT_NO_USED"
+    second.refresh_from_db()
+    assert second.status == InvoiceStatus.UNPAID
+    assert pay(second, "SLIP-78").status_code == 201

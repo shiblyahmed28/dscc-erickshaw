@@ -2498,3 +2498,15 @@ The human asked for best judgment on five questions.
 ## ADR-X93 — TEMPORARY: inspections on any date, for demonstrations (2026-12-08)
 
 The human cannot wait for future dates while showing a whole workflow. One System setting, `DEMO_ANY_INSPECTION_DATE` (default off), lets past or present times be booked and a visit be finished before its day. The production settings ignore it (`DEMO_DATES_POSSIBLE = False`, hard rule 18). `/iam/me/` tells the screens. To be switched off, or removed, before go-live.
+
+## ADR-X94 — Drivers and garage changed on the vehicle page update the current Blue Book (2026-12-08)
+
+The human's decision (X10.3 audit). A direct staff change of drivers or garage on the vehicle page rebuilds those two sections of the current Blue Book and makes its PDF again, under the **same number**. The other identity sections stay as issued (ADR-X27). A driver-change **request** still issues a new book, unchanged.
+
+## ADR-X95 — "I am the buyer" needs a verified account link (2026-12-08)
+
+X10.3 audit, approved by the human. An account is linked to a person by typing a NID and a date of birth, so an unverified link no longer opens a chassis recorded to that buyer's NID: the sale code is needed until an officer verifies the account. The screens say so.
+
+## ADR-X96 — One paper receipt number pays one invoice per payee (2026-12-08)
+
+X10.3 audit, approved by the human. A counter payment whose receipt number is already on a successful counter payment of the same payee is refused (`RECEIPT_NO_USED`); before, only the form fee was checked. **Open:** if paper receipt books restart each year, limit the check to the fiscal year.

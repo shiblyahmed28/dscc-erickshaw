@@ -112,9 +112,8 @@ def test_search_filters_and_pagination(staff):
     assert c.get(P + "persons/", {"q": a.owner_profile.owner_no}).json()["count"] == 1
     assert c.get(P + "persons/", {"is_driver": "true"}).json()["count"] == 1
     assert c.get(P + "owners/").json()["count"] == 1 and c.get(P + "drivers/").json()["count"] == 1
-    assert (
-        c.get(P + "persons/", {"q": "9991234567"}).json()["count"] == 0
-    )  # full NID never searched
+    # a full NID is never searched in a URL: refused before the view (X10.3, core/nid_guard.py)
+    assert c.get(P + "persons/", {"q": "9991234567"}).json()["code"] == "SEARCH_NID_USE_POST"
     assert c.get(P + "drivers/").json()["results"][0]["training_status"] == "NONE"
 
 

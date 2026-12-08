@@ -9,6 +9,7 @@ organisation's licences, a manufacturer only its own). Citizens see only the lic
 from datetime import date, timedelta
 from typing import Any
 
+from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
@@ -191,18 +192,36 @@ def holder_label(licence: Licence) -> dict[str, str]:
     return {"bn": "", "en": ""}
 
 
+def _not_counted_already(rows: Any, person: Any, kind: str, day: date) -> Any:
+    """X10.3 audit: one thing counts once. The person app already counts an old driver card
+    (mapped to a licence by ``licensing.0008``) and a garage or charging point the person owns,
+    so their licences are left out here."""
+    from apps.person import counters
+
+    if kind == "DRIVING":
+        cards = counters.active_driver_cards(person, day).values_list("pk", flat=True)
+        return rows.exclude(legacy_reference__in=[f"DRIVER_CARD:{pk}" for pk in cards])
+    places = counters.owned_places(person, kind)
+    if places is None:
+        return rows
+    return rows.exclude(
+        subject_type=ContentType.objects.get_for_model(places.model),
+        subject_id__in=places.values("pk"),
+    )
+
+
 def active_licences_counter(kind: str) -> Any:
     """X3.2: a person's active, unexpired licences of one kind (a part of the per-NID count)."""
 
     def count(person: Any, *, on: date | None = None, **_: Any) -> dict[str, int]:
         day = on or timezone.localdate()
-        n = Licence.objects.filter(
+        rows = Licence.objects.filter(
             holder_person=person,
             kind=kind,
             status__in=(LicenceStatus.ACTIVE, LicenceStatus.SUSPENDED),
             valid_until__gte=day,
-        ).count()
-        return {"licences": n}
+        )
+        return {"licences": _not_counted_already(rows, person, kind, day).count()}
 
     return count
 

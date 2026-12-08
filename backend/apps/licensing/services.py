@@ -271,7 +271,16 @@ def _set_status(
             request=request,
         )
         _pdf_after_commit(locked.pk)
+        _tell_hub(locked)
     return locked
+
+
+def _tell_hub(licence: Licence) -> None:
+    """X10.3 audit: a licence that ends or comes back changes the holder's per-NID count, so the
+    national hub is told (a no-op without a hub or a person holder)."""
+    from apps.person import nid_limits
+
+    nid_limits.report_later(licence.holder_person_id)
 
 
 def suspend(*, actor: Any, licence: Licence, reason: str, request: Any = None) -> Licence:
@@ -530,6 +539,7 @@ def renew(
             locked.status_changed_at = timezone.now()
         locked.stamp(actor)
         locked.save()
+        _tell_hub(locked)
         _event(
             locked,
             LicenceEventType.RENEWED,

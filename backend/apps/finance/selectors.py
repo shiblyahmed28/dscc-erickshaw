@@ -63,18 +63,27 @@ def payee_scope[M: Model](user: Any, qs: QuerySet[M], lookup: str = "payee__code
     return qs
 
 
-def visible_invoices(user: Any) -> QuerySet[Invoice]:
+def visible_invoices(user: Any, permission: str = REVENUE_PAGE) -> QuerySet[Invoice]:
     """Invoices a staff user may see through ``page.revenue``: those of vehicles in their scope
-    (registration or application); a user with scope ALL also sees manual invoices without one."""
+    (registration or application); a user with scope ALL also sees manual invoices without one.
+    ``permission`` names another right whose scope decides instead: taking money at the counter
+    uses the scope of ``payment.record_counter`` (X10.3 audit, rule 3)."""
     qs = invoice_queryset()
     qs = payee_scope(user, qs)
-    scopes = effective_access(user).scopes_for(REVENUE_PAGE)
+    scopes = effective_access(user).scopes_for(permission)
     if not scopes:
         return qs.none()
     if any(s.type == ScopeType.ALL for s in scopes):
         return qs
-    vehicles = fleet_selectors.scope_vehicles(user, permission=REVENUE_PAGE).values("pk")
+    vehicles = fleet_selectors.scope_vehicles(user, permission=permission).values("pk")
     cond = Q(registration__vehicle__in=vehicles) | Q(application__vehicle__in=vehicles)
+    # X10.3 audit: an application without a vehicle (a bought form, a draft, every licence
+    # application) is in scope by its zone, and an unzoned one is its creator's (the same rule as
+    # ``workflow.selectors.scope_applications``), so the counter can take its fee
+    zone_ids = [i for s in scopes if s.type == ScopeType.OP_ZONE for i in s.ids]
+    if zone_ids:
+        cond |= Q(application__op_zone_id__in=zone_ids)
+    cond |= Q(application__created_by=user, application__op_zone__isnull=True)
     # X2.3: a police user's scope is a division, which no vehicle scope knows: the invoices of the
     # applications routed to their divisions (the fitness fee) are theirs
     divisions = [i for s in scopes if s.type == ScopeType.POLICE_DIVISION for i in s.ids]

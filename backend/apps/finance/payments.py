@@ -533,6 +533,24 @@ def record_success_direct(
 # ------------------------------------------------------------------ counter and bank
 
 
+def _refuse_used_receipt(invoice_id: Any, reference: str) -> None:
+    """X10.3 audit: one paper receipt is one payment. A receipt number already on a successful
+    counter payment of the same payee is refused, so one slip cannot mark several invoices paid."""
+    ref = reference.strip()[:60]
+    if not ref:
+        return
+    payee_id = Invoice.objects.filter(pk=invoice_id).values_list("payee_id", flat=True).first()
+    if payee_id is None:  # no such invoice: the payment itself answers
+        return
+    if Payment.objects.filter(
+        channel=PayChannel.COUNTER,
+        reference=ref,
+        status=PaymentStatus.SUCCESS,
+        invoice__payee_id=payee_id,
+    ).exists():
+        raise BusinessRuleError.from_code("RECEIPT_NO_USED")
+
+
 def record_cash(
     *,
     actor: Any,
@@ -548,6 +566,7 @@ def record_cash(
     if enforce_payee:
         payees.assert_may_record(actor, _open_invoice_payee(invoice_id))
         counter_day.assert_open(actor)  # a closed day takes no more cash
+    _refuse_used_receipt(invoice_id, reference)
     return record_success_direct(
         actor=actor,
         invoice_id=invoice_id,

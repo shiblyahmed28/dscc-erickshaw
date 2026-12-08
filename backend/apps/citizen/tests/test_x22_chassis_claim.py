@@ -93,6 +93,12 @@ def test_a_citizen_whose_nid_is_the_recorded_buyer_needs_no_code(citizen, world)
     person = Person.objects.get(pk=citizen.person_id)
     chassis.sold_to_nid_hash = person.nid_hash
     chassis.save()
+    # X10.3 audit: an unverified link is only a typed NID and date of birth
+    citizen.person_link_verified = False
+    citizen.save(update_fields=["person_link_verified"])
+    assert check(citizen, "CLM-3001").json()["found"] is False
+    citizen.person_link_verified = True
+    citizen.save(update_fields=["person_link_verified"])
     assert check(citizen, "CLM-3001").json()["found"] is True
 
 

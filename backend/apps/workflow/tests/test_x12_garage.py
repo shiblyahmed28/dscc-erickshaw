@@ -21,6 +21,7 @@ from apps.core.models import File
 from apps.fleet import services as fleet_services
 from apps.fleet.models import VehicleGarage
 from apps.fleet.tests.factories import make_garage, make_row_vehicle, make_ward, make_zone
+from apps.geo import licensing_view as geo_licensing
 from apps.geo import place_services
 from apps.geo.enums import GarageStatus
 from apps.geo.models import Garage
@@ -210,6 +211,32 @@ def test_gate_issuance_refuses_a_garage_suspended_after_the_approval(world, pers
     approve_garage(garage_of(app))
     approvals.approve(actor=person("cro"), task=open_task(app, "cro"))
     Garage.objects.filter(pk=garage_of(app).pk).update(status=GarageStatus.SUSPENDED)
+    with pytest.raises(BusinessRuleError) as err:
+        issuance.issue_registration(application_id=app.pk, actor=world.actor)
+    assert err.value.code == "ISSUANCE_GARAGE_NOT_APPROVED"
+
+
+@pytest.mark.parametrize("ended", ["SUSPENDED", "CANCELLED", "OUT_OF_DATE", "INACTIVE"])
+def test_gate_issuance_refuses_a_garage_whose_licence_ended_after_the_approval(
+    world, person, ended
+):
+    """X10.3 audit: the garage row stays APPROVED when its licence is suspended, cancelled or runs
+    out, so the licence itself is asked again at the issue."""
+    cro_only()
+    app = submitted(world)
+    approve_garage(garage_of(app))
+    approvals.approve(actor=person("cro"), task=open_task(app, "cro"))
+    garage = garage_of(app)
+    licence = geo_licensing.live_licence(garage)
+    if ended == "INACTIVE":
+        Garage.objects.filter(pk=garage.pk).update(is_active=False)
+    elif ended == "OUT_OF_DATE":
+        yesterday = date.today() - timedelta(days=1)
+        type(licence).objects.filter(pk=licence.pk).update(
+            valid_from=yesterday - timedelta(days=30), valid_until=yesterday
+        )
+    else:
+        type(licence).objects.filter(pk=licence.pk).update(status=ended)
     with pytest.raises(BusinessRuleError) as err:
         issuance.issue_registration(application_id=app.pk, actor=world.actor)
     assert err.value.code == "ISSUANCE_GARAGE_NOT_APPROVED"

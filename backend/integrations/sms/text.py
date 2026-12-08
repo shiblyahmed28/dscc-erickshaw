@@ -27,8 +27,14 @@ def limit() -> int:
 
 
 def prefix() -> str:
-    """The text put at the start of every message (``SMS_SENDER_PREFIX``, "DSCC" by default)."""
-    return str(getattr(settings, "SMS_SENDER_PREFIX", "DSCC") or "")
+    """The text put at the start of every message: ``SMS_SENDER_PREFIX`` when it is set (empty
+    for none), else the city code (``CITY_CODE``; X10.3 audit: it said "DSCC" for every city)."""
+    configured = getattr(settings, "SMS_SENDER_PREFIX", None)
+    if configured is not None:
+        return str(configured)
+    from apps.core import city
+
+    return str(city.get_city().code or "")
 
 
 def with_prefix(text: str) -> str:

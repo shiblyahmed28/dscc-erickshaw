@@ -64,9 +64,46 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
   return request<T>(path, init, true)
 }
 
+const NID_LENGTHS = new Set([10, 13, 17])
+const SEARCH_PARAMS = ['q', 'search']
+const NID_PARAMS = new Set(['nid', 'nid_number', 'national_id'])
+/** Routes with their own NID check (a mobile of NID length passes there; backend `OWN_GUARD`). */
+const OWN_GUARD = ['/iam/citizen-accounts/']
+
+function looksLikeNidValue(value: string): boolean {
+  const ascii = value.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+  const digits = ascii.trim().replace(/[\s-]/g, '')
+  return /^\d+$/.test(digits) && NID_LENGTHS.has(digits.length)
+}
+
+/** Rule 2: a NID never travels in a URL. A request whose search text is a NID is refused here,
+ * before it is sent, with the backend's own code (`core/nid_guard.py` refuses it there too). */
+export function nidInUrl(path: string): boolean {
+  const at = path.indexOf('?')
+  if (at < 0) return false
+  const route = path.slice(0, at)
+  if (OWN_GUARD.some((p) => route.includes(p))) return false
+  const params = new URLSearchParams(path.slice(at + 1))
+  for (const [name, value] of params) {
+    if (NID_PARAMS.has(name.toLowerCase())) return true
+    if (SEARCH_PARAMS.includes(name) && looksLikeNidValue(value)) return true
+  }
+  return false
+}
+
 async function request<T>(path: string, init: ApiInit, allowRenew: boolean): Promise<T> {
   const { body, timeoutMs = DEFAULT_TIMEOUT_MS, headers, signal, ...rest } = init
   const requestId = newRequestId()
+  if (nidInUrl(path)) {
+    throw new ApiError({
+      status: 422,
+      type: 'business_rule',
+      code: 'SEARCH_NID_USE_POST',
+      messageBn: 'এনআইডি দিয়ে খোঁজার অনুরোধ ঠিকানায় নয়, বার্তার অংশে পাঠাতে হবে।',
+      messageEn: 'A national ID search must be sent in the request body, not in the address.',
+      requestId,
+    })
+  }
   const h = new Headers(headers)
   h.set('Accept', 'application/json')
   h.set('X-Request-ID', requestId)

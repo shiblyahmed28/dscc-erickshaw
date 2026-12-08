@@ -279,6 +279,10 @@ def _payloads(reg, case, cert, accident):
         "enforcement.case_withdrawn": {"case_id": case.pk},
         "invoice.paid": {"invoice_id": case.fine_invoice_id},
         "invoice.cancelled": {"invoice_id": case.fine_invoice_id},
+        # X10.3 audit: new dues, a reversed payment and an overdue year refresh the book too
+        "invoice.created": {"invoice_id": case.fine_invoice_id},
+        "payment.reversed": {"invoice_id": case.fine_invoice_id},
+        "renewal.overdue": {"registration_id": reg.pk},
     }
 
 
@@ -344,3 +348,53 @@ def test_one_failing_book_does_not_stop_the_refresh_of_the_others(monkeypatch, c
     bluebook_events.on_event(code="registration.suspended", payload={}, log_id=0)
     assert seen == ["a", "b"]  # each once; the failure of "a" did not stop "b"
     assert "the Blue Book was not refreshed" in caplog.text
+
+
+def test_a_refund_paid_out_queues_a_refresh_of_the_book(issued, django_capture_on_commit_callbacks):
+    """X10.3 audit: a refund has no event of its own; the finance hook queues the rebuild."""
+    from types import SimpleNamespace
+    from unittest import mock
+
+    from apps.finance import invoices
+    from apps.fleet import tasks
+
+    assert bluebook_events.on_refund in invoices._refunded_hooks
+    with (
+        mock.patch.object(tasks.refresh_blue_book, "delay") as queued,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        bluebook_events.on_refund(SimpleNamespace(registration_id=issued.pk))
+        bluebook_events.on_refund(SimpleNamespace(registration_id=None))
+    queued.assert_called_once_with(str(issued.pk))
+
+
+def test_a_driver_or_garage_changed_on_the_vehicle_page_shows_under_the_same_number(
+    issued, django_user_model, grant, django_capture_on_commit_callbacks
+):
+    """ADR-X94 (X10.3 audit): the direct staff edits did not touch the book at all."""
+    from rest_framework.test import APIClient
+
+    from apps.fleet.models import DriverAssignment
+
+    staff = django_user_model.objects.create_user(
+        "veh@dscc.test", "pw-12345-test", user_type="STAFF"
+    )
+    grant(staff, "page.vehicles", "vehicle.manage")
+    client = APIClient()
+    client.force_authenticate(staff)
+    book = current(issued)
+    open_ones = list(
+        DriverAssignment.objects.filter(vehicle=issued.vehicle, period__upper_inf=True)
+    )
+    assert open_ones and book.snapshot["drivers"]
+    url = f"/api/v1/fleet/vehicles/{issued.vehicle_id}/end-assignment/"
+    for assignment in open_ones:
+        with django_capture_on_commit_callbacks(execute=True):
+            res = client.post(
+                url, {"assignment": str(assignment.pk), "reason": "left"}, format="json"
+            )
+        assert res.status_code == 200, res.json()
+    after = current(issued)
+    assert after.pk == book.pk and after.blue_book_no == book.blue_book_no
+    assert after.snapshot["drivers"] == []
+    assert after.snapshot["owner"] == book.snapshot["owner"]  # the rest stays as issued

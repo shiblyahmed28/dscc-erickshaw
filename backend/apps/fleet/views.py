@@ -23,6 +23,7 @@ from apps.iam.models import User
 from apps.iam.selectors import effective_access, has_permission
 
 from . import (
+    bluebook_events,
     chassis_selectors,
     chassis_serializers,
     chassis_services,
@@ -369,6 +370,7 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             start=ser.validated_data.get("start"),
             request=request,
         )
+        bluebook_events.queue_current_use(vehicle.pk)  # ADR-X94
         return self._fresh(request, vehicle)
 
     @extend_schema(
@@ -391,6 +393,7 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             reason=ser.validated_data["reason"],
             request=request,
         )
+        bluebook_events.queue_current_use(vehicle.pk)  # ADR-X94
         return self._fresh(request, vehicle)
 
     @extend_schema(
@@ -409,4 +412,5 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             require_approved=True,  # the vehicle page: only an approved garage (audit X1)
             request=request,
         )
+        bluebook_events.queue_current_use(vehicle.pk)  # ADR-X94
         return self._fresh(request, vehicle)

@@ -232,10 +232,10 @@
         "size": "Length × width × height (mm)",
         "battery": "Battery"
       },
-      "claimHint": "Type the chassis number and the sale code printed on the sale invoice. If your own NID is recorded as the buyer, the sale code is not needed.",
+      "claimHint": "Type the chassis number and the sale code printed on the sale invoice. If your own NID is recorded as the buyer and {{cityShort}} has verified your account, the sale code is not needed.",
       "claimNumber": "Chassis number",
       "claimCode": "Sale code",
-      "claimCodeHint": "From the sale invoice. Leave empty if your NID is the recorded buyer.",
+      "claimCodeHint": "From the sale invoice. Leave empty only if your NID is the recorded buyer and your account is verified.",
       "claimCheck": "Check",
       "claimError": "The check could not be done. Try again in a minute.",
       "approval": {

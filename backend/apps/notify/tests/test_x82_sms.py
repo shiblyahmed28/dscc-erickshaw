@@ -564,3 +564,19 @@ def test_the_gateway_url_must_be_https(settings):
         validate_sms_mode("sendmysms")
     settings.SMS_API_URL = "https://sendmysms.net/api.php"
     validate_sms_mode("sendmysms")
+
+
+def test_the_prefix_follows_the_city_code_unless_it_is_set(settings, monkeypatch):
+    """X10.3 audit (X2.5): every message started "DSCC:" whatever the city was."""
+    from types import SimpleNamespace
+
+    from apps.core import city
+    from integrations.sms import text
+
+    monkeypatch.setattr(city, "get_city", lambda: SimpleNamespace(code="CCC"))
+    settings.SMS_SENDER_PREFIX = None
+    assert text.fit("Fee due") == "CCC: Fee due"
+    settings.SMS_SENDER_PREFIX = "XYZ"
+    assert text.fit("Fee due") == "XYZ: Fee due"
+    settings.SMS_SENDER_PREFIX = ""
+    assert text.fit("Fee due") == "Fee due"

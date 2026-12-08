@@ -1259,6 +1259,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "নাগরিকের প্রস্তাবিত তারিখগুলোর একটি বেছে নিন।",
         "Choose one of the dates the citizen proposed.",
     ),
+    "RECEIPT_NO_USED": (
+        "এই কাগজের রসিদ নম্বরে আগেই একটি টাকা নেওয়া হয়েছে।",
+        "A payment was already recorded with this paper receipt number.",
+    ),
     "RECEIPT_DUPLICATE": (
         "এই কাগজের রসিদ নম্বরে আগেই একটি ফরমের ফি নেওয়া হয়েছে।",
         "A form fee was already taken with this paper receipt number.",

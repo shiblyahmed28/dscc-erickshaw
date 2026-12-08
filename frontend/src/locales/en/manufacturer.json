@@ -312,7 +312,7 @@
     "date": "Sale date",
     "invoiceNo": "Invoice number",
     "codeOnce": "Give this code to the buyer. It is shown only now: download the invoice before closing.",
-    "recordedByNid": "Sale recorded. The buyer registers from their own account.",
+    "recordedByNid": "Sale recorded. The buyer registers from their own account once {{cityShort}} has verified it.",
     "download": "Download the invoice",
     "reprint": "Print invoice again (no code)",
     "recorded": "Sold: invoice {{invoice}}, {{dealer}}",

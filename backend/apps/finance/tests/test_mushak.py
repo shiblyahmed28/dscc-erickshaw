@@ -66,7 +66,8 @@ def actor(django_user_model):
 def pay(actor, code="FITNESS", qty=1, **kw):
     """A VAT-bearing invoice, paid in one go with the counter receipt path."""
     inv = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[(code, qty)], **kw)
-    return invoices.record_counter_payment(actor=actor, invoice=inv, receipt_no="R-1")
+    # one paper receipt pays one invoice (X10.3, ``RECEIPT_NO_USED``): each payment has its own
+    return invoices.record_counter_payment(actor=actor, invoice=inv, receipt_no=f"R-{inv.pk}")
 
 
 def serial_of(invoice):

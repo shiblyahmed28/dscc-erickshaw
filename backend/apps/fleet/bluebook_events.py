@@ -6,8 +6,8 @@ sections of the affected vehicle's Blue Book are rebuilt and its PDF is rendered
   duplicate, every service that changes what the book shows) already regenerate the documents
   (``workflow.issuance``), and that path refreshes the records too, so they are not repeated here.
 * Everything else that changes a section is here: a suspension, a reinstatement, a cancellation, a
-  service done, a case filed, settled or reopened, the fitness result, an accident, and an invoice
-  paid or cancelled (renewals and dues).
+  service done, a case filed, settled or reopened, the fitness result, an accident, an overdue
+  year, and an invoice made, paid, cancelled, reversed or refunded (renewals and dues).
 
 Subscribers are asynchronous (they run after the commit, in a Celery task) and carry ids only. An
 error is logged and never reaches the caller; a second run of the same event gives the same book.
@@ -27,6 +27,7 @@ BY_REGISTRATION = (
     "registration.reinstated",
     "registration.cancelled",
     "registration.service_done",
+    "renewal.overdue",  # X10.3 audit: the year's status changed
 )
 # event code -> the payload key that holds the vehicle id
 BY_VEHICLE = {
@@ -45,7 +46,9 @@ BY_CASE = (
     "enforcement.case_forwarded",
     "enforcement.case_withdrawn",
 )
-BY_INVOICE = ("invoice.paid", "invoice.cancelled")
+# X10.3 audit: a new due and a reversed payment change what is owed too (a refund has no event:
+# ``on_refund`` below)
+BY_INVOICE = ("invoice.created", "invoice.paid", "invoice.cancelled", "payment.reversed")
 OTHER = ("fitness.revoked",)
 CODES = (*BY_REGISTRATION, *BY_VEHICLE, *BY_ACCIDENT, *BY_CASE, *BY_INVOICE, *OTHER)
 
@@ -114,12 +117,26 @@ def _of_vehicle(vehicle_id: Any) -> list[Any]:
     )
 
 
-def refresh(registration_id: Any) -> None:
+def refresh(registration_id: Any, *, current_use: bool = False) -> None:
     from . import documents
 
     reg = Registration.objects.filter(pk=registration_id).first()
     if reg is not None:
-        documents.refresh_blue_book(reg)
+        documents.refresh_blue_book(reg, current_use=current_use)
+
+
+def queue_current_use(vehicle_id: Any) -> None:
+    """ADR-X94 (X10.3 audit): a driver or garage changed on the vehicle page shows in the current
+    Blue Book, with the same number."""
+    from functools import partial
+
+    from django.db import transaction
+
+    from . import tasks
+
+    for rid in _of_vehicle(vehicle_id):
+        send = partial(tasks.refresh_blue_book.delay, str(rid), current_use=True)
+        transaction.on_commit(send, robust=True)
 
 
 def on_event(*, code: str, payload: dict[str, Any], log_id: int) -> None:
@@ -135,6 +152,22 @@ def on_event(*, code: str, payload: dict[str, Any], log_id: int) -> None:
             logger.exception("the Blue Book was not refreshed after %s", code)
 
 
+def on_refund(invoice: Any) -> None:
+    """X10.3 audit: money given back changes the dues. Runs inside the payout transaction, so the
+    book is rebuilt by a task after the commit."""
+    if not invoice.registration_id:
+        return
+    from django.db import transaction
+
+    from . import tasks
+
+    rid = str(invoice.registration_id)
+    transaction.on_commit(lambda: tasks.refresh_blue_book.delay(rid), robust=True)
+
+
 def register() -> None:
+    from apps.finance import invoices
+
+    invoices.register_refunded_hook(on_refund)
     for code in CODES:
         events.subscriber(code, asynchronous=True)(on_event)

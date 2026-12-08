@@ -991,7 +991,12 @@ class ChassisLookupView(_CitizenView):
         chassis = chassis_services.claim(
             chassis_no=body.validated_data["chassis_no"],
             sale_code=body.validated_data.get("sale_code", ""),
-            citizen_nid_hash=person.nid_hash if person is not None else None,
+            # X10.3 audit: only a link an officer has verified stands for "I am the buyer"; anyone
+            # can link an account by typing a NID and a date of birth. Without it the sale code
+            # printed on the invoice is needed.
+            citizen_nid_hash=(
+                person.nid_hash if person is not None and user.person_link_verified else None
+            ),
             user=user,
         )
         if chassis is None:

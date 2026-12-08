@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from apps.core import audit, events, settings_store
 from apps.core.enums import AuditAction
+from apps.person import nid_limits
 
 from .enums import LicenceEventType, LicenceStatus
 from .models import Licence, LicenceEvent
@@ -73,6 +74,7 @@ def _expire_one(pk: Any, today: date) -> bool:
 
         # the PDF prints the status: remake it once the expiry is committed
         transaction.on_commit(lambda: tasks.make_licence_pdf.delay(str(pk)))
+        nid_limits.report_later(licence.holder_person_id)  # X10.3: the count dropped
         events.emit(
             "licence.expired",
             payload={"licence": str(licence.pk), "valid_until": str(licence.valid_until)},

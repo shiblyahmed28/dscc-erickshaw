@@ -12,3 +12,10 @@ def expire_licences() -> int:
     from . import manufacturers
 
     return manufacturers.expire_licences()
+
+
+@shared_task(name="fleet.refresh_blue_book")
+def refresh_blue_book(registration_id: str, current_use: bool = False) -> None:
+    from . import bluebook_events
+
+    bluebook_events.refresh(registration_id, current_use=current_use)
