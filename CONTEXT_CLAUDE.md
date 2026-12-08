@@ -112,6 +112,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-09 — account unknown — X10.3 done (block A6 finished)
+- State: done. `make migrate && make seed` nothing new; `make ci` green (backend 3681 passed, 4 skipped, coverage 93.61 %; frontend 860; build ok) on `6c39a58`; `make e2e` 76 passed, then 76 passed again (0 skipped, 0 flaky). Tag `x10.3-audited`.
+- Last commit: `6c39a58` test(e2e): X10.3 A6 — workflow 1, online application to handover
+- Changed: docs only — `docs/reports/audit-X10.3.md` (A6 runs, remaining risk), `frontend/e2e/workflows/README.md`, TODO, STATUS, CHANGELOG.
+- Next: `/subphase X10.4` (Sonnet). The human: manual walk of workflows 1, 6, 8, 9 (X10.3 §9).
+- Open questions: none.
+- Traps: the human's `docs/prompts/X10.4-demo-seed-profile.md` (counts raised: 40 owners, 40 drivers, 80 chassis, 40 vehicles) and `docs/images/erickshaw.png` stay uncommitted and untouched; X10.4 should read the edited prompt.
+
 ### 2026-12-09 — account unknown — X10.3 block A6 in progress (workflow specs)
 - State: 12 of the 13 workflows have green specs, each run alone (map: `frontend/e2e/workflows/README.md`). New: `workflows/registration-services.spec.ts` (3), `workflows/homepage-to-application.spec.ts` (13). Extended: `driving-exam` (4, 8: licence case + reversal reopens), `manufacturer` (7: quota increase decided, second model approved), `garage` (9: charging licence, suspension hides it), `notifications` (10: SMS log). `make ci` / `make e2e` not run for A6 yet.
 - Uncommitted on purpose: `frontend/e2e/citizen-apply.spec.ts` step 11 (workflow 1: book → issue → Blue Book and card PDF → handover code → COLLECTED) is red: the dev database has no card signatory (`CARD_NO_SIGNATORY`). Set one in Settings (card signatory), re-run `docker compose --profile e2e run --rm e2e npx playwright test e2e/citizen-apply.spec.ts --retries=0`, then commit it.

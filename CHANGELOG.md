@@ -13,7 +13,7 @@ Entry template:
 ### Known gaps
 ```
 
-## [X10.3] — 2026-12-09 — full audit, block A6 (in progress): the workflow specs
+## [X10.3] — 2026-12-09 — full audit, block A6: the workflow specs, `make ci`, `make e2e` twice (X10.3 done)
 
 ### Added
 - `frontend/e2e/workflows/README.md`: the 13 workflows of the prompt §5, each mapped to the spec that proves it.
@@ -28,15 +28,16 @@ Entry template:
 - `workflow-helpers.ts`: `issueFromInspection` split out of `issueViaApi`; `upload`, `approveTask`, `waitForState`, `ownerMobileOf` exported.
 
 ### Bugs
-- None found in the application code so far in A6.
+- None found in the application code in A6. Test-setup findings fixed: a manual walk's active committee made `manufacturer.spec.ts` step aside (workflows 6 and 7 silently unproven); a database without a card signatory could not print a card.
 
 ### Known gaps
 - `citizen-apply.spec.ts` step 11 (workflow 1): the citizen books, the chain runs to issuance, the Blue Book and the card PDFs are checked, and the handover code from the owner's e-mail ends at COLLECTED. A development database may have no card signatory, so the spec makes the e2e officer the card signatory for the run and puts the old choice back.
-- `make ci` and `make e2e` (twice) not run yet for A6; each spec above passed alone.
+- Runs (tested commit `6c39a58`): `make ci` green (backend 3681 passed, 4 skipped, coverage 93.61 %; frontend 860; build ok); `make e2e` 76 passed, then 76 passed again straight after (0 failed, 0 skipped, 0 flaky).
+- X0 not re-audited in X10.3 (declined in block A1); lows of every block stay open in TODO.md. Full list: `docs/reports/audit-X10.3.md`.
 - Expiry is proven by the backend (`apps/geo/tests/test_x73_licensing.py`); the browser uses a suspension.
 
 ### Manual tests
-- Workflows 1, 6, 8 and 9 by hand (prompt §9). Result: pending.
+- Workflows 1, 6, 8 and 9 by hand in the browser, following `MANUALS.md` (prompt §9; the human). Result: pending.
 
 ## [X10.3] — 2026-12-09 — full audit, block A3, A4 and A5 fixes (X4–X9, H1)
 

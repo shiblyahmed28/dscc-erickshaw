@@ -9,7 +9,7 @@ Prompt: `docs/prompts/X10.3-full-audit.md`. This file is the resume point: one b
 | A3 (Opus) | X4–X5 | **audited; 1 medium fixed** (2026-12-09) |
 | A4 | X6–X7 | **audited; 1 high and 3 medium fixed** (2026-12-09) |
 | A5 | X8–X9, H1 | **audited; 2 high and 4 medium fixed** (2026-12-09) |
-| A6 (Opus) | X10.1–X10.2, browser walk, `make ci`, `make e2e` twice | audited (its medium fixed with A2); walk and runs pending |
+| A6 (Opus) | X10.1–X10.2, browser walk, `make ci`, `make e2e` twice | **done** (2026-12-09): its medium fixed with A2; 13 workflow specs; `make ci` green; `make e2e` 76 passed twice in a row |
 
 ## Block A1 (X0–X2)
 
@@ -68,3 +68,60 @@ Audited 2026-12-08 (findings in TODO.md, commits `ef6892a`, `7383ecb`, `18055f0`
 | 11 | A5 | H1 | Language switch duplicated the homepage content | fixed, e2e count check |
 
 Regression tests: `citizen/tests/test_x22_chassis_claim.py`, `garage/tests/test_x103_audit_a4.py`, `driving/tests/test_x103_audit_a4.py`, `reports/tests/test_x103_audit_a5.py`, `notify/tests/test_x103_audit_a5.py`, `infra/nginx/test.sh`, `frontend/e2e/homepage.spec.ts`. Lows: TODO.md (open). Remaining: block A6 (the 13 workflow specs, `make ci`, `make e2e` twice).
+
+## Block A6 (X10.1–X10.2, the browser walk)
+
+The 13 workflows of the prompt §5 each have a spec that ends on an outcome; the map is
+`frontend/e2e/workflows/README.md`. Existing X9.1 specs were reused; the gaps were filled
+(commits `013fc8e`, `6c39a58`):
+
+| # | Workflow | Spec | Added in A6 |
+| --- | --- | --- | --- |
+| 1 | Online application to handover | `citizen-apply.spec.ts` | step 11: booking → issuance → Blue Book and card PDFs → handover code → COLLECTED |
+| 3 | Services after registration | `workflows/registration-services.spec.ts` | new |
+| 4, 8 | Cases by QR, reversal reopens | `enforcement-qr.spec.ts`, `driving-exam.spec.ts` | licence case, payment reversed, FILED again |
+| 7 | Model approval, quota increase | `manufacturer.spec.ts` | increase decided (+10), second model approved |
+| 9 | Garage and charging licence | `garage.spec.ts` | charging point, two checklists, two licences, picker hides a non-live garage |
+| 10 | SMS log | `notifications.spec.ts` | the owner's SMS SENT, on the log page |
+| 13 | Homepage to application | `workflows/homepage-to-application.spec.ts` | new |
+| 2, 5, 6, 11, 12 | — | existing specs | unchanged |
+
+**Findings:** no bug in the application code. Test-setup findings: (1) a manual walk's active
+manufacturer committee made `manufacturer.spec.ts` skip itself, so workflows 6 and 7 were silently
+not proven; the walk committee was retired with its open round cancelled (the human's decision,
+2026-12-09), and the spec now also steps aside for an active MODEL committee; (2) a development
+database without a card signatory cannot print a card: the spec borrows the signatory for the run
+and puts it back.
+
+**Deviations:** workflow 9 proves "expiry hides it" with a suspension (the nightly expiry cannot be
+caused from a browser; the expiry itself is `apps/geo/tests/test_x73_licensing.py`
+`test_the_picker_hides_an_expired_garage`); workflow 4 follows the licence profile's "File case"
+link (the licence QR's target) because the API gives the QR only as an image.
+
+**Runs (2026-12-09, tested commit `6c39a58`; the commit after it changes documents only):**
+
+| Check | Result |
+| --- | --- |
+| `make migrate && make seed` | no migration to apply; every seed 0 created (idempotent) |
+| `make ci` | green: backend 3681 passed, 4 skipped (26 min 35 s), coverage 93.61 %; frontend 137 files, 860 passed; lint, hygiene, migrations, generated docs, homepage check and build ok |
+| `make e2e` run 1 | **76 passed**, 0 failed, 0 skipped, 0 flaky (11.1 min) |
+| `make e2e` run 2 (straight after) | **76 passed**, 0 failed, 0 skipped, 0 flaky (11.8 min) |
+
+Test counts before → after X10.3: backend 3590 → 3681 passed; frontend 843 → 860; e2e 74 → 76
+tests (the 13 workflows now proven, several specs extended in place).
+
+**Manual walk (prompt §9, workflows 1, 6, 8, 9):** for the human, following `MANUALS.md`; result
+in TODO.md. The two e2e runs drive the same four workflows in a real browser.
+
+## Remaining risk and deferrals (the whole audit)
+
+- **X0 not re-audited** (the check was declined in block A1's session); X0 was audited in
+  `docs/reports/audit-phase-X0.md`.
+- **Low findings of every block stay open** in TODO.md (blocks A1–A6); none is a security or money
+  defect.
+- **Deferred:** the city name on the homepage and page titles (X10.8, the human); the front-proxy
+  setup (H1 #2) is unproven until the VM (X10.6).
+- **Not reachable from a browser:** the nightly garage expiry (backend test instead); decoding the
+  licence QR image (its target link is followed instead).
+- **Dev data:** `COUNTERSIGN_SAME_OFFICER_ALLOWED` and `DEMO_ANY_INSPECTION_DATE` are on in the dev
+  database (never on a server; TODO.md "Remove or switch off before go-live").

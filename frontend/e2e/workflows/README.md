@@ -3,7 +3,7 @@
 `docs/prompts/X10.3-full-audit.md` §5 asks for one spec per workflow, reusing the X9.1 specs. A
 workflow an existing spec already proves stays in that spec (moving it would only churn the
 imports); the specs in this folder are the workflows no spec covered. Each row says where the
-outcome is asserted. Status as of 2026-12-09: all 13 green alone; `make e2e` twice still to run.
+outcome is asserted. Status as of 2026-12-09: all 13 green; `make e2e` 76 passed twice in a row.
 
 | #   | Workflow                                                                                                                              | Spec(s)                                                                                         | Ends with                                                          | Status                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
