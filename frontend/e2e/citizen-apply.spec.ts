@@ -1,6 +1,14 @@
 import { randomBytes, randomInt } from 'node:crypto'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { apiJson, banglaTag, pickE2eArea, registerCitizen, CITIZEN_URL } from './helpers'
+import { apiJson, banglaTag, pickE2eArea, registerCitizen, CITIZEN_URL, MAILPIT } from './helpers'
+import {
+  confirmBooking,
+  grantRoles,
+  issueFromInspection,
+  revokeRoles,
+  upload,
+  waitForState,
+} from './workflow-helpers'
 import { makeChassis, makeGarage } from './workflow-helpers'
 import { makePng } from './images'
 
@@ -43,7 +51,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   page,
   browser,
 }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(600_000)
   const tag = randomBytes(3).toString('hex')
   const myNid = nid()
   const name = `পরীক্ষা নাগরিক ${banglaTag(tag)}`
@@ -233,4 +241,152 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   await expect(page.getByTestId('next-step')).toHaveAttribute('data-code', 'BOOK_APPOINTMENT', {
     timeout: 30_000,
   })
+
+  // 11) X10.3 workflow 1: the citizen books the inspection; the police inspect and countersign,
+  // DSCC verifies and decides, the registration is issued, and the owner collects the documents
+  // with the one-time code that comes to their e-mail
+  const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(
+    Date.now() + 86_400_000,
+  )
+  const booked = await apiJson(page, 'POST', `/citizen/applications/${appId}/booking/`, {
+    dates: [tomorrow],
+  })
+  expect(booked.status, JSON.stringify(booked.data)).toBe(201)
+  const desk = await browser.newContext({ storageState: OFFICER_STATE })
+  const op = await desk.newPage()
+  await op.goto('/officer/')
+  await expect(op.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  const held = await grantRoles(op, ['officer', 'cro'])
+  // the card prints with the signatory's signature. A development database may have none: the
+  // e2e officer signs for the run and the old choice is put back at the end (as the driving spec
+  // does with its retake wait)
+  const chosen = (await apiJson(op, 'GET', '/iam/signatory/')).data as {
+    card: { user_id: string } | null
+  }
+  let borrowedSignatory = false
+  let borrowedSignature = false
+  try {
+    if (!chosen.card) {
+      const profile = (await apiJson(op, 'GET', `/iam/users/${held.me}/profile/`)).data as {
+        signature_file?: string | null
+      }
+      if (!profile.signature_file) {
+        const file = await upload(op, 'STAFF_SIGNATURE', SIGNATURE.toString('base64'))
+        const signed = await apiJson(op, 'PUT', `/iam/users/${held.me}/profile/signature/`, {
+          file_id: file,
+        })
+        expect(signed.status, JSON.stringify(signed.data)).toBe(200)
+        borrowedSignature = true
+      }
+      const set = await apiJson(op, 'PUT', '/iam/signatory/', { card: held.me })
+      expect(set.status, JSON.stringify(set.data)).toBe(200)
+      borrowedSignatory = true
+    }
+    const app = { id: appId, no: detail.application_no }
+    await confirmBooking(op, app)
+    await waitForState(op, appId, 'INSPECTION_SCHEDULED')
+    const registrationId = await issueFromInspection(op, app)
+    await waitForState(op, appId, 'READY_FOR_COLLECTION')
+
+    // the documents exist before they are handed over: the Blue Book, and the card printed
+    const pdf = async (path: string, method = 'GET') => {
+      const res = await apiJson(op, method, path)
+      expect(res.status, `${path}: ${JSON.stringify(res.data)}`).toBeLessThan(300)
+      const url = (res.data as { url: string }).url
+      const head = await op.evaluate(async (u) => (await (await fetch(u)).text()).slice(0, 5), url)
+      expect(head, `${path} is a PDF`).toBe('%PDF-')
+    }
+    await expect
+      .poll(
+        async () =>
+          (
+            (await apiJson(op, 'GET', `/fleet/registrations/${registrationId}/`)).data as {
+              documents: { blue_book: boolean }
+            }
+          ).documents.blue_book,
+        { timeout: 60_000, intervals: [1000] },
+      )
+      .toBe(true)
+    await pdf(`/fleet/registrations/${registrationId}/blue-book-pdf/`)
+    const card = (await apiJson(op, 'GET', `/fleet/registrations/${registrationId}/card-status/`))
+      .data as { fee_required: boolean; fee_paid?: boolean }
+    if (card.fee_required && !card.fee_paid) {
+      const fee = await apiJson(
+        op,
+        'POST',
+        `/fleet/registrations/${registrationId}/card-fee-invoice/`,
+      )
+      expect(fee.status, JSON.stringify(fee.data)).toBe(201)
+      const paid = await apiJson(
+        op,
+        'POST',
+        `/finance/invoices/${(fee.data as { id: string }).id}/mock-pay/`,
+      )
+      expect(paid.status, JSON.stringify(paid.data)).toBe(200)
+    }
+    await pdf(`/fleet/registrations/${registrationId}/print-card/`, 'POST')
+    await pdf(`/fleet/registrations/${registrationId}/card-pdf/`)
+
+    // the handover: the code goes to the owner's e-mail; the desk types it in
+    const started = await apiJson(
+      op,
+      'POST',
+      `/fleet/registrations/${registrationId}/handover/start/`,
+      {
+        channel: 'EMAIL',
+      },
+    )
+    expect(started.status, JSON.stringify(started.data)).toBe(200)
+    const code = await handoverCode(`e4.${tag}@example.com`)
+    const done = await apiJson(
+      op,
+      'POST',
+      `/fleet/registrations/${registrationId}/handover/verify/`,
+      {
+        code,
+        // what was printed here: the plate is printed at the plate desk, not in this walk
+        items: ['CARD', 'BLUE_BOOK'],
+      },
+    )
+    expect(done.status, JSON.stringify(done.data)).toBe(200)
+    await waitForState(op, appId, 'COLLECTED')
+  } finally {
+    if (borrowedSignatory) await apiJson(op, 'PUT', '/iam/signatory/', { card: null })
+    if (borrowedSignature) await apiJson(op, 'DELETE', `/iam/users/${held.me}/profile/signature/`)
+    await revokeRoles(op, held.me, held.grants)
+    await desk.close()
+  }
+
+  // the citizen sees the vehicle registered
+  await page.goto(`${CITIZEN_URL}/citizen/vehicles`)
+  await expect(page.getByText(`E4CH${tag.toUpperCase()}`)).toBeVisible()
+  await expect(page.getByText('এখনও নিবন্ধিত নয়।')).toHaveCount(0)
 })
+
+/** The document collection code from its own e-mail (not any six digits: an application number
+ * ends in six digits too). */
+async function handoverCode(email: string): Promise<string> {
+  let code = ''
+  await expect
+    .poll(
+      async () => {
+        const list = (await (
+          await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
+        ).json()) as { messages: { ID: string }[] }
+        for (const m of list.messages) {
+          const full = (await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()) as {
+            Text: string
+          }
+          const hit = /(?:নথি গ্রহণের কোড|collection code is) (\d{6})/.exec(full.Text)
+          if (hit?.[1]) {
+            code = hit[1]
+            return code
+          }
+        }
+        return ''
+      },
+      { timeout: 60_000, intervals: [1000] },
+    )
+    .not.toBe('')
+  return code
+}

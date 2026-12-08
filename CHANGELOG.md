@@ -31,7 +31,7 @@ Entry template:
 - None found in the application code so far in A6.
 
 ### Known gaps
-- Workflow 1 (`citizen-apply.spec.ts` step 11) is written but not committed: red on the dev database because no card signatory is set (`CARD_NO_SIGNATORY`).
+- `citizen-apply.spec.ts` step 11 (workflow 1): the citizen books, the chain runs to issuance, the Blue Book and the card PDFs are checked, and the handover code from the owner's e-mail ends at COLLECTED. A development database may have no card signatory, so the spec makes the e2e officer the card signatory for the run and puts the old choice back.
 - `make ci` and `make e2e` (twice) not run yet for A6; each spec above passed alone.
 - Expiry is proven by the backend (`apps/geo/tests/test_x73_licensing.py`); the browser uses a suspension.
 
