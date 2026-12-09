@@ -19,7 +19,7 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 
 | Phase | Sub-phases | Status | Audit |
 | --- | --- | --- | --- |
-| M0 Setup | M0.1, M0.2, M0.3 | built (M0.1–M0.3); audit next | — |
+| M0 Setup | M0.1, M0.2, M0.3 | audited 2026-12-09 (`docs/audits/audit-M0.md`); waiting for the 📱 items | — |
 | M1 Login and officer scan | M1.1, M1.2, M1.3 | not started | — |
 | M2 Officer work | M2.1, M2.2 | not started | — |
 | M3 Citizen basics | M3.1, M3.2, M3.3 | not started | — |

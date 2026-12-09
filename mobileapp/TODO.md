@@ -61,7 +61,7 @@ Prompt: `docs/prompts/M0.3-backend-mobile-clients-api.md`
 
 ### Phase M0 audit
 
-- [ ] `/m-audit M0` passed (`docs/audits/audit-M0.md`)
+- [ ] `/m-audit M0` passed (`docs/audits/audit-M0.md`): code and automatic checks passed 2026-12-09; waiting for the 📱 items
 - [ ] Phase M0 marked done in STATUS.md
 
 ## Phase M1 Login and officer scan
