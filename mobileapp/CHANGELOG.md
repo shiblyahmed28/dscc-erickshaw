@@ -2,6 +2,11 @@
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
+## [M1.1] 2026-12-09
+- **Added:** sign-in for citizens and officers (Keycloak in the browser, PKCE), kept session, one shared refresh on 401, sign-out, the wrong-role screen, the signed-in name on both home screens, error texts by status.
+- **Removed:** the placeholder sign-in screen and its "look around" button; the tests that used it now sign in through a fake.
+- **Gaps:** see `TODO.md` M1.1.
+
 ## [M0.3] 2026-12-09
 - **Added (server):** the Keycloak clients `officer-mobile` and `citizen-mobile`; `apps/mobile` with `health` and `me`; 403 `WRONG_APP_ROLE` for a crossed account; development-only `KEYCLOAK_EXTRA_ISSUERS`.
 - **Changed:** the Wi-Fi steps of `LOCAL_TEST_MANUAL.md` §6.

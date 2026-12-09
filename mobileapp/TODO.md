@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M1.1
+**Current sub-phase:** M1.2
 
 ## Phase M0 Setup
 
@@ -66,23 +66,23 @@ Prompt: `docs/prompts/M0.3-backend-mobile-clients-api.md`
 
 ## Phase M1 Login and officer scan
 
-### [ ] M1.1 — Login for citizens and officers, session, logout (Opus 5.5)
+### [x] M1.1 — Login for citizens and officers, session, logout (Opus 5.5)
 
 Prompt: `docs/prompts/M1.1-login-both-roles.md`
 
 - [ ] **M1.1-1** 📱 Citizen login (mobile/email + password) opens the citizen shell with the name.
 - [ ] **M1.1-2** 📱 Officer login (password + authenticator) opens the officer shell.
 - [ ] **M1.1-3** 📱 Reopening the app keeps the session.
-- [ ] **M1.1-4** 401 → one refresh → retry; parallel 401s share one refresh; failed refresh signs out with a message.
-- [ ] **M1.1-5** Wrong role shows the friendly screen.
-- [ ] **M1.1-6** Logout ends the Keycloak session and wipes storage.
-- [ ] **M1.1-7** No token in logs (`grep -rn "print(\|debugPrint(" lib`).
-- [ ] **M1.1-8** `make mobile-check` passes.
+- [x] **M1.1-4** 401 → one refresh → retry; parallel 401s share one refresh; failed refresh signs out with a message.
+- [x] **M1.1-5** Wrong role shows the friendly screen.
+- [x] **M1.1-6** Logout ends the Keycloak session and wipes storage.
+- [x] **M1.1-7** No token in logs (`grep -rn "print(\|debugPrint(" lib`).
+- [x] **M1.1-8** `make mobile-check` passes.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Sonnet 5.5, 2026-12-09 (the prompt suggests Opus) / not yet (checked by `/m-audit M1`)
+- **Gaps:** officer sign-in with the authenticator code was not tried (needs a staff password and phone); a signed-out phone keeps the browser's own cookies, not a Keycloak session.
+- **Bugs found / fixed / open:** none open.
+- **Manual test:** on the emulator with an invented citizen account on the local server: sign-in opened the citizen home with the name (M1.1-1), the session survived a force-stop (M1.1-3), sign-out returned to the role screen and the next sign-in asked for the password again, a citizen account chosen as officer got the wrong-role screen and "continue as a citizen" worked, no token in the log. **Waiting for the human:** M1.1-1 and -3 on a phone, and M1.1-2.
 
 ### [ ] M1.2 — Officer: scan the QR and open the profile (Sonnet 5.5)
 

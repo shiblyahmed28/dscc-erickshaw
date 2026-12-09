@@ -13,6 +13,7 @@ mobileapp/
 │   ├── main.dart  app.dart
 │   ├── l10n/                 app_bn.arb, app_en.arb
 │   ├── core/
+│   │   ├── auth/             Keycloak gateway, token store, session
 │   │   ├── api/              api_client.dart, api_error.dart
 │   │   ├── config/           app_config.dart
 │   │   ├── models/           me, scan_result, profile, offence, case_preview, case_item, search_result,
@@ -27,7 +28,7 @@ mobileapp/
 │   │   ├── location/         location_helper.dart
 │   │   └── util/             bn_digits.dart, uuid.dart
 │   └── features/
-│       ├── auth/             splash, login, wrong_role, auth_controller, auth_repository
+│       ├── auth/             splash, wrong_role, auth_controller, auth_repository
 │       ├── role/             role_screen
 │       ├── settings/         settings_screen, server_settings_screen
 │       ├── citizen/
@@ -49,7 +50,7 @@ backend/apps/mobile/          officer endpoints (M0.3 onward)
 
 | Route | Screen |
 | --- | --- |
-| `/splash`, `/role`, `/login`, `/signup`, `/wrong-role` | start |
+| `/splash`, `/role`, `/signup`, `/wrong-role` | start (the role screen opens the sign-in page itself) |
 | `/c/home`, `/c/apps`, `/c/pay`, `/c/mine`, `/c/profile` | citizen tabs |
 | `/c/apps/:id`, `/c/apply`, `/c/apply/erickshaw/:draftId`, `/c/apply/driving/:draftId`, `/c/apply/garage/:draftId`, `/c/pay/:invoiceId`, `/c/notifications`, `/c/services` | citizen pages |
 | `/o/home`, `/o/search`, `/o/scan`, `/o/cases`, `/o/more` | officer tabs |

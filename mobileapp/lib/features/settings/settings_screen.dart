@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/config/preferences.dart';
 import '../../core/theme/spacing.dart';
 import '../../core/widgets/app_scaffold.dart';
+import '../../core/widgets/buttons.dart';
 import '../../l10n/app_localizations.dart';
+import '../auth/auth_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -14,6 +16,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final lang = ref.watch(localeProvider).languageCode;
+    final me = ref.watch(meProvider);
     return AppScaffold(
       title: l.settings,
       children: [
@@ -49,6 +52,12 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.push('/settings/server'),
           ),
         ),
+        if (me != null)
+          OutlineButton(
+            label: l.logout,
+            icon: Icons.logout,
+            onPressed: ref.read(authProvider.notifier).signOut,
+          ),
       ],
     );
   }

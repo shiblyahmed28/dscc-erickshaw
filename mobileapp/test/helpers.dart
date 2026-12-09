@@ -1,11 +1,44 @@
 import 'package:dscc_erickshaw/app.dart';
+import 'package:dscc_erickshaw/core/auth/auth_gateway.dart';
+import 'package:dscc_erickshaw/core/auth/token_store.dart';
 import 'package:dscc_erickshaw/core/config/app_config.dart';
+import 'package:dscc_erickshaw/core/models/me.dart';
 import 'package:dscc_erickshaw/core/router/app_router.dart';
+import 'package:dscc_erickshaw/features/auth/auth_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'core/auth/fakes.dart';
+
+const citizenMe = Me(userType: 'CITIZEN', id: 'c-1', nameBn: 'করিম');
+const officerMe = Me(
+  userType: 'STAFF',
+  id: 'o-1',
+  nameBn: 'মোঃ রফিকুল ইসলাম',
+  designationBn: 'সার্জেন্ট',
+  organisationKind: 'POLICE',
+  organisationBn: 'বাংলাদেশ পুলিশ',
+);
+
+class _FixedAuth extends AuthController {
+  _FixedAuth(this.fixed);
+
+  final AuthState fixed;
+
+  @override
+  AuthState build() => fixed;
+}
+
+/// Who a test is by default, from the page it opens.
+AuthState? _authFor(String location) {
+  if (location.startsWith('/c/')) return const AuthSignedIn(citizenMe);
+  if (location.startsWith('/o/')) return const AuthSignedIn(officerMe);
+  if (location == '/splash') return null; // the real start-up
+  return const AuthSignedOut();
+}
 
 /// The whole app at a route, with fresh preferences.
 Future<ProviderContainer> pumpApp(
@@ -13,8 +46,11 @@ Future<ProviderContainer> pumpApp(
   String location = '/splash',
   String flavor = 'local',
   Map<String, Object> prefs = const {},
+  AuthState? auth,
+  FakeGateway? gateway,
   List<Override> overrides = const [],
 }) async {
+  final state = auth ?? _authFor(location);
   SharedPreferences.setMockInitialValues(prefs);
   final container = ProviderContainer(
     retry: (_, _) => null,
@@ -23,9 +59,10 @@ Future<ProviderContainer> pumpApp(
         await SharedPreferences.getInstance(),
       ),
       flavorProvider.overrideWithValue(flavor),
-      routerProvider.overrideWith(
-        (ref) => buildRouter(initialLocation: location),
-      ),
+      initialLocationProvider.overrideWithValue(location),
+      authGatewayProvider.overrideWithValue(gateway ?? FakeGateway()),
+      tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
+      if (state != null) authProvider.overrideWith(() => _FixedAuth(state)),
       ...overrides,
     ],
   );

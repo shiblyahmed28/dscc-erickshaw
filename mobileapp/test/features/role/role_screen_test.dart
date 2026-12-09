@@ -1,7 +1,9 @@
+import 'package:dscc_erickshaw/core/auth/auth_gateway.dart';
 import 'package:dscc_erickshaw/core/config/preferences.dart';
+import 'package:dscc_erickshaw/features/auth/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/fakes.dart';
 import '../../helpers.dart';
 
 void main() {
@@ -11,9 +13,7 @@ void main() {
     expect(find.text('আপনি কে?'), findsOneWidget);
   });
 
-  testWidgets('a citizen sees sign-up and reaches the citizen tabs', (
-    tester,
-  ) async {
+  testWidgets('a citizen sees sign-up; an officer does not', (tester) async {
     final container = await pumpApp(tester, location: '/role');
     expect(find.text('নতুন অ্যাকাউন্ট খুলুন'), findsNothing);
 
@@ -22,24 +22,46 @@ void main() {
     expect(container.read(roleProvider), AppRole.citizen);
     expect(find.text('নতুন অ্যাকাউন্ট খুলুন'), findsOneWidget);
 
-    await tester.tap(find.text('লগইন করুন'));
+    await tester.tap(find.text('কর্মকর্তা'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('অ্যাপ ঘুরে দেখুন'));
-    await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('নতুন অ্যাকাউন্ট খুলুন'), findsNothing);
   });
 
-  testWidgets('an officer has no sign-up and reaches the officer tabs', (
-    tester,
-  ) async {
-    await pumpApp(tester, location: '/role', prefs: {'role': 'officer'});
-    expect(find.text('নতুন অ্যাকাউন্ট খুলুন'), findsNothing);
+  testWidgets('the login button signs in with the chosen role', (tester) async {
+    final gateway = FakeGateway()..signInError = const SignInCancelled();
+    await pumpApp(
+      tester,
+      location: '/splash',
+      prefs: {'role': 'officer'},
+      gateway: gateway,
+    );
 
     await tester.tap(find.text('লগইন করুন'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('অ্যাপ ঘুরে দেখুন'));
-    await tester.pumpAndSettle();
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+
+    expect(gateway.signIns, ['officer-mobile']);
+    expect(find.text('আপনি কে?'), findsOneWidget);
+  });
+
+  testWidgets('an ended session says why', (tester) async {
+    await pumpApp(
+      tester,
+      location: '/role',
+      auth: const AuthSignedOut(reason: SignedOutReason.sessionEnded),
+    );
+
+    expect(find.text('সেশন শেষ, আবার লগইন করুন।'), findsOneWidget);
+  });
+
+  testWidgets('the wrong role shows the friendly screen', (tester) async {
+    await pumpApp(
+      tester,
+      location: '/wrong-role',
+      auth: const AuthWrongRole(AppRole.citizen),
+    );
+
+    expect(find.textContaining('এই অ্যাকাউন্টটি কর্মকর্তার'), findsOneWidget);
+    expect(find.text('কর্মকর্তা হিসেবে ঢুকুন'), findsOneWidget);
   });
 
   testWidgets('the language switch changes the labels and is remembered', (

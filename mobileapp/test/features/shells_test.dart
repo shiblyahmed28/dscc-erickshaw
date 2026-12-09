@@ -9,7 +9,8 @@ Finder _title(String text) =>
 void main() {
   testWidgets('the citizen bar switches between five tabs', (tester) async {
     await pumpApp(tester, location: '/c/home');
-    for (final label in ['আবেদন', 'পেমেন্ট', 'গাড়ি', 'প্রোফাইল', 'হোম']) {
+    expect(_title('আসসালামু আলাইকুম, করিম'), findsOneWidget);
+    for (final label in ['আবেদন', 'পেমেন্ট', 'গাড়ি', 'প্রোফাইল']) {
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationBar),
@@ -19,6 +20,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(_title(label), findsOneWidget);
     }
+  });
+
+  testWidgets('the officer home shows who signed in', (tester) async {
+    await pumpApp(tester, location: '/o/home');
+
+    expect(find.text('মোঃ রফিকুল ইসলাম'), findsOneWidget);
+    expect(find.text('সার্জেন্ট'), findsOneWidget);
+    expect(find.text('বাংলাদেশ পুলিশ'), findsOneWidget);
   });
 
   testWidgets('the officer bar switches tabs; the gold button scans', (
@@ -40,12 +49,15 @@ void main() {
     expect(_title('স্ক্যান'), findsOneWidget);
   });
 
-  testWidgets('settings are reached from the profile tab', (tester) async {
+  testWidgets('settings are reached from the profile tab, with sign-out', (
+    tester,
+  ) async {
     await pumpApp(tester, location: '/c/profile');
 
     await tester.tap(find.text('সেটিংস'));
     await tester.pumpAndSettle();
 
     expect(find.text('সার্ভার সেটিংস'), findsOneWidget);
+    expect(find.text('লগ আউট'), findsOneWidget);
   });
 }

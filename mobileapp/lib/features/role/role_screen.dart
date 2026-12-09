@@ -6,8 +6,10 @@ import '../../core/config/preferences.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/spacing.dart';
+import '../../core/widgets/alert_banner.dart';
 import '../../core/widgets/buttons.dart';
 import '../../l10n/app_localizations.dart';
+import '../auth/auth_controller.dart';
 
 /// Mockup screen 2: who are you? The choice is remembered.
 class RoleScreen extends ConsumerWidget {
@@ -19,6 +21,14 @@ class RoleScreen extends ConsumerWidget {
     final role = ref.watch(roleProvider);
     final lang = ref.watch(localeProvider).languageCode;
     final choose = ref.read(roleProvider.notifier).set;
+    final auth = ref.watch(authProvider);
+    final notice = switch (auth) {
+      AuthSignedOut(reason: SignedOutReason.sessionEnded) => l.sessionEnded,
+      AuthSignedOut(reason: SignedOutReason.signInFailed) => l.signInFailed,
+      AuthSignedOut(reason: SignedOutReason.refused, :final error?) =>
+        error.text(l, lang),
+      _ => null,
+    };
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -36,6 +46,10 @@ class RoleScreen extends ConsumerWidget {
               style: const TextStyle(color: AppColors.ink2),
             ),
             const SizedBox(height: Space.xl),
+            if (notice != null) ...[
+              AlertBanner(message: notice),
+              const SizedBox(height: Space.m),
+            ],
             _RoleCard(
               title: l.citizenTitle,
               subtitle: l.citizenSubtitle,
@@ -55,7 +69,10 @@ class RoleScreen extends ConsumerWidget {
             PrimaryButton(
               label: l.login,
               icon: Icons.login,
-              onPressed: role == null ? null : () => context.push('/login'),
+              loading: auth is AuthSigningIn,
+              onPressed: role == null
+                  ? null
+                  : ref.read(authProvider.notifier).signIn,
             ),
             if (role == AppRole.citizen) ...[
               const SizedBox(height: Space.s),

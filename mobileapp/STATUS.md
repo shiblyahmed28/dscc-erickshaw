@@ -5,9 +5,9 @@
 | | |
 | --- | --- |
 | Phase | M1 Login and officer scan |
-| Next sub-phase | M1.1 — Login for both roles |
-| Progress | 3/16 |
-| Last commit | `feat(mobile): server part — app sign-in clients and /mobile` (M0.3) |
+| Next sub-phase | M1.2 — Officer: scan the QR and open the profile |
+| Progress | 4/16 |
+| Last commit | `feat(mobile): sign-in for citizens and officers` (M1.1) |
 | Starts after | Revision X Phase 9 (tag `revision-X`) |
 | In progress | — |
 
@@ -20,7 +20,7 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 | Phase | Sub-phases | Status | Audit |
 | --- | --- | --- | --- |
 | M0 Setup | M0.1, M0.2, M0.3 | audited 2026-12-09 (`docs/audits/audit-M0.md`); waiting for the 📱 items | — |
-| M1 Login and officer scan | M1.1, M1.2, M1.3 | not started | — |
+| M1 Login and officer scan | M1.1, M1.2, M1.3 | in progress (M1.1 done) | — |
 | M2 Officer work | M2.1, M2.2 | not started | — |
 | M3 Citizen basics | M3.1, M3.2, M3.3 | not started | — |
 | M4 Citizen applications | M4.1, M4.2, M4.3 | not started | — |
@@ -38,6 +38,7 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 
 ## Session log (newest first)
 
+- 2026-12-09 — M1.1 built: sign-in, session, sign-out, wrong-role screen; `make mobile-check` 87 tests; real citizen sign-in seen on the emulator. M0 audited.
 - 2026-12-09 — M0.3 built: Keycloak clients `officer-mobile` and `citizen-mobile`, `/mobile/health/` and `/mobile/me/`, `WRONG_APP_ROLE`; `make ci` green (3710 backend, 93.69 %; 860 web), `make e2e` 76 passed.
 - 2026-12-09 — M0.2 built: theme and widgets, bundled Bangla fonts, bn/en texts, both shells, server settings with a connection test, `local` and `live` flavors; `make mobile-check` green (58 tests), both APKs built. The live server answered the test (no app service yet).
 - 2026-12-09 — M0.1 built: the empty app, the folders, seven `make mobile-*` targets; `make mobile-check` green (2 tests), debug APK built, app seen on the emulator.

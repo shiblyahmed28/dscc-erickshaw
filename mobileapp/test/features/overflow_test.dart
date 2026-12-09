@@ -1,10 +1,12 @@
+import 'package:dscc_erickshaw/core/config/preferences.dart';
+import 'package:dscc_erickshaw/features/auth/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers.dart';
 
 const _routes = [
   '/role',
-  '/login',
+  '/wrong-role',
   '/signup',
   '/settings',
   '/settings/server',
@@ -31,6 +33,9 @@ void main() {
           tester,
           location: route,
           prefs: {'locale': lang, 'role': 'citizen'},
+          auth: route == '/wrong-role'
+              ? const AuthWrongRole(AppRole.citizen)
+              : null,
         );
 
         expect(tester.takeException(), isNull);

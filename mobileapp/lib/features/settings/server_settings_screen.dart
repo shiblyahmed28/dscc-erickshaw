@@ -9,6 +9,7 @@ import '../../core/widgets/alert_banner.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/buttons.dart';
 import '../../l10n/app_localizations.dart';
+import '../auth/auth_controller.dart';
 import 'server_repository.dart';
 
 class ServerSettingsScreen extends ConsumerStatefulWidget {
@@ -69,7 +70,11 @@ class _State extends ConsumerState<ServerSettingsScreen> {
   Future<void> _save() async {
     final config = _read();
     if (config == null) return;
+    final changed = config != ref.read(configProvider);
     await ref.read(configProvider.notifier).save(config);
+    if (changed && ref.read(meProvider) != null) {
+      await ref.read(authProvider.notifier).serverChanged();
+    }
     if (!mounted) return;
     setState(
       () => _message = (AppLocalizations.of(context).saved, AlertTone.success),

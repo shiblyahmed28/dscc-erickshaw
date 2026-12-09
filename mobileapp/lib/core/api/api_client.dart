@@ -1,17 +1,25 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../config/app_config.dart';
 import '../config/preferences.dart';
 import 'api_error.dart';
 
 const appVersion = '1.0.0';
+
+/// Where a client gets its bearer token, and how it renews it.
+abstract class TokenSource {
+  String? get accessToken;
+
+  /// `failedToken` was refused: true when there is now a newer one.
+  Future<bool> refresh(String? failedToken);
+}
 
 /// The only place that speaks HTTP to the server.
 class ApiClient {
   ApiClient({
     required String baseUrl,
     required String Function() language,
+    TokenSource? tokens,
     Dio? dio,
   }) : dio = dio ?? Dio() {
     this.dio.options
@@ -25,11 +33,35 @@ class ApiClient {
           options.headers['Accept'] = 'application/json';
           options.headers['Accept-Language'] = language();
           options.headers['X-App-Version'] = appVersion;
+          final token = tokens?.accessToken;
+          if (token != null) options.headers[_auth] = 'Bearer $token';
           handler.next(options);
+        },
+        onError: (error, handler) async {
+          final options = error.requestOptions;
+          if (tokens == null ||
+              error.response?.statusCode != 401 ||
+              options.extra[_retried] == true) {
+            return handler.next(error);
+          }
+          final sent = (options.headers[_auth] as String?)?.substring(7);
+          if (!await tokens.refresh(sent)) return handler.next(error);
+          options.extra[_retried] = true;
+          // a multipart body can be sent only once
+          final data = options.data;
+          if (data is FormData) options.data = data.clone();
+          try {
+            handler.resolve(await this.dio.fetch<Object?>(options));
+          } on DioException catch (again) {
+            handler.next(again);
+          }
         },
       ),
     );
   }
+
+  static const _auth = 'Authorization';
+  static const _retried = 'retried';
 
   final Dio dio;
 
@@ -54,7 +86,7 @@ class ApiClient {
   }
 }
 
-/// Builds a client for an address (Server settings tests one before saving).
+/// A client without sign-in (Server settings tests an address before saving).
 final apiClientFactoryProvider = Provider<ApiClient Function(String)>(
   (ref) =>
       (baseUrl) => ApiClient(
@@ -62,8 +94,3 @@ final apiClientFactoryProvider = Provider<ApiClient Function(String)>(
         language: () => ref.read(localeProvider).languageCode,
       ),
 );
-
-final apiClientProvider = Provider<ApiClient>((ref) {
-  final base = ref.watch(configProvider.select((c) => c.apiBaseUrl));
-  return ref.watch(apiClientFactoryProvider)(base);
-});

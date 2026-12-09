@@ -20,3 +20,6 @@
 | ADR-M16 | 2026-12-09 | The existing disabled `officer-mobile` client is reused (new redirect); `citizen-mobile` is its twin on the same login flow | One flow for all clients keeps the authenticator code on every staff sign-in (ADR-W-033) |
 | ADR-M17 | 2026-12-09 | The Keycloak dev server pins its address (`KC_HOSTNAME`), so a Wi-Fi test sets `KEYCLOAK_PUBLIC_URL` in `.env`; `KEYCLOAK_EXTRA_ISSUERS` exists for a second address | No change to how the portals work |
 | ADR-M18 | 2026-12-09 | The super admin is refused in the citizen app, unlike the citizen portal | The app has no "act as a citizen" picker; mixing the roles there would only confuse |
+| ADR-M19 | 2026-12-09 | No `/login` screen: the role screen opens Keycloak's page with the role's client | One step fewer; Keycloak's page is the form |
+| ADR-M20 | 2026-12-09 | A saved session is used only while the server settings point at the same sign-in server; changing the server signs out; Android backup is off | Tokens of one server mean nothing at another, and must not travel to a new phone |
+| ADR-M21 | 2026-12-09 | Without network at start-up the saved session is kept and a retry is offered; only the sign-in server's refusal ends it | An officer in a dead spot should not have to type the password again |

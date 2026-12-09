@@ -74,7 +74,16 @@ class ApiError implements Exception {
       ApiErrorKind.offline => l.errorOffline,
       ApiErrorKind.timeout => l.errorTimeout,
       ApiErrorKind.insecure => l.errorInsecure,
-      ApiErrorKind.server || ApiErrorKind.refused => l.errorServer,
+      ApiErrorKind.server => l.errorServer,
+      ApiErrorKind.refused => switch (status) {
+        401 => l.sessionEnded,
+        403 => l.errorForbidden,
+        404 => l.errorNotFound,
+        409 => l.errorConflict,
+        410 => l.errorGone,
+        429 => l.errorTooMany,
+        _ => l.errorServer,
+      },
     };
   }
 

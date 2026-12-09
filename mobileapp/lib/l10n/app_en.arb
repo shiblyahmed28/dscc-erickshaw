@@ -49,6 +49,28 @@
   "errorTimeout": "The server is slow to answer. Try again.",
   "errorInsecure": "The server certificate is not valid. Contact the office.",
   "errorServer": "The server had a problem. Try again later.",
-  "loginLater": "Sign-in arrives in the next step.",
-  "lookAround": "Look around the app"
+  "sessionEnded": "Your session ended. Sign in again.",
+  "signInFailed": "Sign-in did not work. Check the connection and the server settings, then try again.",
+  "errorForbidden": "You do not have permission for this.",
+  "errorNotFound": "Not found.",
+  "errorConflict": "This changed in the meantime. Look again.",
+  "errorGone": "This is no longer available.",
+  "errorTooMany": "Too many tries. Wait a little and try again.",
+  "logout": "Sign out",
+  "wrongRoleTitle": "Wrong role",
+  "wrongRoleIsOfficer": "This account is an officer's. Choose officer.",
+  "wrongRoleIsCitizen": "This account is a citizen's. Choose citizen.",
+  "switchToOfficer": "Continue as an officer",
+  "switchToCitizen": "Continue as a citizen",
+  "otherAccount": "Sign in with another account",
+  "greeting": "Hello, {name}",
+  "designation": "Designation",
+  "organisation": "Organisation",
+  "@greeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

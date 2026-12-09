@@ -2,15 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/auth/login_screen.dart';
+import '../../features/auth/auth_controller.dart';
 import '../../features/auth/splash_screen.dart';
+import '../../features/auth/wrong_role_screen.dart';
+import '../../features/citizen/home/citizen_home_screen.dart';
 import '../../features/citizen/citizen_shell.dart';
+import '../../features/officer/home/officer_home_screen.dart';
 import '../../features/officer/officer_shell.dart';
 import '../../features/placeholder_screen.dart';
 import '../../features/role/role_screen.dart';
 import '../../features/settings/server_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../l10n/app_localizations.dart';
+import 'auth_redirect.dart';
 
 StatefulShellBranch _tab(
   String path,
@@ -30,13 +34,25 @@ StatefulShellBranch _tab(
   ],
 );
 
+StatefulShellBranch _screen(String path, Widget screen) => StatefulShellBranch(
+  routes: [GoRoute(path: path, builder: (_, _) => screen)],
+);
+
 /// The route table of `STRUCTURE.md`.
-GoRouter buildRouter({String initialLocation = '/splash'}) => GoRouter(
+GoRouter buildRouter({
+  String initialLocation = '/splash',
+  Listenable? refreshListenable,
+  AuthState Function()? auth,
+}) => GoRouter(
   initialLocation: initialLocation,
+  refreshListenable: refreshListenable,
+  redirect: auth == null
+      ? null
+      : (_, state) => authRedirect(auth(), state.matchedLocation),
   routes: [
     GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
     GoRoute(path: '/role', builder: (_, _) => const RoleScreen()),
-    GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+    GoRoute(path: '/wrong-role', builder: (_, _) => const WrongRoleScreen()),
     GoRoute(
       path: '/signup',
       builder: (context, _) => PlaceholderScreen(
@@ -52,7 +68,7 @@ GoRouter buildRouter({String initialLocation = '/splash'}) => GoRouter(
     StatefulShellRoute.indexedStack(
       builder: (_, _, shell) => CitizenShell(shell: shell),
       branches: [
-        _tab('/c/home', (l) => l.navHome, Icons.home_outlined),
+        _screen('/c/home', const CitizenHomeScreen()),
         _tab('/c/apps', (l) => l.navApplications, Icons.description_outlined),
         _tab('/c/pay', (l) => l.navPayments, Icons.payments_outlined),
         _tab('/c/mine', (l) => l.navVehicles, Icons.electric_rickshaw),
@@ -67,7 +83,7 @@ GoRouter buildRouter({String initialLocation = '/splash'}) => GoRouter(
     StatefulShellRoute.indexedStack(
       builder: (_, _, shell) => OfficerShell(shell: shell),
       branches: [
-        _tab('/o/home', (l) => l.navHome, Icons.home_outlined),
+        _screen('/o/home', const OfficerHomeScreen()),
         _tab('/o/search', (l) => l.navSearch, Icons.search),
         _tab('/o/scan', (l) => l.navScan, Icons.qr_code_scanner),
         _tab('/o/cases', (l) => l.navCases, Icons.gavel),
@@ -77,8 +93,21 @@ GoRouter buildRouter({String initialLocation = '/splash'}) => GoRouter(
   ],
 );
 
+/// Tests start somewhere else.
+final initialLocationProvider = Provider<String>((ref) => '/splash');
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final router = buildRouter();
-  ref.onDispose(router.dispose);
+  // the router re-checks where it is whenever the sign-in state changes
+  final changes = ValueNotifier(0);
+  ref.listen(authProvider, (_, _) => changes.value++);
+  final router = buildRouter(
+    initialLocation: ref.watch(initialLocationProvider),
+    refreshListenable: changes,
+    auth: () => ref.read(authProvider),
+  );
+  ref.onDispose(() {
+    router.dispose();
+    changes.dispose();
+  });
   return router;
 });
