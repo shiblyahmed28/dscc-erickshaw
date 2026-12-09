@@ -896,14 +896,15 @@ leak fixes — **ADR-X77** is the next free number; ADR-X70 is the order-depende
   - **Bugs:** found and fixed before the commit: the homepage's locations would have **lost the security headers** (nginx's `add_header` in a `location` replaces the inherited ones — the four headers now live in `infra/nginx/homepage_headers.conf`); the generated `config.js` was written to `/etc/nginx/conf.d/` (the nginx configuration directory) and is now written to the `homepage-out` volume by a `10-` entrypoint; the two-ports e2e spec expected the old redirect (updated, with a note). Open: none known.
   - **Manual tests** (pending, the human): the steps are in the prompt §10 and in "Waiting for the human: manual tests" below.
 
-### Phase M — the DSCC mobile app (citizens and officers, Flutter) — **pack in `mobileapp/` (updated 2026-12-08); nothing built yet** (`Mobile: 0/16`)
+### Phase M — the DSCC mobile app (citizens and officers, Flutter) — **being built in one run (the human, 2026-12-09)** (`Mobile: 6/16` done, M2.1 built, gate not finished; stopped 2026-12-09 — resume from `mobileapp/INSTRUCTIONS.md` §0; 📱 checks are the human's)
 Own memory: `mobileapp/STATUS.md` and `mobileapp/TODO.md`; instructions `mobileapp/INSTRUCTIONS.md`. **Built with Claude Code only** (the human, 2026-12-08: no Kilo Code); commands `/m-where`, `/m-subphase <ID>`, `/m-check <ID>`, `/m-audit M<n>` in `.claude/commands/m-*.md`. Work is on `master`, one session at a time (`AGENTS.md` §8, §10). Mockup: `docs/mockups/mobile-app-mockup.html`. Setup on the laptop first: `mobileapp/LOCAL_TEST_MANUAL.md` §1–§3 (Flutter, Android SDK, emulator; needs `sudo`).
-- [ ] **M0.1** Tools check and the empty Flutter app (Sonnet) · [ ] **M0.2** Theme, Bangla/English, shell, server settings (Sonnet) · [ ] **M0.3** Backend: two mobile Keycloak clients and the `/mobile` API base (**Opus**)
-- [ ] **M1.1** Login for both roles (**Opus**) · [ ] **M1.2** Officer scan QR · [ ] **M1.3** Officer profiles
-- [ ] **M2.1** Officer: file a case and fine · [ ] **M2.2** Officer home, search, cases, tasks
+- [x] **M0.1** Tools check and the empty Flutter app (Sonnet) · [x] **M0.2** Theme, Bangla/English, shell, server settings (Sonnet) · [x] **M0.3** Backend: two mobile Keycloak clients and the `/mobile` API base (**Opus**)
+- [x] **M1.1** Login for both roles (**Opus**) · [x] **M1.2** Officer scan QR · [x] **M1.3** Officer profiles
+- [~] **M2.1** Officer: file a case and fine · [ ] **M2.2** Officer home, search, cases, tasks
 - [ ] **M3.1** Citizen sign-up and home · [ ] **M3.2** Applications and tracker · [ ] **M3.3** Payments and fines
 - [ ] **M4.1** E-rickshaw registration wizard (**Opus**) · [ ] **M4.2** Driving licence, garage and charging applications · [ ] **M4.3** Vehicles, licences, services
 - [ ] **M5.1** Icon, splash, APKs, local test · [ ] **M6.1** Live test against the VM (needs X10.6 deployed)
+- **Follow-up (2026-12-09):** `apps/person/tests/test_services.py::test_permanent_address_may_be_outside_but_present_may_not` failed once in a parallel run ("a plain NID reached the logs or the audit trail") and passed alone. Cause not established.
 - **Order:** M0 → *audit M0* → M1 → *audit M1* → M2 → M3 → M4 → M5 → deploy the VM → M6; `/m-check <ID>` after each sub-phase in a new session.
 
 ---

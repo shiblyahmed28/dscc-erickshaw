@@ -6,6 +6,7 @@ from datetime import timedelta
 import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
+from django.db.backends.postgresql.psycopg_any import DateRange
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -273,3 +274,26 @@ def test_a_driving_licence_profile(issued, person):
     assert body["actions"] == {"file_case": True}
     holder = sections(body)["licence"]["Holder"]
     assert holder["link"] == {"type": "person", "id": str(owner.pk)}
+
+
+def test_the_vehicle_profile_names_the_drivers_licence(issued, person):
+    reg = issued["reg"]
+    driver = reg.owner_person
+    today = timezone.localdate()
+    licence = Licence.objects.create(
+        kind="DRIVING",
+        licence_no="DL-TEST-0003",
+        holder_person=driver,
+        valid_from=today,
+        valid_until=today + timedelta(days=365),
+    )
+    DriverAssignment.objects.filter(vehicle=reg.vehicle).delete()
+    DriverAssignment.objects.create(
+        vehicle=reg.vehicle, driver_person=driver, shift="DAY", period=DateRange(today, None)
+    )
+
+    body = get(person("dscc_admin", scope=ScopeType.ALL), "vehicle", reg.vehicle_id).json()
+
+    row = sections(body)["driver"]["Driving licence"]
+    assert row["value_en"] == licence.licence_no
+    assert row["link"] == {"type": "licence", "id": str(licence.pk)}

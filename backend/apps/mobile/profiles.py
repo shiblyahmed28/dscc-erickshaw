@@ -155,6 +155,28 @@ def _vehicle_cases(vehicle: Any) -> Any:
     ).distinct()
 
 
+def _unpaid(cases: Any) -> int:
+    return int(
+        cases.filter(
+            status=CaseStatus.FILED, fine_invoice__status__in=OPEN_INVOICE_STATUSES
+        ).count()
+    )
+
+
+def _unpaid_alert(count: int) -> dict[str, str]:
+    return alert("red", f"অপরিশোধিত জরিমানা {bn_digits(count)}টি", f"Unpaid fines: {count}")
+
+
+def _case_rows(user: Any, cases: Any) -> list[Any]:
+    """The latest cases this officer may read, as the web's case list would show them."""
+    rows = []
+    readable_ids = enforcement.readable_cases(user).values("pk")
+    for case in cases.filter(pk__in=readable_ids).order_by("-filed_at")[:RECENT_CASES]:
+        words = CASE_STATUS_WORDS.get(case.status, (case.status, case.status))
+        rows.append(row(case.case_no, case.case_no, words))
+    return rows
+
+
 def _garage_licence(garage_id: Any) -> Licence | None:
     return (
         Licence.objects.filter(kind=LicenceKind.GARAGE, subject_id=garage_id)
@@ -181,6 +203,26 @@ def _owner_section(user: Any, owner: dict[str, Any] | None) -> dict[str, Any] | 
     )
 
 
+def _driving_licence(person_id: Any) -> Licence | None:
+    return (
+        Licence.objects.filter(holder_person_id=person_id, kind=LicenceKind.DRIVING)
+        .order_by("-issued_at")
+        .first()
+    )
+
+
+def _licence_number_row(user: Any, licence: Licence | None) -> dict[str, Any] | None:
+    if licence is None:
+        return row("ড্রাইভিং লাইসেন্স", "Driving licence", ("নেই", "None"))
+    readable = licensing_selectors.readable_licences(user).filter(pk=licence.pk).exists()
+    return row(
+        "ড্রাইভিং লাইসেন্স",
+        "Driving licence",
+        licence.licence_no,
+        {"type": "licence", "id": str(licence.pk)} if readable else None,
+    )
+
+
 def _driver_section(user: Any, drivers: list[dict[str, Any]]) -> dict[str, Any] | None:
     rows: list[Any] = []
     for d in drivers:
@@ -191,6 +233,7 @@ def _driver_section(user: Any, drivers: list[dict[str, Any]]) -> dict[str, Any] 
             row("পালা", "Shift", shift),
             row("মোবাইল", "Mobile", d["mobile"]),
             row("এনআইডি", "NID", d["nid"]),
+            _licence_number_row(user, _driving_licence(d["person_id"])),
         ]
     if not drivers:
         rows = [row("চালক", "Driver", ("চালক নেই", "No driver"))]
@@ -206,10 +249,15 @@ def vehicle(user: Any, pk: str) -> dict[str, Any]:
         registration = Registration.objects.filter(vehicle=found).order_by("-created_at").first()
         if not files_cases or registration is None:
             raise Http404
+        # only the cases they may read anyway: their own filings, not the vehicle's file
+        mine = _vehicle_cases(found).filter(pk__in=enforcement.readable_cases(user).values("pk"))
+        count = _unpaid(mine)
         return _document(
             "vehicle",
             found.pk,
             (registration.plate_no_bn, registration.plate_no_en),
+            alerts=[_unpaid_alert(count)] if count else [],
+            sections=[section("cases", "মামলা", "Cases", _case_rows(user, mine))],
             file_case=True,
         )
 
@@ -218,9 +266,7 @@ def vehicle(user: Any, pk: str) -> dict[str, Any]:
     reg, fitness, dues = data.get("registration"), data.get("fitness"), data.get("dues")
     owner, garage = data["owner"], data["garage"]
     cases = _vehicle_cases(found)
-    unpaid = cases.filter(
-        status=CaseStatus.FILED, fine_invoice__status__in=OPEN_INVOICE_STATUSES
-    ).count()
+    unpaid = _unpaid(cases)
     garage_licence = _garage_licence(garage["id"]) if garage else None
     master = found.chassis_master
     arrears = Decimal(dues["arrears"]) if dues else Decimal(0)
@@ -249,13 +295,7 @@ def vehicle(user: Any, pk: str) -> dict[str, Any]:
     else:
         alerts.append(alert("red", "গাড়িটি নিবন্ধিত নয়", "The vehicle is not registered"))
     if unpaid:
-        alerts.append(
-            alert(
-                "red",
-                f"অপরিশোধিত জরিমানা {bn_digits(unpaid)}টি",
-                f"Unpaid fines: {unpaid}",
-            )
-        )
+        alerts.append(_unpaid_alert(unpaid))
     if arrears > 0:
         bn, en = money(arrears)
         alerts.append(alert("amber", f"বকেয়া ফি {bn}", f"Fees due: {en}"))
@@ -295,10 +335,7 @@ def vehicle(user: Any, pk: str) -> dict[str, Any]:
         row("অপরিশোধিত জরিমানা", "Unpaid fines", number(unpaid)),
         row("দুর্ঘটনা", "Accidents", number(data["accident_count"])),
     ]
-    readable_ids = enforcement.readable_cases(user).values("pk")
-    for case in cases.filter(pk__in=readable_ids).order_by("-filed_at")[:RECENT_CASES]:
-        words = CASE_STATUS_WORDS.get(case.status, (case.status, case.status))
-        case_rows.append(row(case.case_no, case.case_no, words))
+    case_rows += _case_rows(user, cases)
 
     sections = [
         section(
@@ -408,31 +445,22 @@ def person(user: Any, pk: str) -> dict[str, Any]:
     if driver is not None:
         if driver.card_status != "ACTIVE":
             alerts.append(alert("amber", "চালক কার্ড সচল নেই", "The driver card is not active"))
-        licence = (
-            Licence.objects.filter(holder_person=found, kind=LicenceKind.DRIVING)
-            .order_by("-issued_at")
-            .first()
-        )
-        if licence is None:
-            licence_row = row("ড্রাইভিং লাইসেন্স", "Driving licence", ("নেই", "None"))
-        else:
-            readable = licensing_selectors.readable_licences(user).filter(pk=licence.pk).exists()
-            licence_row = row(
-                "ড্রাইভিং লাইসেন্স",
-                "Driving licence",
-                licence.licence_no,
-                {"type": "licence", "id": str(licence.pk)} if readable else None,
-            )
-            if not licensing_selectors.is_valid(licence, today):
-                alerts.append(
-                    alert("red", "ড্রাইভিং লাইসেন্স বৈধ নেই", "The driving licence is not valid")
-                )
-        rows = [row("চালক নম্বর", "Driver number", driver.driver_no), licence_row]
+        licence = _driving_licence(found.pk)
+        if licence is not None and not licensing_selectors.is_valid(licence, today):
+            alerts.append(alert("red", "ড্রাইভিং লাইসেন্স বৈধ নেই", "The driving licence is not valid"))
+        rows = [
+            row("চালক নম্বর", "Driver number", driver.driver_no),
+            _licence_number_row(user, licence),
+        ]
         for v in fleet_selectors.driver_vehicles(found, user).order_by("chassis_no"):
             reg = Registration.objects.filter(vehicle=v).order_by("-created_at").first()
             plate = (reg.plate_no_bn, reg.plate_no_en) if reg else (v.chassis_no, v.chassis_no)
             rows.append(row("চালান", "Drives", plate, {"type": "vehicle", "id": str(v.pk)}))
         sections.append(section("driver", "চালক হিসেবে", "As driver", rows))
+    billed = EnfCase.objects.filter(owner_person=found)
+    if count := _unpaid(billed):
+        alerts.append(_unpaid_alert(count))
+    sections.append(section("cases", "মামলা", "Cases", _case_rows(user, billed)))
     number_pair = block["owner_no"] if owner else block["driver_no"]
     return _document(
         "person",
@@ -486,6 +514,10 @@ def licence(user: Any, pk: str) -> dict[str, Any]:
             ],
         )
     ]
+    filed = EnfCase.objects.filter(subject_type=SubjectType.DRIVING_LICENCE, subject_id=found.pk)
+    if count := _unpaid(filed):
+        alerts.append(_unpaid_alert(count))
+    sections.append(section("cases", "মামলা", "Cases", _case_rows(user, filed)))
     return _document(
         "licence",
         found.pk,

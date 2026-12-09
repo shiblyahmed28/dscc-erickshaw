@@ -7,6 +7,8 @@ import '../../features/auth/splash_screen.dart';
 import '../../features/auth/wrong_role_screen.dart';
 import '../../features/citizen/home/citizen_home_screen.dart';
 import '../../features/citizen/citizen_shell.dart';
+import '../../features/officer/cases/case_success_screen.dart';
+import '../../features/officer/cases/file_case_screen.dart';
 import '../../features/officer/home/officer_home_screen.dart';
 import '../../features/officer/officer_shell.dart';
 import '../../features/officer/profile/profile_screen.dart';
@@ -16,6 +18,7 @@ import '../../features/role/role_screen.dart';
 import '../../features/settings/server_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../l10n/app_localizations.dart';
+import '../models/case_preview.dart';
 import '../models/scan_result.dart';
 import 'auth_redirect.dart';
 
@@ -64,15 +67,22 @@ GoRouter buildRouter({
         summary: state.extra as ScanSummary?,
       ),
     ),
-    // the case form arrives in M2.1
     GoRoute(
       path: '/o/profile/:type/:id/case',
-      builder: (_, _) => Builder(
-        builder: (context) => PlaceholderScreen(
-          title: AppLocalizations.of(context).fileCase,
-          icon: Icons.gavel,
-        ),
+      builder: (_, state) => FileCaseScreen(
+        type: ProfileType.values.byName(state.pathParameters['type']!),
+        id: state.pathParameters['id']!,
       ),
+    ),
+    GoRoute(
+      path: '/o/profile/:type/:id/case/done',
+      // the numbers travel with the navigation: without them, show the profile
+      redirect: (_, state) => state.extra is CaseResult
+          ? null
+          : '/o/profile/${state.pathParameters['type']}'
+                '/${state.pathParameters['id']}',
+      builder: (_, state) =>
+          CaseSuccessScreen(result: state.extra! as CaseResult),
     ),
     GoRoute(
       path: '/signup',

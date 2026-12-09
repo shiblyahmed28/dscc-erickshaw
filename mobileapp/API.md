@@ -41,9 +41,9 @@
 | `POST /mobile/scan/` `{qr}` | M1.2 | REAL |
 | `GET /mobile/profile/<vehicle\|person\|licence>/<id>/` | M1.3 | REAL |
 | `GET /mobile/files/<id>/` | M1.3 | REAL |
-| `GET /mobile/offences/?subject_type=` | M2.1 | PLANNED |
-| `POST /mobile/cases/preview/` | M2.1 | PLANNED |
-| `POST /mobile/cases/` (multipart, `Idempotency-Key`) | M2.1 | PLANNED |
+| `GET /mobile/offences/` | M2.1 | REAL |
+| `POST /mobile/cases/preview/` | M2.1 | REAL |
+| `POST /mobile/cases/` (multipart, `Idempotency-Key`) | M2.1 | REAL |
 | `GET /mobile/dashboard/` | M2.2 | PLANNED |
 | `POST /mobile/search/` `{q}` | M2.2 | PLANNED |
 | `GET /mobile/cases/?mine=1&period=…`, `GET /mobile/cases/<id>/` | M2.2 | PLANNED |
@@ -52,13 +52,21 @@
 ### Profile format (M1.3)
 
 ```json
-{"type":"vehicle","id":"…","title":"ঢাকা দক্ষিণ-ই ১২-৩৪৫৬","subtitle":"…","photo_file_id":"…",
- "status":{"code":"ACTIVE","label_bn":"সক্রিয়","label_en":"Active","colour":"green"},
- "alerts":[{"level":"danger","text_bn":"ফিটনেস মেয়াদোত্তীর্ণ","text_en":"Fitness expired"}],
+{"type":"vehicle","id":"…","title_bn":"ঢাকা দক্ষিণ-ই ১২-৩৪৫৬","title_en":"…","subtitle_bn":"…","subtitle_en":"…",
+ "photo_file_id":"…","status":{"code":"ACTIVE","label_bn":"সচল","label_en":"Active","colour":"green"},
+ "alerts":[{"level":"red","text_bn":"বৈধ ফিটনেস সনদ নেই","text_en":"No valid fitness certificate"}],
  "sections":[{"key":"owner","title_bn":"মালিক","title_en":"Owner",
-   "rows":[{"label_bn":"নাম","label_en":"Name","value":"আব্দুল করিম","link":{"type":"person","id":"…"}}]}],
+   "rows":[{"label_bn":"নাম","label_en":"Name","value_bn":"আব্দুল করিম","value_en":"Abdul Karim","link":{"type":"person","id":"…"}}]}],
  "actions":{"file_case":true}}
 ```
+
+`level` is `red` or `amber`; `status` may be null; values arrive formatted (ADR-M26).
+
+| Type | Sections (`key`), each only when it has rows |
+| --- | --- |
+| vehicle | `registration`, `vehicle`, `owner`, `driver` (with the driving licence number), `garage`, `fitness`, `dues`, `cases` |
+| person | `person`, `owner` (needs `page.owners`), `driver` (needs `page.drivers`), `cases` |
+| licence | `licence`, `cases` |
 
 ## Citizen (existing `/citizen/` API — map exact paths from root `docs/API.md` in each sub-phase)
 

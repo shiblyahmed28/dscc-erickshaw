@@ -105,3 +105,81 @@ class ProfileSerializer(serializers.Serializer):
     alerts = AlertSerializer(many=True)
     sections = SectionSerializer(many=True)
     actions = ProfileActionsSerializer()
+
+
+class OffenceSerializer(serializers.Serializer):
+    offence_code = serializers.CharField()
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    fine_amount = serializers.CharField()
+    repeat_amount = serializers.CharField()
+
+
+class DivisionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name_bn = serializers.CharField()
+    name_en = serializers.CharField()
+
+
+class CaseOptionsSerializer(serializers.Serializer):
+    offences = OffenceSerializer(many=True)
+    divisions = DivisionSerializer(many=True)
+
+
+class _CaseTargetSerializer(serializers.Serializer):
+    profile_type = serializers.ChoiceField(choices=["vehicle", "person", "licence"])
+    profile_id = serializers.UUIDField()
+    offence_codes = serializers.ListField(
+        child=serializers.CharField(max_length=20), allow_empty=False, max_length=50
+    )
+
+
+class CasePreviewInputSerializer(_CaseTargetSerializer):
+    pass
+
+
+class CaseFileInputSerializer(_CaseTargetSerializer):
+    police_division_id = serializers.UUIDField()
+    place = serializers.CharField(max_length=200)
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    photos = serializers.ListField(
+        child=serializers.FileField(), required=False, max_length=3, default=list
+    )
+
+
+class CasePartySerializer(serializers.Serializer):
+    name_bn = serializers.CharField(allow_blank=True)
+    name_en = serializers.CharField(allow_blank=True)
+
+
+class CaseLineSerializer(serializers.Serializer):
+    offence_code = serializers.CharField()
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    amount = serializers.CharField()
+    payable = serializers.CharField()
+    is_repeat = serializers.BooleanField()
+
+
+class CasePreviewResultSerializer(serializers.Serializer):
+    payer = CasePartySerializer(allow_null=True)
+    payer_role = serializers.CharField()
+    informed_owner = CasePartySerializer(allow_null=True)
+    lines = CaseLineSerializer(many=True)
+    total = serializers.CharField()
+
+
+class FiledCaseSerializer(serializers.Serializer):
+    case_id = serializers.UUIDField()
+    case_number = serializers.CharField()
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    amount = serializers.CharField()
+
+
+class CaseFiledSerializer(serializers.Serializer):
+    case_id = serializers.UUIDField()
+    case_number = serializers.CharField()
+    cases = FiledCaseSerializer(many=True)
+    total = serializers.CharField()
+    payer = CasePartySerializer(allow_null=True)

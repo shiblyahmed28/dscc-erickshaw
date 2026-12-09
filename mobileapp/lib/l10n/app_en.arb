@@ -87,5 +87,54 @@
   "profileVehicle": "Vehicle",
   "profilePerson": "Person",
   "profileLicence": "Licence",
-  "fileCase": "File a case"
+  "fileCase": "File a case",
+  "caseOffences": "Choose the offences",
+  "caseChooseOffence": "Choose at least one offence",
+  "caseDivision": "Police division",
+  "caseChooseDivision": "Choose the police division",
+  "casePlace": "Place",
+  "casePlaceRequired": "Write the place",
+  "caseNote": "Note (optional)",
+  "casePhotos": "Photos (up to 3)",
+  "addPhoto": "Take a photo",
+  "removePhoto": "Remove the photo",
+  "next": "Next",
+  "casePayer": "Pays: {role} {name}",
+  "@casePayer": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "caseOwner": "owner",
+  "caseDriver": "driver",
+  "goBack": "Go back",
+  "caseInformedOwner": "The owner is also told: {name}",
+  "@caseInformedOwner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "caseRepeat": "repeat",
+  "caseTotal": "Total: {amount}",
+  "@caseTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "caseConfirmTitle": "Confirm the case",
+  "caseConfirm": "Confirm",
+  "caseFiled": "The case has been filed",
+  "copy": "Copy the number",
+  "copied": "Copied",
+  "backToProfile": "Back to the profile",
+  "scanMore": "Scan another"
 }

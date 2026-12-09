@@ -13,7 +13,7 @@
 | Current phase | **H1 Public homepage** (built and **committed** 2026-12-05 as `d0363c8`; the human's manual tests and `make ci` are the gate) · **X8 Reports and notifications** (X8.1 and X8.2 built; the phase audit **deferred** by the human) · **X7 Garage and charging licence is 3/3 — the phase is complete and audited** (tag `phase-X7-audited`) · **X6 Driving licence is 3/3 — the phase is complete and audited** (tag `phase-X6-audited`) · progress **`Revision X: 36/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
 | Last completed sub-phase | **X10.6** (2026-12-09) — VM deployment guide, rehearsal, and the deployment itself to `https://spectrumbd.net/erickshaw/` (ADR-X99–X101). No migration. |
 | Previous sub-phase | **X10.4** (2026-12-09) — demo data in its own container (ADR-X97, ADR-X98). |
-| In progress | None. X10.5 **skipped** by the human (2026-12-09). A **demonstration** runs on the VM (`DEPLOY.md`). |
+| In progress | **Mobile app M2.1** (2026-12-09): built and committed, full `make ci` and `make e2e` still to pass — resume from `mobileapp/INSTRUCTIONS.md` §0. X10.5 **skipped** by the human (2026-12-09). A **demonstration** runs on the VM (`DEPLOY.md`), upgraded to commit `b38798a` for the mobile app. |
 | **Next sub-phase** | **Master (X):** **X10.7** real SMS and OTP test (`docs/prompts/X10.7-real-sms-otp-test.md`). **Mobile (Phase M):** M0.1 and M0.2 are safe any time. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
 | `make ci` on last commit | **2026-12-09 (X10.6): green** — backend 3699 passed, 4 skipped, coverage 93.68 %; frontend 860 passed; `make e2e` 76 passed; `make e2e-prefix` 6 passed. The last changes to the production compose file and `scripts/vm/` came after that run: checked by `make hygiene` and used for the real deployment. |
@@ -154,6 +154,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-09 | Mobile app: M0.1–M1.3 done and on the live server; M2.1 committed with targeted tests only. Resume: `mobileapp/INSTRUCTIONS.md` §0. |
 | 2026-12-09 | X10.6 (done) | Guide, rehearsal, production bugs fixed; deployed to 36.255.69.12 by IP, then moved to `https://spectrumbd.net/erickshaw/`; demo data loaded |
 | 2026-12-09 | X10.4 (done) | Demo seed, administrators from `.env`, compose profile; `make ci` and `make e2e` green; X10.5 skipped, X10.6 started |
 | 2026-12-09 | X10.3 A6 (done) | `make migrate && make seed` (nothing new), `make ci` green (3681 / 860, 93.61 %), `make e2e` 76 passed twice; report, tag `x10.3-audited` |

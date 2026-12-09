@@ -2,6 +2,12 @@
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
+## [M2.1] 2026-12-09
+- **Added:** file a case from a profile (offences, police division, place, note, up to three photos), the confirmation sheet and the case numbers; `/mobile/offences/`, `/mobile/cases/preview/`, `/mobile/cases/`; cases and unpaid fines on every profile.
+- **Fixed (M1 audit):** the vehicle profile names the driver's licence number.
+- **Gaps:** see `TODO.md` M2.1.
+- **Not yet verified:** the full `make ci` and `make e2e` (stopped at the human's request).
+
 ## [M1.3] 2026-12-09
 - **Added:** `GET /mobile/profile/<type>/<id>/` and `/mobile/files/<id>/`; the profile screen with warnings, sections, links, photo, pull to refresh and the case button.
 - **Gaps:** see `TODO.md` M1.3.

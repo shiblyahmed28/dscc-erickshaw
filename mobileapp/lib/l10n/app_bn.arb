@@ -80,5 +80,54 @@
   "profileVehicle": "যানবাহন",
   "profilePerson": "ব্যক্তি",
   "profileLicence": "লাইসেন্স",
-  "fileCase": "মামলা দিন"
+  "fileCase": "মামলা দিন",
+  "caseOffences": "অপরাধ বাছাই করুন",
+  "caseChooseOffence": "অন্তত একটি অপরাধ বাছাই করুন",
+  "caseDivision": "পুলিশ বিভাগ",
+  "caseChooseDivision": "পুলিশ বিভাগ বাছাই করুন",
+  "casePlace": "ঘটনার স্থান",
+  "casePlaceRequired": "ঘটনার স্থান লিখুন",
+  "caseNote": "মন্তব্য (ঐচ্ছিক)",
+  "casePhotos": "ছবি (সর্বোচ্চ ৩টি)",
+  "addPhoto": "ছবি তুলুন",
+  "removePhoto": "ছবি বাদ দিন",
+  "next": "পরবর্তী",
+  "casePayer": "যিনি দেবেন: {role} {name}",
+  "@casePayer": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "caseOwner": "মালিক",
+  "caseDriver": "চালক",
+  "goBack": "ফিরে যান",
+  "caseInformedOwner": "মালিককেও জানানো হবে: {name}",
+  "@caseInformedOwner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "caseRepeat": "পুনরাবৃত্তি",
+  "caseTotal": "মোট: {amount}",
+  "@caseTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "caseConfirmTitle": "মামলা নিশ্চিত করুন",
+  "caseConfirm": "নিশ্চিত করুন",
+  "caseFiled": "মামলা দায়ের হয়েছে",
+  "copy": "নম্বর কপি করুন",
+  "copied": "কপি হয়েছে",
+  "backToProfile": "প্রোফাইলে ফিরুন",
+  "scanMore": "আরও স্ক্যান"
 }

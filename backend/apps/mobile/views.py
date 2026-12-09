@@ -3,6 +3,9 @@ from typing import Any, cast
 from django.http import Http404, HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -12,8 +15,13 @@ from apps.core.permissions import HasPermission
 from apps.fleet.qr_views import QrResolveThrottle, log_resolution
 from apps.iam.models import User
 
-from . import files, profiles, scan, selectors
+from . import cases, files, profiles, scan, selectors
 from .serializers import (
+    CaseFiledSerializer,
+    CaseFileInputSerializer,
+    CaseOptionsSerializer,
+    CasePreviewInputSerializer,
+    CasePreviewResultSerializer,
     HealthSerializer,
     MobileMeSerializer,
     ProfileSerializer,
@@ -88,3 +96,49 @@ class PhotoView(APIView):
     @extend_schema(responses={200: OpenApiTypes.BINARY})
     def get(self, request: Request, pk: str) -> HttpResponse:
         return files.photo(request.user, pk)
+
+
+class OffencesView(APIView):
+    """``GET /mobile/offences/``: today's fines and the divisions this officer may file for."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": cases.PERMISSION}
+
+    @extend_schema(responses=CaseOptionsSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(cases.options(request.user))
+
+
+class CasePreviewView(APIView):
+    """``POST /mobile/cases/preview/``: who pays and how much, before anything is saved."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": cases.PERMISSION}
+
+    @extend_schema(request=CasePreviewInputSerializer, responses=CasePreviewResultSerializer)
+    def post(self, request: Request) -> Response:
+        body = CasePreviewInputSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        return Response(cases.preview(request.user, **body.validated_data))
+
+
+class CasesView(APIView):
+    """``POST /mobile/cases/`` (multipart, ``Idempotency-Key``): file one case per offence."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": cases.PERMISSION}
+    parser_classes = [MultiPartParser, FormParser]
+
+    @extend_schema(request=CaseFileInputSerializer, responses={201: CaseFiledSerializer})
+    def post(self, request: Request) -> Response:
+        body = CaseFileInputSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        photos = data.pop("photos", [])
+        if photos and not cases.may_attach(request.user):
+            raise PermissionDenied
+        filed, replayed = cases.file(request, photos=photos, **data)
+        return Response(
+            cases.result(filed),
+            status=status.HTTP_200_OK if replayed else status.HTTP_201_CREATED,
+        )

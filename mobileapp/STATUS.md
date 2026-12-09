@@ -5,11 +5,11 @@
 | | |
 | --- | --- |
 | Phase | M2 Officer work |
-| Next sub-phase | M2.1 — Officer: file a case |
-| Progress | 6/16 |
-| Last commit | `feat(mobile): officer QR scan and profiles` (M1.2, M1.3) |
+| Next sub-phase | M2.1: finish the full gate; then M2.2 — Officer: home, search, my cases, tasks |
+| Progress | 6/16 done; M2.1 built, gate not finished |
+| Last commit | `feat(mobile): officer files a case (gate not finished)` (M2.1) |
 | Starts after | Revision X Phase 9 (tag `revision-X`) |
-| In progress | — |
+| In progress | M2.1: `make ci` and `make e2e` still to pass. How to resume: `INSTRUCTIONS.md` §0 |
 
 ## Standing instruction (the human, 2026-12-09)
 
@@ -20,8 +20,8 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 | Phase | Sub-phases | Status | Audit |
 | --- | --- | --- | --- |
 | M0 Setup | M0.1, M0.2, M0.3 | audited 2026-12-09 (`docs/audits/audit-M0.md`); waiting for the 📱 items | — |
-| M1 Login and officer scan | M1.1, M1.2, M1.3 | built (M1.1–M1.3); audit next | — |
-| M2 Officer work | M2.1, M2.2 | not started | — |
+| M1 Login and officer scan | M1.1, M1.2, M1.3 | audited 2026-12-09 (`docs/audits/audit-M1.md`); waiting for the 📱 items | — |
+| M2 Officer work | M2.1, M2.2 | in progress (M2.1 built, gate not finished) | — |
 | M3 Citizen basics | M3.1, M3.2, M3.3 | not started | — |
 | M4 Citizen applications | M4.1, M4.2, M4.3 | not started | — |
 | M5 Release and local test | M5.1 | not started | — |
@@ -38,6 +38,9 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 
 ## Session log (newest first)
 
+- 2026-12-09 — Stopped at the human's request. M2.1 committed with targeted tests only; the full gate was interrupted (2111 passed, 1 error in an old person test that passes alone). M2.2 server drafts saved in `docs/drafts/M2.2/`.
+- 2026-12-09 — The live server (`https://spectrumbd.net/erickshaw/`) was upgraded to `b38798a` (M0.3–M1.3) so the human can sign in from a phone; backup on the server `backups/vm/20261209_092540`. Test APK: `mobileapp/dist/dscc-erickshaw-live-m1.apk` (git-ignored). Checked: health, the app clients' settings, the app opening the live sign-in page. Signing in on live is the human's check.
+- 2026-12-09 — M2.1 built: offences, case preview and filing with photos, once per key; profiles show the cases and unpaid fines. M1 audited (driver licence row added, API format corrected).
 - 2026-12-09 — M1.3 built: `GET /mobile/profile/…` and `/mobile/files/…`, the generic profile screen; seen on the emulator with real data. Committed with M1.2.
 - 2026-12-09 — M1.2 built: `POST /mobile/scan/`, the scan screen, typed token, camera-refused path, recent scans; officer sign-in with the authenticator and a plate lookup seen on the emulator.
 - 2026-12-09 — M1.1 built: sign-in, session, sign-out, wrong-role screen; `make mobile-check` 87 tests; real citizen sign-in seen on the emulator. M0 audited.

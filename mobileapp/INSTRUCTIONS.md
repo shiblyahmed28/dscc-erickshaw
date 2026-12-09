@@ -1,5 +1,23 @@
 # INSTRUCTIONS — building the app with Claude Code
 
+## 0. Where we stopped (2026-12-09) — read this first
+
+**What the human asked for**
+- "After finishing one phase you will continue to go to the next phase and for decisions use your best judgement and update everything in TODO.md, DECISIONS.md, STATUS.md, CHANGELOG.md. For sync with web-server you will use https://spectrumbd.net/erickshaw or the VM 36.255.69.12. … continue to do so until you finish up to phase M6.1. You will make git commit in every phase."
+- "Just make sure that I can login from mobile app and develop accordingly." Login from the human's own phone comes first and must never be left broken on the live server.
+
+**State**
+- Done: M0.1–M1.3, committed and tested (`b38798a`). M0 and M1 audited; their 📱 items are the human's.
+- M2.1 (file a case): built and committed, **full gate not finished**.
+- The live server runs `b38798a`: sign-in and QR scan work there; case filing is not there yet. Backup taken before the upgrade: `/opt/dscc/backups/vm/20261209_092540`.
+- Phone app for the live server: `~/Downloads/dscc-erickshaw-live-m1.apk` (also `mobileapp/dist/`, git-ignored). Its "মামলা দিন" button says "coming soon".
+
+**To resume**, type in Claude Code: `Continue the mobile app from mobileapp/INSTRUCTIONS.md §0`. Then:
+1. `make ci`, then `make e2e` (mains power). Watch the person test noted in `TODO.md` under M2.1.
+2. Green → mark M2.1 done in `TODO.md` and `STATUS.md`, commit.
+3. Upgrade the live server with that commit (back up first with `scripts/vm/backup.sh`; package from the commit, never from unfinished work; never `down -v`; leave `.env.prod` alone) and build a new live app file.
+4. M2.2 (drafts in `docs/drafts/M2.2/`), then audit M2, then M3.1 onward to M6.1.
+
 ## 1. When to start
 
 Start after **Revision X Phase 9 is finished** (`/phase-done X9`, tag `revision-X`). The app needs from Phase 9:

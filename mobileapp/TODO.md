@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M2.1
+**Current sub-phase:** M2.1 — finish the full gate (`make ci`, `make e2e`), then M2.2
 
 ## Phase M0 Setup
 
@@ -121,27 +121,29 @@ Prompt: `docs/prompts/M1.3-officer-profiles.md`
 
 ### Phase M1 audit
 
-- [ ] `/m-audit M1` passed (`docs/audits/audit-M1.md`)
+- [ ] `/m-audit M1` passed (`docs/audits/audit-M1.md`) — audited 2026-12-09; waiting for the 📱 items
 - [ ] Phase M1 marked done in STATUS.md
 
 ## Phase M2 Officer work
 
-### [ ] M2.1 — Officer: file a case and fine (Sonnet 5.5)
+### [~] M2.1 — Officer: file a case and fine (Sonnet 5.5)
 
 Prompt: `docs/prompts/M2.1-officer-file-case.md`
 
-- [ ] **M2.1-1** Offences and amounts from the server.
-- [ ] **M2.1-2** Preview payer: owner for vehicle cases, driver for licence cases.
-- [ ] **M2.1-3** Case created with photos; number returned.
-- [ ] **M2.1-4** Same Idempotency-Key → one case.
-- [ ] **M2.1-5** No case permission → no button and 403.
+- [x] **M2.1-1** Offences and amounts from the server.
+- [x] **M2.1-2** Preview payer: owner for vehicle cases, driver for licence cases.
+- [x] **M2.1-3** Case created with photos; number returned.
+- [x] **M2.1-4** Same Idempotency-Key → one case.
+- [x] **M2.1-5** No case permission → no button and 403.
 - [ ] **M2.1-6** 📱 After filing, the profile shows the open case and an unpaid-fine alert.
 - [ ] **M2.1-7** `make test-be` and `make mobile-check` pass.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Sonnet 5.5, 2026-12-09 / not yet (checked by `/m-audit M2`)
+- **Gaps:** no ward or time-of-offence field (the server takes now); a driver cannot be identified on a vehicle case (the owner pays unless the Police setting says otherwise; web only); no case list until M2.2.
+- **Bugs found / fixed / open:** fixed before the commit: the form was a lazy list, so lower fields did not exist until scrolled to. None open in M2.1.
+- **Left to do (stopped 2026-12-09 at the human's request):** code and targeted tests are done (`pytest apps/mobile` 56 passed, `make mobile-check` 107, `make lint` clean). `make ci` was stopped half way (2111 passed, 1 error) and `make e2e` was not run.
+- **Open, not from M2.1:** `apps/person/tests/test_services.py::test_permanent_address_may_be_outside_but_present_may_not` failed once in the parallel run with "a plain NID reached the logs or the audit trail"; the file passed alone (27). Cause not established: watch the next full run.
+- **Manual test:** waiting: M2.1-6 and the prompt's §10 on a phone (the profile warning after filing is covered by a server test).
 
 ### [ ] M2.2 — Officer: home, search, my cases, tasks (Sonnet 5.5)
 
@@ -158,6 +160,7 @@ Prompt: `docs/prompts/M2.2-officer-home-search-cases-tasks.md`
 - **Gaps:** –
 - **Bugs found / fixed / open:** –
 - **Manual test:** waiting
+- **Drafts:** unrun server code in `docs/drafts/M2.2/`.
 
 ### Phase M2 audit
 

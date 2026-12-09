@@ -13,6 +13,15 @@ Entry template:
 ### Known gaps
 ```
 
+## [Deploy] — 2026-12-09 — Live server upgraded for the mobile app
+- `spectrumbd.net/erickshaw` runs commit `b38798a` (mobile sign-in clients and `/mobile` through M1.3; no migrations). Backup before it: `backups/vm/20261209_092540` on the server.
+
+## [M2.1] — 2026-12-09 — Officer files a case (mobile app)
+_Committed with targeted tests only: the full `make ci` was stopped half way and `make e2e` was not run._
+### Added
+- `GET /api/v1/mobile/offences/`, `POST /api/v1/mobile/cases/preview/` and `POST /api/v1/mobile/cases/` (the web's filing service and idempotency; photos as evidence). Mobile profiles list cases and warn of unpaid fines; the vehicle profile names the driver's licence.
+### Database (migrations: none)
+
 ## [M1.3] — 2026-12-09 — Officer profiles (mobile app)
 ### Added
 - `GET /api/v1/mobile/profile/<vehicle|person|licence>/<id>/` (the web's profile data and scope, bilingual sections and warnings) and `GET /api/v1/mobile/files/<id>/` (a picture's bytes under `core.files.can_access`).

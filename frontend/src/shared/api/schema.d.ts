@@ -7519,6 +7519,40 @@ export interface paths {
         patch: operations["manufacturing_speedometers_partial_update"];
         trace?: never;
     };
+    "/api/v1/mobile/cases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /mobile/cases/`` (multipart, ``Idempotency-Key``): file one case per offence. */
+        post: operations["mobile_cases_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/cases/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /mobile/cases/preview/``: who pays and how much, before anything is saved. */
+        post: operations["mobile_cases_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mobile/files/{id}/": {
         parameters: {
             query?: never;
@@ -7562,6 +7596,23 @@ export interface paths {
         };
         /** @description ``GET /mobile/me/``: who signed in, and what the app may offer them. */
         get: operations["mobile_me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/offences/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /mobile/offences/``: today's fines and the divisions this officer may file for. */
+        get: operations["mobile_offences_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11371,14 +11422,46 @@ export interface components {
             /** @default  */
             resolution_note: string;
         };
+        CaseFileInput: {
+            profile_type: components["schemas"]["ProfileTypeEnum"];
+            /** Format: uuid */
+            profile_id: string;
+            offence_codes: string[];
+            /** Format: uuid */
+            police_division_id: string;
+            place: string;
+            /** @default  */
+            note: string;
+            photos?: string[];
+        };
+        CaseFiled: {
+            /** Format: uuid */
+            case_id: string;
+            case_number: string;
+            cases: components["schemas"]["FiledCase"][];
+            total: string;
+            payer: components["schemas"]["CaseParty"] | null;
+        };
         CaseLabel: {
             bn: string;
             en: string;
+        };
+        CaseLine: {
+            offence_code: string;
+            title_bn: string;
+            title_en: string;
+            amount: string;
+            payable: string;
+            is_repeat: boolean;
         };
         CaseOptions: {
             offences: components["schemas"]["_OptionOffence"][];
             divisions: components["schemas"]["_OptionDivision"][];
             wards: components["schemas"]["_OptionWard"][];
+        };
+        CaseParty: {
+            name_bn: string;
+            name_en: string;
         };
         CasePerson: {
             /** Format: uuid */
@@ -11406,6 +11489,13 @@ export interface components {
             /** Format: uuid */
             driver_profile_id?: string | null;
             offence_codes?: string[];
+        };
+        CasePreviewResult: {
+            payer: components["schemas"]["CaseParty"] | null;
+            payer_role: string;
+            informed_owner: components["schemas"]["CaseParty"] | null;
+            lines: components["schemas"]["CaseLine"][];
+            total: string;
         };
         CashRequest: {
             /** Format: uuid */
@@ -13262,6 +13352,14 @@ export interface components {
             /** Format: uri */
             file: string;
             purpose: components["schemas"]["PurposeBd9Enum"];
+        };
+        FiledCase: {
+            /** Format: uuid */
+            case_id: string;
+            case_number: string;
+            title_bn: string;
+            title_en: string;
+            amount: string;
         };
         FiledCases: {
             cases: components["schemas"]["EnfCase"][];
@@ -16326,6 +16424,13 @@ export interface components {
             completed_on: string;
             certificate_no: string;
         };
+        /**
+         * @description * `vehicle` - vehicle
+         *     * `person` - person
+         *     * `licence` - licence
+         * @enum {string}
+         */
+        ProfileTypeEnum: "vehicle" | "person" | "licence";
         ProfileVehicleDetail: {
             /** Format: uuid */
             id: string;
@@ -31085,6 +31190,55 @@ export interface operations {
             };
         };
     };
+    mobile_cases_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["CaseFileInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaseFileInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseFiled"];
+                };
+            };
+        };
+    };
+    mobile_cases_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CasePreviewInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["CasePreviewInput"];
+                "multipart/form-data": components["schemas"]["CasePreviewInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasePreviewResult"];
+                };
+            };
+        };
+    };
     mobile_files_retrieve: {
         parameters: {
             query?: never;
@@ -31140,6 +31294,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MobileMe"];
+                };
+            };
+        };
+    };
+    mobile_offences_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOptions"];
                 };
             };
         };

@@ -30,3 +30,7 @@
 | ADR-M26 | 2026-12-09 | Profile values are sent ready to show in both languages (`value_bn`, `value_en`; dates `dd-mm-yyyy`, Bangla digits in `value_bn`) | The app draws any section without knowing its meaning |
 | ADR-M27 | 2026-12-09 | Photos come through `/mobile/files/<id>/` as bytes, decided by `core.files.can_access`, pictures only, never cached on disk | The phone need not reach the file store, and gets no shareable link |
 | ADR-M28 | 2026-12-09 | M1.2 and M1.3 are committed together | Their app code shares files; one full run covers both |
+| ADR-M29 | 2026-12-09 | The app names the profile it files from; the server derives the case subject (a person is filed as driver when they have a driver record, else as owner) | The app holds no case rules |
+| ADR-M30 | 2026-12-09 | The officer chooses the police division when more than one is allowed | The web's filing service requires it; the brief did not mention it |
+| ADR-M31 | 2026-12-09 | Several offences make several cases (the web's rule); the answer lists them all, with `case_id`/`case_number` of the first | Matches X4.1 |
+| ADR-M32 | 2026-12-09 | All active offences are offered, without a `subject_type` filter | Offences carry no subject type in the Police master |
