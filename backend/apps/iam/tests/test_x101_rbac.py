@@ -50,12 +50,14 @@ PUBLIC = {
     "/api/v1/public/receipts/{token}/",  # a receipt's opaque token
     "/api/v1/public/verify/{token}/",
     "/api/v1/public/zones/",
+    "/api/v1/mobile/health/",  # "Test connection" of the app: says only that it is up (M0.3)
 }
 SIGNED_IN = {
     "/api/v1/iam/me/",  # one's own account, profile, contacts and notifications
     "/api/v1/iam/me/contact/code/",
     "/api/v1/iam/me/contact/confirm/",
     "/api/v1/iam/me/preferences/",
+    "/api/v1/mobile/me/",  # the signed-in account and its own permission flags (M0.3)
     "/api/v1/iam/me/profile/",
     "/api/v1/iam/me/profile/photo/",
     "/api/v1/notify/me/",

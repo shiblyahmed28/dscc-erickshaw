@@ -20,6 +20,7 @@ from ..exceptions import (
     AccountDisabled,
     AccountNotProvisioned,
     AccountTypeMismatch,
+    WrongAppRole,
 )
 from ..models import LoginEvent, User
 
@@ -27,13 +28,26 @@ logger = logging.getLogger(__name__)
 
 
 def _user_type_for_client(azp: str) -> str:
-    return UserType.CITIZEN if azp == settings.KEYCLOAK_CITIZEN_CLIENT_ID else UserType.STAFF
+    citizen_clients = (
+        settings.KEYCLOAK_CITIZEN_CLIENT_ID,
+        settings.KEYCLOAK_CITIZEN_MOBILE_CLIENT_ID,
+    )
+    return UserType.CITIZEN if azp in citizen_clients else UserType.STAFF
+
+
+def _is_app_client(azp: str) -> bool:
+    return azp in (
+        settings.KEYCLOAK_MOBILE_CLIENT_ID,
+        settings.KEYCLOAK_CITIZEN_MOBILE_CLIENT_ID,
+    )
 
 
 def _check_account(user: User, azp: str) -> None:
     if not user.is_active:
         raise AccountDisabled()
     if user.user_type != _user_type_for_client(azp):
+        if _is_app_client(azp):  # the app: no exceptions, and it explains the other choice
+            raise WrongAppRole()
         if azp == settings.KEYCLOAK_CITIZEN_CLIENT_ID and user.user_type == UserType.STAFF:
             from apps.iam.selectors import is_super_admin
 

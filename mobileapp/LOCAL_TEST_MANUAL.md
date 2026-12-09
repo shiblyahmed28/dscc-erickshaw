@@ -81,9 +81,14 @@ In the app, go to Settings → Server → **USB (adb reverse)** → Test connect
 
 1. Put the phone and the laptop on the same Wi-Fi network.
 2. Find the laptop's IP with `hostname -I`, for example `192.168.1.20`.
-3. In the repo's `.env`, set `KEYCLOAK_EXTRA_ISSUERS=http://192.168.1.20:8081/realms/dscc`, then run `make up`.
+3. In the repo's `.env`, set these two, then run `make up`:
+   - `KEYCLOAK_PUBLIC_URL=http://192.168.1.20:8081` (the sign-in server pins its own address, so it must be the one the phone can reach; the web portals follow it);
+   - add the IP to `DJANGO_ALLOWED_HOSTS`, for example `localhost,127.0.0.1,backend,192.168.1.20`.
 4. Run `sudo ufw allow from 192.168.1.0/24 to any port 8080,8090,8081 proto tcp` if the firewall is on.
-5. In the app, go to Settings → Server → **Wi-Fi**, type the IP, and press Test connection. Or build an APK with the IP inside: `make mobile-apk-wifi IP=192.168.1.20`.
+5. In the app, go to Settings → Server → **Wi-Fi**, type the IP, and press Test connection.
+6. Undo step 3 when you are done.
+
+`KEYCLOAK_EXTRA_ISSUERS` (development only) lets the server also accept sign-ins issued under a second address, if you run the sign-in server that way.
 
 ## 7. Accounts and test data
 

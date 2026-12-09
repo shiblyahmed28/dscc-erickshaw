@@ -24,12 +24,14 @@ NOT_PASSED = {
     "MAILPIT_SMTP_PORT": "the development mail catcher",
     "DEV_SEED_PASSWORD": "seed_dev_users needs DEBUG",
     "NID_MOCK_DELAY_SECONDS": "the in-process mock of development",
+    "KEYCLOAK_EXTRA_ISSUERS": "a phone on the developer's Wi-Fi; production settings refuse it",
     # given to the demo-seed service only
     "DEMO_STAFF_PASSWORD": "demo-seed service",
     "DEMO_SHEET_DIR": "demo-seed service",
     # the default is the value a production install uses
     "KEYCLOAK_MOBILE_CLIENT_ID": "the realm's own client name",
     "KEYCLOAK_OFFICER_LONG_CLIENT_ID": "the realm's own client name",
+    "KEYCLOAK_CITIZEN_MOBILE_CLIENT_ID": "the realm's own client name",
     "NIDMOCK_TIMEOUT_SECONDS": "mock only",
     "COUNTER_ACCOUNTS_ENABLED": "always on",
     "OTP_MAX_PER_IP_PER_HOUR": "the built-in limit",

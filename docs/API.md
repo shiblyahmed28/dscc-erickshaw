@@ -625,6 +625,15 @@ Appointments and runs are reached through their application (all-zones holders; 
 
 ---
 
+### mobile (M0.3; `/api/v1/mobile/…`, the mobile app's own officer API)
+
+Citizens use `/citizen/…`; officers use this thin API (`mobileapp/API.md`). The app signs in with the Keycloak clients `officer-mobile` and `citizen-mobile`. A staff account on `citizen-mobile`, or a citizen on `officer-mobile`, gets **403 `WRONG_APP_ROLE`** from every endpoint (no super-admin exception).
+
+| Method and path | Permission | Answer |
+| --- | --- | --- |
+| `GET /mobile/health/` | none (public) | `{"status":"ok","service":"dscc-mobile"}` |
+| `GET /mobile/me/` | signed in | `user_type`, `id`, `name_bn/en`, `designation_bn/en`, `organisation {kind,name_bn,name_en}`, `roles[]`, `flags {can_scan, can_file_case, can_search, can_view_tasks}` (all false for citizens) |
+
 ## National NID hub (X2.6; outside this API)
 
 The per-NID counts of other city corporations come from a national hub, not from this API (ADR-X29). The mock hub runs in `nidmock/` (dev/demo only); both calls are `POST` with the city's key in `X-API-Key` and accept no other field:
@@ -691,7 +700,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-690 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+692 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1270,6 +1279,13 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/manufacturing/speedometers/` | POST | `speedometer.manage` |
 | `/api/v1/manufacturing/speedometers/{pk}/` | GET | `page.speedometers` |
 | `/api/v1/manufacturing/speedometers/{pk}/` | PATCH | `speedometer.manage` |
+
+### mobile
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/mobile/health/` | GET | public |
+| `/api/v1/mobile/me/` | GET | IsAuthenticated |
 
 ### notify
 

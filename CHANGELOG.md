@@ -13,6 +13,15 @@ Entry template:
 ### Known gaps
 ```
 
+## [M0.3] — 2026-12-09 — The server part of the mobile app
+### Added
+- Keycloak clients `officer-mobile` (reused, now enabled) and `citizen-mobile`, PKCE, redirect `bd.gov.dscc.erickshaw:/oauthredirect`; `GET /api/v1/mobile/health/` and `/mobile/me/`; 403 `WRONG_APP_ROLE`; development-only `KEYCLOAK_EXTRA_ISSUERS`.
+### Changed
+- The endpoint allowlist of `test_x101_rbac.py` has the two new endpoints (public health; one's own account).
+### Database (migrations: none)
+### Docs
+- `docs/API.md`, `DEPLOY.md` §21, `.env.example`, `README.md`; the app's own records are in `mobileapp/`.
+
 ## [X10.6] — 2026-12-09 — VM deployment guide for `https://spectrumbd.net/erickshaw/`
 
 ### Added

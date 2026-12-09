@@ -7519,6 +7519,40 @@ export interface paths {
         patch: operations["manufacturing_speedometers_partial_update"];
         trace?: never;
     };
+    "/api/v1/mobile/health/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /mobile/health/``: the app's "Test connection". No sign-in, nothing about the data. */
+        get: operations["mobile_health_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /mobile/me/``: who signed in, and what the app may offer them. */
+        get: operations["mobile_me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notify/dev/sms-outbox/": {
         parameters: {
             query?: never;
@@ -13235,6 +13269,12 @@ export interface components {
             columns: string[];
             export_formats: string[];
         };
+        Flags: {
+            can_scan: boolean;
+            can_file_case: boolean;
+            can_search: boolean;
+            can_view_tasks: boolean;
+        };
         /**
          * @description * `XLSX` - Excel (.xlsx)
          *     * `CSV` - Comma-separated values
@@ -13331,6 +13371,10 @@ export interface components {
             items?: components["schemas"]["ItemsEnum"][];
             /** @default  */
             other_items: string;
+        };
+        Health: {
+            status: string;
+            service: string;
         };
         History: {
             cases: components["schemas"]["_HistoryCase"][];
@@ -14014,6 +14058,19 @@ export interface components {
          * @enum {string}
          */
         Method848Enum: "CODE" | "NID";
+        MobileMe: {
+            /** @description STAFF or CITIZEN */
+            user_type: string;
+            /** Format: uuid */
+            id: string;
+            name_bn: string;
+            name_en: string;
+            designation_bn: string;
+            designation_en: string;
+            organisation: components["schemas"]["Organisation"] | null;
+            roles: components["schemas"]["Role"][];
+            flags: components["schemas"]["Flags"];
+        };
         /**
          * @description * `temporary` - temporary
          *     * `email_link` - email_link
@@ -30942,6 +30999,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Speedometer"];
+                };
+            };
+        };
+    };
+    mobile_health_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    mobile_me_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileMe"];
                 };
             };
         };

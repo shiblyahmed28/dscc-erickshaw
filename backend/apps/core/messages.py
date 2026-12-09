@@ -19,6 +19,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই অ্যাকাউন্ট দিয়ে এই পোর্টালে প্রবেশ করা যাবে না।",
         "This account cannot be used for this portal.",
     ),
+    "WRONG_APP_ROLE": (
+        "অ্যাপে ভুল ধরন বাছাই করা হয়েছে। নাগরিক বা কর্মকর্তা সঠিকভাবে বেছে আবার লগইন করুন।",
+        "The wrong role was chosen in the app. Choose citizen or officer and sign in again.",
+    ),
     "service_unavailable": (
         "সেবাটি সাময়িকভাবে পাওয়া যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
         "The service is temporarily unavailable. Please try again shortly.",

@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M0.3
+**Current sub-phase:** M1.1
 
 ## Phase M0 Setup
 
@@ -43,21 +43,21 @@ Prompt: `docs/prompts/M0.2-theme-languages-shell.md`
 - **Bugs found / fixed / open:** none open
 - **Manual test:** seen by Claude on the emulator (role chooser; server settings and officer tabs at 360×640 with large text; the `live` build's server screen). **Waiting for the human** to check on a phone (M0.2-7).
 
-### [ ] M0.3 — Backend: two mobile Keycloak clients and the `/mobile` API base (Opus 5.5)
+### [x] M0.3 — Backend: two mobile Keycloak clients and the `/mobile` API base (Opus 5.5)
 
 Prompt: `docs/prompts/M0.3-backend-mobile-clients-api.md`
 
-- [ ] **M0.3-1** Both clients exist with PKCE and the redirect after `make kc-config` (fresh and existing installs).
-- [ ] **M0.3-2** Officer tokens via `officer-mobile` and citizen tokens via `citizen-mobile` are accepted; crossed use gets 403 `WRONG_APP_ROLE`.
-- [ ] **M0.3-3** `KEYCLOAK_EXTRA_ISSUERS` works in dev, refused in production.
-- [ ] **M0.3-4** `/mobile/health/` 200 without login; `/mobile/me/` returns the documented fields and flags.
-- [ ] **M0.3-5** Existing citizen endpoints work with a `citizen-mobile` token.
-- [ ] **M0.3-6** Docs updated; `make test-be`, `make lint` pass.
+- [x] **M0.3-1** Both clients exist with PKCE and the redirect after `make kc-config` (fresh and existing installs).
+- [x] **M0.3-2** Officer tokens via `officer-mobile` and citizen tokens via `citizen-mobile` are accepted; crossed use gets 403 `WRONG_APP_ROLE`.
+- [x] **M0.3-3** `KEYCLOAK_EXTRA_ISSUERS` works in dev, refused in production.
+- [x] **M0.3-4** `/mobile/health/` 200 without login; `/mobile/me/` returns the documented fields and flags.
+- [x] **M0.3-5** Existing citizen endpoints work with a `citizen-mobile` token.
+- [x] **M0.3-6** Docs updated; `make test-be`, `make lint` pass.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Sonnet 5.5, 2026-12-09 (the prompt suggests Opus; the owner asked for one run without stops) / not yet (checked by `/m-audit M0`)
+- **Gaps:** a real sign-in through the two clients is first exercised by M1.1; the VM is not upgraded yet; the Wi-Fi way (ADR-M17) was not tried on a phone.
+- **Bugs found / fixed / open:** fixed during the build: the new `/mobile/me/` schema renamed the web's `UserTypeEnum` and broke its type check (now a text field); none open.
+- **Manual test:** both clients checked with `kcadm` on the existing dev server and on a fresh import. **Waiting for the human:** the steps of the prompt's §10.
 
 ### Phase M0 audit
 

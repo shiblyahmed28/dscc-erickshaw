@@ -31,8 +31,8 @@
 
 | Method and path | Sub-phase | Status | Notes |
 | --- | --- | --- | --- |
-| `GET /mobile/health/` | M0.3 | PLANNED | no auth |
-| `GET /mobile/me/` | M0.3 | PLANNED | `user_type`, names, organisation, roles, flags |
+| `GET /mobile/health/` | M0.3 | REAL | no auth; `{"status":"ok","service":"dscc-mobile"}` |
+| `GET /mobile/me/` | M0.3 | REAL | `user_type`, `id`, names, designation, organisation, `roles[{code,name_bn,name_en}]`, flags |
 
 ## Officer (`/mobile/`)
 

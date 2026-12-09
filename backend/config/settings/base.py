@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "apps.driving",
     "apps.garage",
     "apps.citizen",
+    "apps.mobile",
 ]
 
 MIDDLEWARE = [
@@ -263,6 +264,14 @@ KEYCLOAK_OFFICER_CLIENT_ID = env.str("KEYCLOAK_OFFICER_CLIENT_ID", default="offi
 # R2.2: same portal, long (police) sessions; and the future Flutter app (disabled in Keycloak)
 KEYCLOAK_OFFICER_LONG_CLIENT_ID = env.str("KEYCLOAK_OFFICER_LONG_CLIENT_ID", default="officer-long")
 KEYCLOAK_MOBILE_CLIENT_ID = env.str("KEYCLOAK_MOBILE_CLIENT_ID", default="officer-mobile")
+KEYCLOAK_CITIZEN_MOBILE_CLIENT_ID = env.str(
+    "KEYCLOAK_CITIZEN_MOBILE_CLIENT_ID", default="citizen-mobile"
+)
+# Development only (M0.3): extra token issuers, e.g. the laptop's Wi-Fi address while a phone is
+# tested. Production settings refuse to start with any.
+KEYCLOAK_EXTRA_ISSUERS = [
+    u.strip().rstrip("/") for u in env.list("KEYCLOAK_EXTRA_ISSUERS", default=[]) if u.strip()
+]
 KEYCLOAK_CITIZEN_CLIENT_ID = env.str("KEYCLOAK_CITIZEN_CLIENT_ID", default="citizen-portal")
 KEYCLOAK_FIELD_CLIENT_ID = env.str("KEYCLOAK_FIELD_CLIENT_ID", default="field-app")
 KEYCLOAK_ADMIN_CLIENT_ID = env.str("KEYCLOAK_ADMIN_CLIENT_ID", default="backend-admin")

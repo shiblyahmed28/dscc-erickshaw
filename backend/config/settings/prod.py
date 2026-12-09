@@ -22,6 +22,11 @@ from django.core.exceptions import ImproperlyConfigured  # noqa: E402
 if not PII_ENCRYPTION_KEY or not PII_HASH_PEPPER:
     raise ImproperlyConfigured("PII_ENCRYPTION_KEY and PII_HASH_PEPPER must be set in production.")
 
+if KEYCLOAK_EXTRA_ISSUERS:
+    raise ImproperlyConfigured(
+        "KEYCLOAK_EXTRA_ISSUERS is a development tool for testing a phone: remove it in production."
+    )
+
 if env.str("EMAIL_MODE", default="mailpit") == "mailpit":
     raise ImproperlyConfigured(
         "EMAIL_MODE=mailpit is a development tool: use EMAIL_MODE=gmail in production."

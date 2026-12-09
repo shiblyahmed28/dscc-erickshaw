@@ -705,3 +705,7 @@ For a **development or demo** stack (`docker-compose.yml`):
 2. `make down && make up` (no volume is deleted). `make ports` must print no warning.
 3. The mock NID portal is now at `http://localhost:8030/` (`NIDMOCK_PORT`). `/nidmock/…` on both portals answers 302 to it for one release. With `BIND_HOST=0.0.0.0` open that port too, set `NIDMOCK_PUBLIC_URL`, and change `NIDMOCK_API_KEY`: the mock's API is published on that port.
 4. Its sign-in cookie has a new name, so its users sign in once more.
+
+## 21. Upgrading to the mobile app server part (M0.3)
+
+`up -d --build` is enough: `keycloak-config` enables the client `officer-mobile` (with the app's redirect `bd.gov.dscc.erickshaw:/oauthredirect`) and creates `citizen-mobile`, both on the portals' login flow (password; the authenticator code for staff). No new setting is needed. `KEYCLOAK_EXTRA_ISSUERS` is a development tool and the production settings refuse it. Check: `curl https://<domain>/erickshaw/api/v1/mobile/health/` answers `{"status":"ok","service":"dscc-mobile"}`.

@@ -34,12 +34,18 @@ def known_clients() -> set[str]:
         settings.KEYCLOAK_OFFICER_LONG_CLIENT_ID,
         settings.KEYCLOAK_MOBILE_CLIENT_ID,
         settings.KEYCLOAK_CITIZEN_CLIENT_ID,
+        settings.KEYCLOAK_CITIZEN_MOBILE_CLIENT_ID,
         settings.KEYCLOAK_FIELD_CLIENT_ID,
     }
 
 
 def issuer() -> str:
     return f"{settings.KEYCLOAK_PUBLIC_URL}/realms/{settings.KEYCLOAK_REALM}"
+
+
+def accepted_issuers() -> list[str]:
+    """The realm's public address, plus the development extras (never in production)."""
+    return [issuer(), *settings.KEYCLOAK_EXTRA_ISSUERS]
 
 
 def _signing_key(token: str) -> Any:
@@ -69,7 +75,7 @@ def decode_token(token: str) -> dict[str, Any]:
             key,
             algorithms=ALGORITHMS,
             audience=settings.KEYCLOAK_API_AUDIENCE,
-            issuer=issuer(),
+            issuer=accepted_issuers(),
             options={"require": ["exp", "iss", "aud", "sub"]},
             leeway=5,
         )

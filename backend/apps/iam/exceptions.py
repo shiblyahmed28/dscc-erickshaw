@@ -17,6 +17,13 @@ class AccountTypeMismatch(PermissionDenied):
     default_detail = "Account type does not match this portal."
 
 
+class WrongAppRole(AccountTypeMismatch):
+    """The mobile app: a staff account signed in as a citizen, or the reverse."""
+
+    default_code = "WRONG_APP_ROLE"
+    default_detail = "This account belongs to the other side of the app."
+
+
 class ServiceUnavailable(APIException):
     """Maps to 503 in the error envelope (no internals leaked)."""
 

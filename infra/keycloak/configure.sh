@@ -75,7 +75,7 @@ fi
 
 # --- R2.2 long sessions (ADR-R-004): Remember Me lasts 30 days; the long-session client for police
 # (officer-long) follows the SSO session, the other portals cap their client session at the normal
-# 30 min idle / 10 h max. The future Flutter app gets a disabled PKCE client. Idempotent. ---
+# 30 min idle / 10 h max. The mobile app's two PKCE clients are set up below (M0.3). Idempotent. ---
 $KCADM update "realms/$REALM" -s rememberMe=true -s ssoSessionIdleTimeoutRememberMe=2592000 \
   -s ssoSessionMaxLifespanRememberMe=2592000
 OFFICER_ID="$($KCADM get clients -r "$REALM" -q clientId=officer-portal --fields id --format csv --noquotes)"
@@ -83,7 +83,7 @@ BROWSER_FLOW="$($KCADM get "clients/$OFFICER_ID" -r "$REALM" \
   | sed -n 's/.*"browser" *: *"\([^"]*\)".*/\1/p' | head -1)"
 # the long-session client must use the same staff login flow (password + TOTP): refuse to go on without it
 [ -n "$BROWSER_FLOW" ] || { echo "keycloak-config: cannot read the officer login flow (MFA) binding" >&2; exit 1; }
-ensure_client() { # clientId, name, enabled, redirect, extra-attributes-json
+ensure_client() { # clientId, name, enabled, redirect
   if [ -z "$($KCADM get clients -r "$REALM" -q "clientId=$1" --fields id --format csv --noquotes)" ]; then
     cat > "$TMP/new-client.json" <<JSON
 {"clientId": "$1", "name": "$2", "enabled": $3, "protocol": "openid-connect", "publicClient": true,
@@ -99,18 +99,35 @@ JSON
     $KCADM create clients -r "$REALM" -f "$TMP/new-client.json"
   fi
 }
+# M0.3: where the app takes the sign-in back (flutter_appauth, the Android redirect scheme)
+APP_REDIRECT="bd.gov.dscc.erickshaw:/oauthredirect"
 ensure_client officer-long "Officer Portal (long session, police)" true "$OFFICER_BASE_URL/officer/*"
-ensure_client officer-mobile "Officer mobile app (future)" false "bd.gov.dscc.erickshaw://callback"
+ensure_client officer-mobile "Officer mobile app" true "$APP_REDIRECT"
+ensure_client citizen-mobile "Citizen mobile app" true "$APP_REDIRECT"
 # W2.1 (ADR-W-016): citizens sign in with username (mobile number or email) + password through the
 # same form flow as staff; the TOTP step skips logins holding the citizen role (ADR-W-033, below).
 # One flow on purpose: the portals share the SSO cookie, so a password-only citizen flow would let
 # staff into the officer portal without TOTP.
 # The email-code flow `dscc-citizen-email-otp` stays in the realm and the provider stays in the image.
-for CID in officer-long officer-mobile citizen-portal; do # also repairs a client created without the flow binding
+for CID in officer-long officer-mobile citizen-mobile citizen-portal; do # also repairs a client created without the flow binding
   ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
   $KCADM update "clients/$ID" -r "$REALM" -s "authenticationFlowBindingOverrides.browser=$BROWSER_FLOW"
 done
-for CAP in officer-portal:36000 citizen-portal:7200 field-app:36000; do # client:max seconds (idle 30 min)
+# M0.3: also corrects the disabled placeholder client of earlier installs (its old redirect)
+for CID in officer-mobile citizen-mobile; do
+  ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
+  case "$CID" in officer-mobile) NAME="Officer mobile app";; *) NAME="Citizen mobile app";; esac
+  cat > "$TMP/app-client.json" <<JSON
+{"name": "$NAME", "enabled": true, "publicClient": true, "standardFlowEnabled": true,
+ "implicitFlowEnabled": false, "directAccessGrantsEnabled": false, "serviceAccountsEnabled": false,
+ "redirectUris": ["$APP_REDIRECT"], "webOrigins": [],
+ "attributes": {"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "$APP_REDIRECT",
+                "client.use.lightweight.access.token.enabled": "false"}}
+JSON
+  $KCADM update "clients/$ID" -r "$REALM" -f "$TMP/app-client.json"
+done
+# the app's sessions end like the web portals': 30 min idle, 10 h (officer) or 2 h (citizen) at most
+for CAP in officer-portal:36000 citizen-portal:7200 field-app:36000 officer-mobile:36000 citizen-mobile:7200; do # client:max seconds (idle 30 min)
   CID="${CAP%%:*}"
   ID="$($KCADM get clients -r "$REALM" -q "clientId=$CID" --fields id --format csv --noquotes)"
   $KCADM update "clients/$ID" -r "$REALM" -s 'attributes."client.session.idle.timeout"=1800' \
