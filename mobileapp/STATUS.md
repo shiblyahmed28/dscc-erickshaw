@@ -5,17 +5,21 @@
 | | |
 | --- | --- |
 | Phase | M0 Setup |
-| Next sub-phase | M0.1 — Tools check and the empty Flutter app |
-| Progress | 0/16 |
-| Last commit | — |
+| Next sub-phase | M0.2 — Theme, Bangla and English, app shell, server settings |
+| Progress | 1/16 |
+| Last commit | `chore(mobile): empty Flutter app and make targets` (M0.1) |
 | Starts after | Revision X Phase 9 (tag `revision-X`) |
 | In progress | — |
+
+## Standing instruction (the human, 2026-12-09)
+
+Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and start the next without asking. Use best judgement for decisions and record them in `DECISIONS.md`; keep `TODO.md`, `STATUS.md` and `CHANGELOG.md` current; commit in every phase. The web server to sync with is `https://spectrumbd.net/erickshaw/` (the demonstration VM, `DEPLOY.md`). 📱 items stay open for the human.
 
 ## Phases
 
 | Phase | Sub-phases | Status | Audit |
 | --- | --- | --- | --- |
-| M0 Setup | M0.1, M0.2, M0.3 | not started | — |
+| M0 Setup | M0.1, M0.2, M0.3 | in progress (M0.1 done) | — |
 | M1 Login and officer scan | M1.1, M1.2, M1.3 | not started | — |
 | M2 Officer work | M2.1, M2.2 | not started | — |
 | M3 Citizen basics | M3.1, M3.2, M3.3 | not started | — |
@@ -27,11 +31,12 @@
 
 | Tool | Version |
 | --- | --- |
-| Flutter / Dart | |
-| Android SDK / adb | |
-| Java | |
-| Test device(s) | |
+| Flutter / Dart | 3.50.2 (stable, snap) / 3.14.2 |
+| Android SDK / adb | SDK 36.0.0, platform android-37.0, build-tools 36.0.0 / adb 37.0.3 (not on PATH: `~/Android/Sdk/platform-tools/adb`) |
+| Java | Flutter builds with Android Studio's JDK 25.0.4; system `java` is 17.0.21 |
+| Test device(s) | emulator `Medium_Phone_API_37.0`; no phone tried yet |
 
 ## Session log (newest first)
 
+- 2026-12-09 — M0.1 built: the empty app, the folders, seven `make mobile-*` targets; `make mobile-check` green (2 tests), debug APK built, app seen on the emulator.
 - 2026-12-07 — pack installed; nothing built.

@@ -12,3 +12,5 @@
 | ADR-M08 | 2026-12-07 | Riverpod without code generation; hand-written `fromJson` | Fewer moving parts |
 | ADR-M09 | 2026-12-07 | No masking for officers; citizens see only their own records | DSCC policy (ADR-X01) |
 | ADR-M10 | 2026-12-07 | Android first; iOS later | Most users have Android phones |
+| ADR-M11 | 2026-12-09 | Material widgets come from the `material_ui` package, which `flutter create` adds (not on the AGENTS §5 list); the unused `cupertino_icons` is removed | Flutter 3.50 deprecates `package:flutter/material.dart`, and `flutter analyze` must report no issues |
+| ADR-M12 | 2026-12-09 | Android `namespace` is `bd.gov.dscc.erickshaw`, the same as the application id; the login redirect scheme is set now | One name everywhere; `flutter_appauth` does not build without the redirect placeholder (the redirect itself is M1.1) |

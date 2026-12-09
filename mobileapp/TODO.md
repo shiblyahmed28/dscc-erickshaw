@@ -4,26 +4,26 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M0.1
+**Current sub-phase:** M0.2
 
 ## Phase M0 Setup
 
-### [ ] M0.1 — Tools check and the empty Flutter app (Sonnet 5.5)
+### [x] M0.1 — Tools check and the empty Flutter app (Sonnet 5.5)
 
 Prompt: `docs/prompts/M0.1-tools-and-empty-app.md`
 
-- [ ] **M0.1-1** Tool versions recorded in STATUS.md.
-- [ ] **M0.1-2** Flutter project `dscc_erickshaw`, org `bd.gov.dscc`; docs not deleted.
-- [ ] **M0.1-3** All packages added with `flutter pub add`.
-- [ ] **M0.1-4** Folders from STRUCTURE.md exist.
-- [ ] **M0.1-5** `make mobile-check` passes; `make mobile-apk-debug` produces an APK.
+- [x] **M0.1-1** Tool versions recorded in STATUS.md.
+- [x] **M0.1-2** Flutter project `dscc_erickshaw`, org `bd.gov.dscc`; docs not deleted.
+- [x] **M0.1-3** All packages added with `flutter pub add`.
+- [x] **M0.1-4** Folders from STRUCTURE.md exist.
+- [x] **M0.1-5** `make mobile-check` passes; `make mobile-apk-debug` produces an APK.
 - [ ] **M0.1-6** 📱 The app opens on the emulator or a phone and shows the green screen.
-- [ ] **M0.1-7** Make targets for devices, reverse and logs work.
+- [x] **M0.1-7** Make targets for devices, reverse and logs work.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Sonnet 5.5, 2026-12-09 / not yet (checked by `/m-audit M0`)
+- **Gaps:** the app name is a Dart constant until M0.2 adds the ARB files; `geolocator` (AGENTS §5, not in this prompt's list) is added when a sub-phase needs it; `make mobile-run` was not run on its own (the APK was installed and started with adb); root `make ci` runs with M0.3, the first backend change.
+- **Bugs found / fixed / open:** none
+- **Manual test:** M0.1-6 seen by Claude on the emulator `Medium_Phone_API_37.0` (Android 17, headless): green screen with the name, no errors in the log. **Waiting for the human** to confirm on a phone (`LOCAL_TEST_MANUAL.md` §5).
 
 ### [ ] M0.2 — Theme, Bangla and English, app shell, server settings (Sonnet 5.5)
 

@@ -32,7 +32,8 @@ FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; 
 
 .PHONY: demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e lint fmt setup-dev seed api-types \
-	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check
+	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check \
+	mobile-get mobile-check mobile-run mobile-apk-debug mobile-devices mobile-reverse mobile-logs
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -270,3 +271,34 @@ purge-demo: ## Dev only: delete ALL demo data, keep masters (asks first; needs D
 # seed-demo returns with W12.1, when the seed_demo command exists.
 api-types: ## Regenerate frontend API types (needs backend + frontend running)
 	$(call FE,P0.3,npm run api-types)
+
+# ---- Mobile app (mobileapp/, Flutter; its rules are in mobileapp/AGENTS.md)
+FLUTTER ?= flutter
+ADB ?= $(shell command -v adb 2>/dev/null || echo $(HOME)/Android/Sdk/platform-tools/adb)
+MOBILE_RUN = cd mobileapp && bash ../infra/scripts/full-speed.sh
+
+mobile-get: ## Mobile: fetch the Dart packages
+	$(MOBILE_RUN) $(FLUTTER) pub get
+
+mobile-check: ## Mobile: format check, analyze (no issues allowed) and tests
+	cd mobileapp && dart format --output=none --set-exit-if-changed lib test
+	$(MOBILE_RUN) $(FLUTTER) analyze
+	$(MOBILE_RUN) $(FLUTTER) test
+
+mobile-run: ## Mobile: build and start the app on the connected phone or emulator
+	$(MOBILE_RUN) $(FLUTTER) run
+
+mobile-apk-debug: ## Mobile: build the debug APK
+	$(MOBILE_RUN) $(FLUTTER) build apk --debug
+
+mobile-devices: ## Mobile: list the connected phones and emulators
+	$(ADB) devices -l
+
+mobile-reverse: ## Mobile: let the phone reach the laptop's citizen, officer and Keycloak ports (adb reverse)
+	@eval "$$($(PORTS) --shell 2>/dev/null)"; \
+	for port in $${CITIZEN_PORT:-8080} $${OFFICER_PORT:-8090} $${KEYCLOAK_HOST_PORT:-8081}; do \
+		$(ADB) reverse tcp:$$port tcp:$$port >/dev/null || exit 1; echo "phone localhost:$$port -> laptop"; \
+	done
+
+mobile-logs: ## Mobile: the app's log lines from the device
+	$(ADB) logcat -s flutter
