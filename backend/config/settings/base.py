@@ -227,7 +227,8 @@ FILE_URL_EXPIRES_SECONDS = 300
 GEO_DSCC_BBOX = tuple(
     float(v) for v in env.str("GEO_DSCC_BBOX", default="90.33,23.65,90.53,23.80").split(",")
 )
-TRUSTED_PROXY_COUNT = 1
+# 1 = our own web server only; 2 = another proxy in front of it (X10.6, the VM)
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=1)
 # True: a failed audit write raises (dev, tests). False (production default): log at ERROR, go on.
 AUDIT_RAISE_ON_FAILURE = env.bool("AUDIT_RAISE_ON_FAILURE", default=DEBUG)
 # Dev only: lets `purge_demo_data` delete demo data (also needs DEBUG). Never in production.
@@ -408,7 +409,7 @@ REST_FRAMEWORK = {
         "payment_callback": "120/min",
         "public_receipt": "60/min",
     },  # P4.2 public payment endpoints
-    "NUM_PROXIES": 1,  # Nginx is the only proxy in front of the API (= TRUSTED_PROXY_COUNT)
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT,  # the proxies in front of the API
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }

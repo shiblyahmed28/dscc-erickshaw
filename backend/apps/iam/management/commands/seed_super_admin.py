@@ -46,8 +46,9 @@ def keycloak_login(email: str, name: str, password: str, *, reset: bool = False)
         keycloak_admin.unmark_citizen(kc_id)
     if not (keep or reset):
         return kc_id, "password left as it is"
-    keycloak_admin.reset_password(kc_id, password, temporary=not keep)
-    return kc_id, "password updated"
+    if keycloak_admin.set_password_unless_used(kc_id, password, temporary=not keep):
+        return kc_id, "password updated"
+    return kc_id, "password left as it is (Keycloak refuses one used before)"
 
 
 class Command(BaseCommand):

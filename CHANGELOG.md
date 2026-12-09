@@ -13,7 +13,29 @@ Entry template:
 ### Known gaps
 ```
 
-## [X10.4] — 2026-12-09 — demo data in its own container; the administrators always seeded
+## [X10.6] — 2026-12-09 — VM deployment guide for `https://spectrumbd.net/erickshaw/`
+
+### Added
+- `docs/DEPLOY_VM_GUIDE.md`; a section for the VM 36.255.69.12 at the top of `DEPLOY.md`; `infra/vm/` (nginx snippet, systemd unit); `scripts/vm/` (backup, restore, rehearsal); `make up-rehearsal`, `e2e-prefix`, `down-rehearsal`.
+- The mock NID portal as an opt-in production service (ADR-X99), loopback only.
+- `scripts/check_prod_env.py` in `make ci`: a setting the backend reads must reach production.
+- Setting `TRUSTED_PROXY_COUNT`.
+
+### Bugs found and fixed
+- Production: `PUBLIC_BASE_URL` never reached the backend, so QR codes, mail links and PDF links pointed at `localhost`.
+- Production: the web image did not build (`homepage/` was excluded); live payment and key rotation settings were not passed on.
+- Under a prefix: signed file links, the rate limit's client address and the homepage addresses were wrong.
+- Keycloak required STARTTLS whatever `EMAIL_USE_TLS` said; a kept seed password that Keycloak had seen stopped the next start.
+- The production database made a `nidmock` user with the development password.
+- The release zip packed `.venv` and `.tools` (530 MB, now 14 MB).
+
+### Docs
+- `docs/reports/deploy-rehearsal.md`, `docs/DEPLOY_SPECTRUMBD.md` (blockers resolved), ADR-X99, ADR-X100, `NEW_DEPLOY.md` (pointer).
+
+### Known gaps
+- Nothing has been run on the VM. Its facts (free ports, memory, whether outbound mail is still blocked) are unchecked. `officer-mobile` redirect under the prefix is unchecked.
+
+ — demo data in its own container; the administrators always seeded
 
 ### Added
 - `seed_demo` (`apps/core/demo_data/`): the demonstration data set built through the real services (`--scale`, `--reset` on a demo-only development database). Compose service `demo-seed` (profile `demo`, dev and prod), `make demo-seed`, `make up-demo`. The demo sheet `backups/demo-sheet.md` (git-ignored) lists logins, registration numbers, QR links, the sale codes of the free chassis and licence numbers; no passwords.

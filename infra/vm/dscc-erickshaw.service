@@ -1,0 +1,21 @@
+# Starts the stack when the VM boots (X10.6). Install:
+#   cp infra/vm/dscc-erickshaw.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable dscc-erickshaw
+# The containers restart by themselves after a crash (restart: unless-stopped); this unit makes
+# sure they are up after a reboot, and that the one-shot migrate and seed services run again.
+[Unit]
+Description=E-rickshaw registration system (docker compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/dscc-erickshaw
+ExecStart=/usr/bin/docker compose --env-file .env.prod -f docker-compose.prod.yml up -d
+ExecStop=/usr/bin/docker compose --env-file .env.prod -f docker-compose.prod.yml stop
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

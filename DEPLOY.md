@@ -1,4 +1,82 @@
-# DEPLOY.md — deploy the whole system to the VM 36.255.69.107 (zip → scp → unzip → docker compose)
+# DEPLOY.md — deploying the system
+
+## The server in use: `https://spectrumbd.net/erickshaw/` (VM 36.255.69.12)
+
+Deployed on 2026-12-09 as a **demonstration** (invented records, mock payment and NID). It ran for a few hours by IP and ports, then moved to the domain the same day.
+
+| | |
+| --- | --- |
+| VM | public `36.255.69.12`, private `192.168.10.48`; Ubuntu 22.04, 8 CPU, 31 GB |
+| SSH | `ssh -J root@36.255.69.114 root@192.168.10.48` |
+| Folder, Docker project | `/opt/dscc`, `dscc-erickshaw` (volumes `dscc-prod_*` of an earlier demo are left alone) |
+| Settings | `/opt/dscc/.env.prod` (mode 600; keep a copy off the server). The IP-address settings are kept in `.env.prod.ip-addresses` |
+| Front web server | the VM's nginx: one line `include /etc/nginx/snippets/dscc-erickshaw.conf;` in the 443 block of `/etc/nginx/sites-available/spectrumbd.net`. **If that file is ever rewritten, add the line again** |
+
+| Address | What |
+| --- | --- |
+| `https://spectrumbd.net/erickshaw/` | homepage |
+| `…/erickshaw/citizen/` · `…/erickshaw/officer/` | citizen and officer portals |
+| `http://36.255.69.12:8030/` | mock NID portal (plain HTTP, its own login) |
+| `https://spectrumbd.net/` | the earlier static site, unchanged |
+
+**Inbound ports:** 80, 443 and 8030. 8080, 8443, 8090 and 8453 listen on the server only. **Outbound:** 587 (Gmail), 443. The VM cannot reach its own public address: test on the server with `curl --resolve spectrumbd.net:443:127.0.0.1`. The Keycloak admin console is closed (403) in the nginx snippet; to open it, follow step 8 of the guide.
+
+All commands below run on the VM in `/opt/dscc`, with `D="docker compose --env-file .env.prod -f docker-compose.prod.yml"`.
+
+### A first install again
+
+```bash
+# on your computer
+make package VERSION=x10.6
+scp -J root@36.255.69.114 dist-release/dscc-erickshaw-x10.6.zip root@192.168.10.48:/opt/dscc/
+# on the VM
+cd /opt/dscc && unzip -o dscc-erickshaw-x10.6.zip
+scripts/vm/make-env.sh 36.255.69.12          # fresh secrets, IP-address settings; refuses to overwrite
+```
+
+Then set the domain lines in `.env.prod`:
+
+```bash
+PUBLIC_BASE_URL=https://spectrumbd.net/erickshaw
+PUBLIC_BASE_PATH=/erickshaw
+CITIZEN_BASE_URL=
+OFFICER_BASE_URL=
+BIND_HOST=127.0.0.1
+TRUSTED_PROXY_COUNT=2
+DJANGO_ALLOWED_HOSTS=spectrumbd.net,backend,localhost,127.0.0.1
+DJANGO_SECURE_SSL_REDIRECT=true
+DJANGO_CSRF_TRUSTED_ORIGINS=https://spectrumbd.net
+DJANGO_CORS_ALLOWED_ORIGINS=https://spectrumbd.net
+```
+
+```bash
+$D up -d --build
+$D exec nidmock python manage.py seed_records
+$D exec nidmock python manage.py createsuperuser           # the mock portal's login
+mkdir -p backups && chown 1000 backups
+$D --profile demo run --rm demo-seed                       # the X10.4 demo data, 15 to 20 minutes
+cp infra/vm/nginx-spectrumbd.conf /etc/nginx/snippets/dscc-erickshaw.conf   # then the include line, nginx -t, reload
+```
+
+Logins are listed in `/opt/dscc/backups/demo-sheet.md`; their passwords are the `*_PASSWORD` lines of `.env.prod`.
+
+### Mail and SMS keys
+
+`scripts/vm/set-keys.sh` (hidden input), or edit `.env.prod` and run `$D up -d`. Never change the database, MinIO, Keycloak, Django or `PII_*` secrets of a running install. Test SMS: `$D exec backend python manage.py sms_test 01XXXXXXXXX`. Invented demo numbers are never texted while `ALLOW_DEMO_SEED=true`.
+
+### A new version
+
+```bash
+scripts/vm/backup.sh
+unzip -o <new zip>          # .env.prod is not in the zip and stays
+$D up -d --build
+```
+
+**Background and troubleshooting:** [`docs/DEPLOY_VM_GUIDE.md`](docs/DEPLOY_VM_GUIDE.md).
+
+---
+
+# Reference: the earlier single-address install on 36.255.69.107 (zip → scp → unzip → docker compose)
 
 The complete system (database, Keycloak login, file store, API, background workers, the web apps — citizen, officer and field — and the web server) runs from **one file**, `docker-compose.prod.yml`, with **one command**. Nothing needs to be installed on the VM except Docker and `unzip`.
 
@@ -183,8 +261,8 @@ container (`docker compose --env-file .env.prod -f docker-compose.prod.yml resta
 restart is enough for these, but a **rebuild** is needed if you change `PUBLIC_BASE_PATH`
 (the prefix is compiled into the bundle).
 
-If the site is served under a prefix (`/erickshaw/`), read **`docs/DEPLOY_SPECTRUMBD.md`** before
-the deploy: it lists the front proxy, the 28 settings the prefix touches and the blockers.
+If the site is served under a prefix (`/erickshaw/`), follow **`docs/DEPLOY_VM_GUIDE.md`**
+(background: `docs/DEPLOY_SPECTRUMBD.md`).
 
 **The public homepage (H1).** The citizen origin's root serves the homepage:
 `curl -I https://36.255.69.107/` should answer `200` with `Content-Type: text/html`, and the body

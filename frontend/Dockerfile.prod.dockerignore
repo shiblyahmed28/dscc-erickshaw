@@ -1,6 +1,7 @@
 *
 !frontend
 !infra/nginx
+!homepage
 frontend/node_modules
 frontend/dist
 frontend/coverage

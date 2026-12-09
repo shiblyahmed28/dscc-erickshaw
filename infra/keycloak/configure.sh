@@ -42,14 +42,19 @@ $KCADM get "realms/$REALM" --fields realm >/dev/null || { echo "keycloak-config:
 # --- SMTP ---
 if [ "$EMAIL_MODE" = "gmail" ]; then
   : "${EMAIL_HOST_USER:?EMAIL_MODE=gmail needs EMAIL_HOST_USER}" "${EMAIL_HOST_PASSWORD:?EMAIL_MODE=gmail needs EMAIL_HOST_PASSWORD}"
+  # X10.6: follows EMAIL_USE_TLS like the backend does (the test mail catcher has no STARTTLS)
+  case "${EMAIL_USE_TLS:-true}" in
+    false|False|FALSE|0|no|off) STARTTLS=false; TLS_DESC="no TLS" ;;
+    *) STARTTLS=true; TLS_DESC=STARTTLS ;;
+  esac
   cat > "$TMP/smtp.json" <<JSON
 {"smtpServer": {
   "host": "${EMAIL_HOST:-smtp.gmail.com}", "port": "${EMAIL_PORT:-587}",
   "from": "${EMAIL_HOST_USER}", "fromDisplayName": "DSCC E-Rickshaw",
   "auth": "true", "user": "${EMAIL_HOST_USER}", "password": "${EMAIL_HOST_PASSWORD}",
-  "starttls": "true", "ssl": "false"}}
+  "starttls": "$STARTTLS", "ssl": "false"}}
 JSON
-  SMTP_DESC="gmail (${EMAIL_HOST:-smtp.gmail.com}:${EMAIL_PORT:-587}, STARTTLS, user ${EMAIL_HOST_USER})"
+  SMTP_DESC="gmail (${EMAIL_HOST:-smtp.gmail.com}:${EMAIL_PORT:-587}, $TLS_DESC, user ${EMAIL_HOST_USER})"
 else
   cat > "$TMP/smtp.json" <<JSON
 {"smtpServer": {

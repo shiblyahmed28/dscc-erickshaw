@@ -2513,7 +2513,7 @@ X10.3 audit, approved by the human. A counter payment whose receipt number is al
 
 ## ADR-X97 — Seeded administrators: a temporary password, set once (2026-12-09)
 
-X10.4. The super admin (`SUPER_ADMIN_*`), the DSCC admin (`DSCC_ADMIN_*`) and the police admin (`POLICE_ADMIN_*`) are made from `.env` when the stack starts. Their password is **temporary** (Keycloak asks for a new one and for TOTP at the first sign-in) and an existing account keeps the password its owner chose. With `DEMO_KEEP_PASSWORDS=true` the password is permanent and every start sets it to the `.env` value again. `seed_super_admin --reset-password` sets it once more. This replaces the part of ADR-W-001 under which every start reset the super admin's password.
+X10.4. The super admin (`SUPER_ADMIN_*`), the DSCC admin (`DSCC_ADMIN_*`) and the police admin (`POLICE_ADMIN_*`) are made from `.env` when the stack starts. Their password is **temporary** (Keycloak asks for a new one and for TOTP at the first sign-in) and an existing account keeps the password its owner chose. With `DEMO_KEEP_PASSWORDS=true` the password is permanent and every start sets it to the `.env` value again. `seed_super_admin --reset-password` sets it once more. The realm refuses a password the account has had before (`passwordHistory`), so a kept password that is already there is left in place and only the forced change is lifted; a password its owner replaced cannot be put back (X10.6). This replaces the part of ADR-W-001 under which every start reset the super admin's password.
 
 ## ADR-X98 — The demo data set: real services, quiet, and safe numbers (2026-12-09)
 
@@ -2524,3 +2524,17 @@ X10.4. `seed_demo` (compose profile `demo`) builds the data through the services
 - **`--reset`** deletes records only on a development build and only when every person in the database is a demo person; history is never deleted piece by piece (rule 6).
 - **Written directly** (no service shortens a validity): the end date of two fitness certificates and one garage licence, so that some renewals are due.
 - **Not in the base stack:** BUET speedometer approvals. There is no official list to load, and inventing one would put false approvals on a real server; the demo set makes its own.
+
+## ADR-X99 — The mock NID portal may run in a production-style install (2026-12-09)
+
+The human's decision (X10.6): the deployment on the VM includes the mock NID portal, for demonstration, until a real NID service exists. It is **opt-in** (`COMPOSE_PROFILES=nidmock` with `NID_VERIFY_PROVIDER=mock`; the default is `off`), refuses to start without its own three secrets, runs with debug off and is published on the server's loopback only. This is an exception to hard rule 18 for this one tool; it holds invented records only. Remove it before real citizens use the system.
+
+## ADR-X100 — The deployment under a path prefix, beside an earlier demo (2026-12-09)
+
+X10.6. One stripping front proxy to the stack's HTTPS port (`infra/vm/nginx-spectrumbd.conf`); the application keeps answering at `/`. Signed file links are made for the path the file store sees and then given the prefix. The number of trusted proxies is a setting (`TRUSTED_PROXY_COUNT`). `docker-compose.prod.yml` stays a standalone file (the prompt's two-file command would merge the development stack into production). The local proof is a production build behind nginx 1.18 on a `.test` domain (`make up-rehearsal`, `make e2e-prefix`), not part of `make ci`. Every setting the backend reads must be passed by the production file or be named in `scripts/check_prod_env.py` (in `make ci`). Keycloak's STARTTLS follows `EMAIL_USE_TLS`. On the VM the new system runs as its own Compose project (`dscc-erickshaw`) beside the 2026-11-28 demo, which is not touched; removing that demo is the human's decision. `ALLOW_DEMO_SEED` stays on while demo records exist, because it also stops real texts to invented numbers.
+
+## ADR-X101 — The first VM deployment is by IP address and ports, made by the AI (2026-12-09)
+
+The human's decision, replacing X10.6's "the AI never logs in": deploy to 36.255.69.12 in `/opt/dscc`, reached as `:8080`/`:8443` (citizen), `:8090`/`:8453` (officer) and `:8030` (mock NID, public over plain HTTP, against ADR-X99's loopback default), with the demo data, Gmail and sendmysms. The domain setup of ADR-X100 stays available. Secrets were generated on the server; the human entered the mail and SMS keys there.
+
+The same day the human moved it to `https://spectrumbd.net/erickshaw/` (no certificate warning), as ADR-X100 describes, still in `/opt/dscc`. The portal ports are no longer public; 8030 stays.

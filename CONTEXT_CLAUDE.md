@@ -78,6 +78,7 @@ Backend: `backend/apps/<app>/tests/` (+ `backend/conftest.py`, which turns off a
 Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cacheprovider`. `make ci` is the gate (about 16–18 min, 8 pytest workers, full speed on mains); it does not run e2e. After changing permissions, roles, routes, models or choices: `make docs-gen` (`make ci` checks the generated doc sections, X1.5).
 
 ### Known traps
+- Production (`docker-compose.prod.yml`) passes settings one by one: a new setting the backend reads must be added there (`scripts/check_prod_env.py` fails `make ci` otherwise). On a server set `COMPOSE_PROJECT_NAME`: the file's default is `dscc-prod`. The VM cannot reach its own public address (test with `curl --resolve`).
 - One pytest session at a time. Tell review and audit subagents not to run tests.
 - **The backend suite is order-dependent (found 2026-12-06).** The whole suite gave `28 failed, 3353 passed, 11 errors`; every failing file **passes in isolation**. The failures are in `apps/person` (16), `apps/iam` (12) and `apps/workflow` (1) — shared state leaking between the apps. **Do not trust a red result until the leak is found** (bisect with `-p no:randomly`), and **never edit a source file while a suite runs**: `apps/reports` was edited mid-run on 2026-12-06 and its result had to be thrown away. This is X9.1's first task.
 - **The e2e suite is thin**: 30 spec files, but 19 hold a single test. The deep chains (the manufacturer's committee stage, the driving exam's fail/retake/pass, a case filed by QR, the licensing engine's committees) have **no** coverage. The homepage (H1) is the exception — 11 specs.
@@ -113,7 +114,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
-### 2026-12-09 05:00 — account unknown — X10.4 done; X10.6 started
+### 2026-12-09 06:10 — account unknown — X10.6 done and deployed
+- **Live (demonstration):** `https://spectrumbd.net/erickshaw/` on the VM, folder `/opt/dscc`, Docker project `dscc-erickshaw`; facts and commands in `DEPLOY.md` (top). The human asked the AI to deploy (ADR-X101) and set the keys on the server themselves.
+- **Done:** guide, `infra/vm/`, `scripts/vm/`, `make up-rehearsal` / `e2e-prefix`; production bugs fixed (above all `PUBLIC_BASE_URL` never reached the backend). `make ci`, `make e2e` green.
+- **Open:** X10.6 manual tests in `TODO.md`; VM backups and boot unit not installed; next X10.7.
+- **Left alone:** the human's staged `docs/prompts/X10.4-demo-seed-profile.md` and `docs/images/erickshaw.png`. Throwaway volumes `dscc-rehearsal_*`, `dscc-seedtest_*` are kept (the human's choice).
+
+### 2026-12-09 04:45 — account unknown — X10.4 done; X10.6 started
 - State: X10.4 done (`make ci` 3694 / 860, 93.67 %; `make e2e` 76). X10.5 skipped by the human. X10.6 in progress, **uncommitted** (STATUS "In progress"), its tests not run.
 - Last commit: 07df831 docs(audit): X10.3 block A6
 - Changed: `seed_demo` (`apps/core/demo_data/`), `seed_org_admins`, compose profile `demo`, ADR-X97/X98, heavy make targets at full speed.

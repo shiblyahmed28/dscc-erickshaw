@@ -30,7 +30,7 @@ FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: demo-seed up-demo migrate-run ports e2e-ports seed-starter ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
+.PHONY: demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check
 
@@ -68,6 +68,15 @@ up-prefix: ## Start the stack and the prefix proxy (H1): the site under /ericksh
 
 down-prefix: ## Stop the prefix proxy (H1)
 	-docker rm -f dscc-prefix
+
+up-rehearsal: ## X10.6: the VM deployment rehearsed here: production build under /erickshaw/ on https://spectrumbd.test, with demo data
+	$(FULL_SPEED_RUN) scripts/vm/rehearse.sh up
+
+e2e-prefix: ## X10.6: browser checks of the rehearsal stack (after up-rehearsal)
+	$(FULL_SPEED_RUN) scripts/vm/rehearse.sh test
+
+down-rehearsal: ## X10.6: stop the rehearsal stack (its volumes are kept)
+	scripts/vm/rehearse.sh down
 
 down: ## Stop the stack, keep volumes
 	$(DC) down
@@ -197,6 +206,7 @@ compose-check: ## Validate docker-compose.yml (every profile) and docker-compose
 	$(DC) --profile demo config -q
 	@$(MAKE) --no-print-directory prod-config
 	@python3 scripts/check_ports.py
+	@python3 scripts/check_prod_env.py
 	@echo "compose config OK"
 setup-dev: ## One-time host tool: pre-commit in a private venv (.tools/, git-ignored) + its git hook; `make hygiene` and `make ci` need it
 	@test -x $(TOOLS)/bin/pre-commit || { python3 -m venv $(TOOLS) && $(TOOLS)/bin/pip install --quiet pre-commit; }

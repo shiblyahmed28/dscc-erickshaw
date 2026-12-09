@@ -7,6 +7,7 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from apps.iam import keycloak_admin
 from apps.iam.models import User, UserRole
 
 from .conftest import kc  # noqa: F401  (the Keycloak double)
@@ -78,6 +79,50 @@ def test_kept_passwords_follow_the_env_every_run(env, kc, settings):  # noqa: F8
     kc.calls.clear()
     run("seed_org_admins")
     assert kc.names().count("reset_password") == 2
+
+
+def test_a_kept_password_the_account_already_has_does_not_stop_the_start(
+    env,
+    kc,  # noqa: F811
+    settings,
+    monkeypatch,
+):
+    """The realm refuses a password used before; the seed runs again at every start."""
+    settings.DEMO_KEEP_PASSWORDS = True
+    run("seed_org_admins")
+    exists(kc)
+    lifted: list[list[str]] = []
+
+    def refuse(*args, **kwargs):
+        raise keycloak_admin.KeycloakAdminError(
+            "no", status=400, code=keycloak_admin.PASSWORD_USED_BEFORE
+        )
+
+    monkeypatch.setattr(keycloak_admin, "reset_password", refuse)
+    monkeypatch.setattr(
+        keycloak_admin,
+        "get_user",
+        lambda user_id: {"requiredActions": ["UPDATE_PASSWORD", "CONFIGURE_TOTP"]},
+    )
+    monkeypatch.setattr(
+        keycloak_admin, "set_required_actions", lambda user_id, actions: lifted.append(actions)
+    )
+    out = run("seed_org_admins")
+    assert "refuses one used before" in out and PASSWORD not in out
+    assert lifted == [["CONFIGURE_TOTP"]] * 2
+
+
+def test_any_other_refusal_of_a_password_still_stops_the_seed(
+    env,
+    kc,  # noqa: F811
+    settings,
+):
+    settings.DEMO_KEEP_PASSWORDS = True
+    run("seed_org_admins")
+    exists(kc)
+    kc.fail.add("reset_password")
+    with pytest.raises(CommandError, match="Keycloak error"):
+        run("seed_org_admins")
 
 
 def test_reset_password_sets_it_once(env, kc):  # noqa: F811

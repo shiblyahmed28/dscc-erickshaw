@@ -31,7 +31,7 @@ def staff_email(role: str, number: int = 1) -> str:
 
 
 def set_password(user: User) -> None:
-    keycloak_admin.reset_password(
+    keycloak_admin.set_password_unless_used(
         str(user.keycloak_sub),
         settings.DEMO_STAFF_PASSWORD,
         temporary=not settings.DEMO_KEEP_PASSWORDS,

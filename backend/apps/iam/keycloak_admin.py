@@ -17,11 +17,24 @@ TOKEN_CACHE_KEY = "keycloak:admin-token"  # noqa: S105 (cache key name, not a se
 
 
 class KeycloakAdminError(Exception):
-    """Admin API call failed. `status` is the HTTP status when there was a response."""
+    """Admin API call failed. `status` is the HTTP status when there was a response, `code` the
+    short reason Keycloak gave (for example ``invalidPasswordHistoryMessage``)."""
 
-    def __init__(self, message: str, *, status: int | None = None) -> None:
+    def __init__(self, message: str, *, status: int | None = None, code: str = "") -> None:
         super().__init__(message)
         self.status = status
+        self.code = code
+
+
+# the realm's passwordHistory refuses a password the account has had before
+PASSWORD_USED_BEFORE = "invalidPasswordHistoryMessage"  # noqa: S105 (an error code)
+
+
+def _reason(response: requests.Response) -> str:
+    try:
+        return str(response.json().get("error", ""))
+    except ValueError, AttributeError:
+        return ""
 
 
 def _realm_url() -> str:
@@ -72,7 +85,9 @@ def _request(method: str, path: str, **kwargs: Any) -> requests.Response:
             continue
         if resp.status_code >= 400:
             logger.warning("Keycloak admin %s %s -> %s", method, path, resp.status_code)
-            raise KeycloakAdminError("Keycloak admin request failed.", status=resp.status_code)
+            raise KeycloakAdminError(
+                "Keycloak admin request failed.", status=resp.status_code, code=_reason(resp)
+            )
         return resp
     raise KeycloakAdminError("Keycloak admin request failed.")  # pragma: no cover
 
@@ -220,6 +235,28 @@ def reset_password(user_id: str, password: str, *, temporary: bool = True) -> No
         f"/users/{user_id}/reset-password",
         json={"type": "password", "value": password, "temporary": temporary},
     )
+
+
+def set_password_unless_used(user_id: str, password: str, *, temporary: bool) -> bool:
+    """``reset_password`` for the seeds, which give the same password again and again: ``False``
+    when the realm refuses it because the account has had it before. A password that should be
+    permanent then only has the forced change lifted (X10.6)."""
+    try:
+        reset_password(user_id, password, temporary=temporary)
+    except KeycloakAdminError as exc:
+        if exc.code != PASSWORD_USED_BEFORE:
+            raise
+        if not temporary:
+            lift_password_change(user_id)
+        return False
+    return True
+
+
+def lift_password_change(user_id: str) -> None:
+    """Stop Keycloak asking for a new password at the next sign-in."""
+    actions = (get_user(user_id) or {}).get("requiredActions") or []
+    if "UPDATE_PASSWORD" in actions:
+        set_required_actions(user_id, [a for a in actions if a != "UPDATE_PASSWORD"])
 
 
 def execute_actions_email(

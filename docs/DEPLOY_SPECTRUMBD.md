@@ -19,110 +19,18 @@ the settings are for the deployment.
 ## 1. The shape of the deployment
 
 ```
-browser
-  │  https://spectrumbd.net/erickshaw/...
-  ▼
-front nginx on the VM (terminates TLS)          ← the human's proxy
-  │  /erickshaw/          → http://127.0.0.1:8080/
-  │  /erickshaw/officer/  → http://127.0.0.1:8090/officer/
-  ▼
-the dscc stack (docker compose)
+browser ── https://spectrumbd.net/erickshaw/... ──► front nginx on the VM (TLS)
+                                                      │ strips /erickshaw
+                                                      ▼  https://127.0.0.1:8443
+                                                   the stack's own nginx
 ```
 
-**The prefix is stripped by the front proxy.** The stack's own nginx always answers at `/`
-internally, so the homepage's files and the apps' routes need no prefix of their own — only the
-**URLs the browser sees** need it. That is what `HOME_BASE_PATH` and the two portal URLs are for.
+One origin: the homepage, both portals, the API, sign-in and files are all reached through port
+8443. The front proxy is **`infra/vm/nginx-spectrumbd.conf`**, included inside the existing 443
+server block (X10.6; it replaces the two-upstream example this section had). It must use the stack's
+**HTTPS** port: the HTTP port redirects without the prefix.
 
-### 1.1 The front-proxy example
-
-The stack's own nginx redirects every **plain HTTP** request to `https://$host:<port>$request_uri`
-— without the prefix, which the front proxy has already stripped. So the front proxy must talk to
-the stack's **HTTPS** ports, never to its HTTP ones (X10.3 audit). On the VM the front proxy owns 80
-and 443, so the stack publishes its HTTPS ports on the loopback only, in `.env`:
-
-```bash
-BIND_HOST=127.0.0.1
-PUBLIC_PORT=8080          # plain HTTP, only for the health check
-PUBLIC_HTTPS_PORT=8443    # the citizen origin (and the homepage, the API, Keycloak)
-OFFICER_PORT=8090
-OFFICER_HTTPS_PORT=8453   # the officer origin
-```
-
-The stack's certificate is self-signed; on the loopback the front proxy does not check it.
-
-```nginx
-# /etc/nginx/conf.d/spectrumbd.conf on the VM
-map $http_upgrade $connection_upgrade {
-  default upgrade;
-  ''      close;
-}
-
-upstream dscc_citizen { server 127.0.0.1:8443; }
-upstream dscc_officer { server 127.0.0.1:8453; }
-
-server {
-  listen 80;
-  server_name spectrumbd.net;
-  return 301 https://spectrumbd.net$request_uri;
-}
-
-server {
-  listen 443 ssl http2;
-  server_name spectrumbd.net;
-
-  # the certificate is the human's (Let's Encrypt or the same self-signed one the stack makes)
-  ssl_certificate     /etc/letsencrypt/live/spectrumbd.net/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/spectrumbd.net/privkey.pem;
-  ssl_protocols TLSv1.2 TLSv1.3;
-
-  # a manufacturer uploads a ZIP of chassis pictures: the app's own limit is 210 MB
-  client_max_body_size 210m;
-
-  add_header X-Content-Type-Options nosniff always;
-  add_header Referrer-Policy strict-origin-when-cross-origin always;
-
-  # the officer portal has its own origin inside the stack
-  location /erickshaw/officer/ {
-    proxy_pass https://dscc_officer/officer/;
-    proxy_ssl_verify off;   # the stack's own self-signed certificate, on the loopback
-    proxy_http_version 1.1;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection $connection_upgrade;   # the Vite/Keycloak websocket
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto https;
-    proxy_set_header X-Forwarded-Host $host;
-    proxy_set_header X-Forwarded-Port 443;
-    proxy_read_timeout 300s;
-  }
-
-  # everything else under the prefix: the homepage, the citizen portal, the API and Keycloak.
-  # The prefix is **stripped**: the stack answers at "/".
-  location /erickshaw/ {
-    proxy_pass https://dscc_citizen/;
-    proxy_ssl_verify off;
-    proxy_http_version 1.1;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection $connection_upgrade;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto https;
-    proxy_set_header X-Forwarded-Host $host;
-    proxy_set_header X-Forwarded-Port 443;
-    proxy_read_timeout 300s;
-  }
-
-  location / {
-    return 404;
-  }
-}
-```
-
-> **Note on the officer portal.** The stack's officer origin already serves `/officer/` on port 8090.
-> If the officer portal is published on its own public port instead, drop the first `location`
-> block and let the stack's own redirect send the browser there.
+The step-by-step installation is **[`DEPLOY_VM_GUIDE.md`](DEPLOY_VM_GUIDE.md)**.
 
 ---
 
@@ -263,38 +171,23 @@ Stop the proxy with `make down-prefix`.
 
 ---
 
-## 4. Blockers
+## 4. Blockers — resolved in X10.6 (2026-12-09)
 
-Reviewed in XR-5 (2026-12-07) against the code; the earlier text said "none", which was wrong. The
-homepage itself is complete and works at `/` and under `/erickshaw/` (relative links). The rest is
-**not proven**: nothing in this repository has been run behind the prefix with a real login.
+Tested on a production build behind the prefix with `make up-rehearsal` and `make e2e-prefix`
+([report](reports/deploy-rehearsal.md)). The VM itself is not yet tried.
 
-1. **Keycloak under the prefix is unproven.** `docker-compose.prod.yml` sets
-   `KC_HTTP_RELATIVE_PATH=/auth` and `KC_HOSTNAME=${PUBLIC_BASE_URL}/auth`, and the bundle gets
-   `VITE_KEYCLOAK_URL=${PUBLIC_BASE_URL}/auth`. Behind a prefix-stripping proxy this works only if
-   `PUBLIC_BASE_URL` itself carries the prefix (`https://spectrumbd.net/erickshaw`). Then the
-   `HOME_CITIZEN_URL` / `HOME_OFFICER_URL` defaults (`${PUBLIC_BASE_URL}/erickshaw/...`) **double the
-   prefix**: set both explicitly in `.env`. Try one login under the prefix before trusting it.
-2. **Keycloak client redirect URIs.** `infra/keycloak/configure.sh` builds them as
-   `$ORIGIN/<app>/*` from `CITIZEN_BASE_URL` / `OFFICER_BASE_URL`. They carry the prefix only if those
-   two variables do (`https://spectrumbd.net/erickshaw`). The `officer-mobile` client is not touched by
-   that loop and was not checked.
-3. **MinIO public URL.** `S3_PUBLIC_ENDPOINT=${PUBLIC_BASE_URL}` has no separate prefix hook; the
-   presigned links work only if `PUBLIC_BASE_URL` carries the prefix and the proxy forwards it.
-4. **Django has no `FORCE_SCRIPT_NAME` or cookie `Path` setting, and none is needed** while the front
-   proxy strips the prefix: every absolute URL the backend writes (QR, e-mail, PDF) comes from
-   `PUBLIC_BASE_URL`, `CITIZEN_BASE_URL` and `OFFICER_BASE_URL`, so the prefix must be inside those
-   values. (Earlier versions of this file said otherwise.)
-5. **The Vite `base` is compiled into the bundle** (`VITE_BASE_PATH`, from `PUBLIC_BASE_PATH`), and so
-   is the API base (`VITE_API_BASE=${PUBLIC_BASE_PATH}/api/v1`, XR-5): a change of the prefix needs a
-   **rebuild**, not a restart.
-6. **`make up-prefix` proves the homepage only.** The development Vite apps are not built with a
-   prefix (the dev compose passes no `VITE_BASE_PATH`) and Keycloak is not proxied there, so the
-   login redirects under the prefix can be tested only on a production-style build.
-7. **The front proxy must use the stack's HTTPS ports** (X10.3 audit, block A5). The stack 301s plain
-   HTTP to `https://$host:<port>$request_uri` without the prefix; an example that proxied to the HTTP
-   ports looped the browser out of `/erickshaw/`. §1.1 now proxies to `127.0.0.1:8443` and `:8453`.
-   Not yet tried on the VM.
+| Blocker (XR-5, X10.3) | Now |
+| --- | --- |
+| Keycloak under the prefix unproven | citizen and officer sign-in, authenticator and password mail pass |
+| homepage URLs doubled the prefix | the defaults follow `PUBLIC_BASE_URL` |
+| client redirect URIs | built from `PUBLIC_BASE_URL`, which carries the prefix; `officer-mobile` still unchecked |
+| file links under the prefix | signed for the path MinIO sees, then given the prefix (`core/storage.py`) |
+| no `FORCE_SCRIPT_NAME` | not needed, as before; but `PUBLIC_BASE_URL` was never passed to the backend, so QR and mail links said `localhost` |
+| the Vite base is compiled in | unchanged: a new prefix needs a rebuild |
+| `make up-prefix` proves the homepage only | `make up-rehearsal` proves the production build |
+| front proxy on the HTTP ports | the shipped file uses 8443 |
+| rate limits saw one address | `TRUSTED_PROXY_COUNT=2` |
+| the app's HSTS bound the whole domain | hidden by the front proxy |
 
 ---
 
@@ -313,11 +206,9 @@ homepage itself is complete and works at `/` and under `/erickshaw/` (relative l
 
 ## 6. The check-list before the VM
 
-- [ ] `python3 scripts/check_homepage_links.py` — no broken link, no missing translation key
-- [ ] the local simulation: the homepage, the citizen sign-in and the officer sign-in all work
-      under `/erickshaw/`
-- [ ] the production build with the prefixed `base` and `VITE_API_BASE` starts
-- [ ] Keycloak: the hostname, the relative path and every client's redirect URI and web origin
-- [ ] the API answers under `/erickshaw/api/v1/health/live/`
-- [ ] an e-mail's links carry the prefix
-- [ ] a QR code opens the prefixed officer URL
+- [x] the homepage, the citizen sign-in and the officer sign-in work under `/erickshaw/`
+- [x] the production build with the prefixed base starts
+- [x] the API answers under `/erickshaw/api/v1/health/live/`
+- [x] a mail's links carry the prefix
+- [x] a QR address redirects to the prefixed officer portal
+- [ ] the same on the VM (guide step 12)

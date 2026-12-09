@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 // (E2E_BASE_URL = officer, E2E_CITIZEN_URL = citizen). The fallbacks are the default ports.
 export default defineConfig({
   testDir: './e2e',
+  // X10.6: runs only against the production rehearsal stack (playwright.prefix.config.ts)
+  testIgnore: 'prefix.spec.ts',
   globalSetup: './e2e/global-setup.ts',
   // One worker: every spec signs in as the same e2e officer, so they share one inbox, one bell,
   // one Keycloak session and the same dev database; in parallel they trip over each other (W0.1).

@@ -5,7 +5,7 @@ for the endpoint the browser can reach (``S3_PUBLIC_ENDPOINT``). Other code uses
 import uuid
 from datetime import datetime, timedelta
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import boto3
 from botocore.config import Config
@@ -35,7 +35,20 @@ def internal_client() -> Any:
 
 
 def public_client() -> Any:
-    return _make_client(settings.S3_PUBLIC_ENDPOINT)
+    """Signs the links the browser follows. A path in the public address (the site is served under
+    a prefix) is not signed: the front proxy strips it before the file store sees the request, and
+    the store checks the signature against the path it receives (X10.6)."""
+    parts = urlsplit(settings.S3_PUBLIC_ENDPOINT)
+    return _make_client(urlunsplit((parts.scheme, parts.netloc, "", "", "")))
+
+
+def _under_public_path(url: str) -> str:
+    """Put the public address's path (``/erickshaw``) in front of a signed link."""
+    prefix = urlsplit(settings.S3_PUBLIC_ENDPOINT).path.rstrip("/")
+    if not prefix:
+        return url
+    parts = urlsplit(url)
+    return urlunsplit(parts._replace(path=prefix + parts.path))
 
 
 def build_object_key(app: str, extension: str, *, now: datetime | None = None) -> str:
@@ -84,4 +97,4 @@ def presign_get(
         },
         ExpiresIn=expires,
     )
-    return url, timezone.now() + timedelta(seconds=expires)
+    return _under_public_path(url), timezone.now() + timedelta(seconds=expires)

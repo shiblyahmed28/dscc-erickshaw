@@ -11,25 +11,23 @@
 | | |
 | --- | --- |
 | Current phase | **H1 Public homepage** (built and **committed** 2026-12-05 as `d0363c8`; the human's manual tests and `make ci` are the gate) · **X8 Reports and notifications** (X8.1 and X8.2 built; the phase audit **deferred** by the human) · **X7 Garage and charging licence is 3/3 — the phase is complete and audited** (tag `phase-X7-audited`) · **X6 Driving licence is 3/3 — the phase is complete and audited** (tag `phase-X6-audited`) · progress **`Revision X: 36/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
-| Last completed sub-phase | **X10.4** (2026-12-09) — demo data in its own container (`seed_demo`, compose profile `demo`, `make up-demo` / `demo-seed`); the three administrators seeded from `.env` (ADR-X97, ADR-X98). No migration. |
-| Previous sub-phase | **X10.3** (2026-12-09) — full audit X0.1–X10.2 (tag `x10.3-audited`). |
-| In progress | **X10.6** (VM deployment guide), uncommitted: see "In progress". X10.5 **skipped** by the human (2026-12-09). Development is **localhost only**; the AI does not log in to the VM. |
-| **Next sub-phase** | **Master (X):** **X10.6** VM deployment guide (`docs/prompts/X10.6-vm-deployment-guide.md`), already started. X10.5 (chatbot) is skipped, not cancelled. **Mobile (Phase M):** M0.1 and M0.2 are safe any time. |
+| Last completed sub-phase | **X10.6** (2026-12-09) — VM deployment guide, rehearsal, and the deployment itself to `https://spectrumbd.net/erickshaw/` (ADR-X99–X101). No migration. |
+| Previous sub-phase | **X10.4** (2026-12-09) — demo data in its own container (ADR-X97, ADR-X98). |
+| In progress | None. X10.5 **skipped** by the human (2026-12-09). A **demonstration** runs on the VM (`DEPLOY.md`). |
+| **Next sub-phase** | **Master (X):** **X10.7** real SMS and OTP test (`docs/prompts/X10.7-real-sms-otp-test.md`). **Mobile (Phase M):** M0.1 and M0.2 are safe any time. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-09 (X10.4): green** — backend 3694 passed, 4 skipped, coverage 93.67 %; frontend 860 passed; build ok; `make e2e` 76 passed. Earlier: X10.3 3681 / 860, `make e2e` 76 twice. |
+| `make ci` on last commit | **2026-12-09 (X10.6): green** — backend 3699 passed, 4 skipped, coverage 93.68 %; frontend 860 passed; `make e2e` 76 passed; `make e2e-prefix` 6 passed. The last changes to the production compose file and `scripts/vm/` came after that run: checked by `make hygiene` and used for the real deployment. |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **Finish X10.6** (`/subphase X10.6`): apply the prefix fixes, rehearse, correct the guide. The human: X10.4 manual test (`make up-demo` on a fresh project) and the X10.3 workflows 1, 6, 8, 9.
+- 1. **The human, on the VM:** the X10.6 manual tests (TODO.md); then **X10.7** real SMS and OTP test. Still open: X10.4 `make up-demo` and the X10.3 workflows 1, 6, 8, 9.
 - 2. **The human's X10.2 manual tests** (CHANGELOG `[X10.2]`; first empty the `PUBLIC_BASE_URL` line in `.env`, DEPLOY §20) **and X10.1 manual tests:** the menu of each seeded role; "Driving desk Zone-1" with a test user and a Manufacturer URL (অনুমতি নেই); change the role and refresh. On an existing server, after pulling: `make migrate`, then `seed_roles --add-missing`, `seed_policies`, `seed_templates`.
 - 3. **At the end of phase X10:** the independent ★ review of X10.1 in a fresh session (`phase-reviewer`), then `/audit-phase X10`. Older open items: the H1 and X8.2 manual tests, the sendmysms.net key (TODO.md).
 
 ## In progress
 
-**X10.6** (started 2026-12-09, X10.5 skipped). Uncommitted, only on this laptop: `docs/DEPLOY_VM_GUIDE.md` (draft, **not rehearsed**), `infra/vm/`, `scripts/vm/`, prefix fixes in `docker-compose.prod.yml` and `.env.prod.example`. Remaining: backend fixes (download links under a prefix, `TRUSTED_PROXY_COUNT`), `prefix.spec.ts`, the rehearsal, `make ci`.
-
-Uncommitted and not ours (left alone): `docs/prompts/X10.4-demo-seed-profile.md` (the human's counts, which X10.4 follows) and `docs/images/erickshaw.png`.
+Nothing. Left uncommitted on purpose (staged, the human's): `docs/prompts/X10.4-demo-seed-profile.md` (their counts, which X10.4 follows) and `docs/images/erickshaw.png`.
 
 Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing. The e2e sign-up limit needs `SIGNUP_MAX_PER_IP_PER_HOUR=300` (dev) for repeat runs. Docker may need `sg docker -c '…'`.
 
@@ -55,6 +53,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
 | X10.4 | Demo data container; administrators always seeded | 2026-12-09 | see `git log` (Refs: X10.4) | self | `make ci` green (3694 / 860, 93.67 %), `make e2e` 76; full-scale run on a throwaway project, repeat run changes no table; fixed there: demo citizens had no password |
+| X10.6 | VM deployment guide and deployment | 2026-12-09 | see `git log` (Refs: X10.6), tag `x10.6` | self | `make ci` green (3699 / 860, 93.68 %), `make e2e` 76, `make e2e-prefix` 6; deployed to the VM; fixed there: QR and mail links pointed at localhost |
 | X10.3 | Full audit X0.1–X10.2, browser walk, all tests green | 2026-12-09 | see `git log` (Refs: X10.3) | it is the review (6 blocks of `subphase-auditor`) | 2 high + 23 medium fixed across A1–A5; 13 workflow specs; `make ci` green; `make e2e` 76 passed twice; X0 not re-audited; manual walk pending |
 | X10.2 | All ports from `.env`; mock NID portal on 8030 with a new look | 2026-12-08 | see `git log` (Refs: X10.2) | self | addresses built from ports, `make ports` / `e2e-ports`, port check in `compose-check`, ADR-X83 |
 | X10.1 | Roles and permissions: custom roles, zones, menu visibility, RBAC test ★ | 2026-12-08 | see `git log` (Refs: X10.1) | in-session phase-reviewer (pass with fixes, 0 high; mediums fixed); **independent review owed at the end of X10** | Reviewer merged into Officer (24 roles), role default zones, HomeGate, endpoint walk + role matrix, ADR-X82; the human kept ADR-R-022 |
@@ -115,7 +114,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 | X7 Garage and charging licence | **done (3/3), audited, reviewed (XR-3, Sonnet)** — 30 findings reported, 20 accepted, **all fixed**, nothing deferred; the report is `docs/reports/audit-phase-X7.md` | `phase-X7`, `phase-X7-audited` |
 | X8 Reports and notifications | **done (2/2), audited and reviewed** (XR-4, 2026-12-07; tags `phase-X8`, `phase-X8-audited`; X8.2 ★ independent review done) | X8.1 (the thirteen reports, the filters, the exports and the screen), X8.2 (the real SMS gateway, the OTP at registration and the text next to every e-mail) |
 | X9 Final check and documents | **done (4/4: X9.1, X9.3, X9.4, X9.2)** — tags `phase-X9`, `revision-X`; audited 2026-12-08 (`phase-X9-audited`) | exit check 2026-12-08: `make ci` green (backend 3540 passed, coverage 93.57 %, frontend 831), `make e2e` 69 passed twice |
-| X10 Hardening, demo data, deployment | **in progress (3/7: X10.1, X10.2, X10.3; tag `x10.3-audited`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X10_PLAYBOOK_ADDITIONS.md` (to merge into the playbook) |
+| X10 Hardening, demo data, deployment | **in progress (5/7: X10.1–X10.4, X10.6; X10.5 skipped; tags `x10.3-audited`, `x10.6`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X10_PLAYBOOK_ADDITIONS.md` (to merge into the playbook) |
 | X10.8 / X11 (optional) | **not started** — homepage redesign; final review (blocks F0–F6) | independent of X10.1–X10.7; X11 last |
 | **Mobile app (Phase M, citizens and officers)** | **not started (0/16)** — M0–M6; built with Claude Code only; own memory in `mobileapp/STATUS.md` and `mobileapp/TODO.md`; on `master`, one session at a time, taking turns with X10 | `/m-audit M<n>` per phase; order in TODO.md "Order of X10 and the mobile app" |
 
@@ -155,6 +154,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-09 | X10.6 (done) | Guide, rehearsal, production bugs fixed; deployed to 36.255.69.12 by IP, then moved to `https://spectrumbd.net/erickshaw/`; demo data loaded |
 | 2026-12-09 | X10.4 (done) | Demo seed, administrators from `.env`, compose profile; `make ci` and `make e2e` green; X10.5 skipped, X10.6 started |
 | 2026-12-09 | X10.3 A6 (done) | `make migrate && make seed` (nothing new), `make ci` green (3681 / 860, 93.61 %), `make e2e` 76 passed twice; report, tag `x10.3-audited` |
 | 2026-12-09 | X10.3 A3–A5 | 10 high/medium fixed (chassis buyer, per-NID kinds, expired places, garage ward, learner permit, revenue states, sms-test, SMS link, prod /assets/, front proxy doc, homepage switch); super admin opens the manufacturer models page; `make ci` green (3681 / 860) |
