@@ -138,6 +138,10 @@ The **driving test** that comes after the learner permit: the permit is held whi
 - **Retake:** after a failure the next attempt waits `DL_RETAKE_WAIT_DAYS` (7 days); at most `DL_MAX_ATTEMPTS` (3) attempts in all. An absence counts as an attempt when `DL_MISSED_COUNTS_AS_ATTEMPT` is on.
 - **Fail:** when the attempts run out the application is rejected — but the **learner permit stays valid** to its own expiry: failing the driving test does not stop someone learning to drive, and they may apply again later.
 
+## The help assistant (X10.5)
+
+A chat button in both portals answers questions in Bangla or English **without an AI model** (`backend/apps/assistant`: a rule engine behind an interface, ADR-X102). It knows 140 questions per language (registration, fees, documents, fitness, renewal, driving and garage licences, fines, accounts, contact), and for a signed-in citizen it reads their own next steps, application status, dues, cases and expiry dates; for staff with `assistant.use` it finds a vehicle by registration number (Bangla digits too), counts open tasks and today's figures. Fees and limits in its answers are read from the fee table and the settings. The log keeps the intent and the language of each question, and the words only of a question it could not answer and which holds no long number or e-mail address. Administrators with `assistant.view_log` read the unanswered questions. How to add questions: MANUALS.md §22.
+
 ## Configurable items (master settings)
 
 Since X3.5 the Settings page has **one tab per module** (Registration, Police fitness, Traffic enforcement, Manufacturer, Garage and charging, Licensing, Finance, Administration). Where a row below says "Settings → DSCC settings" or "Police settings", the group sits on its module's tab. Only who may change a master setting opens the page.
@@ -146,6 +150,7 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 
 | Item | Default | Where | Status |
 | --- | --- | --- | --- |
+| The help assistant: engine (`ASSISTANT_ENGINE`, `rule`), the confidence under which it says it did not understand (`ASSISTANT_MIN_CONFIDENCE`, 45) and the rate per user (`ASSISTANT_RATE`, `30/min`) | rule / 45 / 30/min | Settings → System | built [X10.5] |
 | City identity: code, names, plate prefix, address, website, hotline, logo, map centre and zoom (X2.5) | DSCC values | Settings → City identity | built |
 | The homepage: the path it is served under, the citizen and the officer portal URLs, the sign-up path, the application link template and the default language (H1) | `/`, the two portal URLs, `register`, `{citizen}apply?kind={kind}`, `bn` | `.env` (`HOME_BASE_PATH`, `HOME_CITIZEN_URL`, `HOME_OFFICER_URL`, `HOME_SIGNUP_PATH`, `HOME_APPLY_URL_TEMPLATE`, `HOME_DEFAULT_LANG`) | built in H1 |
 | The homepage's **content** — the texts, the FAQ, the notices, the fees, the services, the contact details (H1) | the built-in Bangla and English files | `homepage/content/*.json` (edited by hand; `MANUALS.md` §15) | built in H1 |

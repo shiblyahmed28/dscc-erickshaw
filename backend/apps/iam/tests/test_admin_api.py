@@ -285,7 +285,8 @@ def test_permission_catalogue(admin):
     # X9.1 H.4 (4): + settings.dscc.chassis, settings.dscc.refund (the two settings groups that
     # moved to the module that uses them)
     # 153 + the eight citizen-account permissions of X9.3 (one page, seven actions)
-    assert len(body) == 161 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # + assistant.view_log of X10.5 (assistant.use already existed)
+    assert len(body) == 162 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

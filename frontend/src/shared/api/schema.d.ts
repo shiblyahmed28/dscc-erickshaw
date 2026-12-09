@@ -25,6 +25,44 @@ export interface paths {
         patch: operations["._partial_update"];
         trace?: never;
     };
+    "/api/v1/assistant/message/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /assistant/message/``: one question, one reply. A visitor who is not signed in gets
+         *     the public answers only (no data intents); a citizen gets their own records; a staff user needs
+         *     ``assistant.use`` and gets what their role and zones allow.
+         */
+        post: operations["assistant_message_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/unanswered/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /assistant/unanswered/``: what people asked that the bank could not answer. */
+        get: operations["assistant_unanswered_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/actions/": {
         parameters: {
             query?: never;
@@ -14009,6 +14047,10 @@ export interface components {
             limit: number;
             mode: string;
         };
+        Link: {
+            label: string;
+            path: string;
+        };
         /** @description Fields shared by create and update (all optional on update). */
         LinkProfile: {
             name_bn: string;
@@ -14043,6 +14085,16 @@ export interface components {
             permanent_is_outside_dscc?: boolean;
             permanent_outside_text?: string;
             nid: string;
+        };
+        LogReport: {
+            total: number;
+            unanswered: number;
+            /** Format: double */
+            answered_percent: number | null;
+            questions: components["schemas"]["QuestionRow"][];
+            by_intent: {
+                [key: string]: number;
+            };
         };
         LoginEvent: {
             readonly id: number;
@@ -14198,6 +14250,10 @@ export interface components {
             read_at?: string | null;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        MessageInput: {
+            message: string;
+            lang?: (components["schemas"]["LangEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         /**
          * @description * `QUEUED` - Queued
@@ -14359,6 +14415,8 @@ export interface components {
             /** @default  */
             note: string;
         };
+        /** @enum {unknown} */
+        NullEnum: null;
         NumberFormat: {
             use_city_prefix?: boolean;
             city_prefix_bn?: string;
@@ -16530,6 +16588,11 @@ export interface components {
         Question: {
             question: string;
         };
+        QuestionRow: {
+            text: string;
+            lang: string;
+            count: number;
+        };
         QuoteInput: {
             lines: components["schemas"]["InvoiceLineInput"][];
             /** Format: date */
@@ -16728,6 +16791,14 @@ export interface components {
             reason: string;
             /** Format: date */
             installed_on?: string;
+        };
+        Reply: {
+            text: string;
+            quick_replies: string[];
+            links: components["schemas"]["Link"][];
+            intent: string;
+            confidence: number;
+            lang: string;
         };
         ReportDefinition: {
             /** Format: uuid */
@@ -18561,6 +18632,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    assistant_message_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["MessageInput"];
+                "multipart/form-data": components["schemas"]["MessageInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+        };
+    };
+    assistant_unanswered_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogReport"];
+                };
             };
         };
     };

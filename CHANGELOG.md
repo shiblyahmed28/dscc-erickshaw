@@ -13,6 +13,29 @@ Entry template:
 ### Known gaps
 ```
 
+## [X10.5] — 2026-12-09 — Help chatbot without an AI model (citizen and officer, Bangla and English)
+### Added
+- `apps/assistant`: an `Engine` interface and the `RuleEngine` (`ASSISTANT_ENGINE=rule`); language detection (the user's choice wins), a normaliser (Bangla digits, spelling variants, stemming, synonyms, stop words), a matcher (idf overlap with a `difflib` ratio, a typing-mistake correction) and two banks of **140 questions** each (same ids; fees, limits and city words are placeholders read from the fee table, rules and settings).
+- Data intents: for a citizen, next steps, status of an own application number, dues, cases, expiry dates, nearest office; for an officer, find a vehicle by registration number (Bangla or English digits, plate letter and digit groups), open tasks, today's counts. Each uses the pages' own selectors, so scope and permission are the pages'; a citizen's refusal is neutral (rule 19).
+- `POST /api/v1/assistant/message/` (a visitor gets public answers only; throttled by the setting `ASSISTANT_RATE`, 30/min), `GET /api/v1/assistant/unanswered/` (`assistant.view_log`). New permission `assistant.view_log` (super admin, DSCC admin); `assistant.use` existed. Settings `ASSISTANT_ENGINE`, `ASSISTANT_MIN_CONFIDENCE` (45), `ASSISTANT_RATE`.
+- The chat widget in both portals (floating button, window, chips, link buttons, typing indicator, Bangla by default, 360 px, keyboard, Escape, no third-party script); officer portal behind `assistant.use`.
+- ADR-X102; MANUALS.md §22 (how to add questions); ABOUT.md.
+### Checks
+- Backend 3848 passed, 4 skipped, coverage 93.74 %; frontend 872 passed; build ok; lint, migrations, docs and homepage checks ok; reverse migration `assistant zero` and forward ok. `make hygiene` fails only on the human's staged `docs/images/erickshaw.png` (6 MB over the 2 MB limit), so the gates were run one by one. `make e2e`: 70 of 78 on the first run; the 8 failures were the shell spec (the floating button covered the footer: fixed, 5 rem of room in both layouts, re-run green) and 7 specs that need a garage with a free place (the dev database's garages are full; not related).
+### Changed
+- `iam/tests/test_admin_api.py`: the permission count is 162 (was 161); `test_x101_rbac.py`: the public chat endpoint is on the allowlist (it answers a visitor with public answers only).
+### Database (migrations: assistant/0001_assistant_log)
+- New table `assistant_assistantlog` (intent, confidence, matched id, language, audience, answered, text ≤ 300 kept only for an unanswered question with no long number or e-mail).
+### Gaps
+- The homepage FAQ widget (optional in the prompt) is not built. The bank is edited as JSON by a developer; no screen for it (out of scope).
+- Accuracy is measured on 51 sample questions per language written by the same hand as the bank (51/51 both); a real set of questions from the log will be harder. Re-measure after the first weeks of use.
+### Bugs
+- Open, not from this sub-phase: 7 e2e specs (`channels`, `citizen-apply`, `counter-payments`, `enforcement-qr`, `fitness-renewal`, `fitness`, `fleet`) fail on a dev database whose garages are full. Found and fixed while building: the floating button covered the footer's theme switch; the fleet search read a plate with a Bangla conjunct (`দক্ষিণ`) as a chassis number, so the assistant retries with the plate's letter and digit groups (the fleet search is unchanged); an anonymous "what should I do next" matched the public accident entry, so a visitor's question is ranked against the citizen entries too and answered with a sign-in hint.
+### Manual tests (for the human)
+- Citizen portal: ask 10 Bangla and 10 English questions (fees, documents, renewal, fines) and *আমার পরবর্তী করণীয় কী?* as a demo citizen with a waiting application; check the button leads to the right page.
+- Officer portal: type a registration number in Bangla digits (for example a demo vehicle's) and open the result; ask for open tasks and today's counts; sign in as a role without `assistant.use` and check there is no button.
+- Admin: ask something odd, then open `GET /api/v1/assistant/unanswered/` as an administrator and see it listed; type a phone number into the chat and check it is not listed.
+
 ## [Deploy] — 2026-12-09 — Live server upgraded for the mobile app
 - `spectrumbd.net/erickshaw` runs commit `b38798a` (mobile sign-in clients and `/mobile` through M1.3; no migrations). Backup before it: `backups/vm/20261209_092540` on the server.
 

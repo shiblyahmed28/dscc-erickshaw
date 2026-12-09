@@ -936,7 +936,15 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         ACTION,
         "সহকারী ব্যবহার",
         "Use assistant",
-        "Ask the AI assistant",
+        "Ask the help assistant (rules and the question bank; no AI model)",
+    ),
+    _p(
+        "assistant.view_log",
+        "administration",
+        ACTION,
+        "সহায়কের প্রশ্নের লগ",
+        "View the assistant's unanswered questions",
+        "See the questions the help assistant could not answer, to improve the question bank",
     ),
     # Fleet masters & vehicles
     _p(

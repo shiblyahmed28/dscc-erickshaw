@@ -25,6 +25,7 @@ APP_ROUTES = [
     "driving",
     "garage",
     "mobile",
+    "assistant",
 ]
 
 urlpatterns = [

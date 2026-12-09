@@ -1,0 +1,2176 @@
+[
+ {
+  "id": "reg.who",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "who must register an e-rickshaw",
+   "does my e-rickshaw need registration",
+   "is registration compulsory for every e-rickshaw",
+   "who has to register the vehicle"
+  ],
+  "a": "Every e-rickshaw that runs inside {city_name} must be registered and carry a number plate. The owner applies, or a duly authorised representative.",
+  "next": [
+   "reg.how",
+   "reg.docs"
+  ]
+ },
+ {
+  "id": "reg.how",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "how do I register my e-rickshaw",
+   "how to apply for e-rickshaw registration",
+   "steps to register a new e-rickshaw",
+   "registration process"
+  ],
+  "a": "Sign in to the citizen portal, choose New application, buy the form and fill in the steps. Then pay the fitness fee, take the fitness inspection, pay the registration fee and wait for the verification and approval. At the end you collect the plate and the Blue Book.",
+  "links": [
+   {
+    "label": "Start an application",
+    "path": "/apply"
+   }
+  ],
+  "next": [
+   "reg.docs",
+   "reg.steps_order"
+  ]
+ },
+ {
+  "id": "reg.steps_order",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "what are the stages of an application",
+   "in what order are the steps of registration",
+   "what happens after I submit the form",
+   "application stages from start to collection"
+  ],
+  "a": "The stages are: buy the form, fill Form-1, pay the fitness fee, book and pass the fitness inspection (the police countersign it), pay the registration fee, DSCC verification, final approval, issue, and collection of the plate and Blue Book.",
+  "next": [
+   "reg.sla",
+   "next.steps"
+  ]
+ },
+ {
+  "id": "reg.docs",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "which documents do I need for registration",
+   "documents required for e-rickshaw registration",
+   "what papers should I bring",
+   "list of required documents"
+  ],
+  "a": "You need the national ID, the purchase receipt or ownership paper of the e-rickshaw, the fitness certificate where it applies, and the details of the garage or charging point. The exact list for your application is shown inside the form.",
+  "links": [
+   {
+    "label": "Start an application",
+    "path": "/apply"
+   }
+  ],
+  "next": [
+   "reg.how",
+   "doc.photo"
+  ]
+ },
+ {
+  "id": "reg.nid_limit",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "how many e-rickshaws can one NID register",
+   "maximum registrations per national id",
+   "can I register more than one e-rickshaw",
+   "limit of vehicles per person"
+  ],
+  "a": "One national ID may hold at most {nid_limit} e-rickshaw registrations across all city corporations. Once the limit is reached, a further application cannot be accepted.",
+  "next": [
+   "reg.who"
+  ]
+ },
+ {
+  "id": "reg.validity",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "how long is the registration valid",
+   "validity of e-rickshaw registration",
+   "registration expiry period",
+   "for how many years is registration valid"
+  ],
+  "a": "A registration is valid for {rule:REG_VALIDITY_YEARS} years from the day it starts, and you renew every year to keep the vehicle eligible to operate.",
+  "next": [
+   "renew.how",
+   "renew.economic_life"
+  ]
+ },
+ {
+  "id": "reg.sla",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "how long does DSCC take to decide",
+   "time to decide on a registration application",
+   "how many days for approval",
+   "when will my application be approved",
+   "in how many days will I get an answer on my application"
+  ],
+  "a": "The office decides within {rule:DECISION_SLA_WD} working days of submission. If it is returned, answer within the time shown on the application.",
+  "next": [
+   "status.how",
+   "reg.rejected"
+  ]
+ },
+ {
+  "id": "reg.rejected",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "what if my application is rejected",
+   "reason for rejection",
+   "my application was rejected what now",
+   "how do I get the rejection reason"
+  ],
+  "a": "A rejection always comes with a written reason, sent within {rule:REJECTION_NOTICE_WD} working days. You may appeal once, within {rule:APPEAL_WINDOW_WD} working days of the decision.",
+  "next": [
+   "appeal.how"
+  ]
+ },
+ {
+  "id": "reg.returned",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "my application was returned for correction",
+   "what does returned mean",
+   "office asked for more information",
+   "how do I answer a clarification"
+  ],
+  "a": "Returned means the office needs something fixed. Open the application, read the reason, correct the form or add the document, and submit again. A clarification request is answered from the same page.",
+  "links": [
+   {
+    "label": "My applications",
+    "path": "/applications"
+   }
+  ],
+  "next": [
+   "next.steps"
+  ]
+ },
+ {
+  "id": "reg.without_driver",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "can I register without a driver",
+   "is a driver required in the application",
+   "must I name a driver",
+   "add a driver later"
+  ],
+  "a": "A driver is optional in the application. You can add or change drivers later; each driver needs a valid driving licence when that rule is switched on.",
+  "next": [
+   "svc.driver_change",
+   "dl.who"
+  ]
+ },
+ {
+  "id": "reg.chassis",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "how do I pick my chassis",
+   "where do I enter the chassis number",
+   "which chassis can I choose",
+   "my chassis is not found"
+  ],
+  "a": "You do not type a chassis. You pick it from the maker's list with the chassis number and the sale code the manufacturer gave you, or by the buyer's NID. If it is not found, check the numbers with the seller; the answer is the same for every wrong try.",
+  "next": [
+   "mfr.sale_code",
+   "reg.how"
+  ]
+ },
+ {
+  "id": "reg.garage",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "which garage should I choose",
+   "do I need a garage for registration",
+   "garage in the application",
+   "how to pick a garage or charging point"
+  ],
+  "a": "You pick an approved garage from the list in the form; you cannot type one. Only garages with a valid licence appear.",
+  "next": [
+   "gar.licence"
+  ]
+ },
+ {
+  "id": "reg.capacity",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "how many passengers can an e-rickshaw carry",
+   "2 passenger or 4 passenger",
+   "seat capacity of the vehicle",
+   "passenger limit"
+  ],
+  "a": "Enter the seats of your vehicle; the passenger capacity is the seats minus the driver. The registration fee has two bands, up to 2 passengers and 3 or more, so the capacity decides the fee.",
+  "next": [
+   "fee.reg"
+  ]
+ },
+ {
+  "id": "reg.age",
+  "group": "registration",
+  "audience": "all",
+  "q": [
+   "what is the minimum age to register",
+   "can a minor apply",
+   "age limit for owners",
+   "how old must the owner be"
+  ],
+  "a": "The owner must be at least {rule:MIN_AGE} years old and not of unsound mind; you confirm this in the declaration."
+ },
+ {
+  "id": "fee.overview",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "what are the fees",
+   "fee list",
+   "how much do the services cost",
+   "fee table of DSCC"
+  ],
+  "a": "The main fees are: form {fee:FORM} Tk; registration {fee:REG_2P} Tk (up to 2 passengers) or {fee:REG_4P} Tk (more); yearly renewal {fee:RENEW_2P} or {fee:RENEW_4P} Tk; fitness {fee:FITNESS} Tk. VAT is added where it applies. The full table is on the Fees page.",
+  "next": [
+   "fee.reg",
+   "fee.renew"
+  ]
+ },
+ {
+  "id": "fee.reg",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "how much is the registration fee",
+   "e-rickshaw registration fee",
+   "cost of registering a vehicle",
+   "registration charge"
+  ],
+  "a": "Registration costs {fee:REG_2P} Tk for up to 2 passengers and {fee:REG_4P} Tk for more, before VAT where it applies. It is paid after the fitness certificate is countersigned.",
+  "next": [
+   "fee.form",
+   "fee.fitness"
+  ]
+ },
+ {
+  "id": "fee.form",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "how much is the application form",
+   "price of the form",
+   "form fee",
+   "cost of buying the form"
+  ],
+  "a": "The application form costs {fee:FORM} Tk. You buy it first; then the form opens."
+ },
+ {
+  "id": "fee.fitness",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "how much is the fitness fee",
+   "fitness inspection fee",
+   "cost of fitness certificate",
+   "fitness charge"
+  ],
+  "a": "A fitness inspection costs {fee:FITNESS} Tk. It is paid before the inspection is completed."
+ },
+ {
+  "id": "fee.renew",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "how much is the yearly renewal",
+   "renewal fee of the registration",
+   "annual renewal cost",
+   "cost to renew e-rickshaw"
+  ],
+  "a": "Yearly renewal costs {fee:RENEW_2P} Tk for up to 2 passengers and {fee:RENEW_4P} Tk for more. A late renewal may carry a late fee if DSCC has set one.",
+  "next": [
+   "renew.how"
+  ]
+ },
+ {
+  "id": "fee.free",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "is the number plate free",
+   "do I pay for the blue book",
+   "what is free of charge",
+   "plate and registration book fee",
+   "is there a charge for the plate"
+  ],
+  "a": "The first number plate and Blue Book are free. A later reprint of the plate costs {fee:PLATE_PRINT} Tk and of the card {fee:CARD_PRINT} Tk.",
+  "next": [
+   "plate.what"
+  ]
+ },
+ {
+  "id": "fee.vat",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "is VAT charged on fees",
+   "what is mushak",
+   "do I get a vat receipt",
+   "tax on government fee"
+  ],
+  "a": "Where VAT applies it is added to the fee and shown on the invoice. When an invoice with VAT is paid, a Mushak-6.3 is issued with its own number.",
+  "next": [
+   "pay.receipt"
+  ]
+ },
+ {
+  "id": "fee.transfer",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "fee for ownership transfer",
+   "how much to transfer an e-rickshaw",
+   "cost of changing the owner",
+   "transfer charge"
+  ],
+  "a": "An ownership transfer costs {fee:TRANSFER} Tk and is billed to the new owner.",
+  "next": [
+   "svc.transfer"
+  ]
+ },
+ {
+  "id": "fee.services",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "fee for changing driver or vehicle details",
+   "cost of owner data change",
+   "how much is a service after registration",
+   "fee to change the battery record"
+  ],
+  "a": "Changing the owner data, the vehicle or battery record, or the driver costs {fee:OWNER_CHANGE}, {fee:VEHICLE_CHANGE} and {fee:DRIVER_CHANGE} Tk. These are DSCC settings and may change.",
+  "next": [
+   "svc.driver_change"
+  ]
+ },
+ {
+  "id": "fee.licences",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "fees of driving garage and manufacturer licence",
+   "how much is a licence fee",
+   "licence fee list",
+   "cost of licences"
+  ],
+  "a": "Driving: learner permit {fee:DL_LEARNER} Tk, licence {fee:DL_LIC} Tk, renewal {fee:DL_RENEW} Tk. Garage licence {fee:GAR_LIC} Tk, charging point {fee:CHG_LIC} Tk. Manufacturer licence {fee:MFR_LIC} Tk. Each licence also has an application fee.",
+  "next": [
+   "dl.fee",
+   "gar.fee",
+   "mfr.fee"
+  ]
+ },
+ {
+  "id": "fee.refund",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "can I get a refund",
+   "how do I ask for my money back",
+   "refund of registration fee",
+   "refund policy",
+   "I paid by mistake can I get it back"
+  ],
+  "a": "A refund is decided by an administrator and needs two people to approve it. Ask within {rule:REFUND_WINDOW_DAYS_AFTER_PAYMENT} days of payment and give your reason through the office.",
+  "next": [
+   "pay.receipt"
+  ]
+ },
+ {
+  "id": "fee.where_to_pay",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "where do I pay the fee",
+   "can I pay at the office counter",
+   "do I pay cash to the officer",
+   "is there a place to pay in person"
+  ],
+  "a": "Pay in the portal, or at an official DSCC counter where you get a receipt with a number. Never hand money to an officer without a receipt.",
+  "next": [
+   "pay.how"
+  ]
+ },
+ {
+  "id": "fee.deadline",
+  "group": "fees",
+  "audience": "all",
+  "q": [
+   "by when must I pay the registration fee",
+   "what if I do not pay the fee in time",
+   "fee deadline",
+   "does the application cancel if unpaid"
+  ],
+  "a": "The registration fee has a deadline of {setting:REG_FEE_DEADLINE_DAYS} days. You get reminders, and an unpaid application may be cancelled automatically when the deadline passes.",
+  "next": [
+   "pay.how"
+  ]
+ },
+ {
+  "id": "doc.nid",
+  "group": "documents",
+  "audience": "all",
+  "q": [
+   "do I need my NID",
+   "what NID copy is needed",
+   "can I register without a NID",
+   "which id card is accepted"
+  ],
+  "a": "Yes. Your profile must carry your national ID number (10, 13 or 17 digits). The office checks it against the papers you upload. Your NID is stored encrypted and shown only to staff who need it.",
+  "links": [
+   {
+    "label": "My profile",
+    "path": "/profile"
+   }
+  ],
+  "next": [
+   "priv.nid"
+  ]
+ },
+ {
+  "id": "doc.photo",
+  "group": "documents",
+  "audience": "all",
+  "q": [
+   "what photo is required",
+   "size of the photograph",
+   "passport size photo",
+   "photo requirements"
+  ],
+  "a": "Use a clear, recent photo. Pictures that are too small or too blurry are refused when you upload them, so retake the picture in good light.",
+  "next": [
+   "doc.upload"
+  ]
+ },
+ {
+  "id": "doc.upload",
+  "group": "documents",
+  "audience": "all",
+  "q": [
+   "how do I upload a document",
+   "upload failed",
+   "document not accepted",
+   "my picture was refused"
+  ],
+  "a": "Open the application, go to the documents step and choose the file. If it is refused, the message tells you why (too small, too blurry, wrong type); fix that and upload again. You can upload only a limited number of files each hour.",
+  "next": [
+   "doc.photo"
+  ]
+ },
+ {
+  "id": "doc.ownership",
+  "group": "documents",
+  "audience": "all",
+  "q": [
+   "what proves I own the e-rickshaw",
+   "purchase receipt requirement",
+   "ownership deed for a vehicle",
+   "paper for buying from the maker"
+  ],
+  "a": "The purchase receipt or the ownership paper of the e-rickshaw. For a new vehicle the maker's sale record and the sale code connect the chassis to you.",
+  "next": [
+   "reg.chassis"
+  ]
+ },
+ {
+  "id": "doc.certified",
+  "group": "documents",
+  "audience": "all",
+  "q": [
+   "does the copy need to be signed or attested",
+   "certified copy of the nid",
+   "attested paper",
+   "do I need original papers"
+  ],
+  "a": "Upload a clear scan or photo of the certified (signed and attested) copy where the list asks for one. Keep the originals; the office may ask to see them."
+ },
+ {
+  "id": "doc.insurance",
+  "group": "documents",
+  "audience": "all",
+  "q": [
+   "is insurance required",
+   "do I need vehicle insurance",
+   "insurance policy number",
+   "insurance for e-rickshaw"
+  ],
+  "a": "An insurance policy number is optional now. DSCC may make it compulsory later; if so, the form will say so."
+ },
+ {
+  "id": "doc.where_download",
+  "group": "documents",
+  "audience": "citizen",
+  "q": [
+   "where can I download my documents",
+   "download the blue book",
+   "download my plate or card",
+   "get my registration documents"
+  ],
+  "a": "After the registration is issued, open Vehicles. Each vehicle shows the documents you may download, such as the Blue Book.",
+  "links": [
+   {
+    "label": "My vehicles",
+    "path": "/vehicles"
+   }
+  ],
+  "next": [
+   "plate.what"
+  ]
+ },
+ {
+  "id": "doc.bluebook",
+  "group": "documents",
+  "audience": "all",
+  "q": [
+   "what is the blue book",
+   "what does the registration book contain",
+   "blue book contents",
+   "why do I need a blue book"
+  ],
+  "a": "The Blue Book is the registration record of the vehicle, in Bangla. It carries the owner, the vehicle, the garage, and any cases and fines, and is refreshed under the same number when something changes.",
+  "next": [
+   "svc.duplicate"
+  ]
+ },
+ {
+  "id": "doc.demo",
+  "group": "documents",
+  "audience": "all",
+  "q": [
+   "is this real data",
+   "is this a demonstration",
+   "test or live system",
+   "is my data real here"
+  ],
+  "a": "If this is a demonstration system, all people and vehicles in it are invented. Do not enter real personal details unless you were told this is the live system."
+ },
+ {
+  "id": "doc.language",
+  "group": "documents",
+  "audience": "all",
+  "q": [
+   "can I use english",
+   "change the language",
+   "how do I switch to bangla",
+   "language of the portal"
+  ],
+  "a": "Use the language switch at the top of the page to move between Bangla and English. Your choice is remembered on this device."
+ },
+ {
+  "id": "fit.what",
+  "group": "fitness",
+  "audience": "all",
+  "q": [
+   "what is a fitness certificate",
+   "why do I need a fitness inspection",
+   "fitness test of the vehicle",
+   "what does the fitness check cover"
+  ],
+  "a": "A fitness certificate says the vehicle passed the technical inspection, including the speedometer, horn and the other standard checks. The police countersign it, and it is needed before the registration fee.",
+  "next": [
+   "fit.book",
+   "fee.fitness"
+  ]
+ },
+ {
+  "id": "fit.book",
+  "group": "fitness",
+  "audience": "citizen",
+  "q": [
+   "how do I book the fitness inspection",
+   "book a time for inspection",
+   "choose inspection date",
+   "schedule the fitness test"
+  ],
+  "a": "After you pay the fitness fee, open the application and choose a free time at a police inspection place. You can cancel or change the booking from the same page.",
+  "links": [
+   {
+    "label": "My applications",
+    "path": "/applications"
+   }
+  ],
+  "next": [
+   "fit.fail"
+  ]
+ },
+ {
+  "id": "fit.fail",
+  "group": "fitness",
+  "audience": "all",
+  "q": [
+   "what if the vehicle fails the inspection",
+   "fitness failed",
+   "re-inspection after failing",
+   "can I retest the vehicle"
+  ],
+  "a": "If it fails you receive a defect notice. Fix the problems and book a re-inspection; the number of re-inspections is limited ({setting:REINSPECTION_MAX}).",
+  "next": [
+   "fit.book"
+  ]
+ },
+ {
+  "id": "fit.validity",
+  "group": "fitness",
+  "audience": "all",
+  "q": [
+   "how long is the fitness certificate valid",
+   "fitness validity period",
+   "when does fitness expire",
+   "renew fitness certificate"
+  ],
+  "a": "A fitness certificate is valid for {setting:FITNESS_VALIDITY_MONTHS} months and must be renewed before it ends. You get reminders before the date.",
+  "next": [
+   "renew.fitness"
+  ]
+ },
+ {
+  "id": "fit.countersign",
+  "group": "fitness",
+  "audience": "all",
+  "q": [
+   "why do the police sign the certificate",
+   "what is countersign",
+   "traffic division signature",
+   "who countersigns fitness"
+  ],
+  "a": "The fitness certificate is countersigned by the Traffic Division of the police, as the rules require. The application waits for the police at that step."
+ },
+ {
+  "id": "fit.where",
+  "group": "fitness",
+  "audience": "all",
+  "q": [
+   "where is the inspection done",
+   "inspection place address",
+   "which police place do I go to",
+   "where to take the vehicle for fitness"
+  ],
+  "a": "The inspection is at a police inspection place that matches your ward. The booking page shows the place, the date and the time."
+ },
+ {
+  "id": "fit.documents",
+  "group": "fitness",
+  "audience": "all",
+  "q": [
+   "what do I bring to the inspection",
+   "what to carry to fitness test",
+   "papers for the inspection day",
+   "inspection day checklist"
+  ],
+  "a": "Bring the vehicle and the booking details. The inspection also checks the speedometer, the horn level and the safety items."
+ },
+ {
+  "id": "fit.speed",
+  "group": "fitness",
+  "audience": "all",
+  "q": [
+   "what is the speed limit",
+   "maximum speed of the e-rickshaw",
+   "speed limiter requirement",
+   "horn loudness limit"
+  ],
+  "a": "The speed limit is {rule:MAX_SPEED_KMH} km/h, and {rule:SLOW_AREA_SPEED_KMH} km/h near schools and other slow areas. The horn may not be louder than {rule:HORN_MAX_DB} dB.",
+  "next": [
+   "case.offences"
+  ]
+ },
+ {
+  "id": "renew.how",
+  "group": "renewal",
+  "audience": "all",
+  "q": [
+   "how do I renew my registration",
+   "renew e-rickshaw yearly",
+   "start a renewal",
+   "renewal process"
+  ],
+  "a": "Open Vehicles, choose the vehicle and start the renewal, then pay the renewal fee. When the payment is received the renewal goes ahead by itself.",
+  "links": [
+   {
+    "label": "My vehicles",
+    "path": "/vehicles"
+   }
+  ],
+  "next": [
+   "fee.renew",
+   "renew.when"
+  ]
+ },
+ {
+  "id": "renew.when",
+  "group": "renewal",
+  "audience": "all",
+  "q": [
+   "when should I renew",
+   "renewal date",
+   "how early can I renew",
+   "do I get reminders for renewal"
+  ],
+  "a": "Renew every year from the first anniversary. You get reminders {rule:RENEWAL_REMINDER_DAYS} days before the date.",
+  "next": [
+   "renew.late"
+  ]
+ },
+ {
+  "id": "renew.late",
+  "group": "renewal",
+  "audience": "all",
+  "q": [
+   "what if I renew late",
+   "overdue renewal penalty",
+   "missed the renewal date",
+   "late renewal fee"
+  ],
+  "a": "A vehicle whose renewal is overdue is not eligible to operate until it is renewed. DSCC may charge a late fee; the invoice shows the amount.",
+  "next": [
+   "renew.how"
+  ]
+ },
+ {
+  "id": "renew.fitness",
+  "group": "renewal",
+  "audience": "all",
+  "q": [
+   "do I renew fitness with the registration",
+   "yearly fitness renewal",
+   "renew fitness certificate how",
+   "fitness expired"
+  ],
+  "a": "The fitness certificate has its own date and fee. When it is close to ending, book a new inspection from the vehicle; an expired fitness makes the vehicle ineligible.",
+  "next": [
+   "fit.book"
+  ]
+ },
+ {
+  "id": "renew.economic_life",
+  "group": "renewal",
+  "audience": "all",
+  "q": [
+   "what is the economic life of an e-rickshaw",
+   "after how many years is registration cancelled",
+   "vehicle age limit",
+   "when does the e-rickshaw retire"
+  ],
+  "a": "The economic life of an e-rickshaw is {rule:ECONOMIC_LIFE_YEARS} years. After that the registration and plate are cancelled."
+ },
+ {
+  "id": "renew.expiry",
+  "group": "renewal",
+  "audience": "citizen",
+  "q": [
+   "when does my registration expire",
+   "when will my licence expire",
+   "my expiry dates",
+   "which of my documents are ending soon"
+  ],
+  "a": "",
+  "task": "citizen.expiry"
+ },
+ {
+  "id": "svc.transfer",
+  "group": "services",
+  "audience": "all",
+  "q": [
+   "how do I transfer ownership",
+   "sell my e-rickshaw",
+   "change the owner of a vehicle",
+   "buyer wants the registration"
+  ],
+  "a": "From Vehicles open the vehicle and ask for an ownership transfer, naming the buyer. The buyer pays the transfer fee, and the Blue Book is refreshed under the same number.",
+  "links": [
+   {
+    "label": "My vehicles",
+    "path": "/vehicles"
+   }
+  ],
+  "next": [
+   "fee.transfer"
+  ]
+ },
+ {
+  "id": "svc.driver_change",
+  "group": "services",
+  "audience": "citizen",
+  "q": [
+   "how do I change the driver",
+   "add a new driver to my vehicle",
+   "remove a driver",
+   "update drivers of the rickshaw"
+  ],
+  "a": "Open the vehicle and choose the driver change request. You name the new driver by NID; the answer is neutral so nobody can use it to find out who is known to the system.",
+  "links": [
+   {
+    "label": "My vehicles",
+    "path": "/vehicles"
+   }
+  ],
+  "next": [
+   "fee.services"
+  ]
+ },
+ {
+  "id": "svc.duplicate",
+  "group": "services",
+  "audience": "all",
+  "q": [
+   "I lost my number plate",
+   "lost blue book what to do",
+   "duplicate plate or card",
+   "my plate was stolen or damaged"
+  ],
+  "a": "Report the loss to the police, then ask the corporation for a duplicate from Vehicles. The duplicate plate or card carries the fee set by DSCC and is made after you pay.",
+  "links": [
+   {
+    "label": "My vehicles",
+    "path": "/vehicles"
+   }
+  ],
+  "next": [
+   "fee.free"
+  ]
+ },
+ {
+  "id": "svc.garage_change",
+  "group": "services",
+  "audience": "all",
+  "q": [
+   "can I change my garage",
+   "move the vehicle to another garage",
+   "garage change request",
+   "new charging point for my vehicle"
+  ],
+  "a": "Yes, ask for a garage change from the vehicle and pick another approved garage. The office checks it before it takes effect.",
+  "next": [
+   "reg.garage"
+  ]
+ },
+ {
+  "id": "svc.suspend",
+  "group": "services",
+  "audience": "all",
+  "q": [
+   "why is my registration suspended",
+   "vehicle suspended",
+   "what does suspended mean",
+   "how to lift a suspension"
+  ],
+  "a": "A suspended registration means the vehicle may not operate. The usual reasons are an unpaid fine or renewal, a failed fitness check or a decision of the office. Open the vehicle to see the reason.",
+  "next": [
+   "fine.unpaid_blocks"
+  ]
+ },
+ {
+  "id": "svc.withdraw",
+  "group": "services",
+  "audience": "citizen",
+  "q": [
+   "can I withdraw my application",
+   "cancel the application",
+   "I applied by mistake",
+   "stop my application",
+   "I want to take back my application"
+  ],
+  "a": "You can withdraw an application that has not been decided. Open it and choose Withdraw. Fees already paid are not returned automatically.",
+  "links": [
+   {
+    "label": "My applications",
+    "path": "/applications"
+   }
+  ],
+  "next": [
+   "fee.refund"
+  ]
+ },
+ {
+  "id": "dl.who",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "who needs a driving licence",
+   "do e-rickshaw drivers need a licence",
+   "is a driving licence compulsory",
+   "driver licence rules"
+  ],
+  "a": "Anyone who drives an e-rickshaw needs a driving licence issued by {city}. You start with a learner permit, pass the driving exam, and then get the licence.",
+  "next": [
+   "dl.steps",
+   "dl.learner"
+  ]
+ },
+ {
+  "id": "dl.steps",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "what are the steps to get a driving licence",
+   "driving licence process",
+   "how do I get a driving licence",
+   "stages of the licence application"
+  ],
+  "a": "Apply for the learner permit and pay its fee; after verification the permit is issued. Then you book and sit the exam. If you pass, pay the licence fee and the office decides and issues the licence.",
+  "links": [
+   {
+    "label": "Start an application",
+    "path": "/apply"
+   }
+  ],
+  "next": [
+   "dl.exam",
+   "dl.fee"
+  ]
+ },
+ {
+  "id": "dl.learner",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "how do I get a learner permit",
+   "apply for learner permit",
+   "what is a learner permit",
+   "learner permit validity"
+  ],
+  "a": "A learner permit lets you learn and sit the exam. Apply from New application, pay the learner fee and upload your documents. It has a limited validity, so book the exam in time.",
+  "links": [
+   {
+    "label": "Start an application",
+    "path": "/apply"
+   }
+  ],
+  "next": [
+   "dl.exam"
+  ]
+ },
+ {
+  "id": "dl.age",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "minimum age for driving licence",
+   "how old to drive an e-rickshaw",
+   "age limit of driver",
+   "can a 17 year old apply"
+  ],
+  "a": "The minimum age for a driving licence is {setting:DL_MIN_AGE} years."
+ },
+ {
+  "id": "dl.docs",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "documents for driving licence",
+   "what do I need to apply for the licence",
+   "educational certificate for driver",
+   "training certificate requirement"
+  ],
+  "a": "You need a copy of the NID, a passport-size photograph and, where DSCC requires them, the educational certificate and the driving training certificate. The form lists what is needed for you.",
+  "next": [
+   "doc.photo"
+  ]
+ },
+ {
+  "id": "dl.exam",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "how is the driving exam held",
+   "what are the tests",
+   "pass mark of the exam",
+   "driving test details"
+  ],
+  "a": "The exam is held at the test centre after your learner permit is issued; you pick a time and the result is recorded. The pass mark is {setting:DL_EXAM_PASS_PERCENT} percent.",
+  "next": [
+   "dl.retake"
+  ]
+ },
+ {
+  "id": "dl.retake",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "what if I fail the driving exam",
+   "can I retake the exam",
+   "how many attempts do I get",
+   "wait before retake"
+  ],
+  "a": "You may retake the exam after {setting:DL_RETAKE_WAIT_DAYS} days, up to {setting:DL_MAX_ATTEMPTS} attempts in all. A missed exam may count as an attempt if DSCC has set it so.",
+  "next": [
+   "dl.exam"
+  ]
+ },
+ {
+  "id": "dl.fee",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "how much is the driving licence",
+   "learner permit fee",
+   "driving licence renewal fee",
+   "cost of the driving licence"
+  ],
+  "a": "Learner permit {fee:DL_LEARNER} Tk, driving licence {fee:DL_LIC} Tk, yearly renewal {fee:DL_RENEW} Tk."
+ },
+ {
+  "id": "dl.renew",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "how do I renew my driving licence",
+   "driving licence expired",
+   "renew driver licence",
+   "does renewal need a medical"
+  ],
+  "a": "Start a renewal of your driving licence from New application and pay the renewal fee. DSCC may ask for a medical certificate at renewal; the form tells you.",
+  "next": [
+   "dl.fee"
+  ]
+ },
+ {
+  "id": "dl.old_card",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "what about my old driver card",
+   "driver card replaced",
+   "old driver registration card",
+   "is the driver card still valid"
+  ],
+  "a": "The old driver card is no longer issued; new drivers get the driving licence. Existing records stay readable."
+ },
+ {
+  "id": "dl.appointment",
+  "group": "driving",
+  "audience": "all",
+  "q": [
+   "how do I book the driving exam",
+   "exam time slot",
+   "my exam is scheduled when",
+   "change exam time"
+  ],
+  "a": "When your permit is issued the application asks you to book an exam time. The booked time and place are shown in the next step box and in your notices.",
+  "next": [
+   "next.steps"
+  ]
+ },
+ {
+  "id": "dl.licence_status",
+  "group": "driving",
+  "audience": "citizen",
+  "q": [
+   "where is my driving licence",
+   "download my driving licence",
+   "my licences",
+   "see my licence"
+  ],
+  "a": "Open My licences to see your licences, their status and their validity, and to download them.",
+  "links": [
+   {
+    "label": "My licences",
+    "path": "/licences"
+   }
+  ]
+ },
+ {
+  "id": "gar.licence",
+  "group": "garage",
+  "audience": "all",
+  "q": [
+   "how do I get a garage licence",
+   "apply for a charging point licence",
+   "licence for garage or charging station",
+   "garage owner registration"
+  ],
+  "a": "The garage or charging point owner applies from New application, pays the application fee and fills the form. After the officer's visit and the decision, the garage and charging licences are issued, each with a QR code.",
+  "links": [
+   {
+    "label": "Start an application",
+    "path": "/apply"
+   }
+  ],
+  "next": [
+   "gar.fee",
+   "gar.docs"
+  ]
+ },
+ {
+  "id": "gar.fee",
+  "group": "garage",
+  "audience": "all",
+  "q": [
+   "garage licence fee",
+   "how much is a charging point licence",
+   "garage renewal fee",
+   "cost of the garage licence"
+  ],
+  "a": "Application {fee:GAR_APP} Tk; garage licence {fee:GAR_LIC} Tk (renewal {fee:GAR_RENEW} Tk); charging point licence {fee:CHG_LIC} Tk (renewal {fee:CHG_RENEW} Tk)."
+ },
+ {
+  "id": "gar.docs",
+  "group": "garage",
+  "audience": "all",
+  "q": [
+   "documents for a garage licence",
+   "what papers does a garage need",
+   "fire certificate for garage",
+   "plan and photographs of garage"
+  ],
+  "a": "The owner's NID, the ownership or lease papers of the land, photographs and the plan of the garage, and a fire certificate where it applies."
+ },
+ {
+  "id": "gar.visit",
+  "group": "garage",
+  "audience": "all",
+  "q": [
+   "what happens at the garage site visit",
+   "inspector visits my garage",
+   "site visit for licence",
+   "who decides on the garage licence"
+  ],
+  "a": "A garage inspector visits the place and records the checks. The CRO then decides; if approved you pay the licence fee and the licence is issued."
+ },
+ {
+  "id": "gar.capacity",
+  "group": "garage",
+  "audience": "all",
+  "q": [
+   "what is the capacity of a garage",
+   "garage is full",
+   "can a garage hold more vehicles",
+   "vehicle limit per garage"
+  ],
+  "a": "Each garage has a capacity. When it is full, no more vehicles can be linked to it, so pick another approved garage.",
+  "next": [
+   "reg.garage"
+  ]
+ },
+ {
+  "id": "gar.expired",
+  "group": "garage",
+  "audience": "all",
+  "q": [
+   "what if the garage licence expires",
+   "my garage is no longer listed",
+   "garage licence ended",
+   "vehicles of an expired garage"
+  ],
+  "a": "When a garage licence ends, the garage is hidden from the lists, its vehicles are flagged and the owner is told. Renew the licence to bring it back.",
+  "next": [
+   "gar.fee"
+  ]
+ },
+ {
+  "id": "gar.map",
+  "group": "garage",
+  "audience": "all",
+  "q": [
+   "where are the garages",
+   "find a garage near me",
+   "list of approved garages",
+   "charging stations map"
+  ],
+  "a": "Approved garages and charging points are listed when you fill the garage step of the application, and they appear on the map for staff."
+ },
+ {
+  "id": "mfr.licence",
+  "group": "manufacturer",
+  "audience": "all",
+  "q": [
+   "how does a manufacturer get a licence",
+   "manufacturer licence process",
+   "apply for a maker licence",
+   "company licence for e-rickshaw"
+  ],
+  "a": "The company pays the application fee, which opens the form, and gives the factory details. After the officer's visit and the committee's decision the licence is issued with the approved models and the quota.",
+  "next": [
+   "mfr.fee",
+   "mfr.docs"
+  ]
+ },
+ {
+  "id": "mfr.fee",
+  "group": "manufacturer",
+  "audience": "all",
+  "q": [
+   "manufacturer licence fee",
+   "how much for a maker licence",
+   "model approval fee",
+   "renewal fee for a manufacturer"
+  ],
+  "a": "Application {fee:MFR_APP} Tk; licence {fee:MFR_LIC} Tk (renewal {fee:MFR_RENEW} Tk); an extra model approval or quota increase {fee:MODEL_APP} Tk."
+ },
+ {
+  "id": "mfr.docs",
+  "group": "manufacturer",
+  "audience": "all",
+  "q": [
+   "documents for a manufacturer licence",
+   "papers a company must submit",
+   "trade licence for manufacturer",
+   "factory documents"
+  ],
+  "a": "The trade licence of the company, its approved company identification, the deed of the factory premises, and the appointment letter and identification of the representative."
+ },
+ {
+  "id": "mfr.model",
+  "group": "manufacturer",
+  "audience": "all",
+  "q": [
+   "how do I add a new model",
+   "approve a model for production",
+   "increase my quota",
+   "more vehicles than the quota"
+  ],
+  "a": "Ask for a model approval or a larger quota with its fee. A model test may be needed; the committee decides, and the chair's number is added to your quota.",
+  "next": [
+   "mfr.quota"
+  ]
+ },
+ {
+  "id": "mfr.quota",
+  "group": "manufacturer",
+  "audience": "all",
+  "q": [
+   "what is the quota",
+   "how many vehicles can a maker produce",
+   "quota left",
+   "what happens when quota is used up"
+  ],
+  "a": "The quota is the number of vehicles a manufacturer may make for an approved model. Each chassis uses one place; when the quota is full no new chassis can be added."
+ },
+ {
+  "id": "mfr.sale_code",
+  "group": "manufacturer",
+  "audience": "all",
+  "q": [
+   "what is the sale code",
+   "how does the maker sell a chassis",
+   "buyer code for a chassis",
+   "one time code for the buyer"
+  ],
+  "a": "When a manufacturer sells a chassis it records the buyer and a sale code. The buyer uses the chassis number and the sale code to claim it in the application. The code is kept only as a hash.",
+  "next": [
+   "reg.chassis"
+  ]
+ },
+ {
+  "id": "mfr.freeze",
+  "group": "manufacturer",
+  "audience": "all",
+  "q": [
+   "why is a chassis frozen",
+   "wrong sale code many times",
+   "my chassis was blocked",
+   "unfreeze a chassis"
+  ],
+  "a": "A chassis is frozen after too many wrong sale codes, or when a duplicate number is found. Only an authorised officer can unfreeze it; contact the office.",
+  "next": [
+   "contact.how"
+  ]
+ },
+ {
+  "id": "case.what",
+  "group": "cases",
+  "audience": "all",
+  "q": [
+   "what is a traffic case",
+   "why was a case filed against my vehicle",
+   "what is a fine for",
+   "how does a case start"
+  ],
+  "a": "A traffic officer files a case when a rule is broken, naming the offence and the fine. The owner or the driver who is identified is told, and the case and the fine show in the portal.",
+  "links": [
+   {
+    "label": "My cases and fines",
+    "path": "/cases"
+   }
+  ],
+  "next": [
+   "fine.pay",
+   "case.offences"
+  ]
+ },
+ {
+  "id": "case.mine",
+  "group": "cases",
+  "audience": "citizen",
+  "q": [
+   "show my cases",
+   "do I have any case",
+   "my fines",
+   "cases against my vehicle"
+  ],
+  "a": "",
+  "task": "citizen.cases"
+ },
+ {
+  "id": "case.offences",
+  "group": "cases",
+  "audience": "all",
+  "q": [
+   "which things are offences",
+   "what are the traffic rules for e-rickshaws",
+   "prohibited roads",
+   "what can get me fined"
+  ],
+  "a": "Typical offences: driving on a prohibited road or the footpath, using the left lane wrongly, using a phone while driving, illegal overtaking, carrying goods, carrying more than the allowed passengers, and running without registration or renewal. Each offence has its own fine.",
+  "next": [
+   "fit.speed"
+  ]
+ },
+ {
+  "id": "fine.pay",
+  "group": "cases",
+  "audience": "all",
+  "q": [
+   "how do I pay a fine",
+   "pay the traffic fine",
+   "fine payment",
+   "where do I pay my case fine"
+  ],
+  "a": "Open Cases and fines, choose the case and pay the fine. The fine is due within {setting:ENF_FINE_DUE_DAYS} days and you get reminders. The receipt is kept in your payments.",
+  "links": [
+   {
+    "label": "My cases and fines",
+    "path": "/cases"
+   }
+  ],
+  "next": [
+   "pay.receipt"
+  ]
+ },
+ {
+  "id": "fine.who_pays",
+  "group": "cases",
+  "audience": "all",
+  "q": [
+   "who pays the fine owner or driver",
+   "the driver was identified who pays",
+   "I am the owner but the driver broke the rule",
+   "is the owner responsible for the fine"
+  ],
+  "a": "When the driver is identified, the driver pays the fine; otherwise the owner of the vehicle does. The owner is still told for information."
+ },
+ {
+  "id": "fine.unpaid_blocks",
+  "group": "cases",
+  "audience": "all",
+  "q": [
+   "does an unpaid fine block my services",
+   "can I renew with a fine due",
+   "fine due blocks new request",
+   "why can't I make a request"
+  ],
+  "a": "Yes, with an unpaid fine you cannot start new requests for that vehicle, such as a transfer. Renewals and requests already under way are not stopped. Pay the fine and try again.",
+  "next": [
+   "fine.pay"
+  ]
+ },
+ {
+  "id": "fine.repeat",
+  "group": "cases",
+  "audience": "all",
+  "q": [
+   "is the fine bigger for a repeat offence",
+   "second offence fine",
+   "repeat offender",
+   "what if I break the same rule again"
+  ],
+  "a": "A repeat of the same offence inside the repeat period ({setting:ENF_REPEAT_WINDOW_DAYS} days) can carry a higher fine. When a driver pays, the repeat count follows that driver's own history."
+ },
+ {
+  "id": "case.wrong",
+  "group": "cases",
+  "audience": "all",
+  "q": [
+   "the case is not mine",
+   "I think the fine is wrong",
+   "how do I dispute a case",
+   "wrong vehicle in a case"
+  ],
+  "a": "If you think a case is wrong, contact the traffic office or {city} with the case number. Do not pay a fine you dispute without a written answer; the office can correct the record.",
+  "next": [
+   "contact.how"
+  ]
+ },
+ {
+  "id": "case.accident",
+  "group": "cases",
+  "audience": "all",
+  "q": [
+   "how do I report an accident",
+   "accident with my e-rickshaw",
+   "accident record",
+   "what to do after an accident"
+  ],
+  "a": "Report the accident to the police first. The police record it with the vehicles and people involved, and it appears in the history of the vehicle."
+ },
+ {
+  "id": "appeal.how",
+  "group": "cases",
+  "audience": "all",
+  "q": [
+   "how do I appeal",
+   "appeal against rejection",
+   "appeal deadline",
+   "can I appeal the decision"
+  ],
+  "a": "You can appeal a rejection once, within {rule:APPEAL_WINDOW_WD} working days of the decision. Open the rejected application and choose Appeal with your reason; the appeal decision is final.",
+  "links": [
+   {
+    "label": "My applications",
+    "path": "/applications"
+   }
+  ],
+  "next": [
+   "reg.rejected"
+  ]
+ },
+ {
+  "id": "pay.how",
+  "group": "payments",
+  "audience": "all",
+  "q": [
+   "how do I pay a fee online",
+   "pay my invoice",
+   "payment steps",
+   "how to pay in the portal"
+  ],
+  "a": "Open Dues, choose the invoice and press Pay. You will go to the payment page; when it is done the portal shows the receipt and the application moves on.",
+  "links": [
+   {
+    "label": "My dues",
+    "path": "/dues"
+   }
+  ],
+  "next": [
+   "pay.receipt",
+   "pay.failed"
+  ]
+ },
+ {
+  "id": "pay.receipt",
+  "group": "payments",
+  "audience": "all",
+  "q": [
+   "how do I get my receipt",
+   "download the payment receipt",
+   "lost my receipt",
+   "receipt verification"
+  ],
+  "a": "Every paid invoice has a receipt in My payments that you can download as a PDF. A receipt has a QR code that anyone can use to check that it is genuine.",
+  "links": [
+   {
+    "label": "My payments",
+    "path": "/payments"
+   }
+  ]
+ },
+ {
+  "id": "pay.failed",
+  "group": "payments",
+  "audience": "all",
+  "q": [
+   "my payment failed",
+   "money was deducted but not shown",
+   "payment is pending",
+   "paid but the status did not change"
+  ],
+  "a": "Wait a few minutes and refresh: a paid invoice updates by itself. If the money left your account and the invoice is still open after that, contact the office with the invoice number and the payment reference. Do not pay twice.",
+  "next": [
+   "contact.how"
+  ]
+ },
+ {
+  "id": "pay.dues",
+  "group": "payments",
+  "audience": "citizen",
+  "q": [
+   "what do I owe",
+   "my dues",
+   "unpaid invoices",
+   "how much do I have to pay"
+  ],
+  "a": "",
+  "task": "citizen.dues"
+ },
+ {
+  "id": "pay.methods",
+  "group": "payments",
+  "audience": "all",
+  "q": [
+   "which payment methods are accepted",
+   "can I pay by mobile banking",
+   "card or bank payment",
+   "payment options"
+  ],
+  "a": "The payment page lists the methods that are switched on. Pay only through the portal or at an official counter."
+ },
+ {
+  "id": "pay.counter",
+  "group": "payments",
+  "audience": "all",
+  "q": [
+   "can I pay at the counter",
+   "counter receipt number",
+   "pay with cash at the office",
+   "pay order or bank draft"
+  ],
+  "a": "At a DSCC counter you may pay in cash, by bank or by pay order. The officer records it with the receipt number and the application moves on, the same as an online payment.",
+  "next": [
+   "fee.where_to_pay"
+  ]
+ },
+ {
+  "id": "pay.history",
+  "group": "payments",
+  "audience": "citizen",
+  "q": [
+   "show my payments",
+   "payment history",
+   "what have I paid",
+   "my receipts"
+  ],
+  "a": "Open My payments to see everything you have paid and to download the receipts.",
+  "links": [
+   {
+    "label": "My payments",
+    "path": "/payments"
+   }
+  ]
+ },
+ {
+  "id": "acct.signup",
+  "group": "account",
+  "audience": "all",
+  "q": [
+   "how do I create an account",
+   "sign up on the portal",
+   "open a new account",
+   "register on the citizen portal"
+  ],
+  "a": "On the sign-in page choose Create account, give your mobile number or e-mail, and enter the one-time code that is sent to you. Then add your NID in your profile.",
+  "links": [
+   {
+    "label": "Create an account",
+    "path": "/register"
+   }
+  ],
+  "next": [
+   "acct.otp",
+   "doc.nid"
+  ]
+ },
+ {
+  "id": "acct.login",
+  "group": "account",
+  "audience": "all",
+  "q": [
+   "how do I sign in",
+   "I cannot log in",
+   "login problem",
+   "sign in to the portal"
+  ],
+  "a": "Use the Sign in button and your e-mail or mobile number with your password. If it does not work, check the number or e-mail and the password, or use Forgot password.",
+  "next": [
+   "acct.forgot"
+  ]
+ },
+ {
+  "id": "acct.forgot",
+  "group": "account",
+  "audience": "all",
+  "q": [
+   "I forgot my password",
+   "reset my password",
+   "how to change the password",
+   "password recovery"
+  ],
+  "a": "On the sign-in page choose Forgot password. A verification code is sent to your mobile or e-mail; enter it and set a new password.",
+  "links": [
+   {
+    "label": "Reset password",
+    "path": "/forgot-password"
+   }
+  ],
+  "next": [
+   "acct.otp"
+  ]
+ },
+ {
+  "id": "acct.otp",
+  "group": "account",
+  "audience": "all",
+  "q": [
+   "the code did not arrive",
+   "I did not get the one time code",
+   "otp not received",
+   "resend the verification code"
+  ],
+  "a": "A code comes by text message or e-mail, as you chose. Wait {env:OTP_RESEND_SECONDS} seconds, then ask for it again; a code stops working after a few minutes. Check the number or the e-mail you typed and the spam folder.",
+  "next": [
+   "acct.login"
+  ]
+ },
+ {
+  "id": "acct.nid_link",
+  "group": "account",
+  "audience": "citizen",
+  "q": [
+   "how do I add my NID to my profile",
+   "link my national id",
+   "my NID does not match",
+   "profile is not linked"
+  ],
+  "a": "Open Profile and enter your NID and details. If the NID belongs to someone else or is not accepted, the answer is the same neutral message; check the number and try again later. The number of tries is limited.",
+  "links": [
+   {
+    "label": "My profile",
+    "path": "/profile"
+   }
+  ],
+  "next": [
+   "priv.neutral"
+  ]
+ },
+ {
+  "id": "acct.change",
+  "group": "account",
+  "audience": "citizen",
+  "q": [
+   "how do I change my mobile number",
+   "update my e-mail",
+   "change my name or address",
+   "edit my profile"
+  ],
+  "a": "Open Profile to change your contact details. A name or NID cannot be changed after you have submitted an application; ask the office if it is wrong. There is a limit on how many changes you can make each hour.",
+  "links": [
+   {
+    "label": "My profile",
+    "path": "/profile"
+   }
+  ]
+ },
+ {
+  "id": "acct.notices",
+  "group": "account",
+  "audience": "citizen",
+  "q": [
+   "where are my notifications",
+   "messages from the office",
+   "how do I get alerts",
+   "bell icon"
+  ],
+  "a": "The bell at the top of the page lists your notices. The same news is also sent by e-mail and a short text message.",
+  "links": [
+   {
+    "label": "Notices",
+    "path": "/notifications"
+   }
+  ]
+ },
+ {
+  "id": "acct.signout",
+  "group": "account",
+  "audience": "all",
+  "q": [
+   "how do I sign out",
+   "log out of the portal",
+   "leave my account safely",
+   "sign out on a shared phone"
+  ],
+  "a": "Choose your name at the top right and then Sign out. On a shared phone always sign out when you finish."
+ },
+ {
+  "id": "priv.nid",
+  "group": "account",
+  "audience": "all",
+  "q": [
+   "is my NID safe",
+   "who can see my national id",
+   "how is personal data protected",
+   "is my data secure"
+  ],
+  "a": "Your NID is stored encrypted and never put in a web address. Only staff who need it for their work can see it, and every look is recorded. You see only your own records."
+ },
+ {
+  "id": "priv.neutral",
+  "group": "account",
+  "audience": "all",
+  "q": [
+   "why does the system say it cannot find it",
+   "why is the answer always the same",
+   "why no details of someone else",
+   "why does it not tell me if a record exists"
+  ],
+  "a": "To protect everyone's privacy, the portal gives the same neutral answer whether or not a record exists, and shows you only your own records."
+ },
+ {
+  "id": "next.steps",
+  "group": "status",
+  "audience": "citizen",
+  "q": [
+   "what should I do next",
+   "my next step",
+   "what is pending for me",
+   "what do I have to do now"
+  ],
+  "a": "",
+  "task": "citizen.next_steps"
+ },
+ {
+  "id": "status.app",
+  "group": "status",
+  "audience": "citizen",
+  "q": [
+   "status of my application",
+   "where is my application",
+   "check an application number",
+   "progress of my application"
+  ],
+  "a": "",
+  "task": "citizen.status"
+ },
+ {
+  "id": "status.how",
+  "group": "status",
+  "audience": "all",
+  "q": [
+   "how do I check my application status",
+   "track my application",
+   "see where the application is",
+   "application tracker"
+  ],
+  "a": "Sign in and open Applications. Each application shows a step tracker, the next step and who it is waiting for. You can also type your application number here.",
+  "links": [
+   {
+    "label": "My applications",
+    "path": "/applications"
+   }
+  ],
+  "next": [
+   "next.steps"
+  ]
+ },
+ {
+  "id": "status.wait",
+  "group": "status",
+  "audience": "all",
+  "q": [
+   "why is my application taking so long",
+   "application not moving",
+   "who is it waiting for",
+   "no update on my application"
+  ],
+  "a": "The next-step box tells you who the application is waiting for: you, the corporation, the police or the committee. If it waits for the corporation and the decision time has passed, contact the office with the application number.",
+  "next": [
+   "reg.sla",
+   "contact.how"
+  ]
+ },
+ {
+  "id": "status.collect",
+  "group": "status",
+  "audience": "all",
+  "q": [
+   "my registration is ready how do I collect it",
+   "collect the plate and blue book",
+   "handover code",
+   "who gives me the documents"
+  ],
+  "a": "When the application says Ready for collection, go to the office with your NID. A one-time code is sent to you; the officer checks it and hands over the plate and the Blue Book.",
+  "next": [
+   "plate.what"
+  ]
+ },
+ {
+  "id": "plate.what",
+  "group": "status",
+  "audience": "all",
+  "q": [
+   "what does the number plate look like",
+   "colour of the plate",
+   "what is the zone colour",
+   "plate format"
+  ],
+  "a": "The plate has white letters on the colour of your operating zone. The number is the city, the zone part, the ward and a serial. The plate carries a QR code that officers scan.",
+  "next": [
+   "zone.rule"
+  ]
+ },
+ {
+  "id": "zone.rule",
+  "group": "status",
+  "audience": "all",
+  "q": [
+   "can I run in another zone",
+   "operating zone rule",
+   "zone based routes",
+   "can I operate in another city"
+  ],
+  "a": "An e-rickshaw runs in its own operating zone, and not in another city corporation. A scan outside the zone is flagged."
+ },
+ {
+  "id": "zone.quota",
+  "group": "status",
+  "audience": "all",
+  "q": [
+   "why is my zone full",
+   "zone quota reached",
+   "limit of rickshaws per zone",
+   "no places left in my zone"
+  ],
+  "a": "The government sets how many e-rickshaws each zone may have. When a zone is full the final approval waits until a place is free."
+ },
+ {
+  "id": "contact.how",
+  "group": "contact",
+  "audience": "all",
+  "q": [
+   "how do I contact the office",
+   "hotline number",
+   "phone number of DSCC",
+   "helpline"
+  ],
+  "a": "You can call the hotline {hotline} or visit {address}. Have your application number ready.",
+  "next": [
+   "contact.office"
+  ]
+ },
+ {
+  "id": "contact.office",
+  "group": "contact",
+  "audience": "citizen",
+  "q": [
+   "where is the nearest office",
+   "office address",
+   "where can I go in person",
+   "nearest DSCC office"
+  ],
+  "a": "",
+  "task": "citizen.office"
+ },
+ {
+  "id": "contact.office_public",
+  "group": "contact",
+  "audience": "all",
+  "q": [
+   "where is the city corporation office",
+   "address of the head office",
+   "where is nagar bhaban",
+   "head office location"
+  ],
+  "a": "The head office is at {address}."
+ },
+ {
+  "id": "contact.hours",
+  "group": "contact",
+  "audience": "all",
+  "q": [
+   "what are the office hours",
+   "when is the office open",
+   "working days of the office",
+   "opening time"
+  ],
+  "a": "The office hours are shown on the Contact page of the homepage. Online services work at any time."
+ },
+ {
+  "id": "contact.complaint",
+  "group": "contact",
+  "audience": "all",
+  "q": [
+   "how do I complain",
+   "I want to give feedback",
+   "report a bribe or wrong behaviour",
+   "complaint about an officer"
+  ],
+  "a": "Write the problem and the application number and send it to the office through the hotline {hotline}. Never pay anyone outside the official receipt."
+ },
+ {
+  "id": "about.system",
+  "group": "contact",
+  "audience": "all",
+  "q": [
+   "what is this system",
+   "what does this portal do",
+   "about the e-rickshaw system",
+   "what services are here"
+  ],
+  "a": "This is the e-rickshaw system of {city_name}. You can register an e-rickshaw, pay fees, renew, apply for driving, garage and manufacturer licences, and follow every application in one place.",
+  "next": [
+   "reg.how"
+  ]
+ },
+ {
+  "id": "about.app",
+  "group": "contact",
+  "audience": "all",
+  "q": [
+   "is there a mobile app",
+   "can I use it on my phone",
+   "android app",
+   "does it work on mobile"
+  ],
+  "a": "The portal works in a phone browser at any size. A mobile app for citizens and officers is being prepared; until it is released, use the portal."
+ },
+ {
+  "id": "about.gazette",
+  "group": "contact",
+  "audience": "all",
+  "q": [
+   "what is the legal basis",
+   "which rules govern e-rickshaws",
+   "gazette rules",
+   "S.R.O. e-rickshaw law"
+  ],
+  "a": "The system follows S.R.O. 384-Law/2026 as amended by S.R.O. 392-Law/2026. The Bangla text of the rules prevails."
+ },
+ {
+  "id": "off.find_vehicle",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "find a vehicle by registration number",
+   "search a plate number",
+   "look up a vehicle",
+   "show the vehicle with this number"
+  ],
+  "a": "",
+  "task": "officer.find_vehicle"
+ },
+ {
+  "id": "off.tasks",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "how many open tasks do I have",
+   "my tasks",
+   "what is in my inbox",
+   "pending approvals for me"
+  ],
+  "a": "",
+  "task": "officer.tasks"
+ },
+ {
+  "id": "off.today",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "today's counts",
+   "numbers for today",
+   "how many applications today",
+   "daily summary"
+  ],
+  "a": "",
+  "task": "officer.today"
+ },
+ {
+  "id": "off.verify",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "how do I verify the documents of an application",
+   "how do I approve an application",
+   "document verification steps",
+   "how to work on an approval task"
+  ],
+  "a": "Open Approvals and pick a task from your zone's list. Check each document and run the NID check, then tick documents verified. Choose Return with a reason the citizen will read, or Approve when the gates are green. A blocked button names the gate that is not met. Guide: MANUALS.md §21.3.",
+  "links": [
+   {
+    "label": "Approvals",
+    "path": "/approvals"
+   }
+  ],
+  "next": [
+   "off.return"
+  ]
+ },
+ {
+  "id": "off.return",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "how do I return an application",
+   "ask the citizen for clarification",
+   "send back for correction",
+   "request more information from the applicant"
+  ],
+  "a": "On the review page choose Return and write the reason; the citizen reads it as written, so keep it clear and polite. To ask a question without returning, choose Request clarification.",
+  "links": [
+   {
+    "label": "Approvals",
+    "path": "/approvals"
+   }
+  ]
+ },
+ {
+  "id": "off.counter",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "how do I enter an application at the counter",
+   "record a counter payment",
+   "take cash from a citizen",
+   "counter day close"
+  ],
+  "a": "For a citizen at the counter: Applications, New, find or create the person (a NID search is by form, never in the address bar) and enter the application. Record the money in Payments, Counter with the receipt number, and close the day on the counter-day page. Guide: MANUALS.md §21.2.",
+  "links": [
+   {
+    "label": "Counter payments",
+    "path": "/payments/counter"
+   }
+  ],
+  "next": [
+   "off.verify"
+  ]
+ },
+ {
+  "id": "off.case",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "how do I file a traffic case",
+   "record an offence",
+   "file a case against a vehicle",
+   "new enforcement case"
+  ],
+  "a": "Open New case in Enforcement, find the vehicle by number, pick the offence and add the photos. Check the preview, which shows who pays and how much, and file it. A case is filed once per key, so a double tap does not make two.",
+  "links": [
+   {
+    "label": "New case",
+    "path": "/enforcement/new"
+   }
+  ]
+ },
+ {
+  "id": "off.scan",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "how do I scan a qr code",
+   "what happens when I scan a plate",
+   "qr resolution",
+   "open a vehicle from its qr"
+  ],
+  "a": "Scan the QR on a plate or a licence with the field app, or open its link while signed in. The result opens the vehicle, the owner or the licence you may see; a person without a role gets nothing."
+ },
+ {
+  "id": "off.search",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "how do I search for a person or vehicle",
+   "global search shortcut",
+   "search by NID",
+   "find an owner"
+  ],
+  "a": "Use the search box at the top, or press Ctrl+K. A plate, a name, an application number or a chassis works. A full NID is searched by form, never in the address bar.",
+  "next": [
+   "off.find_vehicle"
+  ]
+ },
+ {
+  "id": "off.reports",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "where are the reports",
+   "how do I export a report",
+   "report filters and exports",
+   "build a custom report"
+  ],
+  "a": "Reports lists the ready-made reports with the common filters (zone, ward, dates) and exports. Each report shows only what your role and zones allow.",
+  "links": [
+   {
+    "label": "Reports",
+    "path": "/reports"
+   }
+  ]
+ },
+ {
+  "id": "off.roles",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "how do I create a custom role",
+   "give a user another zone",
+   "who can see what",
+   "change the permissions of a role"
+  ],
+  "a": "Administrators build roles on the Roles page from the permission list. A role carries default zones that only pre-fill an assignment; the zone itself is set on the user's assignment. Only the super admin edits the admin roles.",
+  "links": [
+   {
+    "label": "Roles",
+    "path": "/roles"
+   }
+  ]
+ },
+ {
+  "id": "off.settings",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "where do I change a fee or a setting",
+   "who can change the settings",
+   "how do I change a limit",
+   "master settings"
+  ],
+  "a": "Fees, limits, deadlines and switches are master settings and the fee table; they are never typed into the code. Only administrators open them: the super admin, the DSCC admin for DSCC settings and the police admin for Police settings.",
+  "links": [
+   {
+    "label": "Settings",
+    "path": "/settings"
+   }
+  ]
+ },
+ {
+  "id": "off.citizen_acct",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "how do I help a citizen who cannot log in",
+   "send a password reset link",
+   "find a citizen account",
+   "citizen account problems"
+  ],
+  "a": "Open Citizen accounts, find the account, and send a password reset link by text or e-mail. For more, such as changing a contact detail, ask a senior officer. Never ask a citizen for their password or a code.",
+  "links": [
+   {
+    "label": "Citizen accounts",
+    "path": "/citizen-accounts"
+   }
+  ]
+ },
+ {
+  "id": "off.manual",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "where are the manuals",
+   "role guide for my job",
+   "help for officers",
+   "documentation of the system"
+  ],
+  "a": "The role guides are in MANUALS.md, section 21 (citizen, counter operator, DSCC officer, CRO, police, finance, administrator). Each page named there shows in your menu only when your role holds its permission."
+ }
+]

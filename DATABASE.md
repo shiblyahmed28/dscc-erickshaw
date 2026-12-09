@@ -434,7 +434,13 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-137 managed tables in 16 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+138 managed tables in 17 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+
+### assistant
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `assistant_assistantlog` | AssistantLog | audience, lang, intent, matched_id, confidence, answered, text | — |
 
 ### compliance
 

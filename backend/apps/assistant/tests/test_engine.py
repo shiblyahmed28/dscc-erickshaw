@@ -1,0 +1,118 @@
+# ruff: noqa: RUF001
+"""X10.5: the rule engine — language, small talk, audiences, the threshold, the follow-up chips."""
+
+import pytest
+
+from apps.assistant import engine, services
+from apps.assistant.models import AssistantLog
+from apps.assistant.reply import ANONYMOUS, CITIZEN, OFFICER, Reply
+from apps.core import settings_store
+
+from .conftest import api  # noqa: F401
+
+pytestmark = pytest.mark.django_db
+
+
+def ask(message, user=None, lang=None) -> Reply:
+    return engine.get_engine().answer(message, user, lang, None)
+
+
+def test_the_engine_is_chosen_by_the_setting_and_only_the_rule_engine_exists():
+    assert isinstance(engine.get_engine(), engine.RuleEngine)
+    settings_store.save_current("ASSISTANT_ENGINE", "rule", group="system")
+    assert isinstance(engine.get_engine(), engine.RuleEngine)
+
+
+def test_an_answer_in_english_and_in_bangla_is_a_filled_bank_entry():
+    en = ask("how much is the registration fee")
+    assert en.intent == "bank:fee.reg" and en.lang == "en" and en.audience == ANONYMOUS
+    assert "{" not in en.text and en.confidence >= engine.DEFAULT_MIN_CONFIDENCE
+    bn = ask("নিবন্ধন ফি কত")
+    assert bn.intent == "bank:fee.reg" and bn.lang == "bn"
+    assert "৳" not in bn.text and any("০" <= ch <= "৯" for ch in bn.text)  # Bangla digits
+
+
+def test_the_users_chosen_language_wins_over_the_script_of_the_question():
+    reply = ask("নিবন্ধন ফি কত", lang="en")
+    assert reply.lang == "en" and reply.intent == "bank:fee.reg"
+    assert not any("ঀ" <= ch <= "৿" for ch in reply.text)
+
+
+def test_a_follow_up_is_a_question_the_user_can_press():
+    reply = ask("how do I register my e-rickshaw")
+    assert reply.quick_replies and len(reply.quick_replies) <= 3
+    for chip in reply.quick_replies:
+        assert ask(chip).intent.startswith("bank:"), chip  # each chip leads to an answer
+
+
+def test_greetings_and_thanks_get_a_greeting_and_the_default_questions():
+    hello = ask("hello")
+    assert hello.intent == "greeting" and hello.quick_replies
+    assert ask("ধন্যবাদ").intent == "thanks"
+    assert ask("আসসালামু আলাইকুম").intent == "greeting"
+
+
+@pytest.mark.parametrize("message", ["", "   ", "???", "asdf qwer zxcv", "আজকের আবহাওয়া কেমন"])
+def test_below_the_threshold_it_says_it_did_not_understand_with_three_questions_and_a_hotline(
+    message,
+):
+    reply = ask(message)
+    assert reply.intent == "fallback"
+    assert len(reply.quick_replies) == 3
+    assert "{" not in reply.text and ("hotline" in reply.text or "হটলাইন" in reply.text)
+
+
+def test_the_threshold_is_a_setting():
+    assert ask("how much is the registration fee").intent == "bank:fee.reg"
+    settings_store.save_current("ASSISTANT_MIN_CONFIDENCE", 90, group="system")
+    assert engine.min_confidence() == 90
+    assert ask("how many vehicles can be under one nid").intent == "fallback"  # scores about 58
+    settings_store.save_current("ASSISTANT_MIN_CONFIDENCE", 0, group="system")
+    assert ask("registration").intent != "fallback"
+
+
+def test_a_visitor_who_is_not_signed_in_gets_public_answers_and_is_asked_to_sign_in_for_data(
+    make_citizen,
+):
+    assert ask("what should I do next").intent == "signin"
+    assert ask("what do I owe").intent == "signin"
+    assert ask("how much is the form").intent == "bank:fee.form"
+    assert engine.audience_of(None) == ANONYMOUS
+    assert engine.audience_of(make_citizen()) == CITIZEN
+
+
+def test_an_officer_only_question_is_not_answered_to_a_citizen_or_a_visitor(make_citizen):
+    question = "how do I verify the documents of an application"
+    assert ask(question, make_citizen()).intent == "fallback"
+    assert ask(question).intent == "fallback"
+
+
+def test_an_officer_does_not_get_the_citizen_portals_links(person):
+    officer = person("officer")
+    reply = ask("how do I register my e-rickshaw", officer)
+    assert reply.intent == "bank:reg.how" and reply.links == []
+    assert engine.audience_of(officer) == OFFICER
+    own = ask("how do I verify the documents of an application", officer)
+    assert own.links and own.links[0]["path"] == "/approvals"
+
+
+def test_the_log_keeps_the_intent_but_the_text_only_when_unanswered_and_free_of_personal_data():
+    answered = services.respond(user=None, message="how much is the form", lang=None)
+    row = AssistantLog.objects.get()
+    assert row.intent == answered.intent and row.answered and row.text == ""
+
+    services.respond(user=None, message="zzz qqq xxx", lang=None)
+    unanswered = AssistantLog.objects.get(answered=False)
+    assert unanswered.text == "zzz qqq xxx" and unanswered.audience == "anonymous"
+
+    for secret in (
+        "zzz 1234567890 qqq",  # a NID
+        "zzz 01712345678 qqq",  # a phone number
+        "zzz ০১৭১২৩৪৫৬৭৮ qqq",  # in Bangla digits
+        "zzz 0171-234 5678 qqq",  # split by dashes and spaces
+        "zzz me@example.com qqq",  # an e-mail address
+    ):
+        services.respond(user=None, message=secret, lang=None)
+    stored = list(AssistantLog.objects.filter(answered=False).values_list("text", flat=True))
+    assert sorted(stored) == ["", "", "", "", "", "zzz qqq xxx"]
+    assert not any(any(ch.isdigit() for ch in t) for t in stored)

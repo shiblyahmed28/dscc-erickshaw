@@ -623,3 +623,18 @@ Short step lists for seven roles. Each page named here is in the menu only when 
 3. **Citizen accounts**: search (NID by form), edit details, change the mobile, e-mail or username with a reason, send a reset link, set a temporary password (super admin only), lock or unlock, end all sessions, relink. Each action is audited and the citizen is told.
 4. **Admin → Audit**, **Login events**, **SMS log**: who did what, who signed in, what was sent (one-time codes are never shown).
 5. **Committees** (Administration): form a committee and seat its chair, secretary and members.
+
+## 22. The help assistant (Revision X, X10.5)
+
+A round button at the bottom corner of both portals opens a small chat window, in Bangla by default (the language switch changes it). It answers from a fixed list of questions, **not from an AI**: it can be wrong or say "I did not understand", and it never invents a fee, because every amount comes from the fee table and the settings.
+
+**Citizens** can ask, for example: *আমার পরবর্তী করণীয় কী?* (their real next steps, with a button), *what is the status of APP-2026-000123* (their own application only), *what do I owe*, *show my cases*, *when does my registration expire*, *where is the nearest office*, and any how-to question about registration, fees, documents, renewal, driving and garage licences, fines and appeals. **Staff with the right `assistant.use`** can type a registration number (Bangla or English digits) to find a vehicle in their zones, ask how many tasks are open (`approval.act`), today's counts (`page.dashboard`) and how-to questions.
+
+A visitor who is not signed in gets the public answers only. The chat is limited by `ASSISTANT_RATE` (default 30 a minute); it keeps nothing between visits. Never type a NID or a phone number into it: such a message is answered but its words are not stored.
+
+### 22.1 How to add or fix questions (developer or administrator with repository access)
+1. Read the unanswered questions (permission `assistant.view_log`; `GET /api/v1/assistant/unanswered/`; there is no screen for it yet): the questions people asked that scored under `ASSISTANT_MIN_CONFIDENCE`, most frequent first.
+2. Edit the two bank files **in the same commit**: `backend/apps/assistant/data/qa_bn.json` and `qa_en.json`. An entry is `{"id", "group", "audience": "all|citizen|officer", "q": [asking variants], "a": "answer", "links": [{"label","path"}], "next": [ids of follow-up entries], "task": "handler name"}`. Both files hold the **same ids**; give 3–5 asking variants of different wording.
+3. **Never type a fee, a limit or a date in an answer.** Use `{fee:CODE}`, `{rule:CODE}`, `{setting:KEY}`, `{nid_limit}`, `{city}`, `{city_name}`, `{hotline}`, `{address}`, `{website}`. The tests fail on a typed amount or an unreadable placeholder.
+4. If the new wording uses a word the bank does not know, add it to `data/synonyms.json` (one concept → its spellings in both scripts; a concept of several words is written `a+b`); a polite filler goes to `data/stopwords.json`; a very common word that must not decide a match is lowered in `data/weights.json`.
+5. Add the question to `tests/data/samples_bn.json` / `samples_en.json` (`{"q", "id"}`) and run `docker compose exec backend python -m pytest apps/assistant -q`. At least 90 % of the samples must reach their entry.

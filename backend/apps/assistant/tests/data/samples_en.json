@@ -1,0 +1,206 @@
+[
+ {
+  "q": "what do I need to bring to register my rickshaw",
+  "id": "reg.docs"
+ },
+ {
+  "q": "is registration mandatory for an e rickshaw in dhaka south",
+  "id": "reg.who"
+ },
+ {
+  "q": "how many vehicles can be under one nid",
+  "id": "reg.nid_limit"
+ },
+ {
+  "q": "for how many years does a registration last",
+  "id": "reg.validity"
+ },
+ {
+  "q": "how many working days until DSCC gives an answer",
+  "id": "reg.sla"
+ },
+ {
+  "q": "my application got rejected, can I know why",
+  "id": "reg.rejected"
+ },
+ {
+  "q": "what is the cost to register a 4 seat vehicle",
+  "id": "fee.reg"
+ },
+ {
+  "q": "how much does the form cost",
+  "id": "fee.form"
+ },
+ {
+  "q": "what is the fitness inspection charge",
+  "id": "fee.fitness"
+ },
+ {
+  "q": "how much do I pay every year to renew",
+  "id": "fee.renew"
+ },
+ {
+  "q": "is the plate free of cost",
+  "id": "fee.free"
+ },
+ {
+  "q": "do I get a vat receipt for my payment",
+  "id": "fee.vat"
+ },
+ {
+  "q": "cost of changing ownership to a buyer",
+  "id": "fee.transfer"
+ },
+ {
+  "q": "can I get my money back after paying",
+  "id": "fee.refund"
+ },
+ {
+  "q": "can I pay cash at the office",
+  "id": "pay.counter"
+ },
+ {
+  "q": "what photo should I upload",
+  "id": "doc.photo"
+ },
+ {
+  "q": "is insurance compulsory for the vehicle",
+  "id": "doc.insurance"
+ },
+ {
+  "q": "what does the blue book show",
+  "id": "doc.bluebook"
+ },
+ {
+  "q": "what happens if my vehicle fails the fitness test",
+  "id": "fit.fail"
+ },
+ {
+  "q": "how long does a fitness certificate last",
+  "id": "fit.validity"
+ },
+ {
+  "q": "which speed limit applies to e-rickshaws",
+  "id": "fit.speed"
+ },
+ {
+  "q": "when should I renew my registration each year",
+  "id": "renew.when"
+ },
+ {
+  "q": "what if I pay the renewal after the date",
+  "id": "renew.late"
+ },
+ {
+  "q": "after how many years does the vehicle retire",
+  "id": "renew.economic_life"
+ },
+ {
+  "q": "how can I sell my e-rickshaw to someone",
+  "id": "svc.transfer"
+ },
+ {
+  "q": "my number plate was lost what do I do",
+  "id": "svc.duplicate"
+ },
+ {
+  "q": "why has my vehicle been suspended",
+  "id": "svc.suspend"
+ },
+ {
+  "q": "how do I withdraw my application",
+  "id": "svc.withdraw"
+ },
+ {
+  "q": "who needs a driving licence",
+  "id": "dl.who"
+ },
+ {
+  "q": "steps for the learner permit",
+  "id": "dl.learner"
+ },
+ {
+  "q": "minimum age to get a driving licence",
+  "id": "dl.age"
+ },
+ {
+  "q": "what is the pass mark of the driving exam",
+  "id": "dl.exam"
+ },
+ {
+  "q": "how many times can I retake the driving test",
+  "id": "dl.retake"
+ },
+ {
+  "q": "how to renew a driving licence",
+  "id": "dl.renew"
+ },
+ {
+  "q": "how do I apply for a garage licence",
+  "id": "gar.licence"
+ },
+ {
+  "q": "what documents does a garage owner submit",
+  "id": "gar.docs"
+ },
+ {
+  "q": "what if my garage licence has expired",
+  "id": "gar.expired"
+ },
+ {
+  "q": "how does a company get a manufacturer licence",
+  "id": "mfr.licence"
+ },
+ {
+  "q": "what is the quota of a manufacturer",
+  "id": "mfr.quota"
+ },
+ {
+  "q": "what is a sale code for a chassis",
+  "id": "mfr.sale_code"
+ },
+ {
+  "q": "who pays the fine when the driver is known",
+  "id": "fine.who_pays"
+ },
+ {
+  "q": "how do I pay my traffic fine",
+  "id": "fine.pay"
+ },
+ {
+  "q": "will an unpaid fine stop my renewal",
+  "id": "fine.unpaid_blocks"
+ },
+ {
+  "q": "how do I appeal against a rejection",
+  "id": "appeal.how"
+ },
+ {
+  "q": "my payment failed but money was cut",
+  "id": "pay.failed"
+ },
+ {
+  "q": "how to download the receipt of a payment",
+  "id": "pay.receipt"
+ },
+ {
+  "q": "i forgot my password",
+  "id": "acct.forgot"
+ },
+ {
+  "q": "the verification code never came",
+  "id": "acct.otp"
+ },
+ {
+  "q": "how can I create a new account",
+  "id": "acct.signup"
+ },
+ {
+  "q": "what is the hotline number",
+  "id": "contact.how"
+ },
+ {
+  "q": "what are the office timings",
+  "id": "contact.hours"
+ }
+]

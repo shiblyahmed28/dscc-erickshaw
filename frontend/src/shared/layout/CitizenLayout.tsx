@@ -2,6 +2,7 @@ import { Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { UserMenu } from '@/shared/auth/UserMenu'
 import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
+import { ChatWidget } from '@/features/assistant/components/ChatWidget'
 import { NotificationBell } from '@/features/notify/components/NotificationBell'
 import { Footer } from './Footer'
 import { Logo } from './Logo'
@@ -12,7 +13,7 @@ export function CitizenLayout() {
   const { t } = useTranslation('common')
   useDocumentTitle(t('portal.citizen'))
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-20 print:pb-0">
       <header className="flex items-center gap-3 bg-top px-4 py-3 text-top-ink">
         <Logo className="size-10" />
         <h1 className="m-0 flex-1 text-lg font-semibold">{t('portal.citizen')}</h1>
@@ -24,6 +25,7 @@ export function CitizenLayout() {
         <Outlet />
       </main>
       <Footer />
+      <ChatWidget portal="citizen" />
     </div>
   )
 }

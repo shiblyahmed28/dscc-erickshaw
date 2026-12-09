@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.garage",
     "apps.citizen",
     "apps.mobile",
+    "apps.assistant",
 ]
 
 MIDDLEWARE = [

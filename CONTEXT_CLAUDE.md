@@ -90,6 +90,7 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 - `.tools/`, the git hook and running containers keep absolute paths (this bit us after a folder rename; fixed 30 Nov). If the checkout folder is renamed: `make up` from the new folder, and rebuild `.tools/` (move it away, then `make setup-dev`).
 - Never edit a committed migration without asking (hard rule 12).
 - **Demo data (X10.4):** `seed_demo` (`core/demo_data/`, compose profile `demo`, `make demo-seed`); demo mobiles `013000…` are never texted while `ALLOW_DEMO_SEED` is on; citizen accounts are made by an on-commit task before the seed reaches them.
+- **Help assistant (X10.5):** `apps/assistant` — `RuleEngine` (`engine.py`) behind `Engine` (`reply.py`), banks `data/qa_{bn,en}.json` (same ids, answers hold placeholders, never typed values), `synonyms/stopwords/weights.json`, `matcher.py` (idf overlap + difflib), data intents `intents_citizen.py` / `intents_officer.py` (reuse the pages' selectors), `AssistantLog` (text kept only for an unanswered question with no long number or e-mail). API `POST /assistant/message/` (public, throttled `ASSISTANT_RATE`), `GET /assistant/unanswered/` (`assistant.view_log`). Widget: `frontend/src/features/assistant`, in both layouts (officer: `<Can perm="assistant.use">`). Add a question: MANUALS.md §22.
 - **Starter data (X9.2):** `core/management/commands/seed_starter.py` loads the demo data set through the real workflow (`make seed-starter`; dev only; ADR-X80).
 - **Next step (X9.4):** `apps/citizen/next_actions.next_action(app)` is the only place that says what happens next (list, tracker, dashboard, officer panel, e-mails); API field `next_step`. A new `ApplicationState` needs a row in `STATE_MAP` (a test fails otherwise).
 - **Citizen accounts (X9.3):** officer page `/citizen-accounts`, backend `apps/citizen/account_admin*.py`, routes `/api/v1/iam/citizen-accounts/`. Keycloak first, DB second, undo on failure (ADR-X78); the realm needs `editUsernameAllowed=true` (`make kc-config` on an existing server). Audience `ACCOUNT_HOLDER` for its four events.
@@ -119,6 +120,13 @@ Entry template (written by `/handoff`):
 - **Done:** guide, `infra/vm/`, `scripts/vm/`, `make up-rehearsal` / `e2e-prefix`; production bugs fixed (above all `PUBLIC_BASE_URL` never reached the backend). `make ci`, `make e2e` green.
 - **Open:** X10.6 manual tests in `TODO.md`; VM backups and boot unit not installed; next X10.7.
 - **Left alone:** the human's staged `docs/prompts/X10.4-demo-seed-profile.md` and `docs/images/erickshaw.png`. Throwaway volumes `dscc-rehearsal_*`, `dscc-seedtest_*` are kept (the human's choice).
+
+### 2026-12-09 21:00 — account unknown — X10.5 done
+- State: X10.5 done and committed. Backend 3848 passed (93.74 %), frontend 872 passed, build ok, lint/migrations/docs/homepage checks ok; `make hygiene` fails only on the human's staged `docs/images/erickshaw.png` (6 MB, limit 2 MB), so `make ci` as one command could not pass: its other gates were run one by one. `make e2e`: 7 specs fail with "no licensed garage with a free place" (dev DB garages full: 14 of 15 at capacity), the assistant, shell, rbac and homepage specs pass.
+- Last commit: see `git log` (Refs: X10.5).
+- Changed: new app `backend/apps/assistant` (migration `0001_assistant_log`), permission `assistant.view_log` (162 permissions), settings `ASSISTANT_*`, widget in both layouts (5 rem bottom room so the button never covers the footer), ADR-X102, MANUALS §22, CHANGELOG `[X10.5]`.
+- Next: `/subphase X10.7` (Sonnet); the human first decides about the PNG and the full dev garages.
+- Traps: the matcher reads the banks and synonym files in `apps/assistant/data/`: a new question needs both languages and a sample (MANUALS §22); a typed fee in an answer fails a test. The human's staged `docs/images/erickshaw.png` and `docs/prompts/X10.4-demo-seed-profile.md` stay uncommitted.
 
 ### 2026-12-09 04:45 — account unknown — X10.4 done; X10.6 started
 - State: X10.4 done (`make ci` 3694 / 860, 93.67 %; `make e2e` 76). X10.5 skipped by the human. X10.6 in progress, **uncommitted** (STATUS "In progress"), its tests not run.

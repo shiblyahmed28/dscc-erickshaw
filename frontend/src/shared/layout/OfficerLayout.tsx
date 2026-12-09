@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { OFFICER_MENU, type MenuGroup, type MenuItem } from '@/apps/officer/menu'
 import { MenuModule } from '@/features/modules/components/MenuModule'
 import { useCollapsed } from '@/features/modules/components/useCollapsed'
+import { ChatWidget } from '@/features/assistant/components/ChatWidget'
+import { Can } from '@/shared/auth/Can'
 import { useAccess } from '@/shared/auth/useAccess'
 import { useMe } from '@/shared/auth/useMe'
 import { ApprovalBadge } from '@/features/approvals/components/ApprovalBadge'
@@ -97,7 +99,7 @@ export function OfficerLayout() {
   return (
     <div className="grid min-h-screen grid-cols-[240px_minmax(0,1fr)] max-[820px]:grid-cols-1">
       <Sidebar groups={OFFICER_MENU} />
-      <div className="flex min-h-screen flex-col">
+      <div className="flex min-h-screen flex-col pb-20 print:pb-0">
         <header className="print:hidden sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-top px-6 py-2.5 text-top-ink">
           <h1 className="m-0 flex-1 text-lg font-semibold">{title ?? t('portal.officer')}</h1>
           <GlobalSearch />
@@ -111,6 +113,9 @@ export function OfficerLayout() {
         <div className="print:hidden">
           <Footer />
         </div>
+        <Can perm="assistant.use">
+          <ChatWidget portal="officer" />
+        </Can>
       </div>
     </div>
   )

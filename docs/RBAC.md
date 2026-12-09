@@ -317,7 +317,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 155 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 156 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 14 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
@@ -338,15 +338,16 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 23 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 161 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 162 |
 
-### Permissions (161) and the default roles that hold them
+### Permissions (162) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
 | Code | Module | Kind | Name | Default roles |
 | --- | --- | --- | --- | --- |
 | `assistant.use` | administration | ACTION | Use assistant | auditor, case_officer, cro, dscc_admin, finance_officer, officer, police_admin, police_countersigner, police_inspector |
+| `assistant.view_log` | administration | ACTION | View the assistant's unanswered questions | dscc_admin |
 | `audit.view` | administration | ACTION | View audit data | auditor, dscc_admin |
 | `citizen_account.edit_login` | administration | ACTION | Change a citizen's login details | dscc_admin |
 | `citizen_account.edit_profile` | administration | ACTION | Edit a citizen's personal details | dscc_admin |
@@ -514,7 +515,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 <!-- BEGIN GENERATED: rbac_endpoints -->
 
-127 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `assistant.use`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.chassis`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
+128 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `assistant.use`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.chassis`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
 
 | Permission | API operations |
 | --- | --- |
@@ -530,6 +531,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `approval.act` | POST `/api/v1/workflow/applications/{pk}/documents/{doc_id}/verify/`<br>POST `/api/v1/workflow/applications/{pk}/recheck/`<br>POST `/api/v1/workflow/applications/{pk}/registration-area/`<br>POST `/api/v1/workflow/applications/{pk}/verify-link/`<br>POST `/api/v1/workflow/approval-tasks/{pk}/approve/`<br>POST `/api/v1/workflow/approval-tasks/{pk}/claim/`<br>POST `/api/v1/workflow/approval-tasks/{pk}/clarify/`<br>POST `/api/v1/workflow/approval-tasks/{pk}/reject/`<br>POST `/api/v1/workflow/approval-tasks/{pk}/release/`<br>POST `/api/v1/workflow/approval-tasks/{pk}/return/` |
 | `approval.escalate` | POST `/api/v1/workflow/approval-tasks/{pk}/escalate/`<br>GET `/api/v1/workflow/approval-tasks/{pk}/escalation-targets/` |
 | `approval.reassign` | GET `/api/v1/workflow/approval-tasks/{pk}/reassign-targets/`<br>POST `/api/v1/workflow/approval-tasks/{pk}/reassign/` |
+| `assistant.view_log` | GET `/api/v1/assistant/unanswered/` |
 | `audit.view` | GET `/api/v1/core/audit-logs/`<br>GET `/api/v1/core/audit-logs/{pk}/`<br>GET `/api/v1/iam/login-events/` |
 | `booking.manage` | POST `/api/v1/police/bookings/{pk}/cancel/`<br>POST `/api/v1/police/bookings/{pk}/claim/`<br>POST `/api/v1/police/bookings/{pk}/confirm/`<br>POST `/api/v1/police/bookings/{pk}/no-show/`<br>POST `/api/v1/police/bookings/{pk}/reschedule/` |
 | `case.manage` | GET `/api/v1/enforcement/cases/`<br>GET `/api/v1/enforcement/cases/{pk}/`<br>POST `/api/v1/enforcement/cases/{pk}/forward-to-court/`<br>POST `/api/v1/enforcement/cases/{pk}/settle/`<br>POST `/api/v1/enforcement/cases/{pk}/withdraw/`<br>GET `/api/v1/enforcement/evidence/`<br>GET `/api/v1/enforcement/evidence/{pk}/`<br>GET `/api/v1/enforcement/history/` |
