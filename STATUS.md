@@ -2,6 +2,17 @@
 
 > Updated at the end of every sub-phase and phase, and before any session stops with unfinished work. Read after `CONTEXT_CLAUDE.md`. Keep it short (session log: last 10). History before Revision X: [`docs/archive/STATUS-before-X.md`](docs/archive/STATUS-before-X.md).
 
+## Progress at a glance (updated 2026-12-10)
+
+| Part | Done | Left | Where it runs |
+| --- | --- | --- | --- |
+| **Web system** (API, citizen portal, officer portal, field PWA, homepage) | **Revision X: 38 of 38 sub-phases** (X0–X9, audited) **+ X10: 6 of 7** (X10.1–X10.6; X10.5 also had its follow-up) | **X10.7** real SMS and OTP test; optional **X10.8** homepage redesign and **X11** final review; the human's manual tests; the X10.1 ★ independent review and `/audit-phase X10` at the end of X10 | Dev stack on the laptop. The demonstration VM `https://spectrumbd.net/erickshaw/` runs the older commit `b38798a`: X10.5 and its follow-up are **not deployed yet** |
+| **Mobile app** (`mobileapp/`, Flutter, Android first) | **7 of 16 sub-phases built:** M0.1–M0.3, M1.1–M1.3 (audited) and M2.1 (built; its full gate is not finished) | M2.1 gate, then M2.2, M3.1–M3.3, M4.1–M4.3, M5.1, M6.1; the 📱 phone checks are the human's | Emulator only; a test APK for the live server is on the laptop (`mobileapp/dist/`, git-ignored). Nothing tried on a real phone yet |
+
+**Web, last full gates (2026-12-10, on `aece7cb`):** `make ci` green as one command (backend 3851 passed, 4 skipped, coverage 93.74 %; frontend 876 passed; build ok) and `make e2e` 79 passed. **Mobile, 2026-12-10:** `make mobile-check` green (format, analyze, 107 tests).
+
+**What the mobile app can do today:** sign in as an officer or a citizen (Keycloak, wrong-role screen, sign-out), switch Bangla/English, set the server, **officer:** scan a QR or type a token, open vehicle/owner/driver profiles with photos and unpaid fines, **file a traffic case** with photos. **Not yet:** officer home, search, my cases and tasks (M2.2); every citizen screen after sign-in (sign-up, home, applications, payments and fines, registration, driving and garage applications, vehicles and licences); release build; live-server sync test.
+
 ## Temporary setting to change later
 
 **TEMPORARY, change before go-live (ADR-X93, the human, 2026-12-08):** the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`) is **ON in the dev database**, for full end-to-end demonstrations in one sitting. Switch it off in the System settings screen; details in TODO.md "Remove or switch off before go-live". The slot-list part of it came after commit `a56f781` and was checked with targeted tests only (109 passed), at the human's request: no full `make ci` or `make e2e` since.
@@ -11,7 +22,7 @@
 | | |
 | --- | --- |
 | Current phase | **H1 Public homepage** (built and **committed** 2026-12-05 as `d0363c8`; the human's manual tests and `make ci` are the gate) · **X8 Reports and notifications** (X8.1 and X8.2 built; the phase audit **deferred** by the human) · **X7 Garage and charging licence is 3/3 — the phase is complete and audited** (tag `phase-X7-audited`) · **X6 Driving licence is 3/3 — the phase is complete and audited** (tag `phase-X6-audited`) · progress **`Revision X: 36/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
-| Last completed sub-phase | **X10.5** (2026-12-09) — help assistant without an AI model, citizen and officer, Bangla and English (ADR-X102; migration `assistant/0001`). Before it **X10.6** (2026-12-09) — VM deployment guide, rehearsal, and the deployment itself to `https://spectrumbd.net/erickshaw/` (ADR-X99–X101). No migration. |
+| Last completed sub-phase | **X10.5** (2026-12-09, follow-up and full gates 2026-12-10) — help assistant without an AI model, citizen and officer, Bangla and English, now also on the homepage and with an admin screen for unanswered questions (ADR-X102; migration `assistant/0001`). Before it **X10.6** (2026-12-09) — VM deployment guide, rehearsal, and the deployment itself to `https://spectrumbd.net/erickshaw/` (ADR-X99–X101). No migration. |
 | Previous sub-phase | **X10.6** (2026-12-09) — VM deployment guide and deployment (ADR-X99–X101). |
 | In progress | **Mobile app M2.1** (2026-12-09): built and committed, full `make ci` and `make e2e` still to pass — resume from `mobileapp/INSTRUCTIONS.md` §0. X10.5 is built and committed (see Last completed). A **demonstration** runs on the VM (`DEPLOY.md`), upgraded to commit `b38798a` for the mobile app. |
 | **Next sub-phase** | **Master (X):** **X10.7** real SMS and OTP test (`docs/prompts/X10.7-real-sms-otp-test.md`). **Mobile (Phase M):** M0.1 and M0.2 are safe any time. |
@@ -118,7 +129,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 | X9 Final check and documents | **done (4/4: X9.1, X9.3, X9.4, X9.2)** — tags `phase-X9`, `revision-X`; audited 2026-12-08 (`phase-X9-audited`) | exit check 2026-12-08: `make ci` green (backend 3540 passed, coverage 93.57 %, frontend 831), `make e2e` 69 passed twice |
 | X10 Hardening, demo data, deployment | **in progress (6/7: X10.1–X10.6; tags `x10.3-audited`, `x10.6`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X10_PLAYBOOK_ADDITIONS.md` (to merge into the playbook) |
 | X10.8 / X11 (optional) | **not started** — homepage redesign; final review (blocks F0–F6) | independent of X10.1–X10.7; X11 last |
-| **Mobile app (Phase M, citizens and officers)** | **not started (0/16)** — M0–M6; built with Claude Code only; own memory in `mobileapp/STATUS.md` and `mobileapp/TODO.md`; on `master`, one session at a time, taking turns with X10 | `/m-audit M<n>` per phase; order in TODO.md "Order of X10 and the mobile app" |
+| **Mobile app (Phase M, citizens and officers)** | **in progress (7/16 built: M0.1–M1.3 audited, M2.1 built with its gate open)** — M0–M6; built with Claude Code only; own memory in `mobileapp/STATUS.md` and `mobileapp/TODO.md`; on `master`, one session at a time, taking turns with X10 | `/m-audit M<n>` per phase; order in TODO.md "Order of X10 and the mobile app" |
 
 Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`…`phase-3`, `phase-R2`…`phase-R5`, `phase-W1`…`phase-W7(-audited)`, `phase-W8-audited`, `pre-X`.
 

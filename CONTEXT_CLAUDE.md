@@ -115,6 +115,12 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-10 01:30 — account unknown — progress made visible (docs only)
+- State: documents only. `STATUS.md` has a new "Progress at a glance" table (web: Revision X 38/38 + X10 6/7; mobile: 7/16 built, M2.1 gate open); `mobileapp/STATUS.md` has "What works today"; the stale "mobile not started (0/16)" row is corrected; `TODO.md` carries one progress line.
+- Last commit: see `git log` (the commit after `aece7cb`). Checked: `make mobile-check` green (107 tests). The VM still runs `b38798a`.
+- Next: `/subphase X10.7` (web) or `/m-subphase M2.1` (finish its gate, then M2.2).
+- Traps: the mobile app is in `mobileapp/` on `master`; `origin/mobileapp` (one docs commit saying "build on branch mobileapp") was deliberately not merged.
+
 ### 2026-12-10 00:50 — account unknown — X10.5 checked against its prompt and completed
 - State: done. The three gaps are built (contact link on the fallback, homepage FAQ chat `homepage/js/assistant.js`, officer screen *Assistant questions*). **`make ci` green as one command** (backend 3851 / 4 skipped / 93.74 %, frontend 876, build) and **`make e2e` 79 passed**.
 - Last commit: see `git log` (Refs: X10.5). Changed: `engine.py` fallback, `features/assistant` (page, link handling), homepage files, `.pre-commit-config.yaml` (the human's PNG exempt from the 2 MB hook), docs.

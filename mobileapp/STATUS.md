@@ -6,10 +6,20 @@
 | --- | --- |
 | Phase | M2 Officer work |
 | Next sub-phase | M2.1: finish the full gate; then M2.2 — Officer: home, search, my cases, tasks |
-| Progress | 6/16 done; M2.1 built, gate not finished |
+| Progress | **7 of 16 built** — 6 done and audited (M0.1–M1.3), M2.1 built with its gate not finished; 9 not started (M2.2, M3.1–M4.3, M5.1, M6.1) |
 | Last commit | `feat(mobile): officer files a case (gate not finished)` (M2.1) |
 | Starts after | Revision X Phase 9 (tag `revision-X`) |
 | In progress | M2.1: `make ci` and `make e2e` still to pass. How to resume: `INSTRUCTIONS.md` §0 |
+
+## What works today (checked 2026-12-10: `make mobile-check` green, 107 tests; run on the emulator only)
+
+| Area | Built | Not built yet |
+| --- | --- | --- |
+| Both roles | Theme, Bangla and English, server settings (`local` and `live` flavors), sign-in through Keycloak, session, sign-out, wrong-role screen | — |
+| Officer | QR scan and typed token, recent scans, vehicle/owner/driver profiles with photos, offences and filing a case with photos (M2.1) | Home, search, my cases, tasks (M2.2) |
+| Citizen | Sign-in only | Sign-up and home (M3.1), applications tracker (M3.2), payments and fines (M3.3), e-rickshaw registration (M4.1), driving and garage applications (M4.2), vehicles, licences, services (M4.3) |
+| Release | Debug APKs (`local`, `live`) | Release build and phone test (M5.1), live-server sync test (M6.1) |
+| Server side (`backend/apps/mobile/`) | `/mobile/health/`, `/me/`, `/scan/`, `/profile/…`, `/files/…`, offences and case filing | Endpoints for M2.2 (drafts in `docs/drafts/M2.2/`) and the citizen screens |
 
 ## Standing instruction (the human, 2026-12-09)
 
@@ -38,6 +48,7 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 
 ## Session log (newest first)
 
+- 2026-12-10 — Checked from the web side: the app is on `master` in `mobileapp/` (not on a branch named `mobile`; `origin/mobile` stops at X10.4, `origin/mobileapp` holds one docs commit that says to build on that branch and was **not** merged, ADR-M11 on `master` is a different decision). `make mobile-check` green (107 tests). Status tables above refreshed. Nothing else changed.
 - 2026-12-09 — Stopped at the human's request. M2.1 committed with targeted tests only; the full gate was interrupted (2111 passed, 1 error in an old person test that passes alone). M2.2 server drafts saved in `docs/drafts/M2.2/`.
 - 2026-12-09 — The live server (`https://spectrumbd.net/erickshaw/`) was upgraded to `b38798a` (M0.3–M1.3) so the human can sign in from a phone; backup on the server `backups/vm/20261209_092540`. Test APK: `mobileapp/dist/dscc-erickshaw-live-m1.apk` (git-ignored). Checked: health, the app clients' settings, the app opening the live sign-in page. Signing in on live is the human's check.
 - 2026-12-09 — M2.1 built: offences, case preview and filing with photos, once per key; profiles show the cases and unpaid fines. M1 audited (driver licence row added, API format corrected).
