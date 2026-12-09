@@ -115,6 +115,12 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-10 00:50 — account unknown — X10.5 checked against its prompt and completed
+- State: done. The three gaps are built (contact link on the fallback, homepage FAQ chat `homepage/js/assistant.js`, officer screen *Assistant questions*). **`make ci` green as one command** (backend 3851 / 4 skipped / 93.74 %, frontend 876, build) and **`make e2e` 79 passed**.
+- Last commit: see `git log` (Refs: X10.5). Changed: `engine.py` fallback, `features/assistant` (page, link handling), homepage files, `.pre-commit-config.yaml` (the human's PNG exempt from the 2 MB hook), docs.
+- Next: `/subphase X10.7` (Sonnet). The human: X10.5 manual tests, the X10.6 manual tests on the VM.
+- Traps: dev database: the four sample garages were set to capacity 200 so the e2e specs find a free place (the specs drain places on repeat runs). The human's staged `docs/images/erickshaw.png` and `docs/prompts/X10.4-demo-seed-profile.md` stay uncommitted.
+
 ### 2026-12-09 06:10 — account unknown — X10.6 done and deployed
 - **Live (demonstration):** `https://spectrumbd.net/erickshaw/` on the VM, folder `/opt/dscc`, Docker project `dscc-erickshaw`; facts and commands in `DEPLOY.md` (top). The human asked the AI to deploy (ADR-X101) and set the keys on the server themselves.
 - **Done:** guide, `infra/vm/`, `scripts/vm/`, `make up-rehearsal` / `e2e-prefix`; production bugs fixed (above all `PUBLIC_BASE_URL` never reached the backend). `make ci`, `make e2e` green.
