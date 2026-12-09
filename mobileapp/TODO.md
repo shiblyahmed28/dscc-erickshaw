@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M0.2
+**Current sub-phase:** M0.3
 
 ## Phase M0 Setup
 
@@ -25,23 +25,23 @@ Prompt: `docs/prompts/M0.1-tools-and-empty-app.md`
 - **Bugs found / fixed / open:** none
 - **Manual test:** M0.1-6 seen by Claude on the emulator `Medium_Phone_API_37.0` (Android 17, headless): green screen with the name, no errors in the log. **Waiting for the human** to confirm on a phone (`LOCAL_TEST_MANUAL.md` §5).
 
-### [ ] M0.2 — Theme, Bangla and English, app shell, server settings (Sonnet 5.5)
+### [x] M0.2 — Theme, Bangla and English, app shell, server settings (Sonnet 5.5)
 
 Prompt: `docs/prompts/M0.2-theme-languages-shell.md`
 
-- [ ] **M0.2-1** Fonts bundled; Bangla renders correctly; no Google Fonts at runtime.
-- [ ] **M0.2-2** Colours and components match the mockup.
-- [ ] **M0.2-3** All visible texts in both ARB files; Bangla default; English switch remembered.
-- [ ] **M0.2-4** Citizen and officer shells with the right tabs; officer has the gold centre scan button.
-- [ ] **M0.2-5** Server settings presets; values saved; Test connection shows a clear result.
-- [ ] **M0.2-6** Flavors `local` (HTTP allowed) and `live` (HTTPS only) build and run.
+- [x] **M0.2-1** Fonts bundled; Bangla renders correctly; no Google Fonts at runtime.
+- [x] **M0.2-2** Colours and components match the mockup.
+- [x] **M0.2-3** All visible texts in both ARB files; Bangla default; English switch remembered.
+- [x] **M0.2-4** Citizen and officer shells with the right tabs; officer has the gold centre scan button.
+- [x] **M0.2-5** Server settings presets; values saved; Test connection shows a clear result.
+- [x] **M0.2-6** Flavors `local` (HTTP allowed) and `live` (HTTPS only) build and run.
 - [ ] **M0.2-7** 📱 Screens look right on a 360×640 phone with large system font.
-- [ ] **M0.2-8** `make mobile-check` passes.
+- [x] **M0.2-8** `make mobile-check` passes.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Sonnet 5.5, 2026-12-09 / not yet (checked by `/m-audit M0`)
+- **Gaps:** sign-in and sign-up are placeholders (M1.1, M3.1), with a "look around" button that M1.1 removes; the Android launch screen is still white until M5.1; dark theme later.
+- **Bugs found / fixed / open:** none open
+- **Manual test:** seen by Claude on the emulator (role chooser; server settings and officer tabs at 360×640 with large text; the `live` build's server screen). **Waiting for the human** to check on a phone (M0.2-7).
 
 ### [ ] M0.3 — Backend: two mobile Keycloak clients and the `/mobile` API base (Opus 5.5)
 

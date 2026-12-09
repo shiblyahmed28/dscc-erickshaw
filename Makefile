@@ -276,6 +276,8 @@ api-types: ## Regenerate frontend API types (needs backend + frontend running)
 FLUTTER ?= flutter
 ADB ?= $(shell command -v adb 2>/dev/null || echo $(HOME)/Android/Sdk/platform-tools/adb)
 MOBILE_RUN = cd mobileapp && bash ../infra/scripts/full-speed.sh
+# `local` (a laptop, HTTP allowed) or `live` (HTTPS only): make mobile-run FLAVOR=live
+FLAVOR ?= local
 
 mobile-get: ## Mobile: fetch the Dart packages
 	$(MOBILE_RUN) $(FLUTTER) pub get
@@ -286,10 +288,10 @@ mobile-check: ## Mobile: format check, analyze (no issues allowed) and tests
 	$(MOBILE_RUN) $(FLUTTER) test
 
 mobile-run: ## Mobile: build and start the app on the connected phone or emulator
-	$(MOBILE_RUN) $(FLUTTER) run
+	$(MOBILE_RUN) $(FLUTTER) run --flavor $(FLAVOR)
 
 mobile-apk-debug: ## Mobile: build the debug APK
-	$(MOBILE_RUN) $(FLUTTER) build apk --debug
+	$(MOBILE_RUN) $(FLUTTER) build apk --debug --flavor $(FLAVOR)
 
 mobile-devices: ## Mobile: list the connected phones and emulators
 	$(ADB) devices -l

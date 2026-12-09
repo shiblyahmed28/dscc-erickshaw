@@ -2,6 +2,12 @@
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
+## [M0.2] 2026-12-09
+- **Added:** the theme and shared widgets of `UI_GUIDE.md`; Noto Sans/Serif Bengali bundled; Bangla (default) and English texts; Bangla digits, lakh grouping, money and dates as on the web; the role chooser, both tab shells, settings and server settings with "Test connection"; the API client with the server's error shape; flavors `local` (HTTP allowed) and `live` (HTTPS only).
+- **Changed:** `make mobile-run` and `mobile-apk-debug` build the `local` flavor (`FLAVOR=live` for the other).
+- **Fixed:** the app had no internet permission outside debug builds (added).
+- **Gaps:** see `TODO.md` M0.2.
+
 ## [M0.1] 2026-12-09
 - **Added:** the Flutter project `dscc_erickshaw` (Android, application id `bd.gov.dscc.erickshaw`, label "DSCC ই-রিকশা"), the allowed packages, the folder tree of `STRUCTURE.md`, the green start screen with its widget tests, and `make mobile-get / mobile-check / mobile-run / mobile-apk-debug / mobile-devices / mobile-reverse / mobile-logs`.
 - **Changed:** Material widgets come from `material_ui` (ADR-M11).

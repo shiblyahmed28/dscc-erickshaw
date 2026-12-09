@@ -15,7 +15,7 @@
   - Citizens get it from Keycloak client `citizen-mobile`; officers from `officer-mobile`.
   - Crossed use returns 403 `WRONG_APP_ROLE`.
 - **Headers:** `Accept-Language: bn|en`, `X-App-Version`. Case creation also sends `Idempotency-Key`.
-- **Errors:** `{code, message_bn, message_en, fields?}`. Show the message as sent; never replace a neutral refusal with something more specific.
+- **Errors:** `{type, code, message_bn, message_en, errors?, data?, request_id}` (root `docs/API.md`). Show the message as sent; never replace a neutral refusal with something more specific.
 - **Privacy:** NIDs and mobile numbers only in POST bodies.
 - **Data:** citizens get only their own; officers get full data, no masking.
 
@@ -23,8 +23,8 @@
 
 | Item | Value |
 | --- | --- |
-| API base | `https://spectrumbd.net/erickshaw/api/v1` (to confirm) |
-| Keycloak issuer | (copy from `.well-known/openid-configuration` on the VM) |
+| API base | `https://spectrumbd.net/erickshaw/api/v1` (answered 2026-12-09; app sign-in not tested yet) |
+| Keycloak issuer | `https://spectrumbd.net/erickshaw/auth/realms/dscc` (read from `.well-known` 2026-12-09; app sign-in not tested yet) |
 | QR URL form | `https://spectrumbd.net/erickshaw/officer/q/<token>` (to confirm) |
 
 ## Shared

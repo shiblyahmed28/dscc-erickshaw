@@ -30,6 +30,17 @@ android {
         versionName = flutter.versionName
     }
 
+    // ADR-M07: `local` may use plain HTTP (a laptop); `live` is HTTPS only.
+    flavorDimensions += "server"
+    productFlavors {
+        create("local") {
+            dimension = "server"
+        }
+        create("live") {
+            dimension = "server"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

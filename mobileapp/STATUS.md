@@ -5,9 +5,9 @@
 | | |
 | --- | --- |
 | Phase | M0 Setup |
-| Next sub-phase | M0.2 — Theme, Bangla and English, app shell, server settings |
-| Progress | 1/16 |
-| Last commit | `chore(mobile): empty Flutter app and make targets` (M0.1) |
+| Next sub-phase | M0.3 — Backend: two mobile Keycloak clients and the `/mobile` API base |
+| Progress | 2/16 |
+| Last commit | `feat(mobile): theme, languages, app shell and server settings` (M0.2) |
 | Starts after | Revision X Phase 9 (tag `revision-X`) |
 | In progress | — |
 
@@ -19,7 +19,7 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 
 | Phase | Sub-phases | Status | Audit |
 | --- | --- | --- | --- |
-| M0 Setup | M0.1, M0.2, M0.3 | in progress (M0.1 done) | — |
+| M0 Setup | M0.1, M0.2, M0.3 | in progress (M0.1, M0.2 done) | — |
 | M1 Login and officer scan | M1.1, M1.2, M1.3 | not started | — |
 | M2 Officer work | M2.1, M2.2 | not started | — |
 | M3 Citizen basics | M3.1, M3.2, M3.3 | not started | — |
@@ -38,5 +38,6 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 
 ## Session log (newest first)
 
+- 2026-12-09 — M0.2 built: theme and widgets, bundled Bangla fonts, bn/en texts, both shells, server settings with a connection test, `local` and `live` flavors; `make mobile-check` green (58 tests), both APKs built. The live server answered the test (no app service yet).
 - 2026-12-09 — M0.1 built: the empty app, the folders, seven `make mobile-*` targets; `make mobile-check` green (2 tests), debug APK built, app seen on the emulator.
 - 2026-12-07 — pack installed; nothing built.

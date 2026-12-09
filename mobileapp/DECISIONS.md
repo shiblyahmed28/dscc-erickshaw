@@ -14,3 +14,5 @@
 | ADR-M10 | 2026-12-07 | Android first; iOS later | Most users have Android phones |
 | ADR-M11 | 2026-12-09 | Material widgets come from the `material_ui` package, which `flutter create` adds (not on the AGENTS §5 list); the unused `cupertino_icons` is removed | Flutter 3.50 deprecates `package:flutter/material.dart`, and `flutter analyze` must report no issues |
 | ADR-M12 | 2026-12-09 | Android `namespace` is `bd.gov.dscc.erickshaw`, the same as the application id; the login redirect scheme is set now | One name everywhere; `flutter_appauth` does not build without the redirect placeholder (the redirect itself is M1.1) |
+| ADR-M13 | 2026-12-09 | The `live` flavor starts on `https://spectrumbd.net/erickshaw/`, offers only that preset and refuses `http://` addresses; both flavors share the application id | Real users never see laptop settings; one login redirect scheme serves both |
+| ADR-M14 | 2026-12-09 | The generated `app_localizations*.dart` files are not committed (`flutter pub get` writes them) | Generated files are never edited by hand and would only add noise |
