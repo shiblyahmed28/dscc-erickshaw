@@ -10,7 +10,9 @@ repos:
       - id: check-json
       - id: check-added-large-files
         args: ["--maxkb=2048"]
-        exclude: ^docs/(legal|geo/source)/.*\.pdf$
+        # the human's source artwork for the homepage redesign (X10.8) and the app icon (M5.1):
+        # one 6 MB picture is kept as it is; every other file stays under 2 MB
+        exclude: ^(docs/(legal|geo/source)/.*\.pdf|docs/images/erickshaw\.png)$
       - id: detect-private-key
       - id: check-merge-conflict
       - id: mixed-line-ending
