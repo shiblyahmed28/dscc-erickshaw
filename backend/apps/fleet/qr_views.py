@@ -45,7 +45,7 @@ class QrResolveThrottle(_RateInSeconds):
         return self.cache_format % {"scope": self.scope, "ident": str(request.user.pk)}
 
 
-def _log(request: Request, token: str, result: str, target_type: str = "") -> None:
+def log_resolution(request: Request, token: str, result: str, target_type: str = "") -> None:
     QrResolution.objects.create(
         user=cast(User, request.user),
         token=token[:32],
@@ -65,15 +65,15 @@ class QrResolveView(APIView):
         user = cast(User, request.user)
         row = QrToken.objects.filter(token=token, revoked_at__isnull=True).first()
         if row is None or row.target_id is None:
-            _log(request, token, "NOT_FOUND")
+            log_resolution(request, token, "NOT_FOUND")
             return Response({"result": "NOT_FOUND"}, status=404)
         if user.user_type != "STAFF":
-            _log(request, token, "CITIZEN", row.target_type)
+            log_resolution(request, token, "CITIZEN", row.target_type)
             return Response({"result": "CITIZEN"})
         if not user_has_permission(user, "profile.view_via_qr"):
-            _log(request, token, "NOT_ALLOWED", row.target_type)
+            log_resolution(request, token, "NOT_ALLOWED", row.target_type)
             return Response({"result": "NOT_ALLOWED"}, status=403)
-        _log(request, token, "OK", row.target_type)
+        log_resolution(request, token, "OK", row.target_type)
         path = PATHS[QrTargetType(row.target_type)]
         # X4.1 (ADR-X37): a police officer's division scope opens no vehicle profile, but they
         # may file a case about the plate they scanned: take them to the form instead of a 404

@@ -1,22 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/signed_in_client.dart';
 import '../../core/auth/auth_gateway.dart';
 import '../../core/auth/session.dart';
+import '../../core/config/app_config.dart';
 import '../../core/config/preferences.dart';
 import '../../core/models/me.dart';
+import '../officer/scan/recent_scans.dart';
 
 String clientIdFor(AppRole role) =>
     role == AppRole.officer ? 'officer-mobile' : 'citizen-mobile';
 
 /// Sign-in, the saved session and "who am I".
 class AuthRepository {
-  const AuthRepository(this._gateway, this._session, this._client);
+  const AuthRepository(this._gateway, this._session, this._client, this._prefs);
 
   final AuthGateway _gateway;
   final Session _session;
   final ApiClient _client;
+  final SharedPreferences _prefs;
 
   /// Opens the sign-in page, then keeps the tokens.
   Future<void> signIn({
@@ -59,6 +63,13 @@ class AuthRepository {
   }
 
   Future<void> forget() => _session.clear();
+
+  /// On sign-out: what the officer scanned does not stay on the phone.
+  Future<void> forgetScans() async {
+    for (final key in _prefs.getKeys().toList()) {
+      if (key.startsWith(recentScansPrefix)) await _prefs.remove(key);
+    }
+  }
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -66,5 +77,6 @@ final authRepositoryProvider = Provider<AuthRepository>(
     ref.watch(authGatewayProvider),
     ref.watch(sessionProvider),
     ref.watch(apiClientProvider),
+    ref.watch(sharedPreferencesProvider),
   ),
 );

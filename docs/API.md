@@ -633,6 +633,9 @@ Citizens use `/citizen/…`; officers use this thin API (`mobileapp/API.md`). Th
 | --- | --- | --- |
 | `GET /mobile/health/` | none (public) | `{"status":"ok","service":"dscc-mobile"}` |
 | `GET /mobile/me/` | signed in | `user_type`, `id`, `name_bn/en`, `designation_bn/en`, `organisation {kind,name_bn,name_en}`, `roles[]`, `flags {can_scan, can_file_case, can_search, can_view_tasks}` (all false for citizens) |
+| `POST /mobile/scan/` `{qr}` | `profile.view_via_qr` | M1.2. Any `…/q/<token>` address or the token. `target_type` VEHICLE, OWNER or LICENCE, `target_id`, `summary {title_bn/en, subtitle_bn/en, status{code,label_bn,label_en,colour}|null}` (never more than the officer may open on the web). 400 `BAD_QR`, 404 `UNKNOWN_QR`, 410 `REVOKED_QR`; 60 a minute; logs `ops_qr_resolution`, and `ops_field_scan` (`FIELD_APP`) for plates |
+| `GET /mobile/profile/<vehicle\|person\|licence>/<id>/` | the web's page permission and scope per type | M1.3. `type, id, title_bn/en, subtitle_bn/en, photo_file_id, status, alerts[{level,text_bn,text_en}], sections[{key,title_bn,title_en,rows[{label_bn,label_en,value_bn,value_en,link?{type,id}}]}], actions{file_case}`. Whoever may file a case but cannot open the vehicle gets plate and button only |
+| `GET /mobile/files/<id>/` | a profile page permission or `document.view`, then `core.files.can_access` | M1.3. A picture's bytes (`Cache-Control: private, no-store`); anything else 404 |
 
 ## National NID hub (X2.6; outside this API)
 
@@ -700,7 +703,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-692 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+695 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### citizen
 
@@ -1284,8 +1287,11 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 | Path | Method | Access |
 | --- | --- | --- |
+| `/api/v1/mobile/files/{pk}/` | GET | `page.vehicles` or `page.fitness` or `page.enforcement` or `page.owners` or `page.drivers` or `page.licences` or `violation.record` or `document.view` |
 | `/api/v1/mobile/health/` | GET | public |
 | `/api/v1/mobile/me/` | GET | IsAuthenticated |
+| `/api/v1/mobile/profile/{kind}/{pk}/` | GET | `page.vehicles` or `page.fitness` or `page.enforcement` or `page.owners` or `page.drivers` or `page.licences` or `violation.record` |
+| `/api/v1/mobile/scan/` | POST | `profile.view_via_qr` |
 
 ### notify
 

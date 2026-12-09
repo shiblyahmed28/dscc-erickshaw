@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -76,6 +78,19 @@ class ApiClient {
       _send(() => dio.patch<Object?>(path, data: body));
 
   Future<Object?> delete(String path) => _send(() => dio.delete<Object?>(path));
+
+  /// A file's bytes, with the same sign-in as every other call.
+  Future<Uint8List> bytes(String path) async {
+    try {
+      final response = await dio.get<List<int>>(
+        path,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return Uint8List.fromList(response.data ?? const []);
+    } on DioException catch (e) {
+      throw ApiError.fromDio(e);
+    }
+  }
 
   Future<Object?> _send(Future<Response<Object?>> Function() call) async {
     try {

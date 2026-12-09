@@ -13,6 +13,18 @@ Entry template:
 ### Known gaps
 ```
 
+## [M1.3] — 2026-12-09 — Officer profiles (mobile app)
+### Added
+- `GET /api/v1/mobile/profile/<vehicle|person|licence>/<id>/` (the web's profile data and scope, bilingual sections and warnings) and `GET /api/v1/mobile/files/<id>/` (a picture's bytes under `core.files.can_access`).
+### Database (migrations: none)
+
+## [M1.2] — 2026-12-09 — Officer QR scan (mobile app)
+### Added
+- `POST /api/v1/mobile/scan/`, over the web QR resolver's permission (`profile.view_via_qr`), rate limit and logs; messages `BAD_QR`, `UNKNOWN_QR`, `REVOKED_QR`.
+### Changed
+- `fleet.qr_views._log` is now `log_resolution`, shared by both.
+### Database (migrations: none)
+
 ## [M0.3] — 2026-12-09 — The server part of the mobile app
 ### Added
 - Keycloak clients `officer-mobile` (reused, now enabled) and `citizen-mobile`, PKCE, redirect `bd.gov.dscc.erickshaw:/oauthredirect`; `GET /api/v1/mobile/health/` and `/mobile/me/`; 403 `WRONG_APP_ROLE`; development-only `KEYCLOAK_EXTRA_ISSUERS`.

@@ -7519,6 +7519,23 @@ export interface paths {
         patch: operations["manufacturing_speedometers_partial_update"];
         trace?: never;
     };
+    "/api/v1/mobile/files/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /mobile/files/<id>/``: the bytes of a photo the officer may see. */
+        get: operations["mobile_files_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mobile/health/": {
         parameters: {
             query?: never;
@@ -7547,6 +7564,46 @@ export interface paths {
         get: operations["mobile_me_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/profile/{kind}/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /mobile/profile/<vehicle|person|licence>/<id>/``: each builder applies the web's
+         *     permission and scope for its type.
+         */
+        get: operations["mobile_profile_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/scan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /mobile/scan/``: where a scanned QR leads. Staff only (a citizen has no role that
+         *     holds the permission), at the web resolver's rate.
+         */
+        post: operations["mobile_scan_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16856,6 +16913,24 @@ export interface components {
             readonly status: string;
             readonly editable: boolean;
         };
+        ScanInput: {
+            /** @description The QR's text, or its token */
+            qr: string;
+        };
+        ScanResult: {
+            /** @description VEHICLE, OWNER or LICENCE */
+            target_type: string;
+            /** Format: uuid */
+            target_id: string;
+            summary: components["schemas"]["ScanSummary"];
+        };
+        ScanSummary: {
+            title_bn: string;
+            title_en: string;
+            subtitle_bn: string;
+            subtitle_en: string;
+            status: components["schemas"]["Status"] | null;
+        };
         /**
          * @description * `ALL` - All of the organisation
          *     * `OP_ZONE` - Operating zones
@@ -17218,6 +17293,13 @@ export interface components {
          * @enum {string}
          */
         StateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN" | "APP_FEE_DUE" | "FORM_OPEN" | "SUBMITTED" | "UNDER_VERIFICATION" | "UNDER_COMMITTEE_REVIEW" | "VISIT_SCHEDULED" | "EXAM_SCHEDULED" | "EXAM_PASSED" | "EXAM_FAILED" | "AWAITING_DECISION" | "LICENCE_FEE_DUE" | "AWAITING_ISSUE" | "ISSUED";
+        Status: {
+            code: string;
+            label_bn: string;
+            label_en: string;
+            /** @description green, amber, red, grey or blue */
+            colour: string;
+        };
         /**
          * @description * `OPEN` - Voting
          *     * `DECIDED` - Decided
@@ -31003,6 +31085,27 @@ export interface operations {
             };
         };
     };
+    mobile_files_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     mobile_health_retrieve: {
         parameters: {
             query?: never;
@@ -31037,6 +31140,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MobileMe"];
+                };
+            };
+        };
+    };
+    mobile_profile_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+        };
+    };
+    mobile_scan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["ScanInput"];
+                "multipart/form-data": components["schemas"]["ScanInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanResult"];
                 };
             };
         };

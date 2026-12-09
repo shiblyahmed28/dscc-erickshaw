@@ -7,6 +7,7 @@ import '../helpers.dart';
 const _routes = [
   '/role',
   '/wrong-role',
+  '/o/profile/vehicle/v-1',
   '/signup',
   '/settings',
   '/settings/server',

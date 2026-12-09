@@ -1,15 +1,25 @@
 from typing import Any, cast
 
+from django.http import Http404, HttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.permissions import HasPermission
+from apps.fleet.qr_views import QrResolveThrottle, log_resolution
 from apps.iam.models import User
 
-from . import selectors
-from .serializers import HealthSerializer, MobileMeSerializer
+from . import files, profiles, scan, selectors
+from .serializers import (
+    HealthSerializer,
+    MobileMeSerializer,
+    ProfileSerializer,
+    ScanInputSerializer,
+    ScanResultSerializer,
+)
 
 
 class HealthView(APIView):
@@ -31,3 +41,50 @@ class MeView(APIView):
     @extend_schema(responses=MobileMeSerializer)
     def get(self, request: Request) -> Response:
         return Response(selectors.me(cast(User, request.user)))
+
+
+class ScanView(APIView):
+    """``POST /mobile/scan/``: where a scanned QR leads. Staff only (a citizen has no role that
+    holds the permission), at the web resolver's rate."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": scan.PERMISSION}
+    throttle_classes = [QrResolveThrottle]
+
+    @extend_schema(request=ScanInputSerializer, responses=ScanResultSerializer)
+    def post(self, request: Request) -> Response:
+        body = ScanInputSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        return Response(
+            scan.resolve(
+                actor=request.user,
+                text=body.validated_data["qr"],
+                log=lambda token, result, target: log_resolution(request, token, result, target),
+            )
+        )
+
+
+class ProfileView(APIView):
+    """``GET /mobile/profile/<vehicle|person|licence>/<id>/``: each builder applies the web's
+    permission and scope for its type."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": profiles.PERMISSIONS}
+
+    @extend_schema(responses=ProfileSerializer)
+    def get(self, request: Request, kind: str, pk: str) -> Response:
+        builder = profiles.BUILDERS.get(kind)
+        if builder is None:
+            raise Http404
+        return Response(builder(request.user, pk))
+
+
+class PhotoView(APIView):
+    """``GET /mobile/files/<id>/``: the bytes of a photo the officer may see."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": (*profiles.PERMISSIONS, "document.view")}
+
+    @extend_schema(responses={200: OpenApiTypes.BINARY})
+    def get(self, request: Request, pk: str) -> HttpResponse:
+        return files.photo(request.user, pk)

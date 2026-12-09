@@ -65,5 +65,20 @@
   "otherAccount": "অন্য অ্যাকাউন্টে লগইন করুন",
   "greeting": "আসসালামু আলাইকুম, {name}",
   "designation": "পদবি",
-  "organisation": "সংস্থা"
+  "organisation": "সংস্থা",
+  "scanHint": "প্লেট বা কার্ডের কিউআর ফ্রেমের মধ্যে ধরুন",
+  "typeToken": "টোকেন লিখুন",
+  "tokenLabel": "টোকেন বা লিংক",
+  "openRecord": "খুলুন",
+  "torch": "টর্চ",
+  "scanAgain": "আবার স্ক্যান করুন",
+  "notOurQr": "এটি এই সিস্টেমের কিউআর কোড নয়।",
+  "looking": "খোঁজা হচ্ছে…",
+  "cameraDenied": "কিউআর স্ক্যান করতে ক্যামেরার অনুমতি দিন।",
+  "cameraError": "ক্যামেরা চালু করা গেল না।",
+  "openAppSettings": "অ্যাপ সেটিংস খুলুন",
+  "profileVehicle": "যানবাহন",
+  "profilePerson": "ব্যক্তি",
+  "profileLicence": "লাইসেন্স",
+  "fileCase": "মামলা দিন"
 }

@@ -135,12 +135,14 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> signOut() async {
     await _repository.signOut();
+    await _repository.forgetScans();
     state = const AuthSignedOut();
   }
 
   /// The saved server address changed: that session belongs elsewhere.
   Future<void> serverChanged() async {
     await _repository.forget();
+    await _repository.forgetScans();
     state = const AuthSignedOut();
   }
 }

@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M1.2
+**Current sub-phase:** M2.1
 
 ## Phase M0 Setup
 
@@ -80,44 +80,44 @@ Prompt: `docs/prompts/M1.1-login-both-roles.md`
 - [x] **M1.1-8** `make mobile-check` passes.
 
 - **Built / checked by:** Claude Sonnet 5.5, 2026-12-09 (the prompt suggests Opus) / not yet (checked by `/m-audit M1`)
-- **Gaps:** officer sign-in with the authenticator code was not tried (needs a staff password and phone); a signed-out phone keeps the browser's own cookies, not a Keycloak session.
+- **Gaps:** a signed-out phone keeps the browser's own cookies, not a Keycloak session.
 - **Bugs found / fixed / open:** none open.
-- **Manual test:** on the emulator with an invented citizen account on the local server: sign-in opened the citizen home with the name (M1.1-1), the session survived a force-stop (M1.1-3), sign-out returned to the role screen and the next sign-in asked for the password again, a citizen account chosen as officer got the wrong-role screen and "continue as a citizen" worked, no token in the log. **Waiting for the human:** M1.1-1 and -3 on a phone, and M1.1-2.
+- **Manual test:** on the emulator with an invented citizen account on the local server: sign-in opened the citizen home with the name (M1.1-1), the session survived a force-stop (M1.1-3), sign-out returned to the role screen and the next sign-in asked for the password again, a citizen account chosen as officer got the wrong-role screen and "continue as a citizen" worked, no token in the log. Later the same day (during M1.2) a temporary officer set up the authenticator and signed in, reaching the officer home (M1.1-2). **Waiting for the human:** M1.1-1, -2 and -3 on a phone.
 
-### [ ] M1.2 — Officer: scan the QR and open the profile (Sonnet 5.5)
+### [x] M1.2 — Officer: scan the QR and open the profile (Sonnet 5.5)
 
 Prompt: `docs/prompts/M1.2-officer-scan-qr.md`
 
-- [ ] **M1.2-1** Endpoint resolves demo QRs, logs both tables, errors as documented, officers only.
-- [ ] **M1.2-2** Parser handles localhost, `/officer/q/`, spectrumbd.net URLs and bare tokens.
+- [x] **M1.2-1** Endpoint resolves demo QRs, logs both tables, errors as documented, officers only.
+- [x] **M1.2-2** Parser handles localhost, `/officer/q/`, spectrumbd.net URLs and bare tokens.
 - [ ] **M1.2-3** 📱 Scanning a printed or on-screen QR opens the profile header within about 2 seconds.
-- [ ] **M1.2-4** Typing a token works.
-- [ ] **M1.2-5** No double calls after one detection.
-- [ ] **M1.2-6** Camera denied path works.
-- [ ] **M1.2-7** `make test-be` and `make mobile-check` pass.
+- [x] **M1.2-4** Typing a token works.
+- [x] **M1.2-5** No double calls after one detection.
+- [x] **M1.2-6** Camera denied path works.
+- [x] **M1.2-7** `make test-be` and `make mobile-check` pass.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Sonnet 5.5, 2026-12-09 / not yet (checked by `/m-audit M1`)
+- **Gaps:** reading a printed QR with the camera was not tried (the headless emulator cannot show one); no location is sent with a scan yet; recent scans are stored and shown from M2.2.
+- **Bugs found / fixed / open:** fixed before the commit, both seen on the emulator: the aiming frame and torch lay over the camera-refused message; the typed-token button touched the round scan button. None open.
+- **Manual test:** on the emulator with a temporary local officer (removed afterwards): camera refused → explanation and buttons; camera allowed → live picture with the frame; a real plate token typed → plate, registration number and status. **Waiting for the human:** M1.2-3 with a real phone and a printed QR.
 
-### [ ] M1.3 — Officer: vehicle, person and licence profiles (Sonnet 5.5)
+### [x] M1.3 — Officer: vehicle, person and licence profiles (Sonnet 5.5)
 
 Prompt: `docs/prompts/M1.3-officer-profiles.md`
 
-- [ ] **M1.3-1** Three profile types in the documented format, full NID and mobile.
-- [ ] **M1.3-2** Same permission and scope as the web.
-- [ ] **M1.3-3** "চালক নেই" when no driver.
-- [ ] **M1.3-4** Alerts for the listed conditions.
-- [ ] **M1.3-5** Generic renderer (no per-type layout code except the header).
-- [ ] **M1.3-6** Links open linked profiles; photo loads with the token.
-- [ ] **M1.3-7** Case button only with the flag.
-- [ ] **M1.3-8** `make test-be` and `make mobile-check` pass.
+- [x] **M1.3-1** Three profile types in the documented format, full NID and mobile.
+- [x] **M1.3-2** Same permission and scope as the web.
+- [x] **M1.3-3** "চালক নেই" when no driver.
+- [x] **M1.3-4** Alerts for the listed conditions.
+- [x] **M1.3-5** Generic renderer (no per-type layout code except the header).
+- [x] **M1.3-6** Links open linked profiles; photo loads with the token.
+- [x] **M1.3-7** Case button only with the flag.
+- [x] **M1.3-8** `make test-be` and `make mobile-check` pass.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Sonnet 5.5, 2026-12-09 / not yet (checked by `/m-audit M1`)
+- **Gaps:** the case button opens a "coming soon" page until M2.1; no accident or case detail pages yet (M2.2); a vehicle's chassis photos are not shown, only its first current photo.
+- **Bugs found / fixed / open:** fixed before the commit: on a small screen with large text the header photo pushed the warnings below the fold (photo now beside the title). None open.
+- **Manual test:** on the emulator with a temporary local officer: scan → vehicle profile ("চালক নেই", NID and mobile in full) → owner link → person profile, and a photo loaded through `/mobile/files/`. **Waiting for the human:** the prompt's §10 on a phone.
 
 ### Phase M1 audit
 

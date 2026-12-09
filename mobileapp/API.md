@@ -38,9 +38,9 @@
 
 | Method and path | Sub-phase | Status |
 | --- | --- | --- |
-| `POST /mobile/scan/` `{qr}` | M1.2 | PLANNED |
-| `GET /mobile/profile/<vehicle\|person\|licence>/<id>/` | M1.3 | PLANNED |
-| `GET /mobile/files/<id>/` | M1.3 | PLANNED |
+| `POST /mobile/scan/` `{qr}` | M1.2 | REAL |
+| `GET /mobile/profile/<vehicle\|person\|licence>/<id>/` | M1.3 | REAL |
+| `GET /mobile/files/<id>/` | M1.3 | REAL |
 | `GET /mobile/offences/?subject_type=` | M2.1 | PLANNED |
 | `POST /mobile/cases/preview/` | M2.1 | PLANNED |
 | `POST /mobile/cases/` (multipart, `Idempotency-Key`) | M2.1 | PLANNED |

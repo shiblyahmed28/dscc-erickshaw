@@ -4,7 +4,9 @@ import 'package:dscc_erickshaw/core/auth/token_store.dart';
 import 'package:dscc_erickshaw/core/config/app_config.dart';
 import 'package:dscc_erickshaw/core/models/me.dart';
 import 'package:dscc_erickshaw/core/router/app_router.dart';
+import 'package:dscc_erickshaw/core/theme/app_theme.dart';
 import 'package:dscc_erickshaw/features/auth/auth_controller.dart';
+import 'package:dscc_erickshaw/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,3 +84,15 @@ void smallPhone(WidgetTester tester) {
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
+
+/// One widget with the app's theme and Bangla texts, without the app.
+Widget localized(Widget child) => MaterialApp(
+  theme: buildAppTheme(),
+  locale: const Locale('bn'),
+  supportedLocales: AppLocalizations.supportedLocales,
+  localizationsDelegates: const [
+    AppLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  home: Scaffold(body: child),
+);

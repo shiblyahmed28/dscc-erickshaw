@@ -36,3 +36,72 @@ class MobileMeSerializer(serializers.Serializer):
     organisation = OrganisationSerializer(allow_null=True)
     roles = RoleSerializer(many=True)
     flags = FlagsSerializer()
+
+
+class ScanInputSerializer(serializers.Serializer):
+    qr = serializers.CharField(max_length=500, help_text="The QR's text, or its token")
+
+
+class StatusSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    label_bn = serializers.CharField()
+    label_en = serializers.CharField()
+    colour = serializers.CharField(help_text="green, amber, red, grey or blue")
+
+
+class ScanSummarySerializer(serializers.Serializer):
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    subtitle_bn = serializers.CharField(allow_blank=True)
+    subtitle_en = serializers.CharField(allow_blank=True)
+    status = StatusSerializer(allow_null=True)
+
+
+class ScanResultSerializer(serializers.Serializer):
+    target_type = serializers.CharField(help_text="VEHICLE, OWNER or LICENCE")
+    target_id = serializers.UUIDField()
+    summary = ScanSummarySerializer()
+
+
+class AlertSerializer(serializers.Serializer):
+    level = serializers.CharField(help_text="red or amber")
+    text_bn = serializers.CharField()
+    text_en = serializers.CharField()
+
+
+class LinkSerializer(serializers.Serializer):
+    type = serializers.CharField(help_text="vehicle, person or licence")
+    id = serializers.UUIDField()
+
+
+class RowSerializer(serializers.Serializer):
+    label_bn = serializers.CharField()
+    label_en = serializers.CharField()
+    value_bn = serializers.CharField()
+    value_en = serializers.CharField()
+    link = LinkSerializer(required=False)
+
+
+class SectionSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    rows = RowSerializer(many=True)
+
+
+class ProfileActionsSerializer(serializers.Serializer):
+    file_case = serializers.BooleanField()
+
+
+class ProfileSerializer(serializers.Serializer):
+    type = serializers.CharField()
+    id = serializers.UUIDField()
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    subtitle_bn = serializers.CharField(allow_blank=True)
+    subtitle_en = serializers.CharField(allow_blank=True)
+    photo_file_id = serializers.UUIDField(allow_null=True)
+    status = StatusSerializer(allow_null=True)
+    alerts = AlertSerializer(many=True)
+    sections = SectionSerializer(many=True)
+    actions = ProfileActionsSerializer()

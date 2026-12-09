@@ -3,6 +3,10 @@
 from .i18n import bn_digits
 
 MESSAGES: dict[str, tuple[str, str]] = {
+    # M1.2: the officer app's QR scan
+    "BAD_QR": ("এটি এই সিস্টেমের কিউআর কোড নয়।", "This is not a QR code of this system."),
+    "UNKNOWN_QR": ("এই কিউআর কোডটি পাওয়া যায়নি।", "This QR code was not found."),
+    "REVOKED_QR": ("এই কিউআর কোডটি বাতিল করা হয়েছে।", "This QR code has been revoked."),
     "validation": ("প্রদত্ত তথ্য সঠিক নয়।", "The submitted data is invalid."),
     "not_authenticated": ("অনুগ্রহ করে লগইন করুন।", "Authentication is required."),
     "authentication_failed": ("লগইন তথ্য সঠিক নয়।", "Authentication failed."),

@@ -23,3 +23,10 @@
 | ADR-M19 | 2026-12-09 | No `/login` screen: the role screen opens Keycloak's page with the role's client | One step fewer; Keycloak's page is the form |
 | ADR-M20 | 2026-12-09 | A saved session is used only while the server settings point at the same sign-in server; changing the server signs out; Android backup is off | Tokens of one server mean nothing at another, and must not travel to a new phone |
 | ADR-M21 | 2026-12-09 | Without network at start-up the saved session is kept and a retry is offered; only the sign-in server's refusal ends it | An officer in a dead spot should not have to type the password again |
+| ADR-M22 | 2026-12-09 | The scan endpoint and the `can_scan` flag use `profile.view_via_qr`, the web resolver's permission, not `scan.perform` | One rule for web and app; the prompt asks for the resolver's permission |
+| ADR-M23 | 2026-12-09 | The scan header is bilingual (`title_bn/en`, `subtitle_bn/en`) and never holds more than the officer may open on the web: outside their view a plate shows its number only | Root rules 3 and 9; police still need the plate to file a case |
+| ADR-M24 | 2026-12-09 | A plate writes `ops_field_scan`; an owner card or licence writes only `ops_qr_resolution` | A card is not a vehicle seen on the road, and would count as an unknown QR |
+| ADR-M25 | 2026-12-09 | `geolocator` is added now for "open app settings" (and for the case location in M2.1); recent scans are kept per officer and wiped on sign-out | An allowed package; names must not stay on a handed-over phone |
+| ADR-M26 | 2026-12-09 | Profile values are sent ready to show in both languages (`value_bn`, `value_en`; dates `dd-mm-yyyy`, Bangla digits in `value_bn`) | The app draws any section without knowing its meaning |
+| ADR-M27 | 2026-12-09 | Photos come through `/mobile/files/<id>/` as bytes, decided by `core.files.can_access`, pictures only, never cached on disk | The phone need not reach the file store, and gets no shareable link |
+| ADR-M28 | 2026-12-09 | M1.2 and M1.3 are committed together | Their app code shares files; one full run covers both |

@@ -72,5 +72,20 @@
         "type": "String"
       }
     }
-  }
+  },
+  "scanHint": "Hold the QR of the plate or card inside the frame",
+  "typeToken": "Type the token",
+  "tokenLabel": "Token or link",
+  "openRecord": "Open",
+  "torch": "Torch",
+  "scanAgain": "Scan again",
+  "notOurQr": "This is not a QR code of this system.",
+  "looking": "Looking it up…",
+  "cameraDenied": "Allow the camera to scan QR codes.",
+  "cameraError": "The camera did not start.",
+  "openAppSettings": "Open app settings",
+  "profileVehicle": "Vehicle",
+  "profilePerson": "Person",
+  "profileLicence": "Licence",
+  "fileCase": "File a case"
 }

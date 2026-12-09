@@ -8,7 +8,7 @@ from apps.iam.serializers import MeSerializer
 
 # The app shows a button when the flag is true; the API behind the button checks again.
 FLAG_PERMISSIONS: dict[str, tuple[str, ...]] = {
-    "can_scan": ("scan.perform",),
+    "can_scan": ("profile.view_via_qr",),  # what ``/mobile/scan/`` checks (ADR-M22)
     "can_file_case": ("violation.record",),
     "can_search": ("page.owners", "page.drivers", "page.vehicles", "page.applications"),
     "can_view_tasks": ("page.approvals",),

@@ -9,11 +9,14 @@ import '../../features/citizen/home/citizen_home_screen.dart';
 import '../../features/citizen/citizen_shell.dart';
 import '../../features/officer/home/officer_home_screen.dart';
 import '../../features/officer/officer_shell.dart';
+import '../../features/officer/profile/profile_screen.dart';
+import '../../features/officer/scan/scan_screen.dart';
 import '../../features/placeholder_screen.dart';
 import '../../features/role/role_screen.dart';
 import '../../features/settings/server_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../l10n/app_localizations.dart';
+import '../models/scan_result.dart';
 import 'auth_redirect.dart';
 
 StatefulShellBranch _tab(
@@ -54,6 +57,24 @@ GoRouter buildRouter({
     GoRoute(path: '/role', builder: (_, _) => const RoleScreen()),
     GoRoute(path: '/wrong-role', builder: (_, _) => const WrongRoleScreen()),
     GoRoute(
+      path: '/o/profile/:type/:id',
+      builder: (_, state) => ProfileScreen(
+        type: ProfileType.values.byName(state.pathParameters['type']!),
+        id: state.pathParameters['id']!,
+        summary: state.extra as ScanSummary?,
+      ),
+    ),
+    // the case form arrives in M2.1
+    GoRoute(
+      path: '/o/profile/:type/:id/case',
+      builder: (_, _) => Builder(
+        builder: (context) => PlaceholderScreen(
+          title: AppLocalizations.of(context).fileCase,
+          icon: Icons.gavel,
+        ),
+      ),
+    ),
+    GoRoute(
       path: '/signup',
       builder: (context, _) => PlaceholderScreen(
         title: AppLocalizations.of(context).signUp,
@@ -85,7 +106,7 @@ GoRouter buildRouter({
       branches: [
         _screen('/o/home', const OfficerHomeScreen()),
         _tab('/o/search', (l) => l.navSearch, Icons.search),
-        _tab('/o/scan', (l) => l.navScan, Icons.qr_code_scanner),
+        _screen('/o/scan', const ScanScreen()),
         _tab('/o/cases', (l) => l.navCases, Icons.gavel),
         _tab('/o/more', (l) => l.navMore, Icons.menu, settings: true),
       ],

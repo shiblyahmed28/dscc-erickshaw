@@ -2,6 +2,15 @@
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
+## [M1.3] 2026-12-09
+- **Added:** `GET /mobile/profile/<type>/<id>/` and `/mobile/files/<id>/`; the profile screen with warnings, sections, links, photo, pull to refresh and the case button.
+- **Gaps:** see `TODO.md` M1.3.
+
+## [M1.2] 2026-12-09
+- **Added:** `POST /mobile/scan/`; the officer scan screen (camera, torch, typed token), the record header, recent scans, the camera-refused help.
+- **Changed:** `can_scan` follows `profile.view_via_qr` (ADR-M22).
+- **Gaps:** see `TODO.md` M1.2.
+
 ## [M1.1] 2026-12-09
 - **Added:** sign-in for citizens and officers (Keycloak in the browser, PKCE), kept session, one shared refresh on 401, sign-out, the wrong-role screen, the signed-in name on both home screens, error texts by status.
 - **Removed:** the placeholder sign-in screen and its "look around" button; the tests that used it now sign in through a fake.
