@@ -40,7 +40,11 @@ TEXT = {
         "This answer uses your own records. Please sign in and ask again.",
     ),
     "signin_label": ("সাইন ইন", "Sign in"),
+    "contact_label": ("যোগাযোগ", "Contact"),
 }
+# a path under ``/pages/`` is a page of the public homepage (a full page load, not a portal route)
+CONTACT_PATH = "/pages/contact.html"
+CONTACT_ENTRY = "contact.how"
 DEFAULT_QUESTIONS: dict[str, tuple[str, ...]] = {
     ANONYMOUS: ("reg.how", "fee.overview", "contact.how"),
     CITIZEN: ("next.steps", "pay.dues", "fee.overview"),
@@ -199,9 +203,18 @@ class RuleEngine(Engine):
         for question in self._defaults(language, audience):
             if question not in picks:
                 picks.append(question)
+        links: list[dict[str, str]] = []
+        if audience == OFFICER:
+            # the homepage's contact page is on the citizen origin and may not be reachable from
+            # the officer portal: the officer gets the contact answer as a suggested question
+            contact = self._questions([CONTACT_ENTRY], language, audience)
+            picks = [q for q in picks if q not in contact][: SUGGESTIONS - 1] + contact
+        else:
+            links = [{"label": _text("contact_label", language), "path": CONTACT_PATH}]
         return Reply(
             bank.fill(_text("fallback", language), language),
             quick_replies=picks[:SUGGESTIONS],
+            links=links,
             intent="fallback",
             confidence=round(ranked[0].score) if ranked else 0,
         )

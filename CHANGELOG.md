@@ -13,6 +13,16 @@ Entry template:
 ### Known gaps
 ```
 
+## [X10.5 follow-up] — 2026-12-09 — The three gaps found when X10.5 was checked against its prompt
+### Added
+- **Contact link on "I did not understand".** The fallback reply of a visitor and a citizen now carries a "যোগাযোগ" / "Contact" link to the homepage's contact page (`/pages/contact.html`; the widget opens it as a plain link under the deployment prefix). An officer gets the contact answer as the third suggested question instead (the homepage may be on another origin than the officer portal).
+- **Homepage FAQ mode.** `homepage/js/assistant.js` (loaded by `site.js` once the content is ready; same origin, no framework, text set with `textContent`) opens the same chat for a visitor who is not signed in; links map to the homepage or the citizen portal. Strings in `content/bn.json` and `en.json` (`assistant.*`); styles in `site.css`; the corner button leaves the footer's last line free.
+- **Screen for the unanswered questions:** officer menu *Assistant questions* (`/admin/assistant-questions`, permission `assistant.view_log`, DSCC admin and super admin): totals, share answered, the questions with a count.
+### Checks
+- Backend `apps/assistant` 96 passed (3 new: fallback link for visitor and citizen in both languages, officer chip); frontend 876 passed (4 new); `make lint` clean; `make homepage-check` ok; e2e `assistant.spec.ts` (3, one new for the homepage) and `homepage.spec.ts` (11) passed. Full `make ci` not re-run for this follow-up (see STATUS).
+### Gaps
+- No browser walk of the new screen by the human yet; the officer fallback has no link by design (two-origin deployments).
+
 ## [X10.5] — 2026-12-09 — Help chatbot without an AI model (citizen and officer, Bangla and English)
 ### Added
 - `apps/assistant`: an `Engine` interface and the `RuleEngine` (`ASSISTANT_ENGINE=rule`); language detection (the user's choice wins), a normaliser (Bangla digits, spelling variants, stemming, synonyms, stop words), a matcher (idf overlap with a `difflib` ratio, a typing-mistake correction) and two banks of **140 questions** each (same ids; fees, limits and city words are placeholders read from the fee table, rules and settings).
@@ -27,7 +37,7 @@ Entry template:
 ### Database (migrations: assistant/0001_assistant_log)
 - New table `assistant_assistantlog` (intent, confidence, matched id, language, audience, answered, text ≤ 300 kept only for an unanswered question with no long number or e-mail).
 ### Gaps
-- The homepage FAQ widget (optional in the prompt) is not built. The bank is edited as JSON by a developer; no screen for it (out of scope).
+- ~~The homepage FAQ widget is not built~~ built in the follow-up above. The bank is edited as JSON by a developer; no screen for it (out of scope).
 - Accuracy is measured on 51 sample questions per language written by the same hand as the bank (51/51 both); a real set of questions from the log will be harder. Re-measure after the first weeks of use.
 ### Bugs
 - Open, not from this sub-phase: 7 e2e specs (`channels`, `citizen-apply`, `counter-payments`, `enforcement-qr`, `fitness-renewal`, `fitness`, `fleet`) fail on a dev database whose garages are full. Found and fixed while building: the floating button covered the footer's theme switch; the fleet search read a plate with a Bangla conjunct (`দক্ষিণ`) as a chassis number, so the assistant retries with the plate's letter and digit groups (the fleet search is unchanged); an anonymous "what should I do next" matched the public accident entry, so a visitor's question is ranked against the citizen entries too and answered with a sign-in hint.

@@ -77,6 +77,7 @@ const NotificationsPage = lazy(() => import('@/features/notify/pages/Notificatio
 const NotificationMatrixPage = lazy(() => import('@/features/notify/pages/NotificationMatrixPage'))
 const SmsOutboxPage = lazy(() => import('@/features/notify/pages/SmsOutboxPage'))
 const SmsLogPage = lazy(() => import('@/features/notify/pages/SmsLogPage'))
+const UnansweredPage = lazy(() => import('@/features/assistant/pages/UnansweredPage'))
 const CitizenAccountsPage = lazy(
   () => import('@/features/citizenAccounts/pages/CitizenAccountsPage'),
 )
@@ -196,6 +197,12 @@ export const routes: RouteObject[] = [
       },
       guarded('admin/audit', 'page.audit', <AuditLogPage />, 'nav:item.audit'),
       guarded('admin/sms-log', 'notification.sms_log_view', <SmsLogPage />, 'nav:item.smsLog'),
+      guarded(
+        'admin/assistant-questions',
+        'assistant.view_log',
+        <UnansweredPage />,
+        'nav:item.assistantLog',
+      ),
       guarded('users', 'page.users', <UsersPage />, 'nav:item.users'),
       guarded(
         'citizen-accounts',

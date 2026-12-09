@@ -62,6 +62,24 @@ def test_below_the_threshold_it_says_it_did_not_understand_with_three_questions_
     assert "{" not in reply.text and ("hotline" in reply.text or "হটলাইন" in reply.text)
 
 
+@pytest.mark.parametrize(("lang", "label"), [("bn", "যোগাযোগ"), ("en", "Contact")])
+def test_the_fallback_of_a_visitor_and_a_citizen_has_a_contact_link(make_citizen, lang, label):
+    for user in (None, make_citizen()):
+        reply = ask("asdf qwer zxcv", user, lang)
+        assert reply.intent == "fallback" and len(reply.quick_replies) == 3
+        assert reply.links == [{"label": label, "path": engine.CONTACT_PATH}]
+
+
+def test_the_fallback_of_an_officer_offers_the_contact_answer_as_a_question_not_a_link(person):
+    officer = person("officer")
+    reply = ask("asdf qwer zxcv", officer, "en")
+    assert reply.intent == "fallback" and reply.links == []
+    assert len(reply.quick_replies) == 3
+    assert reply.quick_replies[-1] == engine.bank.by_id("en")[engine.CONTACT_ENTRY].questions[0]
+    # and that question really is answered by the contact entry
+    assert ask(reply.quick_replies[-1], officer, "en").intent == "bank:contact.how"
+
+
 def test_the_threshold_is_a_setting():
     assert ask("how much is the registration fee").intent == "bank:fee.reg"
     settings_store.save_current("ASSISTANT_MIN_CONFIDENCE", 90, group="system")

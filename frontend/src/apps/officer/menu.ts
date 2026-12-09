@@ -652,6 +652,15 @@ const GROUPS: GroupDefinition[] = [
         phase: 'X8.2',
         ready: true,
       },
+      {
+        // X10.5: the questions the help assistant could not answer
+        key: 'assistantLog',
+        path: '/admin/assistant-questions',
+        icon: MessageSquare,
+        permission: 'assistant.view_log',
+        phase: 'X10.5',
+        ready: true,
+      },
     ],
   },
 ]

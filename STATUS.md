@@ -156,6 +156,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-09 | X10.5 follow-up | Checked against the prompt: fallback contact link, homepage FAQ widget, unanswered-questions screen built; assistant backend 96, frontend 876, e2e assistant + homepage green; full `make ci` not re-run |
 | 2026-12-09 | X10.5 (done) | Help assistant built (rule engine, 2 banks of 140, data intents, log, widget); matcher 51/51; two bugs of mine found by the suites and fixed (leaked reply fields, footer overlap); hygiene and 7 e2e specs blocked by environment (TODO.md) |
 | 2026-12-09 | Mobile app: M0.1–M1.3 done and on the live server; M2.1 committed with targeted tests only. Resume: `mobileapp/INSTRUCTIONS.md` §0. |
 | 2026-12-09 | X10.6 (done) | Guide, rehearsal, production bugs fixed; deployed to 36.255.69.12 by IP, then moved to `https://spectrumbd.net/erickshaw/`; demo data loaded |

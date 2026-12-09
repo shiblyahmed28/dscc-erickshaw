@@ -6,7 +6,7 @@ import { isApiError } from '@/shared/api/errors'
 import { useLang } from '@/shared/i18n/useLang'
 import { cn } from '@/shared/utils/cn'
 import { useAsk } from '../api/assistantApi'
-import { safePath } from '../lib/safePath'
+import { isSitePage, safePath, sitePageHref } from '../lib/safePath'
 import { MAX_MESSAGE_LENGTH, type ChatMessage, type Portal } from '../types'
 
 /**
@@ -127,16 +127,17 @@ export function ChatWidget({ portal }: { portal: Portal }) {
                 <Bubble from={m.from}>{m.text}</Bubble>
                 {m.links.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {m.links.map((l) => (
-                      <Link
-                        key={l.path}
-                        to={l.path}
-                        onClick={close}
-                        className="inline-flex min-h-11 items-center rounded-lg bg-brand px-3 text-sm text-primary-foreground"
-                      >
-                        {l.label}
-                      </Link>
-                    ))}
+                    {m.links.map((l) =>
+                      isSitePage(l.path) ? (
+                        <a key={l.path} href={sitePageHref(l.path)} className={LINK_CLASS}>
+                          {l.label}
+                        </a>
+                      ) : (
+                        <Link key={l.path} to={l.path} onClick={close} className={LINK_CLASS}>
+                          {l.label}
+                        </Link>
+                      ),
+                    )}
                   </div>
                 ) : null}
                 {m === lastAssistant && m.chips.length > 0 ? (
@@ -200,6 +201,9 @@ export function ChatWidget({ portal }: { portal: Portal }) {
     </div>
   )
 }
+
+const LINK_CLASS =
+  'inline-flex min-h-11 items-center rounded-lg bg-brand px-3 text-sm text-primary-foreground'
 
 function Bubble({ from, children }: { from: 'user' | 'assistant'; children: string }) {
   return (

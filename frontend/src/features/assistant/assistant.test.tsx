@@ -5,7 +5,7 @@ import { ApiError } from '@/shared/api/errors'
 import i18n from '@/shared/i18n'
 import { renderWithProviders } from '@/test/utils'
 import { ChatWidget } from './components/ChatWidget'
-import { safePath } from './lib/safePath'
+import { isSitePage, safePath } from './lib/safePath'
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 vi.mock('@/shared/api/client', () => ({ apiFetch: mocks.apiFetch }))
@@ -148,9 +148,28 @@ describe('ChatWidget', () => {
     expect(screen.queryByRole('link', { name: 'প্রোটোকল' })).toBeNull()
   })
 
+  it('opens a page of the public homepage (the contact link) as a plain link, not a portal route', async () => {
+    mocks.apiFetch.mockResolvedValue(
+      reply({ links: [{ label: 'যোগাযোগ', path: '/pages/contact.html' }] }),
+    )
+    const user = await openIt()
+    await user.click(screen.getByRole('button', { name: 'আমার পরবর্তী করণীয় কী?' }))
+    expect(await screen.findByRole('link', { name: 'যোগাযোগ' })).toHaveAttribute(
+      'href',
+      '/pages/contact.html',
+    )
+  })
+
   it('limits the field to the 300 characters the API takes', async () => {
     await openIt()
     expect(screen.getByLabelText('আপনার প্রশ্ন')).toHaveAttribute('maxlength', '300')
+  })
+})
+
+describe('site pages', () => {
+  it('knows a page of the public homepage', () => {
+    expect(isSitePage('/pages/contact.html')).toBe(true)
+    expect(isSitePage('/home')).toBe(false)
   })
 })
 

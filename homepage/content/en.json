@@ -141,5 +141,21 @@
     "text": "The page you asked for has been moved or the address is wrong.",
     "go_home": "Back to the home page"
   },
-  "lang_note": "Language"
+  "lang_note": "Language",
+  "assistant": {
+    "title": "Help assistant",
+    "open": "Open the help assistant",
+    "close": "Close the help assistant",
+    "log": "Conversation",
+    "welcome": "Hello! Ask me about registration, fees, documents or the rules. I answer from a fixed list of questions, not an AI. Sign in to ask about your own application.",
+    "field": "Your question",
+    "placeholder": "Type your question",
+    "send": "Send",
+    "typing": "The assistant is typing",
+    "too_many": "You are asking very fast. Please wait a minute and ask again.",
+    "failed": "I could not answer just now. Please try again in a moment.",
+    "starter_1": "How much is the registration fee?",
+    "starter_2": "What documents do I need to register?",
+    "starter_3": "How do I contact the office?"
+  }
 }

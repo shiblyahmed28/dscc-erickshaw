@@ -67,7 +67,8 @@
     "accidents": "দুর্ঘটনা",
     "speedometers": "বুয়েট অনুমোদিত স্পিডোমিটার",
     "manufacturerProduction": "প্রস্তুতকারকের উৎপাদন ও কোটা",
-    "smsLog": "এসএমএস লগ"
+    "smsLog": "এসএমএস লগ",
+    "assistantLog": "সহকারীর প্রশ্ন"
   },
   "count": {
     "applicationsOpen": "চলমান আবেদন",

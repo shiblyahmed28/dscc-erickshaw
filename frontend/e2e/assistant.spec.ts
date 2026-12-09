@@ -79,3 +79,42 @@ test('a citizen asks for the next step and a fee, in Bangla, and presses a sugge
     await context.close()
   }
 })
+
+// The homepage (FAQ mode): a visitor who is not signed in gets a public answer, and a question the
+// assistant cannot answer leads to the contact page. A question about one's own records asks the
+// visitor to sign in instead of answering.
+test('a visitor on the homepage asks the assistant, and an unanswered question links to contact', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000)
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${CITIZEN_URL}/`)
+    await page.getByRole('button', { name: 'সহায়তা সহকারী খুলুন' }).click()
+    const dialog = page.getByRole('dialog', { name: 'সহায়তা সহকারী' })
+    await expect(dialog.getByText(/আসসালামু আলাইকুম/)).toBeVisible()
+
+    await dialog.getByLabel('আপনার প্রশ্ন').fill('নিবন্ধন ফি কত')
+    await dialog.getByRole('button', { name: 'পাঠান' }).click()
+    await expect(dialog.getByText(/টাকা/).last()).toBeVisible({ timeout: 20_000 })
+
+    await dialog.getByLabel('আপনার প্রশ্ন').fill('আমার পরবর্তী করণীয় কী?')
+    await dialog.getByRole('button', { name: 'পাঠান' }).click()
+    await expect(dialog.getByText(/সাইন ইন/).last()).toBeVisible({ timeout: 20_000 })
+
+    await dialog.getByLabel('আপনার প্রশ্ন').fill('আজকের আবহাওয়া কেমন')
+    await dialog.getByRole('button', { name: 'পাঠান' }).click()
+    const contact = dialog.getByRole('link', { name: 'যোগাযোগ' })
+    await expect(contact).toBeVisible({ timeout: 20_000 })
+    await contact.click()
+    await expect(page).toHaveURL(/\/pages\/contact\.html$/)
+
+    // Escape closes the window
+    await page.getByRole('button', { name: 'সহায়তা সহকারী খুলুন' }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+  } finally {
+    await context.close()
+  }
+})

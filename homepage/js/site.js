@@ -720,6 +720,27 @@
     );
   }
 
+  // ---------------------------------------------------------------- the help assistant
+
+  /** What the help assistant's script (X10.5) may use: the language, the texts and the base path. */
+  window.HomeSite = {
+    lang: function () {
+      return state.lang;
+    },
+    t: t,
+    base: base,
+    config: CONFIG,
+  };
+
+  /** The assistant is a separate same-origin script, loaded once the content is ready. */
+  function loadAssistant() {
+    if (document.getElementById("assistant-script")) return;
+    var script = document.createElement("script");
+    script.id = "assistant-script";
+    script.src = base("js/assistant.js");
+    document.body.appendChild(script);
+  }
+
   // ---------------------------------------------------------------- the start
 
   function start() {
@@ -753,6 +774,7 @@
         state.content.services = results[5];
         state.content.contact = results[6];
         renderPage();
+        loadAssistant();
         document.body.setAttribute("data-ready", "true");
         document.dispatchEvent(new CustomEvent("home:ready"));
       })

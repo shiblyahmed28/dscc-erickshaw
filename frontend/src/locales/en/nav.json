@@ -67,7 +67,8 @@
     "accidents": "Accidents",
     "speedometers": "BUET-approved speedometers",
     "manufacturerProduction": "Manufacturer production and quota",
-    "smsLog": "SMS log"
+    "smsLog": "SMS log",
+    "assistantLog": "Assistant questions"
   },
   "count": {
     "applicationsOpen": "Applications on the way",

@@ -17,5 +17,23 @@
       "How do I verify an application?",
       "Today's counts"
     ]
+  },
+  "admin": {
+    "title": "Assistant: unanswered questions",
+    "subtitle": "What people asked the help assistant that it could not answer, most frequent first. Use it to add questions to the bank (MANUALS §22). A question with a long number or an e-mail address is never kept.",
+    "error": "The report could not be loaded.",
+    "empty": "No unanswered questions yet.",
+    "total": "Questions asked",
+    "unanswered": "Not answered",
+    "answeredPercent": "Answered",
+    "columns": {
+      "question": "Question",
+      "lang": "Language",
+      "count": "Times asked"
+    },
+    "lang": {
+      "bn": "Bangla",
+      "en": "English"
+    }
   }
 }
