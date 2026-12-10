@@ -195,6 +195,8 @@ X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 →
 
 After tag `revision-X` (added 2026-12-08): **X10.1 → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7** (Phase X10: roles and permissions, ports, full audit, demo data, rule-based chatbot, VM deployment guide, real SMS test), then the optional **X10.8** (homepage redesign) and **X11** (final review). Prompts: `docs/prompts/X10.*.md`, `X11-final-review.md`. The mobile app (Phase M, `mobileapp/`) takes turns with them on `master`; see `TODO.md`.
 
+**Order of the remaining work (added 2026-12-10, the human; `docs/prompts/NEXT_ORDER.md`):** X10.7 → close X10 → **X14** (assistant limits) → **X12.1 … X12.7** (three switchable UI styles and the Appearance editor) → **X13.1 … X13.5** (smart plates and chassis chips) → optional **X10.8** (now after X12) → optional **X15.1 … X15.3** (local AI for officers) → optional **X11** (last, covering all of them). The mobile app gains **M7.1** (NFC tap), after X13.1–X13.3.
+
 After Revision X:
 - **M:** Flutter officer app
 - **D:** realistic sample data seeded on `docker compose up`

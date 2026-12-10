@@ -37,10 +37,12 @@ Source of truth: `docs/REVISION_X.md`. How to run: `docs/prompts/X_PLAYBOOK.md`.
 | 31 | X7.2 | Garage and charging: site visit, CRO decision, licences | Sonnet |  | [`X7.2-garage-site-visit-licence.md`](X7.2-garage-site-visit-licence.md) |
 | 32 | X7.3 | Garage licences in registration and the map | Sonnet |  | [`X7.3-garage-registration-integration.md`](X7.3-garage-registration-integration.md) |
 | 33 | X8.1 | Pre-built reports (13) and exports | Sonnet |  | [`X8.1-prebuilt-reports.md`](X8.1-prebuilt-reports.md) |
-| 34 | X8.2 | Notification defaults and SMS readiness | Sonnet |  | [`X8.2-notification-defaults.md`](X8.2-notification-defaults.md) |
+| 34 | X8.2 | Real Bulk SMS (sendmysms.net) and notification texts | Sonnet |  | [`X8.2-bulk-sms-sendmysms.md`](X8.2-bulk-sms-sendmysms.md) |
 | 35 | X9.1 | End-to-end check of every module | Opus | ★ | [`X9.1-end-to-end.md`](X9.1-end-to-end.md) |
 | 36 | X9.2 | Starter data, manuals and final documents | Sonnet |  | [`X9.2-starter-data-manuals-docs.md`](X9.2-starter-data-manuals-docs.md) |
 
 **Superseded and removed in X0.3:** all P and R prompts; W9.1, W9.2, W10.1, W10.2, W12.1, W12.2.
 
-**After Revision X:** M (Flutter officer app), D (realistic sample data on `docker compose up`), C (chatbot mockup), I1 (domain and SSL), I2 (Bulk SMS), R (ride app).
+**After tag `revision-X`** (order and models: [`NEXT_ORDER.md`](NEXT_ORDER.md); rows in [`X_PLAYBOOK.md`](X_PLAYBOOK.md) Part C): X10.1–X10.7, then X14 ([`X14-assistant-scope.md`](X14-assistant-scope.md)), X12.1–X12.7 ([`X12-ui-three-styles.md`](X12-ui-three-styles.md)), X13.1–X13.5 ([`X13-secure-plates-and-chassis-chips.md`](X13-secure-plates-and-chassis-chips.md)), optional X10.8, optional X15.1–X15.3 ([`X15-local-ai-officer-assistant.md`](X15-local-ai-officer-assistant.md)), optional X11.
+
+**Later ideas:** M (Flutter officer app), D (realistic sample data on `docker compose up`), C (chatbot mockup), I1 (domain and SSL), I2 (Bulk SMS), R (ride app).

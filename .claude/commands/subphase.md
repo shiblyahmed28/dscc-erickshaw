@@ -1,6 +1,6 @@
 ---
 description: Build one DSCC sub-phase end to end on the master branch (plan, build, verify, review, track, commit)
-argument-hint: <sub-phase, e.g. X9.3 | XR-2 | next (older: W1.1 | P7.1 | R1.1)>
+argument-hint: <sub-phase, e.g. X10.7 | X12.1 | X14 | XR-2 | next (older: W1.1 | P7.1 | R1.1)>
 ---
 
 # Run sub-phase: $ARGUMENTS
@@ -11,8 +11,9 @@ You are running one whole sub-phase of the DSCC E-Rickshaw project **without ste
 
 ## 0. Work out which sub-phase
 
-- X IDs: `X0.1`, `x01` → **X0.1**; `x11` → **X1.1** (a bare two-digit number without a dot is read as phase X + sub-phase, so write the dot for phase X10: `X10.1` … `X10.8` are **X10.1** … **X10.8**, never X1 or X1.0; `X11` is the final-review sub-phase **X11** itself, not X1.1; if the text could mean two IDs, ask). `next` or empty → the "Next sub-phase" in `STATUS.md`, following the order in `docs/REVISION_X.md` §11 and `docs/prompts/X_PLAYBOOK.md` Part C.
-- **Order since 2026-12-07** (playbook Part C): … → X8.2 → **XR-0 … XR-6** → X9.1 → **X9.3 → X9.4** → X9.2. Revision X has **38** sub-phases (the 36 plus X9.3 and X9.4); the XR blocks are review work and are not counted.
+- X IDs: an ID written with a dot is literal: `X10.1` is X10.1 (never X1.0), `X12.1` is **X12.1** (never X1, X1.2 or X1.21), `X15.2` is X15.2. Without a dot: `x01`–`x09` → X0.1–X0.9; `X11` is the final review **X11** and `X14` the assistant sub-phase **X14** (neither is X1.1 or X1.4); `X10`, `X12`, `X13`, `X15` name a whole phase, so ask which sub-phase; `x121` and the like → ask. `next` or empty → the "Next sub-phase" in `STATUS.md`, following the order in `docs/REVISION_X.md` §11 and `docs/prompts/X_PLAYBOOK.md` Part C.
+- **Order** (playbook Part C, `docs/prompts/NEXT_ORDER.md`): … → X10.6 → X10.7 → (close X10) → **X14 → X12.1…X12.7 → X13.1…X13.5** → optional X10.8 → optional X15.1…X15.3 → optional X11. Revision X proper (to tag `revision-X`) has **38** sub-phases; later phases are counted per phase; the XR blocks are review work and are not counted.
+- **Prompts that hold several sub-phases** (there is no `X12.1-*.md`): `X12.n` → section `## X12.n` plus the shared part §0 of `docs/prompts/X12-ui-three-styles.md`; `X13.n` → the same in `X13-secure-plates-and-chassis-chips.md`; `X15.n` → the same in `X15-local-ai-officer-assistant.md`. `X14` → `docs/prompts/X14-assistant-scope.md`. Pass the file path **and** the section to `phase-reviewer`. For X12–X15 the independent ★ review is at the end of the phase (ADR-X38), after the in-session `phase-reviewer`.
 - **X9.3** → `docs/prompts/X9.3-citizen-account-management.md` (★: in-session `phase-reviewer`, then an independent review in a fresh session on `Refs: X9.3`). **X9.4** → `docs/prompts/X9.4-citizen-status-next-steps.md` (self-review). Both are ordinary X sub-phases: everything below applies.
 - **XR blocks:** `XR-0` … `XR-6` (also `xr2`, `XR2`, `xr-2`) → block n of `docs/prompts/XR-review-puku-work.md` (its §3 table and §6.n checks). For an XR block, the prompt's §4 and §5 **replace** steps 3–7 below: resume or create `docs/reports/review-XR-<n>.md`, run `subphase-auditor` per sub-phase of the block (tell it not to run tests), fix with regression tests, commit `fix(<area>): review <ID> — <summary>` with footer `Refs: <ID> review` (XR-0: `Refs: X9.1`), tick the block in `TODO.md`, report in the prompt's §7 format, then `/handoff`. Pre-flight for an XR block: the previous block is ticked in `TODO.md` (XR-0 needs X8.2 and H1); suggested model from the §3 table (XR-2: Opus for X6.1). A full `make ci` and `make e2e` run only in XR-6.
 - For X IDs: the source of truth is `docs/REVISION_X.md` (it wins over `REVISION_W.md` and older docs), the prompt is `docs/prompts/<ID>-*.md`, and the playbook is `docs/prompts/X_PLAYBOOK.md` Part C (not `CLAUDE_CODE_PLAYBOOK.md`).
@@ -67,6 +68,7 @@ Run the commands in the prompt's **Verify** section and the automatable **Done w
 Start with:
 ```
 ✅ Completed: <ID> — <name>  (Phase <n>: <done>/<total> · `Revision X: <done>/38`; older revisions: overall <x>/41)
+(For X10 and later, report the phase count only, for example `Phase X12: 1/7`.)
 ➡️ Next sub-phase: <ID> — <name> (docs/prompts/<file>) · suggested model: <model>
 📋 Next to-do: 1) … 2) … 3) …
 ⚠️ Needs you: the "You check" items from the playbook + anything pending from DSCC

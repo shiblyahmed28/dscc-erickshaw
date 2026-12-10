@@ -20,7 +20,7 @@ Stop and ask if any of these fails:
 - `git pull --ff-only` succeeds;
 - the branch is `master`;
 - `git status --short` is empty (otherwise show the changes and ask);
-- the "Depends on" sub-phase is `[x]` in TODO.md;
+- the "Depends on" sub-phase is `[x]` in TODO.md (a web one, such as X13.1–X13.3 for M7.1, in the root `TODO.md`);
 - this sub-phase is not `[x]` already;
 - the model named in the prompt header is the one in use (otherwise tell the human; continue only if they say so).
 

@@ -13,6 +13,16 @@ Entry template:
 ### Known gaps
 ```
 
+## [Docs] — 2026-12-10 — Next prompts and order (X12–X15, M7.1)
+Documents only; no product code.
+
+### Added
+- Prompts X12 (three UI styles and the Appearance editor), X13 (smart plates and chassis chips), X14 (assistant limits), X15 (local AI for officers) and M7.1 (NFC tap), `docs/prompts/NEXT_ORDER.md`, `README_NEXT.md` and two UI mockups.
+
+### Changed
+- The order of the remaining work; X10.8 now needs X12 and X11 runs last.
+- The playbook and the slash commands know X12.1–X12.7, X13.1–X13.5, X14 and X15.1–X15.3; the mobile app counts 17 sub-phases.
+
 ## [DOC1] — 2026-12-10 — Screenshots for the technical proposal and the Bangla user manual
 Documentation task, not a sub-phase of Revision X. No product code changed.
 

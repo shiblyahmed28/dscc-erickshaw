@@ -22,11 +22,11 @@ The rules above (AGENTS.md) apply in full. This file adds what is specific to Cl
 | `/phase-done <phase>` | Exit check, `STATUS.md`, CHANGELOG, commit and tag `phase-<phase>` |
 | `/audit-phase <phase>` | Audit a closed phase against its prompts with `subphase-auditor` agents; fixes, `docs/reports/audit-phase-<phase>.md`, tag `phase-<phase>-audited` |
 | `/m-where` | Mobile app: where it stands and the exact next command (read-only) |
-| `/m-subphase <ID>` | Mobile app: build one sub-phase (M0.1 … M6.1) on `master`, then record and commit |
+| `/m-subphase <ID>` | Mobile app: build one sub-phase (M0.1 … M7.1) on `master`, then record and commit |
 | `/m-check <ID>` | Mobile app: independent check of a built sub-phase, in a fresh session |
 | `/m-audit M<n>` | Mobile app: audit a whole phase, fix until green, mark it done |
 
-The mobile app (`mobileapp/`, Flutter, its own `AGENTS.md`, `STATUS.md` and `TODO.md`) is built with the `/m-*` commands on `master`, one session at a time, taking turns with X10 (root `TODO.md` "Order of X10 and the mobile app"). Phase `X10` is the phase of X10.1–X10.7 (never read it as X1).
+The mobile app (`mobileapp/`, Flutter, its own `AGENTS.md`, `STATUS.md` and `TODO.md`) is built with the `/m-*` commands on `master`, one session at a time, taking turns with X10 (root `TODO.md` "Order of X10 and the mobile app"). Phase `X10` is the phase of X10.1–X10.7 (never read it as X1); X12–X15 likewise (`X12.1` is never X1 or X1.2).
 
 Subagents are **read-only for tests**: tell a reviewer or auditor not to run pytest or vitest (one test session at a time, AGENTS.md §10a). Their reports are model output: verify a claim in the code before acting on it.
 

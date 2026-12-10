@@ -20,3 +20,6 @@ How to run: `../../INSTRUCTIONS.md`.
 | 14 | M4.3 | Citizen: my vehicles and licences, documents, QR, renewals, other services | app + backend | Sonnet 5.5 | [M4.3-citizen-vehicles-licences-services.md](M4.3-citizen-vehicles-licences-services.md) |
 | 15 | M5.1 | Icon, splash, APKs, demo script and the full local test | app | Sonnet 5.5 | [M5.1-release-local-test.md](M5.1-release-local-test.md) |
 | 16 | M6.1 | Live test: the app against the system on VM 36.255.69.12 (spectrumbd.net/erickshaw) | app + backend | Sonnet 5.5 | [M6.1-live-server-sync-test.md](M6.1-live-server-sync-test.md) |
+| 17 | M7.1 | Officer app: tap the plate and the chassis chip (NFC) — needs M2.2 and **X13.1–X13.3** on the server | app | Sonnet 5.5 | [M7.1-nfc-plate-and-chassis-chip.md](M7.1-nfc-plate-and-chassis-chip.md) |
+
+Progress is counted out of **17** sub-phases (M0.1 … M7.1). Order with the web track: [`NEXT_ORDER.md`](../../../docs/prompts/NEXT_ORDER.md).

@@ -3,7 +3,7 @@
 ```
 mobileapp/
 ├── *.md                      documents (INDEX_FILE.md lists them)
-├── docs/prompts/             M0.1 … M6.1, M_README.md
+├── docs/prompts/             M0.1 … M7.1, M_README.md
 ├── docs/audits/              audit-M0.md …
 ├── tool/live_check.sh        (M6.1)
 ├── dist/                     built APKs (git-ignored)

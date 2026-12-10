@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M2.1 — finish the full gate (`make ci`, `make e2e`), then M2.2
+**Current sub-phase:** M2.1 — close it (`make ci` and `make e2e` were green on `aece7cb`, which contains it; then `/m-check M2.1`), then M2.2. Order with the web track: `../docs/prompts/NEXT_ORDER.md`
 
 ## Phase M0 Setup
 
@@ -142,6 +142,7 @@ Prompt: `docs/prompts/M2.1-officer-file-case.md`
 - **Gaps:** no ward or time-of-offence field (the server takes now); a driver cannot be identified on a vehicle case (the owner pays unless the Police setting says otherwise; web only); no case list until M2.2.
 - **Bugs found / fixed / open:** fixed before the commit: the form was a lazy list, so lower fields did not exist until scrolled to. None open in M2.1.
 - **Left to do (stopped 2026-12-09 at the human's request):** code and targeted tests are done (`pytest apps/mobile` 56 passed, `make mobile-check` 107, `make lint` clean). `make ci` was stopped half way (2111 passed, 1 error) and `make e2e` was not run.
+- **2026-12-10:** `make ci` (backend 3851 passed) and `make e2e` (79 passed) were green on `aece7cb`, which contains M2.1 (`306b7a6`); `make mobile-check` green (107). `/m-check M2.1` closes it.
 - **Open, not from M2.1:** `apps/person/tests/test_services.py::test_permanent_address_may_be_outside_but_present_may_not` failed once in the parallel run with "a plain NID reached the logs or the audit trail"; the file passed alone (27). Cause not established: watch the next full run.
 - **Manual test:** waiting: M2.1-6 and the prompt's §10 on a phone (the profile warning after filing is covered by a server test).
 
@@ -324,6 +325,29 @@ Prompt: `docs/prompts/M6.1-live-server-sync-test.md`
 
 - [ ] `/m-audit M6` passed (`docs/audits/audit-M6.md`)
 - [ ] Phase M6 marked done in STATUS.md
+
+## Phase M7 Secure tags
+
+### [ ] M7.1 — Officer: tap the plate and the chassis chip (NFC) (Sonnet 5.5)
+
+Prompt: `docs/prompts/M7.1-nfc-plate-and-chassis-chip.md` · Needs M2.2 and **X13.1–X13.3** on the server
+
+- [ ] **M7.1-1** 📱 A real chip (or the simulator) gives "plate genuine" and "plate belongs to this vehicle".
+- [ ] **M7.1-2** A replayed URL fails with its reason.
+- [ ] **M7.1-3** A chip from another chassis shows a mismatch and the server freezes the chassis.
+- [ ] **M7.1-4** No NFC: a clear message and a settings button.
+- [ ] **M7.1-5** The simulator is only in the `local` flavor.
+- [ ] **M7.1-6** `make mobile-check` passes.
+
+- **Built / checked by:** – / –
+- **Gaps:** –
+- **Bugs found / fixed / open:** –
+- **Manual test:** waiting
+
+### Phase M7 audit
+
+- [ ] `/m-audit M7` passed (`docs/audits/audit-M7.md`)
+- [ ] Phase M7 marked done in STATUS.md
 
 ## Follow-ups
 

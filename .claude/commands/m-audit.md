@@ -1,6 +1,6 @@
 ---
 description: Mobile app — audit a whole phase (all sub-phases vs prompts, all tests, fix until green, mark done)
-argument-hint: <phase: M0 … M6>
+argument-hint: <phase: M0 … M7>
 ---
 
 # Mobile phase audit $ARGUMENTS
@@ -21,6 +21,7 @@ Run `git pull --ff-only`. Every sub-phase of the phase must be `[x]` in TODO.md;
 - **API:** statuses in `mobileapp/API.md` match the code, and every REAL endpoint has backend tests.
 - **Logs:** `grep -rn "print(" mobileapp/lib` is empty, and there are no tokens in logs.
 - **Look:** the screens match the mockup.
+- **Phase M7:** X13.1–X13.3 are `[x]` in the root `TODO.md`; the tag simulator is only in the `local` flavor.
 - **Phase M4:**
   - the `integration_test` citizen journey, if present;
   - a citizen can reach every web service from the app (native or in-app browser).

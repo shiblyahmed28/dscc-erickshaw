@@ -6,12 +6,20 @@
 
 | Part | Done | Left | Where it runs |
 | --- | --- | --- | --- |
-| **Web system** (API, citizen portal, officer portal, field PWA, homepage) | **Revision X: 38 of 38 sub-phases** (X0–X9, audited) **+ X10: 6 of 7** (X10.1–X10.6; X10.5 also had its follow-up) | **X10.7** real SMS and OTP test; optional **X10.8** homepage redesign and **X11** final review; the human's manual tests; the X10.1 ★ independent review and `/audit-phase X10` at the end of X10 | Dev stack on the laptop. The demonstration VM `https://spectrumbd.net/erickshaw/` runs the older commit `b38798a`: X10.5 and its follow-up are **not deployed yet** |
-| **Mobile app** (`mobileapp/`, Flutter, Android first) | **7 of 16 sub-phases built:** M0.1–M0.3, M1.1–M1.3 (audited) and M2.1 (built; its full gate is not finished) | M2.1 gate, then M2.2, M3.1–M3.3, M4.1–M4.3, M5.1, M6.1; the 📱 phone checks are the human's | Emulator only; a test APK for the live server is on the laptop (`mobileapp/dist/`, git-ignored). Nothing tried on a real phone yet |
+| **Web system** (API, citizen portal, officer portal, field PWA, homepage) | **Revision X: 38 of 38 sub-phases** (X0–X9, audited) **+ X10: 6 of 7** (X10.1–X10.6; X10.5 also had its follow-up) | **Required, in order:** X10.7 → close X10 → X14 (1) → X12 (7) → X13 (5). **Optional after that:** X10.8, X15 (3), X11. Plus the human's manual tests | Dev stack on the laptop. The demonstration VM `https://spectrumbd.net/erickshaw/` runs the older commit `b38798a`: X10.5 and its follow-up are **not deployed yet** |
+| **Mobile app** (`mobileapp/`, Flutter, Android first) | **7 of 17 sub-phases built:** M0.1–M0.3, M1.1–M1.3 (audited) and M2.1 (built, not closed) | Close M2.1, then M2.2, M3.1–M3.3, M4.1–M4.3, M5.1, M6.1, **M7.1** (new: NFC tap, needs X13.1–X13.3); the 📱 phone checks are the human's | Emulator only; a test APK for the live server is on the laptop (`mobileapp/dist/`, git-ignored). Nothing tried on a real phone yet |
 
 **Web, last full gates (2026-12-10, on `aece7cb`):** `make ci` green as one command (backend 3851 passed, 4 skipped, coverage 93.74 %; frontend 876 passed; build ok) and `make e2e` 79 passed. **Mobile, 2026-12-10:** `make mobile-check` green (format, analyze, 107 tests).
 
 **What the mobile app can do today:** sign in as an officer or a citizen (Keycloak, wrong-role screen, sign-out), switch Bangla/English, set the server, **officer:** scan a QR or type a token, open vehicle/owner/driver profiles with photos and unpaid fines, **file a traffic case** with photos. **Not yet:** officer home, search, my cases and tasks (M2.2); every citizen screen after sign-in (sign-up, home, applications, payments and fines, registration, driving and garage applications, vehicles and licences); release build; live-server sync test.
+
+## Order of the remaining work (the human, 2026-12-10; [`docs/prompts/NEXT_ORDER.md`](docs/prompts/NEXT_ORDER.md))
+
+Two tracks take turns on `master`, never both at once.
+
+| Track A (web) | Track M (mobile) |
+| --- | --- |
+| X10.7 → close X10 → X14 → X12.1…X12.7 → X13.1…X13.5 → *optional* X10.8 → *optional* X15.1…X15.3 → *optional, last* X11 | close M2.1 → M2.2 → M3.1…M3.3 → M4.1…M4.3 → M5.1 → M6.1 (needs the VM up to date) → M7.1 (needs X13.1–X13.3) |
 
 ## Temporary setting to change later
 
@@ -21,25 +29,26 @@
 
 | | |
 | --- | --- |
-| Current phase | **H1 Public homepage** (built and **committed** 2026-12-05 as `d0363c8`; the human's manual tests and `make ci` are the gate) · **X8 Reports and notifications** (X8.1 and X8.2 built; the phase audit **deferred** by the human) · **X7 Garage and charging licence is 3/3 — the phase is complete and audited** (tag `phase-X7-audited`) · **X6 Driving licence is 3/3 — the phase is complete and audited** (tag `phase-X6-audited`) · progress **`Revision X: 36/36`** · X5 closed (5/5, tag `phase-X5`) and **audited** (tag `phase-X5-audited`) |
+| Current phase | **X10 Hardening, demo data, deployment** (6 of 7; X10.7 left, then the phase close). Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
 | Last completed sub-phase | **X10.5** (2026-12-09, follow-up and full gates 2026-12-10) — help assistant without an AI model, citizen and officer, Bangla and English, now also on the homepage and with an admin screen for unanswered questions (ADR-X102; migration `assistant/0001`). Before it **X10.6** (2026-12-09) — VM deployment guide, rehearsal, and the deployment itself to `https://spectrumbd.net/erickshaw/` (ADR-X99–X101). No migration. |
 | Previous sub-phase | **X10.6** (2026-12-09) — VM deployment guide and deployment (ADR-X99–X101). |
-| In progress | **Mobile app M2.1** (2026-12-09): built and committed, full `make ci` and `make e2e` still to pass — resume from `mobileapp/INSTRUCTIONS.md` §0. X10.5 is built and committed (see Last completed). A **demonstration** runs on the VM (`DEPLOY.md`), upgraded to commit `b38798a` for the mobile app. |
-| **Next sub-phase** | **Master (X):** **X10.7** real SMS and OTP test (`docs/prompts/X10.7-real-sms-otp-test.md`). **Mobile (Phase M):** M0.1 and M0.2 are safe any time. |
+| In progress | **Mobile app M2.1** (2026-12-09): built and committed, its full gate was interrupted; `make ci` and `make e2e` were green later on `aece7cb`, which contains it (`306b7a6`), and `/m-check M2.1` closes it. X10.5 is built and committed (see Last completed). A **demonstration** runs on the VM (`DEPLOY.md`), upgraded to commit `b38798a` for the mobile app. |
+| **Next sub-phase** | **Web (track A):** **X10.7** real SMS and OTP test (`docs/prompts/X10.7-real-sms-otp-test.md`, Sonnet). Not started: commit `cbeceef` says "Upto X10.7", but no X10.7 file exists. **Mobile (track M):** close M2.1, then M2.2. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
 | `make ci` on last commit | **2026-12-10 (X10.5 and its follow-up): `make ci` green as one command** — hygiene, lint, migrations, backend 3851 passed / 4 skipped / 93.74 %, frontend 876 passed, build; **`make e2e` 79 passed**, none skipped or flaky. Earlier, 2026-12-09 (X10.5): every gate green except `hygiene` (the human's staged 6 MB `docs/images/erickshaw.png` fails the large-file hook; run separately: lint, migrations, docs, homepage, backend 3848 passed / 4 skipped / 93.74 %, frontend 872 passed, build) · `make e2e`: 70 of 78 passed, then the shell spec fixed and re-run green; **7 specs fail only because the dev database's garages are full** (TODO.md X10.5). Earlier: **2026-12-09 (X10.6): green** — backend 3699 passed, 4 skipped, coverage 93.68 %; frontend 860 passed; `make e2e` 76 passed; `make e2e-prefix` 6 passed. The last changes to the production compose file and `scripts/vm/` came after that run: checked by `make hygiene` and used for the real deployment. |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 0. **The human:** X10.5 manual tests (CHANGELOG `[X10.5]` and `[X10.5 follow-up]`: homepage chat, *Contact* link, *Assistant questions* screen). The staged `docs/images/erickshaw.png` is exempt from the large-file hook; commit it when you want.
-- 1. **The human, on the VM:** the X10.6 manual tests (TODO.md); then **X10.7** real SMS and OTP test. Still open: X10.4 `make up-demo` and the X10.3 workflows 1, 6, 8, 9.
-- 2. **The human's X10.2 manual tests** (CHANGELOG `[X10.2]`; first empty the `PUBLIC_BASE_URL` line in `.env`, DEPLOY §20) **and X10.1 manual tests:** the menu of each seeded role; "Driving desk Zone-1" with a test user and a Manufacturer URL (অনুমতি নেই); change the role and refresh. On an existing server, after pulling: `make migrate`, then `seed_roles --add-missing`, `seed_policies`, `seed_templates`.
-- 3. **At the end of phase X10:** the independent ★ review of X10.1 in a fresh session (`phase-reviewer`), then `/audit-phase X10`. Older open items: the H1 and X8.2 manual tests, the sendmysms.net key (TODO.md).
+- 1. **X10.7** real SMS and OTP test (the human types the sendmysms.net key into `.env`).
+- 2. **Close X10:** independent ★ review of X10.1 (`phase-reviewer`), `/phase-done X10`, `/audit-phase X10`, then deploy to the VM. **Open question:** that deploy puts the X10.5 chat on the public demonstration VM before X14 has limited it.
+- 3. **X14** assistant limits (`/subphase X14`, Opus).
+
+**The human's pending manual tests** (not blocking): X10.1, X10.2, X10.4 (`make up-demo`), X10.5 and its follow-up (CHANGELOG), the X10.6 tests on the VM, the X10.3 workflows 1, 6, 8, 9, and the older H1 and X8.2 tests (TODO.md).
 
 ## In progress
 
-Nothing open for X10.5. **Mobile app M2.1** (2026-12-09): built and committed, full `make ci` and `make e2e` still to pass — resume from `mobileapp/INSTRUCTIONS.md` §0.
+**Mobile app M2.1:** built and committed, not closed (`mobileapp/TODO.md`).
 
 Before any test run: `pgrep -af 'fork-session|make ci|pytest'` must show nothing. The e2e sign-up limit needs `SIGNUP_MAX_PER_IP_PER_HOUR=300` (dev) for repeat runs. Docker may need `sg docker -c '…'`.
 
@@ -127,14 +136,20 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 | X7 Garage and charging licence | **done (3/3), audited, reviewed (XR-3, Sonnet)** — 30 findings reported, 20 accepted, **all fixed**, nothing deferred; the report is `docs/reports/audit-phase-X7.md` | `phase-X7`, `phase-X7-audited` |
 | X8 Reports and notifications | **done (2/2), audited and reviewed** (XR-4, 2026-12-07; tags `phase-X8`, `phase-X8-audited`; X8.2 ★ independent review done) | X8.1 (the thirteen reports, the filters, the exports and the screen), X8.2 (the real SMS gateway, the OTP at registration and the text next to every e-mail) |
 | X9 Final check and documents | **done (4/4: X9.1, X9.3, X9.4, X9.2)** — tags `phase-X9`, `revision-X`; audited 2026-12-08 (`phase-X9-audited`) | exit check 2026-12-08: `make ci` green (backend 3540 passed, coverage 93.57 %, frontend 831), `make e2e` 69 passed twice |
-| X10 Hardening, demo data, deployment | **in progress (6/7: X10.1–X10.6; tags `x10.3-audited`, `x10.6`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X10_PLAYBOOK_ADDITIONS.md` (to merge into the playbook) |
-| X10.8 / X11 (optional) | **not started** — homepage redesign; final review (blocks F0–F6) | independent of X10.1–X10.7; X11 last |
-| **Mobile app (Phase M, citizens and officers)** | **in progress (7/16 built: M0.1–M1.3 audited, M2.1 built with its gate open)** — M0–M6; built with Claude Code only; own memory in `mobileapp/STATUS.md` and `mobileapp/TODO.md`; on `master`, one session at a time, taking turns with X10 | `/m-audit M<n>` per phase; order in TODO.md "Order of X10 and the mobile app" |
+| X10 Hardening, demo data, deployment | **in progress (6/7: X10.1–X10.6; tags `x10.3-audited`, `x10.6`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X_PLAYBOOK.md` Part D |
+| X14 Assistant limits (1) ★ | **not started** — after X10 is closed; before any public demo of the chat | `docs/prompts/X14-assistant-scope.md` |
+| X12 Three UI styles and the Appearance editor (7; X12.2 and X12.5 ★) | **not started** — after X14; DSCC's priority | `docs/prompts/X12-ui-three-styles.md` |
+| X13 Smart plates and chassis chips (5; X13.1 and X13.2 ★) | **not started** — after X12; built with the simulator | `docs/prompts/X13-secure-plates-and-chassis-chips.md` |
+| X10.8 (optional) | **not started** — homepage management; now needs X12 | `docs/prompts/X10.8-homepage-redesign.md` |
+| X15 Local AI for officers (optional, 3; X15.2 ★) | **not started** — needs X14 | `docs/prompts/X15-local-ai-officer-assistant.md` |
+| X11 Final review (optional, F0–F6) | **not started** — last of all, after the mobile app | `docs/prompts/X11-final-review.md` |
+| **Mobile app (Phase M, citizens and officers)** | **in progress (7/17 built: M0.1–M1.3 audited, M2.1 built, not closed)** — M0–M7; built with Claude Code only; own memory in `mobileapp/STATUS.md` and `mobileapp/TODO.md`; on `master`, one session at a time, taking turns with the web track | `/m-audit M<n>` per phase; order in `docs/prompts/NEXT_ORDER.md` |
 
 Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`…`phase-3`, `phase-R2`…`phase-R5`, `phase-W1`…`phase-W7(-audited)`, `phase-W8-audited`, `pre-X`.
 
 ## Decisions
 
+- **2026-12-10, the human:** the order of the remaining work and the new phases X12–X15 and M7 (`docs/prompts/NEXT_ORDER.md`). X12 (three switchable styles) replaces the single nothi redesign.
 - X10.1: ADR-X82 — the Reviewer is merged into the Officer; zones stay on the assignment, a role carries default zones; only the super admin edits the admin roles. **The human (2026-12-08) kept ADR-R-022:** the DSCC admin keeps finance and approval rights and the override; the prompt's "no finance or approval" line is not built.
 - X8.2: ADR-X66 (the human, 2026-12-05): the one-time code at registration comes by SMS **or** by e-mail, as the citizen chooses; a code at **login** by SMS needs a Keycloak authenticator provider and is **not** built — recorded as a gap.
 - X8.2: ADR-X65 (the human, 2026-12-05): **every** event that sends an e-mail also sends a short text; the texts live in one place (`apps/notify/sms_texts.py`) and the seed never overwrites an edited one. The vehicle owner, who is told for information only (X4.1), is left out of the text messages.
@@ -167,6 +182,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-10 | Next prompts (housekeeping, done) | Prompts for X12–X15 and M7.1 taken in; playbook, slash commands, indexes and trackers updated; committed, **not pushed** |
 | 2026-12-10 | DOC1 (documentation task, done) | `make docs-shots` → `dist/docs-screens.zip`: 90 images (en 38, bn 38, PDF 6, mobile 8) for the proposal and the manual; 8 skipped (not built). Product issues seen are in TODO.md Follow-ups. **Needs you:** look through the images, upload the zip. |
 | 2026-12-10 | X10.5 follow-up (done) | Checked against the prompt: fallback contact link, homepage FAQ widget, unanswered-questions screen built; hygiene hook exempts the human's PNG; sample garages raised to capacity 200 in the dev DB; `make ci` green (3851 / 876, 93.74 %), `make e2e` 79 passed |
 | 2026-12-09 | X10.5 (done) | Help assistant built (rule engine, 2 banks of 140, data intents, log, widget); matcher 51/51; two bugs of mine found by the suites and fixed (leaked reply fields, footer overlap); hygiene and 7 e2e specs blocked by environment (TODO.md) |
@@ -176,9 +192,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-09 | X10.3 A6 (done) | `make migrate && make seed` (nothing new), `make ci` green (3681 / 860, 93.61 %), `make e2e` 76 passed twice; report, tag `x10.3-audited` |
 | 2026-12-09 | X10.3 A3–A5 | 10 high/medium fixed (chassis buyer, per-NID kinds, expired places, garage ward, learner permit, revenue states, sms-test, SMS link, prod /assets/, front proxy doc, homepage switch); super admin opens the manufacturer models page; `make ci` green (3681 / 860) |
 | 2026-12-09 | X10.3 A2 | 4 medium fixed (fees before issue/renewal, renew 409, negative readings, `SETTINGS_ANY`); `make ci` green (3669 / 858) |
-| 2026-12-08 | X10.3 A1 | X1–X2 audited; 11 medium bugs fixed (ADR-X94–X96), `8bffb41`; `make ci` green; X0 and browser exit checks not run |
-| 2026-12-09 | X10.3 A6 (part) | Workflow map and specs for workflows 3, 4, 6–10, 13 (green alone); walk committee retired; workflow 1 red on the card signatory; `make ci`/`make e2e` not run yet |
-| 2026-12-08 | Fresh-database walk | Dev database emptied (backup kept); workflows walked again; bugs fixed (ADR-X88–X92); documents updated; nothing committed |
-| 2026-12-08 | Manual testing | Every main workflow walked in a browser; two security and several blocking bugs fixed (ADR-X84–X87); `MANUAL_TESTING.md`, `MANUAL_TEST.md`; nothing committed |
-| 2026-12-08 | X10.2 | Ports from `.env`, nidmock on 8030 with a new UI; `make ci`, `make e2e` (74) and the other-ports run (35) green |
-| 2026-12-08 | X10.1 ★ | Reviewer merged into Officer, role default zones, role editor, HomeGate, RBAC tests (endpoint walk, matrix, zones, migrations), e2e custom role; police API root closed; copy-from bug fixed; the human kept ADR-R-022; in-session review pass with fixes. |

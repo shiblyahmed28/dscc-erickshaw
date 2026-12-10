@@ -44,9 +44,9 @@ Never run both accounts at the same time. Every session starts with `/catchup` (
 
 ## Part C — Sub-phases
 
-**Execution order:** X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 → X2.2 → X2.3 → X2.4 → X2.5 → X2.6 → X3.1 → X3.2 → X3.3 → X3.4 → X3.5 → X4.1 → X4.2 → X5.1 → X5.2 → X5.3 → X5.4 → X5.5 → X6.1 → X6.2 → X6.3 → X7.1 → X7.2 → X7.3 → X8.1 → X8.2 → **XR (review blocks XR-0 … XR-6)** → X9.1 → **X9.3 → X9.4** → X9.2. → (Revision X10, after tag `revision-X`) X10.1 → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7 → optional X10.8 → optional X11. The mobile app (Phase M, `mobileapp/`) takes turns with these on `master` (TODO.md "Order of X10 and the mobile app").
+**Execution order:** X0.1 → X0.2 → X0.3 → X1.1 → X1.2 → X1.3 → X1.4 → X1.5 → X2.1 → X2.2 → X2.3 → X2.4 → X2.5 → X2.6 → X3.1 → X3.2 → X3.3 → X3.4 → X3.5 → X4.1 → X4.2 → X5.1 → X5.2 → X5.3 → X5.4 → X5.5 → X6.1 → X6.2 → X6.3 → X7.1 → X7.2 → X7.3 → X8.1 → X8.2 → **XR (review blocks XR-0 … XR-6)** → X9.1 → **X9.3 → X9.4** → X9.2. → (Revision X10, after tag `revision-X`) X10.1 → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7 → (close X10: independent review of X10.1, `/phase-done X10`, `/audit-phase X10`) → X14 → X12.1 → X12.2 → X12.3 → X12.4 → X12.5 → X12.6 → X12.7 → X13.1 → X13.2 → X13.3 → X13.4 → X13.5 → optional X10.8 → optional X15.1 → X15.2 → X15.3 → optional X11. (Order of 2026-12-10, `docs/prompts/NEXT_ORDER.md`.) The mobile app (Phase M, `mobileapp/`) takes turns with these on `master` (TODO.md "Order of X10 and the mobile app").
 
-★ = Opus and an independent review by account B.
+★ = an independent review (from X10 on, the Model row says which model; for X12–X15 the independent review is at the end of the phase, ADR-X38).
 
 ### Phase X0 Housekeeping and shared memory
 
@@ -1080,14 +1080,296 @@ make ci
 
 In Messages 1–5 use `X10.7`. Commit footer `Refs: X10.7`.
 
-#### 46. X10.8 — Homepage redesign and Homepage management (optional)
+### Phase X14 Assistant limits
+
+#### 46. X14 — Assistant limits: citizens see only their own data, officers get the full view
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X14-assistant-scope.md` |
+| Model | Opus |
+| Needs done | X10.5, X10.7; phase X10 closed |
+| Extra instruction | Two endpoints, no shared intent list; an officer's access equals their portal access. |
+| Say no to | Looking anyone up from an identifier in a citizen's message; data an officer cannot see in the portal. |
+| You check | The Manual test section (a citizen asks about another NID; zone-3 and super admin lookups). |
+| Independent review | ★ in-session `phase-reviewer`, then the independent review in a fresh session (`Refs: X14`; a one-sub-phase phase) |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+```
+
+In Messages 1–5 use `X14`. Commit footer `Refs: X14`.
+
+### Phase X12 Three UI styles and the Appearance editor
+
+#### 47. X12.1 — Style framework: three styles, switch, defaults, tokens, fonts
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X12-ui-three-styles.md` — shared part §0 and section X12.1 |
+| Model | Sonnet |
+| Needs done | X14 (order; the prompt itself needs only X10.6) |
+| Extra instruction | Classic stays pixel-identical; layouts come in X12.3. |
+| Say no to | Changing an existing test; a hard-coded colour; Google Fonts at runtime. |
+| You check | `?ui=poth` and `?ui=nothi`; the admin default; the user choice in a second browser. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+make e2e-style STYLE=nothi
+make e2e-style STYLE=poth
+```
+
+In Messages 1–5 use `X12.1`. Commit footer `Refs: X12.1`.
+
+#### 48. X12.2 — Appearance editor in Master settings
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X12-ui-three-styles.md` — shared part §0 and section X12.2 |
+| Model | Sonnet |
+| Needs done | X12.1 |
+| Extra instruction | The server validates every CSS value and enforces the contrast gate. |
+| Say no to | Custom CSS, font uploads, free text reaching CSS. |
+| You check | Recolour poth, publish, check a second browser; try a low-contrast colour. |
+| Independent review | ★ in-session `phase-reviewer`; the independent review in a fresh session at the end of phase X12 (`Refs: X12.2`) |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+make e2e-style STYLE=nothi
+make e2e-style STYLE=poth
+```
+
+In Messages 1–5 use `X12.2`. Commit footer `Refs: X12.2`.
+
+#### 49. X12.3 — Shells for nothi and poth
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X12-ui-three-styles.md` — shared part §0 and section X12.3 |
+| Model | Sonnet |
+| Needs done | X12.2 |
+| Extra instruction | The same menu items per role in all three styles. |
+| Say no to | Changing the classic layouts or the menu's permissions. |
+| You check | Every portal at 1440, 1024, 768 and 360 px. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+make e2e-style STYLE=nothi
+make e2e-style STYLE=poth
+```
+
+In Messages 1–5 use `X12.3`. Commit footer `Refs: X12.3`.
+
+#### 50. X12.4 — Nothi officer screens
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X12-ui-three-styles.md` — shared part §0 and section X12.4 |
+| Model | Sonnet |
+| Needs done | X12.3 |
+| Extra instruction | Follow `docs/mockups/system-ui-mockup.html`; the same data and actions. |
+| Say no to | Business logic changes or new actions. |
+| You check | Process one application end to end in nothi. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+make e2e-style STYLE=nothi
+make e2e-style STYLE=poth
+```
+
+In Messages 1–5 use `X12.4`. Commit footer `Refs: X12.4`.
+
+#### 51. X12.5 — Poth officer screens
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X12-ui-three-styles.md` — shared part §0 and section X12.5 |
+| Model | Opus |
+| Needs done | X12.4 |
+| Extra instruction | Follow `docs/mockups/poth-ui-mockup.html` screens 1–3; shortcuts never act while typing. |
+| Say no to | Actions or permissions that differ from classic. |
+| You check | The dashboard and the split inbox with the keyboard. |
+| Independent review | ★ in-session `phase-reviewer`; the independent review in a fresh session at the end of phase X12 (`Refs: X12.5`) |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+make e2e-style STYLE=nothi
+make e2e-style STYLE=poth
+```
+
+In Messages 1–5 use `X12.5`. Commit footer `Refs: X12.5`.
+
+#### 52. X12.6 — Citizen portal and homepage in nothi and poth
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X12-ui-three-styles.md` — shared part §0 and section X12.6 |
+| Model | Sonnet |
+| Needs done | X12.5 |
+| Extra instruction | Compress `docs/images/erickshaw.png` to a WebP of about 150 KB; the homepage stays static. |
+| Say no to | Bundling the 6 MB original; a framework on the homepage. |
+| You check | Citizen home and homepage on a phone in both styles. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+make e2e-style STYLE=nothi
+make e2e-style STYLE=poth
+```
+
+In Messages 1–5 use `X12.6`. Commit footer `Refs: X12.6`.
+
+#### 53. X12.7 — All styles end to end, print, docs, audit
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X12-ui-three-styles.md` — shared part §0 and section X12.7 |
+| Model | Sonnet |
+| Needs done | X12.6 |
+| Extra instruction | All three style suites green twice, then `/phase-done X12` and `/audit-phase X12`. |
+| Say no to | Weakening a test to hide a style failure. |
+| You check | The Manual test of section X12.7. |
+| Independent review | The phase audit |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+make e2e-style STYLE=nothi
+make e2e-style STYLE=poth
+```
+
+In Messages 1–5 use `X12.7`. Commit footer `Refs: X12.7`.
+
+### Phase X13 Smart plates and chassis chips
+
+#### 54. X13.1 — Tag security core: keys, registry, verification, simulator
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X13-secure-plates-and-chassis-chips.md` — shared part §0 and section X13.1 |
+| Model | Opus |
+| Needs done | X12.7 (or current master if the human postpones X12) |
+| Extra instruction | Test keys only (AN12196 vectors); follow the NXP application notes. |
+| Say no to | A real key in code, logs, tests or chat; home-made AES. |
+| You check | Good and bad taps with `manage.py tag_sim`. |
+| Independent review | ★ in-session `phase-reviewer`; the independent review in a fresh session at the end of phase X13 (`Refs: X13.1`) |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+```
+
+In Messages 1–5 use `X13.1`. Commit footer `Refs: X13.1`.
+
+#### 55. X13.2 — Chassis chips: issue, install, verify at inspection
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X13-secure-plates-and-chassis-chips.md` — shared part §0 and section X13.2 |
+| Model | Opus |
+| Needs done | X13.1 |
+| Extra instruction | Reuse the X5.4 quota and freeze. |
+| Say no to | Telling a citizen why a chip check failed. |
+| You check | The simulator run: a pass, then a swapped chip that fails and freezes. |
+| Independent review | ★ in-session `phase-reviewer`; the independent review in a fresh session at the end of phase X13 (`Refs: X13.2`) |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+```
+
+In Messages 1–5 use `X13.2`. Commit footer `Refs: X13.2`.
+
+#### 56. X13.3 — Smart plates: production, binding, three-way check
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X13-secure-plates-and-chassis-chips.md` — shared part §0 and section X13.3 |
+| Model | Sonnet |
+| Needs done | X13.2 |
+| Extra instruction | The handover needs the three-way check for a smart plate. |
+| Say no to | Skipping the gate for a new plate. |
+| You check | Bind a plate, then try a swapped one with the simulator. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+```
+
+In Messages 1–5 use `X13.3`. Commit footer `Refs: X13.3`.
+
+#### 57. X13.4 — UHF reader gateway and checkpoints
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X13-secure-plates-and-chassis-chips.md` — shared part §0 and section X13.4 |
+| Model | Sonnet |
+| Needs done | X13.3 |
+| Extra instruction | One HMAC credential per reader; a vendor-neutral adapter. |
+| Say no to | An unauthenticated read clearing a mismatch. |
+| You check | Replay reads with `manage.py reader_sim`. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+```
+
+In Messages 1–5 use `X13.4`. Commit footer `Refs: X13.4`.
+
+#### 58. X13.5 — Reports, alerts, manuals, end to end
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X13-secure-plates-and-chassis-chips.md` — shared part §0 and section X13.5 |
+| Model | Sonnet |
+| Needs done | X13.4 |
+| Extra instruction | Then `/phase-done X13` and `/audit-phase X13`. |
+| Say no to | Claiming a hardware test without real chips. |
+| You check | The manuals; the hardware acceptance test if chips have arrived. |
+| Independent review | The phase audit |
+
+```bash
+# commands you can run yourself
+make ci
+make e2e
+```
+
+In Messages 1–5 use `X13.5`. Commit footer `Refs: X13.5`.
+
+### Optional: Homepage management (X10.8)
+
+#### 59. X10.8 — Homepage redesign and Homepage management (optional)
 
 | | |
 | --- | --- |
 | Prompt file | `docs/prompts/X10.8-homepage-redesign.md` |
 | Model | Sonnet |
-| Needs done | X9.2 (independent of X10.1–X10.7) |
-| Extra instruction | Follow `docs/mockups/homepage-mockup.html`; keep H1's technical base (static, no framework, no third-party host). |
+| Needs done | X12 (all sub-phases); run it after X13 |
+| Extra instruction | The look comes from X12.6 and every public page renders in all three styles; `homepage-mockup.html` gives classic's content and page list. Keep H1's technical base (static, no framework, no third-party host). |
 | Say no to | A framework or a build step on the homepage. |
 | You check | Do the Manual test section of the prompt. |
 | Independent review | Self-review and the human's look on a phone |
@@ -1101,14 +1383,75 @@ make ci
 
 In Messages 1–5 use `X10.8`. Commit footer `Refs: X10.8`.
 
-#### 47. X11 — Final review: all tests, every workflow in the browser, all TODO items (optional; blocks F0–F6)
+### Phase X15 Local AI model for officers (optional)
+
+#### 60. X15.1 — Inference service and model bake-off
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X15-local-ai-officer-assistant.md` — shared part §0 and section X15.1 |
+| Model | Sonnet |
+| Needs done | X14 |
+| Extra instruction | Only under the compose profile `ai`; model files are never committed. |
+| Say no to | Publishing the model's port; choosing a model from blog benchmarks. |
+| You check | Read the bake-off report and pick the model. |
+| Independent review | Self-review |
+
+```bash
+# commands you can run yourself
+make ci
+```
+
+In Messages 1–5 use `X15.1`. Commit footer `Refs: X15.1`.
+
+#### 61. X15.2 — Officer AI engine with read-only tools
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X15-local-ai-officer-assistant.md` — shared part §0 and section X15.2 |
+| Model | Opus |
+| Needs done | X15.1 |
+| Extra instruction | The model only calls read-only tools over the existing selectors. |
+| Say no to | Database access or SQL for the model; a citizen token reaching it. |
+| You check | Real questions in Bangla and English, compared with the portal. |
+| Independent review | ★ in-session `phase-reviewer`; the independent review in a fresh session at the end of phase X15 (`Refs: X15.2`) |
+
+```bash
+# commands you can run yourself
+make ci
+```
+
+In Messages 1–5 use `X15.2`. Commit footer `Refs: X15.2`.
+
+#### 62. X15.3 — Evaluation, safety and production sizing
+
+| | |
+| --- | --- |
+| Prompt file | `docs/prompts/X15-local-ai-officer-assistant.md` — shared part §0 and section X15.3 |
+| Model | Sonnet |
+| Needs done | X15.2 |
+| Extra instruction | The engine stays `rule` unless the gate passes (≥ 85 % correct, 0 scope violations). |
+| Say no to | Lowering the gate. |
+| You check | 20 real officer questions; decide whether to switch to `llm`. |
+| Independent review | `/audit-phase X15` |
+
+```bash
+# commands you can run yourself
+make ci
+```
+
+In Messages 1–5 use `X15.3`. Commit footer `Refs: X15.3`.
+
+### Optional, last: final review (X11)
+
+#### 63. X11 — Final review: all tests, every workflow in the browser, all TODO items (optional; blocks F0–F6)
 
 | | |
 | --- | --- |
 | Prompt file | `docs/prompts/X11-final-review.md` |
 | Model | Sonnet; Opus for block F2 |
-| Needs done | The last phase built |
-| Extra instruction | One block per session; the report file is the resume point; block F6 includes the mobile app if it exists. |
+| Needs done | Everything else that will be built: X10.7, X14, X12, X13, optionally X10.8 and X15, and the mobile app |
+| Extra instruction | One block per session; the report file is the resume point; it also walks the X12–X15 workflows (§3, 15–18); block F6 includes the mobile app if it exists. |
 | Say no to | Weakening a test; closing an item without the human's decision. |
 | You check | Do the Manual test section of the prompt. |
 | Independent review | It is the review |
@@ -1202,6 +1545,38 @@ In Messages 1–5 use `X11`. Commit footer `Refs: X11`.
 - [ ] Deployment guide rehearsed locally; the human deployed on the VM.
 - [ ] Real SMS and OTP checked on the laptop and on the VM.
 - [ ] Tag `phase-X10` pushed.
+
+### X12 Three UI styles and the Appearance editor
+
+- [ ] classic, nothi and poth switch by the admin default, the user's choice and `?ui=`; classic is unchanged.
+- [ ] An admin recolours a style and publishes it; a low-contrast choice is refused by the server.
+- [ ] `make e2e` and both style suites green twice in a row; menus match per role in all styles.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X12` pushed.
+
+### X13 Smart plates and chassis chips
+
+- [ ] With the simulator: chip install, an inspection pass, a swapped chip that fails and freezes the chassis.
+- [ ] The plate's three-way check gates the handover; each mismatch alerts; a reader read raises a watch event.
+- [ ] No real key in the repository, logs or fixtures; the simulator is refused in production unless enabled.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X13` pushed.
+
+### X14 Assistant limits
+
+- [ ] The citizen red-team suite (60 cases or more) gets only the neutral answer or the caller's own data.
+- [ ] Officer lookups follow role and zone and are audited; each portal calls its own endpoint.
+- [ ] The independent ★ review is done (`Refs: X14 review`).
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X14` pushed.
+
+### X15 Local AI model for officers (optional)
+
+- [ ] The base stack runs unchanged without the `ai` profile; the bake-off report holds measured numbers.
+- [ ] The evaluation gate passes (≥ 85 % correct, 0 scope violations) or the engine stays `rule`.
+- [ ] The rule engine answers when the model is down or slow; a citizen token cannot reach the model.
+- [ ] `make ci` green; TODO and STATUS updated; CONTEXT_CLAUDE system map current.
+- [ ] Tag `phase-X15` pushed.
 
 ## Part E — Recovery messages
 

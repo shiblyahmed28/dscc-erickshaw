@@ -46,6 +46,7 @@ Before M0.1, on the laptop, follow `LOCAL_TEST_MANUAL.md` §1–§3: install Flu
 | M3.1, M3.2, M3.3 | Sonnet 5.5 | citizen screens on the existing citizen API |
 | **M4.1** | **Opus 5.5** | the e-rickshaw registration wizard: many steps, drafts, silent chassis check |
 | M4.2, M4.3, M5.1, M6.1 | Sonnet 5.5 | same patterns again; release and live test |
+| M7.1 | Sonnet 5.5 | NFC tap; the server does the cryptography (needs X13.1–X13.3) |
 | `/m-check` after each sub-phase | Sonnet 5.5 | independent check in a new session |
 | `/m-audit` per phase | Sonnet 5.5; **Opus 5.5 for M1 and M4** | the phases with login and the registration wizard |
 
@@ -77,6 +78,7 @@ The order:
 6. M5.1, then **audit M5**. The APKs are tested on the laptop.
 7. Deploy the web system on the VM.
 8. M6.1, then **audit M6**.
+9. After X13.1–X13.3 are on the server: M7.1, then **audit M7**.
 
 ## 5. Working tips
 

@@ -1,6 +1,6 @@
 # X11 — Final review of every phase: all tests, every workflow in the browser, everything in TODO fixed (optional)
 
-> Revision X · X11 (optional) · Depends on: the last phase done before it (X9.2 at minimum; X10.x if built). Run it in **blocks**, one session each. The report file is the resume point. The mobile app (phase M) may run before or after X11. If it ran before, block F6 includes it.
+> Revision X · X11 (optional) · **Run it last**, after every other phase you build (X10.7, X12, X13, X14, and optionally X10.8 and X15) and after the mobile app is merged or finished. It covers all of them. Run it in **blocks**, one session each. The report file is the resume point. The mobile app (phase M) may run before or after X11. If it ran before, block F6 includes it.
 
 ## 1. Goal
 
@@ -42,6 +42,10 @@ A last, complete pass before the system is handed over:
 12. RBAC custom role with zones (if X10.1 was built).
 13. Homepage → service page → login → application; Homepage management publish (if X10.8 was built).
 14. Chatbot next-step answer (if X10.5 was built).
+15. All three UI styles (X12): workflows 1, 4 and 8 in classic, nothi and poth; the Appearance editor publish with the contrast gate.
+16. Assistant limits (X14): a citizen gets only their own data, and an officer's lookups follow their role and zone.
+17. Smart plates and chassis chips (X13), with the simulator: chip install, inspection pass, a swapped chip fails, plate three-way check, a reader watch event.
+18. Officer AI (X15, if built): the evaluation set passes its gate; the fallback works when the model is stopped.
 
 ## 4. Rules
 

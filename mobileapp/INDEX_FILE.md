@@ -19,7 +19,7 @@
 | `TODO.md` | checklists, gaps, bugs, manual tests — **the memory** |
 | `STATUS.md` | where we are |
 | `CHANGELOG.md` | what changed per sub-phase |
-| `docs/prompts/M*.md` | the 16 sub-phase prompts; `M_README.md` is the index |
+| `docs/prompts/M*.md` | the 17 sub-phase prompts; `M_README.md` is the index |
 | `docs/audits/` | phase audit reports |
 | `../docs/mockups/mobile-app-mockup.html` | the UI mockup |
 | `../.claude/commands/m-*.md` | `/m-where`, `/m-subphase`, `/m-check`, `/m-audit` |
