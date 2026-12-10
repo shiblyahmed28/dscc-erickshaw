@@ -1,0 +1,23 @@
+# DOC1: what the screenshot stack changes in docker-compose.yml. It is used only with
+# `-p dscc-shots` and its own env file (frontend/e2e/docs/stack.sh); the dev stack is untouched.
+# Paths are relative to the repository root (the first compose file's folder).
+services:
+  # the dev stack's image, so a second project does not build its own
+  nidmock:
+    image: dscc-nidmock:latest
+
+  demo-seed:
+    volumes:
+      # its own demo sheet: the dev stack's backups/demo-sheet.md is not overwritten
+      - ./frontend/e2e/docs/out/sheet:/demo-out
+
+  e2e:
+    environment:
+      DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD}
+      SHOTS_OUT: /app/e2e/docs/out
+
+networks:
+  # docker-compose.yml fixes the network's name: without its own one, both stacks would answer to
+  # the same service names (db, backend, redis …)
+  dscc_net:
+    name: dscc_shots_net
