@@ -1267,6 +1267,14 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 
 ## Follow-ups
 
+### Seen while taking the DOC1 screenshots (2026-12-10, product code not changed)
+- Homepage: the top bar shows the label "Today's date" instead of the date (`homepage/js/site.js` ~157: the `data-i18n="topbar.date"` translation overwrites the date text).
+- Homepage: quick facts "Helpline" stays "—" (`#fact-hotline` in `homepage/index.html` is never filled; the footer shows the number).
+- Officer portal: the top bar of the application detail page reads "Back to the list" (`applications/:id` route uses `applications:detail.back` as its title key).
+- Officer portal: the menu item "Manufacturer production and …" is cut off in the sidebar.
+- Reports: the revenue reports have no chart (charts are on the dashboards only), so the documents show the zone dashboard instead.
+- Notifications are stored in the reader's language when sent: switching the interface language does not translate old messages (by design; worth saying in the manual).
+
 - (X10.4) `seed_starter` pays the fees before it checks `stop_at` (`workflow/simulation.run_to_end`), so its applications meant to stop at a fee step go past it.
 
 ### New from X10.3 block A1 (2026-12-08, low findings, open)

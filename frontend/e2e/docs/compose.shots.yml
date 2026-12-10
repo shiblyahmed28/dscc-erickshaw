@@ -6,6 +6,12 @@ services:
   nidmock:
     image: dscc-nidmock:latest
 
+  # prepare.py sets the demo logins' password (it runs in this container)
+  backend:
+    environment:
+      DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD}
+      DEMO_KEEP_PASSWORDS: 'true'
+
   demo-seed:
     volumes:
       # its own demo sheet: the dev stack's backups/demo-sheet.md is not overwritten

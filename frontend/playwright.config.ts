@@ -5,7 +5,8 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   // X10.6: runs only against the production rehearsal stack (playwright.prefix.config.ts)
-  testIgnore: 'prefix.spec.ts',
+  // DOC1's screenshots have their own config (e2e/docs/), for their own stack
+  testIgnore: ['prefix.spec.ts', 'docs/**'],
   globalSetup: './e2e/global-setup.ts',
   // One worker: every spec signs in as the same e2e officer, so they share one inbox, one bell,
   // one Keycloak session and the same dev database; in parallel they trip over each other (W0.1).

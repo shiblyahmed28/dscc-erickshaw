@@ -13,6 +13,19 @@ Entry template:
 ### Known gaps
 ```
 
+## [DOC1] — 2026-12-10 — Screenshots for the technical proposal and the Bangla user manual
+Documentation task, not a sub-phase of Revision X. No product code changed.
+
+### Added
+- `make docs-shots` → `dist/docs-screens.zip` (git-ignored): the selected screens in English and Bangla, page 1 of six generated documents, the officer mobile app's four screens (when an Android emulator is running), `manifest.json` and `manifest.md`. It runs on a throwaway Compose project (`dscc-shots`) with mock payment and SMS; the dev stack is not touched.
+- `frontend/e2e/docs/` (shot list, capture spec, setup script, manifest builder, README) and `scripts/docs/` (the mobile screens). The Playwright project `docs-shots` is not part of `make e2e`.
+
+### Gaps
+- Not captured because not built: S-37, S-38 (X13), S-39 (X15), S-40 (X12), A-05 to A-08 (the citizen app has sign-in only).
+- The PDFs are one image each, not one per language (the system produces them in Bangla).
+- S-06 is the citizen's profile page (the citizen wizard has no owner step); S-31 is the zone dashboard (the revenue reports have no chart); S-07 sets the per-NID rule to BLOCK for that shot only (the default accepts and flags).
+- Manual test: the human looks through the images before they go into the proposal and the manual.
+
 ## [X10.5 follow-up] — 2026-12-09 — The three gaps found when X10.5 was checked against its prompt
 ### Added
 - **Contact link on "I did not understand".** The fallback reply of a visitor and a citizen now carries a "যোগাযোগ" / "Contact" link to the homepage's contact page (`/pages/contact.html`; the widget opens it as a plain link under the deployment prefix). An officer gets the contact answer as the third suggested question instead (the homepage may be on another origin than the officer portal).

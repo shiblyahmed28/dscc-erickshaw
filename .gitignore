@@ -60,3 +60,6 @@ claude-code-autopilot/
 *.local.txt
 # local test findings with test-user passwords (never committed)
 MANUAL_TEST.md
+
+# DOC1: the screenshots (make docs-shots); only the spec and the shot list are committed
+frontend/e2e/docs/out/

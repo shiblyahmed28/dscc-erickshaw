@@ -3,7 +3,7 @@
 # Everything runs on a throwaway Compose project (dscc-shots) with its own ports, secrets and
 # volumes, mock payment and SMS, and the mail catcher: nothing real is sent, the dev stack and
 # its database are not touched.
-#   stack.sh all       start, seed, prepare, capture, build dist/docs-screens.zip
+#   stack.sh all       start, seed, prepare, capture (web, then mobile), build dist/docs-screens.zip
 #   stack.sh up        start the stack (writes the env file the first time)
 #   stack.sh seed      the demo data (safe to repeat)
 #   stack.sh prepare   the records the shots need (safe to repeat)
@@ -15,10 +15,12 @@ cd "$(dirname "$0")/../../.."
 
 HERE=frontend/e2e/docs
 OUT=$HERE/out
+# another name gives another, empty stack with its own volumes (a clean run beside an old one)
+PROJECT=${SHOTS_PROJECT:-dscc-shots}
 ENV_FILE=backups/docs-shots.env
 
 dc() {
-  docker compose -p dscc-shots --env-file "$ENV_FILE" -f docker-compose.yml \
+  docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f docker-compose.yml \
     -f "$HERE/compose.shots.yml" "$@"
 }
 env_set() {
@@ -36,7 +38,7 @@ make_env() {
   infra/scripts/gen-secrets.sh | grep -E '^[A-Z0-9_]+=' | while IFS= read -r line; do
     env_set "${line%%=*}" "${line#*=}"
   done
-  env_set COMPOSE_PROJECT_NAME dscc-shots
+  env_set COMPOSE_PROJECT_NAME "$PROJECT"
   env_set COMPOSE_PROFILES backend,frontend
   env_set BIND_HOST 127.0.0.1
   env_set CITIZEN_PORT 18480
@@ -69,9 +71,9 @@ make_env() {
 wait_backend() {
   local i
   for i in $(seq 1 120); do
-    [ "$(docker inspect -f '{{.State.Health.Status}}' dscc-shots-backend-1 2>/dev/null)" = healthy ] \
-      && [ "$(docker inspect -f '{{.State.Status}}' dscc-shots-seed-admins-1 2>/dev/null)" = exited ] \
-      && [ "$(docker inspect -f '{{.State.Health.Status}}' dscc-shots-frontend-1 2>/dev/null)" = healthy ] \
+    [ "$(docker inspect -f '{{.State.Health.Status}}' "$PROJECT-backend-1" 2>/dev/null)" = healthy ] \
+      && [ "$(docker inspect -f '{{.State.Status}}' "$PROJECT-seed-admins-1" 2>/dev/null)" = exited ] \
+      && [ "$(docker inspect -f '{{.State.Health.Status}}' "$PROJECT-frontend-1" 2>/dev/null)" = healthy ] \
       && return 0
     sleep 5
   done
@@ -93,20 +95,62 @@ seed() {
   dc --profile demo run --rm -T demo-seed
 }
 
+# prepare.py prints one line, "DOCSHOTS {json}": the ids and logins the spec reads
 prepare() {
-  dc exec -T backend python manage.py shell -v 0 <"$HERE/prepare.py"
+  local log
+  mkdir -p "$OUT"
+  log="$(dc exec -T backend python manage.py shell -v 0 <"$HERE/prepare.py" 2>&1)" ||
+    { printf '%s\n' "$log" | tail -40 >&2; return 1; }
+  printf '%s\n' "$log" | sed -n 's/^DOCSHOTS //p' >"$OUT/context.json"
+  [ -s "$OUT/context.json" ] || { printf '%s\n' "$log" | tail -40 >&2; return 1; }
 }
 
 # the browser runs in the Playwright image of the compose file, on the host network
-capture() {
-  local status=0
-  dc --profile e2e run --rm -T --no-deps -e "SHOTS=${SHOTS:-}" -e "SHOT_LANGS=${LANGS:-en bn}" \
-    -e "SHOT_UID=$(id -u):$(id -g)" --entrypoint sh e2e -c '
+browse() {
+  local only="$1" not="$2" status=0
+  dc --profile e2e run --rm -T --no-deps -e "SHOTS=$only" -e "SHOT_NOT=$not" \
+    -e "SHOT_LANGS=${LANGS:-en bn}" -e "SHOT_UID=$(id -u):$(id -g)" --entrypoint sh e2e -c '
       (npm ls @playwright/test >/dev/null 2>&1 || npm ci --no-audit --no-fund) || exit 1
-      npx playwright test -c playwright.docs.config.ts
+      npx playwright test -c e2e/docs/playwright.config.ts
       status=$?
       chown -R "$SHOT_UID" /app/e2e/docs/out
       exit $status' || status=$?
+  return $status
+}
+
+# S-07 shows the refusal of the per-NID limit. By default the rule only warns and flags the
+# application, so for that one shot an administrator's other choice, BLOCK, is set on this stack;
+# the other screens (the settings page among them) show the default.
+limit_mode() {
+  dc exec -T backend python manage.py shell -v 0 <<PY
+from apps.core.models import RegulatoryRule
+
+for rule in RegulatoryRule.objects.filter(code="MAX_REG_PER_NID", effective_to__isnull=True):
+    rule.value = {**rule.value, "mode": "$1"}
+    rule.save(update_fields=["value", "updated_at"])
+PY
+}
+
+# page 1 of each downloaded PDF as an image (poppler-utils on this machine)
+pdf_pages() {
+  local file
+  for file in "$OUT"/pdf/*.pdf; do
+    [ -e "$file" ] || continue
+    pdftoppm -r 110 -png -singlefile "$file" "${file%.pdf}"
+  done
+}
+
+capture() {
+  local status=0
+  if [ -z "${SHOTS:-}" ] || [[ " $SHOTS " == *" S-07 "* ]]; then
+    limit_mode BLOCK
+    browse S-07 "" || status=1
+    limit_mode WARN
+  fi
+  if [ "${SHOTS:-}" != S-07 ]; then
+    browse "${SHOTS:-}" S-07 || status=1
+  fi
+  pdf_pages
   return $status
 }
 
@@ -125,8 +169,11 @@ case "${1:-}" in
     up
     seed
     prepare
-    capture
+    status=0
+    capture || status=1
+    bash scripts/docs/mobile_shots.sh || status=1 # records why when there is no emulator
     pack
+    exit $status
     ;;
   dc)
     shift

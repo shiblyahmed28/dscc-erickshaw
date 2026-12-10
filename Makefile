@@ -33,7 +33,7 @@ FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; 
 .PHONY: demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check \
-	mobile-get mobile-check mobile-run mobile-apk-debug mobile-devices mobile-reverse mobile-logs
+	mobile-get mobile-check mobile-run mobile-apk-debug mobile-devices mobile-reverse mobile-logs docs-shots
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -176,6 +176,8 @@ e2e: ## Playwright e2e in Docker (needs the stack up with the frontend profile)
 	@n=$$(sed -n 's/^SIGNUP_MAX_PER_IP_PER_HOUR=//p' .env 2>/dev/null | tail -1); \
 	if [ -z "$$n" ] || [ "$$n" -lt 300 ]; then echo "WARNING: SIGNUP_MAX_PER_IP_PER_HOUR is '$${n:-60}' in .env; a second full run within the hour will fail with 429. Set 300 (dev only) and recreate the backend (frontend/e2e/README.md)."; fi
 	$(FULL_SPEED_RUN) $(DC) --profile e2e run --rm e2e
+docs-shots: ## DOC1: screenshots for the proposal and the manual -> dist/docs-screens.zip (throwaway stack)
+	$(FULL_SPEED_RUN) bash frontend/e2e/docs/stack.sh all
 e2e-ports: ## Playwright with other ports (default 9080/9090/9030/9081), then put the stack back
 	$(FULL_SPEED_RUN) bash infra/scripts/e2e-ports.sh
 lint: ## All linters + type checks (backend and frontend side by side)

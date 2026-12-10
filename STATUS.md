@@ -167,6 +167,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-10 | DOC1 (documentation task, done) | `make docs-shots` → `dist/docs-screens.zip`: 90 images (en 38, bn 38, PDF 6, mobile 8) for the proposal and the manual; 8 skipped (not built). Product issues seen are in TODO.md Follow-ups. **Needs you:** look through the images, upload the zip. |
 | 2026-12-10 | X10.5 follow-up (done) | Checked against the prompt: fallback contact link, homepage FAQ widget, unanswered-questions screen built; hygiene hook exempts the human's PNG; sample garages raised to capacity 200 in the dev DB; `make ci` green (3851 / 876, 93.74 %), `make e2e` 79 passed |
 | 2026-12-09 | X10.5 (done) | Help assistant built (rule engine, 2 banks of 140, data intents, log, widget); matcher 51/51; two bugs of mine found by the suites and fixed (leaked reply fields, footer overlap); hygiene and 7 e2e specs blocked by environment (TODO.md) |
 | 2026-12-09 | Mobile app: M0.1–M1.3 done and on the live server; M2.1 committed with targeted tests only. Resume: `mobileapp/INSTRUCTIONS.md` §0. |
