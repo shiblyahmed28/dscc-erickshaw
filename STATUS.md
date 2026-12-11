@@ -29,20 +29,20 @@ Two tracks take turns on `master`, never both at once.
 
 | | |
 | --- | --- |
-| Current phase | **X14 Assistant limits** (started 2026-12-11, at the human's word, before X10 is closed). **X10** is 6/7: the X10.7 live SMS checks are deferred and the X10 close is owed. Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
-| Last completed sub-phase | **X10.5** (2026-12-09, follow-up and full gates 2026-12-10) — help assistant without an AI model, citizen and officer, Bangla and English, now also on the homepage and with an admin screen for unanswered questions (ADR-X102; migration `assistant/0001`). Before it **X10.6** (2026-12-09) — VM deployment guide, rehearsal, and the deployment itself to `https://spectrumbd.net/erickshaw/` (ADR-X99–X101). No migration. |
-| Previous sub-phase | **X10.6** (2026-12-09) — VM deployment guide and deployment (ADR-X99–X101). |
+| Current phase | **X12 Three UI styles and the Appearance editor** (X12.1 next). **X14** is done (2026-12-11), its independent ★ review is owed. **X10** is 6/7: the X10.7 live SMS checks are deferred and the X10 close is owed. Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
+| Last completed sub-phase | **X14** (2026-12-11) — two assistants: citizens see only their own data, officers their portal access, every lookup audited (ADR-X103; no migration). Before it **X10.5** (2026-12-09, gates 2026-12-10) — the help assistant (ADR-X102). |
+| Previous sub-phase | **X10.5** (2026-12-09) — help assistant without an AI model (migration `assistant/0001`). |
 | In progress | **X10.7** (2026-12-11): tooling and fixes built and committed; **the 8 live checks are pending** (`docs/SMS_TEST_CHECKLIST.md`). Also open: **mobile app M2.1**, built, not closed (`/m-check M2.1`). A demonstration runs on the VM (`DEPLOY.md`) on commit `b38798a`. |
-| **Next sub-phase** | **Web (track A):** **X14** assistant limits (`docs/prompts/X14-assistant-scope.md`). **Mobile (track M):** close M2.1, then M2.2. |
+| **Next sub-phase** | **Web (track A):** **X12.1** style framework (`docs/prompts/X12-ui-three-styles.md` §0, §X12.1). **Mobile (track M):** close M2.1, then M2.2. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-11 (X10.7 tooling): `make ci` green** — backend 3863 passed / 4 skipped / 93.74 %, frontend 876 passed, build. `make e2e`: 78 passed, 1 failed (`licensing.spec.ts`: it read only the first page of open slots); the spec fixed and passed alone; the full suite was **not** run again after that spec-only change. |
+| `make ci` on last commit | **2026-12-11 (X14): `make ci` green** — backend 3897 passed / 4 skipped / 93.73 %, frontend 877 passed, build. **`make e2e` 79 passed.** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X14** assistant limits (★: independent review afterwards in a fresh session, `Refs: X14`).
+- 1. **X12.1** style framework.
 - 2. **Later, when the SMS provider works:** the 8 X10.7 live checks, then close X10 (independent ★ review of X10.1, `/phase-done X10`, `/audit-phase X10`, deploy to the VM).
-- 3. **X12.1** style framework (after X14).
+- 3. **X14 independent ★ review** in a fresh session (`Refs: X14 review`).
 
 **The human's pending manual tests** (not blocking): X10.1, X10.2, X10.4 (`make up-demo`), X10.5 and its follow-up (CHANGELOG), the X10.6 tests on the VM, the X10.3 workflows 1, 6, 8, 9, and the older H1 and X8.2 tests (TODO.md).
 
@@ -75,6 +75,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X14 | Two assistants: citizen own data only, officer portal access | 2026-12-11 | see `git log` (Refs: X14) | `phase-reviewer`: pass with fixes, all fixed; independent review owed | `make ci` green (3897 / 877, 93.73 %), `make e2e` 79; ADR-X103 |
 | X10.5 | Help assistant without an AI model (citizen and officer, Bangla and English) | 2026-12-09 | see `git log` (Refs: X10.5) | self | rule engine behind an interface (ADR-X102), 140 Q&A per language, 51/51 samples, task intents, redacted log, widget in both portals; backend 3848 / frontend 872; hygiene blocked by the human's 6 MB PNG; 7 e2e specs blocked by full dev garages |
 | X10.4 | Demo data container; administrators always seeded | 2026-12-09 | see `git log` (Refs: X10.4) | self | `make ci` green (3694 / 860, 93.67 %), `make e2e` 76; full-scale run on a throwaway project, repeat run changes no table; fixed there: demo citizens had no password |
 | X10.6 | VM deployment guide and deployment | 2026-12-09 | see `git log` (Refs: X10.6), tag `x10.6` | self | `make ci` green (3699 / 860, 93.68 %), `make e2e` 76, `make e2e-prefix` 6; deployed to the VM; fixed there: QR and mail links pointed at localhost |
@@ -139,7 +140,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 | X8 Reports and notifications | **done (2/2), audited and reviewed** (XR-4, 2026-12-07; tags `phase-X8`, `phase-X8-audited`; X8.2 ★ independent review done) | X8.1 (the thirteen reports, the filters, the exports and the screen), X8.2 (the real SMS gateway, the OTP at registration and the text next to every e-mail) |
 | X9 Final check and documents | **done (4/4: X9.1, X9.3, X9.4, X9.2)** — tags `phase-X9`, `revision-X`; audited 2026-12-08 (`phase-X9-audited`) | exit check 2026-12-08: `make ci` green (backend 3540 passed, coverage 93.57 %, frontend 831), `make e2e` 69 passed twice |
 | X10 Hardening, demo data, deployment | **in progress (6/7: X10.1–X10.6; tags `x10.3-audited`, `x10.6`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X_PLAYBOOK.md` Part D |
-| X14 Assistant limits (1) ★ | **not started** — after X10 is closed; before any public demo of the chat | `docs/prompts/X14-assistant-scope.md` |
+| X14 Assistant limits (1) ★ | **built (1/1)** 2026-12-11; independent ★ review owed, not closed | `docs/prompts/X14-assistant-scope.md` |
 | X12 Three UI styles and the Appearance editor (7; X12.2 and X12.5 ★) | **not started** — after X14; DSCC's priority | `docs/prompts/X12-ui-three-styles.md` |
 | X13 Smart plates and chassis chips (5; X13.1 and X13.2 ★) | **not started** — after X12; built with the simulator | `docs/prompts/X13-secure-plates-and-chassis-chips.md` |
 | X10.8 (optional) | **not started** — homepage management; now needs X12 | `docs/prompts/X10.8-homepage-redesign.md` |
@@ -185,6 +186,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-11 | X14 (done) | Two assistant endpoints, citizen refusal guard, officer lookups with audit; the review's 2 medium and 8 low findings fixed; `make ci` green (3897 / 877), `make e2e` 79. **Needs you:** the three manual tests; independent review owed |
 | 2026-12-11 | X10.7 (in progress) | Preflight, number guard, fixes (empty number sent, SMS-off sign-up, tests could use the real key), checklist; `make ci` green (3863 / 876); `make e2e` 78 + 1 fixed spec. **Needs you:** the 8 live checks |
 | 2026-12-10 | Next prompts (housekeeping, done) | Prompts for X12–X15 and M7.1 taken in; playbook, slash commands, indexes and trackers updated; committed, **not pushed** |
 | 2026-12-10 | DOC1 (documentation task, done) | `make docs-shots` → `dist/docs-screens.zip`: 90 images (en 38, bn 38, PDF 6, mobile 8) for the proposal and the manual; 8 skipped (not built). Product issues seen are in TODO.md Follow-ups. **Needs you:** look through the images, upload the zip. |
@@ -194,4 +196,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-09 | X10.6 (done) | Guide, rehearsal, production bugs fixed; deployed to 36.255.69.12 by IP, then moved to `https://spectrumbd.net/erickshaw/`; demo data loaded |
 | 2026-12-09 | X10.4 (done) | Demo seed, administrators from `.env`, compose profile; `make ci` and `make e2e` green; X10.5 skipped, X10.6 started |
 | 2026-12-09 | X10.3 A6 (done) | `make migrate && make seed` (nothing new), `make ci` green (3681 / 860, 93.61 %), `make e2e` 76 passed twice; report, tag `x10.3-audited` |
-| 2026-12-09 | X10.3 A3–A5 | 10 high/medium fixed (chassis buyer, per-NID kinds, expired places, garage ward, learner permit, revenue states, sms-test, SMS link, prod /assets/, front proxy doc, homepage switch); super admin opens the manufacturer models page; `make ci` green (3681 / 860) |

@@ -13,6 +13,38 @@ Entry template:
 ### Known gaps
 ```
 
+## [X14] — 2026-12-11 — Two assistants: citizens see only their own data, officers their portal access
+
+### Added
+- `POST /assistant/officer/message/`: lookups of a person (NID, mobile, owner or driver number, name), vehicle (registration, plate, chassis), application and licence, with the matching page's permission and zone scope; one audit row (`assistant.lookup`) per record shown.
+- Citizen answers for own vehicles and licences and own appointments; officer question *find a person*.
+- The officer widget says *Officer assistant* and shows example lookups.
+
+### Changed
+- `POST /assistant/message/` is removed; the citizen portal and the homepage call `/assistant/citizen/message/` (staff refused there).
+- A citizen message that points at another's record, asks about a relative's records or for a list gets one fixed sentence.
+- The officer's refusal is now "You do not have permission to see this information" (was "Your role may not search vehicles"; the test moved with the rule). `ASSISTANT_ENGINE` chooses the officer engine only.
+- Refactors without a change of behaviour: `fleet.selectors.profile_vehicles`, `workflow.search.vehicle_matches`, `workflow.selectors.visible_applications` are now shared by the pages and the assistant.
+- Unanswered questions holding a plate, chassis or application number are no longer stored, and an officer's message is never stored.
+
+### Bugs found by the in-session review and fixed
+- A name an officer typed was kept in the unanswered report.
+- A role with only the fitness or enforcement page could find a vehicle by part of its number, which the portal does not offer.
+- Words beside an unknown number matched an owner's name; a 10/13/17-digit chassis was read as a NID only; a number followed by টাকা/taka was read as an amount; fullwidth digits passed the own-record check; a licence status showed as a raw code.
+
+### Docs
+ADR-X103, `docs/SECURITY.md` §5d, `docs/API.md`, MANUALS §22.
+
+### Known gaps
+- A person's name in a citizen's message is not recognised; the answer then comes from the caller's own data or the public bank.
+- A relative written in Latin-letter Bangla ("amar bhai er abedon") is not recognised; again only the caller's own data can be returned.
+- Case, invoice and receipt numbers are not looked up by the officer assistant.
+
+### Manual tests (pending the human)
+1. As a citizen: ask your own status, then type another demo owner's NID and registration number (one fixed sentence).
+2. As a zone-3 officer: "০১৭১২৩৪৫৬৭৮ কার নম্বর?" for a person of zone 3 and one of zone 1. A person is city-wide as on the people pages; the zone-1 person's vehicles are counted, not listed.
+3. As super admin: the same two numbers; both with full vehicles.
+
 ## [X10.7] — 2026-12-11 — Real SMS and OTP test: tooling and fixes (live checks pending)
 
 ### Added

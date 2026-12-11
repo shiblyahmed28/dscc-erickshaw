@@ -16,7 +16,7 @@ pytestmark = pytest.mark.django_db
 
 
 def ask(message, user, lang=None):
-    return engine.get_engine().answer(message, user, lang, None)
+    return engine.engine_for(user).answer(message, user, lang, None)
 
 
 # ------------------------------------------------------------------------------ citizen
@@ -163,7 +163,8 @@ def test_the_lookup_obeys_the_officers_zone_and_permission(issued, person):
     from apps.iam import access
 
     access.bump_user_version(nobody.pk)
-    assert "may not search" in ask("find vehicle ঢাকা দক্ষিণ-গ-০১-০০০০১", nobody, "en").text
+    reply = ask("find vehicle ঢাকা দক্ষিণ-গ-০১-০০০০১", nobody, "en")
+    assert reply.text == "You do not have permission to see this information."
 
 
 def test_asking_for_a_vehicle_without_a_number_asks_for_it(person):

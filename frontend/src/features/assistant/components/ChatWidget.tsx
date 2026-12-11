@@ -18,7 +18,7 @@ import { MAX_MESSAGE_LENGTH, type ChatMessage, type Portal } from '../types'
 export function ChatWidget({ portal }: { portal: Portal }) {
   const { t } = useTranslation('assistant')
   const lang = useLang()
-  const ask = useAsk()
+  const ask = useAsk(portal)
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -99,9 +99,12 @@ export function ChatWidget({ portal }: { portal: Portal }) {
           className="fixed end-2 bottom-20 z-40 flex h-[min(70vh,560px)] w-[min(calc(100vw-1rem),380px)] flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-lg"
         >
           <div className="flex items-center gap-2 bg-top px-3 py-2 text-top-ink">
-            <strong id={titleId} className="flex-1 text-sm">
-              {t('title')}
-            </strong>
+            <span className="grid flex-1">
+              <strong id={titleId} className="text-sm">
+                {t('title')}
+              </strong>
+              {portal === 'officer' ? <span className="text-xs">{t('officerLabel')}</span> : null}
+            </span>
             <button
               type="button"
               aria-label={t('close')}
@@ -118,7 +121,9 @@ export function ChatWidget({ portal }: { portal: Portal }) {
             aria-label={t('log')}
             className="flex flex-1 flex-col gap-2 overflow-y-auto p-3"
           >
-            <Bubble from="assistant">{t('welcome')}</Bubble>
+            <Bubble from="assistant">
+              {portal === 'officer' ? t('welcomeOfficer') : t('welcome')}
+            </Bubble>
             {messages.length === 0 ? (
               <Chips items={starters} onPick={send} disabled={ask.isPending} />
             ) : null}

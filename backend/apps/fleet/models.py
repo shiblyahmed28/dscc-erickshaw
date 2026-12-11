@@ -10,7 +10,7 @@ from typing import Any
 
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
-from django.db.models import Q
+from django.db.models import PROTECT, OneToOneField, Q
 from django.db.models.functions import Upper
 from django.utils import timezone
 from psycopg.types.range import Range
@@ -67,11 +67,13 @@ class Manufacturer(MasterModel):
     suspended_for_expiry = models.BooleanField(default=False)
     is_sample = models.BooleanField(default=False)
     # W4.1: one organisation per manufacturer; its users (manufacturer admin/user) belong to it
-    organisation = models.OneToOneField(
+    # imported by name: ApprovedModel's reverse relation here is also called ``models``, which a
+    # type checker may read instead of the module
+    organisation = OneToOneField(
         "iam.Organisation",
         null=True,
         blank=True,
-        on_delete=models.PROTECT,
+        on_delete=PROTECT,
         related_name="manufacturer",
     )
 

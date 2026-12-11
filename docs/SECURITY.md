@@ -111,6 +111,20 @@ endpoint declares **no write permission** — every write is refused. The phone 
 pasted into a chat, a commit or a log. `SMS_PROVIDER=mock` is the default, so a development
 environment sends nothing to the real gateway.
 
+## 5d. The help assistants (X14, ADR-X103)
+
+Two endpoints, two engines, no shared data tool.
+
+| | Citizen assistant (`/assistant/citizen/message/`) | Officer assistant (`/assistant/officer/message/`) |
+| --- | --- | --- |
+| Who | visitor (public questions only) and citizen; staff refused | staff with `assistant.use`; citizens refused |
+| Data | only the signed-in citizen's own records; no tool takes an identifier from the message to find anything | what the officer's portal pages show: same permission, same zone scope |
+| Somebody else's identifier, relative or list | one fixed sentence, the same and after the same database reads whether the record exists or not | not applicable |
+| Audit | none (own records) | one `VIEW_SENSITIVE` row per record shown, entity `assistant.lookup`: kind of query, record id, found / none / denied |
+| Reply | an allowlist of fields (`text`, `quick_replies`, `links`, `intent`, `confidence`, `lang`) | the same |
+
+The typed message is kept (anonymous `AssistantLog`) only for a visitor's or citizen's question that was not understood and holds no long number, e-mail address or anything that points at one record; an officer's words are never kept (they may be a person's name). Part of a number, or an owner's name, finds a vehicle only within `page.vehicles` and its scope; a role that holds only `page.fitness` or `page.enforcement` must type the whole registration, plate, chassis or motor number. A lookup's typed text, and so a NID, is never written to the audit log, a URL or a log line. Limits: a person's name cannot be recognised reliably, so such a citizen message is answered from the caller's own data or the public bank, which holds nothing about anybody. Any other engine put behind the officer endpoint (X15) gets only the permission-checked tools.
+
 ## 6. Infrastructure
 
 HTTPS only (TLS 1.2+), HSTS, security headers (CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy); Postgres/Redis/MinIO/Keycloak admin not exposed publicly; Keycloak admin console restricted by IP; containers run as non-root; images pinned and scanned.

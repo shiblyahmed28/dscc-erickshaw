@@ -14,13 +14,14 @@ pytestmark = pytest.mark.django_db
 
 
 def ask(message, user=None, lang=None) -> Reply:
-    return engine.get_engine().answer(message, user, lang, None)
+    return engine.engine_for(user).answer(message, user, lang, None)
 
 
-def test_the_engine_is_chosen_by_the_setting_and_only_the_rule_engine_exists():
-    assert isinstance(engine.get_engine(), engine.RuleEngine)
+def test_the_officer_engine_is_chosen_by_the_setting_and_the_citizen_engine_is_rule_based():
+    assert isinstance(engine.officer_engine(), engine.OfficerEngine)
     settings_store.save_current("ASSISTANT_ENGINE", "rule", group="system")
-    assert isinstance(engine.get_engine(), engine.RuleEngine)
+    assert isinstance(engine.officer_engine(), engine.OfficerEngine)
+    assert isinstance(engine.citizen_engine(), engine.CitizenEngine)
 
 
 def test_an_answer_in_english_and_in_bangla_is_a_filled_bank_entry():
@@ -115,11 +116,13 @@ def test_an_officer_does_not_get_the_citizen_portals_links(person):
 
 
 def test_the_log_keeps_the_intent_but_the_text_only_when_unanswered_and_free_of_personal_data():
-    answered = services.respond(user=None, message="how much is the form", lang=None)
+    answered = services.respond(
+        audience="citizen", user=None, message="how much is the form", lang=None
+    )
     row = AssistantLog.objects.get()
     assert row.intent == answered.intent and row.answered and row.text == ""
 
-    services.respond(user=None, message="zzz qqq xxx", lang=None)
+    services.respond(audience="citizen", user=None, message="zzz qqq xxx", lang=None)
     unanswered = AssistantLog.objects.get(answered=False)
     assert unanswered.text == "zzz qqq xxx" and unanswered.audience == "anonymous"
 
@@ -130,7 +133,8 @@ def test_the_log_keeps_the_intent_but_the_text_only_when_unanswered_and_free_of_
         "zzz 0171-234 5678 qqq",  # split by dashes and spaces
         "zzz me@example.com qqq",  # an e-mail address
     ):
-        services.respond(user=None, message=secret, lang=None)
-    stored = list(AssistantLog.objects.filter(answered=False).values_list("text", flat=True))
-    assert sorted(stored) == ["", "", "", "", "", "zzz qqq xxx"]
-    assert not any(any(ch.isdigit() for ch in t) for t in stored)
+        services.respond(audience="citizen", user=None, message=secret, lang=None)
+    # whatever became of each message (an identifier is refused since X14), only the harmless
+    # question's text was kept
+    stored = list(AssistantLog.objects.values_list("text", flat=True))
+    assert [t for t in stored if t] == ["zzz qqq xxx"]

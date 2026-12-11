@@ -25,7 +25,7 @@ export interface paths {
         patch: operations["._partial_update"];
         trace?: never;
     };
-    "/api/v1/assistant/message/": {
+    "/api/v1/assistant/citizen/message/": {
         parameters: {
             query?: never;
             header?: never;
@@ -35,11 +35,31 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description ``POST /assistant/message/``: one question, one reply. A visitor who is not signed in gets
-         *     the public answers only (no data intents); a citizen gets their own records; a staff user needs
-         *     ``assistant.use`` and gets what their role and zones allow.
+         * @description ``POST /assistant/citizen/message/``: a visitor who is not signed in gets the public
+         *     answers only; a citizen also gets their own records. A staff account is refused: officers
+         *     have their own endpoint.
          */
-        post: operations["assistant_message_create"];
+        post: operations["assistant_citizen_message_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/officer/message/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /assistant/officer/message/``: staff with ``assistant.use``; the lookups give what
+         *     the officer's role and zones give in the portal, and each one is written to the audit log.
+         */
+        post: operations["assistant_officer_message_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18635,7 +18655,32 @@ export interface operations {
             };
         };
     };
-    assistant_message_create: {
+    assistant_citizen_message_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["MessageInput"];
+                "multipart/form-data": components["schemas"]["MessageInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+        };
+    };
+    assistant_officer_message_create: {
         parameters: {
             query?: never;
             header?: never;

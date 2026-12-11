@@ -46,16 +46,15 @@ from .enums import (
     DRAFT_STATES,
     LIMIT_COUNTED_TYPES,
     SUBMITTED_OPEN_STATES,
-    ApplicationState,
 )
 from .models import Application
 from .throttles import ChassisLookupThrottle, NidCheckThrottle
 
 CREATE = "application.create_counter"
 EDIT = "application.edit_draft"
-VIEW = ("page.applications", "application.view")
+VIEW = selectors.LIST_PERMISSIONS
 # the review screen opens one application: anyone with the approval inbox may (zone-scoped)
-DETAIL = (*VIEW, "page.approvals")
+DETAIL = selectors.DETAIL_PERMISSIONS
 
 
 def _user(request: Request) -> User:
@@ -247,14 +246,7 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
 
     def get_queryset(self) -> QuerySet[Application]:
         user = _user(self.request)
-        access = effective_access(user)
-        codes = VIEW if self.action == "list" else DETAIL
-        held = [c for c in codes if access.has(c)] or [codes[0]]
-        qs: QuerySet[Application] = selectors.application_queryset().none()
-        for code in held:
-            qs = qs | selectors.scope_applications(user, code)
-        # drafts have their own endpoints; a submitted request that waits for its fee is listed
-        qs = qs.exclude(state=ApplicationState.DRAFT, submitted_at__isnull=True)
+        qs = selectors.visible_applications(user, VIEW if self.action == "list" else DETAIL)
         if self.action == "list":
             p = self.request.query_params
             qs = selectors.application_search(

@@ -7,7 +7,7 @@ import re
 from datetime import date
 from typing import Any
 
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from apps.core import city
 from apps.core.i18n import bn_digits
@@ -227,6 +227,110 @@ def expiry(user: Any, lang: str, message: str) -> Reply:
     )
 
 
+def vehicles(user: Any, lang: str, message: str) -> Reply:
+    from apps.citizen import selectors
+    from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+    from apps.fleet.models import Registration
+    from apps.licensing import selectors as licensing
+
+    mine = list(selectors.my_vehicles(user)[:8])
+    plates = {
+        r.vehicle_id: r
+        for r in Registration.objects.filter(
+            vehicle__in=mine, status__in=LIVE_REGISTRATION_STATUSES
+        )
+    }
+    lines: list[str] = []
+    with translation.override(lang):
+        for v in mine:
+            reg = plates.get(v.pk)
+            name = (reg.plate_no_bn if lang == "bn" else reg.plate_no_en) if reg else v.chassis_no
+            lines.append(_t(lang, f"গাড়ি {name}", f"Vehicle {name}") + f": {v.get_status_display()}")
+        for lic in licensing.citizen_licences(user)[:8]:
+            lines.append(f"{lic.get_kind_display()} {lic.licence_no}: {lic.get_status_display()}")
+    links = [
+        {"label": _t(lang, "আমার যানবাহন", "My vehicles"), "path": "/vehicles"},
+        {"label": _t(lang, "আমার লাইসেন্সসমূহ", "My licences"), "path": "/licences"},
+    ]
+    if not lines:
+        return Reply(
+            _t(
+                lang,
+                "আপনার নামে কোনো গাড়ি বা লাইসেন্স পাওয়া গেল না।",
+                "I found no vehicle or licence in your name.",
+            ),
+            links=links,
+        )
+    return Reply(
+        "\n".join([_t(lang, "আপনার গাড়ি ও লাইসেন্স:", "Your vehicles and licences:"), *lines]),
+        links=links,
+    )
+
+
+def appointment(user: Any, lang: str, message: str) -> Reply:
+    """The signed-in citizen's coming appointments: licence exams and visits, and the police
+    fitness inspection."""
+    from apps.citizen import selectors
+    from apps.licensing.enums import AppointmentStatus
+    from apps.licensing.models import Appointment
+    from apps.police.enums import OPEN_STATUSES, BookingStatus
+    from apps.police.models import InspectionBooking
+
+    today = timezone.localdate()
+    own = selectors.my_appealable_applications(user)
+    rows: list[tuple[Any, str]] = []
+    links: list[dict[str, str]] = []
+    with translation.override(lang):
+        for a in Appointment.objects.filter(
+            application__in=own, status=AppointmentStatus.SCHEDULED, date__gte=today
+        ).select_related("application", "place"):
+            place = (
+                (a.place.name_bn if lang == "bn" else a.place.name_en) if a.place else a.location
+            )
+            at = f" {_n(a.start_time.strftime('%H:%M'), lang)}" if a.start_time else ""
+            rows.append(
+                (
+                    a.date,
+                    f"{a.application.application_no}: {a.get_purpose_display()}, "
+                    f"{_d(a.date, lang)}{at}, {place}".rstrip(", "),
+                )
+            )
+    for b in InspectionBooking.objects.filter(
+        application__in=own, status__in=OPEN_STATUSES
+    ).select_related("application", "place"):
+        number = b.application.application_no
+        if b.status != BookingStatus.CONFIRMED or b.scheduled_on is None:
+            rows.append(
+                (
+                    today,
+                    _t(
+                        lang,
+                        f"{number}: ফিটনেস পরিদর্শনের সময় এখনও পুলিশ নিশ্চিত করেনি।",
+                        f"{number}: the police have not yet confirmed the inspection time.",
+                    ),
+                )
+            )
+        elif b.scheduled_on >= today:
+            place = (b.place.name_bn if lang == "bn" else b.place.name_en) if b.place else ""
+            at = f" {_n(b.start_time.strftime('%H:%M'), lang)}" if b.start_time else ""
+            rows.append(
+                (
+                    b.scheduled_on,
+                    _t(lang, f"{number}: ফিটনেস পরিদর্শন", f"{number}: fitness inspection")
+                    + f", {_d(b.scheduled_on, lang)}{at}, {place}".rstrip(", "),
+                )
+            )
+    links.append({"label": _t(lang, "আমার আবেদনসমূহ", "My applications"), "path": "/applications"})
+    if not rows:
+        return Reply(
+            _t(lang, "আপনার সামনে কোনো অ্যাপয়েন্টমেন্ট নেই।", "You have no coming appointment."),
+            links=links,
+        )
+    rows.sort(key=lambda r: r[0])
+    head = _t(lang, "আপনার অ্যাপয়েন্টমেন্ট:", "Your appointments:")
+    return Reply("\n".join([head, *[text for _, text in rows[:6]]]), links=links)
+
+
 def office(user: Any, lang: str, message: str) -> Reply:
     from apps.citizen import selectors
     from apps.iam.models import Office
@@ -263,4 +367,6 @@ HANDLERS = {
     "citizen.cases": cases,
     "citizen.expiry": expiry,
     "citizen.office": office,
+    "citizen.vehicles": vehicles,
+    "citizen.appointment": appointment,
 }

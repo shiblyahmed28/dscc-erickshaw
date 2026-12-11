@@ -51,6 +51,20 @@ def _person(p: Any) -> dict[str, Any]:
     }
 
 
+def vehicle_matches(scoped: Any, term: str) -> Any:
+    """The vehicles of ``scoped`` that ``term`` names: a registration number or plate, a chassis
+    or motor number, or the current owner's name."""
+    qs = fleet_selectors.vehicle_search(scoped, q=term)
+    by_plate = fleet_selectors.registration_search(
+        Registration.objects.filter(vehicle__in=scoped), term
+    )
+    if numbering_format.looks_like_number(term) or term.upper().startswith(
+        city.registration_prefix()
+    ):
+        qs = scoped.filter(Q(pk__in=by_plate.values("vehicle_id")) | Q(pk__in=qs.values("pk")))
+    return qs
+
+
 def search(user: Any, term: str, *, by_nid: bool = False) -> dict[str, list[dict[str, Any]]]:
     term = term.strip()
     if not by_nid and len(term) < MIN_CHARS:
@@ -67,15 +81,7 @@ def search(user: Any, term: str, *, by_nid: bool = False) -> dict[str, list[dict
             persons = [_person(p) for p in person_selectors.search_persons(q=term)[:GROUP_SIZE]]
 
     if not by_nid and _can(user, "page.vehicles"):
-        scoped = fleet_selectors.scope_vehicles(user)
-        qs = fleet_selectors.vehicle_search(scoped, q=term)
-        by_plate = fleet_selectors.registration_search(
-            Registration.objects.filter(vehicle__in=scoped), term
-        )
-        if numbering_format.looks_like_number(term) or term.upper().startswith(
-            city.registration_prefix()
-        ):
-            qs = scoped.filter(Q(pk__in=by_plate.values("vehicle_id")) | Q(pk__in=qs.values("pk")))
+        qs = vehicle_matches(fleet_selectors.scope_vehicles(user), term)
         vehicles = [
             {
                 "id": str(v.pk),

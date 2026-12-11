@@ -88,15 +88,8 @@ class VehicleTimelineView(APIView):
 
 
 def _scoped_vehicle(request: Request, pk: str) -> Any:
-    from apps.iam.selectors import effective_access
-
-    access = effective_access(request.user)
-    held = [c for c in ("page.vehicles", "page.fitness", "page.enforcement") if access.has(c)]
-    qs = selectors.vehicle_queryset().none()
-    for code in held:
-        qs = qs | selectors.scope_vehicles(request.user, permission=code)
     try:
-        vehicle = qs.filter(pk=pk).first()
+        vehicle = selectors.profile_vehicles(request.user).filter(pk=pk).first()
     except DjangoValidationError:  # not a UUID
         vehicle = None
     if vehicle is None:

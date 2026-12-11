@@ -3,11 +3,13 @@
 zone-scoped function the matching page uses, so the assistant shows nothing the page would not."""
 
 import re
+import unicodedata
 from typing import Any
 
 from apps.core.i18n import bn_digits
 from apps.core.permissions import user_has_permission
 
+from . import identifiers, lookups
 from .normalise import clean, concept_tokens
 from .reply import Reply
 
@@ -26,6 +28,15 @@ _COMMAND_WORDS = frozenset(
         "registration",
         "rickshaw",
         "e-rickshaw",
+        "whose",
+        "owner",
+        "who",
+        "is",
+        "chassis",
+        "কার",
+        "মালিক",
+        "কে",
+        "চেসিস",
         "খুঁজুন",
         "খুঁজে",
         "খুঁজ",
@@ -105,59 +116,83 @@ def looks_like_vehicle_number(message: str) -> bool:
     )
 
 
+# a message that asks for a person by name: the name is what follows (or precedes "নামে")
+_NAME_PATTERNS = tuple(
+    re.compile(unicodedata.normalize("NFC", p))
+    for p in (
+        r"^(?:please )?(?:find|search|look ?up|show)(?: for)?(?: me)?(?: the| a)? (?:person|owner|driver)(?: named| called| by name)? (?P<name>.+)$",
+        r"^(?:the )?(?:person|owner|driver) (?:named|called) (?P<name>.+)$",
+        r"^(?:ব্যক্তি|মালিক|চালক|লোক) (?:খুঁজুন|খুঁজে দিন|খোঁজ|দেখান) (?P<name>.+)$",
+        r"^(?P<name>.+?) নামে(?:র)? (?:ব্যক্তি|মালিক|চালক|লোক)(?:কে)?(?: .*)?$",
+    )
+)
+_NOT_A_NAME = re.compile(r"^(?:by|with|using|or|and|of|the|details?|list|information|info)\b")
+
+
+def name_asked(message: str) -> str | None:
+    text = clean(message)
+    for pattern in _NAME_PATTERNS:
+        found = pattern.match(text)
+        if found and not _NOT_A_NAME.match(found["name"]):
+            return found["name"].strip()
+    return None
+
+
+def _terms(message: str) -> list[str]:
+    term = vehicle_term(message)
+    return [t for t in dict.fromkeys((term, plate_core(term))) if t]
+
+
+def lookup(user: Any, lang: str, message: str) -> Reply:
+    """A message that holds an identifier."""
+    return lookups.look_up(user, lang, identifiers.find(message), _terms(message), message)
+
+
+def find_person(user: Any, lang: str, message: str) -> Reply:
+    name = name_asked(message)
+    if identifiers.find(message):
+        return lookup(user, lang, message)
+    if name is None:
+        if not lookups._holds(user, *lookups.PERSON_PAGES):
+            return lookups.denied(user, lang, "name", "person")
+        return Reply(
+            _t(
+                lang,
+                "এনআইডি বা মোবাইল নম্বর লিখুন, অথবা লিখুন “মালিক খুঁজুন” তারপর নাম।",
+                "Type the NID or the mobile number, or write “find person” and the name.",
+            )
+        )
+    return lookups.person_by_name(user, lang, name)
+
+
 def find_vehicle(user: Any, lang: str, message: str) -> Reply:
     from apps.core import city
-    from apps.core.exceptions import BusinessRuleError
-    from apps.workflow import search
+    from apps.fleet.selectors import PROFILE_PAGES
 
-    if not user_has_permission(user, "page.vehicles"):
-        return Reply(
-            _t(lang, "গাড়ি খোঁজার অনুমতি আপনার ভূমিকায় নেই।", "Your role may not search vehicles.")
-        )
+    if not lookups._holds(user, *PROFILE_PAGES):
+        return lookups.denied(user, lang, "vehicle_number", "vehicle")
     term = vehicle_term(message)
     if not term or not any(ch.isdigit() for ch in term):
         example = f"{city.registration_prefix()}-2026-000001"  # the city's own prefix (settings)
         return Reply(
             _t(
                 lang,
-                f"গাড়ির নিবন্ধন নম্বরটি লিখুন (বাংলা বা ইংরেজি অঙ্কে), যেমন {bn_digits(example)}।",
-                f"Type the registration number of the vehicle (in Bangla or English digits), for example {example}.",
+                f"গাড়ির নিবন্ধন নম্বরটি (অথবা চেসিস নম্বর) লিখুন (বাংলা বা ইংরেজি অঙ্কে), যেমন {bn_digits(example)}।",
+                f"Type the registration number of the vehicle, or its chassis number (in Bangla or English digits), for example {example}.",
             )
         )
-    found: list[dict[str, Any]] = []
-    for attempt in dict.fromkeys((term, plate_core(term))):
-        try:
-            found = search.search(user, attempt)["vehicles"] if attempt else []
-        except BusinessRuleError:
-            found = []
-        if found:
-            break
-    if not found:
-        return Reply(
-            _t(
-                lang,
-                "এই নম্বরে আপনার অধিক্ষেত্রে কোনো গাড়ি পাওয়া গেল না। নম্বরটি আবার দেখুন।",
-                "I found no vehicle with that number in your area. Check the number.",
-            )
-        )
-    lines, links = [], []
-    for row in found[:3]:
-        plate = row.get("plate_no_bn" if lang == "bn" else "plate_no_en") or row["chassis_no"]
-        lines.append(f"{plate} — {row['status']}")
-        links.append({"label": _t(lang, f"{plate} খুলুন", f"Open {plate}"), "path": row["link"]})
-    head = _t(
-        lang,
-        f"{_n(len(found), lang)}টি গাড়ি পাওয়া গেছে:",
-        f"{len(found)} vehicle{'s' if len(found) != 1 else ''} found:",
+    return lookups.vehicles(user, lang, _terms(message), message) or lookups.not_found(
+        user, lang, "vehicle_number", "vehicle", lookups.no_vehicle(lang)
     )
-    return Reply("\n".join([head, *lines]), links=links)
 
 
 def tasks(user: Any, lang: str, message: str) -> Reply:
     from apps.workflow import approval_selectors
 
     if not user_has_permission(user, "approval.act"):
+        lookups.record(user, "tasks", "counts", [], "denied")
         return Reply(_t(lang, "আপনার ভূমিকায় অনুমোদনের কাজ নেই।", "Your role has no approval tasks."))
+    lookups.record(user, "tasks", "counts", [])
     counts = approval_selectors.counts(user)
     text = _t(
         lang,
@@ -172,9 +207,11 @@ def today(user: Any, lang: str, message: str) -> Reply:
     from apps.reports.filters import Filters
 
     if not user_has_permission(user, "page.dashboard"):
+        lookups.record(user, "today", "counts", [], "denied")
         return Reply(
             _t(lang, "ড্যাশবোর্ডের অনুমতি আপনার ভূমিকায় নেই।", "Your role may not open the dashboard.")
         )
+    lookups.record(user, "today", "counts", [])
     k = report_selectors.kpis(user, Filters())  # the default filter is today, in Dhaka
     apps = k["applications"]
     text = _t(
@@ -186,6 +223,8 @@ def today(user: Any, lang: str, message: str) -> Reply:
 
 
 HANDLERS = {
+    "officer.lookup": lookup,
+    "officer.find_person": find_person,
     "officer.find_vehicle": find_vehicle,
     "officer.tasks": tasks,
     "officer.today": today,

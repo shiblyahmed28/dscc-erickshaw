@@ -1,9 +1,11 @@
 {
   "title": "Help assistant",
+  "officerLabel": "Officer assistant",
   "open": "Open the help assistant",
   "close": "Close the help assistant",
   "log": "Conversation",
   "welcome": "Hello! Ask me about registration, fees, documents or your own records. I answer from a fixed list of questions, not an AI.",
+  "welcomeOfficer": "Hello! Ask how a task is done, or look a record up: for example “whose vehicle is GA-01-1234?”, a mobile number, an NID, a chassis or an application number. Each lookup shows only what you may see in the portal, and is logged. I answer from fixed rules, not an AI.",
   "field": "Your question",
   "placeholder": "Type your question",
   "send": "Send",
@@ -15,7 +17,8 @@
     "officer": [
       "How many open tasks do I have?",
       "How do I verify an application?",
-      "Today's counts"
+      "Today's counts",
+      "Find a vehicle by registration number"
     ]
   },
   "admin": {

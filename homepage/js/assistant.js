@@ -106,7 +106,7 @@
     bubble(message, true);
     ui.field.value = "";
     setBusy(true);
-    fetch(SITE.base("api/v1/assistant/message/"), {
+    fetch(SITE.base("api/v1/assistant/citizen/message/"), {
       method: "POST",
       credentials: "same-origin",
       headers: {

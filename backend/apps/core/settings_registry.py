@@ -1346,10 +1346,11 @@ _DEFS: list[SettingDef] = [
         "system",
         CHOICE,
         "rule",
-        "সহায়কের ইঞ্জিন",
-        "Help assistant engine",
-        help_bn="এখন শুধু নিয়মভিত্তিক ইঞ্জিন আছে (কোনো এআই মডেল নয়)।",
-        help_en="Only the rule engine exists for now (no AI model).",
+        "কর্মকর্তা সহকারীর ইঞ্জিন",
+        "Officer assistant engine",
+        help_bn="এখন শুধু নিয়মভিত্তিক ইঞ্জিন আছে (কোনো এআই মডেল নয়)। নাগরিক সহকারী সবসময় নিয়মভিত্তিক।",
+        help_en="Only the rule engine exists for now (no AI model). "
+        "The citizen assistant is always rule-based.",
         choices=("rule",),
     ),
     _d(

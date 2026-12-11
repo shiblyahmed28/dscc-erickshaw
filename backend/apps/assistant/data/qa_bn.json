@@ -1324,6 +1324,32 @@
   "task": "citizen.cases"
  },
  {
+  "id": "vehicle.mine",
+  "group": "status",
+  "audience": "citizen",
+  "q": [
+   "আমার গাড়িগুলো দেখান",
+   "আমার কয়টি গাড়ি আছে",
+   "আমার লাইসেন্সগুলো",
+   "আমার গাড়ি ও লাইসেন্সের তালিকা"
+  ],
+  "a": "",
+  "task": "citizen.vehicles"
+ },
+ {
+  "id": "appointment.mine",
+  "group": "status",
+  "audience": "citizen",
+  "q": [
+   "আমার অ্যাপয়েন্টমেন্ট কবে",
+   "আমার সাক্ষাতের সময়",
+   "আমার পরিদর্শন কবে",
+   "আমার পরীক্ষা কবে"
+  ],
+  "a": "",
+  "task": "citizen.appointment"
+ },
+ {
   "id": "case.offences",
   "group": "cases",
   "audience": "all",
@@ -1957,6 +1983,19 @@
   ],
   "a": "",
   "task": "officer.find_vehicle"
+ },
+ {
+  "id": "off.find_person",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "নাম বা এনআইডি দিয়ে ব্যক্তি খুঁজুন",
+   "একজন ব্যক্তি খুঁজে দিন",
+   "মালিক বা চালক খুঁজুন",
+   "এই মোবাইল নম্বর কার"
+  ],
+  "a": "",
+  "task": "officer.find_person"
  },
  {
   "id": "off.tasks",

@@ -69,15 +69,25 @@ def vehicle_queryset() -> QuerySet[Vehicle]:
     )
 
 
+# the pages that open a vehicle's profile, each with its own scope
+PROFILE_PAGES = ("page.vehicles", "page.fitness", "page.enforcement")
+
+
+def profile_vehicles(user: Any) -> QuerySet[Vehicle]:
+    """Vehicles whose profile ``user`` can open: through any page that shows one, with that
+    page's scope (none of those pages: no vehicle)."""
+    access = effective_access(user)
+    qs = vehicle_queryset().none()
+    for code in PROFILE_PAGES:
+        if access.has(code):
+            qs = qs | scope_vehicles(user, permission=code)
+    return qs
+
+
 def may_open_profile(user: Any, vehicle_id: Any) -> bool:
     """Whether the user can open this vehicle's profile: through any page that shows it, with
     that page's scope."""
-    access = effective_access(user)
-    return any(
-        scope_vehicles(user, permission=code).filter(pk=vehicle_id).exists()
-        for code in ("page.vehicles", "page.fitness", "page.enforcement")
-        if access.has(code)
-    )
+    return profile_vehicles(user).filter(pk=vehicle_id).exists()
 
 
 def scope_vehicles(

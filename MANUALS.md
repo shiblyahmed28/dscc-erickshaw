@@ -628,9 +628,23 @@ Short step lists for seven roles. Each page named here is in the menu only when 
 
 A round button at the bottom corner of both portals opens a small chat window, in Bangla by default (the language switch changes it). It answers from a fixed list of questions, **not from an AI**: it can be wrong or say "I did not understand", and it never invents a fee, because every amount comes from the fee table and the settings.
 
-**Citizens** can ask, for example: *আমার পরবর্তী করণীয় কী?* (their real next steps, with a button), *what is the status of APP-2026-000123* (their own application only), *what do I owe*, *show my cases*, *when does my registration expire*, *where is the nearest office*, and any how-to question about registration, fees, documents, renewal, driving and garage licences, fines and appeals. **Staff with the right `assistant.use`** can type a registration number (Bangla or English digits) to find a vehicle in their zones, ask how many tasks are open (`approval.act`), today's counts (`page.dashboard`) and how-to questions.
+There are **two assistants** (X14): one in the citizen portal and on the public homepage, another in the officer portal (labelled *কর্মকর্তা সহকারী*, Officer assistant). They do not share data.
 
-A visitor who is not signed in gets the public answers only (the same button is on the public homepage). When it says it did not understand, it offers three questions and a *Contact* link (staff get the contact answer as a question). The chat is limited by `ASSISTANT_RATE` (default 30 a minute); it keeps nothing between visits. Never type a NID or a phone number into it: such a message is answered but its words are not stored.
+**Citizens** can ask, for example: *আমার পরবর্তী করণীয় কী?* (their real next steps, with a button), *what is the status of APP-2026-000123* (their own application only), *what do I owe*, *show my cases*, *show my vehicles*, *when does my registration expire*, *when is my appointment*, *where is the nearest office*, and any how-to question about registration, fees, documents, renewal, driving and garage licences, fines and appeals. About anybody else the answer is always *আপনার নিজের আবেদন ছাড়া অন্য কারও তথ্য দেওয়া যায় না।*
+
+**Staff with the right `assistant.use`** can look up what they may open in the portal, in their own zones:
+
+| Type | Shows |
+| --- | --- |
+| a mobile, NID, owner or driver number, or *find person* + name (*করিম নামের মালিক*) | the person; their vehicles, licences, cases and dues, as far as your pages allow |
+| a registration number, plate or chassis (*গ-০১-১২৩৪ কার?*) | the vehicle, its registration, owner, drivers and garage |
+| an application number | its type, status, applicant and zone |
+| a licence number | its kind, status, validity and holder |
+| *how many tasks are open*, *today's counts* | the numbers of the approval inbox and the dashboard |
+
+Without the permission the answer is *এই তথ্য দেখার অনুমতি আপনার নেই*. **Every lookup is written to the audit log** with your name (Administration → Audit log, entity `assistant.lookup`).
+
+A visitor who is not signed in gets the public answers only. When it says it did not understand, it offers three questions and a *Contact* link (staff get the contact answer as a question). The chat is limited by `ASSISTANT_RATE` (default 30 a minute); it keeps nothing between visits.
 
 ### 22.1 How to add or fix questions (developer or administrator with repository access)
 1. Read the unanswered questions (permission `assistant.view_log`: the menu item *Assistant questions* under Administration, or `GET /api/v1/assistant/unanswered/`): the questions people asked that scored under `ASSISTANT_MIN_CONFIDENCE`, most frequent first.

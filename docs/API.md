@@ -421,8 +421,11 @@ The planned `/ops/` endpoints (scans, violations, complaints) were never built; 
 | `/reports/saved/…`, `/reports/exports/…` | | the report builder (W11.1) — the caller's own saved definitions; there is no schedule endpoint | W11.1 |
 | `/reports/fixed/reports/…` | GET, POST | the **catalogue of the thirteen pre-built reports**, their run and their export (X8.1) — see the reports table above | X8.1 |
 | `/notify/templates/`, `/notify/event-rules/`, `/notify/messages/` | R C U | | P3.6 |
-| `/assistant/message/` | POST | body `{message ≤ 300 chars, lang?: bn\|en}` → `{text, quick_replies[], links[{label, path}], intent, confidence, lang}`; a link path is a route of the citizen or officer app, or `/pages/…` for a page of the public homepage (the fallback's contact link is `/pages/contact.html`). Open to a visitor (public answers only; a question about their own records gets a sign-in hint), a citizen (own records, neutral refusals) and staff holding `assistant.use` (403 without it). Throttled per user, per address for a visitor, by the setting `ASSISTANT_RATE` (default `30/min`, then 429). No AI model: a rule engine (ADR-X102). | X10.5 |
-| `/assistant/unanswered/` | GET | `assistant.view_log`: totals, share answered, by intent, the questions that were not answered (with a count; a message holding a long number or an e-mail address is never kept) | X10.5 |
+| `/assistant/citizen/message/` | POST | body `{message ≤ 300 chars, lang?: bn\|en}` → `{text, quick_replies[], links[{label, path}], intent, confidence, lang}` and nothing else; a link path is a route of the citizen app, or `/pages/…` for a page of the public homepage (the fallback's contact link is `/pages/contact.html`). A visitor: public answers only (a question about their own records gets a sign-in hint). A citizen: also their own next steps, status, dues, cases, vehicles, licences, expiry and appointments. A staff token: 403. Anything that points at a record which is not the caller's own is answered with `intent: "refused"` and one fixed sentence. | X10.5, X14 |
+| `/assistant/officer/message/` | POST | same body and reply. Staff with `assistant.use` only (401 without a token, 403 for a citizen or without the permission). Looks up a person (NID, mobile, owner or driver number, name), a vehicle (registration, plate, chassis), an application or a licence, plus open tasks and today's counts, each with the matching page's permission and scope; every lookup is audited (`assistant.lookup`). | X14 |
+| `/assistant/unanswered/` | GET | `assistant.view_log`: totals, share answered, by intent, the questions that were not answered (with a count; a message holding a long number, a plate, chassis or application number or an e-mail address is never kept) | X10.5, X14 |
+
+Both message endpoints are throttled per user, per address for a visitor, by the setting `ASSISTANT_RATE` (default `30/min`, then 429). No AI model: two rule engines (ADR-X102, ADR-X103).
 
 ### citizen (`/api/v1/citizen/…`, citizen tokens only, always scoped to own person)
 Staff tokens get 403; another citizen's application, step, file or timeline is a **404** (never a confirmation that it exists). Built in P3.1.
@@ -708,13 +711,14 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-700 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+701 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
 | Path | Method | Access |
 | --- | --- | --- |
-| `/api/v1/assistant/message/` | POST | public |
+| `/api/v1/assistant/citizen/message/` | POST | public |
+| `/api/v1/assistant/officer/message/` | POST | `assistant.use` |
 | `/api/v1/assistant/unanswered/` | GET | `assistant.view_log` |
 
 ### citizen

@@ -29,6 +29,12 @@ test('the officer asks the assistant for tasks, counts and a how-to', async ({ p
     await dialog.getByRole('button', { name: 'পাঠান' }).click()
     await expect(dialog.getByText(/যাচাই/).last()).toBeVisible({ timeout: 20_000 })
 
+    // a lookup goes through the officer's own rights; nobody holds this mobile number
+    await expect(dialog.getByText('কর্মকর্তা সহকারী', { exact: true })).toBeVisible()
+    await field.fill('০১৯০০০০০০০০ কার নম্বর?')
+    await dialog.getByRole('button', { name: 'পাঠান' }).click()
+    await expect(dialog.getByText(/কোনো রেকর্ড পাওয়া গেল না/)).toBeVisible({ timeout: 20_000 })
+
     // a question the assistant cannot answer gets an apology and three suggestions
     await field.fill('আজকের আবহাওয়া কেমন')
     await dialog.getByRole('button', { name: 'পাঠান' }).click()
@@ -75,6 +81,15 @@ test('a citizen asks for the next step and a fee, in Bangla, and presses a sugge
     await expect(dialog.getByText(question, { exact: true }).first()).toBeVisible()
     await expect(dialog.getByRole('status')).toBeHidden({ timeout: 20_000 })
     expect(await dialog.innerText()).not.toContain('বুঝতে পারিনি') // a chip always has an answer
+
+    // somebody else's number gets the one neutral sentence (X14)
+    await dialog.getByLabel('আপনার প্রশ্ন').fill('০১৭১২৩৪৫৬৭৮ এর আবেদন দেখান')
+    await dialog.getByRole('button', { name: 'পাঠান' }).click()
+    await expect(dialog.getByText('আপনার নিজের আবেদন ছাড়া অন্য কারও তথ্য দেওয়া যায় না।')).toBeVisible(
+      {
+        timeout: 20_000,
+      },
+    )
   } finally {
     await context.close()
   }

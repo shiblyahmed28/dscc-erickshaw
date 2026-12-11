@@ -45,6 +45,16 @@ describe('ChatWidget', () => {
     expect(screen.getByLabelText('আপনার প্রশ্ন')).toHaveFocus()
   })
 
+  it('asks the officer endpoint from the officer portal and says it is the officer assistant', async () => {
+    mocks.apiFetch.mockResolvedValue(reply({ links: [], quick_replies: [] }))
+    const user = await openIt('officer')
+    const dialog = screen.getByRole('dialog', { name: 'সহায়তা সহকারী' })
+    expect(within(dialog).getByText('কর্মকর্তা সহকারী')).toBeVisible()
+    expect(within(dialog).getByText(/গ-০১-১২৩৪ কার/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'আজকের সংখ্যা' }))
+    expect(mocks.apiFetch.mock.calls[0]?.[0]).toBe('/assistant/officer/message/')
+  })
+
   it('shows the officer starters in the officer portal', async () => {
     await openIt('officer')
     expect(screen.getByRole('button', { name: 'আজকের সংখ্যা' })).toBeVisible()
@@ -58,7 +68,7 @@ describe('ChatWidget', () => {
     await user.click(screen.getByRole('button', { name: 'পাঠান' }))
 
     expect(await screen.findByText('আপনার একটি কাজ বাকি।')).toBeInTheDocument()
-    expect(mocks.apiFetch).toHaveBeenCalledWith('/assistant/message/', {
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/assistant/citizen/message/', {
       method: 'POST',
       body: { message: 'আমার পরবর্তী করণীয় কী?', lang: 'bn' },
     })

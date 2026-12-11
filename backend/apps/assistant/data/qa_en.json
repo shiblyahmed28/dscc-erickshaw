@@ -1324,6 +1324,32 @@
   "task": "citizen.cases"
  },
  {
+  "id": "vehicle.mine",
+  "group": "status",
+  "audience": "citizen",
+  "q": [
+   "show my vehicles",
+   "which vehicles do I have",
+   "my licences",
+   "list my vehicles and licences"
+  ],
+  "a": "",
+  "task": "citizen.vehicles"
+ },
+ {
+  "id": "appointment.mine",
+  "group": "status",
+  "audience": "citizen",
+  "q": [
+   "when is my appointment",
+   "my appointment",
+   "my inspection time",
+   "when is my exam or inspection"
+  ],
+  "a": "",
+  "task": "citizen.appointment"
+ },
+ {
   "id": "case.offences",
   "group": "cases",
   "audience": "all",
@@ -1957,6 +1983,19 @@
   ],
   "a": "",
   "task": "officer.find_vehicle"
+ },
+ {
+  "id": "off.find_person",
+  "group": "officer",
+  "audience": "officer",
+  "q": [
+   "find a person by name or NID",
+   "look up a person",
+   "find an owner or driver",
+   "whose mobile number is this"
+  ],
+  "a": "",
+  "task": "officer.find_person"
  },
  {
   "id": "off.tasks",

@@ -1,4 +1,5 @@
-"""X10.5: ``POST /assistant/message/`` and ``GET /assistant/unanswered/``."""
+"""X10.5, X14: ``POST /assistant/citizen/message/``, ``POST /assistant/officer/message/`` and
+``GET /assistant/unanswered/``."""
 
 import pytest
 
@@ -8,7 +9,8 @@ from apps.core import settings_store
 from .conftest import api
 
 pytestmark = pytest.mark.django_db
-URL = "/api/v1/assistant/message/"
+URL = "/api/v1/assistant/citizen/message/"
+OFFICER_URL = "/api/v1/assistant/officer/message/"
 REPORT = "/api/v1/assistant/unanswered/"
 
 
@@ -32,15 +34,22 @@ def test_a_citizen_is_answered_from_their_own_records(make_citizen):
 
 
 def test_a_staff_user_needs_the_assistant_right(person, django_user_model):
-    assert (
-        api(person("officer")).post(URL, {"message": "today's counts"}, format="json").status_code
-        == 200
-    )
+    body = {"message": "today's counts"}
+    assert api(person("officer")).post(OFFICER_URL, body, format="json").status_code == 200
     from apps.iam.models import UserRole
 
     quiet = person("data_entry_operator")  # this role does not hold assistant.use
-    assert api(quiet).post(URL, {"message": "hello"}, format="json").status_code == 403
+    assert api(quiet).post(OFFICER_URL, body, format="json").status_code == 403
     UserRole.objects.filter(user=quiet).delete()
+
+
+def test_each_endpoint_refuses_the_other_kind_of_user(person, make_citizen):
+    body = {"message": "hello"}
+    assert api().post(OFFICER_URL, body, format="json").status_code == 401
+    assert api(make_citizen()).post(OFFICER_URL, body, format="json").status_code == 403
+    assert api(person("officer")).post(URL, body, format="json").status_code == 403
+    # the old shared endpoint is gone
+    assert api().post("/api/v1/assistant/message/", body, format="json").status_code == 404
 
 
 def test_a_bad_body_is_refused(make_citizen):

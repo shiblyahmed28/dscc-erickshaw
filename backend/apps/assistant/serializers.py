@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from .reply import Reply
+
 
 class MessageInputSerializer(serializers.Serializer[None]):
     message = serializers.CharField(max_length=300, trim_whitespace=True)
@@ -11,7 +13,7 @@ class LinkSerializer(serializers.Serializer[None]):
     path = serializers.CharField()
 
 
-class ReplySerializer(serializers.Serializer[None]):
+class ReplySerializer(serializers.Serializer[Reply]):
     text = serializers.CharField()
     quick_replies = serializers.ListField(child=serializers.CharField())
     links = LinkSerializer(many=True)

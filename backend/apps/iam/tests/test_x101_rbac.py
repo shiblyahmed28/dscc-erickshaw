@@ -50,8 +50,8 @@ PUBLIC = {
     "/api/v1/public/receipts/{token}/",  # a receipt's opaque token
     "/api/v1/public/verify/{token}/",
     "/api/v1/public/zones/",
-    "/api/v1/assistant/message/",  # the help chat: a visitor gets public answers only, a signed-in
-    # user the answers their own role allows, each data intent checks its permission (X10.5)
+    "/api/v1/assistant/citizen/message/",  # the citizen help chat: a visitor gets public answers
+    # only, a signed-in citizen their own records, staff are refused (X10.5, X14)
     "/api/v1/mobile/health/",  # "Test connection" of the app: says only that it is up (M0.3)
 }
 SIGNED_IN = {

@@ -30,6 +30,22 @@ def application_queryset() -> QuerySet[Application]:
     ).order_by("-created_at")
 
 
+# what lists applications, and what opens one (the review screen: anyone with the approval inbox)
+LIST_PERMISSIONS = ("page.applications", "application.view")
+DETAIL_PERMISSIONS = (*LIST_PERMISSIONS, "page.approvals")
+
+
+def visible_applications(user: Any, codes: tuple[str, ...]) -> QuerySet[Application]:
+    """Applications a staff user sees through any of ``codes``, each with its own scope. Drafts
+    have their own endpoints; a submitted request that waits for its fee is included."""
+    access = effective_access(user)
+    held = [c for c in codes if access.has(c)] or [codes[0]]
+    qs: QuerySet[Application] = application_queryset().none()
+    for code in held:
+        qs = qs | scope_applications(user, code)
+    return qs.exclude(state=ApplicationState.DRAFT, submitted_at__isnull=True)
+
+
 def scope_applications(
     user: Any, permission: str = PAGE_PERMISSION, qs: QuerySet[Application] | None = None
 ) -> QuerySet[Application]:
