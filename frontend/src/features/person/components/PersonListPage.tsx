@@ -12,6 +12,8 @@ import { Button } from '@/shared/components/ui/button'
 import { formatNumber, pickLang, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
+import { FilterSentence } from '@/features/nothi/FilterSentence'
+import { useUiStyle } from '@/shared/style/context'
 import { EMPTY_FILTERS, PAGE_SIZE, usePersonList, type PersonFilters } from '../api/personApi'
 import type { DriverRow, NidVerifyStatus, PersonRow } from '../types'
 
@@ -30,6 +32,7 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
   const lang = useLang()
   const navigate = useNavigate()
   const apiError = useApiError()
+  const { style } = useUiStyle()
   const [filters, setFilters] = useState<PersonFilters>(EMPTY_FILTERS)
   const [draft, setDraft] = useState<PersonFilters>(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
@@ -131,50 +134,90 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
           ) : null
         }
       />
-      <form
-        onSubmit={apply}
-        className="grid items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[2fr_1fr_auto_auto]"
-      >
-        <TextField
-          label={t('list.search')}
-          value={draft.q}
-          autoComplete="off"
-          onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+      {style === 'nothi' ? (
+        <FilterSentence
+          lead={t('list.sentence.lead')}
+          applyLabel={t('list.searchButton')}
+          onApply={apply}
+          fields={[
+            {
+              kind: 'select',
+              key: 'status',
+              label: t('list.sentence.status'),
+              value: draft.verify_status,
+              onChange: (v) =>
+                setDraft({ ...draft, verify_status: v as PersonFilters['verify_status'] }),
+              any: t('list.allStatuses'),
+              options: (['UNVERIFIED', 'MANUAL_VERIFIED', 'API_VERIFIED', 'FAILED'] as const).map(
+                (s) => ({ value: s, label: t(`status.${s}`) }),
+              ),
+            },
+            ...(kind === 'owners'
+              ? [
+                  {
+                    kind: 'check' as const,
+                    key: 'over',
+                    label: t('list.overLimit'),
+                    value: draft.over_limit === 'true',
+                    onChange: (on: boolean) => setDraft({ ...draft, over_limit: on ? 'true' : '' }),
+                  },
+                ]
+              : []),
+            {
+              kind: 'text',
+              key: 'q',
+              label: t('list.sentence.q'),
+              value: draft.q,
+              onChange: (v) => setDraft({ ...draft, q: v }),
+            },
+          ]}
         />
-        <Field label={t('list.status')}>
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={draft.verify_status}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  verify_status: e.target.value as PersonFilters['verify_status'],
-                })
-              }
-            >
-              <option value="">{t('list.allStatuses')}</option>
-              {(['UNVERIFIED', 'MANUAL_VERIFIED', 'API_VERIFIED', 'FAILED'] as const).map((s) => (
-                <option key={s} value={s}>
-                  {t(`status.${s}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        {kind === 'owners' ? (
-          <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={draft.over_limit === 'true'}
-              onChange={(e) => setDraft({ ...draft, over_limit: e.target.checked ? 'true' : '' })}
-            />
-            {t('list.overLimit')}
-          </label>
-        ) : null}
-        <Button type="submit">{t('list.searchButton')}</Button>
-      </form>
+      ) : (
+        <form
+          onSubmit={apply}
+          className="grid items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[2fr_1fr_auto_auto]"
+        >
+          <TextField
+            label={t('list.search')}
+            value={draft.q}
+            autoComplete="off"
+            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+          />
+          <Field label={t('list.status')}>
+            {(id) => (
+              <select
+                id={id}
+                className={selectClass}
+                value={draft.verify_status}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    verify_status: e.target.value as PersonFilters['verify_status'],
+                  })
+                }
+              >
+                <option value="">{t('list.allStatuses')}</option>
+                {(['UNVERIFIED', 'MANUAL_VERIFIED', 'API_VERIFIED', 'FAILED'] as const).map((s) => (
+                  <option key={s} value={s}>
+                    {t(`status.${s}`)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          {kind === 'owners' ? (
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={draft.over_limit === 'true'}
+                onChange={(e) => setDraft({ ...draft, over_limit: e.target.checked ? 'true' : '' })}
+              />
+              {t('list.overLimit')}
+            </label>
+          ) : null}
+          <Button type="submit">{t('list.searchButton')}</Button>
+        </form>
+      )}
       {q.isError ? (
         <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
       ) : (

@@ -2575,6 +2575,14 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A style removed from the list disappears from the switch and users who had it fall back to the default without any data change. Adding a fourth style means: its id in `UI_STYLES` (backend and `styles.ts`), a token block, a font module, a locale name and a preview picture.
 
+## ADR-X107 — Nothi screens are branches on the style, with shared data and unchanged actions (2026-12-12)
+
+**Context.** X12.4 sets the officer dashboard, the review and application files and the register filters in the nothi look. The prompt allows per-style JSX only for named pages, and forbids new actions or changed business logic.
+
+**Decision.** A page that is allowed to differ reads `useUiStyle()` and renders a nothi branch beside its classic one; the data comes from the same hooks and, where two views list the same numbers (`KpiRow`, `Ledger`), from one function (`kpiItems`), tested equal. A nothi component never owns an action: the decision box wraps `DecisionPanel`, the filter sentence drives the page's own `draft`/`apply` state, the folder tabs wrap the sections the page already had (an empty one is not shown). The only text that differs is the approving button ("স্বাক্ষর করে পাঠান"). The file view opens on the tab that holds the step's work (inspection) so the officer does not hunt for it. Charts get their colour from `--chart-main` (ink in nothi), not from `--brand`, so the style's brand red stays for what needs a look.
+
+**Consequences.** A new page in the file view is a list of tabs and a side. A check that "classic is unchanged" is the existing classic test suite, which passes without edits.
+
 ## ADR-X106 — Nothi and poth have their own frames, one menu, chosen by a wrapper (2026-12-12)
 
 **Context.** X12.3 gives nothi and poth their own officer and citizen frames. Classic must not change, and a role must see the same menu in every style.

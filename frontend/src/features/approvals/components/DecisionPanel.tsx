@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useUiStyle } from '@/shared/style/context'
 import { toast } from 'sonner'
 import { Field, selectClass } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
@@ -47,6 +48,7 @@ function Area({
  */
 export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   const { t } = useTranslation('approvals')
+  const { style } = useUiStyle()
   const lang = useLang()
   const apiError = useApiError()
   const act = useTaskAction(task.id)
@@ -173,7 +175,8 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
 
       <div role="group" aria-label={t('panel.title')} className="flex flex-wrap gap-2">
         <Button disabled={act.isPending} onClick={() => setMode('approve')}>
-          {t('panel.approve')}
+          {/* nothi calls the approving move "sign and send" (X12.4); it is the same action */}
+          {style === 'nothi' ? t('panel.signSend') : t('panel.approve')}
         </Button>
         <Button variant="outline" onClick={() => setMode('reject')}>
           {t('panel.reject')}

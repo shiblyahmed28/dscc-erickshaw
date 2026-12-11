@@ -34,7 +34,12 @@
     "ward": "ওয়ার্ড {{n}}",
     "searchButton": "খুঁজুন",
     "overLimit": "এনআইডি সীমা ছাড়িয়েছে",
-    "noLicenceApplication": "ড্রাইভিং লাইসেন্সের আবেদন নেই"
+    "noLicenceApplication": "ড্রাইভিং লাইসেন্সের আবেদন নেই",
+    "sentence": {
+      "lead": "দেখান: ব্যক্তি",
+      "status": "এনআইডি যাচাই",
+      "q": "লেখা মিলবে"
+    }
   },
   "status": {
     "UNVERIFIED": "যাচাই হয়নি",

@@ -17,6 +17,11 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatDateTime, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { useWorkflowProgress } from '@/features/approvals/api/approvalApi'
+import { FileFolder, FileHead, NoteSheet, type Note } from '@/features/nothi/FileView'
+import { stepOf } from '@/features/nothi/stepOf'
+import { useAccess } from '@/shared/auth/useAccess'
+import { useUiStyle } from '@/shared/style/context'
 import { useApplication, useTimeline, useWithdrawDraft } from '../api/applicationApi'
 import { ServiceRequestPanel } from '../components/ServiceRequestPanel'
 import { stateLabelKey, hasForm1 } from '../states'
@@ -183,6 +188,91 @@ function Detail({ app }: { app: ApplicationDetail }) {
   const apiError = useApiError()
   const lang = useLang()
   const timeline = useTimeline(app.id)
+  const { style } = useUiStyle()
+  const access = useAccess()
+  const progress = useWorkflowProgress(style === 'nothi' ? app.id : undefined)
+  if (style === 'nothi') {
+    // the nothi file view (X12.4): the same sections as folder tabs, the timeline as the note sheet
+    const notes: Note[] = (timeline.data ?? []).map((e) => ({
+      id: String(e.id),
+      who: t(`event.${e.event}`),
+      when: `${formatDateTime(e.at, lang)}${e.actor_name ? ` · ${e.actor_name}` : ''}`,
+      text: '',
+    }))
+    return (
+      <div className="grid gap-4">
+        <FileHead
+          fileNo={app.application_no}
+          line={t(`type.${app.type}`)}
+          stamp={stepOf(progress.data?.steps)}
+          meta={[
+            { label: t('detail.state'), value: t(stateLabelKey(app)) },
+            {
+              label: t('detail.sla'),
+              value: app.sla_due_on ? formatDate(app.sla_due_on, lang) : '—',
+            },
+            { label: t('detail.zone'), value: app.op_zone_code ?? '—' },
+            { label: t('detail.assistedBy'), value: app.assisted_by_name || '—' },
+          ]}
+          actions={
+            <>
+              <Button asChild variant="outline">
+                <Link to="/applications">{t('detail.back')}</Link>
+              </Button>
+              {app.state !== 'DRAFT' ? (
+                <Button asChild variant="outline">
+                  <Link to={`/applications/${app.id}/acknowledgement`}>{t('detail.print')}</Link>
+                </Button>
+              ) : null}
+              {app.submitted_at && hasForm1(app.type) ? (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    void openPdf(`/workflow/applications/${app.id}/form1/`).catch((e: unknown) =>
+                      toast.error(apiError(e)),
+                    )
+                  }
+                >
+                  {t('detail.form1')}
+                </Button>
+              ) : null}
+            </>
+          }
+        />
+        <WithdrawRequest app={app} />
+        <ChassisReviewBanner review={app.chassis_review} />
+        <FileFolder
+          tabs={[
+            {
+              id: 'file',
+              label: t('nothi.tabs.file'),
+              content: (
+                <>
+                  <RegistrationAreaPanel app={app} />
+                  <RegistrationPanel application={app} />
+                  <RejectionActions application={app} />
+                  <ApplicationSections app={app} documents={<></>} />
+                </>
+              ),
+            },
+            {
+              id: 'documents',
+              label: t('nothi.tabs.documents'),
+              hidden: app.documents.length === 0,
+              content: <DocumentList documents={app.documents} />,
+            },
+            {
+              id: 'payments',
+              label: t('nothi.tabs.payments'),
+              hidden: !access.has('page.revenue'),
+              content: <ApplicationPaymentsPanel applicationId={app.id} />,
+            },
+          ]}
+          side={<NoteSheet title={t('nothi.noteSheet')} notes={notes} />}
+        />
+      </div>
+    )
+  }
   return (
     <div className="grid max-w-5xl gap-4">
       <PageHeader

@@ -153,5 +153,42 @@
     "garages": "Top garages",
     "noGarages": "No garages with vehicles yet.",
     "vehicles": "{{count}} vehicles"
+  },
+  "nothi": {
+    "scopeAll": "Whole city",
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "noon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}",
+      "night": "Good night, {{name}}"
+    },
+    "lede": {
+      "none": "Nothing is waiting in review.",
+      "review_one": "{{n}} application is in review",
+      "review_other": "{{n}} applications are in review",
+      "late_one": "{{n}} is past its time limit.",
+      "late_other": "{{n}} are past their time limit.",
+      "ontime": "all are within the time limit."
+    },
+    "desk": {
+      "title": "My desk",
+      "all": "All",
+      "overdue": "Overdue",
+      "today": "Due today",
+      "empty": "Nothing on your desk.",
+      "days_one": "{{n}} day",
+      "days_other": "{{n}} days",
+      "col": {
+        "file": "File",
+        "applicant": "Applicant",
+        "service": "Service",
+        "step": "Step",
+        "age": "Age"
+      }
+    },
+    "bars": {
+      "none": "No numbers yet.",
+      "registrations": "New registrations, last 14 days"
+    }
   }
 }

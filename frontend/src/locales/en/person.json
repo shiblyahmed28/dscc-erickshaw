@@ -34,7 +34,12 @@
     "ward": "Ward {{n}}",
     "searchButton": "Search",
     "overLimit": "Over the NID limit",
-    "noLicenceApplication": "No driving licence application"
+    "noLicenceApplication": "No driving licence application",
+    "sentence": {
+      "lead": "Show people",
+      "status": "whose NID check is",
+      "q": "matching"
+    }
   },
   "status": {
     "UNVERIFIED": "Not verified",

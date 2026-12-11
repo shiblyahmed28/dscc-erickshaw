@@ -573,5 +573,9 @@
     "dues": "Dues",
     "payments": "Payments",
     "profile": "Profile"
+  },
+  "nothi": {
+    "stamp": "Step {{n}} of {{m}}",
+    "noNotes": "No notes yet."
   }
 }

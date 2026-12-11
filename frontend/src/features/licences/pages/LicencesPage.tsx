@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Field, selectClass } from '@/features/iam/components/fields'
 import { useWards } from '@/features/geo/api/geoApi'
+import { FilterSentence } from '@/features/nothi/FilterSentence'
+import { useUiStyle } from '@/shared/style/context'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -31,6 +33,7 @@ export default function LicencesPage() {
   const { t: tc } = useTranslation('common')
   const lang = useLang()
   const apiError = useApiError()
+  const { style } = useUiStyle()
   const [filters, setFilters] = useState<LicenceFilters>(EMPTY)
   const [text, setText] = useState('')
   const wards = useWards()
@@ -42,97 +45,159 @@ export default function LicencesPage() {
   return (
     <div className="grid gap-4">
       <PageHeader title={t('title')} />
-      <form
-        className="grid gap-3 rounded-xl border border-line bg-surface p-3 sm:grid-cols-2 lg:grid-cols-5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          set('q', text.trim())
-        }}
-      >
-        <Field label={t('filters.kind')}>
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={filters.kind}
-              onChange={(e) => set('kind', e.target.value)}
-            >
-              <option value="">{t('filters.any')}</option>
-              {LICENCE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {t(`kinds.${k}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label={t('filters.status')}>
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={filters.status}
-              onChange={(e) => set('status', e.target.value)}
-            >
-              <option value="">{t('filters.any')}</option>
-              {LICENCE_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {t(`statuses.${s}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label={t('filters.ward')}>
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={filters.ward}
-              onChange={(e) => set('ward', e.target.value)}
-            >
-              <option value="">{t('filters.any')}</option>
-              {(wards.data ?? []).map((w) => (
-                <option key={w.id} value={w.id}>
-                  {pick(w.name_bn, w.name_en)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label={t('filters.expiring')}>
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={filters.expiring}
-              onChange={(e) => set('expiring', e.target.value)}
-            >
-              <option value="">{t('filters.any')}</option>
-              {EXPIRING.map((d) => (
-                <option key={d} value={d}>
-                  {t('filters.days', { n: formatNumber(Number(d), lang) })}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label={t('filters.q')}>
-          {(id) => (
-            <div className="flex gap-2">
-              <Input
+      {style === 'nothi' ? (
+        <FilterSentence
+          lead={t('filters.sentence.lead')}
+          applyLabel={t('filters.apply')}
+          onApply={(e) => {
+            e.preventDefault()
+            set('q', text.trim())
+          }}
+          fields={[
+            {
+              kind: 'select',
+              key: 'kind',
+              label: t('filters.sentence.kind'),
+              value: filters.kind,
+              onChange: (v) => set('kind', v),
+              any: t('filters.any'),
+              options: LICENCE_KINDS.map((k) => ({ value: k, label: t(`kinds.${k}`) })),
+            },
+            {
+              kind: 'select',
+              key: 'status',
+              label: t('filters.sentence.status'),
+              value: filters.status,
+              onChange: (v) => set('status', v),
+              any: t('filters.any'),
+              options: LICENCE_STATUSES.map((s) => ({ value: s, label: t(`statuses.${s}`) })),
+            },
+            {
+              kind: 'select',
+              key: 'ward',
+              label: t('filters.sentence.ward'),
+              value: filters.ward,
+              onChange: (v) => set('ward', v),
+              any: t('filters.any'),
+              options: (wards.data ?? []).map((w) => ({
+                value: w.id,
+                label: pick(w.name_bn, w.name_en),
+              })),
+            },
+            {
+              kind: 'select',
+              key: 'expiring',
+              label: t('filters.sentence.expiring'),
+              value: filters.expiring,
+              onChange: (v) => set('expiring', v),
+              any: t('filters.any'),
+              options: EXPIRING.map((d) => ({
+                value: d,
+                label: t('filters.days', { n: formatNumber(Number(d), lang) }),
+              })),
+            },
+            {
+              kind: 'text',
+              key: 'q',
+              label: t('filters.sentence.q'),
+              value: text,
+              onChange: setText,
+            },
+          ]}
+        />
+      ) : (
+        <form
+          className="grid gap-3 rounded-xl border border-line bg-surface p-3 sm:grid-cols-2 lg:grid-cols-5"
+          onSubmit={(e) => {
+            e.preventDefault()
+            set('q', text.trim())
+          }}
+        >
+          <Field label={t('filters.kind')}>
+            {(id) => (
+              <select
                 id={id}
-                className="min-h-11"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-              <Button type="submit" variant="outline" className="min-h-11">
-                {t('filters.apply')}
-              </Button>
-            </div>
-          )}
-        </Field>
-      </form>
+                className={selectClass}
+                value={filters.kind}
+                onChange={(e) => set('kind', e.target.value)}
+              >
+                <option value="">{t('filters.any')}</option>
+                {LICENCE_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`kinds.${k}`)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label={t('filters.status')}>
+            {(id) => (
+              <select
+                id={id}
+                className={selectClass}
+                value={filters.status}
+                onChange={(e) => set('status', e.target.value)}
+              >
+                <option value="">{t('filters.any')}</option>
+                {LICENCE_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`statuses.${s}`)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label={t('filters.ward')}>
+            {(id) => (
+              <select
+                id={id}
+                className={selectClass}
+                value={filters.ward}
+                onChange={(e) => set('ward', e.target.value)}
+              >
+                <option value="">{t('filters.any')}</option>
+                {(wards.data ?? []).map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {pick(w.name_bn, w.name_en)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label={t('filters.expiring')}>
+            {(id) => (
+              <select
+                id={id}
+                className={selectClass}
+                value={filters.expiring}
+                onChange={(e) => set('expiring', e.target.value)}
+              >
+                <option value="">{t('filters.any')}</option>
+                {EXPIRING.map((d) => (
+                  <option key={d} value={d}>
+                    {t('filters.days', { n: formatNumber(Number(d), lang) })}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label={t('filters.q')}>
+            {(id) => (
+              <div className="flex gap-2">
+                <Input
+                  id={id}
+                  className="min-h-11"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <Button type="submit" variant="outline" className="min-h-11">
+                  {t('filters.apply')}
+                </Button>
+              </div>
+            )}
+          </Field>
+        </form>
+      )}
 
       {q.isLoading ? (
         <LoadingState />

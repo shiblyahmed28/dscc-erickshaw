@@ -665,6 +665,12 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **The frames (X12.3).** *Path* and *City File* also change the frame of the pages, not only the colours. *Path*: a dark bar on top with the modules as tabs (the page you are in has a yellow line), a search box (press Ctrl+K, type a page name, a person, a chassis or an application number), the bell, language and your initial in a yellow circle (it opens your profile; the palette icon changes the look); the pages of the module are the tabs under the page title. *City File*: a dark list of pages on the left, today's Bangla and English date on top. On a phone or a narrow window the menu opens with the ☰ button. Citizens get links at the top (and, in *Path*, five buttons at the bottom of a phone). The same pages show for the same role in every look.
 
+## 25. City File (নগর নথি) officer screens (Revision X, X12.4)
+
+**For officers** who pick *City File* (palette button, or `?ui=nothi` for a try): the **dashboard** opens with a sentence ("৫টি আবেদন পর্যালোচনায় আছে; ২টির সময়সীমা পার হয়েছে।"), a strip of the headline numbers (each opens the rows behind it, as in the other looks), **আমার টেবিল** (your open tasks: file number, applicant, service, the step as a stamp, age in days; red when late; tabs for all, late and due today), zones with bars, and the last 14 days of new registrations (today in red). Registers (vehicles, owners, drivers, licences) have a **sentence filter**: "দেখান … জোন … আসন … লেখা মিলবে …" and *খুঁজুন*; it filters exactly as the form does in the other looks. An **application file** and an **approval task** look like a file: the number on top, a round stamp "ধাপ ৩ / ৬", tabs (ফাইল, নথিপত্র, যাচাই, পরিদর্শন, পরিশোধ, ধাপের অগ্রগতি, ইতিহাস; a tab with nothing in it is not shown), a **নোটশিট** of what was done and a **সিদ্ধান্ত** box on the right. In the box the approving button reads *স্বাক্ষর করে পাঠান*; it does what *অনুমোদন* does elsewhere.
+
+**Check:** open `…/officer/?ui=nothi`; compare the numbers with `?ui=classic`; open a task from *আমার টেবিল*, send it with *স্বাক্ষর করে পাঠান*; filter the vehicle register with the sentence and compare the rows with the classic form.
+
 ## 24. Changing the colours and fonts (Revision X, X12.2)
 
 For a DSCC administrator. Needs the right *Appearance editor* (`appearance.manage`); publishing needs *Publish a look* (`appearance.publish`).

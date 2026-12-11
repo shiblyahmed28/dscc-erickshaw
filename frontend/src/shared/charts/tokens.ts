@@ -26,7 +26,8 @@ export function readChartTokens(el: Element = document.documentElement): ChartTo
     muted: pick('--muted', FALLBACK.muted),
     line: pick('--line', FALLBACK.line),
     surface: pick('--surface', FALLBACK.surface),
-    brand: pick('--brand', FALLBACK.brand),
+    // a style may colour its charts differently from its brand (nothi: ink, X12.4)
+    brand: pick('--chart-main', pick('--brand', FALLBACK.brand)),
     accent: pick('--accent', FALLBACK.accent),
   }
 }

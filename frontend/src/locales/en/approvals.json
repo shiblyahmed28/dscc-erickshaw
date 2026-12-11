@@ -49,6 +49,7 @@
     "gates": "Before you can approve:",
     "waitingAnswer": "Waiting for the applicant's answer to: {{question}}",
     "approve": "Approve",
+    "signSend": "Sign and send",
     "reject": "Reject",
     "return": "Return for correction",
     "clarify": "Ask the applicant",
@@ -293,6 +294,18 @@
       "POLICE": "the police",
       "COMMITTEE": "the committee",
       "NONE": "nobody (nothing to do)"
+    }
+  },
+  "nothi": {
+    "noteSheet": "Note sheet",
+    "tabs": {
+      "file": "File",
+      "documents": "Documents",
+      "checks": "Checks",
+      "fitness": "Inspection",
+      "payments": "Payments",
+      "history": "History",
+      "progress": "Progress"
     }
   }
 }

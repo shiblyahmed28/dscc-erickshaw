@@ -8,13 +8,20 @@ import { PageHeader } from '@/shared/components/PageHeader'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { formatDateTime, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { displayName, useMe } from '@/shared/auth/useMe'
+import { useUiStyle } from '@/shared/style/context'
 import { useKpis, useMapSummary, usePipeline, useTrend } from '../api/dashboardApi'
 import { ActivityFeed } from '../components/ActivityFeed'
 import { ChannelChart, PipelineChart, RegistrationsChart, RevenueChart } from '../components/Charts'
 import { DrilldownDrawer } from '../components/DrilldownDrawer'
 import { FilterBar } from '../components/FilterBar'
 import { InboxWidget } from '../components/InboxWidget'
+import { InkBars } from '../components/InkBars'
 import { KpiRow } from '../components/KpiRow'
+import { Ledger } from '../components/Ledger'
+import { MyDesk } from '../components/MyDesk'
+import { ZoneBars } from '../components/ZoneBars'
+import { lede } from '../lib/lede'
 import { ZoneCards } from '../components/ZoneCards'
 import { ZoneMapCard } from '../components/ZoneMapCard'
 import { filtersToParams, useDashboardFilters } from '../hooks/useDashboardFilters'
@@ -27,6 +34,8 @@ export default function DashboardPage() {
   const apiError = useApiError()
   const access = useAccess()
   const qc = useQueryClient()
+  const { style } = useUiStyle()
+  const me = useMe()
   const { filters, set, reset, isDefault, query } = useDashboardFilters()
   const [open, setOpen] = useState<DrilldownKpi | null>(null)
   const kpis = useKpis(query)
@@ -38,6 +47,62 @@ export default function DashboardPage() {
   const fetching = useIsFetching({ queryKey: ['dashboard'] }) > 0
   const k = kpis.data
   const pct = k && k.registered ? Math.round((k.eligible / k.registered) * 100) : 0
+  if (style === 'nothi') {
+    // the nothi dashboard (X12.4): the same data and drill-downs, set as a register
+    const hour = Number(
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Dhaka',
+        hour: '2-digit',
+        hour12: false,
+      }).format(new Date()),
+    )
+    const part = hour < 12 ? 'morning' : hour < 16 ? 'noon' : hour < 20 ? 'evening' : 'night'
+    const name = displayName(me.data, lang)
+    const scope = map.data?.zones
+      .filter((z) => filters.zones.includes(z.op_zone_id))
+      .map((z) => z.code)
+      .join(', ')
+    return (
+      <div className="grid gap-4">
+        <PageHeader
+          kicker={scope || t('nothi.scopeAll')}
+          title={name ? t(`nothi.greeting.${part}`, { name }) : t('title')}
+          subtitle={k ? lede(k, t, lang) : t('subtitle')}
+        />
+        <FilterBar
+          filters={filters}
+          onChange={set}
+          onReset={reset}
+          onRefresh={() => void qc.invalidateQueries({ queryKey: ['dashboard'] })}
+          refreshing={fetching}
+          isDefault={isDefault}
+        />
+        {kpis.isError ? (
+          <ErrorState message={apiError(kpis.error)} onRetry={() => void kpis.refetch()} />
+        ) : k ? (
+          <Ledger k={k} onOpen={setOpen} />
+        ) : (
+          <Skeleton className="h-24 w-full" />
+        )}
+        <div className="grid gap-7 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          <div className="grid content-start gap-6">
+            {access.has('approval.act') ? <MyDesk /> : null}
+            <ActivityFeed query={query} />
+          </div>
+          <div className="grid content-start gap-6">
+            <ZoneBars zones={map.data?.zones ?? []} />
+            <InkBars trend={registrations.data} title={t('nothi.bars.registrations')} />
+          </div>
+        </div>
+        <DrilldownDrawer
+          kpi={open}
+          query={query}
+          urlQuery={filtersToParams(filters).toString()}
+          onClose={() => setOpen(null)}
+        />
+      </div>
+    )
+  }
   return (
     <div className="grid gap-4">
       <PageHeader

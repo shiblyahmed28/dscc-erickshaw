@@ -13,6 +13,28 @@ Entry template:
 ### Known gaps
 ```
 
+## [X12.4] — 2026-12-12 — Nothi officer screens
+
+### Added
+- **Dashboard in nothi** (`DashboardPage` branch on `useUiStyle()`): a kicker with the zones in scope, a greeting for the Dhaka time of day, and a **lede sentence** built from the numbers (`lib/lede.ts`; none, one and many, Bangla and English). `Ledger` replaces `KpiRow` (same data and drill-downs: both read `lib/kpiItems.ts`); `MyDesk` ("আমার টেবিল": my open tasks as a register with file number, applicant and zone, service, the step as a stamp, the age in days with late ones in sindoor; tabs all / overdue / due today); `ZoneBars` (registered against quota); `InkBars` (14 days of new registrations, today in sindoor); the activity feed stays.
+- **File view** (`features/nothi/FileView.tsx`, `stepOf.ts`): `FileHead` (file number, service line, meta, a round stamp "ধাপ n / m"), `FileFolder` (accessible tablist; empty folders are not shown; the page can choose the tab it opens on), `NoteSheet` (numbered notes from the workflow), `DecisionBox`. Used by the officer review (`/approvals/:id`: tabs file, documents, checks, inspection, payments, progress, history; it opens on the inspection tab when the step needs one), the application page (`/applications/:id`) and, as a file head, the licence-application review. The decision box holds the existing `DecisionPanel`, so it offers exactly the moves the API gave; in nothi the approving button reads "স্বাক্ষর করে পাঠান" (same action, same confirmation).
+- **`FilterSentence`** on vehicles, owners and drivers (`PersonListPage`) and licences: the filter as a sentence ("দেখান: ব্যক্তি, এনআইডি যাচাই … লেখা মিলবে …") bound to each page's own filter state, so it sends the same query as the classic form. (Garages and cases have no filter form to turn into a sentence.)
+- CSS (`ui-styles.css`): plates bordered and numbers in the number face (`PlateBadge` has `data-slot="plate"`), plain register tables with a heavy head rule, and `--chart-main: var(--ink)` so charts draw in ink (`readChartTokens` reads `--chart-main`, falling back to `--brand`).
+- Tests: `features/nothi/nothi.test.tsx` (Ledger = KpiRow, lede in both languages, `FilterSentence` query equals the form's, stamp, hidden empty tabs, decision box actions); `e2e/style/nothi-process.spec.ts` (one application to issuance in nothi; runs with `make e2e-style STYLE=nothi`).
+
+### Changed
+- `KpiRow` builds its tiles from `kpiItems` (no change on screen). `DecisionPanel` reads the style only for the label of the approving button.
+
+### Docs
+- `docs/UI_GUIDE.md` §1a, ADR-X107, `MANUALS.md` §25.
+
+### Known gaps
+- Garages, charging points, parking areas and cases are lists without a filter form, so no sentence there; profile and report pages take the style through the tokens, chart palette and table rules only (no layout of their own); the licence-application review has the file head only (its panels stay in a column); the note sheet shows decided steps and the open one, not future steps (the "progress" tab does).
+- Documents have no thumbnails with "✓ যাচাই" (the existing list stays).
+
+### Manual tests (for the human)
+- `?ui=nothi`: dashboard (numbers equal classic's), a register's sentence filter, an application and a review file at 1440 and 360 px; process one application with "স্বাক্ষর করে পাঠান". Result: _pending_.
+
 ## [X12.3] — 2026-12-12 — Shells for nothi and poth
 
 ### Added

@@ -29,6 +29,8 @@ import { Input } from '@/shared/components/ui/input'
 import type { FileUrl } from '@/shared/files/useFileUrl'
 import { formatDateTime } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { useUiStyle } from '@/shared/style/context'
+import { FileHead } from '@/features/nothi/FileView'
 import { useLicenceAppReview, useLicenceAppReviewActions } from '../api/licenceAppApi'
 
 type Asking = 'approve' | 'return' | 'reject' | null
@@ -43,6 +45,7 @@ export default function LicenceAppReviewPage() {
   const apiError = useApiError()
   const { id = '' } = useParams()
   const q = useLicenceAppReview(id)
+  const { style } = useUiStyle()
   const { move, verify } = useLicenceAppReviewActions(id)
   const [asking, setAsking] = useState<Asking>(null)
   const [reasonBn, setReasonBn] = useState('')
@@ -69,10 +72,19 @@ export default function LicenceAppReviewPage() {
 
   return (
     <div className="grid gap-4">
-      <PageHeader
-        title={app.application_no || ta(`type.${app.type}`)}
-        subtitle={`${ta(`type.${app.type}`)} · ${pick(app.state_label)}`}
-      />
+      {style === 'nothi' ? (
+        // the nothi file head (X12.4); the sections below are the same as in classic
+        <FileHead
+          fileNo={app.application_no || ta(`type.${app.type}`)}
+          line={ta(`type.${app.type}`)}
+          meta={[{ label: ta('detail.state'), value: pick(app.state_label) }]}
+        />
+      ) : (
+        <PageHeader
+          title={app.application_no || ta(`type.${app.type}`)}
+          subtitle={`${ta(`type.${app.type}`)} · ${pick(app.state_label)}`}
+        />
+      )}
 
       {(app.flags ?? []).length > 0 ? (
         <div className="flex flex-wrap gap-2">

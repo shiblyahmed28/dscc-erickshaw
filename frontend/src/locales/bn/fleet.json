@@ -32,7 +32,13 @@
       "END_OF_LIFE": "মেয়াদ শেষ"
     },
     "noZone": "এখনও অঞ্চল নেই",
-    "searchButton": "খুঁজুন"
+    "searchButton": "খুঁজুন",
+    "sentence": {
+      "lead": "দেখান: যানবাহন",
+      "zone": "জোন",
+      "capacity": "আসন",
+      "q": "লেখা মিলবে"
+    }
   },
   "form": {
     "newTitle": "ই-রিকশা যোগ করুন",

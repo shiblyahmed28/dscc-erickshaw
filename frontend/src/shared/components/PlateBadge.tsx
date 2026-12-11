@@ -12,6 +12,7 @@ export function PlateBadge({ colour, className, ...plate }: Props) {
   const lang = useLang()
   return (
     <span
+      data-slot="plate"
       className={cn(
         'inline-block rounded-[5px] px-2 py-px text-[12.5px] font-semibold whitespace-nowrap text-white',
         className,

@@ -206,3 +206,35 @@
 :is([data-ui='nothi'], [data-ui='poth']) [data-portal='field'] {
   font-size: 1.0625rem;
 }
+
+/* ---- nothi officer screens (X12.4) ---- */
+/* charts are drawn in ink; the marigold and the sindoor are for what needs a look */
+[data-ui='nothi'] {
+  --chart-main: var(--ink);
+}
+/* a number plate is a bordered plate in the register, its numbers in the number face */
+[data-ui='nothi'] [data-slot='plate'] {
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  font-family: var(--font-num);
+  letter-spacing: 0.02em;
+}
+/* file numbers, chassis numbers and counts in registers read in the number face */
+[data-ui='nothi'] [data-slot='data-table'] td .font-mono,
+[data-ui='nothi'] table td.font-mono {
+  font-family: var(--font-num);
+}
+/* a plain table of a register: ruled rows under a heavy head rule */
+[data-ui='nothi'] main table:not([data-slot='data-table'] table) thead tr {
+  background: var(--soft);
+  border-bottom: 2px solid var(--ink);
+}
+/* the sentence filter sits on the page, not in a card */
+[data-ui='nothi'] [data-slot='filter-sentence'] select,
+[data-ui='nothi'] [data-slot='filter-sentence'] input[type='text'] {
+  border-radius: 2px;
+}
+/* the file head's round stamp is the one place a double ring is drawn */
+[data-ui='nothi'] [data-slot='file-stamp'] {
+  opacity: 0.92;
+}

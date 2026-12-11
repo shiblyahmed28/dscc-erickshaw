@@ -32,7 +32,13 @@
       "END_OF_LIFE": "End of life"
     },
     "noZone": "No zone yet",
-    "searchButton": "Search"
+    "searchButton": "Search",
+    "sentence": {
+      "lead": "Show e-rickshaws",
+      "zone": "in zone",
+      "capacity": "with seats",
+      "q": "matching"
+    }
   },
   "form": {
     "newTitle": "Add an e-rickshaw",

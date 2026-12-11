@@ -20,7 +20,18 @@ import { ApplicationSections, Section } from '@/features/applications/pages/Appl
 import type { ApplicationDetail } from '@/features/applications/types'
 import { pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { useStaffTracker, useTask, useVerifyApplicant, useVerifyDocument } from '../api/approvalApi'
+import {
+  useStaffTracker,
+  useTask,
+  useVerifyApplicant,
+  useVerifyDocument,
+  useWorkflowProgress,
+} from '../api/approvalApi'
+import { DecisionBox, FileFolder, FileHead, NoteSheet, type Note } from '@/features/nothi/FileView'
+import { stepOf } from '@/features/nothi/stepOf'
+import { useAccess } from '@/shared/auth/useAccess'
+import { useUiStyle } from '@/shared/style/context'
+import { formatDate } from '@/shared/i18n/format'
 import { HandoverPanel } from '../components/HandoverPanel'
 import {
   ChecksPanel,
@@ -148,6 +159,9 @@ export default function TaskReviewPage() {
   const task = useTask(id)
   const app = useApplication(task.data?.application.id)
   const tracker = useStaffTracker(task.data?.application.id)
+  const progress = useWorkflowProgress(task.data?.application.id)
+  const { style } = useUiStyle()
+  const access = useAccess()
   if (task.isLoading) return <LoadingState />
   // a decided task is no longer open to somebody without "view all": the refetch after their own
   // decision answers 404, which is not an error to them
@@ -172,6 +186,188 @@ export default function TaskReviewPage() {
     // X3.2: a licence application has its own generic review page
     return <Navigate to={`/licence-applications/${d.application.id}`} replace />
   const flags = d.application.flags
+  if (style === 'nothi') {
+    // the nothi file view (X12.4): the same panels and the same decision panel, set as a file
+    const steps = progress.data?.steps ?? []
+    const notes: Note[] = steps.flatMap((s) =>
+      s.tasks
+        .filter((x) => x.decided_at)
+        .map((x) => ({
+          id: x.id,
+          who: x.decided_by
+            ? pickLang(x.decided_by as unknown as Record<string, unknown>, 'name', lang)
+            : pickLang(s as unknown as Record<string, unknown>, 'role_name', lang),
+          when: formatDate(x.decided_at ?? '', lang),
+          text: [
+            `${s.step_no}. ${pickLang(s as unknown as Record<string, unknown>, 'name', lang)}: ${t(`progress.task.${x.status}`)}`,
+            x.comment,
+          ]
+            .filter(Boolean)
+            .join(' — '),
+        })),
+    )
+    notes.push({
+      id: 'open',
+      who: pickLang(d.step as unknown as Record<string, unknown>, 'role_name', lang),
+      when: d.due_on ? formatDate(d.due_on, lang) : '',
+      text: `${d.step.step_no}. ${pickLang(d.step as unknown as Record<string, unknown>, 'name', lang)}`,
+      current: true,
+    })
+    const a = app.data
+    const showFitness =
+      d.fitness && d.step.gates.some((g) => g.startsWith('INSPECTION') || g.startsWith('FITNESS'))
+    return (
+      <div className="grid gap-4">
+        <FileHead
+          fileNo={d.application.application_no}
+          line={ta(`type.${d.application.type}`)}
+          stamp={stepOf(steps)}
+          meta={[
+            { label: ta('detail.state'), value: ta(`state.${d.application.state}`) },
+            { label: ta('detail.zone'), value: d.application.op_zone_code ?? '—' },
+            {
+              label: ta('detail.sla'),
+              value: <SlaChip state={d.sla_state} dueOn={d.due_on} paused={d.paused} />,
+            },
+          ]}
+          actions={
+            <>
+              <Button asChild variant="outline">
+                <Link to="/approvals">{t('review.back')}</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to={`/applications/${d.application.id}`}>{t('review.full')}</Link>
+              </Button>
+            </>
+          }
+        />
+        {flags.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {flags.includes('OVER_NID_LIMIT') ? (
+              <StatusChip variant="critical">{ta('flag.OVER_NID_LIMIT')}</StatusChip>
+            ) : null}
+            {flags.includes('HUB_UNAVAILABLE') ? (
+              <StatusChip variant="warning">{ta('flag.HUB_UNAVAILABLE')}</StatusChip>
+            ) : null}
+          </div>
+        ) : null}
+        <ChassisReviewBanner review={d.chassis_review} />
+        <FileFolder
+          // the step that needs an inspection opens on it
+          initial={showFitness ? 'fitness' : 'file'}
+          tabs={[
+            {
+              id: 'file',
+              label: t('nothi.tabs.file'),
+              content: !a ? (
+                <LoadingState />
+              ) : (
+                <>
+                  {a.service_request ? <ServiceRequestPanel rows={a.service_request.rows} /> : null}
+                  <RegistrationAreaPanel app={a} />
+                  <ApplicationSections app={a} documents={<></>} requestShownAbove />
+                </>
+              ),
+            },
+            {
+              id: 'documents',
+              label: t('nothi.tabs.documents'),
+              hidden: !a || a.documents.length === 0,
+              content: a ? (
+                <Documents app={a} canVerify={Boolean(d.can_verify) && d.status === 'PENDING'} />
+              ) : null,
+            },
+            {
+              id: 'checks',
+              label: t('nothi.tabs.checks'),
+              hidden: !a,
+              content: a ? (
+                <>
+                  <ApplicantChecks app={a} task={d} />
+                  {tracker.data ? (
+                    <>
+                      <Section title={t('waiting.title')}>
+                        <WaitingPanel tracker={tracker.data} />
+                      </Section>
+                      <Section title={t('clock.title')}>
+                        <ClockPanel clock={tracker.data.clock} />
+                      </Section>
+                      <Section title={t('autochecks.title')}>
+                        <ChecksPanel
+                          applicationId={d.application.id}
+                          checks={tracker.data.checks ?? []}
+                          canRerun={Boolean(d.can_verify) && d.status === 'PENDING'}
+                        />
+                      </Section>
+                      {d.can_verify && d.application.state === 'UNDER_DSCC_VERIFICATION' ? (
+                        <Can perm="application.change_garage">
+                          <Section title={t('garage.title')}>
+                            <GarageChange applicationId={d.application.id} />
+                          </Section>
+                        </Can>
+                      ) : null}
+                    </>
+                  ) : null}
+                </>
+              ) : null,
+            },
+            {
+              id: 'fitness',
+              label: t('nothi.tabs.fitness'),
+              hidden: !showFitness,
+              content: d.fitness ? <FitnessPanel task={d} /> : null,
+            },
+            {
+              id: 'payments',
+              label: t('nothi.tabs.payments'),
+              hidden: !access.has('page.revenue'),
+              content: <ApplicationPaymentsPanel applicationId={d.application.id} />,
+            },
+            {
+              id: 'progress',
+              label: t('nothi.tabs.progress'),
+              content: <WorkflowProgress applicationId={d.application.id} />,
+            },
+            {
+              id: 'history',
+              label: t('nothi.tabs.history'),
+              hidden: !tracker.data || tracker.data.history.length === 0,
+              content: tracker.data ? <HistoryPanel history={tracker.data.history} /> : null,
+            },
+          ]}
+          side={
+            <>
+              <NoteSheet title={t('nothi.noteSheet')} notes={notes} />
+              <DecisionBox title={t('review.decision')}>
+                {d.step.gates.includes('HANDED_OVER') ? (
+                  a?.registration_id ? (
+                    <HandoverPanel registrationId={a.registration_id} />
+                  ) : (
+                    <LoadingState />
+                  )
+                ) : (
+                  <DecisionPanel task={d} />
+                )}
+              </DecisionBox>
+              {d.escalations.length > 0 ? (
+                <Section title={t('review.escalations')}>
+                  <ul className="m-0 grid list-none gap-1 p-0">
+                    {d.escalations.map((e) => (
+                      <li key={e.id}>
+                        {pickLang(e.from_user as unknown as Record<string, unknown>, 'name', lang)}{' '}
+                        → {pickLang(e.to_user as unknown as Record<string, unknown>, 'name', lang)}{' '}
+                        — {e.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </Section>
+              ) : null}
+            </>
+          }
+        />
+      </div>
+    )
+  }
   return (
     <div className="grid gap-4">
       <PageHeader

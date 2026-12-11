@@ -12,7 +12,15 @@
     "q": "Number or holder",
     "any": "Any",
     "days": "{{n}} days",
-    "apply": "Search"
+    "apply": "Search",
+    "sentence": {
+      "lead": "Show licences",
+      "kind": "of kind",
+      "status": "that are",
+      "ward": "in ward",
+      "expiring": "ending within",
+      "q": "matching"
+    }
   },
   "kinds": {
     "MANUFACTURER": "Manufacturer licence",

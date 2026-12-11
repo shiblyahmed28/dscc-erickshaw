@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { useZones } from '@/features/geo/api/geoApi'
+import { FilterSentence } from '@/features/nothi/FilterSentence'
+import { useUiStyle } from '@/shared/style/context'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
@@ -32,6 +34,7 @@ export default function VehiclesPage() {
   const navigate = useNavigate()
   const apiError = useApiError()
   const zones = useZones()
+  const { style } = useUiStyle()
   const [filters, setFilters] = useState<VehicleFilters>(EMPTY_FILTERS)
   const [draft, setDraft] = useState<VehicleFilters>(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
@@ -148,51 +151,93 @@ export default function VehiclesPage() {
           <TabsTrigger value="registered">{t('vehicles.tabs.registered')}</TabsTrigger>
         </TabsList>
       </Tabs>
-      <form
-        onSubmit={apply}
-        className="grid items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[2fr_1fr_1fr_auto]"
-      >
-        <TextField
-          label={t('vehicles.search')}
-          value={draft.q}
-          autoComplete="off"
-          onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+      {style === 'nothi' ? (
+        <FilterSentence
+          lead={t('vehicles.sentence.lead')}
+          applyLabel={t('vehicles.searchButton')}
+          onApply={apply}
+          fields={[
+            {
+              kind: 'select',
+              key: 'zone',
+              label: t('vehicles.sentence.zone'),
+              value: draft.zone,
+              onChange: (zone) => setDraft({ ...draft, zone }),
+              any: t('vehicles.allZones'),
+              options: (zones.data ?? []).map((z) => ({
+                value: z.id,
+                label: `${z.code} · ${pickLang(z as unknown as Record<string, unknown>, 'name', lang)}`,
+              })),
+            },
+            {
+              kind: 'select',
+              key: 'capacity',
+              label: t('vehicles.sentence.capacity'),
+              value: draft.capacity,
+              onChange: (capacity) =>
+                setDraft({ ...draft, capacity: capacity as VehicleFilters['capacity'] }),
+              any: t('vehicles.anyCapacity'),
+              options: [
+                { value: '2', label: digits(2) },
+                { value: '4', label: digits(4) },
+              ],
+            },
+            {
+              kind: 'text',
+              key: 'q',
+              label: t('vehicles.sentence.q'),
+              value: draft.q,
+              onChange: (q) => setDraft({ ...draft, q }),
+            },
+          ]}
         />
-        <Field label={t('vehicles.zone')}>
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={draft.zone}
-              onChange={(e) => setDraft({ ...draft, zone: e.target.value })}
-            >
-              <option value="">{t('vehicles.allZones')}</option>
-              {(zones.data ?? []).map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.code} · {pickLang(z as unknown as Record<string, unknown>, 'name', lang)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label={t('vehicles.capacity')}>
-          {(id) => (
-            <select
-              id={id}
-              className={selectClass}
-              value={draft.capacity}
-              onChange={(e) =>
-                setDraft({ ...draft, capacity: e.target.value as VehicleFilters['capacity'] })
-              }
-            >
-              <option value="">{t('vehicles.anyCapacity')}</option>
-              <option value="2">{digits(2)}</option>
-              <option value="4">{digits(4)}</option>
-            </select>
-          )}
-        </Field>
-        <Button type="submit">{t('vehicles.searchButton')}</Button>
-      </form>
+      ) : (
+        <form
+          onSubmit={apply}
+          className="grid items-end gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[2fr_1fr_1fr_auto]"
+        >
+          <TextField
+            label={t('vehicles.search')}
+            value={draft.q}
+            autoComplete="off"
+            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+          />
+          <Field label={t('vehicles.zone')}>
+            {(id) => (
+              <select
+                id={id}
+                className={selectClass}
+                value={draft.zone}
+                onChange={(e) => setDraft({ ...draft, zone: e.target.value })}
+              >
+                <option value="">{t('vehicles.allZones')}</option>
+                {(zones.data ?? []).map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.code} · {pickLang(z as unknown as Record<string, unknown>, 'name', lang)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label={t('vehicles.capacity')}>
+            {(id) => (
+              <select
+                id={id}
+                className={selectClass}
+                value={draft.capacity}
+                onChange={(e) =>
+                  setDraft({ ...draft, capacity: e.target.value as VehicleFilters['capacity'] })
+                }
+              >
+                <option value="">{t('vehicles.anyCapacity')}</option>
+                <option value="2">{digits(2)}</option>
+                <option value="4">{digits(4)}</option>
+              </select>
+            )}
+          </Field>
+          <Button type="submit">{t('vehicles.searchButton')}</Button>
+        </form>
+      )}
       {q.isError ? (
         <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
       ) : (
