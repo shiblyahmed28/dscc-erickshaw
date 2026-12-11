@@ -157,8 +157,9 @@ celery-ping: ## Ping the Celery worker
 test: test-be test-fe ## Backend + frontend unit tests (fast, no coverage gate)
 test-be: ## Backend tests (pytest, in parallel; PYTEST_WORKERS=0 runs them one at a time)
 	$(FULL_SPEED_RUN) $(BEX) pytest -q $(PYTEST_PARALLEL) $(ARGS)
+# test-be-path below: parallel too (the human, 2026-12-11); PYTEST_WORKERS=0 for one at a time
 test-be-path: ## Backend tests for one path only (make test-be-path P=apps/workflow/tests/test_x.py)
-	$(FULL_SPEED_RUN) $(BEX) pytest -q $(P)
+	$(FULL_SPEED_RUN) $(BEX) pytest -q $(PYTEST_PARALLEL) $(P)
 test-fe: ## Frontend unit tests (vitest)
 	$(FULL_SPEED_RUN) $(FEX) npm run test
 simulate-application: ## Dev only (W5.1): one synthetic application walked through every status (PAUSE=2 to watch)

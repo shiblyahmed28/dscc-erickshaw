@@ -23,6 +23,7 @@ Entry template:
 ### Changed
 - `make e2e` refuses a stack that is not on `SMS_PROVIDER=mock`; the test settings pin the mock and clear the key.
 - `make test-be` accepts `ARGS=`.
+- `make test-be-path` runs in parallel on every CPU thread (the human, 2026-12-11; AGENTS.md §10a, CLAUDE.md).
 
 ### Bugs found and fixed
 - A number that could not be read was still posted to the gateway as an empty field; it is now refused without a call. The test that encoded the old behaviour moved to the new rule (live check 6).

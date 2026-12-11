@@ -5,7 +5,7 @@
 #
 # The RAM side needs no switch: the Linux page cache hands the memory back to the allocator under
 # pressure, so the test workers can use all of it. What matters is that nothing caps it — see
-# `x-app` in docker-compose.yml (no CPU quota, 8 GB, 2 GB of shared memory).
+# `x-app` in docker-compose.yml (no CPU or memory limit; 2 GB of shared memory).
 set -euo pipefail
 
 on_mains() {
