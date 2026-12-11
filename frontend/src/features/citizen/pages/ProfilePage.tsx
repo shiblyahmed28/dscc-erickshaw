@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { CitizenStyleSwitch } from '@/shared/style/CitizenStyleSwitch'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router'
@@ -258,6 +259,7 @@ export default function ProfilePage() {
     <div className="grid gap-4">
       <PageHeader title={t('profile.title')} />
       <Edit me={me.data} profile={me.data.profile} />
+      <CitizenStyleSwitch />
     </div>
   )
 }

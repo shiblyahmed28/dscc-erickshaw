@@ -29,6 +29,13 @@
     "light": "Light",
     "dark": "Dark"
   },
+  "style": {
+    "hint": "Saved on your account, so another browser shows the same.",
+    "label": "Look",
+    "classic": "Classic",
+    "nothi": "City File",
+    "poth": "Path"
+  },
   "language": {
     "label": "Language"
   },

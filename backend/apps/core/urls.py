@@ -6,6 +6,7 @@ from .converters import IsoDateConverter
 register_converter(IsoDateConverter, "date")
 
 urlpatterns = [
+    path("core/appearance/", views.AppearanceView.as_view(), name="core-appearance"),
     path("core/city/", views.CityView.as_view(), name="core-city"),
     path("core/city/logo/", views.CityLogoView.as_view(), name="core-city-logo"),
     path("health/live/", views.LiveView.as_view(), name="health-live"),

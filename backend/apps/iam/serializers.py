@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.core import demo
+from apps.core.settings_registry import UI_STYLES
 
 from .enums import Language, Theme
 from .models import User
@@ -128,13 +129,32 @@ class _CaseInsensitiveChoice(serializers.ChoiceField):
         return super().to_internal_value(str(data).upper())
 
 
+class MeWithStyleSerializer(MeSerializer):
+    """``PATCH /iam/me/preferences/``: the account as ``/iam/me/`` gives it, with the chosen UI
+    style (X12.1)."""
+
+    class Meta(MeSerializer.Meta):
+        fields = [*MeSerializer.Meta.fields, "ui_style"]
+        read_only_fields = fields
+
+
+class SavedPreferencesSerializer(serializers.ModelSerializer[User]):
+    class Meta:
+        model = User
+        fields = ["preferred_language", "preferred_theme", "ui_style"]
+        read_only_fields = fields
+
+
 class PreferencesSerializer(serializers.Serializer[User]):
     preferred_language = _CaseInsensitiveChoice(choices=Language.choices, required=False)
     preferred_theme = _CaseInsensitiveChoice(choices=Theme.choices, required=False)
+    ui_style = serializers.ChoiceField(choices=UI_STYLES, required=False, allow_blank=True)
 
     def validate(self, attrs: dict[str, str]) -> dict[str, str]:
         if not attrs:
-            raise serializers.ValidationError("Provide preferred_language and/or preferred_theme.")
+            raise serializers.ValidationError(
+                "Provide preferred_language, preferred_theme and/or ui_style."
+            )
         return attrs
 
 

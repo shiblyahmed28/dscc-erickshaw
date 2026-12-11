@@ -5,6 +5,7 @@ import { CallbackPage } from '@/shared/auth/CallbackPage'
 import { PreferenceSync } from '@/shared/auth/PreferenceSync'
 import { RequireAuth } from '@/shared/auth/RequireAuth'
 import { SignedOutPage } from '@/shared/auth/SignedOutPage'
+import { UiStyleSync } from '@/shared/style/UiStyleSync'
 import { CitizenNav } from '@/features/citizen/components/CitizenNav'
 import { CitizenLayout } from '@/shared/layout/CitizenLayout'
 import { NotFoundPage } from '@/shared/pages/ErrorPages'
@@ -37,6 +38,7 @@ function ProtectedArea() {
   return (
     <RequireAuth>
       <PreferenceSync />
+      <UiStyleSync />
       <CitizenNav />
       <ActAsGate kind="citizen">
         <Outlet />

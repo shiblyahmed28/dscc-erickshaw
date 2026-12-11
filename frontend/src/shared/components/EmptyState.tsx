@@ -11,7 +11,10 @@ interface Props {
 export function EmptyState({ title, description, action }: Props) {
   const { t } = useTranslation('common')
   return (
-    <div className="grid place-items-center gap-2 rounded-xl border border-dashed border-line p-8 text-center">
+    <div
+      data-slot="empty-state"
+      className="grid place-items-center gap-2 rounded-xl border border-dashed border-line p-8 text-center"
+    >
       <Inbox aria-hidden className="size-8 text-muted" />
       <p className="m-0 font-semibold">{title ?? t('state.empty')}</p>
       {description ? <p className="m-0 text-sm text-muted">{description}</p> : null}

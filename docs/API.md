@@ -711,7 +711,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-701 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+703 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -823,6 +823,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 | Path | Method | Access |
 | --- | --- | --- |
+| `/api/v1/core/appearance/` | GET | public |
 | `/api/v1/core/audit-logs/` | GET | `audit.view` |
 | `/api/v1/core/audit-logs/{pk}/` | GET | `audit.view` |
 | `/api/v1/core/calendar/` | GET | `page.settings` |
@@ -1182,6 +1183,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/iam/me/` | GET | IsAuthenticated |
 | `/api/v1/iam/me/contact/code/` | POST | IsAuthenticated |
 | `/api/v1/iam/me/contact/confirm/` | POST | IsAuthenticated |
+| `/api/v1/iam/me/preferences/` | GET | IsAuthenticated |
 | `/api/v1/iam/me/preferences/` | PATCH | IsAuthenticated |
 | `/api/v1/iam/me/profile/` | GET | IsAuthenticated |
 | `/api/v1/iam/me/profile/` | PATCH | IsAuthenticated |

@@ -47,6 +47,34 @@ The DSCC theme uses the national-portal green with a red accent. Replace the pla
 
 Switch skins by setting `<html data-skin="dscc|light|dark">` (`ThemeProvider`, key `dscc.skin`); language key is `dscc.lang`. Never hard-code a colour; zone colours are passed as props from the API.
 
+## 1a. UI styles (Revision X, X12.1)
+
+Three **styles** sit above the skins: `classic` (everything described in §1, unchanged), **নগর নথি** `nothi` (paper and ink, sindoor red, ruled registers) and **পথ** `poth` (charcoal and signal yellow). `<html data-ui="classic|nothi|poth">` selects one; `data-skin` (dscc, light, dark) belongs to classic only: under the other two it is ignored in CSS, the skin switch is hidden and `dark:` utilities do not apply. Mockups: `docs/mockups/poth-ui-mockup.html`, `docs/mockups/system-ui-mockup.html`.
+
+**Which style is shown** (`src/shared/style/styles.ts`, `resolveStyle`, tested as a table):
+
+1. `?ui=<style>` in the address: this browser tab only (`sessionStorage`), for demonstrations; any known style, even one not on offer.
+2. The user's own choice, when the administrator lets users choose (`UI_STYLE_USER_SWITCH`) and the style is still in `UI_STYLES_ENABLED`. It is saved on the account (`iam_user.ui_style`, `GET/PATCH /iam/me/preferences/`), so it follows the user to another browser; `localStorage` keeps a copy for the first paint.
+3. `UI_STYLE_DEFAULT` (starts `classic`), from the public `GET /core/appearance/`.
+
+The inline script in each `index.html` sets `data-ui` before the first paint from `?ui=` or `localStorage['dscc.ui']`. `UiStyleProvider` (in `AppProviders`) keeps it right afterwards and loads the style's fonts; `useUiStyle()` gives `style`, `appearance`, `choice`. Without a provider (a component on its own) everything is classic.
+
+**The token contract.** Every style sets the same variables, which components already use through the Tailwind names (`bg-surface`, `text-ink`, `bg-side`, …): `--bg --surface --ink --muted --brand --brand2 --side --side-ink --side-active --top --top-ink --line --soft --accent --good --warn --bad --radius --font-sans`, and from X12.1 also `--font-head`, `--font-num`, `--signal`, `--signal-ink` (poth's "now / this" highlight; the `signal` button variant), `--primary-ink`, `--line-strong`, `--tab-mark` and `--z1…--z5` (zone colours as a fallback only; zones stay data). Classic's values are today's. The palettes are in `src/shared/theme/tokens.css` (`html[data-ui='nothi']`, `html[data-ui='poth']`, after the skins). The waiting colour is darker than in the mockups (`#8f5a00` poth, `#8a5a05` nothi) so small text reaches AA contrast. **No component hard-codes a colour** (`src/shared/style/style.test.ts` fails on a hex or `rgb()` outside the map, chart and print files that already had one).
+
+| Style | Headings | Text | Numbers and IDs |
+| --- | --- | --- | --- |
+| classic | Hind Siliguri | Hind Siliguri | Hind Siliguri |
+| nothi | Tiro Bangla | Anek Bangla | IBM Plex Mono |
+| poth | Anek Bangla, `font-stretch: 112%`, weight 650 | Noto Sans Bengali | Archivo, tabular |
+
+Fonts are self-hosted (`@fontsource` packages) and loaded by a dynamic import only when the style is shown (`src/shared/style/fonts/`); a classic user downloads none of them (checked in `e2e/ui-style.spec.ts`).
+
+**Base elements by CSS only** (`src/shared/style/ui-styles.css`, unlayered so it wins over utilities; nothing in it matches classic). Components carry `data-slot` / `data-variant` attributes for it: `ui/button` (poth: charcoal primary, white bordered secondary, yellow `signal`; nothi: sindoor primary, ink-bordered secondary), `ui/input`, `ui/tabs` (underline), `ui/dialog` and `ui/sheet`, `StatusChip` (poth: soft pill with a dot; nothi: a stamp; **the same text and tone in every style**), `PageHeader` (optional `kicker`, heading font), `DataTable` header and density, `EmptyState`, `ErrorState`. Focus: poth 2 px ink outline plus a yellow halo; nothi 2 px sindoor outline.
+
+**The switch** ("Look: Classic · City File · Path", `UiStyleSwitch`, each with a small picture): officers open it from the palette button beside their name in the header (`StyleButton`); citizens find it in the footer and on the profile page (`CitizenStyleSwitch`, only when signed in). It is not shown when users may not choose or only one style is on offer.
+
+**Layouts** (sidebar, top bars, citizen and field shells, dashboard, details) are still the classic ones in all three styles; X12.3 onwards add the style's own. Dark variants of nothi and poth are a follow-up.
+
 ## 1b. The public homepage's theme (H1)
 
 The homepage in `homepage/` is a **separate, static** site: it has no Tailwind, no shadcn and no

@@ -8,6 +8,7 @@ import { Button } from '@/shared/components/ui/button'
 import { useLang } from '@/shared/i18n/useLang'
 import { headerDetails } from './headerDetails'
 import { displayName, useMe } from './useMe'
+import { StyleButton } from '@/shared/style/StyleButton'
 
 function SignedIn({ profileHref, detailed }: { profileHref?: string; detailed?: boolean }) {
   const auth = useAuth()
@@ -45,6 +46,7 @@ function SignedIn({ profileHref, detailed }: { profileHref?: string; detailed?: 
           </span>
         ) : null}
       </div>
+      {detailed ? <StyleButton /> : null}
       <Button
         variant="ghost"
         size="sm"

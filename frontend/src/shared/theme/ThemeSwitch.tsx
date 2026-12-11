@@ -1,11 +1,14 @@
 import { useTranslation } from 'react-i18next'
+import { useUiStyle } from '@/shared/style/context'
 import { cn } from '@/shared/utils/cn'
 import { SKINS, useTheme } from './ThemeProvider'
 
-/** Footer segmented control: DSCC / Light / Dark. */
+/** Footer segmented control: DSCC / Light / Dark. Skins belong to the classic style only. */
 export function ThemeSwitch({ className }: { className?: string }) {
   const { t } = useTranslation('common')
   const { skin, setSkin } = useTheme()
+  const { style } = useUiStyle()
+  if (style !== 'classic') return null
 
   return (
     <div

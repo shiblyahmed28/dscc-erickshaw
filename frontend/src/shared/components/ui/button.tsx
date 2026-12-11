@@ -15,6 +15,8 @@ const buttonVariants = cva(
           'border bg-background shadow-xs hover:bg-soft hover:text-ink dark:border-input dark:bg-input/30 dark:hover:bg-input/50',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-soft hover:text-ink dark:hover:bg-soft/50',
+        // X12.1: "your turn" (poth's yellow); classic screens do not use it
+        signal: 'bg-signal text-signal-ink hover:bg-signal/90',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {

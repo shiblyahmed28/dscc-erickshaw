@@ -6,6 +6,7 @@ import { createQueryClient } from '@/shared/api/queryClient'
 import { CityProvider } from '@/shared/city/CityProvider'
 import { ErrorBoundary } from '@/shared/ErrorBoundary'
 import { initI18n } from '@/shared/i18n'
+import { UiStyleProvider } from '@/shared/style/UiStyleProvider'
 import { ThemeProvider } from '@/shared/theme/ThemeProvider'
 import { Toaster } from '@/shared/components/ui/sonner'
 
@@ -18,10 +19,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <I18nextProvider i18n={i18n}>
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
-          <CityProvider>
-            <ErrorBoundary>{children}</ErrorBoundary>
-          </CityProvider>
-          <Toaster />
+          <UiStyleProvider>
+            <CityProvider>
+              <ErrorBoundary>{children}</ErrorBoundary>
+            </CityProvider>
+            <Toaster />
+          </UiStyleProvider>
           {import.meta.env.DEV ? <ReactQueryDevtools buttonPosition="bottom-left" /> : null}
         </QueryClientProvider>
       </ThemeProvider>

@@ -5,6 +5,7 @@ Run them with the stack up (`make up`, the frontend profile) after `make seed-de
 ```bash
 make e2e                                                   # every spec, one at a time
 docker compose --profile e2e run --rm e2e e2e/billing.spec.ts --retries=0   # one spec
+make e2e-style STYLE=poth                                  # the smoke walk in one UI style (e2e/style/)
 ```
 
 They run **one spec at a time**: they sign in as the same test officer and share one mailbox,

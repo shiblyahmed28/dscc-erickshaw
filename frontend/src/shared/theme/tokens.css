@@ -4,9 +4,11 @@
 @import '@fontsource/hind-siliguri/500.css';
 @import '@fontsource/hind-siliguri/600.css';
 @import '@fontsource/hind-siliguri/700.css';
+@import '../style/ui-styles.css';
 
-/* Dark skin drives Tailwind's `dark:` variant (shadcn components use it). */
-@custom-variant dark (&:is([data-skin='dark'] *));
+/* Dark skin drives Tailwind's `dark:` variant (shadcn components use it). Skins belong to the
+   classic style: under nothi and poth `data-skin` is ignored (X12.1). */
+@custom-variant dark (&:is([data-skin='dark']:not([data-ui='nothi'], [data-ui='poth']) *));
 
 /* ---- Skins (docs/UI_GUIDE.md §1 + extras from docs/design/dscc-dashboard.html) ----
    Components use ONLY these variables via the utility classes below. Never hard-code a colour.
@@ -69,6 +71,20 @@ html[data-skin='dark'] {
   --warn: #c98a00;
   --bad: var(--accent);
   --radius: 0.5rem;
+  /* X12.1: the rest of the token contract. Classic: what the screens always showed. */
+  --primary-ink: #fff;
+  --font-head: var(--font-sans);
+  --font-num: var(--font-sans);
+  --signal: var(--warn);
+  --signal-ink: var(--ink);
+  --line-strong: var(--line);
+  --tab-mark: var(--accent);
+  /* zone colours are data (geo_op_zone.colour_hex); these stand in only where none is known */
+  --z1: #e4572e;
+  --z2: #2447c9;
+  --z3: #e8a800;
+  --z4: #7a3fb0;
+  --z5: #0a8f8f;
 }
 
 /* ---- shadcn/ui variables mapped onto the skin ---- */
@@ -80,7 +96,7 @@ html[data-skin='dark'] {
   --popover: var(--surface);
   --popover-foreground: var(--ink);
   --primary: var(--brand);
-  --primary-foreground: #fff;
+  --primary-foreground: var(--primary-ink);
   --secondary: var(--soft);
   --secondary-foreground: var(--ink);
   --muted-foreground: var(--muted);
@@ -89,6 +105,65 @@ html[data-skin='dark'] {
   --border: var(--line);
   --input: var(--line);
   --ring: var(--accent);
+}
+
+/* ---- X12.1: the two designed styles (docs/mockups: poth-ui-mockup.html, system-ui-mockup.html).
+        They come after the skins and set every token a skin sets, so a saved skin changes nothing.
+        The waiting colour is darker than in the mockups so that small text reaches AA contrast. */
+html[data-ui='nothi'] {
+  color-scheme: light;
+  --bg: #f4efe4;
+  --surface: #fffdf8;
+  --ink: #1e2430;
+  --muted: #555c68;
+  --brand: #b8321f;
+  --brand2: #8f2414;
+  --side: #1b2130;
+  --side-ink: #cfd3dc;
+  --side-active: #2f3850;
+  --top: #fffdf8;
+  --top-ink: #1e2430;
+  --accent: #b8321f;
+  --line: #d9cfbb;
+  --line-strong: #c4b79c;
+  --soft: #ebe4d4;
+  --good: #23407a;
+  --warn: #8a5a05;
+  --radius: 0.125rem;
+  --signal: #d9951a;
+  --signal-ink: #1e2430;
+  --tab-mark: #b8321f;
+  --font-sans: 'Anek Bangla Variable', 'Noto Sans Bengali', system-ui, sans-serif;
+  --font-head: 'Tiro Bangla', 'Noto Serif Bengali', serif;
+  --font-num: 'IBM Plex Mono', ui-monospace, monospace;
+}
+html[data-ui='poth'] {
+  color-scheme: light;
+  --bg: #f4f3ef;
+  --surface: #fff;
+  --ink: #121418;
+  --muted: #5b6069;
+  --brand: #121418;
+  --brand2: #2b2e35;
+  --side: #121418;
+  --side-ink: #e9e7e1;
+  --side-active: #33363e;
+  --top: #121418;
+  --top-ink: #e9e7e1;
+  --accent: #cf3d29;
+  --line: #e3e0d8;
+  --line-strong: #cfcbc1;
+  --soft: #edebe5;
+  --good: #2447c9;
+  --warn: #8f5a00;
+  --radius: 0.25rem;
+  --signal: #ffc629;
+  --signal-ink: #121418;
+  --tab-mark: #121418;
+  --ring: var(--ink);
+  --font-sans: 'Noto Sans Bengali', 'Archivo Variable', system-ui, sans-serif;
+  --font-head: 'Anek Bangla Variable', 'Archivo Variable', sans-serif;
+  --font-num: 'Archivo Variable', 'Anek Bangla Variable', sans-serif;
 }
 
 /* ---- Tailwind utility names: bg-canvas bg-surface text-ink text-muted bg-brand text-brand
@@ -124,6 +199,8 @@ html[data-skin='dark'] {
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent-foreground: var(--accent-foreground);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -132,6 +209,10 @@ html[data-skin='dark'] {
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 4px);
   --radius-xl: calc(var(--radius) + 8px);
+}
+
+/* not `inline`: nothi and poth replace the text font through the variable */
+@theme {
   --font-sans: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
 }
 

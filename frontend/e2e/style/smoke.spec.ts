@@ -1,0 +1,70 @@
+import { randomBytes } from 'node:crypto'
+import { expect, test, type Page } from '@playwright/test'
+import { CITIZEN_URL, loginAsOfficer, registerCitizen } from '../helpers'
+
+// X12: the smoke walk of one style (`make e2e-style STYLE=nothi`): sign-in, dashboard, a register,
+// an application and the citizen's home, all with ?ui=STYLE. The same data and actions as classic.
+
+const STYLE = process.env.E2E_STYLE ?? 'classic'
+
+/** The style is on, nothing broke and the page does not scroll sideways. */
+async function healthy(page: Page, errors: string[]) {
+  await expect(page.locator('html')).toHaveAttribute('data-ui', STYLE)
+  const overflow = await page.evaluate<number>(
+    'document.documentElement.scrollWidth - document.documentElement.clientWidth',
+  )
+  expect(overflow).toBeLessThanOrEqual(1)
+  expect(errors).toEqual([])
+}
+
+function pageErrors(page: Page): string[] {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  return errors
+}
+
+test.describe('officer', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+
+  test(`signs in, sees the dashboard, a register and an application (${STYLE})`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    const errors = pageErrors(page)
+    await loginAsOfficer(page, `/officer/?ui=${STYLE}`)
+    await expect(page.getByRole('region', { name: 'মূল সংখ্যা' })).toBeVisible({ timeout: 30_000 })
+    await healthy(page, errors)
+
+    await page.goto('/officer/applications')
+    await expect(page.getByRole('heading', { name: 'আবেদনসমূহ', level: 1 })).toBeVisible()
+    const first = page.getByRole('table').first().getByRole('link').first()
+    await expect(first).toBeVisible({ timeout: 30_000 })
+    await healthy(page, errors)
+
+    await first.click()
+    await expect(page).toHaveURL(/\/officer\/applications\/[0-9a-f-]{36}/)
+    await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible({ timeout: 30_000 })
+    await healthy(page, errors)
+  })
+})
+
+test.describe('citizen', () => {
+  // no officer SSO session: the citizen signs in at Keycloak
+  test.use({ storageState: { cookies: [], origins: [] } })
+
+  test(`a citizen signs up and sees the home page (${STYLE})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    const errors = pageErrors(page)
+    await page.goto(`${CITIZEN_URL}/citizen/?ui=${STYLE}`)
+    await expect(page.locator('html')).toHaveAttribute('data-ui', STYLE)
+    await registerCitizen(
+      page,
+      `citizen.${randomBytes(4).toString('hex')}@example.com`,
+      'রহিম উদ্দিন',
+    )
+    await expect(page.getByRole('heading', { name: /স্বাগতম/ }).first()).toBeVisible()
+    await healthy(page, errors)
+    await page.setViewportSize({ width: 360, height: 780 })
+    await healthy(page, errors)
+  })
+})

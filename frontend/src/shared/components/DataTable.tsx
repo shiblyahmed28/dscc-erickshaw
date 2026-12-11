@@ -53,7 +53,7 @@ export function DataTable<T extends RowData>({
   if (data.length === 0) return <EmptyState title={emptyTitle} />
 
   return (
-    <div className={cn('grid gap-3', className)}>
+    <div data-slot="data-table" className={cn('grid gap-3', className)}>
       <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full border-collapse text-[13.5px]">
           <caption className="sr-only">{caption}</caption>

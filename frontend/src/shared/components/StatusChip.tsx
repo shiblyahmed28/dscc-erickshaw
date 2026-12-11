@@ -19,6 +19,7 @@ interface Props {
 export function StatusChip({ variant, children, className }: Props) {
   return (
     <span
+      data-slot="status-chip"
       data-variant={variant}
       className={cn(
         'inline-block rounded-full px-2.5 py-px text-xs font-semibold whitespace-nowrap',

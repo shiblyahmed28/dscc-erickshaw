@@ -1,12 +1,15 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// X12.1: `make e2e-style STYLE=…` runs only the smoke walk of that style (e2e/style/)
+const style = process.env.E2E_STYLE
+
 // E2E runs in the Playwright container (`make e2e`): Compose passes the origins from the ports in .env
 // (E2E_BASE_URL = officer, E2E_CITIZEN_URL = citizen). The fallbacks are the default ports.
 export default defineConfig({
   testDir: './e2e',
   // X10.6: runs only against the production rehearsal stack (playwright.prefix.config.ts)
   // DOC1's screenshots have their own config (e2e/docs/), for their own stack
-  testIgnore: ['prefix.spec.ts', 'docs/**'],
+  testIgnore: ['prefix.spec.ts', 'docs/**', ...(style ? [] : ['style/**'])],
   globalSetup: './e2e/global-setup.ts',
   // One worker: every spec signs in as the same e2e officer, so they share one inbox, one bell,
   // one Keycloak session and the same dev database; in parallel they trip over each other (W0.1).
@@ -24,5 +27,9 @@ export default defineConfig({
     // Keycloak SSO cookies of the e2e officer (written by global-setup); specs opt out with an empty state.
     storageState: process.env.E2E_AUTH_STATE ?? '/tmp/pw-auth/officer.json',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    style
+      ? { name: 'style', testMatch: 'style/**/*.spec.ts', use: { ...devices['Desktop Chrome'] } }
+      : { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+  ],
 })

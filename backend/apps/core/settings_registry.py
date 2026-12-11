@@ -41,6 +41,7 @@ GROUP_MODULES: dict[tuple[str, str], str] = {
     ("DSCC", "mushak"): m.FINANCE,
     ("DSCC", "refund"): m.FINANCE,  # X9.1 H.4 (4): the refund switches are the finance module's
     ("DSCC", "city"): m.ADMINISTRATION,
+    ("DSCC", "appearance"): m.ADMINISTRATION,  # X12.1: the UI styles
     ("DSCC", "signatory"): m.ADMINISTRATION,
     ("POLICE", "fitness"): m.POLICE_FITNESS,
     ("POLICE", "countersign"): m.POLICE_FITNESS,
@@ -130,6 +131,10 @@ _DSCC_NID = "nid_limits"  # X2.6: per-NID limits of the licence kinds
 _DSCC_DRV = "driving"  # X6.1: the driving licence module's own settings
 _DSCC_CHASSIS = "chassis"  # X9.1 H.4 (4): the chassis limits (manufacturer's own module)
 _DSCC_REFUND = "refund"  # X9.1 H.4 (4): the refund switches (the finance module's)
+_DSCC_APPEARANCE = "appearance"  # X12.1: which UI style people see
+# X12.1: the UI styles (frontend ``shared/style/styles.ts`` holds the same ids)
+UI_STYLE_CLASSIC = "classic"
+UI_STYLES: tuple[str, ...] = (UI_STYLE_CLASSIC, "nothi", "poth")
 # X3.2: the document keys a licence application may carry (workflow.required_documents)
 _LICENCE_DOC_KEYS = (
     "nid_copy",
@@ -166,6 +171,43 @@ _LICENCE_DOC_KEYS = (
 
 _DEFS: list[SettingDef] = [
     # ---- X2.5: the city identity (read through ``core.city.get_city``)
+    _d(
+        "UI_STYLE_DEFAULT",
+        "DSCC",
+        _DSCC_APPEARANCE,
+        CHOICE,
+        UI_STYLE_CLASSIC,
+        "সবার জন্য ডিফল্ট চেহারা",
+        "Default look for everyone",
+        "যে নিজে বাছেননি তিনি এই চেহারা দেখেন: classic (পুরোনো), nothi (নগর নথি), poth (পথ)। চালু চেহারার তালিকায় থাকতে হবে।",  # noqa: E501
+        "The look of anyone who has not chosen one: classic, nothi (City File) or poth (Path). It must be in the list of styles on offer.",  # noqa: E501
+        choices=UI_STYLES,
+    ),
+    _d(
+        "UI_STYLE_USER_SWITCH",
+        "DSCC",
+        _DSCC_APPEARANCE,
+        BOOL,
+        True,
+        "ব্যবহারকারী নিজে চেহারা বদলাতে পারবেন",
+        "Users may choose their own look",
+        "বন্ধ থাকলে সবাই ডিফল্ট চেহারা দেখেন।",
+        "When off, everybody sees the default look.",
+    ),
+    _d(
+        "UI_STYLES_ENABLED",
+        "DSCC",
+        _DSCC_APPEARANCE,
+        JSON,
+        list(UI_STYLES),
+        "ব্যবহারকারীদের জন্য চালু চেহারা",
+        "Styles on offer to users",
+        "প্রতি লাইনে একটি: classic, nothi, poth। ডিফল্ট চেহারা বাদ দেওয়া যায় না।",
+        "One per line: classic, nothi, poth. The default look cannot be left out.",
+        item="text",
+        choices=UI_STYLES,
+        required=True,
+    ),
     _d(
         "CITY_CODE",
         "DSCC",

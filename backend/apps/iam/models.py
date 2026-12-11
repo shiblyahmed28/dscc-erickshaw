@@ -125,6 +125,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         max_length=2, choices=Language.choices, default=Language.BN
     )
     preferred_theme = models.CharField(max_length=5, choices=Theme.choices, default=Theme.DSCC)
+    # X12.1: the UI style the user chose; empty means the default of the Appearance settings
+    ui_style = models.CharField(max_length=10, blank=True, default="")
     posting_office = models.ForeignKey(
         Office, null=True, blank=True, on_delete=models.PROTECT, related_name="staff"
     )

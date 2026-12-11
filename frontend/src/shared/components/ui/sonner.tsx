@@ -7,15 +7,17 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
+import { useUiStyle } from '@/shared/style/context'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { skin } = useTheme()
+  const { style } = useUiStyle()
 
   return (
     <Sonner
-      theme={skin === 'dark' ? 'dark' : 'light'}
+      theme={style === 'classic' && skin === 'dark' ? 'dark' : 'light'}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

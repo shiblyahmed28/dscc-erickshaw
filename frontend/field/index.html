@@ -6,8 +6,14 @@
     <link rel="icon" type="image/png" href="/src/assets/dscc-logo.png" />
     <title>ডিএসসিসি ই-রিকশা · মাঠ যাচাই</title>
     <script>
-      // Apply the saved skin/language before first paint (no flash of the wrong theme).
+      // Apply the saved style/skin/language before first paint (no flash of the wrong theme).
       try {
+        // ?ui= (this tab) wins over the style this browser showed last (X12.1)
+        var styles = /^(classic|nothi|poth)$/
+        var asked = new URLSearchParams(location.search).get('ui')
+        if (asked && styles.test(asked)) sessionStorage.setItem('dscc.ui.url', asked)
+        var ui = sessionStorage.getItem('dscc.ui.url') || localStorage.getItem('dscc.ui')
+        if (ui && styles.test(ui)) document.documentElement.dataset.ui = ui
         var s = localStorage.getItem('dscc.skin')
         if (s === 'dscc' || s === 'light' || s === 'dark') document.documentElement.dataset.skin = s
         var l = localStorage.getItem('dscc.lang')

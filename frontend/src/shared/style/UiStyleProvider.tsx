@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { apiFetch } from '@/shared/api/client'
+import { UiStyleContext } from './context'
+import {
+  APPEARANCE_KEY,
+  CHOICE_KEY,
+  FALLBACK_APPEARANCE,
+  isUiStyle,
+  parseAppearance,
+  readItem,
+  resolveStyle,
+  STYLE_KEY,
+  STYLE_REGISTRY,
+  URL_STYLE_KEY,
+  writeItem,
+  type Appearance,
+  type UiStyle,
+} from './styles'
+
+const APPEARANCE_QUERY_KEY = ['appearance'] as const
+
+function urlStyle(): UiStyle | null {
+  const asked = new URLSearchParams(window.location.search).get('ui')
+  if (isUiStyle(asked)) writeItem(URL_STYLE_KEY, asked, true)
+  const kept = isUiStyle(asked) ? asked : readItem(URL_STYLE_KEY, true)
+  return isUiStyle(kept) ? kept : null
+}
+
+function cachedAppearance(): Appearance | null {
+  try {
+    return parseAppearance(JSON.parse(readItem(APPEARANCE_KEY) ?? 'null'))
+  } catch {
+    return null
+  }
+}
+
+/** Puts the style on `<html data-ui>` and loads its fonts (X12.1). */
+export function UiStyleProvider({ children }: { children: ReactNode }) {
+  const [url, setUrl] = useState(urlStyle)
+  const [choice, setChoice] = useState<UiStyle | null>(() => {
+    const kept = readItem(CHOICE_KEY)
+    return isUiStyle(kept) ? kept : null
+  })
+  const [cached] = useState(cachedAppearance)
+  const query = useQuery({
+    queryKey: APPEARANCE_QUERY_KEY,
+    queryFn: () => apiFetch<Appearance>('/core/appearance/'),
+    staleTime: 60_000,
+    retry: 1,
+  })
+  const answer = useMemo(() => parseAppearance(query.data), [query.data])
+  const appearance = answer ?? cached ?? FALLBACK_APPEARANCE
+  const style = resolveStyle({ url, choice, appearance })
+  const remembered = resolveStyle({ url: null, choice, appearance })
+
+  useEffect(() => {
+    if (answer) writeItem(APPEARANCE_KEY, JSON.stringify(answer))
+  }, [answer])
+
+  useEffect(() => {
+    writeItem(STYLE_KEY, remembered)
+  }, [remembered])
+
+  useEffect(() => {
+    document.documentElement.dataset.ui = style
+    void STYLE_REGISTRY[style].loadFonts?.()
+  }, [style])
+
+  const adopt = useCallback((saved: UiStyle | null) => {
+    setChoice(saved)
+    writeItem(CHOICE_KEY, saved)
+  }, [])
+
+  const choose = useCallback(
+    (next: UiStyle) => {
+      setUrl(null)
+      writeItem(URL_STYLE_KEY, null, true)
+      adopt(next)
+    },
+    [adopt],
+  )
+
+  const value = useMemo(
+    () => ({ style, appearance, choice, choose, adopt }),
+    [style, appearance, choice, choose, adopt],
+  )
+  return <UiStyleContext.Provider value={value}>{children}</UiStyleContext.Provider>
+}

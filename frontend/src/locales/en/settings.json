@@ -449,7 +449,8 @@
       "city": "City identity",
       "nid_limits": "Per-NID limits",
       "chassis": "Chassis limits",
-      "refund": "Refunds"
+      "refund": "Refunds",
+      "appearance": "Appearance"
     },
     "choice": {
       "BLOCK": "Refuse",
@@ -462,7 +463,10 @@
       "LEAST_BUSY": "Least busy officer",
       "SLOTS_OR_PROPOSE": "Slots or the citizen's proposal",
       "SLOTS_ONLY": "Slots only",
-      "PROPOSE_ONLY": "Proposal only"
+      "PROPOSE_ONLY": "Proposal only",
+      "classic": "Classic",
+      "nothi": "City File",
+      "poth": "Path"
     },
     "logoUploaded": "Uploaded logo",
     "logoBundled": "The bundled logo",

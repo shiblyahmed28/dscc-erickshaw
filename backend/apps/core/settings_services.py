@@ -9,7 +9,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from . import audit, city, settings_registry, settings_store, versioning
+from . import appearance, audit, city, settings_registry, settings_store, versioning
 from .enums import AuditAction
 from .exceptions import BusinessRuleError
 from .models import Setting
@@ -50,6 +50,8 @@ def change_setting(
         raise BusinessRuleError.from_code("SETTING_DATE_INVALID")
     reason = (reason or "").strip()
     with transaction.atomic():
+        if key in appearance.CHECKED_KEYS:  # X12.1: the default stays one of the styles on offer
+            stored = appearance.check(key, stored, start)
         rows = settings_store.ensure_base(key)
         same_day = next((r for r in rows if r.effective_from == start), None)
         if same_day is not None:

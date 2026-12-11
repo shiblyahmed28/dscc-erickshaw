@@ -14,6 +14,7 @@ export function ErrorState({ title, message, requestId, onRetry }: Props) {
   return (
     <div
       role="alert"
+      data-slot="error-state"
       className="grid place-items-center gap-2 rounded-xl border border-line bg-surface p-8 text-center"
     >
       <TriangleAlert aria-hidden className="size-8 text-bad" />

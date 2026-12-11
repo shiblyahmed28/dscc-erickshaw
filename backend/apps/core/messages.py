@@ -83,6 +83,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "সেটিংয়ের মান সঠিক নয় ({key})।",
         "The value of the setting {key} is not valid: expected {why}.",
     ),
+    "UI_STYLE_DEFAULT_NOT_ENABLED": (
+        "ডিফল্ট চেহারাটি চালু চেহারার তালিকায় থাকতে হবে।",
+        "The default look must be one of the styles on offer.",
+    ),
+    "UI_STYLE_NOT_AVAILABLE": (
+        "এই চেহারা এখন বেছে নেওয়া যাচ্ছে না।",
+        "This look cannot be chosen at the moment.",
+    ),
     "CITY_LOGO_INVALID": (
         "লোগো হিসেবে একটি ছবি (PNG, JPEG বা WebP, সর্বোচ্চ ২ এমবি) আপলোড করতে হবে।",
         "The logo must be an uploaded image (PNG, JPEG or WebP, at most 2 MB).",

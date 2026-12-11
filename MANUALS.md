@@ -652,3 +652,13 @@ A visitor who is not signed in gets the public answers only. When it says it did
 3. **Never type a fee, a limit or a date in an answer.** Use `{fee:CODE}`, `{rule:CODE}`, `{setting:KEY}`, `{nid_limit}`, `{city}`, `{city_name}`, `{hotline}`, `{address}`, `{website}`. The tests fail on a typed amount or an unreadable placeholder.
 4. If the new wording uses a word the bank does not know, add it to `data/synonyms.json` (one concept → its spellings in both scripts; a concept of several words is written `a+b`); a polite filler goes to `data/stopwords.json`; a very common word that must not decide a match is lowered in `data/weights.json`.
 5. Add the question to `tests/data/samples_bn.json` / `samples_en.json` (`{"q", "id"}`) and run `docker compose exec backend python -m pytest apps/assistant -q`. At least 90 % of the samples must reach their entry.
+
+## 23. UI styles: Classic, City File (নগর নথি), Path (পথ) (Revision X, X12.1)
+
+**For everyone.** The system has three looks: *Classic* (the green one, as always), *City File* and *Path*. Your administrator chooses the one everybody sees; if they let you choose, you can pick your own. Officers: the palette button in the header beside your name. Citizens: "Look" in the footer and on the profile page (after you sign in). Your choice is saved on your account, so it is the same in any browser. The skin buttons (DSCC / Light / Dark) belong to Classic and disappear in the other two.
+
+**For a demonstration.** Add `?ui=poth` or `?ui=nothi` (or `?ui=classic`) to the address: that tab shows that style until you pick another look or close the tab. Nothing is saved.
+
+**For administrators** (Master settings → Appearance, permission `settings.dscc.appearance`): *Default look for everyone* (starts Classic), *Users may choose their own look* and *Styles on offer to users*. The default cannot be left off the list. Taking a style off the list removes it from the switch, and people who had picked it see the default. In this version the three styles share the same page layouts; Path and City File change colours, type and the shape of buttons, fields, tabs, dialogs, tables and status labels (their own layouts follow in X12.3 onwards).
+
+**Check:** sign in as an officer, open `…/officer/?ui=poth` (black bars, yellow focus halo, wide headings) and `?ui=nothi` (paper, serif headings, square corners, status as stamps); open the palette button, pick a look, then sign in from a private window: the same look shows.

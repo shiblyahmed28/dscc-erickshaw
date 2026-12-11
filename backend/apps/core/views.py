@@ -12,7 +12,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import city, files, health, storage
+from . import appearance, city, files, health, storage
 from .filters import AuditLogFilter
 from .models import AuditLog, File
 from .permissions import HasPermission
@@ -58,6 +58,20 @@ class CityView(APIView):
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
         response = Response(city.public())
+        response["Cache-Control"] = "public, max-age=60"
+        return response
+
+
+class AppearanceView(APIView):
+    """``GET /api/v1/core/appearance/``: the default UI style, the styles on offer and whether
+    users may choose (X12.1). Public: the sign-in pages are styled too."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[Any] = []
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        response = Response(appearance.public())
         response["Cache-Control"] = "public, max-age=60"
         return response
 

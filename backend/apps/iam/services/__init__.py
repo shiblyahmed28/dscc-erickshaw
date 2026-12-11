@@ -156,15 +156,42 @@ def _provision(*, sub: str, email: str, name: str, user_type: str) -> User:
         return existing
 
 
-def update_preferences(*, user: User, language: str | None, theme: str | None) -> User:
-    fields = ["updated_at"]
+def update_preferences(
+    *, user: User, language: str | None, theme: str | None, ui_style: str | None = None
+) -> User:
+    """Save what is given (``None`` leaves a value as it is). ``ui_style=""`` goes back to the
+    default style (X12.1)."""
+    # imported here: authentication loads this module while rest_framework is still starting
+    from apps.core import appearance
+    from apps.core.exceptions import BusinessRuleError
+
+    wanted: dict[str, str] = {}
     if language is not None:
-        user.preferred_language = Language(language)
-        fields.append("preferred_language")
+        wanted["preferred_language"] = Language(language)
     if theme is not None:
-        user.preferred_theme = Theme(theme)
-        fields.append("preferred_theme")
-    user.save(update_fields=fields)
+        wanted["preferred_theme"] = Theme(theme)
+    if ui_style is not None:
+        if ui_style:
+            offered = appearance.public()
+            if not offered["user_switch"] or ui_style not in offered["enabled"]:
+                raise BusinessRuleError.from_code("UI_STYLE_NOT_AVAILABLE")
+        wanted["ui_style"] = ui_style
+    changed = {k: v for k, v in wanted.items() if getattr(user, k) != v}
+    if not changed:
+        return user
+    with transaction.atomic():
+        before = {k: getattr(user, k) for k in changed}
+        for name, value in changed.items():
+            setattr(user, name, value)
+        user.save(update_fields=[*changed, "updated_at"])
+        audit.record(
+            actor=user,
+            action=AuditAction.UPDATE,
+            entity="iam.user",
+            entity_id=user.pk,
+            before=before,
+            after=changed,
+        )
     return user
 
 

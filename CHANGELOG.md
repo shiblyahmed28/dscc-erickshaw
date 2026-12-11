@@ -13,6 +13,37 @@ Entry template:
 ### Known gaps
 ```
 
+## [X12.1] — 2026-12-11 — Style framework: classic, nothi, poth
+
+### Added
+- Settings group *Appearance* (admin only, permission `settings.dscc.appearance`): `UI_STYLE_DEFAULT` (starts `classic`), `UI_STYLE_USER_SWITCH` (true), `UI_STYLES_ENABLED` (all three). The default must be on the list, checked against the value now and every later scheduled version (`core/appearance.py`).
+- `GET /api/v1/core/appearance/` (public): default, styles on offer, whether users may choose.
+- `GET` and `PATCH /api/v1/iam/me/preferences/` carry `ui_style` (`""` follows the default); validated against the settings, audited (`UPDATE iam.user`; language and theme changes are audited now too). `iam_user.ui_style`.
+- Frontend `src/shared/style/`: registry, `UiStyleProvider`, `useUiStyle()`, `UiStyleSwitch` (with a picture of each style), `StyleButton` (officer header), `CitizenStyleSwitch` (footer, profile), `UiStyleSync` (the account's choice wins after sign-in), per-style font modules; the inline pre-paint script in the officer, citizen and field `index.html`.
+- `tokens.css`: `--primary-ink`, `--font-head`, `--font-num`, `--signal`, `--signal-ink`, `--line-strong`, `--tab-mark`, `--z1…--z5` (classic = today's look) and the `nothi` and `poth` palettes; `ui-styles.css`: shape and type of buttons (new `signal` variant), inputs, tabs, dialogs, sheets, `StatusChip` (pill with a dot / stamp), `PageHeader` (optional `kicker`), `DataTable`, empty and error states, focus rings.
+- `make e2e-style STYLE=classic|nothi|poth` (`e2e/style/smoke.spec.ts`: sign-in, dashboard, a register, an application, citizen home with `?ui=`); `e2e/ui-style.spec.ts` (classic downloads none of the new fonts, `?ui=` restyles, a choice follows the officer to another browser).
+- New packages, fonts only: `@fontsource-variable/anek-bangla`, `@fontsource/noto-sans-bengali`, `@fontsource-variable/archivo`, `@fontsource/tiro-bangla`, `@fontsource/ibm-plex-mono`.
+
+### Changed
+- `--font-sans` is in a plain `@theme` block (not `inline`) so a style can replace it; the value is unchanged.
+- The skin switch and `dark:` styles apply under classic only; toasts and charts follow the style.
+- Existing tests moved with their rule: the permission count 162 → 163 and the public-endpoint list in `test_x101_rbac.py` (one new public path). No other test changed.
+
+### Database (migrations: iam/0024_user_ui_style)
+
+### Docs
+- `docs/UI_GUIDE.md` §1a, ADR-X104, `MANUALS.md` §23, `docs/API.md`, `docs/RBAC.md`, `DATABASE.md` (generated).
+
+### Known gaps
+- Layouts are the classic ones in all three styles (X12.3 on); the homepage has no per-style stylesheet yet (X12.6); the Keycloak sign-in pages are not styled.
+- Classic shows two new controls (the officer's palette button, the citizen footer's "Look"), which is the feature; otherwise its CSS is untouched.
+- Dark variants of nothi and poth: follow-up (as the prompt says).
+
+### Manual tests (the human)
+1. `…/officer/?ui=poth` and `?ui=nothi`: the whole app changes colour, type and shape, nothing is broken (look at a register, a form, a dialog, a map page).
+2. Master settings → Appearance: set the default to Path, sign in with another account: Path. Take Path off the list: the switch loses it, a user who had it sees the default.
+3. Pick a look as an officer, sign in from another browser: the same look. Same as a citizen (footer).
+
 ## [X14] — 2026-12-11 — Two assistants: citizens see only their own data, officers their portal access
 
 ### Added

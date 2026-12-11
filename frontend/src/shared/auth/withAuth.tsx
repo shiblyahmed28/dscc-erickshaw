@@ -1,4 +1,5 @@
 import { Outlet, type RouteObject } from 'react-router'
+import { UiStyleSync } from '@/shared/style/UiStyleSync'
 import { CallbackPage } from './CallbackPage'
 import { PreferenceSync } from './PreferenceSync'
 import { RequireAuth } from './RequireAuth'
@@ -8,6 +9,7 @@ function Protected() {
   return (
     <RequireAuth>
       <PreferenceSync />
+      <UiStyleSync />
       <Outlet />
     </RequireAuth>
   )

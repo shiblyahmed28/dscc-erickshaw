@@ -17,7 +17,9 @@ from .serializers import (
     CitizenPasswordResetSerializer,
     CitizenSignupSerializer,
     MeSerializer,
+    MeWithStyleSerializer,
     PreferencesSerializer,
+    SavedPreferencesSerializer,
     SetPasswordLinkSerializer,
 )
 from .services import citizen_accounts
@@ -35,7 +37,11 @@ class MeView(APIView):
 class PreferencesView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(request=PreferencesSerializer, responses=MeSerializer)
+    @extend_schema(responses=SavedPreferencesSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(SavedPreferencesSerializer(cast(User, request.user)).data)
+
+    @extend_schema(request=PreferencesSerializer, responses=MeWithStyleSerializer)
     def patch(self, request: Request) -> Response:
         serializer = PreferencesSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -43,8 +49,9 @@ class PreferencesView(APIView):
             user=cast(User, request.user),
             language=serializer.validated_data.get("preferred_language"),
             theme=serializer.validated_data.get("preferred_theme"),
+            ui_style=serializer.validated_data.get("ui_style"),
         )
-        return Response(MeSerializer(user).data)
+        return Response(MeWithStyleSerializer(user).data)
 
 
 def _ip(request: Request) -> str | None:

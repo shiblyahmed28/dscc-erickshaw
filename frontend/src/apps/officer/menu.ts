@@ -63,6 +63,7 @@ export const SETTINGS_ANY = [
   'settings.dscc.registration',
   'settings.dscc.citizen',
   'settings.dscc.city',
+  'settings.dscc.appearance',
   'settings.dscc.garage',
   'settings.dscc.licence',
   'settings.dscc.nid_limits',

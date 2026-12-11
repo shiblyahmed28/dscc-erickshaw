@@ -1522,6 +1522,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/core/appearance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /api/v1/core/appearance/``: the default UI style, the styles on offer and whether
+         *     users may choose (X12.1). Public: the sign-in pages are styled too.
+         */
+        get: operations["core_appearance_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/core/audit-logs/": {
         parameters: {
             query?: never;
@@ -6248,7 +6268,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["iam_me_preferences_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14249,6 +14269,48 @@ export interface components {
             readonly all_scope_codes: string[];
             readonly is_super_admin: boolean;
         };
+        /**
+         * @description ``PATCH /iam/me/preferences/``: the account as ``/iam/me/`` gives it, with the chosen UI
+         *     style (X12.1).
+         */
+        MeWithStyle: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: email */
+            readonly email: string;
+            readonly full_name_bn: string;
+            readonly full_name_en: string;
+            readonly designation_bn: string;
+            readonly designation_en: string;
+            readonly rank_bn: string;
+            readonly rank_en: string;
+            readonly organisation: string;
+            /** @description The roles in force today (code and names), highest rank first. */
+            readonly roles: {
+                [key: string]: string;
+            }[];
+            /** @description The zone (or office) the user is posted to; police divisions arrive with W6.1. */
+            readonly unit: {
+                [key: string]: string;
+            } | null;
+            /**
+             * @description Which contacts the account has (never the values): drives the "add your mobile / email"
+             *     card of the citizen portal.
+             */
+            readonly contacts: {
+                [key: string]: boolean;
+            };
+            /** @description TEMPORARY (ADR-X93): the screens then offer past dates and early completion. */
+            readonly demo_any_inspection_date: boolean;
+            readonly user_type: components["schemas"]["UserTypeEnum"];
+            readonly preferred_language: components["schemas"]["PreferredLanguageEnum"];
+            readonly preferred_theme: components["schemas"]["PreferredThemeEnum"];
+            readonly permissions: string[];
+            readonly scopes: string;
+            readonly all_scope_codes: string[];
+            readonly is_super_admin: boolean;
+            readonly ui_style: string;
+        };
         Message: {
             /** Format: uuid */
             readonly id: string;
@@ -15498,6 +15560,7 @@ export interface components {
         PatchedPreferences: {
             preferred_language?: components["schemas"]["PreferredLanguageEnum"];
             preferred_theme?: components["schemas"]["PreferredThemeEnum"];
+            ui_style?: components["schemas"]["UiStyleEnum"] | components["schemas"]["BlankEnum"];
         };
         /** @description Every field optional. Which ones a caller may send is decided by the service. */
         PatchedProfileUpdate: {
@@ -17109,6 +17172,11 @@ export interface components {
             readonly status: string;
             readonly editable: boolean;
         };
+        SavedPreferences: {
+            readonly preferred_language: components["schemas"]["PreferredLanguageEnum"];
+            readonly preferred_theme: components["schemas"]["PreferredThemeEnum"];
+            readonly ui_style: string;
+        };
         ScanInput: {
             /** @description The QR's text, or its token */
             qr: string;
@@ -17910,6 +17978,13 @@ export interface components {
          * @enum {string}
          */
         TypeBfdEnum: "OWNER_CHANGE" | "VEHICLE_CHANGE" | "DRIVER_CHANGE";
+        /**
+         * @description * `classic` - classic
+         *     * `nothi` - nothi
+         *     * `poth` - poth
+         * @enum {string}
+         */
+        UiStyleEnum: "classic" | "nothi" | "poth";
         UnlistedAdd: {
             /** Format: uuid */
             ward: string;
@@ -20829,6 +20904,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Inspection"];
+                };
+            };
+        };
+    };
+    core_appearance_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -28753,6 +28849,25 @@ export interface operations {
             };
         };
     };
+    iam_me_preferences_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedPreferences"];
+                };
+            };
+        };
+    };
     iam_me_preferences_partial_update: {
         parameters: {
             query?: never;
@@ -28773,7 +28888,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Me"];
+                    "application/json": components["schemas"]["MeWithStyle"];
                 };
             };
         };

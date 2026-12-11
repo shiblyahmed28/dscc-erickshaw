@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLang } from '@/shared/i18n/useLang'
 import { toBnDigits } from '@/shared/i18n/format'
@@ -7,8 +8,9 @@ import { useBackendStatus } from '@/shared/useBackendStatus'
 
 const DOT = { checking: 'bg-muted', ok: 'bg-good', down: 'bg-bad' } as const
 
-/** Copyright, version, backend status and the three-theme switch. */
-export function Footer() {
+/** Copyright, version, backend status and the skin switch of the classic style; `extra` is what a
+ * portal adds beside it. */
+export function Footer({ extra }: { extra?: ReactNode }) {
   const { t } = useTranslation('common')
   const lang = useLang()
   const status = useBackendStatus()
@@ -25,6 +27,7 @@ export function Footer() {
           {t('footer.backend.label')}: {t(`footer.backend.${status}`)}
         </span>
       </div>
+      {extra}
       <ThemeSwitch />
     </footer>
   )

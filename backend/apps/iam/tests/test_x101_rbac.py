@@ -37,6 +37,7 @@ PUBLIC = {
     "/api/schema/",
     "/api/v1/health/",
     "/api/v1/health/live/",
+    "/api/v1/core/appearance/",  # the default UI style, for the sign-in pages (X12.1)
     "/api/v1/core/city/",  # the city's name and logo for the sign-in pages (X2.5)
     "/api/v1/core/city/logo/",
     "/api/v1/finance/callbacks/{channel}/",  # the payment gateways (signed callbacks)

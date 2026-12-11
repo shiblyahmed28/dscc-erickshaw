@@ -1,0 +1,178 @@
+/* X12.1: what the নগর নথি (nothi) and পথ (poth) styles change on the base elements. Colours,
+   fonts and radius are tokens (`shared/theme/tokens.css`); only shape and type are here.
+   Nothing in this file may match under `data-ui='classic'`, which must stay as it always was.
+   The rules are unlayered on purpose: they win over Tailwind's utilities. */
+
+/* ---- small pictures of the styles, for the switch ---- */
+[data-ui-preview] {
+  display: inline-block;
+  width: 26px;
+  height: 18px;
+  border: 1px solid rgb(0 0 0 / 25%);
+  border-radius: 3px;
+}
+[data-ui-preview='classic'] {
+  background: linear-gradient(90deg, #00553e 0 32%, #eef3f0 32%);
+}
+[data-ui-preview='nothi'] {
+  background: linear-gradient(90deg, #1b2130 0 26%, #b8321f 26% 34%, #f4efe4 34%);
+}
+[data-ui-preview='poth'] {
+  background: linear-gradient(180deg, #121418 0 34%, #ffc629 34% 48%, #f4f3ef 48%);
+}
+
+/* ---- type ---- */
+:is([data-ui='nothi'], [data-ui='poth']) :is(h1, h2, h3, [data-slot='dialog-title']) {
+  font-family: var(--font-head);
+}
+:is([data-ui='nothi'], [data-ui='poth']) :is(.font-mono, .tabular-nums) {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+[data-ui='nothi'] :is(h1, h2, h3, [data-slot='dialog-title']) {
+  font-weight: 400;
+}
+[data-ui='poth'] :is(h1, h2, h3, [data-slot='dialog-title']) {
+  font-stretch: 112%;
+  font-weight: 650;
+}
+
+/* ---- focus ---- */
+[data-ui='poth'] :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--signal);
+}
+[data-ui='nothi'] :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- buttons ---- */
+[data-ui='poth'] [data-slot='button'] {
+  border-radius: 7px;
+  font-weight: 600;
+}
+[data-ui='poth'] [data-slot='button']:is([data-variant='outline'], [data-variant='secondary']) {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+[data-ui='poth']
+  [data-slot='button']:is([data-variant='outline'], [data-variant='secondary']):hover {
+  background: var(--soft);
+}
+[data-ui='nothi'] [data-slot='button'] {
+  border-radius: 3px;
+  font-weight: 600;
+}
+[data-ui='nothi'] [data-slot='button'][data-variant='default'] {
+  border: 1px solid var(--brand2);
+}
+[data-ui='nothi'] [data-slot='button']:is([data-variant='outline'], [data-variant='secondary']) {
+  background: var(--surface);
+  border: 1px solid var(--ink);
+}
+
+/* ---- fields ---- */
+[data-ui='poth'] [data-slot='input'] {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  border-radius: 7px;
+}
+[data-ui='nothi'] [data-slot='input'] {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  border-radius: 2px;
+}
+
+/* ---- tabs: an underline in both ---- */
+:is([data-ui='nothi'], [data-ui='poth']) [data-slot='tabs-list'][data-variant='default'] {
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  gap: 18px;
+  padding: 0;
+}
+:is([data-ui='nothi'], [data-ui='poth']) [data-slot='tabs-trigger'][data-state='active'] {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 var(--tab-mark);
+  font-weight: 600;
+}
+
+/* ---- dialogs and side sheets ---- */
+[data-ui='poth'] [data-slot='dialog-content'] {
+  border-radius: 14px;
+}
+[data-ui='nothi'] [data-slot='dialog-content'] {
+  border-radius: 3px;
+  border-top: 3px double var(--ink);
+}
+[data-ui='nothi'] [data-slot='sheet-content'] {
+  border-left: 3px double var(--line-strong);
+}
+
+/* ---- status: poth a soft pill with a dot, nothi a stamp ---- */
+[data-ui='poth'] [data-slot='status-chip'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-ui='poth'] [data-slot='status-chip']::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentcolor;
+}
+[data-ui='nothi'] [data-slot='status-chip'] {
+  background: transparent;
+  border: 1.5px solid currentcolor;
+  border-radius: 2px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* ---- page header ---- */
+[data-slot='page-kicker'] {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+[data-ui='nothi'] [data-slot='page-header'] {
+  border-bottom: 3px double var(--line-strong);
+  padding-bottom: 10px;
+}
+
+/* ---- tables ---- */
+[data-ui='poth'] [data-slot='data-table'] th {
+  background: var(--soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+[data-ui='poth'] [data-slot='data-table'] :is(th, td) {
+  padding-block: 8px;
+}
+[data-ui='nothi'] [data-slot='data-table'] > div {
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+[data-ui='nothi'] [data-slot='data-table'] th {
+  background: transparent;
+  border-bottom: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+/* ---- empty and error ---- */
+[data-ui='nothi'] :is([data-slot='empty-state'], [data-slot='error-state']) {
+  border-radius: 3px;
+  border-color: var(--line-strong);
+}
+[data-ui='poth'] [data-slot='error-state'] {
+  border-top: 3px solid var(--bad);
+}
+
+/* nothi is square-cornered: cards and boxes too */
+[data-ui='nothi'] :is(.rounded-lg, .rounded-xl) {
+  border-radius: 3px;
+}

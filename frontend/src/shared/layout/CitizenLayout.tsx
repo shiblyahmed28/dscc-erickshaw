@@ -4,6 +4,7 @@ import { UserMenu } from '@/shared/auth/UserMenu'
 import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
 import { ChatWidget } from '@/features/assistant/components/ChatWidget'
 import { NotificationBell } from '@/features/notify/components/NotificationBell'
+import { CitizenStyleSwitch } from '@/shared/style/CitizenStyleSwitch'
 import { Footer } from './Footer'
 import { Logo } from './Logo'
 import { useDocumentTitle } from './useDocumentTitle'
@@ -24,7 +25,7 @@ export function CitizenLayout() {
       <main className="mx-auto grid w-full max-w-[960px] flex-1 content-start gap-4 px-4 py-6">
         <Outlet />
       </main>
-      <Footer />
+      <Footer extra={<CitizenStyleSwitch />} />
       <ChatWidget portal="citizen" />
     </div>
   )
