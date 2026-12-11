@@ -1,3 +1,4 @@
+import { radioKeys } from '@/shared/components/radioKeys'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -50,6 +51,7 @@ export default function AppearancePage() {
                     key={id}
                     type="button"
                     role="radio"
+                    onKeyDown={radioKeys}
                     aria-checked={style === id}
                     onClick={() => setStyle(id)}
                     className={cn(

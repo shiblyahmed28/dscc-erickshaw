@@ -1,3 +1,4 @@
+import { radioKeys } from '@/shared/components/radioKeys'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
@@ -35,6 +36,7 @@ export function DefaultStylePanel() {
             key={id}
             type="button"
             role="radio"
+            onKeyDown={radioKeys}
             aria-checked={appearance.default === id}
             disabled={change.isPending}
             onClick={() => appearance.default !== id && save('UI_STYLE_DEFAULT', id)}

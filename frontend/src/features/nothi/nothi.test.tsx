@@ -15,6 +15,7 @@ import { createQueryClient } from '@/shared/api/queryClient'
 import i18n from '@/shared/i18n'
 import { UiStyleContext } from '@/shared/style/context'
 import { FALLBACK_APPEARANCE, type UiStyle } from '@/shared/style/styles'
+import { radioKeys } from '@/shared/components/radioKeys'
 import { FileFolder, FileHead } from './FileView'
 import { stepOf } from './stepOf'
 
@@ -256,5 +257,35 @@ describe('the file view', () => {
     expect(within(box).queryByRole('button', { name: 'অন্যজনকে দিন' })).toBeNull()
     expect(within(box).getByRole('button', { name: 'আবেদনকারীকে প্রশ্ন' })).toBeInTheDocument()
     expect(within(box).queryByRole('button', { name: /উচ্চতর/ })).toBeNull()
+  })
+})
+
+describe('radioKeys', () => {
+  it('moves the choice with the arrow keys, wrapping round', async () => {
+    const user = userEvent.setup()
+    const chosen = vi.fn()
+    render(
+      <div role="radiogroup" aria-label="g">
+        {['a', 'b', 'c'].map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked="false"
+            onKeyDown={radioKeys}
+            onClick={() => chosen(id)}
+          >
+            {id}
+          </button>
+        ))}
+      </div>,
+    )
+    screen.getByRole('radio', { name: 'a' }).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('radio', { name: 'b' })).toHaveFocus()
+    expect(chosen).toHaveBeenLastCalledWith('b')
+    await user.keyboard('{ArrowLeft}{ArrowLeft}')
+    expect(chosen).toHaveBeenLastCalledWith('c')
+    expect(screen.getByRole('radio', { name: 'c' })).toHaveFocus()
   })
 })

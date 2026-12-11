@@ -710,3 +710,7 @@ For a **development or demo** stack (`docker-compose.yml`):
 ## 21. Upgrading to the mobile app server part (M0.3)
 
 `up -d --build` is enough: `keycloak-config` enables the client `officer-mobile` (with the app's redirect `bd.gov.dscc.erickshaw:/oauthredirect`) and creates `citizen-mobile`, both on the portals' login flow (password; the authenticator code for staff). No new setting is needed. `KEYCLOAK_EXTRA_ISSUERS` is a development tool and the production settings refuse it. Check: `curl https://<domain>/erickshaw/api/v1/mobile/health/` answers `{"status":"ok","service":"dscc-mobile"}`.
+
+## 22. Upgrading to the X12.2 code (the appearance editor)
+
+`up -d --build` runs the migration (`core/0019`) and the seeds add the permissions `appearance.manage` and `appearance.publish` (super admin and DSCC admin). The three pages (homepage excepted until X12.6) link `GET /api/v1/public/appearance.css`. **A front proxy or CDN must not keep that file for longer than it takes to revalidate it**: the server sends `Cache-Control: public, no-cache` and an `ETag`, so a browser asks every time and gets a short `304`; a cache that ignores `no-cache` would show an old look after a publish. The bundled nginx caches nothing here. Check: publish a change in Master settings → Appearance, reload a page in a second browser: the new colours show at once.

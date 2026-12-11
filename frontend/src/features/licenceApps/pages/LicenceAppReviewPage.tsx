@@ -30,7 +30,7 @@ import type { FileUrl } from '@/shared/files/useFileUrl'
 import { formatDateTime } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useUiStyle } from '@/shared/style/context'
-import { FileHead } from '@/features/nothi/FileView'
+import { DecisionBox, FileFolder, FileHead } from '@/features/nothi/FileView'
 import { useLicenceAppReview, useLicenceAppReviewActions } from '../api/licenceAppApi'
 
 type Asking = 'approve' | 'return' | 'reject' | null
@@ -41,6 +41,7 @@ export default function LicenceAppReviewPage() {
   const { t } = useTranslation('licences')
   const { t: ta } = useTranslation('applications')
   const { t: tc } = useTranslation('common')
+  const { t: tn } = useTranslation('approvals', { keyPrefix: 'nothi' })
   const lang = useLang()
   const apiError = useApiError()
   const { id = '' } = useParams()
@@ -70,65 +71,53 @@ export default function LicenceAppReviewPage() {
   // X7.1: the garage and charging point licence has its own form and its own checks
   const garage = app.type === 'GARAGE_LICENCE'
 
-  return (
-    <div className="grid gap-4">
-      {style === 'nothi' ? (
-        // the nothi file head (X12.4); the sections below are the same as in classic
-        <FileHead
-          fileNo={app.application_no || ta(`type.${app.type}`)}
-          line={ta(`type.${app.type}`)}
-          meta={[{ label: ta('detail.state'), value: pick(app.state_label) }]}
-        />
-      ) : (
-        <PageHeader
-          title={app.application_no || ta(`type.${app.type}`)}
-          subtitle={`${ta(`type.${app.type}`)} · ${pick(app.state_label)}`}
-        />
-      )}
+  const flagsBlock =
+    (app.flags ?? []).length > 0 ? (
+      <div className="flex flex-wrap gap-2">
+        {(app.flags ?? []).map((flag) => (
+          <StatusChip key={flag} variant={flag === 'OVER_NID_LIMIT' ? 'critical' : 'warning'}>
+            {ta(`flag.${flag}`)}
+          </StatusChip>
+        ))}
+      </div>
+    ) : null
 
-      {(app.flags ?? []).length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {(app.flags ?? []).map((flag) => (
-            <StatusChip key={flag} variant={flag === 'OVER_NID_LIMIT' ? 'critical' : 'warning'}>
-              {ta(`flag.${flag}`)}
-            </StatusChip>
-          ))}
-        </div>
-      ) : null}
+  const issueBlock =
+    app.type === 'MANUFACTURER_LICENCE' && app.state === 'AWAITING_ISSUE' ? (
+      <Can perm="manufacturer.issue_licence">
+        <IssuePanel applicationId={app.id} />
+      </Can>
+    ) : null
 
-      {app.type === 'MANUFACTURER_LICENCE' && app.state === 'AWAITING_ISSUE' ? (
-        <Can perm="manufacturer.issue_licence">
-          <IssuePanel applicationId={app.id} />
-        </Can>
-      ) : null}
+  const applicantSection = app.applicant ? (
+    <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+      <h2 className="m-0 text-base font-semibold">{t('apps.review.applicant')}</h2>
+      <dl className="m-0 grid gap-3 sm:grid-cols-2">
+        {(
+          [
+            [
+              t('col.holder'),
+              lang === 'bn'
+                ? app.applicant.name_bn
+                : app.applicant.name_en || app.applicant.name_bn,
+            ],
+            [t('apps.review.nid'), app.applicant.nid],
+            [t('apps.review.mobile'), app.applicant.mobile],
+            [t('apps.review.email'), app.applicant.email],
+            [t('apps.review.address'), app.applicant.address],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-muted">{label}</dt>
+            <dd className="m-0">{value || '—'}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  ) : null
 
-      {app.applicant ? (
-        <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
-          <h2 className="m-0 text-base font-semibold">{t('apps.review.applicant')}</h2>
-          <dl className="m-0 grid gap-3 sm:grid-cols-2">
-            {(
-              [
-                [
-                  t('col.holder'),
-                  lang === 'bn'
-                    ? app.applicant.name_bn
-                    : app.applicant.name_en || app.applicant.name_bn,
-                ],
-                [t('apps.review.nid'), app.applicant.nid],
-                [t('apps.review.mobile'), app.applicant.mobile],
-                [t('apps.review.email'), app.applicant.email],
-                [t('apps.review.address'), app.applicant.address],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-xs text-muted">{label}</dt>
-                <dd className="m-0">{value || '—'}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ) : null}
-
+  const formSection = (
+    <>
       <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
         <h2 className="m-0 text-base font-semibold">{t('apps.review.form')}</h2>
         {app.company ? (
@@ -164,7 +153,11 @@ export default function LicenceAppReviewPage() {
           ))
         )}
       </section>
+    </>
+  )
 
+  const docsSection = (
+    <>
       <section className="grid gap-2" aria-labelledby="licence-review-docs">
         <h2 id="licence-review-docs" className="m-0 text-base font-semibold">
           {t('apps.review.documents')}
@@ -230,7 +223,11 @@ export default function LicenceAppReviewPage() {
           </ul>
         )}
       </section>
+    </>
+  )
 
+  const checkPanels = (
+    <>
       {/* X3.3: exams, visits and scored checklists of this application */}
       <Can perm="page.appointments">
         <AppointmentPanel applicationId={app.id} />
@@ -242,18 +239,30 @@ export default function LicenceAppReviewPage() {
       <Can perm="page.applications">
         <CommitteePanel applicationId={app.id} />
       </Can>
+    </>
+  )
 
+  const paymentsSection = (
+    <>
       <section className="grid gap-2" aria-label={t('apps.review.payments')}>
         <ApplicationPaymentsPanel applicationId={app.id} />
       </section>
+    </>
+  )
 
+  const ownChecks = (
+    <>
       {/* X6.1: the driving licence's own checks (the mock NID portal) and the learner permit */}
       {driving ? <DrivingVerificationPanel applicationId={app.id} /> : null}
       {driving ? <LearnerPermitPanel applicationId={app.id} /> : null}
 
       {/* X7.1: the garage application's own checks (the mock NID portal) */}
       {garage ? <GarageVerificationPanel applicationId={app.id} /> : null}
+    </>
+  )
 
+  const taskSection = (
+    <>
       <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
         <h2 className="m-0 text-base font-semibold">{t('apps.review.task')}</h2>
         {task ? (
@@ -305,7 +314,11 @@ export default function LicenceAppReviewPage() {
           <p className="m-0 text-sm text-muted">{t('apps.review.noTask')}</p>
         )}
       </section>
+    </>
+  )
 
+  const historySection = (
+    <>
       <section className="grid gap-2" aria-labelledby="licence-review-history">
         <h2 id="licence-review-history" className="m-0 text-base font-semibold">
           {t('apps.review.history')}
@@ -319,7 +332,11 @@ export default function LicenceAppReviewPage() {
           ))}
         </ol>
       </section>
+    </>
+  )
 
+  const dialogs = (
+    <>
       <ConfirmDialog
         open={asking === 'approve' || asking === 'return'}
         title={asking === 'return' ? t('apps.review.return') : t('apps.review.approve')}
@@ -393,6 +410,80 @@ export default function LicenceAppReviewPage() {
           </div>
         </section>
       ) : null}
+    </>
+  )
+
+  if (style === 'nothi') {
+    // the nothi file view (X12.4): the same sections as folder tabs, the decision in its own box
+    return (
+      <div className="grid gap-4">
+        <FileHead
+          fileNo={app.application_no || ta(`type.${app.type}`)}
+          line={ta(`type.${app.type}`)}
+          meta={[{ label: ta('detail.state'), value: pick(app.state_label) }]}
+        />
+        {flagsBlock}
+        {issueBlock}
+        <FileFolder
+          tabs={[
+            {
+              id: 'file',
+              label: tn('tabs.file'),
+              content: (
+                <>
+                  {applicantSection}
+                  {formSection}
+                </>
+              ),
+            },
+            {
+              id: 'documents',
+              label: tn('tabs.documents'),
+              hidden: app.documents.length === 0,
+              content: docsSection,
+            },
+            {
+              id: 'checks',
+              label: tn('tabs.checks'),
+              content: (
+                <>
+                  {checkPanels}
+                  {ownChecks}
+                </>
+              ),
+            },
+            { id: 'payments', label: tn('tabs.payments'), content: paymentsSection },
+            {
+              id: 'history',
+              label: tn('tabs.history'),
+              hidden: app.history.length === 0,
+              content: historySection,
+            },
+          ]}
+          side={<DecisionBox title={tn('decision')}>{taskSection}</DecisionBox>}
+        />
+        {dialogs}
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid gap-4">
+      <PageHeader
+        title={app.application_no || ta(`type.${app.type}`)}
+        subtitle={`${ta(`type.${app.type}`)} · ${pick(app.state_label)}`}
+      />
+      {flagsBlock}
+      {issueBlock}
+      {applicantSection}
+      {formSection}
+      {docsSection}
+      {checkPanels}
+      {paymentsSection}
+      {ownChecks}
+      {taskSection}
+      {historySection}
+      {dialogs}
     </div>
   )
 }

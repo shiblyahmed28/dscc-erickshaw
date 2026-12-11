@@ -96,6 +96,7 @@ export function ChatWidget({ portal }: { portal: Portal }) {
           id={windowId}
           role="dialog"
           aria-labelledby={titleId}
+          data-slot="assistant-window"
           className="fixed end-2 bottom-20 z-40 flex h-[min(70vh,560px)] w-[min(calc(100vw-1rem),380px)] flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-lg"
         >
           <div className="flex items-center gap-2 bg-top px-3 py-2 text-top-ink">
@@ -199,6 +200,7 @@ export function ChatWidget({ portal }: { portal: Portal }) {
         aria-expanded={open}
         aria-controls={open ? windowId : undefined}
         onClick={() => (open ? close() : setOpen(true))}
+        data-slot="assistant-button"
         className="fixed end-3 bottom-3 z-40 grid size-14 place-items-center rounded-full bg-brand text-primary-foreground shadow-lg"
       >
         <MessageCircle aria-hidden className="size-6" />

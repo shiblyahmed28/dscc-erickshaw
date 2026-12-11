@@ -238,3 +238,37 @@
 [data-ui='nothi'] [data-slot='file-stamp'] {
   opacity: 0.92;
 }
+
+/* the assistant sits above poth's bottom tab bar on a phone (X12.4 follow-up) */
+@media (max-width: 640px) {
+  body:has([data-slot='tab-bar']) [data-slot='assistant-button'] {
+    bottom: 4.75rem;
+  }
+  body:has([data-slot='tab-bar']) [data-slot='assistant-window'] {
+    bottom: 9rem;
+    height: min(60vh, 520px);
+  }
+}
+
+/* nothi: documents as paper tiles; a verified one carries a tick (X12.4 follow-up) */
+[data-ui='nothi'] [data-slot='doc-list'] {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.75rem;
+}
+[data-ui='nothi'] [data-slot='doc'] {
+  position: relative;
+  align-content: start;
+  min-height: 6.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: 2px 2px 0 var(--line);
+}
+[data-ui='nothi'] [data-slot='doc'][data-status='VERIFIED']::before {
+  content: '✓';
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  top: 0.25rem;
+  color: var(--good);
+  font-weight: 700;
+}

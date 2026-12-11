@@ -125,6 +125,8 @@ export interface Note {
   when: string
   text: string
   current?: boolean
+  /** A step still to come: shown faded. */
+  upcoming?: boolean
 }
 
 /** The নোটশিট: the file's history as numbered notes, oldest first, the open one marked. */
@@ -146,6 +148,7 @@ export function NoteSheet({ notes, title }: { notes: Note[]; title: string }) {
               className={cn(
                 'relative border-l border-line pb-3.5 ps-4 ms-3',
                 n.current && 'font-medium',
+                n.upcoming && 'opacity-60',
               )}
             >
               <span

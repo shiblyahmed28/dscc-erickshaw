@@ -33,11 +33,16 @@ export function DocumentList({
   }))
   return (
     <>
-      <ul className="m-0 grid list-none gap-2 p-0">
+      <ul data-slot="doc-list" className="m-0 grid list-none gap-2 p-0">
         {documents.map((d) => {
           const at = viewable.findIndex((v) => v.id === d.id)
           return (
-            <li key={d.id} className="flex flex-wrap items-center gap-2">
+            <li
+              key={d.id}
+              data-slot="doc"
+              data-status={d.status}
+              className="flex flex-wrap items-center gap-2"
+            >
               <span>
                 {docLabel(t, d)}
                 {d.reference ? ` · ${d.reference}` : ''}

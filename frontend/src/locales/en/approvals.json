@@ -306,6 +306,7 @@
       "payments": "Payments",
       "history": "History",
       "progress": "Progress"
-    }
+    },
+    "decision": "Decision"
   }
 }

@@ -7,6 +7,8 @@ import gar from '@/locales/bn/garage.json'
 import lic from '@/locales/bn/licences.json'
 import man from '@/locales/bn/manufacturer.json'
 import { ApiError } from '@/shared/api/errors'
+import { UiStyleContext } from '@/shared/style/context'
+import { FALLBACK_APPEARANCE } from '@/shared/style/styles'
 import { renderWithProviders } from '@/test/utils'
 import ApplyChooserPage from './pages/ApplyChooserPage'
 import LicenceApplicationPage from './pages/LicenceApplicationPage'
@@ -287,6 +289,37 @@ describe('licence applications (X3.2)', () => {
     expect(screen.getByText(gar.application.section.premises)).toBeInTheDocument()
     expect(screen.getByText(gar.application.field.capacity)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: lic.apps.review.approve }))
+    await user.click(screen.getByRole('button', { name: 'নিশ্চিত করুন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/approval-tasks/t1/approve/', {
+        method: 'POST',
+        body: { comment: '' },
+      }),
+    )
+  })
+
+  it('in nothi: the same review as a file, with the moves in the decision box (X12.4)', async () => {
+    as(['page.approvals', 'approval.act'])
+    const user = userEvent.setup()
+    const value = {
+      style: 'nothi' as const,
+      appearance: FALLBACK_APPEARANCE,
+      choice: 'nothi' as const,
+      choose: () => {},
+      adopt: () => {},
+    }
+    renderWithProviders(
+      <UiStyleContext.Provider value={value}>
+        <Routes>
+          <Route path="/licence-applications/:id" element={<LicenceAppReviewPage />} />
+        </Routes>
+      </UiStyleContext.Provider>,
+      { route: '/licence-applications/a1' },
+    )
+    expect(await screen.findByText('1987654321')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'ফাইল' })).toHaveAttribute('aria-selected', 'true')
+    const box = screen.getByRole('region', { name: 'সিদ্ধান্ত' })
+    await user.click(within(box).getByRole('button', { name: lic.apps.review.approve }))
     await user.click(screen.getByRole('button', { name: 'নিশ্চিত করুন' }))
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/approval-tasks/t1/approve/', {

@@ -25,12 +25,16 @@ Entry template:
 ### Changed
 - `KpiRow` builds its tiles from `kpiItems` (no change on screen). `DecisionPanel` reads the style only for the label of the approving button.
 
+### Follow-up fixes (same day, gaps from X12.2 to X14)
+- The licence-application review is a file view in nothi (folder tabs: file, documents, checks, payments, history; the task's moves in the decision box); its sections are now constants shared by both layouts (classic unchanged, its tests untouched).
+- Documents are paper tiles with a tick when verified (CSS on `data-slot="doc"`); the note sheet lists the steps still to come, faded.
+- `radioKeys`: arrow keys move between the radio-style buttons of the appearance editor (X12.2 gap). The assistant button and window sit above poth's bottom tab bar on a phone (X12.3 gap). `DEPLOY.md` §22: the proxy must not cache `appearance.css` (X12.2 gap). A test that the cases on the officer assistant's person card follow the officer's police division (X14 gap).
+
 ### Docs
-- `docs/UI_GUIDE.md` §1a, ADR-X107, `MANUALS.md` §25.
+- `docs/UI_GUIDE.md` §1a, ADR-X107, `MANUALS.md` §25, `DEPLOY.md` §22.
 
 ### Known gaps
-- Garages, charging points, parking areas and cases are lists without a filter form, so no sentence there; profile and report pages take the style through the tokens, chart palette and table rules only (no layout of their own); the licence-application review has the file head only (its panels stay in a column); the note sheet shows decided steps and the open one, not future steps (the "progress" tab does).
-- Documents have no thumbnails with "✓ যাচাই" (the existing list stays).
+- Garages, charging points, parking areas and cases are lists without a filter form, so no sentence there; profile and report pages take the style through the tokens, chart palette and table rules only (no layout of their own); documents are tiles, not picture thumbnails.
 
 ### Manual tests (for the human)
 - `?ui=nothi`: dashboard (numbers equal classic's), a register's sentence filter, an application and a review file at 1440 and 360 px; process one application with "স্বাক্ষর করে পাঠান". Result: _pending_.

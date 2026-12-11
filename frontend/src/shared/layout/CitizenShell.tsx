@@ -97,6 +97,7 @@ export function CitizenShell({ style }: { style: Exclude<UiStyle, 'classic'> }) 
         <nav
           aria-label={t('shell.tabs')}
           data-shell="poth-tabbar"
+          data-slot="tab-bar"
           className="fixed inset-x-0 bottom-0 z-30 hidden grid-cols-5 border-t border-line bg-surface max-[640px]:grid print:hidden"
         >
           {TABS.map(({ key, path, icon: Icon }) => (

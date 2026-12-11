@@ -213,6 +213,14 @@ export default function TaskReviewPage() {
       text: `${d.step.step_no}. ${pickLang(d.step as unknown as Record<string, unknown>, 'name', lang)}`,
       current: true,
     })
+    for (const s of steps.filter((x) => x.status === 'PENDING' && x.step_no > d.step.step_no))
+      notes.push({
+        id: `next-${s.step_no}`,
+        who: pickLang(s as unknown as Record<string, unknown>, 'role_name', lang),
+        when: '',
+        text: `${s.step_no}. ${pickLang(s as unknown as Record<string, unknown>, 'name', lang)}`,
+        upcoming: true,
+      })
     const a = app.data
     const showFitness =
       d.fitness && d.step.gates.some((g) => g.startsWith('INSPECTION') || g.startsWith('FITNESS'))
