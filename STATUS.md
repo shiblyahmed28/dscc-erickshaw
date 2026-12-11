@@ -29,26 +29,26 @@ Two tracks take turns on `master`, never both at once.
 
 | | |
 | --- | --- |
-| Current phase | **X10 Hardening, demo data, deployment** (6 of 7; X10.7 left, then the phase close). Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
+| Current phase | **X14 Assistant limits** (started 2026-12-11, at the human's word, before X10 is closed). **X10** is 6/7: the X10.7 live SMS checks are deferred and the X10 close is owed. Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
 | Last completed sub-phase | **X10.5** (2026-12-09, follow-up and full gates 2026-12-10) — help assistant without an AI model, citizen and officer, Bangla and English, now also on the homepage and with an admin screen for unanswered questions (ADR-X102; migration `assistant/0001`). Before it **X10.6** (2026-12-09) — VM deployment guide, rehearsal, and the deployment itself to `https://spectrumbd.net/erickshaw/` (ADR-X99–X101). No migration. |
 | Previous sub-phase | **X10.6** (2026-12-09) — VM deployment guide and deployment (ADR-X99–X101). |
 | In progress | **X10.7** (2026-12-11): tooling and fixes built and committed; **the 8 live checks are pending** (`docs/SMS_TEST_CHECKLIST.md`). Also open: **mobile app M2.1**, built, not closed (`/m-check M2.1`). A demonstration runs on the VM (`DEPLOY.md`) on commit `b38798a`. |
-| **Next sub-phase** | **Web (track A):** finish **X10.7** (the live checks with the human), then close X10. **Mobile (track M):** close M2.1, then M2.2. |
+| **Next sub-phase** | **Web (track A):** **X14** assistant limits (`docs/prompts/X14-assistant-scope.md`). **Mobile (track M):** close M2.1, then M2.2. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
 | `make ci` on last commit | **2026-12-11 (X10.7 tooling): `make ci` green** — backend 3863 passed / 4 skipped / 93.74 %, frontend 876 passed, build. `make e2e`: 78 passed, 1 failed (`licensing.spec.ts`: it read only the first page of open slots); the spec fixed and passed alone; the full suite was **not** run again after that spec-only change. |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X10.7** live SMS checks: the human types the key into `.env`, then `make sms-preflight` and `docs/SMS_TEST_CHECKLIST.md`.
-- 2. **Close X10:** independent ★ review of X10.1 (`phase-reviewer`), `/phase-done X10`, `/audit-phase X10`, then deploy to the VM. **Open question:** that deploy puts the X10.5 chat on the public demonstration VM before X14 has limited it.
-- 3. **X14** assistant limits (`/subphase X14`, Opus).
+- 1. **X14** assistant limits (★: independent review afterwards in a fresh session, `Refs: X14`).
+- 2. **Later, when the SMS provider works:** the 8 X10.7 live checks, then close X10 (independent ★ review of X10.1, `/phase-done X10`, `/audit-phase X10`, deploy to the VM).
+- 3. **X12.1** style framework (after X14).
 
 **The human's pending manual tests** (not blocking): X10.1, X10.2, X10.4 (`make up-demo`), X10.5 and its follow-up (CHANGELOG), the X10.6 tests on the VM, the X10.3 workflows 1, 6, 8, 9, and the older H1 and X8.2 tests (TODO.md).
 
 ## In progress
 
-**X10.7** (2026-12-11): `make sms-preflight`, `SMS_ONLY_TO`, three fixes (CHANGELOG `[X10.7]`) and the checklist are done and committed. Remaining: the 8 live checks with the human's phone, results in `docs/reports/sms-live-test.md`, then tick X10.7. No red tests.
+**X10.7** (2026-12-11): `make sms-preflight`, `SMS_ONLY_TO`, three fixes (CHANGELOG `[X10.7]`) and the checklist are done and committed. The 8 live checks are **deferred by the human (2026-12-11, the SMS provider has a problem)**; results go in `docs/reports/sms-live-test.md`, then tick X10.7. No red tests.
 
 **Mobile app M2.1:** built and committed, not closed (`mobileapp/TODO.md`).
 
@@ -151,6 +151,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 ## Decisions
 
+- **2026-12-11, the human:** the X10.7 live checks are done later (SMS provider problem); X14 starts now, before X10 is closed. This relaxes X14's "phase X10 closed" and ADR-X38's order for this one step.
 - **2026-12-10, the human:** the order of the remaining work and the new phases X12–X15 and M7 (`docs/prompts/NEXT_ORDER.md`). X12 (three switchable styles) replaces the single nothi redesign.
 - X10.1: ADR-X82 — the Reviewer is merged into the Officer; zones stay on the assignment, a role carries default zones; only the super admin edits the admin roles. **The human (2026-12-08) kept ADR-R-022:** the DSCC admin keeps finance and approval rights and the override; the prompt's "no finance or approval" line is not built.
 - X8.2: ADR-X66 (the human, 2026-12-05): the one-time code at registration comes by SMS **or** by e-mail, as the citizen chooses; a code at **login** by SMS needs a Keycloak authenticator provider and is **not** built — recorded as a gap.
