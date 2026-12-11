@@ -393,7 +393,7 @@ Order: X10.1 → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7. Rows f
   - **Gaps:** nightly backup and start-on-boot unit not installed on the VM (the unit file names `/opt/dscc-erickshaw`; the install is in `/opt/dscc`); `officer-mobile` sign-in under the prefix unchecked; no real e-mail or SMS delivery observed (Gmail accepts the login); PDFs made by the demo load carry the earlier IP address in their QR codes; there is no script for switching an install between IP and domain.
   - **Bugs (all fixed):** `PUBLIC_BASE_URL` never reached the backend in production; web image did not build; signed links, rate limit and homepage links wrong under a prefix; Keycloak ignored `EMAIL_USE_TLS`; a seed password used before stopped the next start; `nidmock` database user with the dev password; payment and key-rotation settings not passed on; release zip 530 MB.
   - **Manual tests (the human):** deactivate `admin@demo.example`, `dscc.admin@demo.example`, `police.admin@demo.example` on the VM (made before the addresses were changed) · `sms_test` to your own phone · "Forgot password" mail arrives and its link opens · scan a plate QR with a phone · upload a document · citizen sign-up with a one-time code · keep a copy of `.env.prod` off the server.
-- [ ] **X10.7** Real SMS and OTP test from the laptop (Sonnet; the human types the key) — `docs/prompts/X10.7-real-sms-otp-test.md`
+- [~] **X10.7** (2026-12-11: tooling and fixes built; **the 8 live checks are the human's, pending** — `docs/SMS_TEST_CHECKLIST.md`) Real SMS and OTP test from the laptop (Sonnet; the human types the key) — `docs/prompts/X10.7-real-sms-otp-test.md`
 - [ ] **X10.8** (optional) Homepage redesign and Homepage management (Sonnet) — `docs/prompts/X10.8-homepage-redesign.md`. **Changed 2026-12-10: needs X12; run after X13.** The look comes from X12.6.
 - [ ] **X11** (optional) Final review of every phase, blocks F0–F6 (Sonnet; **Opus for F2**) — `docs/prompts/X11-final-review.md`. Run last of all (it now also covers X12–X15); block F6 includes the mobile app.
 - **Phase X10 exit check:** `docs/prompts/X_PLAYBOOK.md` Part D; tag `phase-X10`, then `/audit-phase X10`.
@@ -1307,6 +1307,12 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 ---
 
 ## Follow-ups
+
+### New from X10.7 (2026-12-11)
+- The 8 live SMS checks (`docs/SMS_TEST_CHECKLIST.md`), then the same on the VM.
+- Two SMS are Bangla for a Bangla-language account (set-password link; login-contact-changed notice, X9.3 review M5) although X8.2 says gateway texts are English: judge on a real phone, then decide.
+- With `SMS_ENABLED` off, handover codes and staff-sent set-password links by SMS are dropped silently (sign-up and reset now say so).
+- `ADAPTER_SMS_ENABLED` is in the settings registry and nothing reads it: remove it or wire it.
 
 ### Seen while taking the DOC1 screenshots (2026-12-10, product code not changed)
 - Homepage: the top bar shows the label "Today's date" instead of the date (`homepage/js/site.js` ~157: the `data-i18n="topbar.date"` translation overwrites the date text).

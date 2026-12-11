@@ -32,21 +32,23 @@ Two tracks take turns on `master`, never both at once.
 | Current phase | **X10 Hardening, demo data, deployment** (6 of 7; X10.7 left, then the phase close). Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
 | Last completed sub-phase | **X10.5** (2026-12-09, follow-up and full gates 2026-12-10) — help assistant without an AI model, citizen and officer, Bangla and English, now also on the homepage and with an admin screen for unanswered questions (ADR-X102; migration `assistant/0001`). Before it **X10.6** (2026-12-09) — VM deployment guide, rehearsal, and the deployment itself to `https://spectrumbd.net/erickshaw/` (ADR-X99–X101). No migration. |
 | Previous sub-phase | **X10.6** (2026-12-09) — VM deployment guide and deployment (ADR-X99–X101). |
-| In progress | **Mobile app M2.1** (2026-12-09): built and committed, its full gate was interrupted; `make ci` and `make e2e` were green later on `aece7cb`, which contains it (`306b7a6`), and `/m-check M2.1` closes it. X10.5 is built and committed (see Last completed). A **demonstration** runs on the VM (`DEPLOY.md`), upgraded to commit `b38798a` for the mobile app. |
-| **Next sub-phase** | **Web (track A):** **X10.7** real SMS and OTP test (`docs/prompts/X10.7-real-sms-otp-test.md`, Sonnet). Not started: commit `cbeceef` says "Upto X10.7", but no X10.7 file exists. **Mobile (track M):** close M2.1, then M2.2. |
+| In progress | **X10.7** (2026-12-11): tooling and fixes built and committed; **the 8 live checks are pending** (`docs/SMS_TEST_CHECKLIST.md`). Also open: **mobile app M2.1**, built, not closed (`/m-check M2.1`). A demonstration runs on the VM (`DEPLOY.md`) on commit `b38798a`. |
+| **Next sub-phase** | **Web (track A):** finish **X10.7** (the live checks with the human), then close X10. **Mobile (track M):** close M2.1, then M2.2. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-10 (X10.5 and its follow-up): `make ci` green as one command** — hygiene, lint, migrations, backend 3851 passed / 4 skipped / 93.74 %, frontend 876 passed, build; **`make e2e` 79 passed**, none skipped or flaky. Earlier, 2026-12-09 (X10.5): every gate green except `hygiene` (the human's staged 6 MB `docs/images/erickshaw.png` fails the large-file hook; run separately: lint, migrations, docs, homepage, backend 3848 passed / 4 skipped / 93.74 %, frontend 872 passed, build) · `make e2e`: 70 of 78 passed, then the shell spec fixed and re-run green; **7 specs fail only because the dev database's garages are full** (TODO.md X10.5). Earlier: **2026-12-09 (X10.6): green** — backend 3699 passed, 4 skipped, coverage 93.68 %; frontend 860 passed; `make e2e` 76 passed; `make e2e-prefix` 6 passed. The last changes to the production compose file and `scripts/vm/` came after that run: checked by `make hygiene` and used for the real deployment. |
+| `make ci` on last commit | **2026-12-11 (X10.7 tooling): `make ci` green** — backend 3863 passed / 4 skipped / 93.74 %, frontend 876 passed, build. `make e2e`: 78 passed, 1 failed (`licensing.spec.ts`: it read only the first page of open slots); the spec fixed and passed alone; the full suite was **not** run again after that spec-only change. |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X10.7** real SMS and OTP test (the human types the sendmysms.net key into `.env`).
+- 1. **X10.7** live SMS checks: the human types the key into `.env`, then `make sms-preflight` and `docs/SMS_TEST_CHECKLIST.md`.
 - 2. **Close X10:** independent ★ review of X10.1 (`phase-reviewer`), `/phase-done X10`, `/audit-phase X10`, then deploy to the VM. **Open question:** that deploy puts the X10.5 chat on the public demonstration VM before X14 has limited it.
 - 3. **X14** assistant limits (`/subphase X14`, Opus).
 
 **The human's pending manual tests** (not blocking): X10.1, X10.2, X10.4 (`make up-demo`), X10.5 and its follow-up (CHANGELOG), the X10.6 tests on the VM, the X10.3 workflows 1, 6, 8, 9, and the older H1 and X8.2 tests (TODO.md).
 
 ## In progress
+
+**X10.7** (2026-12-11): `make sms-preflight`, `SMS_ONLY_TO`, three fixes (CHANGELOG `[X10.7]`) and the checklist are done and committed. Remaining: the 8 live checks with the human's phone, results in `docs/reports/sms-live-test.md`, then tick X10.7. No red tests.
 
 **Mobile app M2.1:** built and committed, not closed (`mobileapp/TODO.md`).
 
@@ -182,6 +184,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-11 | X10.7 (in progress) | Preflight, number guard, fixes (empty number sent, SMS-off sign-up, tests could use the real key), checklist; `make ci` green (3863 / 876); `make e2e` 78 + 1 fixed spec. **Needs you:** the 8 live checks |
 | 2026-12-10 | Next prompts (housekeeping, done) | Prompts for X12–X15 and M7.1 taken in; playbook, slash commands, indexes and trackers updated; committed, **not pushed** |
 | 2026-12-10 | DOC1 (documentation task, done) | `make docs-shots` → `dist/docs-screens.zip`: 90 images (en 38, bn 38, PDF 6, mobile 8) for the proposal and the manual; 8 skipped (not built). Product issues seen are in TODO.md Follow-ups. **Needs you:** look through the images, upload the zip. |
 | 2026-12-10 | X10.5 follow-up (done) | Checked against the prompt: fallback contact link, homepage FAQ widget, unanswered-questions screen built; hygiene hook exempts the human's PNG; sample garages raised to capacity 200 in the dev DB; `make ci` green (3851 / 876, 93.74 %), `make e2e` 79 passed |
@@ -191,4 +194,3 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | 2026-12-09 | X10.4 (done) | Demo seed, administrators from `.env`, compose profile; `make ci` and `make e2e` green; X10.5 skipped, X10.6 started |
 | 2026-12-09 | X10.3 A6 (done) | `make migrate && make seed` (nothing new), `make ci` green (3681 / 860, 93.61 %), `make e2e` 76 passed twice; report, tag `x10.3-audited` |
 | 2026-12-09 | X10.3 A3–A5 | 10 high/medium fixed (chassis buyer, per-NID kinds, expired places, garage ward, learner permit, revenue states, sms-test, SMS link, prod /assets/, front proxy doc, homepage switch); super admin opens the manufacturer models page; `make ci` green (3681 / 860) |
-| 2026-12-09 | X10.3 A2 | 4 medium fixed (fees before issue/renewal, renew 409, negative readings, `SETTINGS_ANY`); `make ci` green (3669 / 858) |
