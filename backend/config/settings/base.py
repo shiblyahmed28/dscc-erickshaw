@@ -304,6 +304,9 @@ SMS_SENDER_PREFIX = env.str("SMS_SENDER_PREFIX", default=None)
 SMS_RETRY_MAX = env.int("SMS_RETRY_MAX", default=3)
 # who is told when the gateway refuses our messages (a wrong key, or no credit left)
 SMS_LOW_CREDIT_ALERT_EMAIL = env.str("SMS_LOW_CREDIT_ALERT_EMAIL", default="")
+# X10.7, for a live test: when set (mobile numbers, comma separated), a real gateway texts only
+# these, so no other number in the database is reached. Empty: everyone.
+SMS_ONLY_TO = env.str("SMS_ONLY_TO", default="")
 # X8.2: the set-password link needs room for its URL; a cut URL is a broken link, so this one
 # message may be longer than the ordinary limit
 SMS_LINK_MAX_CHARS = env.int("SMS_LINK_MAX_CHARS", default=300)

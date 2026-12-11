@@ -22,6 +22,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import connection, transaction
 from django.db.models import QuerySet
 from django.utils import timezone
@@ -45,6 +46,44 @@ _FAULT_LOCK = 8_200_001  # the advisory-lock key of the alert claim
 
 
 # ------------------------------------------------------------------ the outbox
+
+
+def only_to() -> tuple[set[str], list[str]]:
+    """``SMS_ONLY_TO`` read: the numbers (``+8801…``) and the entries that are no mobile number."""
+    from apps.iam.contact import ContactError, normalise_mobile
+
+    numbers: set[str] = set()
+    unread: list[str] = []
+    for entry in str(getattr(settings, "SMS_ONLY_TO", "") or "").split(","):
+        if not entry.strip():
+            continue
+        try:
+            numbers.add(normalise_mobile(entry.strip()))
+        except ContactError:
+            unread.append(entry.strip())
+    return numbers, unread
+
+
+def allowed(number: str) -> bool:
+    """Whether this number may be texted. The mock reaches no phone, so it takes every number.
+
+    With a real gateway: a demonstration install never texts the invented demo numbers (X10.4),
+    and while ``SMS_ONLY_TO`` is set only the numbers it lists are texted (X10.7). A list that
+    holds no readable number allows nobody.
+    """
+    from apps.iam.contact import ContactError, normalise_mobile
+
+    if settings.SMS_PROVIDER == "mock":
+        return True
+    if settings.ALLOW_DEMO_SEED and is_demo_mobile(number):
+        return False
+    numbers, unread = only_to()
+    if not numbers and not unread:
+        return True
+    try:
+        return normalise_mobile(number) in numbers
+    except ContactError:
+        return False
 
 
 def enabled(event_code: str = "") -> bool:
@@ -106,9 +145,11 @@ def queue(
     if not enabled(event_code):
         logger.info("SMS for %s skipped: SMS is switched off", event_code or purpose or "the event")
         return None
-    # X10.4: a demonstration install with a real gateway never texts the invented demo numbers
-    if settings.ALLOW_DEMO_SEED and settings.SMS_PROVIDER != "mock" and is_demo_mobile(number):
-        logger.info("SMS for %s skipped: a demo number", event_code or purpose or "the event")
+    if not allowed(number):
+        logger.info(
+            "SMS for %s skipped: a demo number, or not in SMS_ONLY_TO",
+            event_code or purpose or "the event",
+        )
         return None
     body = fit_text(str(text or ""), max_chars)  # the prefix and the limit are applied here, once
     row = SmsMessage.objects.create(
@@ -268,6 +309,23 @@ def _alert_fault(row: SmsMessage) -> None:
 
 
 # ------------------------------------------------------------------ the sweep
+
+#: X10.7: beat starts the sweep every minute and a worker runs it, so a fresh mark proves both
+SWEEP_KEY = "notify:sms_sweep"
+SWEEP_KEPT_SECONDS = 600
+
+
+def mark_sweep() -> None:
+    """Remember that the sweep ran, and which provider the **worker** was started with."""
+    cache.set(
+        SWEEP_KEY,
+        {"at": timezone.now(), "provider": str(settings.SMS_PROVIDER)},
+        SWEEP_KEPT_SECONDS,
+    )
+
+
+def last_sweep() -> dict[str, Any] | None:
+    return cache.get(SWEEP_KEY)
 
 
 def due_ids(limit: int = 200) -> list[str]:

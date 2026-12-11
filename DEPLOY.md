@@ -62,7 +62,7 @@ Logins are listed in `/opt/dscc/backups/demo-sheet.md`; their passwords are the 
 
 ### Mail and SMS keys
 
-`scripts/vm/set-keys.sh` (hidden input), or edit `.env.prod` and run `$D up -d`. Never change the database, MinIO, Keycloak, Django or `PII_*` secrets of a running install. Test SMS: `$D exec backend python manage.py sms_test 01XXXXXXXXX`. Invented demo numbers are never texted while `ALLOW_DEMO_SEED=true`.
+`scripts/vm/set-keys.sh` (hidden input), or edit `.env.prod` and run `$D up -d`. Never change the database, MinIO, Keycloak, Django or `PII_*` secrets of a running install. Test SMS: `$D exec backend python manage.py sms_test 01XXXXXXXXX`. Invented demo numbers are never texted while `ALLOW_DEMO_SEED=true`. Preflight (sends nothing, never prints the key): `$D exec backend python manage.py sms_preflight`. The eight live checks: [`docs/SMS_TEST_CHECKLIST.md`](docs/SMS_TEST_CHECKLIST.md).
 
 ### A new version
 
@@ -199,6 +199,7 @@ DJANGO_SECURE_COOKIES=true
 | `SMS_API_URL`, `SMS_API_USER`, `SMS_API_KEY` | The real gateway (X8.2). `SMS_API_URL=https://sendmysms.net/api.php`, `SMS_API_USER` is the account name, `SMS_API_KEY` is the **API key** from the sendmysms.net panel. The key is written **only** in `.env.prod` (`chmod 600`) — never in the code, the docs or a command line, and it never appears in a log or in an access log (the request is a POST body by default) |
 | `SMS_HTTP_METHOD` | `POST` (default) or `GET`. `POST` sends the key in the body, so it never lands in a URL or in an access log. Use `GET` only if the provider insists |
 | `SMS_LOW_CREDIT_ALERT_EMAIL` | The mailbox that is told when the gateway refuses our messages (a wrong key, or no credit left). **At most one alert an hour.** Set it to a real mailbox, or nobody is told |
+| `SMS_ONLY_TO` | Only for a live test: mobile numbers (comma separated); when set, no other number is texted. **Empty on a system in use** |
 | `SMS_MAX_CHARS`, `SMS_PHONE_FORMAT`, `SMS_SENDER_PREFIX`, `SMS_RETRY_MAX`, `SMS_TIMEOUT_SECONDS` | Optional. The text limit (default 60 characters), the number format (`LOCAL` = `01XXXXXXXXX`, `E164` = `8801XXXXXXXXX`), the sender prefix (`DSCC`), how many times a failed message is tried again (3) and the gateway timeout (10 s) |
 | `OTP_TTL_MINUTES`, `OTP_LENGTH`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_SECONDS`, `OTP_MAX_PER_HOUR`, `OTP_MAX_SMS_PER_PHONE_PER_HOUR` | Optional. The one-time code's own rules: it lives ten minutes, is six digits, may be tried five times, may be asked for again after a minute, and at most five codes go to one phone (or one contact) in an hour |
 | `CITIZEN_BASE_URL`, `OFFICER_BASE_URL`, `OFFICER_PORT`, `OFFICER_HTTPS_PORT` | Optional (W1.3). Leave the two URLs empty for **one address** (default). For the citizen and officer portals on two addresses set both, open `OFFICER_PORT` (default 8090) and `OFFICER_HTTPS_PORT` (8453) in the firewall, and add both addresses to `DJANGO_CSRF_TRUSTED_ORIGINS` and `DJANGO_CORS_ALLOWED_ORIGINS` (see the comments in `.env.prod.example`) |

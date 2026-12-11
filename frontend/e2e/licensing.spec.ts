@@ -259,9 +259,10 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
       },
     )
     expect(slots.created, 'the slots are published').toBeGreaterThan(0)
-    const open = (await apiJson(page, 'GET', '/licensing/appointment-slots/?open=1')).data as {
-      results?: Row[]
-    }
+    // this place's own slots: earlier runs leave open slots that would fill the first page
+    const open = (
+      await apiJson(page, 'GET', `/licensing/appointment-slots/?open=1&place=${place.id}`)
+    ).data as { results?: Row[] }
     const openList = Array.isArray(open) ? open : (open.results ?? [])
     const slot = openList.find((s) => s.place === place.id)
     expect(slot, 'an open slot at the place').toBeTruthy()

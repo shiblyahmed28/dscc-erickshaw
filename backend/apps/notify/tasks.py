@@ -29,6 +29,7 @@ def dispatch_due() -> int:
 @shared_task(name="notify.dispatch_due_sms")
 def dispatch_due_sms() -> int:
     """Every minute: send the queued text messages whose time has come (the retries of X8.2)."""
+    sms.mark_sweep()
     ids = sms.due_ids()
     for row_id in ids:
         send_sms.delay(row_id)

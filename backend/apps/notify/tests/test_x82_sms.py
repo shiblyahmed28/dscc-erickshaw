@@ -159,10 +159,12 @@ def test_the_phone_is_sent_in_the_form_the_settings_ask_for(gateway, settings):
     assert gateway.calls[0]["data"]["to"] == "8801712345678"
 
 
-def test_a_number_we_cannot_read_is_sent_empty_and_the_gateway_refuses_it(gateway):
-    """A number that is not a Bangla mobile is permanent for that message, not a crash."""
-    gateway.send("+1234567890", "hello", "DSCC")
-    assert gateway.calls[0]["data"]["to"] == ""
+def test_a_number_we_cannot_read_never_reaches_the_gateway(gateway):
+    """A number that is not a Bangla mobile is permanent for that message, not a crash. X10.7
+    (live check 6): it is refused before the provider is called, not sent as an empty field."""
+    result = gateway.send("+1234567890", "hello", "DSCC")
+    assert result.outcome is SmsOutcome.PERMANENT
+    assert gateway.calls == []
 
 
 def test_an_unconfigured_gateway_raises_and_never_leaves_the_process(settings):

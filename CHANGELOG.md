@@ -13,6 +13,34 @@ Entry template:
 ### Known gaps
 ```
 
+## [X10.7] — 2026-12-11 — Real SMS and OTP test: tooling and fixes (live checks pending)
+
+### Added
+- `make sms-preflight` (`manage.py sms_preflight`): provider, gateway address, user, whether a key is set (never the key), OTP settings, DNS and TLS to the gateway, worker, beat (a mark left by the every-minute SMS sweep) and the last five outbox statuses.
+- `SMS_ONLY_TO` (env, comma-separated mobiles): while set, a real gateway texts only these numbers, so a live test cannot reach invented sample numbers.
+- `docs/SMS_TEST_CHECKLIST.md` (laptop and VM) and `docs/reports/sms-live-test.md` (results: pending).
+
+### Changed
+- `make e2e` refuses a stack that is not on `SMS_PROVIDER=mock`; the test settings pin the mock and clear the key.
+- `make test-be` accepts `ARGS=`.
+
+### Bugs found and fixed
+- A number that could not be read was still posted to the gateway as an empty field; it is now refused without a call. The test that encoded the old behaviour moved to the new rule (live check 6).
+- With `SMS_ENABLED` off, sign-up and password reset by SMS answered "code sent" and sent nothing; they now answer `OTP_SMS_OFF` (live check 7).
+- The test suite took `SMS_PROVIDER` and the key from the developer's `.env`.
+
+### Database
+No migration.
+
+### Known gaps
+- The eight live checks have not run: they need the human's phone and key.
+- Two texts are still Bangla for a Bangla-language account (the set-password link; the "login mobile changed" notice, kept in X9.3's review). To be judged on a real phone.
+- With SMS off, handover codes and staff-sent set-password links by SMS are still dropped without saying so.
+- The setting `ADAPTER_SMS_ENABLED` is registered but nothing reads it.
+
+### Manual tests
+- The eight checks of `docs/SMS_TEST_CHECKLIST.md`: **pending**.
+
 ## [Docs] — 2026-12-10 — Next prompts and order (X12–X15, M7.1)
 Documents only; no product code.
 

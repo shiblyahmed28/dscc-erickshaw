@@ -1951,6 +1951,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এক ঘণ্টায় অনেক বেশি কোড চাওয়া হয়েছে। পরে আবার চেষ্টা করুন।",
         "Too many codes were requested in the last hour. Try again later.",
     ),
+    "OTP_SMS_OFF": (
+        "এখন এসএমএসে কোড পাঠানো বন্ধ আছে। ইমেইল দিয়ে চেষ্টা করুন।",
+        "Codes by text message are switched off at the moment. Use an e-mail address.",
+    ),
     "ACCOUNT_EXISTS": (
         "এই তথ্যে আগেই অ্যাকাউন্ট আছে। লগইন করুন অথবা পাসওয়ার্ড ভুলে গেলে রিসেট করুন।",
         "An account already exists for this contact. Sign in, or reset the password.",

@@ -91,6 +91,13 @@ def request_code(
     if purpose not in (OtpPurpose.SIGNUP, OtpPurpose.RESET):
         raise BusinessRuleError.from_code("validation")
     chosen, target = _classify_in(raw_contact, channel)
+    if chosen == OtpChannel.SMS:
+        from apps.notify import sms  # local: notify reads iam models
+
+        if not sms.enabled():
+            # X10.7: with SMS switched off no code would ever arrive, so say it. The answer is
+            # the same for every number, so it tells nothing about an account (rule 19).
+            raise BusinessRuleError.from_code("OTP_SMS_OFF")
     existing = find_citizen(chosen, target)
     send = existing is None if purpose == OtpPurpose.SIGNUP else existing is not None
     row = otp.issue(

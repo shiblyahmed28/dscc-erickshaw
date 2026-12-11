@@ -75,6 +75,9 @@ class SendMySmsSender:
         if not (url and user and key):
             raise NotConfigured("sendmysms needs SMS_API_URL, SMS_API_USER and SMS_API_KEY")
         number = self._number(to)
+        if not number:
+            # X10.7: refused here, so a number we cannot read never reaches the paid gateway
+            return SmsResult(SmsOutcome.PERMANENT, "Incorrect phone number (not sent)")
         body = self._text(text)
         method = str(getattr(settings, "SMS_HTTP_METHOD", "POST") or "POST").upper()
         try:
@@ -123,8 +126,8 @@ class SendMySmsSender:
         """The number in the form the gateway wants: ``LOCAL`` (``01XXXXXXXXX``) or ``E164``
         (``8801XXXXXXXXX``, no plus).
 
-        A number we cannot read comes back as an empty string: the gateway refuses it, and the
-        refusal is permanent for this message (the caller does not retry it).
+        A number we cannot read comes back as an empty string: ``send`` refuses it without calling
+        the gateway, permanently for this message (the caller does not retry it).
         """
         from apps.iam.contact import ContactError, normalise_mobile
 

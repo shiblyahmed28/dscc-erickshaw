@@ -104,6 +104,9 @@ redis-cli: ## redis-cli
 mail-test: ## Send a test email in the current EMAIL_MODE: make mail-test TO=you@example.com
 	@bash infra/scripts/mail-test.sh "$(TO)"
 
+sms-preflight: ## Check the SMS setup without sending anything (never prints the key)
+	$(DC) exec -T backend python manage.py sms_preflight
+
 sms-test: ## Send a test SMS through the configured gateway: make sms-test PHONE=01712345678
 	@test -n "$(PHONE)" || { echo "usage: make sms-test PHONE=01712345678"; exit 1; }
 	$(DC) exec -T backend python manage.py sms_test "$(PHONE)"
@@ -153,7 +156,7 @@ celery-ping: ## Ping the Celery worker
 	$(call BE,P0.2,celery -A config inspect ping --timeout 5)
 test: test-be test-fe ## Backend + frontend unit tests (fast, no coverage gate)
 test-be: ## Backend tests (pytest, in parallel; PYTEST_WORKERS=0 runs them one at a time)
-	$(FULL_SPEED_RUN) $(BEX) pytest -q $(PYTEST_PARALLEL)
+	$(FULL_SPEED_RUN) $(BEX) pytest -q $(PYTEST_PARALLEL) $(ARGS)
 test-be-path: ## Backend tests for one path only (make test-be-path P=apps/workflow/tests/test_x.py)
 	$(FULL_SPEED_RUN) $(BEX) pytest -q $(P)
 test-fe: ## Frontend unit tests (vitest)
@@ -173,6 +176,8 @@ nginx-test: ## `nginx -t` on the dev and production configuration (two portal or
 	@infra/nginx/test.sh
 
 e2e: ## Playwright e2e in Docker (needs the stack up with the frontend profile)
+	@$(DC) exec -T backend printenv SMS_PROVIDER | grep -qx mock \
+	  || { echo "e2e: refused: the stack must be up with SMS_PROVIDER=mock (X10.7: no real SMS from automated tests)"; exit 1; }
 	@n=$$(sed -n 's/^SIGNUP_MAX_PER_IP_PER_HOUR=//p' .env 2>/dev/null | tail -1); \
 	if [ -z "$$n" ] || [ "$$n" -lt 300 ]; then echo "WARNING: SIGNUP_MAX_PER_IP_PER_HOUR is '$${n:-60}' in .env; a second full run within the hour will fail with 429. Set 300 (dev only) and recreate the backend (frontend/e2e/README.md)."; fi
 	$(FULL_SPEED_RUN) $(DC) --profile e2e run --rm e2e

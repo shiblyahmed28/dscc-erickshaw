@@ -40,8 +40,8 @@ class Command(BaseCommand):
         row = sms_service.queue(to_number=number, text=text, purpose="TEST", is_otp=False)
         if row is None:
             raise CommandError(
-                "nothing was sent: SMS is switched off (the setting SMS_ENABLED), or the number "
-                "is empty."
+                "nothing was sent: SMS is switched off (the setting SMS_ENABLED), the number is "
+                "not in SMS_ONLY_TO, or it is a demo number."
             )
         row = self._outcome(row)
         answer = row.provider_response or row.error or ""

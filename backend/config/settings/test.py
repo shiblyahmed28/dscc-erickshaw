@@ -41,3 +41,11 @@ HUB_CACHE_SECONDS = 0
 HUB_DOWN_SECONDS = 0
 
 COUNTER_ACCOUNTS_ENABLED = False  # tests of the counter account turn it on
+
+# X10.7: no real SMS from automated tests. A developer's .env may name the real gateway and hold
+# its key (the live checks need that), so the mock is fixed here; a test of the adapter sets
+# its own fake values.
+SMS_PROVIDER = "mock"
+SMS_API_URL = SMS_API_USER = SMS_API_KEY = ""
+SMS_ONLY_TO = ""
+SMS_LOW_CREDIT_ALERT_EMAIL = ""

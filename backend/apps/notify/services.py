@@ -114,9 +114,9 @@ def queue_message(
     to = _address(rec, channel)
     if to is None:
         return None
-    if channel == Channel.SMS and not sms.enabled(event.code):
-        # XR-4: SMS is switched off (all, or this event): no text is written, so no message says
-        # "SENT" for a text that never went out
+    if channel == Channel.SMS and not (sms.enabled(event.code) and sms.allowed(to)):
+        # XR-4: SMS is switched off (all, or this event), or this number is not texted (X10.7): no
+        # text is written, so no message says "SENT" for a text that never went out
         return None
     values = _recipient_values(ctx, rec)
     lang = rec.lang if rec.lang in ("bn", "en") else "bn"
