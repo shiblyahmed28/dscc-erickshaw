@@ -663,6 +663,8 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **Check:** sign in as an officer, open `…/officer/?ui=poth` (black bars, yellow focus halo, wide headings) and `?ui=nothi` (paper, serif headings, square corners, status as stamps); open the palette button, pick a look, then sign in from a private window: the same look shows.
 
+**The frames (X12.3).** *Path* and *City File* also change the frame of the pages, not only the colours. *Path*: a dark bar on top with the modules as tabs (the page you are in has a yellow line), a search box (press Ctrl+K, type a page name, a person, a chassis or an application number), the bell, language and your initial in a yellow circle (it opens your profile; the palette icon changes the look); the pages of the module are the tabs under the page title. *City File*: a dark list of pages on the left, today's Bangla and English date on top. On a phone or a narrow window the menu opens with the ☰ button. Citizens get links at the top (and, in *Path*, five buttons at the bottom of a phone). The same pages show for the same role in every look.
+
 ## 24. Changing the colours and fonts (Revision X, X12.2)
 
 For a DSCC administrator. Needs the right *Appearance editor* (`appearance.manage`); publishing needs *Publish a look* (`appearance.publish`).

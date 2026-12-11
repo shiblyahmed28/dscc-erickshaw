@@ -103,7 +103,8 @@
     "group": {
       "persons": "People",
       "vehicles": "E-rickshaws",
-      "applications": "Applications"
+      "applications": "Applications",
+      "pages": "Pages"
     }
   },
   "timeline": {
@@ -554,5 +555,23 @@
       "WAIVED": "Waived",
       "WITHDRAWN": "Withdrawn"
     }
+  },
+  "shell": {
+    "brand": "E-rickshaw · {{cityShort}}",
+    "overview": "Overview",
+    "openMenu": "Open the menu",
+    "menu": "Menu",
+    "menuHint": "All the pages you may open, by module. Press Escape to close.",
+    "tabs": "Quick links"
+  },
+  "citizenNav": {
+    "home": "Home",
+    "apply": "Apply",
+    "applications": "Applications",
+    "vehicles": "Vehicles",
+    "licences": "Licences",
+    "dues": "Dues",
+    "payments": "Payments",
+    "profile": "Profile"
   }
 }

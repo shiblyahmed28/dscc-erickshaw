@@ -17,7 +17,7 @@ import { cn } from '@/shared/utils/cn'
 
 interface Hit {
   key: string
-  group: 'persons' | 'vehicles' | 'applications'
+  group: 'pages' | 'persons' | 'vehicles' | 'applications'
   label: string
   detail: string
   link: string
@@ -55,8 +55,22 @@ function flatten(r: SearchResults | undefined, lang: 'bn' | 'en'): Hit[] {
   return hits
 }
 
-/** Top-bar search (click or Ctrl/⌘+K). A full NID is sent in a request body, never in the address. */
-export function GlobalSearch() {
+/** A page of the menu the palette can jump to (X12.3; the nothi and poth shells pass them). */
+export interface PageEntry {
+  key: string
+  label: string
+  path: string
+}
+
+/** Top-bar search (click or Ctrl/⌘+K). A full NID is sent in a request body, never in the address.
+ * With `pages` it also finds the menu's pages by name; `variant="bar"` is the button of a dark bar. */
+export function GlobalSearch({
+  pages,
+  variant = 'default',
+}: {
+  pages?: PageEntry[]
+  variant?: 'default' | 'bar'
+} = {}) {
   const { t } = useTranslation('common')
   const lang = useLang()
   const navigate = useNavigate()
@@ -95,7 +109,23 @@ export function GlobalSearch() {
 
   const data = isNid ? nid.data : text.data
   const loading = isNid ? nid.isPending : text.isFetching
-  const hits = useMemo(() => flatten(data, lang), [data, lang])
+  const hits = useMemo(() => {
+    const wanted = q.trim().toLowerCase()
+    const pageHits: Hit[] =
+      pages && wanted
+        ? pages
+            .filter((p) => p.label.toLowerCase().includes(wanted))
+            .slice(0, 6)
+            .map((p) => ({
+              key: `pg-${p.key}`,
+              group: 'pages' as const,
+              label: p.label,
+              detail: '',
+              link: p.path,
+            }))
+        : []
+    return [...pageHits, ...flatten(data, lang)]
+  }, [data, lang, pages, q])
   const active = Math.min(rawActive, Math.max(hits.length - 1, 0))
   const tooShort = q.trim().length < SEARCH_MIN
 
@@ -124,6 +154,7 @@ export function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
+        data-variant={variant}
         className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm text-muted print:hidden"
         aria-label={t('search.open')}
         aria-keyshortcuts="Control+K Meta+K"
@@ -159,9 +190,9 @@ export function GlobalSearch() {
             className="min-h-11 w-full rounded-lg border border-line bg-surface px-3"
           />
           <p className="m-0 text-xs text-muted" role="status">
-            {tooShort
+            {tooShort && hits.length === 0
               ? t('search.hint', { n: formatNumber(SEARCH_MIN, lang) })
-              : loading
+              : !tooShort && loading
                 ? t('search.loading')
                 : hits.length === 0
                   ? t('search.none')

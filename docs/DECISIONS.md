@@ -2575,6 +2575,14 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A style removed from the list disappears from the switch and users who had it fall back to the default without any data change. Adding a fourth style means: its id in `UI_STYLES` (backend and `styles.ts`), a token block, a font module, a locale name and a preview picture.
 
+## ADR-X106 — Nothi and poth have their own frames, one menu, chosen by a wrapper (2026-12-12)
+
+**Context.** X12.3 gives nothi and poth their own officer and citizen frames. Classic must not change, and a role must see the same menu in every style.
+
+**Decision.** `OfficerLayout` and `CitizenLayout` are wrappers that read `useUiStyle()` and render `ClassicOfficerLayout` (the old code, moved), `NothiOfficerLayout` or `PothOfficerLayout`. All three read the menu through `useOfficerGroups()` (`visibleGroups(OFFICER_MENU, …)`), so permissions, organisation kind and hidden items are decided once; a test renders each style for two roles and compares the linked pages. Poth's module tabs and sub-header tabs are the menu's groups and the active group's items, and the whole list is in its drawer. The palette finds pages through an optional `pages` prop, so classic's search is untouched. The citizen's links (`citizenNav.ts`) exist only in the new frames (classic has none) and show for a signed-in citizen. The drawer is the sheet component (a dialog: focus trap, Escape, focus return). Widths: poth 820 px, nothi 900 px (as the prompt says).
+
+**Consequences.** A new menu item appears in all three frames with no further work; a new frame is one more wrapper branch. Moving the classic code did not change it: its tests pass unchanged.
+
 ## ADR-X105 — The look is data an administrator edits, but only validated values reach CSS (2026-12-12)
 
 **Context.** X12.2 lets DSCC recolour each style. Free CSS would be an injection route and a way to ship unreadable pages, so the editor must offer values, not text.

@@ -12,6 +12,7 @@ export function ApprovalBadge() {
   if (!counts.data || total === 0) return null
   return (
     <span
+      data-slot="count"
       className="ms-auto inline-grid min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-white"
       aria-label={t('badge.label', {
         mine: formatNumber(counts.data.mine, lang),

@@ -176,3 +176,33 @@
 [data-ui='nothi'] :is(.rounded-lg, .rounded-xl) {
   border-radius: 3px;
 }
+
+/* ---- shells (X12.3) ---- */
+/* the count next to "My approvals" is poth's yellow pill */
+[data-ui='poth'] [data-slot='count'] {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+/* the search button of a dark bar */
+[data-ui='poth'] [data-shell='poth-bar'] button[data-variant='bar'] {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--top-ink) 35%, transparent);
+  color: var(--top-ink);
+}
+/* nothi: module names in the heading face, items square like register rows */
+[data-ui='nothi'] [data-slot='nav-heading'] {
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  letter-spacing: 0;
+}
+[data-ui='nothi'] [data-slot='nav-item'] {
+  border-radius: 0;
+}
+/* the marigold bar of the page you are on (the signal colour of the style) */
+[data-ui='nothi'] [data-slot='nav-item'][aria-current='page'] {
+  border-left-color: var(--signal);
+}
+/* the field app: larger type for use outdoors, in the two designed styles */
+:is([data-ui='nothi'], [data-ui='poth']) [data-portal='field'] {
+  font-size: 1.0625rem;
+}

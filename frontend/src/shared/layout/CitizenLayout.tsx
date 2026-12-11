@@ -5,12 +5,21 @@ import { LanguageSwitch } from '@/shared/i18n/LanguageSwitch'
 import { ChatWidget } from '@/features/assistant/components/ChatWidget'
 import { NotificationBell } from '@/features/notify/components/NotificationBell'
 import { CitizenStyleSwitch } from '@/shared/style/CitizenStyleSwitch'
+import { useUiStyle } from '@/shared/style/context'
+import { CitizenShell } from './CitizenShell'
 import { Footer } from './Footer'
 import { Logo } from './Logo'
 import { useDocumentTitle } from './useDocumentTitle'
 
-/** Top bar only, centred content (max 960 px), large touch targets, mobile first. */
+/** Top bar only, centred content (max 960 px), large touch targets, mobile first. Nothi and poth
+ * have their own frame (`CitizenShell`, X12.3); classic is the one below, unchanged. */
 export function CitizenLayout() {
+  const { style } = useUiStyle()
+  if (style !== 'classic') return <CitizenShell style={style} />
+  return <ClassicCitizenLayout />
+}
+
+function ClassicCitizenLayout() {
   const { t } = useTranslation('common')
   useDocumentTitle(t('portal.citizen'))
   return (

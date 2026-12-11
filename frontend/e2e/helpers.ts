@@ -34,7 +34,8 @@ export async function loginAsOfficer(page: Page, path = '/officer/') {
   await page.locator('input[name=password]').fill(E2E_PASSWORD)
   await page.locator('#kc-login').click()
   await page.waitForURL(OFFICER_APP)
-  await expect(page.getByRole('navigation')).toBeVisible()
+  // the new frames have more than one navigation (X12.3)
+  await expect(page.getByRole('navigation').first()).toBeVisible()
 }
 
 /** Sets the server-side language/theme (what `/iam/me/preferences/` stores) via the page's own token. */

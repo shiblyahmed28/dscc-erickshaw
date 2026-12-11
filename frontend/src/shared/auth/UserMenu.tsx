@@ -10,7 +10,15 @@ import { headerDetails } from './headerDetails'
 import { displayName, useMe } from './useMe'
 import { StyleButton } from '@/shared/style/StyleButton'
 
-function SignedIn({ profileHref, detailed }: { profileHref?: string; detailed?: boolean }) {
+function SignedIn({
+  profileHref,
+  detailed,
+  compact,
+}: {
+  profileHref?: string
+  detailed?: boolean
+  compact?: boolean
+}) {
   const auth = useAuth()
   const lang = useLang()
   const { t } = useTranslation('auth')
@@ -18,6 +26,39 @@ function SignedIn({ profileHref, detailed }: { profileHref?: string; detailed?: 
   const me = useMe()
   const name = displayName(me.data, lang) || auth.user?.profile.email || ''
   const details = detailed ? headerDetails(me.data, lang) : []
+
+  if (compact) {
+    // the poth bar: the initial in a yellow circle (opens the profile), the style and the sign-out
+    const initial = Array.from(name.trim())[0] ?? ''
+    return (
+      <div className="flex items-center gap-1 text-[13.5px]" aria-label={t('userMenu.label')}>
+        <Link
+          to={profileHref ?? '/profile'}
+          data-testid="user-name"
+          data-slot="avatar"
+          aria-label={name}
+          title={name}
+          className="grid size-9 place-items-center rounded-full bg-signal font-bold text-signal-ink no-underline"
+        >
+          {initial}
+        </Link>
+        <StyleButton />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-inherit hover:text-inherit"
+          aria-label={t('signOut')}
+          title={t('signOut')}
+          onClick={() => {
+            queryClient.clear()
+            void auth.signoutRedirect()
+          }}
+        >
+          <LogOut aria-hidden />
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <div className="flex items-center gap-2 text-[13.5px]" aria-label={t('userMenu.label')}>
@@ -67,12 +108,17 @@ function SignedIn({ profileHref, detailed }: { profileHref?: string; detailed?: 
 export function UserMenu({
   profileHref,
   detailed,
-}: { profileHref?: string; detailed?: boolean } = {}) {
+  compact,
+}: { profileHref?: string; detailed?: boolean; compact?: boolean } = {}) {
   const ctx = useContext(AuthContext)
   const { t } = useTranslation('common')
   if (ctx?.isAuthenticated)
     return (
-      <SignedIn {...(profileHref ? { profileHref } : {})} {...(detailed ? { detailed } : {})} />
+      <SignedIn
+        {...(profileHref ? { profileHref } : {})}
+        {...(detailed ? { detailed } : {})}
+        {...(compact ? { compact } : {})}
+      />
     )
   return (
     <div className="flex items-center gap-2 text-[13.5px]">

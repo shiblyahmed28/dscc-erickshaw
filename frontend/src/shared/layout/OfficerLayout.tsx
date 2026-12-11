@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useMatches } from 'react-router'
+import { NavLink, Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { OFFICER_MENU, type MenuGroup, type MenuItem } from '@/apps/officer/menu'
 import { MenuModule } from '@/features/modules/components/MenuModule'
@@ -16,20 +16,13 @@ import { Brand } from './Brand'
 import { Footer } from './Footer'
 import { GlobalSearch } from './GlobalSearch'
 import { visibleGroups } from './menuFilter'
+import { PothOfficerLayout } from './PothOfficerLayout'
+import { NothiOfficerLayout } from './NothiOfficerLayout'
+import { usePageTitle, type RouteHandle } from './officerShell'
 import { useDocumentTitle } from './useDocumentTitle'
+import { useUiStyle } from '@/shared/style/context'
 
-export interface RouteHandle {
-  /** i18n key (with namespace) for the page title, e.g. `nav:item.dashboard`. */
-  titleKey?: string
-}
-
-function usePageTitle(): string | undefined {
-  const { t } = useTranslation()
-  const matches = useMatches()
-  const key = [...matches].reverse().find((m) => (m.handle as RouteHandle | undefined)?.titleKey)
-  const titleKey = (key?.handle as RouteHandle | undefined)?.titleKey
-  return titleKey ? t(titleKey) : undefined
-}
+export type { RouteHandle }
 
 function MenuLink({ item: { key, path, icon: Icon } }: { item: MenuItem }) {
   const { t } = useTranslation(['nav', 'common'])
@@ -91,7 +84,7 @@ function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
   )
 }
 
-export function OfficerLayout() {
+function ClassicOfficerLayout() {
   const { t } = useTranslation('common')
   const title = usePageTitle()
   useDocumentTitle(title)
@@ -119,4 +112,13 @@ export function OfficerLayout() {
       </div>
     </div>
   )
+}
+
+/** The officer portal's frame. Classic keeps the sidebar layout above, unchanged; nothi and poth
+ * have their own (X12.3). All three read the same menu, filtered by the same permissions. */
+export function OfficerLayout() {
+  const { style } = useUiStyle()
+  if (style === 'poth') return <PothOfficerLayout />
+  if (style === 'nothi') return <NothiOfficerLayout />
+  return <ClassicOfficerLayout />
 }

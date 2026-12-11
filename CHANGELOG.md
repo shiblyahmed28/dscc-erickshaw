@@ -13,6 +13,30 @@ Entry template:
 ### Known gaps
 ```
 
+## [X12.3] — 2026-12-12 — Shells for nothi and poth
+
+### Added
+- **Poth officer frame** (`shared/layout/PothOfficerLayout.tsx`): a 58 px charcoal bar with the logo, the modules as tabs (yellow underline on the active one; the approvals count as a yellow pill), the command search, notifications, language and an avatar (yellow initial, opens the profile) with the style button and sign-out; under it a white sub-header with the crumb (module and Bangla date), the page title in the heading font and the module's pages as underline tabs. Below 820 px the modules move into a slide-in drawer opened by ☰.
+- **Nothi officer frame** (`NothiOfficerLayout.tsx`): a dark ink rail of text with module headings and a marigold bar on the current page; a paper top bar with the Bangla and the English date, search, language and user; a drawer below 900 px; the user box shrinks to the avatar below 640 px.
+- **Citizen frame** (`CitizenShell.tsx`): poth has a white bar with the logo, pill navigation and the avatar, and a bottom tab bar of five on a phone; nothi has a paper bar over a ruled line of text links. Links show for a signed-in citizen only; the pages are `citizenNav.ts`.
+- `ShellDrawer` (a sheet: focus trapped, Escape closes and returns focus, closes on navigation), `OfficerNav` (text menu used by the rail and the drawers), `officerShell.ts` (`useOfficerGroups`: **one menu for all three styles**, filtered by the same permissions; `useActiveModule`; `usePageTitle`).
+- The command palette (`GlobalSearch`) also finds the menu's **pages** by name when a shell passes them (`pages`, `variant="bar"`); classic passes none and is unchanged.
+- `formatBanglaCalendar` / `banglaDate` (`shared/i18n/banglaCalendar.ts`): the revised Bangladesh calendar, tested for 14 April, 15 and 16 November, 10 December, the turn of the year and a leap year.
+- The field app carries `data-portal="field"`: larger type in nothi and poth. Footer: the style switch in the new officer frames (the skin switch stays classic's).
+- Tests: `shared/layout/shells.test.tsx` (frame per style, **the same menu items per role in all three styles**, palette keyboard flow, drawer focus trap and Escape, citizen frames), `banglaCalendar.test.ts`, `e2e/style/shell.spec.ts` (four widths with no sideways scroll, navigation by bar, rail or drawer, Ctrl+K).
+
+### Changed
+- `OfficerLayout` and `CitizenLayout` choose the frame by style; the classic code is the old code, moved into `ClassicOfficerLayout` / `ClassicCitizenLayout` without change. `UserMenu` has a `compact` form. `e2e/helpers.ts` `loginAsOfficer` and the style smoke spec take the first navigation (the new frames have two).
+
+### Docs
+- `docs/UI_GUIDE.md` §1a (shells), ADR-X106, `MANUALS.md` §23.
+
+### Known gaps
+- Login, 403, 404 and offline pages take the style's colours and fonts through the tokens only; no layout of their own. Page actions in the poth sub-header: pages still place their own buttons. The assistant widget can sit over the citizen tab bar on a phone. Bell counts besides approvals are not shown as module pills.
+
+### Manual tests (for the human)
+- Every portal (officer, citizen, field, login) at 1440, 1024, 768 and 360 px in nothi and poth: no sideways scroll, menus complete. Result: _pending_.
+
 ## [X12.2] — 2026-12-12 — Appearance editor in Master settings (চেহারা ও রং)
 
 ### Added

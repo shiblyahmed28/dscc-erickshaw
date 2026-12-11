@@ -29,18 +29,18 @@ Two tracks take turns on `master`, never both at once.
 
 | | |
 | --- | --- |
-| Current phase | **X12 Three UI styles and the Appearance editor** (X12.1 and X12.2 done, X12.3 next). **X14** is done, its independent ★ review is owed. **X10** is 6/7: the X10.7 live SMS checks are deferred and the X10 close is owed. Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
-| Last completed sub-phase | **X12.2** (2026-12-12) — Appearance editor: drafts, validated tokens, contrast gate, versions, `appearance.css` (ADR-X105; migration `core/0019`). Before it **X12.1** (2026-12-12). |
-| Previous sub-phase | **X12.1** (2026-12-12) — style framework (ADR-X104). |
+| Current phase | **X12 Three UI styles and the Appearance editor** (X12.1, X12.2 and X12.3 done, X12.4 next). **X14** is done, its independent ★ review is owed. **X10** is 6/7: the X10.7 live SMS checks are deferred and the X10 close is owed. Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
+| Last completed sub-phase | **X12.3** (2026-12-12) — frames of nothi and poth for the officer and citizen portals, one menu for all styles, Bangla calendar helper (ADR-X106; no backend change). Before it **X12.2**. |
+| Previous sub-phase | **X12.2** (2026-12-12) — Appearance editor (ADR-X105). |
 | In progress | **X10.7** (2026-12-11): tooling and fixes built and committed; **the 8 live checks are pending** (`docs/SMS_TEST_CHECKLIST.md`). Also open: **mobile app M2.1**, built, not closed (`/m-check M2.1`). A demonstration runs on the VM (`DEPLOY.md`) on commit `b38798a`. |
-| **Next sub-phase** | **Web (track A):** **X12.3** Shells for nothi and poth (`docs/prompts/X12-ui-three-styles.md` §0, §X12.3). **Mobile (track M):** close M2.1, then M2.2. |
+| **Next sub-phase** | **Web (track A):** **X12.4** Nothi officer screens (`docs/prompts/X12-ui-three-styles.md` §0, §X12.4). **Mobile (track M):** close M2.1, then M2.2. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-12 (X12.2): `make ci` green** — backend 3963 passed / 4 skipped / 94 %, frontend 902 passed, build, `make check-theme`. **`make e2e` 83 passed; `make e2e-style` classic, nothi, poth passed.** |
+| `make ci` on last commit | **2026-12-12 (X12.3): `make ci` green** — backend 3963 passed / 4 skipped, frontend 927 passed, build, `make check-theme`. **`make e2e` 83 passed; `make e2e-style` classic, nothi, poth passed.** |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X12.3** Shells for nothi and poth (Sonnet). X12.2's independent ★ review is at the end of X12.
+- 1. **X12.4** Nothi officer screens (Sonnet). X12.2's independent ★ review is at the end of X12.
 - 2. **Later, when the SMS provider works:** the 8 X10.7 live checks, then close X10 (independent ★ review of X10.1, `/phase-done X10`, `/audit-phase X10`, deploy to the VM).
 - 3. **X14 independent ★ review** in a fresh session (`Refs: X14 review`).
 
@@ -75,6 +75,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X12.3 | Shells for nothi and poth: officer and citizen frames, one menu, Bangla calendar helper | 2026-12-12 | see `git log` (Refs: X12.3) | self | `make ci` green (3963 / 927), `make e2e` 83 passed, `make e2e-style` ×3 (7 / 7 / 2); ADR-X106 |
 | X12.2 | Appearance editor in Master settings: drafts, validated tokens, contrast gate, versions, `appearance.css` | 2026-12-12 | see `git log` (Refs: X12.2) | in-session reviewer ★ (independent at end of X12) | `make ci` green (3963 / 902, 94 %), `make e2e` 83, `make e2e-style` ×3; ADR-X105 |
 | X12.1 | Style framework: classic, nothi, poth; Appearance settings, user choice, tokens, fonts | 2026-12-12 | see `git log` (Refs: X12.1) | self | `make ci` green (3909 / 894, 93.76 %), `make e2e` 81, `make e2e-style` ×3; ADR-X104 |
 | X14 | Two assistants: citizen own data only, officer portal access | 2026-12-11 | see `git log` (Refs: X14) | `phase-reviewer`: pass with fixes, all fixed; independent review owed | `make ci` green (3897 / 877, 93.73 %), `make e2e` 79; ADR-X103 |
@@ -143,7 +144,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 | X9 Final check and documents | **done (4/4: X9.1, X9.3, X9.4, X9.2)** — tags `phase-X9`, `revision-X`; audited 2026-12-08 (`phase-X9-audited`) | exit check 2026-12-08: `make ci` green (backend 3540 passed, coverage 93.57 %, frontend 831), `make e2e` 69 passed twice |
 | X10 Hardening, demo data, deployment | **in progress (6/7: X10.1–X10.6; tags `x10.3-audited`, `x10.6`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X_PLAYBOOK.md` Part D |
 | X14 Assistant limits (1) ★ | **built (1/1)** 2026-12-11; independent ★ review owed, not closed | `docs/prompts/X14-assistant-scope.md` |
-| X12 Three UI styles and the Appearance editor (7; X12.2 and X12.5 ★) | **2/7** — X12.2 built 2026-12-12; X12.3 next | `docs/prompts/X12-ui-three-styles.md` |
+| X12 Three UI styles and the Appearance editor (7; X12.2 and X12.5 ★) | **3/7** — X12.3 built 2026-12-12; X12.4 next | `docs/prompts/X12-ui-three-styles.md` |
 | X13 Smart plates and chassis chips (5; X13.1 and X13.2 ★) | **not started** — after X12; built with the simulator | `docs/prompts/X13-secure-plates-and-chassis-chips.md` |
 | X10.8 (optional) | **not started** — homepage management; now needs X12 | `docs/prompts/X10.8-homepage-redesign.md` |
 | X15 Local AI for officers (optional, 3; X15.2 ★) | **not started** — needs X14 | `docs/prompts/X15-local-ai-officer-assistant.md` |
@@ -188,6 +189,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-12 | X12.3 (done) | Poth and nothi officer frames, citizen frames, drawers, command palette with pages, `formatBanglaCalendar`; the same menu for all styles (tested); e2e at four widths. **Needs you:** every portal at 1440 / 1024 / 768 / 360 px |
 | 2026-12-12 | X12.2 (done) | `AppearanceTheme` and `core/0019`, token validation and the contrast gate (14 pairs), `appearance.css` with ETag, permissions `appearance.manage` / `appearance.publish`, editor with live preview, history, restore; reviewer findings fixed; `make ci` green (3963 / 902), `make e2e` 83. **Needs you:** the four manual tests |
 | 2026-12-12 | X12.1 (done) | Appearance settings and permission, public config, `ui_style` on the account (audited), style provider and switch, palettes, fonts per style, base elements, `make e2e-style`; `make ci` green (3909 / 894), `make e2e` 81. **Needs you:** the three manual tests |
 | 2026-12-11 | X14 (done) | Two assistant endpoints, citizen refusal guard, officer lookups with audit; the review's 2 medium and 8 low findings fixed; `make ci` green (3897 / 877), `make e2e` 79. **Needs you:** the three manual tests; independent review owed |
