@@ -434,7 +434,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-138 managed tables in 17 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+139 managed tables in 17 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### assistant
 
@@ -458,6 +458,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 | Table | Model | Columns | Constraints |
 | --- | --- | --- | --- |
+| `core_appearance_theme` | AppearanceTheme | style, status, version, tokens, based_on_version, published_by_id → iam_user, published_at | core_appearance_one_published_per_style, core_appearance_one_draft_per_author, core_appearance_version_unique |
 | `core_audit_log` | AuditLog | at, actor_user_id → iam_user, actor_type, action, entity, entity_id, before, after, ip, user_agent, request_id | — |
 | `core_eventlog` | EventLog | code, payload, actor_id → iam_user, at | — |
 | `core_file` | File | bucket, object_key, original_name, mime_type, size_bytes, sha256, purpose, uploaded_by_id → iam_user | — |

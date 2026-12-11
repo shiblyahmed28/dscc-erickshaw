@@ -37,6 +37,7 @@ PUBLIC = {
     "/api/schema/",
     "/api/v1/health/",
     "/api/v1/health/live/",
+    "/api/v1/public/appearance.css",  # the published looks, colours and fonts only (X12.2)
     "/api/v1/core/appearance/",  # the default UI style, for the sign-in pages (X12.1)
     "/api/v1/core/city/",  # the city's name and logo for the sign-in pages (X2.5)
     "/api/v1/core/city/logo/",

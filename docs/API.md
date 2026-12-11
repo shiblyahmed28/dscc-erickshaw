@@ -711,7 +711,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-703 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+709 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -824,6 +824,11 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | Path | Method | Access |
 | --- | --- | --- |
 | `/api/v1/core/appearance/` | GET | public |
+| `/api/v1/core/appearance/themes/` | GET | `appearance.manage` |
+| `/api/v1/core/appearance/themes/{style}/draft/` | PUT | `appearance.manage` |
+| `/api/v1/core/appearance/themes/{style}/history/` | GET | `appearance.manage` |
+| `/api/v1/core/appearance/themes/{style}/publish/` | POST | `appearance.publish` |
+| `/api/v1/core/appearance/themes/{style}/restore/` | POST | `appearance.manage` |
 | `/api/v1/core/audit-logs/` | GET | `audit.view` |
 | `/api/v1/core/audit-logs/{pk}/` | GET | `audit.view` |
 | `/api/v1/core/calendar/` | GET | `page.settings` |
@@ -1409,6 +1414,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 | Path | Method | Access |
 | --- | --- | --- |
+| `/api/v1/public/appearance.css` | GET | public |
 | `/api/v1/public/citizen/code/` | POST | public |
 | `/api/v1/public/citizen/password-reset/` | POST | public |
 | `/api/v1/public/citizen/set-password/` | POST | public |

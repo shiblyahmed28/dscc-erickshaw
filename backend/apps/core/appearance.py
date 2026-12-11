@@ -21,10 +21,14 @@ def public() -> dict[str, Any]:
     stored = settings_store.get_value(ENABLED_KEY)
     enabled = [s for s in UI_STYLES if s in stored] or [UI_STYLE_CLASSIC]
     default = settings_store.get_value(DEFAULT_KEY)
+    from . import theme_selectors  # the models are not ready when this module is first imported
+
     return {
         "default": default if default in enabled else enabled[0],
         "enabled": enabled,
         "user_switch": bool(settings_store.get_value(SWITCH_KEY)),
+        # fonts the published looks name, per style (the apps load them with the style's own)
+        "fonts": theme_selectors.published_fonts(),
     }
 
 

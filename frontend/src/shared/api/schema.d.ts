@@ -1542,6 +1542,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/core/appearance/themes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /core/appearance/themes/``: the editor's definitions and, per style, the built-in
+         *     values, the published version and the caller's own draft.
+         */
+        get: operations["core_appearance_themes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/appearance/themes/{style}/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description ``PUT /core/appearance/themes/{style}/draft/``: keep the caller's draft. */
+        put: operations["core_appearance_themes_draft_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/appearance/themes/{style}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /core/appearance/themes/{style}/history/``: published and archived versions. */
+        get: operations["core_appearance_themes_history_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/appearance/themes/{style}/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /core/appearance/themes/{style}/publish/``: publish the caller's draft. */
+        post: operations["core_appearance_themes_publish_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/appearance/themes/{style}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST .../themes/{style}/restore/``: an old version becomes the caller's draft. */
+        post: operations["core_appearance_themes_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/core/audit-logs/": {
         parameters: {
             query?: never;
@@ -8788,6 +8876,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/appearance.css": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /api/v1/public/appearance.css``: the published looks as CSS, revalidated with an ETag
+         *     (no stale copy after a publish). ``?draft=<id>`` gives that draft, to its author only.
+         */
+        get: operations["public_appearance.css_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/citizen/code/": {
         parameters: {
             query?: never;
@@ -12796,105 +12904,11 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
-        /** @description A draft plus the validity (errors and warnings) of each step, for the stepper. */
         Draft: {
-            /** Format: uuid */
-            readonly id: string;
-            readonly application_no: string;
-            readonly type: components["schemas"]["Type4caEnum"];
-            readonly kind: components["schemas"]["Kind378Enum"];
-            readonly channel: components["schemas"]["Channel890Enum"];
-            readonly state: components["schemas"]["StateEnum"];
-            readonly flags: string[];
-            /** Format: uuid */
-            readonly op_zone: string | null;
-            readonly op_zone_code: string;
-            readonly colour_hex: string;
-            /** Format: uuid */
-            readonly registration_area: string | null;
-            /** @default  */
-            readonly registration_area_name_en: string;
-            /** @default  */
-            readonly registration_area_name_bn: string;
-            /** Format: uuid */
-            readonly registration_ward: string | null;
-            readonly registration_ward_number: number;
-            readonly registration_ward_overridden: boolean;
-            /** @default  */
-            readonly owner_name_bn: string;
-            /** @default  */
-            readonly owner_name_en: string;
-            /** @default  */
-            readonly chassis_no: string;
-            /** Format: date-time */
-            readonly submitted_at: string | null;
-            /** Format: date */
-            readonly sla_due_on: string | null;
-            /** Format: date */
-            readonly legal_due_on: string | null;
-            /** Format: date-time */
-            readonly created_at: string;
-            /** Format: date-time */
-            readonly updated_at: string;
-            /** @description What a service or transfer request wants to change (current beside requested). */
-            readonly service_request: {
+            tokens: {
                 [key: string]: unknown;
             };
-            /**
-             * @description May this officer correct the registration area now? The same test as the action: the
-             *     right to act, an open task of this application they may act on, and an open application.
-             */
-            readonly can_correct_area: boolean;
-            readonly root_application_no: string;
-            /** Format: date */
-            readonly formally_received_on: string | null;
-            readonly checks: {
-                [key: string]: unknown;
-            }[];
-            /** @description Staff only: a citizen's own detail never carries the master-data comparison. */
-            readonly chassis_review: {
-                [key: string]: unknown;
-            };
-            /** @description Staff only: the latest "Verify NID" check of the applicant for this application. */
-            readonly nid_check: {
-                [key: string]: unknown;
-            };
-            /** @description The vehicle's current garage and its status (staff only, X1.2). */
-            readonly garage: {
-                [key: string]: unknown;
-            };
-            readonly form_data: {
-                [key: string]: unknown;
-            };
-            readonly documents: components["schemas"]["Document"][];
-            /** Format: uuid */
-            readonly vehicle_id: string;
-            /** Format: uuid */
-            readonly registration_id: string;
-            /** Format: date */
-            readonly rejection_notice_due_on: string | null;
-            /** Format: date-time */
-            readonly rejection_letter_issued_at: string | null;
-            /**
-             * Format: date
-             * @description Last day to appeal a rejection (None when the application was not rejected).
-             */
-            readonly appeal_deadline: string | null;
-            /** Format: uuid */
-            readonly applicant_person_id: string;
-            readonly assisted_by_name: string;
-            readonly can_edit: boolean;
-            readonly steps: {
-                [key: string]: unknown;
-            };
-            readonly valid: boolean;
-            /** @description The basic details, in full. */
-            readonly basic: {
-                [key: string]: string;
-            };
-            readonly form_purchase: {
-                [key: string]: unknown;
-            } | null;
+            based_on_version?: number | null;
         };
         DraftCreate: {
             type: components["schemas"]["TypeA8bEnum"];
@@ -16973,6 +16987,9 @@ export interface components {
             /** @default  */
             temporary_password: string;
         };
+        Restore: {
+            version: number;
+        };
         RestrictedRoad: {
             /** Format: uuid */
             readonly id: string;
@@ -20916,6 +20933,131 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_appearance_themes_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_appearance_themes_draft_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                style: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Draft"];
+                "application/x-www-form-urlencoded": components["schemas"]["Draft"];
+                "multipart/form-data": components["schemas"]["Draft"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_appearance_themes_history_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                style: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_appearance_themes_publish_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                style: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    core_appearance_themes_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                style: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Restore"];
+                "application/x-www-form-urlencoded": components["schemas"]["Restore"];
+                "multipart/form-data": components["schemas"]["Restore"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -33582,6 +33724,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Slot"][];
+                };
+            };
+        };
+    };
+    "public_appearance.css_retrieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };

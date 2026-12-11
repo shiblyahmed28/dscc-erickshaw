@@ -905,6 +905,22 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Edit every staff profile, postings and signatures",
     ),
     _p(
+        "appearance.manage",
+        "administration",
+        ACTION,  # an ACTION, not a PAGE: it writes drafts, so the read-only auditor must not get it
+        "চেহারা ও রং",
+        "Appearance and colours",
+        "Open the appearance editor and keep drafts of a style's colours, fonts and corners",
+    ),
+    _p(
+        "appearance.publish",
+        "administration",
+        ACTION,
+        "চেহারা প্রকাশ",
+        "Publish an appearance",
+        "Make a drafted look the one every user of that style sees",
+    ),
+    _p(
         "settings.signatory_manage",
         "administration",
         ACTION,

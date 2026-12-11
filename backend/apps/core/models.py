@@ -293,3 +293,50 @@ class EventLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.code} #{self.pk}"
+
+
+class AppearanceTheme(BaseModel):
+    """The look of one UI style (X12.2): the tokens an administrator set, as a draft, the one
+    published version, or an earlier published version. History is never deleted: publishing
+    archives the version it replaces; "restore" copies an old version into a new draft."""
+
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        PUBLISHED = "PUBLISHED", "Published"
+        ARCHIVED = "ARCHIVED", "Archived"
+
+    style = models.CharField(max_length=10)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    # numbered when published (1, 2, ...) per style; a draft has none
+    version = models.PositiveIntegerField(null=True, blank=True)
+    # every editable token, checked by ``core.theme_tokens.validate``
+    tokens = models.JSONField()
+    based_on_version = models.PositiveIntegerField(null=True, blank=True)
+    published_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "core_appearance_theme"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["style"],
+                condition=Q(status="PUBLISHED"),
+                name="core_appearance_one_published_per_style",
+            ),
+            models.UniqueConstraint(
+                fields=["style", "created_by"],
+                condition=Q(status="DRAFT"),
+                name="core_appearance_one_draft_per_author",
+            ),
+            models.UniqueConstraint(
+                fields=["style", "version"],
+                condition=Q(version__isnull=False),
+                name="core_appearance_version_unique",
+            ),
+        ]
+        indexes = [models.Index(fields=["style", "status"])]
+
+    def __str__(self) -> str:
+        return f"{self.style} {self.status} v{self.version or '-'}"

@@ -2574,3 +2574,17 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 - `?ui=` is kept in `sessionStorage` (this tab, surviving the Keycloak redirect) and may show any known style, enabled or not: it is a demonstration tool; the user's own pick clears it.
 
 **Consequences.** A style removed from the list disappears from the switch and users who had it fall back to the default without any data change. Adding a fourth style means: its id in `UI_STYLES` (backend and `styles.ts`), a token block, a font module, a locale name and a preview picture.
+
+## ADR-X105 — The look is data an administrator edits, but only validated values reach CSS (2026-12-12)
+
+**Context.** X12.2 lets DSCC recolour each style. Free CSS would be an injection route and a way to ship unreadable pages, so the editor must offer values, not text.
+
+**Decision.**
+- A published look stores only what differs from the built-in values (`compact`), so a later change to a built-in colour reaches every style nobody overrode it in. Saving a draft and publishing take a per-style advisory lock.
+- A look is a fixed list of tokens, each with a type (`theme_tokens.TOKENS`): a `#RRGGBB` colour (stored upper case), a whole radius 0–18, a font id from the bundled list (the font stacks live on the server; the browser never sends a family name), text size `normal|large`. Unknown tokens are refused. The same check runs on save, on publish and again when the CSS is written.
+- Publishing is gated by WCAG contrast (`PAIRS`). A pair whose two colours both equal the style's built-in values is exempt, so the gate never blocks a look the system already ships (classic's amber), but every edit of either colour is held to the minimum. A draft may be anything valid; only publish checks.
+- Storage: `core_appearance_theme` rows (draft, published, archived). One published row per style and one draft per author and style are database constraints; versions are numbered at publish. Publish locks the draft and the current row, archives the old, and clears the CSS cache after commit. Restore only creates a draft.
+- Delivery: `GET /public/appearance.css`, anonymous (colours and fonts only), `Cache-Control: public, no-cache` with an ETag, so a browser asks every time and gets a 304; a publish is therefore visible immediately. Selectors raise specificity (`html:root[data-ui='poth']`) so they win over `tokens.css` whatever the load order; classic edits the `dscc` skin only. No nginx proxy cache is added (deviation from the first idea; one more moving part for a 304 that is already cheap).
+- The defaults live in two places (server `DEFAULTS`, `tokens.css`); `make check-theme` keeps them equal.
+
+**Consequences.** A new token means: a `TokenDef`, a default per style, a CSS variable the components use, and the preview. A new font means: bundled package, loader, entry in `FONTS`.

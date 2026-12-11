@@ -317,7 +317,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 157 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 159 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 14 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
@@ -338,14 +338,16 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 23 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 163 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 165 |
 
-### Permissions (163) and the default roles that hold them
+### Permissions (165) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
 | Code | Module | Kind | Name | Default roles |
 | --- | --- | --- | --- | --- |
+| `appearance.manage` | administration | ACTION | Appearance and colours | dscc_admin |
+| `appearance.publish` | administration | ACTION | Publish an appearance | dscc_admin |
 | `assistant.use` | administration | ACTION | Use assistant | auditor, case_officer, cro, dscc_admin, finance_officer, officer, police_admin, police_countersigner, police_inspector |
 | `assistant.view_log` | administration | ACTION | View the assistant's unanswered questions | dscc_admin |
 | `audit.view` | administration | ACTION | View audit data | auditor, dscc_admin |
@@ -516,13 +518,15 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 <!-- BEGIN GENERATED: rbac_endpoints -->
 
-129 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.chassis`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
+131 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.chassis`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
 
 | Permission | API operations |
 | --- | --- |
 | `accident.manage` | GET `/api/v1/enforcement/accidents/`<br>GET `/api/v1/enforcement/accidents/{pk}/`<br>POST `/api/v1/enforcement/accidents/{pk}/status/`<br>GET `/api/v1/enforcement/history/` |
 | `accident.record` | GET `/api/v1/enforcement/accidents/`<br>POST `/api/v1/enforcement/accidents/`<br>GET `/api/v1/enforcement/accidents/options/`<br>POST `/api/v1/enforcement/accidents/search/`<br>POST `/api/v1/enforcement/accidents/vehicle-info/`<br>GET `/api/v1/enforcement/accidents/{pk}/`<br>POST `/api/v1/enforcement/accidents/{pk}/attach-files/`<br>GET `/api/v1/enforcement/history/` |
 | `appeal.decide` | GET `/api/v1/workflow/appeals/`<br>GET `/api/v1/workflow/appeals/{pk}/`<br>POST `/api/v1/workflow/appeals/{pk}/decide/`<br>GET `/api/v1/workflow/appeals/{pk}/letter/` |
+| `appearance.manage` | GET `/api/v1/core/appearance/themes/`<br>PUT `/api/v1/core/appearance/themes/{style}/draft/`<br>GET `/api/v1/core/appearance/themes/{style}/history/`<br>POST `/api/v1/core/appearance/themes/{style}/restore/` |
+| `appearance.publish` | POST `/api/v1/core/appearance/themes/{style}/publish/` |
 | `application.change_garage` | GET `/api/v1/workflow/applications/{pk}/garage-options/`<br>POST `/api/v1/workflow/applications/{pk}/garage/` |
 | `application.create_counter` | POST `/api/v1/driving/counter/applications/`<br>POST `/api/v1/driving/counter/applications/{pk}/documents/`<br>POST `/api/v1/driving/counter/applications/{pk}/submit/`<br>POST `/api/v1/fleet/registrations/{pk}/service-requests/`<br>POST `/api/v1/garage/counter/applications/`<br>POST `/api/v1/garage/counter/applications/{pk}/documents/`<br>POST `/api/v1/garage/counter/applications/{pk}/form/`<br>POST `/api/v1/garage/counter/applications/{pk}/submit/`<br>POST `/api/v1/workflow/applications/{pk}/appeal/`<br>POST `/api/v1/workflow/applications/{pk}/clarifications/{cid}/answer/`<br>POST `/api/v1/workflow/applications/{pk}/documents/`<br>POST `/api/v1/workflow/applications/{pk}/resubmit/`<br>GET `/api/v1/workflow/drafts/`<br>POST `/api/v1/workflow/drafts/`<br>GET `/api/v1/workflow/drafts/{pk}/`<br>PUT `/api/v1/workflow/drafts/{pk}/basic/`<br>PUT `/api/v1/workflow/drafts/{pk}/steps/{step}/`<br>POST `/api/v1/workflow/drafts/{pk}/submit/`<br>POST `/api/v1/workflow/drafts/{pk}/withdraw/`<br>GET `/api/v1/workflow/wizard/chassis/`<br>GET `/api/v1/workflow/wizard/garages/`<br>GET `/api/v1/workflow/wizard/models/`<br>GET `/api/v1/workflow/wizard/vehicles/`<br>GET `/api/v1/workflow/wizard/wards/`<br>GET `/api/v1/workflow/wizard/zones/` |
 | `application.edit_draft` | GET `/api/v1/workflow/drafts/`<br>GET `/api/v1/workflow/drafts/{pk}/`<br>PUT `/api/v1/workflow/drafts/{pk}/basic/`<br>PUT `/api/v1/workflow/drafts/{pk}/steps/{step}/`<br>POST `/api/v1/workflow/drafts/{pk}/submit/`<br>POST `/api/v1/workflow/drafts/{pk}/withdraw/` |

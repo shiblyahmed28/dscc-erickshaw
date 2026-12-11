@@ -43,6 +43,7 @@ def test_classic_is_the_default_and_all_three_are_on_offer_without_signing_in():
         "default": "classic",
         "enabled": ["classic", "nothi", "poth"],
         "user_switch": True,
+        "fonts": {"classic": [], "nothi": [], "poth": []},  # nothing published yet (X12.2)
     }
 
 
@@ -50,7 +51,7 @@ def test_an_administrator_changes_the_default_and_the_list(admin):
     change(admin, "UI_STYLE_DEFAULT", "poth")
     change(admin, "UI_STYLES_ENABLED", ["poth", "classic", "poth"])
     change(admin, "UI_STYLE_USER_SWITCH", False)
-    assert appearance.public() == {
+    assert {k: v for k, v in appearance.public().items() if k != "fonts"} == {
         "default": "poth",
         "enabled": ["classic", "poth"],  # in the registry's order, once each
         "user_switch": False,

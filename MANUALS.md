@@ -662,3 +662,16 @@ A visitor who is not signed in gets the public answers only. When it says it did
 **For administrators** (Master settings → Appearance, permission `settings.dscc.appearance`): *Default look for everyone* (starts Classic), *Users may choose their own look* and *Styles on offer to users*. The default cannot be left off the list. Taking a style off the list removes it from the switch, and people who had picked it see the default. In this version the three styles share the same page layouts; Path and City File change colours, type and the shape of buttons, fields, tabs, dialogs, tables and status labels (their own layouts follow in X12.3 onwards).
 
 **Check:** sign in as an officer, open `…/officer/?ui=poth` (black bars, yellow focus halo, wide headings) and `?ui=nothi` (paper, serif headings, square corners, status as stamps); open the palette button, pick a look, then sign in from a private window: the same look shows.
+
+## 24. Changing the colours and fonts (Revision X, X12.2)
+
+For a DSCC administrator. Needs the right *Appearance editor* (`appearance.manage`); publishing needs *Publish a look* (`appearance.publish`).
+
+1. Open **Master settings → চেহারা ও রং** (*Appearance*). At the top choose the look everyone sees by default, and whether users may pick their own.
+2. Choose the look to edit: *Classic* (only the green DSCC skin changes), *City File* or *Path*.
+3. Change a colour with the picker or type a six-digit code such as `#1F6FEB`. The preview on the right shows the change at once. Change fonts, the roundness of corners and the text size the same way.
+4. Under **Can it be read?** every pair shows its ratio. A ✕ means that text is hard to read; **Publish** stays off until every pair is ✓. Colours that are the system's own are marked *built in* and are not checked.
+5. **Keep as draft** saves your work for later (only you see it). **Publish** makes it live: users see it when they next open or reload a page. **Back to the defaults** puts the built-in values back in the form; publish them to undo an old change for everyone.
+6. **Version history** lists what was published; **Restore as draft** copies an old version into your form so you can publish it again.
+
+Nothing here accepts free text for styles: no custom CSS, no uploaded fonts. The logo and the city name are in the city identity settings. Every save and publish is in the audit log.

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import { UiStyleContext } from './context'
+import { loadFonts } from './fonts/loaders'
+import { APPEARANCE_QUERY_KEY } from './preferences'
 import {
   APPEARANCE_KEY,
   CHOICE_KEY,
@@ -17,8 +19,6 @@ import {
   type Appearance,
   type UiStyle,
 } from './styles'
-
-const APPEARANCE_QUERY_KEY = ['appearance'] as const
 
 function urlStyle(): UiStyle | null {
   const asked = new URLSearchParams(window.location.search).get('ui')
@@ -64,8 +64,8 @@ export function UiStyleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.ui = style
-    void STYLE_REGISTRY[style].loadFonts?.()
-  }, [style])
+    loadFonts([...STYLE_REGISTRY[style].fonts, ...(appearance.fonts?.[style] ?? [])])
+  }, [style, appearance])
 
   const adopt = useCallback((saved: UiStyle | null) => {
     setChoice(saved)

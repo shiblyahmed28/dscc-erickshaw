@@ -73,6 +73,7 @@ html[data-skin='dark'] {
   --radius: 0.5rem;
   /* X12.1: the rest of the token contract. Classic: what the screens always showed. */
   --primary-ink: #fff;
+  --font-size-base: 15px;
   --font-head: var(--font-sans);
   --font-num: var(--font-sans);
   --signal: var(--warn);
@@ -133,6 +134,7 @@ html[data-ui='nothi'] {
   --signal: #d9951a;
   --signal-ink: #1e2430;
   --tab-mark: #b8321f;
+  --font-size-base: 15.5px;
   --font-sans: 'Anek Bangla Variable', 'Noto Sans Bengali', system-ui, sans-serif;
   --font-head: 'Tiro Bangla', 'Noto Serif Bengali', serif;
   --font-num: 'IBM Plex Mono', ui-monospace, monospace;
@@ -160,6 +162,7 @@ html[data-ui='poth'] {
   --signal: #ffc629;
   --signal-ink: #121418;
   --tab-mark: #121418;
+  --font-size-base: 15.5px;
   --ring: var(--ink);
   --font-sans: 'Noto Sans Bengali', 'Archivo Variable', system-ui, sans-serif;
   --font-head: 'Anek Bangla Variable', 'Archivo Variable', sans-serif;
@@ -200,6 +203,7 @@ html[data-ui='poth'] {
   --color-muted-foreground: var(--muted-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-signal: var(--signal);
+  --color-primary-ink: var(--primary-ink);
   --color-signal-ink: var(--signal-ink);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
@@ -226,7 +230,7 @@ html[data-ui='poth'] {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font: 15px/1.5 var(--font-sans);
+    font: var(--font-size-base) / 1.5 var(--font-sans);
     overflow-x: clip;
   }
   :focus-visible {

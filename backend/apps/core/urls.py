@@ -1,12 +1,38 @@
 from django.urls import path, register_converter
 
-from . import config_views, settings_views, views
+from . import config_views, settings_views, theme_views, views
 from .converters import IsoDateConverter
 
 register_converter(IsoDateConverter, "date")
 
 urlpatterns = [
     path("core/appearance/", views.AppearanceView.as_view(), name="core-appearance"),
+    path("core/appearance/themes/", theme_views.ThemesView.as_view(), name="core-themes"),
+    path(
+        "core/appearance/themes/<str:style>/draft/",
+        theme_views.DraftView.as_view(),
+        name="core-theme-draft",
+    ),
+    path(
+        "core/appearance/themes/<str:style>/publish/",
+        theme_views.PublishView.as_view(),
+        name="core-theme-publish",
+    ),
+    path(
+        "core/appearance/themes/<str:style>/history/",
+        theme_views.HistoryView.as_view(),
+        name="core-theme-history",
+    ),
+    path(
+        "core/appearance/themes/<str:style>/restore/",
+        theme_views.RestoreView.as_view(),
+        name="core-theme-restore",
+    ),
+    path(
+        "public/appearance.css",
+        theme_views.AppearanceCssView.as_view(),
+        name="public-appearance-css",
+    ),
     path("core/city/", views.CityView.as_view(), name="core-city"),
     path("core/city/logo/", views.CityLogoView.as_view(), name="core-city-logo"),
     path("health/live/", views.LiveView.as_view(), name="health-live"),

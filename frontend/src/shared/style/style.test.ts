@@ -37,7 +37,7 @@ describe('which style is shown (X12.1)', () => {
     expect(parseAppearance({ default: 'neon', enabled: [] })).toBeNull()
     expect(
       parseAppearance({ default: 'poth', enabled: ['poth', 'neon'], user_switch: false }),
-    ).toEqual({ default: 'poth', enabled: ['poth'], user_switch: false })
+    ).toEqual({ default: 'poth', enabled: ['poth'], user_switch: false, fonts: {} })
   })
 })
 

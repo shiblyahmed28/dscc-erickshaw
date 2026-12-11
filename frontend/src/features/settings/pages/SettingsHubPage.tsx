@@ -8,6 +8,7 @@ import {
   Gavel,
   Hash,
   MapPinned,
+  Palette,
   Percent,
   Scale,
   PenLine,
@@ -200,6 +201,14 @@ function DsccCards({ module }: { module: ModuleCode }) {
     },
     {
       module: 'administration',
+      to: '/settings/appearance',
+      icon: Palette,
+      title: t('appearance.title'),
+      summary: t('appearance.hubSummary'),
+      show: access.has('appearance.manage'),
+    },
+    {
+      module: 'administration',
       to: '/settings/policies',
       icon: Workflow,
       title: t('hub.policies.title'),
@@ -233,13 +242,17 @@ export default function SettingsHubPage() {
   const access = useAccess()
   const overview = useSettingsOverview()
   const offences = access.has('settings.police.enforcement')
+  const appearance = access.has('appearance.manage')
   const pages = access.has('page.settings')
   const changeable = new Set(
     (overview.data?.settings ?? []).filter((e) => !e.managed).map((e) => e.module),
   )
   const visible = MODULES.filter(
     (m) =>
-      changeable.has(m) || (pages && CARD_MODULES.includes(m)) || (offences && m === 'enforcement'),
+      changeable.has(m) ||
+      (pages && CARD_MODULES.includes(m)) ||
+      (offences && m === 'enforcement') ||
+      (appearance && m === 'administration'),
   )
   const [chosen, setChosen] = useState<ModuleCode | null>(null)
   const current = chosen && visible.includes(chosen) ? chosen : visible[0]

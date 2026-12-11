@@ -83,6 +83,22 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "সেটিংয়ের মান সঠিক নয় ({key})।",
         "The value of the setting {key} is not valid: expected {why}.",
     ),
+    "THEME_INVALID": (
+        "চেহারার মান সঠিক নয় ({name}): {why} হতে হবে।",
+        "The look setting {name} is not valid: expected {why}.",
+    ),
+    "THEME_CONTRAST": (
+        "{count}টি রঙের জোড়ায় লেখা পড়া যায় না, তাই প্রকাশ করা যাবে না।",
+        "{count} colour pair(s) are not readable enough, so this cannot be published.",
+    ),
+    "THEME_NO_DRAFT": (
+        "প্রকাশ করার মতো কোনো খসড়া নেই; আগে খসড়া রাখুন।",
+        "There is no draft to publish; save a draft first.",
+    ),
+    "THEME_VERSION_UNKNOWN": (
+        "সংস্করণ {version} পাওয়া যায়নি।",
+        "Version {version} was not found.",
+    ),
     "UI_STYLE_DEFAULT_NOT_ENABLED": (
         "ডিফল্ট চেহারাটি চালু চেহারার তালিকায় থাকতে হবে।",
         "The default look must be one of the styles on offer.",

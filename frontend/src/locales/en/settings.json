@@ -511,5 +511,83 @@
     "titleEn": "Name in English",
     "save": "Save",
     "added": "The offence is added."
+  },
+  "appearance": {
+    "hubSummary": "Colours, fonts and corners of each look",
+    "crumb": "Master settings · administrators only",
+    "title": "Appearance and colours",
+    "subtitle": "Colours, fonts and corners of each look, shown live; published only when the text stays readable.",
+    "tabs": {
+      "look": "Look and colours",
+      "images": "Logo and images"
+    },
+    "editing": "Look to edit",
+    "classicNote": "Classic: this edits the {{cityShort}} skin (green). The Light and Dark skins are not changed.",
+    "style": {
+      "classic": "Classic",
+      "nothi": "City File",
+      "poth": "Path"
+    },
+    "default": {
+      "title": "Default look for everyone",
+      "userSwitch": "Users may choose their own look",
+      "current": "default",
+      "saved": "Saved"
+    },
+    "group": {
+      "base": "Background and text",
+      "brand": "Main colours",
+      "status": "Status colours",
+      "font": "Fonts, corners and size"
+    },
+    "size": {
+      "normal": "Normal",
+      "large": "Large"
+    },
+    "contrast": {
+      "title": "Can it be read? (WCAG AA, 4.5 or more)",
+      "builtin": "built in",
+      "min": "needs {{min}}"
+    },
+    "actions": {
+      "reset": "Back to the defaults",
+      "saveDraft": "Keep as draft",
+      "publish": "Publish",
+      "history": "Version history",
+      "draftSaved": "Draft kept",
+      "published": "Published: users see it after a reload",
+      "note": "If any text cannot be read, publishing stays off. Every change is audited and an earlier version can be restored.",
+      "blocked": "{{count}} pair(s) cannot be read: publishing is off until they are fixed.",
+      "unsaved": "You have changes that are not kept yet."
+    },
+    "history": {
+      "title": "Version history",
+      "none": "Nothing has been published yet.",
+      "version": "Version {{n}}",
+      "PUBLISHED": "live",
+      "ARCHIVED": "earlier",
+      "restore": "Restore as draft",
+      "restored": "Restored into your draft; publish it to make it live."
+    },
+    "images": {
+      "text": "The logo and the city's name are part of the city identity settings; they are not repeated here.",
+      "link": "Open the city identity settings"
+    },
+    "preview": {
+      "brand": "E-rickshaw",
+      "dashboard": "Dashboard",
+      "applications": "Applications",
+      "registrations": "Registrations",
+      "greeting": "Good morning, Rubina",
+      "hint": "Live preview: change a colour on the left and it shows here at once.",
+      "review": "In review",
+      "approved": "Approved",
+      "late": "Late",
+      "approve": "Approve and send",
+      "pick": "Pick a date",
+      "now": "Your turn",
+      "citizen": "Citizen portal",
+      "citizenHint": "The same colours reach the citizen's pages."
+    }
   }
 }

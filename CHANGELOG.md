@@ -13,6 +13,40 @@ Entry template:
 ### Known gaps
 ```
 
+## [X12.2] — 2026-12-12 — Appearance editor in Master settings (চেহারা ও রং)
+
+### Added
+- `AppearanceTheme` (`core_appearance_theme`): per style a draft (one per author), the published look (one per style, DB constraint) and archived versions, numbered when published. Built-in values (`theme_tokens.DEFAULTS`) apply until something is published; nothing is copied into the database for a style nobody edited, and a published look stores only the values that differ from the built-in ones, so later changes to the built-in rest still reach users.
+- Server-side rules (`core/theme_tokens.py`): 24 tokens (18 colours `#RRGGBB`, radius 0–18 whole px, three fonts from a fixed list of six bundled fonts, text size normal/large). A hex colour, a whole number and a font id are the only things that can reach CSS; unknown tokens, `red`, `#FFF`, `url(...)`, strings with `;`/`}` and non-integers are refused with `THEME_INVALID`. The CSS is re-validated when it is rendered, so a hand-edited row cannot inject either.
+- Contrast gate: 14 pairs (text on page, cards and selected rows, muted text on cards and page, links and error text, top bar, side menu, current menu item, button text, signal button at 4.5:1; approved/in progress/rejected colours on cards at 3:1, WCAG 2). Publishing is refused with `THEME_CONTRAST` and the failing pairs; a pair of the style's own built-in colours is never held to the minimum (classic's amber is 2.95:1 and ships), any change to either colour is.
+- API: `GET /core/appearance/themes/`, `PUT …/themes/{style}/draft/`, `POST …/publish/`, `GET …/history/`, `POST …/restore/` (restore copies an old version into the caller's draft). Public `GET /public/appearance.css` (ETag, `Cache-Control: public, no-cache`, cached in the server cache and cleared on publish); `?draft=<id>` returns the author's own draft (private, no-store; 404 for anyone else). `GET /core/appearance/` also names the fonts a published look uses.
+- Permissions `appearance.manage` (page: draft, history, restore) and `appearance.publish` (action); both go to the super admin and the DSCC admin. Every draft save, publish and restore is audited with the old and new tokens.
+- Editor at *Master settings → Appearance* (`/settings/appearance`): default look and "users may choose" (the X12.1 settings), a picker and hex box for each colour, font, corner and size controls, a live preview (an officer page and a citizen card in the chosen values), the contrast list with the same numbers the server checks, reset to defaults, keep as draft, publish (off while any pair fails), version history with restore.
+- `<link rel="stylesheet" href="…/public/appearance.css">` in the officer, citizen and field `index.html`; `--font-size-base` token (15 px classic, 15.5 px nothi/poth, 17 px "large"); per-font loaders (`src/shared/style/fonts/loaders.ts`) replace the two per-style font modules, and a font a published look names is fetched on demand.
+- `make check-theme` (in `make ci`): `scripts/check_theme_defaults.py` fails when the server's built-in values differ from the palettes in `tokens.css`.
+- Tests: `backend/apps/core/tests/test_x122_themes.py` (57 with X12.1's), `frontend/src/features/appearance/appearance.test.tsx`, `e2e/appearance-editor.spec.ts`.
+
+### Review (in-session `phase-reviewer`, no high findings)
+- Fixed: a trailing newline passed the hex check (`fullmatch` now); three readability pairs were missing; two administrators publishing at once could end in a 500 (per-style advisory lock); a publish froze the whole look (now only differences are stored); a reader racing a publish could cache the old CSS for an hour (60 s limit); the ratio was rounded before the decision; one unreadable stored row would have broken everyone's stylesheet (skipped and logged); `?draft=` needs a signed-in author; restore is noted in the audit row. `appearance.manage` is an action permission so the read-only auditor does not get it.
+- Left, recorded: arrow-key movement on the two radio-style button rows (Tab and Enter work); the Logo tab links to the settings hub, not the city page.
+
+### Changed
+- Existing tests moved with their rule: permission count 163 → 165, the public-endpoint list in `test_x101_rbac.py` (one more public path), and `test_x121_appearance.py` / `style.test.ts` expect the new `fonts` key of the public appearance payload.
+
+### Database (migrations: core/0019_x122_appearance_theme)
+
+### Docs
+- `docs/UI_GUIDE.md` §1a, ADR-X105, `MANUALS.md` §24, `docs/API.md`, `docs/RBAC.md`, `DATABASE.md` (generated).
+
+### Known gaps
+- The public homepage does not link `appearance.css` (it has its own variables until X12.6).
+- The stylesheet is revalidated by the browser on each load (ETag), not cached by nginx: a 304 is cheap, and a publish is seen at once.
+- The "Logo and images" tab only points to the city identity settings; there is no second logo editor.
+- Dark variants of nothi and poth stay a follow-up.
+
+### Manual tests (for the human)
+- Recolour *Path*, publish, open a second browser: the new colours show. Try a pale text colour: publish stays off. Result: _pending_.
+
 ## [X12.1] — 2026-12-11 — Style framework: classic, nothi, poth
 
 ### Added
