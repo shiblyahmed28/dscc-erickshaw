@@ -487,6 +487,19 @@ export async function issueFromInspection(
   page: Page,
   app: { id: string; no: string },
 ): Promise<string> {
+  await reachFinalApproval(page, app)
+  await approveTask(page, app.no, 'cro', {
+    comment: 'ok',
+  })
+  return waitForRegistration(page, app)
+}
+
+/** From an open inspection stage to the CRO's final approval (X12.5): the inspection, countersign,
+ * registration fee, DSCC verification and the garage are done; the CRO task is the one left. */
+export async function reachFinalApproval(
+  page: Page,
+  app: { id: string; no: string },
+): Promise<void> {
   const { vehicle_id } = await applicationDetail(page, app.id)
   const started = (
     await apiJson(page, 'POST', '/compliance/inspections/', {
@@ -533,9 +546,9 @@ export async function issueFromInspection(
   await approveTask(page, app.no, 'officer')
   await waitForState(page, app.id, 'AWAITING_FINAL_APPROVAL')
   await approveGarage(page, app.id)
-  await approveTask(page, app.no, 'cro', {
-    comment: 'ok',
-  })
+}
+
+async function waitForRegistration(page: Page, app: { id: string; no: string }): Promise<string> {
   let id = ''
   await expect
     .poll(

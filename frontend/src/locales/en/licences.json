@@ -232,5 +232,6 @@
     "number": "Permit no.",
     "validUntil": "Permit valid until",
     "closedBy": "The permit was closed when the driving licence was issued."
-  }
+  },
+  "remaining": "{{n}} days left"
 }

@@ -13,8 +13,8 @@ from apps.finance.models import Invoice
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration, VehicleGarage
 from apps.geo.models import Garage, OpZone, Ward
-from apps.workflow.enums import ISSUED_STATES
-from apps.workflow.models import Application, ApprovalTask
+from apps.workflow.enums import ISSUED_STATES, OPEN_TASK_STATUSES
+from apps.workflow.models import Application, ApprovalPolicy, ApprovalStep, ApprovalTask
 
 from . import selectors
 from .filters import Filters
@@ -227,7 +227,7 @@ def activity(
 # ------------------------------------------------------------------ pipeline
 
 
-def pipeline(user: Any, f: Filters) -> dict[str, Any]:
+def pipeline(user: Any, f: Filters, service: str = "") -> dict[str, Any]:
     """Applications submitted in the period and how far they got: documents verified (reviewer
     step approved), inspected (inspector), countersigned (Traffic Division), issued."""
     apps = selectors.application_qs(user, f).filter(
@@ -250,7 +250,63 @@ def pipeline(user: Any, f: Filters) -> dict[str, Any]:
         "filters": f.as_dict(),
         "stages": [{"stage": s, "count": c} for s, c in stages],
         "note": "Counts follow the default approval policy (reviewer, inspector, traffic countersigner).",
+        **transit(user, f, service),
     }
+
+
+def transit(user: Any, f: Filters, service: str) -> dict[str, Any]:
+    """The transit line of one service (X12.5): the steps of its all-zones policy, the open tasks
+    waiting at each (applications in the user's scope) and the mean days they have waited.
+    ``services`` lists every service with an active policy and its open tasks, so the screen can
+    offer the ones that have work."""
+    today = timezone.localdate()
+    pending = ApprovalTask.objects.filter(
+        status__in=OPEN_TASK_STATUSES, application__in=selectors.application_qs(user, f)
+    )
+    open_by_type = dict(
+        pending.values_list("application__type")
+        .annotate(n=Count("pk"))
+        .values_list("application__type", "n")
+    )
+    types = list(
+        ApprovalPolicy.objects.filter(is_active=True, op_zone__isnull=True)
+        .order_by("application_type")
+        .values_list("application_type", flat=True)
+        .distinct()
+    )
+    services: list[dict[str, Any]] = [{"code": t, "open": open_by_type.get(t, 0)} for t in types]
+    chosen = service if service in types else ""
+    if not chosen and services:
+        chosen = str(max(services, key=lambda s: int(s["open"]))["code"])
+    if not chosen:
+        return {"services": services, "service": "", "steps": []}
+    names: dict[int, tuple[str, str]] = {}
+    for step in ApprovalStep.objects.filter(
+        policy__application_type=chosen, policy__is_active=True, policy__op_zone__isnull=True
+    ).order_by("step_no", "created_at"):
+        names.setdefault(step.step_no, (step.name_bn, step.name_en))
+    waiting: dict[int, list[int]] = {}
+    for no, bn, en, since in pending.filter(application__type=chosen).values_list(
+        "step__step_no", "step__name_bn", "step__name_en", "activated_on"
+    ):
+        names.setdefault(no, (bn, en))  # a zone policy's step the all-zones one does not have
+        waiting.setdefault(no, []).append(max(0, (today - since).days))
+    steps: list[dict[str, Any]] = []
+    for no in sorted(names):
+        days = waiting.get(no, [])
+        steps.append(
+            {
+                "step_no": no,
+                "name_bn": names[no][0],
+                "name_en": names[no][1],
+                "count": len(days),
+                "avg_wait_days": round(sum(days) / len(days), 1) if days else 0,
+            }
+        )
+    busiest = max(steps, key=lambda s: int(s["count"]), default=None)
+    for s in steps:
+        s["busiest"] = bool(busiest and busiest["count"] > 0 and s is busiest)
+    return {"services": services, "service": chosen, "steps": steps}
 
 
 # ------------------------------------------------------------------ zone page

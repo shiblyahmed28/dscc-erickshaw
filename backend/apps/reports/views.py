@@ -169,12 +169,22 @@ class ActivityView(_Dashboard):
 
 
 class PipelineView(_Dashboard):
-    @extend_schema(parameters=[FilterParams], responses={200: dict})
+    @extend_schema(
+        parameters=[
+            FilterParams,
+            OpenApiParameter("service", str, description="application type for the transit line"),
+        ],
+        responses={200: dict},
+    )
     def get(self, request: Request) -> Response:
         f = _filters(request)
+        service = request.query_params.get("service", "")[:20]
         return Response(
             cache.cached(
-                _user(request), "pipeline", f.key(), lambda: dashboard.pipeline(_user(request), f)
+                _user(request),
+                "pipeline",
+                f"{f.key()}|{service}",
+                lambda: dashboard.pipeline(_user(request), f, service),
             )
         )
 

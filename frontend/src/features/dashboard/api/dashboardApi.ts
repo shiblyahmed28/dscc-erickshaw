@@ -49,10 +49,13 @@ export function useTrend(
   })
 }
 
-export function usePipeline(query: string) {
+export function usePipeline(query: string, service = '') {
   return useQuery({
-    queryKey: ['dashboard', 'pipeline', query],
-    queryFn: () => apiFetch<Pipeline>(`${ROOT}/pipeline/?${query}`),
+    queryKey: ['dashboard', 'pipeline', query, service],
+    queryFn: () =>
+      apiFetch<Pipeline>(
+        `${ROOT}/pipeline/?${query}${service ? `${query ? '&' : ''}service=${encodeURIComponent(service)}` : ''}`,
+      ),
     placeholderData: keepPreviousData,
     ...live,
   })

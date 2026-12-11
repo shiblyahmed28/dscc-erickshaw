@@ -577,5 +577,15 @@
   "nothi": {
     "stamp": "Step {{n}} of {{m}}",
     "noNotes": "No notes yet."
+  },
+  "poth": {
+    "facet": {
+      "title": "Filters",
+      "button": "Filter",
+      "any": "All",
+      "applied": "Applied filters",
+      "remove": "Remove",
+      "columns": "Columns"
+    }
   }
 }

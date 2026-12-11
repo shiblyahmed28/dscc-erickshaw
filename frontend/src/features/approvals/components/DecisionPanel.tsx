@@ -174,14 +174,19 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
       ) : null}
 
       <div role="group" aria-label={t('panel.title')} className="flex flex-wrap gap-2">
-        <Button disabled={act.isPending} onClick={() => setMode('approve')}>
-          {/* nothi calls the approving move "sign and send" (X12.4); it is the same action */}
-          {style === 'nothi' ? t('panel.signSend') : t('panel.approve')}
+        <Button data-action="approve" disabled={act.isPending} onClick={() => setMode('approve')}>
+          {/* nothi calls the approving move "sign and send" (X12.4) and poth "approve and send"
+              (X12.5); it is the same action */}
+          {style === 'nothi'
+            ? t('panel.signSend')
+            : style === 'poth'
+              ? t('panel.approveSend')
+              : t('panel.approve')}
         </Button>
-        <Button variant="outline" onClick={() => setMode('reject')}>
+        <Button data-action="reject" variant="outline" onClick={() => setMode('reject')}>
           {t('panel.reject')}
         </Button>
-        <Button variant="outline" onClick={() => setMode('return')}>
+        <Button data-action="return" variant="outline" onClick={() => setMode('return')}>
           {t('panel.return')}
         </Button>
         <Button variant="outline" onClick={() => setMode('clarify')}>

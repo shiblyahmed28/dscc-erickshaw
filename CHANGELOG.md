@@ -13,6 +13,30 @@ Entry template:
 ### Known gaps
 ```
 
+## [X12.5] — 2026-12-12 — Poth officer screens
+
+### Added
+- **Path dashboard** (`features/poth/`, `DashboardPage` branch): a crumb with the weekday and date, a greeting for the Dhaka time of day, the filter bar, a **StatRow** (the officer's own work in the signal colour, then registered, eligible and in review: the same numbers and drill-downs as `KpiRow` through `kpiItems`, a sparkline on registered), sub-tabs (today, pipeline, zones, collections), **"আবেদনের পথ"** (the steps of one service as the stations of a transit line, waiting count over each, mean wait under it, the busiest station yellow with a flag; a station opens the inbox at that step; vertical below 700 px), the officer's top five tasks and one line per zone.
+- **Split inbox** (`PothInbox`, `TaskPane`, `/approvals` under poth): the list on the left (chips আমার / দেরি / আজ / নেওয়া যায় / সব with counts, search, items with age, number, zone dot, service and step), the selected task on the right without a page change, with a mini transit line, the review page's own panels (`RegistrationAreaPanel`, `ApplicationSections`, `Documents`, `ApplicantChecks`, history) and a **bar that stays in view** that holds the existing `DecisionPanel` (or `HandoverPanel` at the handover gate). The choice is in the URL (`?selected=<task>&view=&type=&step=&q=&page=`). Keys: **J / K** next and previous, **A** approve, **R** return; they press the bar's own buttons (`data-action`), never fire while typing, with a modifier, or while a dialog is open. Below 1000 px the list and the detail take turns, with a back button. A task that leaves the list moves the selection on by itself. The approving button reads "অনুমোদন করে পাঠান".
+- **Registers with facets** (vehicles, owners, drivers, licences): a facet column with the number of rows each choice would give, chips of what is applied (✕ takes one off), status tabs with counts, a sticky table header, a column chooser kept in the browser (`DataTable` `hiddenColumns`), the licence's remaining-days bar (red at 7 days or less), and on a phone a "ফিল্টার" sheet. A facet sets the page's own filter state, so the query is the form's (tests compare them).
+- **API (read only):** `GET /workflow/approval-tasks/?step=<n>`; `GET /reports/pipeline/?service=<TYPE>` adds `services` (the policies with open work), `service` and `steps` (count, mean wait, busiest), scoped like the rest of the pipeline and cached per service.
+- Tests: `features/poth/poth.test.tsx` (keys, dates, StatRow = KpiRow, transit line and its link, split inbox URL, keys and stacking, facets and counts, the vehicles facet query), backend `test_approval_api.py` (step filter, transit line counts and scope), `e2e/style/poth-process.spec.ts` (two applications approved from the inbox with the keyboard; a register filtered by a facet). `workflow-helpers.reachFinalApproval` (split out of `issueFromInspection`).
+
+### Changed
+- `DecisionPanel`: buttons carry `data-action` (approve, reject, return) and the approving label differs under poth. `Documents` and `ApplicantChecks` moved from `TaskReviewPage` into `ReviewPanels` (no change on screen).
+
+### Bugs
+- Found by the new test and fixed before commit: the vehicles page used `digits` before it was defined (a crash under poth only).
+
+### Docs
+- `docs/UI_GUIDE.md` §1a, ADR-X108, `MANUALS.md` §26, `docs/API.md` (regenerated).
+
+### Gaps
+- Profiles and reports get the poth panels through CSS only (definition lists, sticky bar); no new layouts. New gate pairs for the X12.5 colours (zone lines, yellow on the dark bar) are not in the contrast gate yet. Facet counts are one request per choice (zones, wards): fine for the current masters, a counting endpoint is the follow-up if a list grows past a few dozen choices. The independent ★ review is owed at the end of X12.
+
+### Manual tests
+- Open `…/officer/?ui=poth`, check the dashboard numbers against `?ui=classic`, click the busiest station, work through two tasks with J, K, A, R, resize below 1000 px, filter the vehicle register with the facets and compare with the classic form. Result: pending (human).
+
 ## [X12.4] — 2026-12-12 — Nothi officer screens
 
 ### Added

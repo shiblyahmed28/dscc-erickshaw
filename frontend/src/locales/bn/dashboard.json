@@ -190,5 +190,45 @@
       "none": "এখনও সংখ্যা নেই।",
       "registrations": "নতুন নিবন্ধন, শেষ ১৪ দিন"
     }
+  },
+  "poth": {
+    "greeting": {
+      "morning": "শুভ সকাল, {{name}}",
+      "noon": "শুভ অপরাহ্ন, {{name}}",
+      "evening": "শুভ সন্ধ্যা, {{name}}",
+      "night": "রাত হয়েছে, {{name}}"
+    },
+    "tabs": {
+      "label": "ড্যাশবোর্ডের অংশ",
+      "today": "আজ",
+      "pipeline": "পাইপলাইন",
+      "zones": "অঞ্চল",
+      "collections": "আদায়"
+    },
+    "stat": {
+      "mine": "আপনার কাজ",
+      "overdue_one": "{{n}}টি দেরি",
+      "overdue_other": "{{n}}টি দেরি"
+    },
+    "transit": {
+      "title": "আবেদনের পথ",
+      "service": "সেবা",
+      "none": "দেখানোর মতো ধাপ নেই।",
+      "waiting_one": "{{n}}টি অপেক্ষায়",
+      "waiting_other": "{{n}}টি অপেক্ষায়",
+      "avg": "গড় অপেক্ষা {{n}} দিন",
+      "busiest": "সবচেয়ে বেশি জমে আছে"
+    },
+    "tasks": {
+      "title": "আপনার কাজ",
+      "age_one": "{{n}} দিন",
+      "age_other": "{{n}} দিন"
+    },
+    "zones": {
+      "title": "অঞ্চল লাইন"
+    },
+    "collections": {
+      "none": "আদায় দেখতে রাজস্বের অনুমতি লাগে।"
+    }
   }
 }

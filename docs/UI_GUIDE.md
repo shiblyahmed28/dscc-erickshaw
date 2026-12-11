@@ -79,7 +79,7 @@ Fonts are self-hosted (`@fontsource` packages) and loaded by a dynamic import on
 
 **The switch** ("Look: Classic · City File · Path", `UiStyleSwitch`, each with a small picture): officers open it from the palette button beside their name in the header (`StyleButton`); citizens find it in the footer and on the profile page (`CitizenStyleSwitch`, only when signed in). It is not shown when users may not choose or only one style is on offer.
 
-**Layouts** (sidebar, top bars, citizen and field shells, dashboard, details) are still the classic ones in all three styles; X12.3 onwards add the style's own. Dark variants of nothi and poth are a follow-up.
+**Poth officer screens (X12.5).** `features/poth/`: `PothDashboard` (StatRow, `TransitLine`, `MyTasks`, `ZoneLines`), `PothInbox` + `TaskPane` (split view; `?selected=` in the URL; keys J K A R from `shortcuts.ts`; the bar is `data-slot="action-bar"` and its buttons `data-action`), `FacetShell` (facet column, chips, phone sheet) with `useFacetCounts` (one `page_size=1` request per choice, the other filters kept) and `useHiddenColumns`. Facets write the page's own filter state; never give a facet a query of its own. **Layouts** (sidebar, top bars, citizen and field shells, dashboard, details) are still the classic ones in all three styles; X12.3 onwards add the style's own. Dark variants of nothi and poth are a follow-up.
 
 ## 1b. The public homepage's theme (H1)
 

@@ -11,6 +11,8 @@ import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { useUiStyle } from '@/shared/style/context'
+import { PothInbox } from '@/features/poth/PothInbox'
 import { EMPTY_TASK_FILTERS, useTaskCounts, useTasks, type TaskFilters } from '../api/approvalApi'
 import { SlaChip } from '../components/SlaChip'
 import type { TaskView } from '../types'
@@ -33,7 +35,7 @@ const TYPES = [
 ]
 
 /** `/approvals`: my tasks, tasks I could take, and (with `approval.view_all`) every task. */
-export default function InboxPage() {
+function ClassicInbox() {
   const { t } = useTranslation('approvals')
   const { t: ta } = useTranslation('applications')
   const lang = useLang()
@@ -179,4 +181,10 @@ export default function InboxPage() {
       ) : null}
     </div>
   )
+}
+
+/** `/approvals`: the classic list, or the Path split inbox (X12.5). */
+export default function InboxPage() {
+  const { style } = useUiStyle()
+  return style === 'poth' ? <PothInbox /> : <ClassicInbox />
 }

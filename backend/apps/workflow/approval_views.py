@@ -5,13 +5,14 @@ Inbox and task detail need ``page.approvals``; deciding needs ``approval.act``; 
 ``settings.policies_manage`` (write). A task outside the officer's zone is a 404.
 """
 
+from datetime import date
 from typing import Any, cast
 
 from django.db.models import Q, QuerySet
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -21,6 +22,7 @@ from apps.iam.models import User
 
 from . import approval_policies, approval_selectors, approvals, fitness
 from . import approval_serializers as ser
+from .enums import OPEN_TASK_STATUSES
 from .models import ApprovalPolicy, ApprovalTask
 
 
@@ -73,13 +75,28 @@ class ApprovalTaskViewSet(
             _user(self.request), view if view in ("mine", "unclaimed", "all") else "mine"
         )
         if state := p.get("state"):
-            qs = qs.filter(status=state)
+            # X12.5: "OPEN" is the Path inbox's "all": tasks still waiting (pending, escalated)
+            qs = (
+                qs.filter(status__in=OPEN_TASK_STATUSES)
+                if state == "OPEN"
+                else qs.filter(status=state)
+            )
+        if due := p.get("due_on", "").strip():
+            try:
+                qs = qs.filter(due_on=date.fromisoformat(due))
+            except ValueError:
+                raise ValidationError({"due_on": "a date, YYYY-MM-DD"}) from None
         if sla := p.get("sla"):
             qs = qs.filter(sla_state=sla)
         if zone := p.get("zone"):
             qs = qs.filter(application__op_zone__code=zone)
         if kind := p.get("type"):
             qs = qs.filter(application__type=kind)
+        if step := p.get("step", "").strip():
+            # X12.5: a station of the transit line opens the inbox at that step
+            if not (step.isascii() and step.isdigit()):
+                raise ValidationError({"step": "a step number"})
+            qs = qs.filter(step__step_no=int(step))
         if q := p.get("q", "").strip():
             qs = qs.filter(
                 Q(application__application_no__icontains=q)
@@ -102,10 +119,14 @@ class ApprovalTaskViewSet(
     @extend_schema(
         parameters=[
             OpenApiParameter("view", str, description="mine | unclaimed | all"),
-            OpenApiParameter("state", str),
+            OpenApiParameter(
+                "state", str, description="a status, or OPEN for pending and escalated"
+            ),
+            OpenApiParameter("due_on", str, description="a date, YYYY-MM-DD"),
             OpenApiParameter("sla", str, description="GREEN | AMBER | RED"),
             OpenApiParameter("zone", str, description="zone code"),
             OpenApiParameter("type", str, description="application type"),
+            OpenApiParameter("step", int, description="step number of the task's step"),
             OpenApiParameter("q", str),
         ]
     )

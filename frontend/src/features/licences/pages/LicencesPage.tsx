@@ -5,6 +5,9 @@ import { Field, selectClass } from '@/features/iam/components/fields'
 import { useWards } from '@/features/geo/api/geoApi'
 import { FilterSentence } from '@/features/nothi/FilterSentence'
 import { useUiStyle } from '@/shared/style/context'
+import { FacetShell, type FacetGroup } from '@/features/poth/FacetShell'
+import { useFacetCounts } from '@/features/poth/useFacetCounts'
+import { daysLeft } from '@/features/poth/lib'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -27,6 +30,28 @@ const EXPIRING = ['7', '30', '60', '90']
 const PAGE_SIZE = 25 // the API's default page size (core/pagination.py)
 const EMPTY: LicenceFilters = { kind: '', status: '', ward: '', expiring: '', q: '', page: 1 }
 
+/** The days a licence has left as a bar: red at 7 days or fewer (X12.5, Path). */
+function RemainingBar({ days }: { days: number }) {
+  const { t } = useTranslation('licences')
+  const lang = useLang()
+  const width = Math.max(0, Math.min(100, (days / 365) * 100))
+  return (
+    <span
+      role="img"
+      aria-label={t('remaining', { n: formatNumber(Math.max(0, days), lang) })}
+      data-slot="remaining"
+      className="mt-1 block h-1.5 w-24 rounded-full bg-soft"
+    >
+      <i
+        className={
+          days <= 7 ? 'block h-full rounded-full bg-accent' : 'block h-full rounded-full bg-ink'
+        }
+        style={{ width: `${width}%` }}
+      />
+    </span>
+  )
+}
+
 /** Every licence of every module (X3.1): filters kind, status, ward and "ending within". */
 export default function LicencesPage() {
   const { t } = useTranslation('licences')
@@ -38,14 +63,171 @@ export default function LicencesPage() {
   const [text, setText] = useState('')
   const wards = useWards()
   const q = useLicences(filters)
+  const poth = style === 'poth'
   const set = (key: keyof LicenceFilters, value: string) =>
     setFilters((f) => ({ ...f, [key]: value, page: 1 }))
   const pick = (bn: string, en: string) => (lang === 'bn' ? bn : en || bn)
+  const counts = useFacetCounts(
+    '/licensing/licences/',
+    {
+      kind: filters.kind,
+      status: filters.status,
+      ward: filters.ward,
+      expiring: filters.expiring,
+      q: filters.q,
+    },
+    [
+      { key: 'kind', values: [...LICENCE_KINDS] },
+      { key: 'status', values: [...LICENCE_STATUSES] },
+      { key: 'expiring', values: EXPIRING },
+    ],
+    poth,
+  )
+  const groups: FacetGroup[] = [
+    {
+      key: 'kind',
+      label: t('filters.kind'),
+      value: filters.kind,
+      onChange: (v) => set('kind', v),
+      options: LICENCE_KINDS.map((k) => ({
+        value: k,
+        label: t(`kinds.${k}`),
+        count: counts[`kind:${k}`],
+      })),
+    },
+    {
+      key: 'status',
+      label: t('filters.status'),
+      value: filters.status,
+      onChange: (v) => set('status', v),
+      options: LICENCE_STATUSES.map((s) => ({
+        value: s,
+        label: t(`statuses.${s}`),
+        count: counts[`status:${s}`],
+      })),
+    },
+    {
+      key: 'expiring',
+      label: t('filters.expiring'),
+      value: filters.expiring,
+      onChange: (v) => set('expiring', v),
+      options: EXPIRING.map((d) => ({
+        value: d,
+        label: t('filters.days', { n: formatNumber(Number(d), lang) }),
+        count: counts[`expiring:${d}`],
+      })),
+    },
+    {
+      key: 'ward',
+      label: t('filters.ward'),
+      value: filters.ward,
+      onChange: (v) => set('ward', v),
+      options: (wards.data ?? []).map((w) => ({ value: w.id, label: pick(w.name_bn, w.name_en) })),
+    },
+  ]
+
+  const results = q.isLoading ? (
+    <LoadingState />
+  ) : q.isError || !q.data ? (
+    <ErrorState
+      message={q.isError ? apiError(q.error) : t('loadFailed')}
+      onRetry={() => void q.refetch()}
+    />
+  ) : q.data.results.length === 0 ? (
+    <EmptyState title={t('noneFound')} />
+  ) : (
+    <>
+      <div className="overflow-x-auto rounded-xl border border-line">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="bg-surface text-start">
+              {(
+                ['number', 'kind', 'holder', 'subject', 'ward', 'status', 'validUntil'] as const
+              ).map((c) => (
+                <th key={c} scope="col" className="p-2 text-start">
+                  {t(`col.${c}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {q.data.results.map((l) => (
+              <tr key={l.id} className="border-t border-line hover:bg-soft">
+                <td className="p-2 font-mono">
+                  <Link
+                    to={`/licences/${l.id}`}
+                    className="inline-block min-h-11 content-center underline"
+                  >
+                    {l.licence_no}
+                  </Link>
+                </td>
+                <td className="p-2">{t(`kinds.${l.kind}`)}</td>
+                <td className="p-2">{pick(l.holder.bn, l.holder.en)}</td>
+                <td className="p-2">{pick(l.subject.bn, l.subject.en) || '—'}</td>
+                <td className="p-2">{l.ward_name ? pick(l.ward_name.bn, l.ward_name.en) : '—'}</td>
+                <td className="p-2">
+                  <StatusChip variant={LICENCE_STATUS_VARIANT[l.status]}>
+                    {t(`statuses.${l.status}`)}
+                  </StatusChip>
+                </td>
+                <td className="p-2">
+                  {l.valid_until ? formatDate(l.valid_until, lang) : t('field.followsCompany')}
+                  {poth && l.valid_until ? <RemainingBar days={daysLeft(l.valid_until)} /> : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="m-0 text-sm text-muted">
+          {t('count', { n: formatNumber(q.data.count, lang) })}
+        </p>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={filters.page <= 1}
+            onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}
+          >
+            {tc('table.previous')}
+          </Button>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={filters.page * PAGE_SIZE >= q.data.count}
+            onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))}
+          >
+            {tc('table.next')}
+          </Button>
+        </div>
+      </div>
+    </>
+  )
 
   return (
     <div className="grid gap-4">
       <PageHeader title={t('title')} />
-      {style === 'nothi' ? (
+      {poth ? (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          data-slot="register-search"
+          onSubmit={(e) => {
+            e.preventDefault()
+            set('q', text.trim())
+          }}
+        >
+          <input
+            type="search"
+            aria-label={t('filters.q')}
+            placeholder={t('filters.q')}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            className="min-h-11 min-w-0 flex-1 rounded-[var(--radius)] border border-line-strong bg-surface px-3"
+          />
+          <Button type="submit">{t('filters.apply')}</Button>
+        </form>
+      ) : style === 'nothi' ? (
         <FilterSentence
           lead={t('filters.sentence.lead')}
           applyLabel={t('filters.apply')}
@@ -199,85 +381,7 @@ export default function LicencesPage() {
         </form>
       )}
 
-      {q.isLoading ? (
-        <LoadingState />
-      ) : q.isError || !q.data ? (
-        <ErrorState
-          message={q.isError ? apiError(q.error) : t('loadFailed')}
-          onRetry={() => void q.refetch()}
-        />
-      ) : q.data.results.length === 0 ? (
-        <EmptyState title={t('noneFound')} />
-      ) : (
-        <>
-          <div className="overflow-x-auto rounded-xl border border-line">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="bg-surface text-start">
-                  {(
-                    ['number', 'kind', 'holder', 'subject', 'ward', 'status', 'validUntil'] as const
-                  ).map((c) => (
-                    <th key={c} scope="col" className="p-2 text-start">
-                      {t(`col.${c}`)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {q.data.results.map((l) => (
-                  <tr key={l.id} className="border-t border-line hover:bg-soft">
-                    <td className="p-2 font-mono">
-                      <Link
-                        to={`/licences/${l.id}`}
-                        className="inline-block min-h-11 content-center underline"
-                      >
-                        {l.licence_no}
-                      </Link>
-                    </td>
-                    <td className="p-2">{t(`kinds.${l.kind}`)}</td>
-                    <td className="p-2">{pick(l.holder.bn, l.holder.en)}</td>
-                    <td className="p-2">{pick(l.subject.bn, l.subject.en) || '—'}</td>
-                    <td className="p-2">
-                      {l.ward_name ? pick(l.ward_name.bn, l.ward_name.en) : '—'}
-                    </td>
-                    <td className="p-2">
-                      <StatusChip variant={LICENCE_STATUS_VARIANT[l.status]}>
-                        {t(`statuses.${l.status}`)}
-                      </StatusChip>
-                    </td>
-                    <td className="p-2">
-                      {l.valid_until ? formatDate(l.valid_until, lang) : t('field.followsCompany')}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="m-0 text-sm text-muted">
-              {t('count', { n: formatNumber(q.data.count, lang) })}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                className="min-h-11"
-                disabled={filters.page <= 1}
-                onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}
-              >
-                {tc('table.previous')}
-              </Button>
-              <Button
-                variant="outline"
-                className="min-h-11"
-                disabled={filters.page * PAGE_SIZE >= q.data.count}
-                onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))}
-              >
-                {tc('table.next')}
-              </Button>
-            </div>
-          </div>
-        </>
-      )}
+      {poth ? <FacetShell groups={groups}>{results}</FacetShell> : results}
     </div>
   )
 }

@@ -50,6 +50,7 @@
     "waitingAnswer": "Waiting for the applicant's answer to: {{question}}",
     "approve": "Approve",
     "signSend": "Sign and send",
+    "approveSend": "Approve and send",
     "reject": "Reject",
     "return": "Return for correction",
     "clarify": "Ask the applicant",
@@ -308,5 +309,30 @@
       "progress": "Progress"
     },
     "decision": "Decision"
+  },
+  "poth": {
+    "list": "Tasks",
+    "pick": "Pick a task from the list.",
+    "back": "Back to the list",
+    "openFull": "Open the full page",
+    "steps": "Steps of this application",
+    "keys": "Keys: J next · K previous · A approve · R return",
+    "licenceNote": "A licence application is decided on its own page.",
+    "submitted": "submitted {{when}}",
+    "channel": {
+      "COUNTER": "Counter",
+      "ONLINE": "Online"
+    },
+    "chip": {
+      "mine": "Mine",
+      "overdue": "Overdue",
+      "today": "Today",
+      "unclaimed": "Open to take",
+      "all": "All"
+    },
+    "age_one": "{{n}} day",
+    "age_other": "{{n}} days",
+    "stepChip": "Step {{n}}",
+    "clear": "Clear"
   }
 }

@@ -23,6 +23,8 @@ interface Props<T extends RowData> {
   onPageChange?: (page: number) => void
   emptyTitle?: string
   className?: string
+  /** Ids of columns the user has hidden (the Path register's column chooser). */
+  hiddenColumns?: string[]
 }
 
 export function DataTable<T extends RowData>({
@@ -38,12 +40,15 @@ export function DataTable<T extends RowData>({
   onPageChange,
   emptyTitle,
   className,
+  hiddenColumns,
 }: Props<T>) {
   const { t } = useTranslation('common')
   const lang = useLang()
   const table = useTable<DataTableFeatures, T>({
     features: dataTableFeatures,
-    columns,
+    columns: hiddenColumns?.length
+      ? columns.filter((c) => !hiddenColumns.includes(String(c.id)))
+      : columns,
     data,
     getRowId,
   })

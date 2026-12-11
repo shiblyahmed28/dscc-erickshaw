@@ -34631,6 +34631,8 @@ export interface operations {
                  *     * `custom` - custom
                  */
                 period?: "today" | "7d" | "30d" | "month" | "fy" | "custom";
+                /** @description application type for the transit line */
+                service?: string;
                 /** @description the row's own status */
                 status?: string;
                 to?: string;
@@ -35669,6 +35671,8 @@ export interface operations {
     workflow_approval_tasks_list: {
         parameters: {
             query?: {
+                /** @description a date, YYYY-MM-DD */
+                due_on?: string;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
                 /** @description A page number within the paginated result set. */
@@ -35680,7 +35684,10 @@ export interface operations {
                 search?: string;
                 /** @description GREEN | AMBER | RED */
                 sla?: string;
+                /** @description a status, or OPEN for pending and escalated */
                 state?: string;
+                /** @description step number of the task's step */
+                step?: number;
                 /** @description application type */
                 type?: string;
                 /** @description mine | unclaimed | all */

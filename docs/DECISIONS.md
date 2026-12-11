@@ -2575,6 +2575,14 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A style removed from the list disappears from the switch and users who had it fall back to the default without any data change. Adding a fourth style means: its id in `UI_STYLES` (backend and `styles.ts`), a token block, a font module, a locale name and a preview picture.
 
+## ADR-X108 — The Path inbox is a split view over the same panels; the numbers behind it are the existing queries (2026-12-12)
+
+**Context.** X12.5 needs a list-and-detail inbox, a transit line of the pipeline and registers with facets, without a new action, permission or data rule.
+
+**Decision.** `InboxPage` is a wrapper (classic list or `PothInbox`). The detail (`TaskPane`) reuses the review page's panels and wraps the existing `DecisionPanel` / `HandoverPanel`; the keys press that panel's own buttons (`data-action`), so a move the API refuses is refused the same way. The state is in the URL. The transit line comes from `GET /reports/pipeline/?service=`, which adds per-step counts to the pipeline (scoped through `selectors.application_qs`, cached per service) and the inbox gained a read-only `step` filter; no write path changed. A facet writes the page's own filter state and its counts are `page_size=1` requests of the same list with the other filters kept, so a count is always the list's own number.
+
+**Consequences.** No new permission. One request per facet choice: acceptable for zones, wards, statuses; a counting endpoint is the follow-up if a facet grows long.
+
 ## ADR-X107 — Nothi screens are branches on the style, with shared data and unchanged actions (2026-12-12)
 
 **Context.** X12.4 sets the officer dashboard, the review and application files and the register filters in the nothi look. The prompt allows per-style JSX only for named pages, and forbids new actions or changed business logic.

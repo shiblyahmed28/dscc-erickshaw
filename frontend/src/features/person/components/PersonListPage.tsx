@@ -14,6 +14,9 @@ import { useLang } from '@/shared/i18n/useLang'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { FilterSentence } from '@/features/nothi/FilterSentence'
 import { useUiStyle } from '@/shared/style/context'
+import { FacetShell, type FacetGroup } from '@/features/poth/FacetShell'
+import { columnChoices, useHiddenColumns } from '@/features/poth/useHiddenColumns'
+import { useFacetCounts } from '@/features/poth/useFacetCounts'
 import { EMPTY_FILTERS, PAGE_SIZE, usePersonList, type PersonFilters } from '../api/personApi'
 import type { DriverRow, NidVerifyStatus, PersonRow } from '../types'
 
@@ -37,6 +40,50 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
   const [draft, setDraft] = useState<PersonFilters>(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
   const q = usePersonList<DriverRow>(kind, filters, page)
+  const poth = style === 'poth'
+  const [hidden, setHidden] = useHiddenColumns(kind)
+  const STATUSES = ['UNVERIFIED', 'MANUAL_VERIFIED', 'API_VERIFIED', 'FAILED'] as const
+  const counts = useFacetCounts(
+    `/person/${kind}/`,
+    { q: filters.q, verify_status: filters.verify_status, over_limit: filters.over_limit ?? '' },
+    [
+      { key: 'verify_status', values: [...STATUSES] },
+      ...(kind === 'owners' ? [{ key: 'over_limit', values: ['true'] }] : []),
+    ],
+    poth,
+  )
+  const facet = (patch: Partial<PersonFilters>) => {
+    setFilters((f) => ({ ...f, ...patch }))
+    setDraft((d) => ({ ...d, ...patch }))
+    setPage(1)
+  }
+  const groups: FacetGroup[] = [
+    {
+      key: 'verify_status',
+      label: t('list.sentence.status'),
+      value: filters.verify_status,
+      onChange: (value) => facet({ verify_status: value as PersonFilters['verify_status'] }),
+      options: STATUSES.map((s) => ({
+        value: s,
+        label: t(`status.${s}`),
+        count: counts[`verify_status:${s}`],
+      })),
+    },
+    ...(kind === 'owners'
+      ? [
+          {
+            key: 'over_limit',
+            label: t('list.overLimit'),
+            value: filters.over_limit ?? '',
+            onChange: (value: string) =>
+              facet({ over_limit: value as PersonFilters['over_limit'] }),
+            options: [
+              { value: 'true', label: t('list.overLimit'), count: counts['over_limit:true'] },
+            ],
+          },
+        ]
+      : []),
+  ]
   const digits = (v: string) => (lang === 'bn' ? toBnDigits(v) : v)
 
   const apply = (e: FormEvent) => {
@@ -117,6 +164,24 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
     }),
   ])
 
+  const table = q.isError ? (
+    <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
+  ) : (
+    <DataTable
+      hiddenColumns={poth ? hidden : undefined}
+      caption={t(`${kind}.title`)}
+      columns={columns}
+      data={(q.data?.results ?? []) as DriverRow[]}
+      getRowId={(r: PersonRow) => r.id}
+      isLoading={q.isLoading}
+      onRowClick={(r: PersonRow) => void navigate(`/${kind}/${r.id}`)}
+      page={page}
+      pageSize={PAGE_SIZE}
+      total={q.data?.count ?? 0}
+      onPageChange={setPage}
+    />
+  )
+
   return (
     <div className="grid gap-4">
       <PageHeader
@@ -134,7 +199,24 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
           ) : null
         }
       />
-      {style === 'nothi' ? (
+      {poth ? (
+        <form
+          onSubmit={apply}
+          className="flex flex-wrap items-center gap-2"
+          data-slot="register-search"
+        >
+          <input
+            type="search"
+            aria-label={t('list.search')}
+            placeholder={t('list.search')}
+            value={draft.q}
+            autoComplete="off"
+            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+            className="min-h-11 min-w-0 flex-1 rounded-[var(--radius)] border border-line-strong bg-surface px-3"
+          />
+          <Button type="submit">{t('list.searchButton')}</Button>
+        </form>
+      ) : style === 'nothi' ? (
         <FilterSentence
           lead={t('list.sentence.lead')}
           applyLabel={t('list.searchButton')}
@@ -218,21 +300,17 @@ export function PersonListPage({ kind }: { kind: 'owners' | 'drivers' }) {
           <Button type="submit">{t('list.searchButton')}</Button>
         </form>
       )}
-      {q.isError ? (
-        <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
+      {poth ? (
+        <FacetShell
+          groups={groups}
+          columns={columnChoices(columns)}
+          hidden={hidden}
+          onHidden={setHidden}
+        >
+          {table}
+        </FacetShell>
       ) : (
-        <DataTable
-          caption={t(`${kind}.title`)}
-          columns={columns}
-          data={(q.data?.results ?? []) as DriverRow[]}
-          getRowId={(r: PersonRow) => r.id}
-          isLoading={q.isLoading}
-          onRowClick={(r: PersonRow) => void navigate(`/${kind}/${r.id}`)}
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={q.data?.count ?? 0}
-          onPageChange={setPage}
-        />
+        table
       )}
     </div>
   )

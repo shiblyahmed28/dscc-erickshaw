@@ -6,6 +6,10 @@ import { Can } from '@/shared/auth/Can'
 import { useApiError } from '@/shared/api/useApiError'
 import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
+import { Section } from '@/features/applications/pages/ApplicationDetailPage'
+import { DocumentList } from '@/features/applications/components/DocumentList'
+import type { ApplicationDetail } from '@/features/applications/types'
+import { NidCheckPanel } from '@/features/person/nidCheck/NidCheckPanel'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -13,8 +17,11 @@ import {
   useChangeGarage,
   useGarageOptions,
   useRecheck,
+  useVerifyApplicant,
+  useVerifyDocument,
   type StaffTracker,
 } from '../api/approvalApi'
+import type { ApprovalTaskDetail } from '../types'
 
 const CHECK_VARIANT: Record<string, ChipVariant> = {
   PASS: 'good',
@@ -230,5 +237,111 @@ export function GarageChange({ applicationId }: { applicationId: string }) {
         </DialogContent>
       </Dialog>
     </Can>
+  )
+}
+
+export function Documents({ app, canVerify }: { app: ApplicationDetail; canVerify: boolean }) {
+  const { t } = useTranslation('approvals')
+  const { t: ta } = useTranslation('applications')
+  const apiError = useApiError()
+  const verify = useVerifyDocument(app.id)
+  const set = (docId: string, status: 'VERIFIED' | 'REJECTED') =>
+    verify.mutateAsync({ docId, status }).catch((e: unknown) => toast.error(apiError(e)))
+  return (
+    <Section title={ta('detail.documents')}>
+      {app.documents.length === 0 ? (
+        <span className="text-muted">{ta('detail.noDocs')}</span>
+      ) : (
+        <DocumentList
+          documents={app.documents}
+          extra={(d) => (
+            <>
+              <StatusChip
+                variant={
+                  d.status === 'VERIFIED'
+                    ? 'good'
+                    : d.status === 'REJECTED'
+                      ? 'critical'
+                      : 'neutral'
+                }
+              >
+                {t(`docs.${d.status}`)}
+              </StatusChip>
+              {canVerify && d.file ? (
+                <span className="ms-auto flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => void set(d.id, 'VERIFIED')}
+                  >
+                    {t('docs.verify')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="min-h-11"
+                    onClick={() => void set(d.id, 'REJECTED')}
+                  >
+                    {t('docs.reject')}
+                  </Button>
+                </span>
+              ) : null}
+            </>
+          )}
+        />
+      )}
+    </Section>
+  )
+}
+
+export function ApplicantChecks({
+  app,
+  task,
+}: {
+  app: ApplicationDetail
+  task: ApprovalTaskDetail
+}) {
+  const { t } = useTranslation('approvals')
+  const apiError = useApiError()
+  const nid = useVerifyApplicant(app.id, 'verify-nid')
+  const link = useVerifyApplicant(app.id, 'verify-link')
+  const run = (m: typeof nid, done: string) =>
+    m
+      .mutateAsync()
+      .then(() => toast.success(done))
+      .catch((e: unknown) => toast.error(apiError(e)))
+  if (!task.can_verify) return null
+  return (
+    <Section title={t('checks.title')}>
+      <div className="flex flex-wrap gap-2">
+        <Can perm="person.verify_nid">
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={nid.isPending}
+            onClick={() => void run(nid, t('checks.nidDone'))}
+          >
+            {t('checks.nid')}
+          </Button>
+        </Can>
+        {app.channel === 'ONLINE' ? (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={link.isPending}
+            onClick={() => void run(link, t('checks.linkDone'))}
+          >
+            {t('checks.link')}
+          </Button>
+        ) : null}
+      </div>
+      {app.applicant_person_id ? (
+        <NidCheckPanel
+          path={`/workflow/applications/${app.id}/nid-check/`}
+          last={app.nid_check ?? null}
+        />
+      ) : null}
+    </Section>
   )
 }

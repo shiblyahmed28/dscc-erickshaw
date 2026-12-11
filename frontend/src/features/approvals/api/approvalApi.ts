@@ -21,6 +21,12 @@ export interface TaskFilters {
   sla: '' | 'GREEN' | 'AMBER' | 'RED'
   type: string
   q: string
+  /** A step number (a station of the Path dashboard's transit line opens the inbox at it). */
+  step?: string
+  /** `OPEN` is pending and escalated (the Path inbox's "all"). */
+  state?: string
+  /** A due date, YYYY-MM-DD. */
+  due_on?: string
 }
 export const EMPTY_TASK_FILTERS: TaskFilters = { sla: '', type: '', q: '' }
 

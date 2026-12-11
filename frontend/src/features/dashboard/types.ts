@@ -83,8 +83,24 @@ export interface Trend {
   points: TrendPoint[]
 }
 
+export interface TransitStep {
+  step_no: number
+  name_bn: string
+  name_en: string
+  /** Open tasks waiting at this step. */
+  count: number
+  /** Mean days those tasks have waited. */
+  avg_wait_days: number
+  /** The step with the most waiting tasks (only when there is any). */
+  busiest: boolean
+}
+
 export interface Pipeline {
   stages: { stage: string; count: number }[]
+  /** Services with an active policy and their open tasks; the one the steps belong to. */
+  services?: { code: string; open: number }[]
+  service?: string
+  steps?: TransitStep[]
 }
 
 export interface ActivityItem {

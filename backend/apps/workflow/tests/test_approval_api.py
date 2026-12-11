@@ -413,3 +413,54 @@ def test_reviewers_without_the_applications_page_can_still_open_the_application_
     assert api(i).get("/api/v1/workflow/applications/").status_code == 403  # the list stays closed
     elsewhere = person("police_inspector", zone=make_zone("Z1", "ক", "KA"))
     assert api(elsewhere).get(base).status_code == 404  # outside the zone
+
+
+def test_the_inbox_can_be_filtered_by_the_step_number(case):
+    r = case["users"]["officer"]
+    task = open_task(case["app"])
+    here = api(r).get(T, {"view": "unclaimed", "step": task.step.step_no}).json()["results"]
+    assert [x["id"] for x in here] == [str(task.pk)]
+    elsewhere = api(r).get(T, {"view": "unclaimed", "step": task.step.step_no + 5}).json()
+    assert elsewhere["results"] == []
+    assert api(r).get(T, {"view": "unclaimed", "step": "x"}).status_code == 400
+    # a digit that is not 0-9 is refused too, not a server error
+    assert api(r).get(T, {"view": "unclaimed", "step": "²"}).status_code == 400
+
+
+def test_the_inbox_can_ask_for_the_open_tasks_and_a_due_date(case):
+    r = case["users"]["officer"]
+    task = open_task(case["app"])
+    open_ = api(r).get(T, {"view": "unclaimed", "state": "OPEN"}).json()["results"]
+    assert str(task.pk) in [x["id"] for x in open_]
+    decided = api(r).get(T, {"view": "unclaimed", "state": "APPROVED"}).json()["results"]
+    assert str(task.pk) not in [x["id"] for x in decided]
+    due = task.due_on.isoformat()
+    on = api(r).get(T, {"view": "unclaimed", "due_on": due}).json()["results"]
+    assert str(task.pk) in [x["id"] for x in on]
+    assert api(r).get(T, {"view": "unclaimed", "due_on": "1999-01-01"}).json()["results"] == []
+    assert api(r).get(T, {"view": "unclaimed", "due_on": "soon"}).status_code == 400
+
+
+def test_the_transit_line_counts_the_waiting_tasks_at_each_step_of_the_service(case, person):
+    from apps.reports import dashboard
+    from apps.reports.filters import parse
+
+    boss = person("super_admin", scope=ScopeType.ALL)
+    task = open_task(case["app"])
+    out = dashboard.pipeline(boss, parse({}), "NEW")
+    assert out["service"] == "NEW" and "NEW" in [s["code"] for s in out["services"]]
+    waiting = {s["step_no"]: s for s in out["steps"]}
+    assert waiting[task.step.step_no]["count"] == 1
+    assert waiting[task.step.step_no]["busiest"] is True
+    assert sum(s["count"] for s in out["steps"]) == 1
+    assert [s["step_no"] for s in out["steps"]] == sorted(waiting)
+    # the endpoint gives the same, and an unknown service falls back to the one with most work
+    body = api(boss).get("/api/v1/reports/pipeline/", {"service": "NEW"}).json()
+    assert body["steps"] == out["steps"]
+    assert (
+        api(boss).get("/api/v1/reports/pipeline/", {"service": "nope"}).json()["service"] != "nope"
+    )
+    # an officer of another zone sees no waiting task
+    elsewhere = person("officer", zone=make_zone("Z1", "ক", "KA"))
+    far = dashboard.pipeline(elsewhere, parse({}), "NEW")
+    assert sum(s["count"] for s in far["steps"]) == 0

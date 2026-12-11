@@ -272,3 +272,53 @@
   color: var(--good);
   font-weight: 700;
 }
+
+/* ---- X12.5: poth officer screens ---- */
+/* the register's header stays in view while the rows scroll */
+[data-ui='poth'] [data-slot='data-table'] > div {
+  max-height: 72vh;
+  overflow: auto;
+}
+[data-ui='poth'] [data-slot='data-table'] th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+[data-ui='poth'] [data-slot='data-table'] tbody tr:hover {
+  background: var(--soft);
+}
+/* the split inbox keeps its list in view while the detail scrolls */
+@media (min-width: 1000px) {
+  [data-ui='poth'] [data-slot='inbox-list'] {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+  }
+}
+/* documents as tiles, one check on each that is verified */
+[data-ui='poth'] [data-slot='task-pane'] [data-slot='doc'] {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+/* the decision bar: charcoal approve, plain return and reject */
+[data-ui='poth'] [data-slot='action-bar'] [data-action='approve'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+/* profile panels: label and value as a definition list */
+[data-ui='poth'] [data-slot='task-panels'] dl {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr;
+  gap: 4px 12px;
+}
+[data-ui='poth'] [data-slot='task-panels'] dt {
+  color: var(--muted);
+}
+/* below 1000 px the inbox shows the list or the detail, and the bar sits above the tab bar */
+@media (max-width: 999px) {
+  [data-ui='poth'] [data-slot='action-bar'] {
+    bottom: 56px;
+  }
+}

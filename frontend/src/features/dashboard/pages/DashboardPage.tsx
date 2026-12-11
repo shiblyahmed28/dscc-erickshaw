@@ -21,6 +21,7 @@ import { KpiRow } from '../components/KpiRow'
 import { Ledger } from '../components/Ledger'
 import { MyDesk } from '../components/MyDesk'
 import { ZoneBars } from '../components/ZoneBars'
+import { PothDashboard } from '@/features/poth/PothDashboard'
 import { lede } from '../lib/lede'
 import { ZoneCards } from '../components/ZoneCards'
 import { ZoneMapCard } from '../components/ZoneMapCard'
@@ -47,6 +48,7 @@ export default function DashboardPage() {
   const fetching = useIsFetching({ queryKey: ['dashboard'] }) > 0
   const k = kpis.data
   const pct = k && k.registered ? Math.round((k.eligible / k.registered) * 100) : 0
+  if (style === 'poth') return <PothDashboard />
   if (style === 'nothi') {
     // the nothi dashboard (X12.4): the same data and drill-downs, set as a register
     const hour = Number(

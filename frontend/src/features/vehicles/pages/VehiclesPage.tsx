@@ -4,6 +4,9 @@ import { Link, useNavigate } from 'react-router'
 import { useZones } from '@/features/geo/api/geoApi'
 import { FilterSentence } from '@/features/nothi/FilterSentence'
 import { useUiStyle } from '@/shared/style/context'
+import { FacetShell, type FacetGroup } from '@/features/poth/FacetShell'
+import { columnChoices, useHiddenColumns } from '@/features/poth/useHiddenColumns'
+import { useFacetCounts } from '@/features/poth/useFacetCounts'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
@@ -40,6 +43,59 @@ export default function VehiclesPage() {
   const [page, setPage] = useState(1)
   const q = useVehicles(filters, page)
   const digits = (v: string | number) => (lang === 'bn' ? toBnDigits(String(v)) : String(v))
+  const poth = style === 'poth'
+  const [hidden, setHidden] = useHiddenColumns('vehicles')
+  const zoneList = zones.data ?? []
+  const counts = useFacetCounts(
+    '/fleet/vehicles/',
+    { q: filters.q, status: filters.status, capacity: filters.capacity, zone: filters.zone },
+    [
+      { key: 'zone', values: zoneList.map((z) => z.id) },
+      { key: 'capacity', values: ['2', '4'] },
+      { key: 'status', values: ['DRAFT', 'REGISTERED'] },
+    ],
+    poth,
+  )
+  const facet = (key: 'zone' | 'capacity' | 'status', value: string) => {
+    setFilters((f) => ({ ...f, [key]: value }) as VehicleFilters)
+    setDraft((d) => ({ ...d, [key]: value }) as VehicleFilters)
+    setPage(1)
+  }
+  const groups: FacetGroup[] = [
+    {
+      key: 'zone',
+      label: t('vehicles.zone'),
+      value: filters.zone,
+      onChange: (value) => facet('zone', value),
+      options: zoneList.map((z) => ({
+        value: z.id,
+        label: `${z.code} · ${pickLang(z as unknown as Record<string, unknown>, 'name', lang)}`,
+        count: counts[`zone:${z.id}`],
+      })),
+    },
+    {
+      key: 'capacity',
+      label: t('vehicles.capacity'),
+      value: filters.capacity,
+      onChange: (value) => facet('capacity', value),
+      options: ['2', '4'].map((c) => ({
+        value: c,
+        label: digits(c),
+        count: counts[`capacity:${c}`],
+      })),
+    },
+    {
+      key: 'status',
+      label: t('vehicles.columns.status'),
+      value: filters.status,
+      onChange: (value) => facet('status', value),
+      options: (['DRAFT', 'REGISTERED'] as const).map((s) => ({
+        value: s,
+        label: t(`vehicles.status.${s}`),
+        count: counts[`status:${s}`],
+      })),
+    },
+  ]
 
   const apply = (e: FormEvent) => {
     e.preventDefault()
@@ -128,6 +184,24 @@ export default function VehiclesPage() {
     setPage(1)
   }
 
+  const table = q.isError ? (
+    <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
+  ) : (
+    <DataTable
+      hiddenColumns={poth ? hidden : undefined}
+      caption={t('vehicles.title')}
+      columns={columns}
+      data={q.data?.results ?? []}
+      getRowId={(r) => r.id}
+      isLoading={q.isLoading}
+      onRowClick={(r) => void navigate(`/vehicles/${r.id}`)}
+      page={page}
+      pageSize={PAGE_SIZE}
+      total={q.data?.count ?? 0}
+      onPageChange={setPage}
+    />
+  )
+
   return (
     <div className="grid gap-4">
       <PageHeader
@@ -147,11 +221,38 @@ export default function VehiclesPage() {
       >
         <TabsList>
           <TabsTrigger value="all">{t('vehicles.tabs.all')}</TabsTrigger>
-          <TabsTrigger value="draft">{t('vehicles.tabs.draft')}</TabsTrigger>
-          <TabsTrigger value="registered">{t('vehicles.tabs.registered')}</TabsTrigger>
+          <TabsTrigger value="draft">
+            {t('vehicles.tabs.draft')}
+            {poth && counts['status:DRAFT'] !== undefined
+              ? ` (${digits(counts['status:DRAFT'])})`
+              : ''}
+          </TabsTrigger>
+          <TabsTrigger value="registered">
+            {t('vehicles.tabs.registered')}
+            {poth && counts['status:REGISTERED'] !== undefined
+              ? ` (${digits(counts['status:REGISTERED'])})`
+              : ''}
+          </TabsTrigger>
         </TabsList>
       </Tabs>
-      {style === 'nothi' ? (
+      {poth ? (
+        <form
+          onSubmit={apply}
+          className="flex flex-wrap items-center gap-2"
+          data-slot="register-search"
+        >
+          <input
+            type="search"
+            aria-label={t('vehicles.search')}
+            placeholder={t('vehicles.search')}
+            value={draft.q}
+            autoComplete="off"
+            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
+            className="min-h-11 min-w-0 flex-1 rounded-[var(--radius)] border border-line-strong bg-surface px-3"
+          />
+          <Button type="submit">{t('vehicles.searchButton')}</Button>
+        </form>
+      ) : style === 'nothi' ? (
         <FilterSentence
           lead={t('vehicles.sentence.lead')}
           applyLabel={t('vehicles.searchButton')}
@@ -238,21 +339,17 @@ export default function VehiclesPage() {
           <Button type="submit">{t('vehicles.searchButton')}</Button>
         </form>
       )}
-      {q.isError ? (
-        <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
+      {poth ? (
+        <FacetShell
+          groups={groups}
+          columns={columnChoices(columns)}
+          hidden={hidden}
+          onHidden={setHidden}
+        >
+          {table}
+        </FacetShell>
       ) : (
-        <DataTable
-          caption={t('vehicles.title')}
-          columns={columns}
-          data={q.data?.results ?? []}
-          getRowId={(r) => r.id}
-          isLoading={q.isLoading}
-          onRowClick={(r) => void navigate(`/vehicles/${r.id}`)}
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={q.data?.count ?? 0}
-          onPageChange={setPage}
-        />
+        table
       )}
     </div>
   )

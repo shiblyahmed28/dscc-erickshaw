@@ -190,5 +190,45 @@
       "none": "No numbers yet.",
       "registrations": "New registrations, last 14 days"
     }
+  },
+  "poth": {
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "noon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}",
+      "night": "Good night, {{name}}"
+    },
+    "tabs": {
+      "label": "Dashboard sections",
+      "today": "Today",
+      "pipeline": "Pipeline",
+      "zones": "Zones",
+      "collections": "Collections"
+    },
+    "stat": {
+      "mine": "Your tasks",
+      "overdue_one": "{{n}} overdue",
+      "overdue_other": "{{n}} overdue"
+    },
+    "transit": {
+      "title": "Application path",
+      "service": "Service",
+      "none": "No steps to show.",
+      "waiting_one": "{{n}} waiting",
+      "waiting_other": "{{n}} waiting",
+      "avg": "avg wait {{n}} days",
+      "busiest": "Most waiting here"
+    },
+    "tasks": {
+      "title": "Your tasks",
+      "age_one": "{{n}} day",
+      "age_other": "{{n}} days"
+    },
+    "zones": {
+      "title": "Zone lines"
+    },
+    "collections": {
+      "none": "Collections are shown to those with revenue access."
+    }
   }
 }
