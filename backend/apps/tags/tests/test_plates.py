@@ -475,6 +475,49 @@ def test_a_duplicate_plate_blocks_the_old_tags_and_orders_new_ones(issued, desk,
     assert not plates.gate_blocks(issued)
 
 
+def test_a_duplicate_plate_before_the_handover_does_not_open_the_handover_gate(issued, desk, tags):
+    """Audit X13: a duplicate plate cancels the unfitted new order and orders a replacement; the
+    handover must still wait for a three-way check, or it would pass with none."""
+    first = arrive(desk, plates.create_order(actor=desk, registration=issued))
+    assert plates.gate_blocks(issued)
+    second = plates.replace_for_duplicate(actor=desk, registration=issued)
+    assert second is not None and second.kind == PlateOrderKind.REPLACEMENT
+    assert PlateOrder.objects.get(pk=first.pk).status == PlateOrderStatus.CANCELLED
+    assert plates.gate_blocks(issued)  # shut until the replacement is fitted
+    arrive(desk, second)
+    assert plates.fit(actor=desk, order=second, **fit_args(desk, second))["ok"]
+    assert not plates.gate_blocks(issued)
+
+
+def test_the_cancelled_order_of_a_duplicate_plate_is_audited(issued, desk, tags):
+    from apps.core.models import AuditLog
+
+    first = arrive(desk, plates.create_order(actor=desk, registration=issued))
+    plates.replace_for_duplicate(actor=desk, registration=issued)
+    row = AuditLog.objects.filter(entity="tags.plate_order", entity_id=str(first.pk)).latest("at")
+    assert row.after and row.after["status"] == PlateOrderStatus.CANCELLED
+
+
+def test_a_blocked_plate_on_the_road_raises_the_mismatch_alert(
+    issued, desk, tags, django_capture_on_commit_callbacks
+):
+    order = arrive(desk, plates.create_order(actor=desk, registration=issued))
+    tag_services.block(actor=desk, tag=order.nfc_tag, reason="lost")
+    with django_capture_on_commit_callbacks(execute=True):
+        got = plates.check(
+            actor=desk,
+            qr=qr_of(issued),
+            nfc_url=simulator.tap(Tag.objects.get(pk=order.nfc_tag_id)),
+        )
+    assert got["reason"] == "TAG_BLOCKED"
+    assert EventLog.objects.filter(code="plate.mismatch").exists()
+
+
+def test_a_plate_on_order_is_not_listed_as_an_old_plate(issued, desk, tags):
+    plates.create_order(actor=desk, registration=issued)  # ordered, not yet arrived
+    assert list(plates.old_plates()) == []
+
+
 def test_a_duplicate_plate_of_an_old_plate_stays_old_until_smart_plates_start(issued, desk, tags):
     assert plates.replace_for_duplicate(actor=desk, registration=issued) is None
     set_setting("SMART_PLATE_FROM", "2000-01-01")  # smart plates on: the duplicate is smart

@@ -407,6 +407,8 @@ def _alert(reg: Registration, reason: str, place: str, actor: Any) -> None:
     if reason in chips.MISMATCH_REASONS or reason in (
         Reason.QR_MISMATCH,
         Reason.WRONG_PLATE_TAG,
+        Reason.TAG_BLOCKED,  # a lost or replaced plate that is back on the road (audit X13)
+        Reason.TAG_RETIRED,
     ):
         events.emit(
             "plate.mismatch",
@@ -555,9 +557,11 @@ def fit(
 def gate_blocks(registration: Registration | Any) -> bool:
     """The handover of a new registration waits for the plate's three-way check: true while its
     new-registration order is not yet fitted (a registration with no order is an old plate)."""
+    # a duplicate plate cancels an unfitted new order and orders a replacement: that one gates
+    # the handover too (audit X13), or a registration could be handed over with no check at all
     return PlateOrder.objects.filter(
         registration_id=registration.pk,
-        kind=PlateOrderKind.NEW,
+        kind__in=[PlateOrderKind.NEW, PlateOrderKind.REPLACEMENT],
         status__in=[PlateOrderStatus.ORDERED, PlateOrderStatus.BOUND],
     ).exists()
 
@@ -585,6 +589,7 @@ def replace_for_duplicate(*, actor: Any, registration: Registration) -> PlateOrd
         for tag in list(live):
             services.block(actor=actor, tag=tag, reason="Duplicate plate issued", automatic=True)
         for order in list(open_orders.select_for_update()):
+            open_status = order.status
             for ordered in (order.nfc_tag, order.uhf_tag, order.body_tag):
                 if ordered is not None and ordered.status not in (
                     TagStatus.BLOCKED,
@@ -596,6 +601,14 @@ def replace_for_duplicate(*, actor: Any, registration: Registration) -> PlateOrd
             order.status = PlateOrderStatus.CANCELLED
             order.stamp(actor)
             order.save()
+            audit.record(
+                actor=actor,
+                action=AuditAction.UPDATE,
+                entity=ENTITY_ORDER,
+                entity_id=order.pk,
+                before={"status": str(open_status)},
+                after={"status": PlateOrderStatus.CANCELLED, "why": "duplicate plate"},
+            )
     try:
         return create_order(
             actor=actor,
@@ -623,6 +636,9 @@ def old_plates(*, overdue_only: bool = False) -> Any:
     qs = (
         Registration.objects.filter(status__in=LIVE_REGISTRATION_STATUSES)
         .exclude(pk__in=smart.values("bound_id"))
+        .exclude(  # a plate that is on order or arrived is not an old plate (audit X13)
+            pk__in=PlateOrder.objects.filter(status__in=OPEN).values("registration_id")
+        )
         .select_related("owner_person", "op_zone")
         .order_by("first_registered_on", "registration_no")
     )
