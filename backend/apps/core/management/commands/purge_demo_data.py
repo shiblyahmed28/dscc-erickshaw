@@ -39,6 +39,7 @@ from apps.ops import models as ops
 from apps.person import models as person
 from apps.police import models as police
 from apps.reports import models as reports
+from apps.tags import models as tags
 from apps.workflow import models as workflow
 
 # Emptied in one statement without CASCADE (people and files by DELETE): if a master ever
@@ -120,6 +121,7 @@ TRANSACTIONAL_MODELS = (
     workflow.Appeal,
     notify.Message,
     notify.SmsMessage,  # X8.2: the SMS outbox points at the event log and at the people
+    tags.PlateOrder,  # X13.3: points at registrations and files; its tags are retired below
     ops.RegistrationLastSeen,
     ops.FieldScan,
     core.File,
@@ -167,6 +169,12 @@ class Command(BaseCommand):
         geo.Garage.objects.filter(owner_person__isnull=False).update(owner_person=None)
         # Staff photos and signatures are uploaded files that go with the file table below.
         iam.StaffProfile.objects.update(photo_file=None, signature_file=None)
+        # X13.3: a plate or body tag was bound to a registration or vehicle that goes; it is
+        # retired (never reused). Chip allocations are kept but lose their files (the sheet, the
+        # install photos), which go with the file table below.
+        tags.Tag.objects.filter(bound_type__in=["PLATE", "BODY"]).update(status="RETIRED")
+        tags.ChipAllocation.objects.update(pdf_file=None)
+        tags.ChipAllocationLine.objects.update(install_photo=None)
         # The chassis master is kept, but its USED/RESERVED links point at purged vehicles and
         # applications: those records go back to AVAILABLE (R3.1).
         fleet.ChassisMaster.objects.filter(status__in=["USED", "RESERVED"]).update(

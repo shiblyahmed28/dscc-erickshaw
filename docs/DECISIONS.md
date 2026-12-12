@@ -2575,6 +2575,26 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A style removed from the list disappears from the switch and users who had it fall back to the default without any data change. Adding a fourth style means: its id in `UI_STYLES` (backend and `styles.ts`), a token block, a font module, a locale name and a preview picture.
 
+## ADR-X113 — Smart plates: the registration carries the tags, the plate is fitted only after a three-way check, and a mismatch alerts but freezes nothing (2026-12-13)
+
+**Context.** X13.3 puts an NFC chip and a UHF tag on every new number plate (and an optional UHF sticker on the body), so a plate can be told from a copy and from a plate swapped from another vehicle. The plates are made by a maker outside the system; the desk must know which tags go with which registration, bind them when the plate arrives, and prove at fitting that plate, QR and chassis agree.
+
+**Decision.**
+- **The plate object is the registration.** A plate tag is bound as `BoundType.PLATE` with the registration's id; the body sticker as `BoundType.BODY` with the vehicle's id. A replacement plate keeps the registration; the old tags are blocked, never reused (hard rule 6).
+- **`PlateOrder` is the unit of work** (`PLO-YYYY-NNNNNN`): kind NEW or REPLACEMENT; status ORDERED → BOUND → FITTED (or CANCELLED). It holds the drawn tags, a snapshot of the live vehicle QR token, the maker's print file (PDF with the QR and the tag UIDs/EPC) and the server-produced `fit_check`. At most one open order per registration and one non-cancelled NEW order per registration (partial unique constraints).
+- **Tags come from personalised stock** (`skip_locked`, in one transaction with the order). No stock: the desk's order is refused (`PLATE_NO_STOCK`); the automatic order simply makes none and the desk orders by hand later. A simulated tag counts as stock only while the simulator is on.
+- **Binding when the plate arrives** needs the QR, the plate NFC tap and the UHF read, and all must be the tags ordered; each is verified by the X13.1 engine with the registration as the expected object. Anything else binds nothing.
+- **The three-way check at fitting** (`plates.fit`): the QR resolves to this registration; the plate NFC verifies against it with tamper closed; the chassis chip verifies against the vehicle's chassis, **required only when the chassis has a chip** (X13.2, fail closed). A photo of the fitted plate is required. A failed leg is not final (the officer may try again) but alerts; a tap that proves nothing is a retry and alerts nothing (the same retry reasons as chassis chips).
+- **The gate.** While a NEW order is ORDERED or BOUND, the handover refuses (`PLATE_THREE_WAY_REQUIRED`): the plate cannot be handed over before it has been fitted and checked. A registration with no order is an old plate and is not gated, so nothing already issued is stranded. A replacement plate's fitting is not gated (the owner already holds the vehicle).
+- **When it starts is configuration** (rule 21): `SMART_PLATE_FROM` (empty = off), `PLATE_BIND_AT` (ISSUANCE or HANDOVER), `BODY_TAG_REQUIRED`, `SMART_PLATE_DEADLINE` (the date after which an old plate is "due"; the desk's list of old plates flags it). The `registration.issued` event subscriber orders in ISSUANCE mode; `handover.start` orders in HANDOVER mode.
+- **Levels of a plate check** (`CheckLevel`): QR only ("RFID was not checked" is always said), QR + plate NFC, QR + plate NFC + chassis chip. The chip alone never raises the level. A QR that is out of the officer's scope is answered like an unknown QR.
+- **Duplicate plate.** `workflow.effects._duplicate_plate` re-issues the QR, then `plates.replace_for_duplicate` blocks the old tags, cancels open orders and orders new tags (a REPLACEMENT order) when smart plates are on. If no stock is left the old tags stay blocked and the desk orders by hand.
+- **Alerts without freezing.** Real mismatches (not retries) emit `plate.mismatch`, in-app only, to the CRO and the police admin, never to the citizen. Nothing is frozen on a plate mismatch (the plate can be fixed at the desk; the chassis freeze of X13.2 stays for the inspection).
+- **Permission** `tags.plate_desk` (module registration) for the desk and the CRO; checking a plate needs `tags.verify`. Vehicle scope applies (`scope_vehicles`).
+- **Neutral to citizens.** No plate endpoint is open to a citizen and nothing a citizen reads names a tag, a reason or a failed leg.
+
+**Consequences.** Plates already issued stay old until replaced or until the deadline policy is acted on by the corporation. The UHF challenge answer is still the X13.1 test scheme until X13.4. The officer app tap (M7.1) and a browser test of the plate desk (the dev simulator endpoint only drives chassis chips) are open gaps.
+
 ## ADR-X112 — Chassis chips: the quota bounds the chips, a chip is installed once on a number, and the server judges the check (2026-12-13)
 
 **Context.** X13.2 puts a chip on every chassis a manufacturer builds, so an inspector can tell the real chassis from a relabelled one. The chip comes from DSCC stock, goes to the manufacturer within the model licence's quota, is installed with a first tap, and is checked again at the fitness inspection and on the road. The X5.4 quota and freeze are reused.

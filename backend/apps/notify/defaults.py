@@ -1971,6 +1971,18 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---- X13.3: a plate that is not its registration's own (the CRO and police are told in-app)
+    "plate.mismatch": (
+        [("ROLE:cro", ["IN_APP"]), ("ROLE:police_admin", ["IN_APP"])],
+        {
+            "IN_APP": Text(
+                "প্লেট নিবন্ধনের সাথে মেলেনি: {{ registration_no }}",
+                "Plate does not match the registration: {{ registration_no }}",
+                "{{ reason }} ({{ place }})",
+                "{{ reason }} ({{ place }})",
+            ),
+        },
+    ),
     "tag.tamper_open": (
         [("ROLE:cro", ["IN_APP"]), ("ROLE:police_admin", ["IN_APP"])],
         {

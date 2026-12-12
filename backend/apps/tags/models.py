@@ -20,6 +20,8 @@ from .enums import (
     BatchStatus,
     BoundType,
     EventType,
+    PlateOrderKind,
+    PlateOrderStatus,
     ReplacementStatus,
     Source,
     TagKind,
@@ -257,3 +259,58 @@ class ChipReplacement(BaseModel):
                 name="tags_replacement_one_open_per_tag",
             ),
         ]
+
+
+class PlateOrder(BaseModel):
+    """The tags of one plate (X13.3): drawn from stock when the plate is ordered, bound to the
+    registration when it arrives, fitted when the three-way check passes. The QR token printed is
+    kept so the vendor's print file and the later check agree."""
+
+    order_no = models.CharField(max_length=30, unique=True)
+    registration = models.ForeignKey(
+        "fleet.Registration", on_delete=models.PROTECT, related_name="plate_orders"
+    )
+    kind = models.CharField(max_length=12, choices=PlateOrderKind.choices)
+    status = models.CharField(
+        max_length=10, choices=PlateOrderStatus.choices, default=PlateOrderStatus.ORDERED
+    )
+    qr_token = models.CharField(max_length=32)
+    nfc_tag = models.ForeignKey(Tag, on_delete=models.PROTECT, related_name="+")
+    uhf_tag = models.ForeignKey(Tag, on_delete=models.PROTECT, related_name="+")
+    body_tag = models.ForeignKey(
+        Tag, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    note = models.CharField(max_length=300, blank=True)
+    print_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    bound_at = models.DateTimeField(null=True, blank=True)
+    bound_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    fitted_at = models.DateTimeField(null=True, blank=True)
+    fitted_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    fit_photo = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    fit_check = models.JSONField(default=dict, blank=True)  # server-produced, never client data
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["registration"],
+                condition=Q(status__in=["ORDERED", "BOUND"]),
+                name="tags_plate_order_one_open_per_registration",
+            ),
+            models.UniqueConstraint(
+                fields=["registration"],
+                condition=Q(kind="NEW") & ~Q(status="CANCELLED"),
+                name="tags_plate_order_one_new_per_registration",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.order_no

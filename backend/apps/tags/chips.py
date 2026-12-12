@@ -451,6 +451,9 @@ _REASONS: dict[str, tuple[str, str]] = {
     Reason.CONTEXT_MISMATCH: ("চিপ অন্য চেসিসের", "the chip belongs to another chassis"),
     Reason.NOT_BOUND: ("চিপ কোনো চেসিসের সাথে যুক্ত নয়", "the chip is not bound to a chassis"),
     Reason.UNAUTHENTICATED: ("চিপ প্রমাণিত নয়", "the chip is not authenticated"),
+    Reason.QR_UNKNOWN: ("কিউআর কোড চেনা যায়নি", "the QR code is not a live plate code"),
+    Reason.QR_MISMATCH: ("কিউআর অন্য নিবন্ধনের", "the QR belongs to another registration"),
+    Reason.WRONG_PLATE_TAG: ("এই প্লেটের ট্যাগ নয়", "not the tag ordered for this plate"),
 }  # fmt: skip
 # a tap that proves nothing about the chassis: the officer taps again, nothing is recorded as a
 # result (the check itself is a ``TagEvent``)

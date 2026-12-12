@@ -9778,6 +9778,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tags/plate-orders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The plate desk (``tags.plate_desk``): draw a plate's tags, bind them when the plate arrives
+         *     and run the three-way check when it is fitted. Registrations are limited to the user's scope.
+         */
+        get: operations["tags_plate_orders_list"];
+        put?: never;
+        /**
+         * @description The plate desk (``tags.plate_desk``): draw a plate's tags, bind them when the plate arrives
+         *     and run the three-way check when it is fitted. Registrations are limited to the user's scope.
+         */
+        post: operations["tags_plate_orders_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/plate-orders/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The plate desk (``tags.plate_desk``): draw a plate's tags, bind them when the plate arrives
+         *     and run the three-way check when it is fitted. Registrations are limited to the user's scope.
+         */
+        get: operations["tags_plate_orders_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/plate-orders/{id}/bind/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The plate desk (``tags.plate_desk``): draw a plate's tags, bind them when the plate arrives
+         *     and run the three-way check when it is fitted. Registrations are limited to the user's scope.
+         */
+        post: operations["tags_plate_orders_bind_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/plate-orders/{id}/fit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The plate desk (``tags.plate_desk``): draw a plate's tags, bind them when the plate arrives
+         *     and run the three-way check when it is fitted. Registrations are limited to the user's scope.
+         */
+        post: operations["tags_plate_orders_fit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/plate-orders/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The plate desk (``tags.plate_desk``): draw a plate's tags, bind them when the plate arrives
+         *     and run the three-way check when it is fitted. Registrations are limited to the user's scope.
+         */
+        get: operations["tags_plate_orders_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/plates/check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /tags/plates/check/`` (``tags.verify``): QR only, QR and the plate's NFC, or with the
+         *     chassis chip too. A registration outside the officer's scope looks like an unknown QR.
+         */
+        post: operations["tags_plates_check_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/plates/old/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /tags/plates/old/`` (``tags.plate_desk``): live registrations whose plate has no chip
+         *     ("পুরোনো প্লেট"), oldest first; ``?due=1`` lists only those past ``SMART_PLATE_DEADLINE``.
+         */
+        get: operations["tags_plates_old_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tags/portal/allocations/": {
         parameters: {
             query?: never;
@@ -9963,6 +10107,28 @@ export interface paths {
         put?: never;
         /** @description DSCC decides the manufacturers' replacement requests (``tags.allocate``). */
         post: operations["tags_replacements_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/simulator/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /tags/simulator/``: fake chips and taps for the browser tests and the demo
+         *     (``tags.manage_batches``). **Refused unless ``TAG_SIMULATOR_ENABLED``**, which the production
+         *     settings refuse to start with (hard rule 18). ``install`` stands in for the manufacturer's
+         *     install on an existing chassis; the real install is ``portal/allocations/install/``.
+         */
+        post: operations["tags_simulator_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15778,6 +15944,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["TagEvent"][];
         };
+        PaginatedTagPlateOrderList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TagPlateOrder"][];
+        };
         PaginatedTagRecordList: {
             /** @example 123 */
             count: number;
@@ -18551,6 +18732,19 @@ export interface components {
             /** Format: uri */
             file: string;
         };
+        TagOldPlate: {
+            /** Format: uuid */
+            id: string;
+            registration_no: string;
+            plate_no_bn: string;
+            /** Format: date */
+            first_registered_on: string;
+            /** Format: date */
+            valid_until: string;
+            owner_name: string;
+            zone: string;
+            due: boolean;
+        };
         TagOptions: {
             kinds: string[];
             key_ids: string[];
@@ -18558,6 +18752,90 @@ export interface components {
             keys_configured: boolean;
             simulator: boolean;
         };
+        TagPlateBindInput: {
+            qr: string;
+            nfc_url: string;
+            uhf: components["schemas"]["TagUhfReadInput"];
+            body?: components["schemas"]["TagUhfReadInput"];
+        };
+        /**
+         * @description What a plate check says: the level reached and, for a leg that failed, the reason in words
+         *     (staff only; a citizen never gets this endpoint).
+         */
+        TagPlateCheck: {
+            level: string;
+            rfid_checked: boolean;
+            ok: boolean;
+            reason: string;
+            reason_text: {
+                [key: string]: string;
+            };
+            retry: boolean;
+            smart: boolean;
+            old_plate: boolean;
+            chip_required: boolean;
+            registration: {
+                [key: string]: unknown;
+            } | null;
+            legs: {
+                [key: string]: unknown;
+            };
+        };
+        TagPlateCheckInput: {
+            qr: string;
+            /** @default  */
+            nfc_url: string;
+            /** @default  */
+            chassis_url: string;
+        };
+        TagPlateFitInput: {
+            qr: string;
+            nfc_url: string;
+            /** @default  */
+            chassis_url: string;
+            /** Format: uuid */
+            photo: string;
+        };
+        TagPlateOrder: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly order_no: string;
+            /** Format: uuid */
+            registration_id: string;
+            registration_no: string;
+            plate_no_bn: string;
+            readonly kind: components["schemas"]["TagPlateOrderKindEnum"];
+            readonly status: components["schemas"]["TagPlateOrderStatusEnum"];
+            nfc_uid: string;
+            uhf_uid: string;
+            readonly uhf_epc: string;
+            readonly body_uid: string;
+            /** Format: date-time */
+            readonly bound_at: string | null;
+            /** Format: date-time */
+            readonly fitted_at: string | null;
+            readonly fit_level: string;
+            readonly has_print: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        TagPlateOrderInput: {
+            registration_no: string;
+        };
+        /**
+         * @description * `NEW` - New registration
+         *     * `REPLACEMENT` - Replacement plate
+         * @enum {string}
+         */
+        TagPlateOrderKindEnum: "NEW" | "REPLACEMENT";
+        /**
+         * @description * `ORDERED` - Ordered (tags drawn, plate being made)
+         *     * `BOUND` - Plate arrived, tags bound to the registration
+         *     * `FITTED` - Fitted to the vehicle, three-way check passed
+         *     * `CANCELLED` - Cancelled
+         * @enum {string}
+         */
+        TagPlateOrderStatusEnum: "ORDERED" | "BOUND" | "FITTED" | "CANCELLED";
         TagReasonInput: {
             reason: string;
         };
@@ -18631,6 +18909,33 @@ export interface components {
          * @enum {string}
          */
         TagReplacementStatusEnum: "REQUESTED" | "APPROVED" | "REJECTED";
+        /** @description The development simulator (X13.2; refused unless ``TAG_SIMULATOR_ENABLED``). */
+        TagSimulatorInput: {
+            action: components["schemas"]["TagSimulatorInputActionEnum"];
+            /** @default 3 */
+            quantity: number;
+            /** Format: uuid */
+            tag?: string;
+            /** Format: uuid */
+            chassis?: string;
+            /** @default  */
+            bad: string;
+        };
+        /**
+         * @description * `batch` - batch
+         *     * `tap` - tap
+         *     * `install` - install
+         * @enum {string}
+         */
+        TagSimulatorInputActionEnum: "batch" | "tap" | "install";
+        TagUhfReadInput: {
+            /** @default  */
+            tid: string;
+            /** @default  */
+            epc: string;
+            challenge?: string;
+            response?: string;
+        };
         TagUrlInput: {
             url: string;
         };
@@ -36344,6 +36649,205 @@ export interface operations {
             };
         };
     };
+    tags_plate_orders_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTagPlateOrderList"];
+                };
+            };
+        };
+    };
+    tags_plate_orders_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagPlateOrderInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagPlateOrderInput"];
+                "multipart/form-data": components["schemas"]["TagPlateOrderInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagPlateOrder"];
+                };
+            };
+        };
+    };
+    tags_plate_orders_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this plate order. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagPlateOrder"];
+                };
+            };
+        };
+    };
+    tags_plate_orders_bind_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this plate order. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagPlateBindInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagPlateBindInput"];
+                "multipart/form-data": components["schemas"]["TagPlateBindInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagPlateOrder"];
+                };
+            };
+        };
+    };
+    tags_plate_orders_fit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this plate order. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagPlateFitInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagPlateFitInput"];
+                "multipart/form-data": components["schemas"]["TagPlateFitInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagPlateCheck"];
+                };
+            };
+        };
+    };
+    tags_plate_orders_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this plate order. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    tags_plates_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagPlateCheckInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagPlateCheckInput"];
+                "multipart/form-data": components["schemas"]["TagPlateCheckInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagPlateCheck"];
+                };
+            };
+        };
+    };
+    tags_plates_old_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOldPlate"][];
+                };
+            };
+        };
+    };
     tags_portal_allocations_list: {
         parameters: {
             query?: {
@@ -36588,6 +37092,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagReplacement"];
+                };
+            };
+        };
+    };
+    tags_simulator_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagSimulatorInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagSimulatorInput"];
+                "multipart/form-data": components["schemas"]["TagSimulatorInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

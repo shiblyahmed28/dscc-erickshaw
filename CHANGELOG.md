@@ -13,6 +13,30 @@ Entry template:
 ### Known gaps
 ```
 
+## [X13.3] — 2026-12-13 — Smart plates: order, bind, fit, three-way check
+
+### Added
+- **Plate orders** (`tags/plates.py`, table `tags_plateorder`; migration `tags/0003_plate_orders`): tags drawn from personalised stock, QR snapshot, maker's print file (`templates/pdf/plate_order.html`), server-produced fit check. Number `PLO-YYYY-NNNNNN` (`numbering.plate_order_no`).
+- **Bind** of the arrived plate (QR + plate NFC + plate UHF, all the ones ordered) and **fit** (QR + plate NFC + chassis chip when the chassis has one + photo); levels `QR_ONLY` / `QR_NFC` / `QR_NFC_CHIP`; `plates.check` for any officer.
+- **Handover gate:** `PLATE_THREE_WAY_REQUIRED` while a new plate is ordered or bound but not fitted; registrations with no order (old plates) are not gated.
+- **Duplicate plate** blocks the old tags and orders a replacement; **old plates** list with the deadline flag; automatic order on `registration.issued` (ISSUANCE) or at `handover.start` (HANDOVER).
+- **API** `/tags/plate-orders/` (+ `bind`, `fit`, `pdf`), `/tags/plates/check/`, `/tags/plates/old/`.
+- **Permission** `tags.plate_desk` (collection desk, CRO); **settings** `SMART_PLATE_FROM`, `PLATE_BIND_AT`, `BODY_TAG_REQUIRED`, `SMART_PLATE_DEADLINE`; **event** `plate.mismatch` (in-app, CRO and police admin).
+- **Screens:** Tags page "Smart plates" tab (orders, bind, fit, check, old plates); bn and en.
+- Tests: backend `tags/tests/test_plates.py`; frontend `tags/components/PlatesTab.test.tsx`.
+- Docs: ADR-X113, `docs/SECURITY.md`, `docs/HARDWARE.md` §8, `MANUALS.md` §31.
+
+### Changed
+- Permission count 172 → 173 in its guard test (new permission; not loosened). `purge_demo_data` now clears plate orders and retires plate and body tags of the purged registrations.
+
+### Database (migrations: tags/0003_plate_orders)
+- One open order per registration and one non-cancelled NEW order per registration (partial unique).
+
+### Known gaps
+- **Gaps:** no browser test of the plate desk (the development simulator endpoint drives chassis chips only; backend tests cover the flow); the officer-app tap (M7.1) is not built; the UHF challenge answer is still the X13.1 test scheme until X13.4; a replacement plate's fitting is not gated; an automatic order with no stock is silently skipped (the desk orders by hand); no checkpoint use of plate reads yet (X13.4).
+- **Bugs:** none open. Found while testing and fixed: the order kept the stale (not yet issued) tag objects; the check level counted a chip as present when none was required; `purge_demo_data` could not truncate `fleet_registration` while plate orders pointed at it.
+- **Manual tests (pending, the human):** simulate plate batches (`tag_sim batch --kind PLATE_NFC --count 5`, likewise `PLATE_UHF`), set "Smart plates start from" to today, issue a registration, check that an order appears, bind the plate with the simulator's tap and read, try a swapped plate (it must fail and alert), fit with a photo, then complete the handover.
+
 ## [X13.2] — 2026-12-13 — Chassis chips: allocation, installing, inspection check (★)
 
 ### Added

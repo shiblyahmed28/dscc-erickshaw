@@ -98,6 +98,9 @@ class Reason:
     COUNTER_BACKWARDS = "CLONE_COUNTER_BACKWARDS"
     TAMPER_OPEN = "TAMPER_OPEN"
     CONTEXT_MISMATCH = "CONTEXT_MISMATCH"
+    QR_UNKNOWN = "QR_UNKNOWN"  # the plate QR is not a live token of any registration
+    QR_MISMATCH = "QR_MISMATCH"  # the QR names another registration than the one expected
+    WRONG_PLATE_TAG = "WRONG_PLATE_TAG"  # a real tag, but not the one ordered for this plate
     NOT_BOUND = "NOT_BOUND"
     UNAUTHENTICATED = "UNAUTHENTICATED"  # a UHF read without TAM1: identification only
 
@@ -128,3 +131,28 @@ class ReplacementStatus(models.TextChoices):
     REQUESTED = "REQUESTED", _("Requested")
     APPROVED = "APPROVED", _("Approved")
     REJECTED = "REJECTED", _("Rejected")
+
+
+class PlateOrderStatus(models.TextChoices):
+    """A plate's tags, from the order to the vehicle (X13.3)."""
+
+    ORDERED = "ORDERED", _("Ordered (tags drawn, plate being made)")
+    BOUND = "BOUND", _("Plate arrived, tags bound to the registration")
+    FITTED = "FITTED", _("Fitted to the vehicle, three-way check passed")
+    CANCELLED = "CANCELLED", _("Cancelled")
+
+
+class PlateOrderKind(models.TextChoices):
+    NEW = "NEW", _("New registration")
+    REPLACEMENT = "REPLACEMENT", _("Replacement plate")
+
+
+class CheckLevel(models.TextChoices):
+    """How far a plate check got (X13.3): the result screen says which level was reached."""
+
+    QR_ONLY = "QR_ONLY", _("QR only: RFID not checked")
+    QR_NFC = "QR_NFC", _("QR and plate NFC: the plate is genuine and unmoved")
+    QR_NFC_CHIP = (
+        "QR_NFC_CHIP",
+        _("QR, plate NFC and chassis chip: the plate belongs to this vehicle"),
+    )

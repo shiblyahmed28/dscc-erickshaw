@@ -60,3 +60,11 @@ Housing of the plate chip, the plate material, the reader model and the exact UH
 6. **At the fitness inspection** the inspector taps the chassis chip on the inspection screen. A genuine chip of this chassis passes; any other result (a chip DSCC never registered, another chassis's chip, a cloned chip, an open tamper loop, a chip fixed to nothing) fails the inspection, freezes the chassis and alerts DSCC and the Police. The owner is told only that a problem was found and to contact the office.
 7. **On the road** any officer with the right can tap the chip from the vehicle profile ("চিপ যাচাই"); a failure alerts but freezes nothing.
 8. **Simulator.** With `TAG_SIMULATOR_ENABLED`, the Tags page's simulator endpoint and `tag_sim` make chips and taps; `tag_sim tap <uid> --bad unknown_uid` is the "foreign chip", a good tap of another chassis's chip is the "swapped chip".
+
+## 8. Smart plates: ordering, arrival, fitting (X13.3)
+
+1. **Ordering.** When a registration is issued (or at the handover, by the setting "Bind plates at") the desk's order draws one plate NFC chip, one plate UHF tag and, if the setting asks, one body UHF sticker from the personalised stock. The maker's print file (a PDF with the QR and the tag UIDs) is sent to the plate maker. Without stock nothing is drawn: order again when stock arrives.
+2. **Arrival.** The desk opens "Smart plates" → the order → "Bind the arrived plate": scan the plate's QR, tap its NFC chip, read its UHF tag. If any of the three is not the one ordered, nothing is bound and the plate goes back to the maker.
+3. **Fitting.** Fit the plate, then "Fit and check": QR, NFC tap, the chassis chip tap if the chassis has a chip, and a photo of the fitted plate. All must agree; otherwise the plate stays "Bound" and the CRO is alerted. The handover of the vehicle waits for this check.
+4. **Old plates.** The list of registrations without a chipped plate (oldest first), with the deadline flag from "Smart plate deadline". A lost or damaged plate: the duplicate plate flow blocks the old tags and orders new ones.
+5. **A QR alone** proves nothing about the plate: the check always says "RFID was not checked" at that level.

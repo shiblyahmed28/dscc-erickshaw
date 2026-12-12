@@ -10,3 +10,11 @@ class TagsConfig(AppConfig):
     label = "tags"
     verbose_name = "স্মার্ট প্লেট ও চেসিস চিপ"
     default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self) -> None:
+        from apps.core import events
+
+        from . import plates
+
+        # X13.3: a new registration's plate tags are drawn when it is issued (setting-dependent)
+        events.subscriber("registration.issued", asynchronous=True)(plates.on_registration_issued)

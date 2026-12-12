@@ -665,6 +665,19 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **The frames (X12.3).** *Path* and *City File* also change the frame of the pages, not only the colours. *Path*: a dark bar on top with the modules as tabs (the page you are in has a yellow line), a search box (press Ctrl+K, type a page name, a person, a chassis or an application number), the bell, language and your initial in a yellow circle (it opens your profile; the palette icon changes the look); the pages of the module are the tabs under the page title. *City File*: a dark list of pages on the left, today's Bangla and English date on top. On a phone or a narrow window the menu opens with the ☰ button. Citizens get links at the top (and, in *Path*, five buttons at the bottom of a phone). The same pages show for the same role in every look.
 
+## 31. Smart plates: order, bind, fit and check (Revision X, X13.3)
+
+**Collection desk and CRO** (right `tags.plate_desk`; Tags page → "Smart plates").
+1. "Order the tags of a plate": type the registration number. The page takes the tags from stock and offers the maker's print file ("Maker's print file"). If it says there is no stock, ask the administrator to order a batch (section 29) and try again. A registration can have only one open order.
+2. When the plate arrives from the maker: "Bind the arrived plate". Scan the QR, tap the plate's NFC chip and read its UHF tag; paste the three results into the boxes. Only the tags that were ordered are accepted: a different plate, a copy or a tag that was tampered with binds nothing and the page says why.
+3. After the plate is fitted: "Fit and check". Paste the QR, the plate NFC tap and, if the vehicle's chassis has a chip, the chassis chip tap, and attach a photo of the fitted plate. When all agree the order becomes "Fitted". If a check fails the plate stays "Bound", the CRO is alerted and the handover of the vehicle stays closed; try again after the cause is removed. A tap that proved nothing (a smudged read) only asks you to tap again.
+4. "Old plates" lists the registrations with no chipped plate; "Only those past the deadline" narrows it to the ones past the date the administrator set.
+5. A duplicate plate (lost or damaged) blocks the old plate's tags and orders new ones automatically when smart plates are on; fit the new plate as above.
+
+**Any officer with `tags.verify`** ("Check a plate", same tab): scan the plate's QR; add the plate NFC tap for a stronger check and the chassis chip tap for the strongest. The result names the level reached. "RFID was not checked" means only the QR was read, so the plate itself is not proved.
+
+**Administrator** (Settings → Tags): "Smart plates start from" (a date; empty = off), "Bind plates at" (issuance or handover), "Body sticker required", "Smart plate deadline".
+
 ## 30. Chassis chips: allocation, installing and the inspection check (Revision X, X13.2)
 
 **DSCC chassis officer** (right `tags.allocate`; Tags page → "Chip allocations").

@@ -191,6 +191,8 @@ NAMES: dict[str, tuple[str, str]] = {
     # ---- X13.1: a smart plate or chassis chip that looks cloned or tampered with (staff are told)
     "tag.clone_suspected": ("সন্দেহজনক নকল চিপ", "Cloned or fake chip suspected"),
     "tag.tamper_open": ("চিপের টেম্পার লুপ খোলা", "Chip tamper loop open"),
+    # ---- X13.3: a plate that is not the registration's own (staff are told, never the owner)
+    "plate.mismatch": ("প্লেট নিবন্ধনের সাথে মেলেনি", "Plate does not match the registration"),
 }
 
 # emitted for the audit trail and for other code; no message text is built from them

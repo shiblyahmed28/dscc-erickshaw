@@ -7,6 +7,7 @@ import { AllocationsTab } from '../components/AllocationsTab'
 import { BatchesTab } from '../components/BatchesTab'
 import { CheckTab } from '../components/CheckTab'
 import { EventsTab } from '../components/EventsTab'
+import { PlatesTab } from '../components/PlatesTab'
 import { TagsTab } from '../components/TagsTab'
 
 /** The registry of smart plates and chassis chips (X13.1): batches, tags, history, and a check. */
@@ -24,6 +25,9 @@ export default function TagsPage() {
           <TabsTrigger value="events">{t('tabs.events')}</TabsTrigger>
           <Can perm="tags.allocate">
             <TabsTrigger value="allocations">{t('tabs.allocations')}</TabsTrigger>
+          </Can>
+          <Can perm="tags.plate_desk">
+            <TabsTrigger value="plates">{t('tabs.plates')}</TabsTrigger>
           </Can>
           <Can perm="tags.verify">
             <TabsTrigger value="check">{t('tabs.check')}</TabsTrigger>
@@ -45,6 +49,9 @@ export default function TagsPage() {
         </TabsContent>
         <TabsContent value="allocations">
           <AllocationsTab />
+        </TabsContent>
+        <TabsContent value="plates">
+          <PlatesTab />
         </TabsContent>
         <TabsContent value="check">
           <CheckTab />

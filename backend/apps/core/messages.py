@@ -2543,6 +2543,47 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এটি এই সিস্টেমের ট্যাগের ঠিকানা নয়।",
         "This is not a tag address of this system.",
     ),
+    # ---- X13.3: smart plates
+    "PLATE_NO_STOCK": (
+        "ভান্ডারে যথেষ্ট প্রস্তুত প্লেট ট্যাগ নেই ({kind})।",
+        "There are not enough personalised plate tags in stock ({kind}).",
+    ),
+    "PLATE_ORDER_EXISTS": (
+        "এই নিবন্ধনের প্লেটের ট্যাগ আগেই বরাদ্দ হয়েছে।",
+        "This registration's plate tags have already been drawn.",
+    ),
+    "PLATE_ORDER_STATE": (
+        "প্লেট অর্ডারের বর্তমান অবস্থায় এই কাজ করা যায় না।",
+        "That cannot be done to this plate order in its current state.",
+    ),
+    "PLATE_REGISTRATION_NOT_LIVE": (
+        "নিবন্ধনটি সচল নয়; প্লেটের ট্যাগ বরাদ্দ করা যায় না।",
+        "The registration is not live; plate tags cannot be drawn.",
+    ),
+    "PLATE_QR_INVALID": (
+        "কিউআর কোডটি এই প্লেটের নয় বা চেনা যায়নি।",
+        "The QR code is not this plate's or was not recognised.",
+    ),
+    "PLATE_TAG_MISMATCH": (
+        "এই ট্যাগ এই প্লেটের জন্য বরাদ্দ করা ট্যাগ নয়: {what}।",
+        "This is not the tag drawn for this plate: {what}.",
+    ),
+    "PLATE_CHECK_FAILED": (
+        "ট্যাগ যাচাই ব্যর্থ ({what}): {reason}।",
+        "The tag check failed ({what}): {reason}.",
+    ),
+    "PLATE_PHOTO_REQUIRED": (
+        "প্লেট লাগানোর ছবি দিন।",
+        "Attach a photo of the fitted plate.",
+    ),
+    "PLATE_CHIP_TAP_REQUIRED": (
+        "এই যানের চেসিসে চিপ আছে; চেসিস চিপও ট্যাপ করুন।",
+        "This vehicle's chassis has a chip: tap the chassis chip too.",
+    ),
+    "PLATE_THREE_WAY_REQUIRED": (
+        "স্মার্ট প্লেটের তিন-ধাপ যাচাই (কিউআর, প্লেট এনএফসি, চেসিস চিপ) পাস না হলে হস্তান্তর করা যায় না।",
+        "The smart plate's three-way check (QR, plate NFC, chassis chip) must pass first.",
+    ),
     # ---- X13.2: chassis chips
     "CHIP_ALLOCATION_NO_STOCK": (
         "ভান্ডারে যথেষ্ট প্রস্তুত চেসিস চিপ নেই: আছে {have}টি, দরকার {wanted}টি।",

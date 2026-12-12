@@ -252,3 +252,12 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - **Neutral to citizens.** The owner's defect notice and inspection answer carry one line ("a problem was found at the inspection; contact the office") and never the chip, the reason or the freeze. The alert has no owner audience, and no citizen endpoint returns `reason_text`.
 - **Logs.** As in X13.1: the UID and the reason code; never a key, the decrypted block or a MAC beyond four bytes. The install photo is a normal private file of the manufacturer's organisation.
 - **The simulator endpoint** (`/tags/simulator/`) is for development and demonstration only: it answers `TAG_SIMULATOR_OFF` when `TAG_SIMULATOR_ENABLED` is off, and production refuses to start with it on unless `TAG_ALLOW_SIMULATOR=true` is also set.
+
+## X13.3 Smart plates (ADR-X113)
+
+- **Who may do what.** The collection desk and the CRO (`tags.plate_desk`) order the tags of a plate, bind them when the plate arrives and run the fitting check; any officer with `tags.verify` may check a plate. A registration outside the officer's vehicle scope is answered as an unknown QR.
+- **The check is the server's.** The QR, the NFC address and the UHF read go in a POST body, never in a URL. The fitting result is written by the server into the plate order and cannot be sent by the client.
+- **A plate cannot be handed over unchecked.** The handover refuses while a new plate is ordered or bound but not fitted. A mismatch alerts (CRO, police admin, in-app) and freezes nothing.
+- **Neutral to citizens.** No citizen endpoint, notice or document names a plate tag, a reason or a failed leg. Only staff see `reason_text`.
+- **Logs.** As in X13.1: the UID and the reason code; never a key, a decrypted block or a MAC beyond four bytes. The maker's print file lists the tag UIDs and the EPC and the vehicle QR, never a key or a secret; it is a private file of the corporation.
+- **The simulator** (`TAG_SIMULATOR_ENABLED`) still never runs in production; simulated plate tags count as stock only while it is on.

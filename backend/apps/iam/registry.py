@@ -1217,6 +1217,16 @@ PERMISSIONS = (
         "Allocate chassis chips to a manufacturer within a model's quota, hand them over and "
         "decide replacement requests",
     ),
+    # X13.3: the plate desk
+    _p(
+        "tags.plate_desk",
+        "registration",
+        ACTION,
+        "স্মার্ট প্লেট ডেস্ক",
+        "Smart plate desk",
+        "Order a smart plate's tags, bind them when the plate arrives and run the three-way "
+        "check when it is fitted",
+    ),
     _p(
         "tags.install",
         "manufacturer",
@@ -1446,6 +1456,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "chassis.approve",
             "chassis.unfreeze",
             "tags.allocate",
+            "tags.plate_desk",
             "tags.verify",
             "finance.mushak_view",
             "finance.mushak_cancel",
@@ -1710,6 +1721,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "registration.print_plate",
             "registration.print_card",
             "registration.handover",
+            "tags.plate_desk",
+            "tags.verify",
             "payment.record_counter",
             "payment.record_dscc",
             "page.revenue",

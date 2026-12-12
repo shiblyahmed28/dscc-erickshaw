@@ -100,6 +100,9 @@ def _transfer(app: Application, reg: Registration, actor: Any) -> None:
 def _duplicate_plate(app: Application, reg: Registration, actor: Any) -> None:
     """Same number, a new QR (the old token stops working) and a new plate PDF."""
     issuance.reissue_qr(registration=reg, reason="Duplicate plate issued", actor=actor)
+    from apps.tags import plates  # X13.3: lazy; the old plate's tags are blocked, new ones ordered
+
+    plates.replace_for_duplicate(actor=actor, registration=reg)
 
 
 def _duplicate_blue_book(app: Application, reg: Registration, actor: Any) -> None:

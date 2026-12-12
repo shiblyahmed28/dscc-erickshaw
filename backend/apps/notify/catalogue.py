@@ -1781,6 +1781,35 @@ def _tag_alarm_context(payload: dict[str, Any]) -> EventContext | None:
     )
 
 
+PLATE_ALARM_VARS = {
+    "registration_no": ("Registration number", "নিবন্ধন নম্বর"),
+    "reason": ("Why the check failed", "যাচাই ব্যর্থ হওয়ার কারণ"),
+    "place": ("Where", "কোথায়"),
+}
+
+
+def _plate_mismatch_context(payload: dict[str, Any]) -> EventContext | None:
+    """X13.3: a plate check failed against its registration. Staff only (no citizen audience);
+    the reason is shown as words, never a key or a MAC."""
+    from apps.fleet.models import Registration
+    from apps.tags.chips import reason_text
+
+    reg_id = payload.get("registration")
+    reg = Registration.objects.filter(pk=reg_id).first() if reg_id else None
+    if reg is None:
+        return None
+    bn, en = reason_text(str(payload.get("reason", "")))
+    return EventContext(
+        values={
+            "registration_no": reg.registration_no,
+            "reason": {"bn": bn, "en": en},
+            "place": str(payload.get("place", "") or ""),
+        },
+        officer_path="/tags",
+    )
+
+
+event("plate.mismatch", PLATE_ALARM_VARS)(_plate_mismatch_context)
 event("tag.clone_suspected", TAG_ALARM_VARS)(_tag_alarm_context)
 event("tag.tamper_open", TAG_ALARM_VARS)(_tag_alarm_context)
 

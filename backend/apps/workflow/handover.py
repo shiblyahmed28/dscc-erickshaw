@@ -149,6 +149,9 @@ def start(
         target = contact_for(reg, channel)
         if not target:
             raise BusinessRuleError.from_code("HANDOVER_NO_CONTACT")
+        from apps.tags import plates  # X13.3: lazy, the tags app sits above workflow
+
+        plates.on_handover_start(actor=actor, registration=reg)  # tags drawn now, if so set
         code = otp.issue(purpose=OtpPurpose.HANDOVER, channel=channel, target=target, ip=ip)
         row = DocumentHandover(
             registration=reg,
@@ -207,6 +210,9 @@ def verify(
         raise BusinessRuleError.from_code("HANDOVER_ITEMS_INVALID")
     if row.wrong_tries >= settings.OTP_MAX_ATTEMPTS:
         raise BusinessRuleError.from_code("HANDOVER_LOCKED")
+    from apps.tags import plates  # X13.3: lazy, the tags app sits above workflow
+
+    plates.gate(row.registration)  # a smart plate's three-way check comes before the code
     try:
         # this handover's own code: another code of the same owner is never touched or burnt
         otp.verify_id(otp_id=str(row.otp_id), purpose=OtpPurpose.HANDOVER, code=code)

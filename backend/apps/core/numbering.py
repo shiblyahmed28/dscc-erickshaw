@@ -62,6 +62,11 @@ def chip_allocation_no(year: int) -> str:
     return _yearly("CHA", "CHA", year)
 
 
+def plate_order_no(year: int) -> str:
+    """The number of a smart plate's tag order (X13.3): ``PLO-YYYY-NNNNNN``."""
+    return _yearly("PLO", "PLO", year)
+
+
 def request_no(prefix: str, year: int) -> str:
     """W5.1: every kind of request has its own series, e.g. ``TRF-2026-000001``."""
     return _yearly(prefix, prefix, year)

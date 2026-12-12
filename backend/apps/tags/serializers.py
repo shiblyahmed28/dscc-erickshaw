@@ -3,7 +3,15 @@
 from rest_framework import serializers
 
 from .enums import TagKind
-from .models import ChipAllocation, ChipAllocationLine, ChipReplacement, Tag, TagBatch, TagEvent
+from .models import (
+    ChipAllocation,
+    ChipAllocationLine,
+    ChipReplacement,
+    PlateOrder,
+    Tag,
+    TagBatch,
+    TagEvent,
+)
 
 
 class TagBatchSerializer(serializers.ModelSerializer[TagBatch]):
@@ -303,3 +311,115 @@ class TagChipCheckSerializer(serializers.Serializer[None]):
     blocked = serializers.BooleanField()
     retry = serializers.BooleanField()
     recorded = serializers.BooleanField()
+
+
+# ---------------------------------------------------------------- X13.3: smart plates
+
+
+class TagPlateOrderSerializer(serializers.ModelSerializer[PlateOrder]):
+    registration_no = serializers.CharField(source="registration.registration_no")
+    plate_no_bn = serializers.CharField(source="registration.plate_no_bn")
+    registration_id = serializers.UUIDField()
+    nfc_uid = serializers.CharField(source="nfc_tag.uid")
+    uhf_uid = serializers.CharField(source="uhf_tag.uid")
+    uhf_epc = serializers.SerializerMethodField()
+    body_uid = serializers.SerializerMethodField()
+    fit_level = serializers.SerializerMethodField()
+    has_print = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PlateOrder
+        fields = [
+            "id",
+            "order_no",
+            "registration_id",
+            "registration_no",
+            "plate_no_bn",
+            "kind",
+            "status",
+            "nfc_uid",
+            "uhf_uid",
+            "uhf_epc",
+            "body_uid",
+            "bound_at",
+            "fitted_at",
+            "fit_level",
+            "has_print",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_uhf_epc(self, obj: PlateOrder) -> str:
+        return obj.uhf_tag.epc or ""
+
+    def get_body_uid(self, obj: PlateOrder) -> str:
+        return obj.body_tag.uid if obj.body_tag else ""
+
+    def get_fit_level(self, obj: PlateOrder) -> str:
+        return str((obj.fit_check or {}).get("level", ""))
+
+    def get_has_print(self, obj: PlateOrder) -> bool:
+        return obj.print_file_id is not None
+
+
+class TagPlateOrderInput(serializers.Serializer[None]):
+    registration_no = serializers.CharField(max_length=40)
+
+
+class TagUhfReadInput(serializers.Serializer[None]):
+    tid = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
+    epc = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
+    challenge = serializers.RegexField(r"^[0-9a-fA-F]{20}$", required=False)
+    response = serializers.RegexField(r"^[0-9a-fA-F]{32}$", required=False)
+
+
+class TagPlateBindInput(serializers.Serializer[None]):
+    qr = serializers.CharField(max_length=400)
+    nfc_url = serializers.CharField(max_length=400)
+    uhf = TagUhfReadInput()
+    body = TagUhfReadInput(required=False)
+
+
+class TagPlateFitInput(serializers.Serializer[None]):
+    qr = serializers.CharField(max_length=400)
+    nfc_url = serializers.CharField(max_length=400)
+    chassis_url = serializers.CharField(
+        max_length=400, required=False, allow_blank=True, default=""
+    )
+    photo = serializers.UUIDField()
+
+
+class TagPlateCheckInput(serializers.Serializer[None]):
+    qr = serializers.CharField(max_length=400)
+    nfc_url = serializers.CharField(max_length=400, required=False, allow_blank=True, default="")
+    chassis_url = serializers.CharField(
+        max_length=400, required=False, allow_blank=True, default=""
+    )
+
+
+class TagPlateCheckSerializer(serializers.Serializer[None]):
+    """What a plate check says: the level reached and, for a leg that failed, the reason in words
+    (staff only; a citizen never gets this endpoint)."""
+
+    level = serializers.CharField()
+    rfid_checked = serializers.BooleanField()
+    ok = serializers.BooleanField()
+    reason = serializers.CharField(allow_blank=True)
+    reason_text = serializers.DictField(child=serializers.CharField(allow_blank=True))
+    retry = serializers.BooleanField()
+    smart = serializers.BooleanField()
+    old_plate = serializers.BooleanField()
+    chip_required = serializers.BooleanField()
+    registration = serializers.DictField(allow_null=True)
+    legs = serializers.DictField()
+
+
+class TagOldPlateSerializer(serializers.Serializer[None]):
+    id = serializers.UUIDField()
+    registration_no = serializers.CharField()
+    plate_no_bn = serializers.CharField()
+    first_registered_on = serializers.DateField()
+    valid_until = serializers.DateField()
+    owner_name = serializers.CharField()
+    zone = serializers.CharField()
+    due = serializers.BooleanField()

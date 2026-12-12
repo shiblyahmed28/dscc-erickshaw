@@ -18,6 +18,12 @@ export type AllocationLine = S['TagAllocationLine']
 export type Replacement = S['TagReplacement']
 export type ChipCheck = S['TagChipCheck']
 export type AllocationInput = S['TagAllocationInput']
+// X13.3: smart plates
+export type PlateOrder = S['TagPlateOrder']
+export type PlateCheck = S['TagPlateCheck']
+export type PlateCheckInput = S['TagPlateCheckInput']
+export type OldPlate = S['TagOldPlate']
+export type PlateBindInput = S['TagPlateBindInput']
 
 export interface Paged<T> {
   count: number
@@ -191,4 +197,59 @@ export function useVehicleChipCheck(vehicleId: string) {
         body: { url },
       }),
   })
+}
+
+// ---------------------------------------------------------------- X13.3: smart plates
+
+export function usePlateOrders(filters: { q?: string; status?: string }, page: number) {
+  const qs = query({ ...filters, page, page_size: PAGE_SIZE })
+  return useQuery({
+    queryKey: ['tags', 'plate-orders', qs],
+    queryFn: () => apiFetch<Paged<PlateOrder>>(`${ROOT}/plate-orders/?${qs}`),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useOldPlates(dueOnly: boolean) {
+  return useQuery({
+    queryKey: ['tags', 'old-plates', dueOnly],
+    queryFn: () => apiFetch<OldPlate[]>(`${ROOT}/plates/old/${dueOnly ? '?due=1' : ''}`),
+  })
+}
+
+export const plateOrderSheet = (id: string) => openPdf(`${ROOT}/plate-orders/${id}/pdf/`)
+
+export function usePlateActions() {
+  const qc = useQueryClient()
+  const done = () => qc.invalidateQueries({ queryKey: ['tags'] })
+  return {
+    order: useMutation({
+      mutationFn: (registrationNo: string) =>
+        apiFetch<PlateOrder>(`${ROOT}/plate-orders/`, {
+          method: 'POST',
+          body: { registration_no: registrationNo },
+        }),
+      onSuccess: done,
+    }),
+    bind: useMutation({
+      mutationFn: ({ id, body }: { id: string; body: PlateBindInput }) =>
+        apiFetch<PlateOrder>(`${ROOT}/plate-orders/${id}/bind/`, { method: 'POST', body }),
+      onSuccess: done,
+    }),
+    fit: useMutation({
+      // the tap addresses go in the body, never in the address bar
+      mutationFn: ({
+        id,
+        body,
+      }: {
+        id: string
+        body: { qr: string; nfc_url: string; chassis_url: string; photo: string }
+      }) => apiFetch<PlateCheck>(`${ROOT}/plate-orders/${id}/fit/`, { method: 'POST', body }),
+      onSuccess: done,
+    }),
+    check: useMutation({
+      mutationFn: (body: PlateCheckInput) =>
+        apiFetch<PlateCheck>(`${ROOT}/plates/check/`, { method: 'POST', body }),
+    }),
+  }
 }

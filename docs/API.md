@@ -711,7 +711,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-741 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+749 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -1496,6 +1496,14 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/tags/batches/{pk}/import-manifest/` | POST | `tags.manage_batches` |
 | `/api/v1/tags/events/` | GET | `tags.view` |
 | `/api/v1/tags/options/` | GET | `tags.view` |
+| `/api/v1/tags/plate-orders/` | GET | `tags.plate_desk` |
+| `/api/v1/tags/plate-orders/` | POST | `tags.plate_desk` |
+| `/api/v1/tags/plate-orders/{pk}/` | GET | `tags.plate_desk` |
+| `/api/v1/tags/plate-orders/{pk}/bind/` | POST | `tags.plate_desk` |
+| `/api/v1/tags/plate-orders/{pk}/fit/` | POST | `tags.plate_desk` |
+| `/api/v1/tags/plate-orders/{pk}/pdf/` | GET | `tags.plate_desk` |
+| `/api/v1/tags/plates/check/` | POST | `tags.verify` |
+| `/api/v1/tags/plates/old/` | GET | `tags.plate_desk` |
 | `/api/v1/tags/portal/allocations/` | GET | `tags.install` |
 | `/api/v1/tags/portal/allocations/install/` | POST | `tags.install` |
 | `/api/v1/tags/portal/allocations/replacements/` | GET | `tags.install` |

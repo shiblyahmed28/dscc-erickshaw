@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}
+.mono { font-family: monospace }
+.qr img { width: 38mm; height: 38mm }
+table.rows { width: 100%; border-collapse: collapse; font-size: 10pt }
+table.rows th, table.rows td { border: 0.2mm solid #9bb; padding: 1.2mm 2mm; text-align: left }
+</style></head>
+<body>
+<div class="head">
+  <div class="org">{{ city.name_bn }}</div>
+  <h1>স্মার্ট প্লেট প্রস্তুতের ফাইল</h1>
+  <div class="muted">Smart plate print file for the plate maker</div>
+</div>
+<table class="kv">
+  <tr><td class="k">অর্ডার নম্বর / Order no.</td><td>{{ order_no }}</td><td class="k">তারিখ / Date</td><td>{{ date_bn }}</td></tr>
+  <tr><td class="k">নিবন্ধন নম্বর / Registration</td><td>{{ registration_no }}</td><td class="k">প্লেট নম্বর / Plate no.</td><td>{{ plate_no_bn }}<br>{{ plate_no_en }}</td></tr>
+</table>
+<p class="qr"><img src="{{ qr }}" alt="QR"></p>
+<table class="rows">
+  <tr><th>লেমিনেট করার ট্যাগ / Tags to laminate</th><th>ইউআইডি / UID</th><th>ইপিসি / EPC</th></tr>
+{% for tag in tags %}  <tr><td>{{ tag.label }}</td><td class="mono">{{ tag.uid }}</td><td class="mono">{{ tag.epc|default:"—" }}</td></tr>
+{% endfor %}</table>
+<div class="foot">{{ order_no }} · {{ kind_bn }} / {{ kind_en }}</div>
+</body>

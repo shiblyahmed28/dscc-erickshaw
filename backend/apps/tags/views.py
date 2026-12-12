@@ -22,9 +22,9 @@ from rest_framework.views import APIView
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 
-from . import chips, keys, selectors, services, supplier, verification
+from . import chips, keys, plates, selectors, services, supplier, verification
 from .enums import TagKind
-from .models import ChipAllocation, ChipReplacement, Tag, TagBatch
+from .models import ChipAllocation, ChipReplacement, PlateOrder, Tag, TagBatch
 from .serializers import (
     TagAllocationInput,
     TagAllocationListSerializer,
@@ -36,7 +36,14 @@ from .serializers import (
     TagChipInstallInput,
     TagEventSerializer,
     TagManifestInput,
+    TagOldPlateSerializer,
     TagOptionsSerializer,
+    TagPlateBindInput,
+    TagPlateCheckInput,
+    TagPlateCheckSerializer,
+    TagPlateFitInput,
+    TagPlateOrderInput,
+    TagPlateOrderSerializer,
     TagReasonInput,
     TagRecordSerializer,
     TagReplacementDecisionInput,
@@ -54,6 +61,7 @@ BLOCK = "tags.block"
 VERIFY = "tags.verify"
 ALLOCATE = "tags.allocate"
 INSTALL = "tags.install"
+PLATE_DESK = "tags.plate_desk"
 MAX_MANIFEST_BYTES = 8 * 1024 * 1024
 
 
@@ -524,3 +532,178 @@ class SimulatorView(APIView):
             actor=request.user, tag=tag, bound_type=BoundType.CHASSIS, bound_id=chassis.pk
         )
         return Response({"id": str(tag.pk), "uid": tag.uid, "bound_to": str(chassis.pk)})
+
+
+# ---------------------------------------------------------------- X13.3: smart plates
+
+
+def _read_of(data: dict[str, Any]) -> verification.UhfRead:
+    return verification.UhfRead(
+        tid=data.get("tid", ""),
+        epc=data.get("epc", ""),
+        challenge=bytes.fromhex(data["challenge"]) if data.get("challenge") else None,
+        response=bytes.fromhex(data["response"]) if data.get("response") else None,
+        reader="plate desk",
+    )
+
+
+class PlateOrderViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """The plate desk (``tags.plate_desk``): draw a plate's tags, bind them when the plate arrives
+    and run the three-way check when it is fitted. Registrations are limited to the user's scope."""
+
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": PLATE_DESK,
+        "retrieve": PLATE_DESK,
+        "create": PLATE_DESK,
+        "bind": PLATE_DESK,
+        "fit": PLATE_DESK,
+        "pdf": PLATE_DESK,
+    }
+    serializer_class = TagPlateOrderSerializer
+
+    def get_queryset(self) -> Any:
+        from apps.fleet import selectors as fleet_selectors
+
+        if getattr(self, "swagger_fake_view", False):
+            return PlateOrder.objects.none()
+        qs = PlateOrder.objects.select_related(
+            "registration", "nfc_tag", "uhf_tag", "body_tag"
+        ).filter(registration__vehicle__in=fleet_selectors.scope_vehicles(self.request.user))
+        p = self.request.query_params
+        if p.get("status"):
+            qs = qs.filter(status=p["status"])
+        if p.get("q"):
+            qs = qs.filter(registration__registration_no__icontains=p["q"][:40])
+        return qs.order_by("-created_at")
+
+    @extend_schema(request=TagPlateOrderInput, responses={201: TagPlateOrderSerializer})
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        from apps.fleet import selectors as fleet_selectors
+        from apps.fleet.models import Registration
+
+        body = TagPlateOrderInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        reg = (
+            Registration.objects.filter(
+                registration_no=body.validated_data["registration_no"].strip(),
+                vehicle__in=fleet_selectors.scope_vehicles(request.user),
+            )
+            .select_related("vehicle")
+            .first()
+        )
+        if reg is None:
+            raise BusinessRuleError("NOT_FOUND", "পাওয়া যায়নি।", "Not found.", status=404)
+        made = plates.create_order(actor=request.user, registration=reg)
+        return Response(
+            TagPlateOrderSerializer(self.get_queryset().get(pk=made.pk)).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(request=TagPlateBindInput, responses={200: TagPlateOrderSerializer})
+    @action(detail=True, methods=["post"], url_path="bind")
+    def bind(self, request: Request, pk: Any = None) -> Response:
+        body = TagPlateBindInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        plates.bind_arrived(
+            actor=request.user,
+            order=self.get_object(),
+            qr=d["qr"],
+            nfc_url=d["nfc_url"],
+            uhf=_read_of(d["uhf"]),
+            body=_read_of(d["body"]) if d.get("body") else None,
+        )
+        return Response(TagPlateOrderSerializer(self.get_queryset().get(pk=pk)).data)
+
+    @extend_schema(request=TagPlateFitInput, responses={200: TagPlateCheckSerializer})
+    @action(detail=True, methods=["post"], url_path="fit")
+    def fit(self, request: Request, pk: Any = None) -> Response:
+        body = TagPlateFitInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        result = plates.fit(
+            actor=request.user,
+            order=self.get_object(),
+            qr=d["qr"],
+            nfc_url=d["nfc_url"],
+            chassis_url=d["chassis_url"],
+            photo_id=d["photo"],
+        )
+        return Response(result)
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="pdf", pagination_class=None)
+    def pdf(self, request: Request, pk: Any = None) -> Response:
+        from apps.core import storage
+
+        file = self.get_object().print_file
+        if file is None:
+            raise BusinessRuleError(
+                "FILE_NOT_FOUND", "ফাইল পাওয়া যায়নি।", "File not found.", status=404
+            )
+        url, expires = storage.presign_get(file.object_key, file.original_name)
+        return Response({"url": url, "expires_at": expires.isoformat()})
+
+
+class PlateCheckView(APIView):
+    """``POST /tags/plates/check/`` (``tags.verify``): QR only, QR and the plate's NFC, or with the
+    chassis chip too. A registration outside the officer's scope looks like an unknown QR."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": VERIFY}
+
+    @extend_schema(request=TagPlateCheckInput, responses={200: TagPlateCheckSerializer})
+    def post(self, request: Request) -> Response:
+        from apps.fleet import selectors as fleet_selectors
+
+        body = TagPlateCheckInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        reg = plates.registration_of_qr(d["qr"])
+        qr = d["qr"]
+        if reg is not None and not (
+            fleet_selectors.scope_vehicles(request.user).filter(pk=reg.vehicle_id).exists()
+        ):
+            qr = ""  # out of scope: the same answer as an unknown code
+        return Response(
+            plates.check(
+                actor=request.user, qr=qr, nfc_url=d["nfc_url"], chassis_url=d["chassis_url"]
+            )
+        )
+
+
+class OldPlateView(APIView):
+    """``GET /tags/plates/old/`` (``tags.plate_desk``): live registrations whose plate has no chip
+    ("পুরোনো প্লেট"), oldest first; ``?due=1`` lists only those past ``SMART_PLATE_DEADLINE``."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": PLATE_DESK}
+
+    @extend_schema(responses={200: TagOldPlateSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        from apps.fleet import selectors as fleet_selectors
+
+        qs = plates.old_plates(overdue_only=request.query_params.get("due") == "1").filter(
+            vehicle__in=fleet_selectors.scope_vehicles(request.user)
+        )
+        due = plates.past_deadline()
+        rows = [
+            {
+                "id": r.pk,
+                "registration_no": r.registration_no,
+                "plate_no_bn": r.plate_no_bn,
+                "first_registered_on": r.first_registered_on,
+                "valid_until": r.valid_until,
+                "owner_name": r.owner_person.name_en or r.owner_person.name_bn,
+                "zone": r.op_zone.code,
+                "due": due,
+            }
+            for r in qs[:500]
+        ]
+        return Response(rows)

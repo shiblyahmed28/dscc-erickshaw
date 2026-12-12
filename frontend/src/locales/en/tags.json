@@ -6,7 +6,8 @@
     "tags": "Tags",
     "events": "History",
     "check": "Check a tap",
-    "allocations": "Chip allocations"
+    "allocations": "Chip allocations",
+    "plates": "Smart plates"
   },
   "kind": {
     "CHASSIS_CHIP": "Chassis chip (NFC)",
@@ -81,7 +82,10 @@
     "NOT_BOUND": "The tag is not bound to anything",
     "UNAUTHENTICATED": "Read without proof (identification only)",
     "CLONE_TID_MISMATCH": "Another chip carries the EPC of a registered tag: a copied EPC",
-    "CHASSIS_NO_MISMATCH": "The chip was issued for another chassis number"
+    "CHASSIS_NO_MISMATCH": "The chip was issued for another chassis number",
+    "QR_UNKNOWN": "The QR code is not a live plate code",
+    "QR_MISMATCH": "The QR belongs to another registration",
+    "WRONG_PLATE_TAG": "Not the tag ordered for this plate"
   },
   "loading": "Loading…",
   "empty": "Nothing here yet.",
@@ -286,6 +290,61 @@
       "reason": "What happened to the chip",
       "send": "Send request",
       "sent": "Request sent to the corporation"
+    }
+  },
+  "plates": {
+    "tab": "Smart plates",
+    "orderNew": "Order the tags of a plate",
+    "registrationNo": "Registration number",
+    "ordered": "Tags ordered",
+    "bound": "Plate bound to its registration",
+    "fitted": "Plate fitted and checked",
+    "bind": "Bind the arrived plate",
+    "bindHelp": "Scan the QR, tap the plate NFC and read the plate UHF. All three must be the ones ordered.",
+    "fit": "Fit and check",
+    "print": "Maker's print file",
+    "run": "Check",
+    "any": "Any status",
+    "none": "No plate orders",
+    "qr": "QR address of the plate",
+    "nfc": "Plate NFC tap address",
+    "chassisChip": "Chassis chip tap address (if the vehicle has one)",
+    "photo": "Photo of the fitted plate",
+    "uhfTid": "UHF TID",
+    "uhfEpc": "UHF EPC",
+    "uhfChallenge": "UHF challenge (hex)",
+    "uhfResponse": "UHF answer (hex)",
+    "checkTitle": "Check a plate",
+    "rfidNotChecked": "RFID was not checked: only the QR was read.",
+    "oldPlate": "An old plate: it has no chip yet.",
+    "oldTitle": "Old plates",
+    "oldHelp": "Registrations whose plate has no chip, oldest first.",
+    "oldNone": "No old plates",
+    "dueOnly": "Only those past the deadline",
+    "dueYes": "Past the deadline",
+    "status": {
+      "ORDERED": "Ordered",
+      "BOUND": "Bound",
+      "FITTED": "Fitted",
+      "CANCELLED": "Cancelled"
+    },
+    "level": {
+      "QR_ONLY": "QR only",
+      "QR_NFC": "QR + plate NFC",
+      "QR_NFC_CHIP": "QR + plate NFC + chassis chip"
+    },
+    "cols": {
+      "order": "Order",
+      "registration": "Registration",
+      "status": "Status",
+      "nfc": "NFC",
+      "uhf": "UHF",
+      "fitted": "Fitted",
+      "plate": "Plate",
+      "owner": "Owner",
+      "zone": "Zone",
+      "since": "Registered",
+      "due": "Deadline"
     }
   }
 }
