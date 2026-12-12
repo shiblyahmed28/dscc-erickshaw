@@ -318,7 +318,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
 | `dscc_admin` | DSCC administrator | DSCC | 80 | 170 |
-| `cro` | CRO | DSCC | 50 | 43 |
+| `cro` | CRO | DSCC | 50 | 44 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 14 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
@@ -326,13 +326,13 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `licence_issuer` | Licence issuer | DSCC | 30 | 11 |
 | `licence_verification_officer` | Licence verification officer | DSCC | 30 | 15 |
 | `officer` | Officer | DSCC | 30 | 53 |
-| `collection_desk` | Collection desk | DSCC | 15 | 21 |
+| `collection_desk` | Collection desk | DSCC | 15 | 22 |
 | `data_entry_operator` | Data entry operator | DSCC | 10 | 22 |
 | `report_viewer` | Report viewer | DSCC | 5 | 8 |
 | `auditor` | Auditor | DSCC | 0 | 38 |
 | `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 14 |
 | `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 7 |
-| `police_admin` | Police administrator | POLICE | 70 | 50 |
+| `police_admin` | Police administrator | POLICE | 70 | 51 |
 | `police_countersigner` | Police countersigner | POLICE | 40 | 16 |
 | `case_officer` | Case officer | POLICE | 30 | 22 |
 | `police_inspector` | Police inspector | POLICE | 30 | 26 |
@@ -390,7 +390,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `tags.manage_batches` | administration | ACTION | Manage chip batches | dscc_admin |
 | `tags.manage_readers` | administration | ACTION | Manage UHF readers | dscc_admin, police_admin |
 | `tags.verify` | administration | ACTION | Check a tag | collection_desk, cro, dscc_admin, police_admin, police_inspector |
-| `tags.view` | administration | ACTION | Tags and chips | dscc_admin |
+| `tags.view` | administration | ACTION | Tags and chips | collection_desk, cro, dscc_admin, police_admin |
 | `user.manage` | administration | ACTION | Manage users | dscc_admin, manufacturer_admin, police_admin |
 | `user.reset_password` | administration | ACTION | Reset password | dscc_admin, manufacturer_admin, police_admin |
 | `driver.apply_licence` | driving | ACTION | Apply for a driver licence | data_entry_operator, dscc_admin, officer |

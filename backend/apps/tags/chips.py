@@ -280,7 +280,7 @@ def install(
         raise _err("CHIP_NOT_FOUND")
     with transaction.atomic():
         line = (
-            ChipAllocationLine.objects.select_for_update()
+            ChipAllocationLine.objects.select_for_update(of=("self",))
             .select_related("allocation")
             .filter(tag=tag, allocation__manufacturer=maker)
             .first()
@@ -316,6 +316,20 @@ def install(
             .exists()
         ):  # a number DSCC gave, already entered by another maker
             raise ConflictError.from_code("CHIP_CHASSIS_NO_TAKEN")
+        entered = (
+            ChassisMaster.objects.filter(chassis_no=line.chassis_no, manufacturer=maker).first()
+            if line.chassis_no
+            else None
+        )
+        wanted = line.allocation.approved_model_id
+        if (
+            entered is not None
+            and wanted
+            and entered.approved_model_id
+            and entered.approved_model_id != wanted
+        ):
+            # a chip counted against one model's quota is not fixed to another model's chassis
+            raise _err("CHIP_MODEL_MISMATCH")
         services.install(actor=actor, tag=tag, note=line.allocation.allocation_no)
         line.installed_at = timezone.now()
         line.installed_by = actor
@@ -358,7 +372,7 @@ def request_replacement(
         raise _err("CHIP_REASON_REQUIRED")
     with transaction.atomic():
         line = (
-            ChipAllocationLine.objects.select_for_update()
+            ChipAllocationLine.objects.select_for_update(of=("self",))
             .select_related("allocation", "tag")
             .filter(pk=line_id, allocation__manufacturer=maker)
             .first()

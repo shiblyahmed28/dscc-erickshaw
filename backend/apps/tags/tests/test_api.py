@@ -270,3 +270,16 @@ def test_a_uhf_read_is_checked_through_the_api(admin, actor):
     assert (identified["outcome"], identified["reason"]) == ("IDENTIFIED", "UNAUTHENTICATED")
     assert admin.post(BASE + "verify/uhf/", {"challenge": "zz"}, format="json").status_code == 400
     assert Tag.objects.get(pk=plate.pk).status == TagStatus.PERSONALISED
+
+
+def test_every_role_that_works_in_a_tags_tab_can_open_the_tags_page():
+    """Audit X13: the page opens on ``tags.view`` and the CRO (allocations), the collection desk
+    (plates) and the police administrator (readers) held the tab's right but not that one, so
+    none of them could reach the page."""
+    from apps.iam.registry import DEFAULT_ROLES
+
+    needs = {"tags.allocate", "tags.plate_desk", "tags.manage_readers"}
+    for role in DEFAULT_ROLES:
+        perms = set(role.permissions)
+        if perms & needs:
+            assert "tags.view" in perms, role.code

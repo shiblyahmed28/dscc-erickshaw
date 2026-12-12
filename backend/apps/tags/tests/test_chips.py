@@ -340,6 +340,23 @@ def test_a_chip_installed_after_the_chassis_exists_is_bound_at_once(
     assert chip.bound_id == chassis.pk and chips.chassis_chip(chassis.pk) == chip
 
 
+def test_a_chip_of_one_models_quota_is_not_installed_on_another_models_chassis(
+    dscc, admin, acme, user, three, stock
+):
+    """Audit X13: a chip counted against the Rider quota cannot go on a Cruiser chassis."""
+    model_with_quota(admin, acme, 3, name="Cruiser")
+    chassis = add(user, acme, "9", model="Cruiser")
+    set_setting(dscc, "CHASSIS_NUMBER_ASSIGNED_BY_DSCC", False)
+    allocation = received(dscc, user, acme, model_of(admin, acme), quantity=1)
+    line = allocation.lines.get()
+    assert (
+        code_of(lambda: install(user, acme, line, chassis_no=chassis.chassis_no))
+        == "CHIP_MODEL_MISMATCH"
+    )
+    line.refresh_from_db()
+    assert line.installed_at is None
+
+
 # ------------------------------------------------------------------ replacement
 
 

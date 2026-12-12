@@ -1480,6 +1480,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.chassis_review",
             "chassis.approve",
             "chassis.unfreeze",
+            "tags.view",  # the Tags page opens on it (audit X13: the CRO could not reach it)
             "tags.allocate",
             "tags.plate_desk",
             "tags.verify",
@@ -1751,6 +1752,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "registration.print_plate",
             "registration.print_card",
             "registration.handover",
+            "tags.view",  # the Tags page (Plates tab) opens on it (audit X13)
             "tags.plate_desk",
             "tags.verify",
             "payment.record_counter",
@@ -1822,7 +1824,7 @@ DEFAULT_ROLES = (
             _POLICE_OPERATIONAL
             | _ORG_USER_ADMIN
             | POLICE_SETTINGS
-            | {"division.manage", "tags.manage_readers"}
+            | {"division.manage", "tags.view", "tags.manage_readers"}
         ),
     ),
     _role(
