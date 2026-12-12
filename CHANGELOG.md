@@ -202,6 +202,32 @@ Entry template:
 2. Master settings → Appearance: set the default to Path, sign in with another account: Path. Take Path off the list: the switch loses it, a user who had it sees the default.
 3. Pick a look as an officer, sign in from another browser: the same look. Same as a citizen (footer).
 
+## [Phase X12] — 2026-12-13 — Three UI styles and the Appearance editor (closed)
+
+Tag `phase-X12`. Sub-phases X12.1 (style framework), X12.2 (Appearance editor ★), X12.3 (shells), X12.4 (City File officer screens), X12.5 (Path officer screens ★), X12.6 (citizen portal and homepage), X12.7 (all styles end to end, print, docs). ADRs X104 to X110.
+
+### Delivered
+- Three looks, **classic** (unchanged), **City File** (nothi) and **Path** (poth), chosen by the administrator's default, the user's own choice and `?ui=` for a tab; the same data, actions and permissions in each; no backend business logic changed (settings, the user preference, the public appearance values and the theme model only).
+- The **Appearance editor** (Master settings): colours, fonts and radius per look, a contrast gate enforced by the server, a live preview, versions and restore, published as `appearance.css` (ETag, `no-cache`).
+- Officer screens in each look (dashboard, inbox, registers, file view, command search), the citizen portal and the public homepage in each look, print stylesheets, 44 px targets in the citizen portal, no sideways scroll at 360 px.
+- Tests: unit tests per look; `make e2e-style STYLE=… FULL=1` runs the whole browser suite in one look (ADR-X110); the print, homepage and Appearance round-trip specs.
+
+### Exit check (Part D)
+- Switching (default, choice, `?ui=`) and classic unchanged: `ui-style.spec`, the style unit tests, the three full runs.
+- Recolour and publish, a low-contrast colour refused by the server: `appearance-editor.spec`, backend tests of the contrast gate.
+- **`make e2e` and both full-style suites green twice in a row** (2026-12-13: classic 87, nothi 87, poth 87 passed, two rounds; menus match per role in all looks, `rbac*.spec`). `make ci` green on the closing code (backend 3967 passed / 4 skipped, coverage 93.80 %, frontend 965 passed).
+
+### Gaps
+- The independent ★ reviews of X12.2 and X12.5 (a fresh session, `Refs: X12.2 review`, `Refs: X12.5 review`) and the phase audit (`/audit-phase X12`) are owed.
+- The "citizen home under 1 MB on a phone profile" check is manual (production build); print was checked as pages of an application, not every receipt and register.
+- Deploying to the VM and showing `?ui=poth` there; the homepage's first look is `HOME_UI` until the appearance answer arrives.
+
+### Bugs
+- All found and fixed in the phase (see each sub-phase); none open. The full runs found overlapping tabs, hidden wizard buttons, duplicate test ids, a first-visit remount and a missing Path revenue entry (X12.7).
+
+### Manual tests (pending, the human)
+- Show the three looks to two colleagues who know none of them and note which looks most like a professional product; recolour Path's primary to DSCC's red in the editor, publish, check a phone, restore; process an application with the keyboard in the Path inbox (MANUALS §25 to §28).
+
 ## [X14] — 2026-12-11 — Two assistants: citizens see only their own data, officers their portal access
 
 ### Added

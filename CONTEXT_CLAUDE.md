@@ -116,6 +116,12 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-13 11:30 — account unknown — Phase X12 closed (tag phase-X12)
+- State: done. Exit check met: classic, nothi and poth full browser suites green twice in a row (two rounds on the closing code), `make ci` green (3967 backend / 965 frontend, coverage 93.80 %). Closed in `chore: close phase X12`.
+- Next: `/audit-phase X12` in a fresh session (also the independent ★ reviews of X12.2 and X12.5), then X13.1. Owed besides: ★ review of X14; X10.7's eight live SMS checks; mobile M2.1 close.
+- Open questions: none.
+- Traps: see the X12.7 entry (full runs change the dev database's look settings until they end; two navigations in Path).
+
 ### 2026-12-13 08:30 — account unknown — X12.7 done: all styles end to end, print, docs
 - State: done (ADR-X110). `make e2e-style STYLE=nothi|poth FULL=1 [SPECS="…"]` runs the whole browser suite with that look as the default for everybody (`infra/scripts/e2e-style-full.sh` sets `UI_STYLE_DEFAULT` and `UI_STYLE_USER_SWITCH=false`, restores both in a trap). Helpers in `e2e/helpers.ts`: `FULL_STYLE`, `APPROVE_BUTTON`, `openFolderTab`, `officerMenu`. `UiStyleProvider` holds the first paint ≤1.5 s for the appearance answer (no cache, no `?ui=`). Print block at the end of `ui-styles.css`; `e2e/print-style.spec.ts`; pictures `docs/images/ui-styles/` via `e2e/style/screens.spec.ts` (`E2E_SHOTS=1`). Path has a revenue tile under "আদায়".
 - Last commit: see `git log` (Refs: X12.7).
@@ -326,11 +332,3 @@ Entry template (written by `/handoff`):
 - Changed: `docs/reports/review-XR-0.md` (new), `TODO.md`, `STATUS.md`, `CHANGELOG.md`. No code: the fixes were already in `4fd2ea5` and the X8.2 test file.
 - Next: `/clear`, `/subphase XR-1` (Sonnet; review X5.5 and the X5 audit's four fixes).
 - Traps: `apps/workflow` and the full suite were not re-run (XR-6 does `make ci`).
-
-### 2026-12-07 02:39 — account unknown (env unset) — XR housekeeping: back to master, XR / X9.3 / X9.4 planned
-- State: done (documents only; `make hygiene` green, relative links checked).
-- Last commit: `8e8cb54` docs: back to master; XR review, X9.3, X9.4 planned (`Refs: XR`).
-- Changed: `puku` was fast-forwarded into `master` and deleted by the human (tag `pre-review`); `AGENTS.md` §8/§10, `CLAUDE.md`, the five commands, `STATUS.md`, `TODO.md` and this file now say `master`; ADR-X45 marked superseded. `X_PLAYBOOK.md` Part C has the XR row, X9.3 (#37) and X9.4 (#38), the new order (… X8.2 → XR-0…XR-6 → X9.1 → X9.3 → X9.4 → X9.2), X9.2 needs X9.4; Part D's X9 exit check extended; `X_PLAYBOOK_ADDITIONS.md` removed. `TODO.md` lists XR-0…XR-6, X9.3, X9.4. `/subphase`, `/where`, `/audit-phase` know XR-<n> (block n of `docs/prompts/XR-review-puku-work.md`), X9.3, X9.4; Revision X count is now /38.
-- Next: `/clear`, `/catchup`, then `/subphase XR-0` (Sonnet; test-suite leaks #2 and #3, `docs/prompts/X9.1-PLAN.md` §6).
-- Open questions: `.claude/settings.json` still allows `git push origin puku` and denies force-pushes to `puku` only by name (the generic `git push --force`/`-f` denials cover `master`); the human may want the allow rule changed to `git push origin master` — not edited here (it changes the agent's own permissions).
-- Traps: older handoff entries, reports and prompts that say `puku` mean `master` now. XR blocks are not counted in the 38.
