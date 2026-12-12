@@ -63,3 +63,4 @@ MANUAL_TEST.md
 
 # DOC1: the screenshots (make docs-shots); only the spec and the shot list are committed
 frontend/e2e/docs/out/
+frontend/e2e/.shots/

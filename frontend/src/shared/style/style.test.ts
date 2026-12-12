@@ -86,4 +86,12 @@ describe('colours stay in the style sheets', () => {
     for (const json of Object.values(common))
       for (const id of UI_STYLES) expect(json.style[id]).toBeTruthy()
   })
+
+  it('the print rules do not hide what should print (the Path stat tiles are the headline numbers)', () => {
+    const css = Object.values(
+      import.meta.glob('./ui-styles.css', { eager: true, query: '?raw', import: 'default' }),
+    )[0] as string
+    const print = css.slice(css.indexOf('@media print'))
+    expect(print).not.toMatch(/stat-row'\]\s*button/)
+  })
 })
