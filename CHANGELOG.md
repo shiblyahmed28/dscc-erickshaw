@@ -13,6 +13,18 @@ Entry template:
 ### Known gaps
 ```
 
+## [Audit X14] — 2026-12-13 — Phase X14 audit
+### Changed
+- The officer widget's clickable suggestions now include a lookup ("গ-০১-১২৩৪ কার?" / "Whose vehicle is GA-01-1234?"), as prompt §3.4 asks. The city name is left out of the text on purpose (X2.5, `noCityName.test.ts`).
+### Tests
+- Two backend tests (the chip in Bangla and English runs as an audited lookup); the frontend test asserts the chip.
+### Docs
+- `docs/reports/audit-phase-X14.md`.
+### Gaps / Bugs / Manual tests
+- Gaps: the lows listed in the report (substring compare in `guard.all_own`, denial wording, `tools` not passed yet).
+- Bugs: none found in the code; no security defect.
+- Manual tests (the human): the three X14 tests (see `[X14]`), not done yet.
+
 ## [X13.5] — 2026-12-13 — Reports, alerts, manuals, end to end (closes Phase X13)
 
 ### Added

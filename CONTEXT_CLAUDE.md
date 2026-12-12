@@ -117,6 +117,12 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-13 23:59 — account unknown — Phase X14 audited (tag `phase-X14-audited`)
+- State: done. One gap built (officer widget starter chips with a lookup), no security defect, lows in TODO and `docs/reports/audit-phase-X14.md`. Backend 4244 passed, frontend 995, assistant e2e 3 passed.
+- Next: `/audit-phase X12` in a fresh session (with the ★ reviews of X12.2 and X12.5), then `/audit-phase X13`.
+- Open questions: none. The human's three X14 manual tests are still owed.
+- Traps: a locale string must never hold the city name (`noCityName.test.ts`); `make ci` stops at the first failing gate, so a frontend failure shows only after 40 minutes of backend tests.
+
 ### 2026-12-13 23:59 — account unknown — Phase X13 closed (tag `phase-X13`)
 - State: X13 is 5/5 and closed; exit check reused from `make ci` on `63bb03c` (nothing changed since). Everything ran on the simulator: no real chip, reader or key.
 - Changed: tracking only (STATUS, TODO, CHANGELOG phase entry, this entry).

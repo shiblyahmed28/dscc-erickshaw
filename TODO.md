@@ -12,12 +12,12 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (s
 | --- | --- | --- | --- |
 | X0–X9 | closed and audited | done (`phase-X9-audited`, XR-0…XR-6) | none |
 | X10 | **6/7, open** (X10.7 live SMS checks deferred) | due **after** `/phase-done X10` (X10.3 was audited mid-phase, tag `x10.3-audited`) | X10.1 |
-| X14 | **closed 2026-12-13** (`phase-X14`) | **due now:** `/audit-phase X14` | X14 |
+| X14 | **closed 2026-12-13** (`phase-X14`) | **done 2026-12-13** (`phase-X14-audited`, `docs/reports/audit-phase-X14.md`) | none (the audit stood for it) |
 | X12 | **closed 2026-12-13** (`phase-X12`) | **due now:** `/audit-phase X12` | X12.2, X12.5 |
 | X13 | **closed 2026-12-13** (`phase-X13`) | **due now:** `/audit-phase X13` (with the ★ reviews of X13.1 and X13.2) | X13.1, X13.2 |
 | X10.8, X15, X11 | optional / last | X15: `/audit-phase X15` after its close; X11 is the final review | X15.2 |
 
-Suggested order for the fresh sessions: `/audit-phase X14` → `/audit-phase X12` (each folds in its ★ reviews) → later `/phase-done X10` and `/audit-phase X10` once the SMS checks are done → `/audit-phase X13` (X13 is closed).
+Suggested order for the fresh sessions: `/audit-phase X12` (folds in its ★ reviews; `/audit-phase X14` is done) → later `/phase-done X10` and `/audit-phase X10` once the SMS checks are done → `/audit-phase X13` (X13 is closed).
 
 **Current step (2026-12-13): Phase X13 is closed (5/5, tag `phase-X13`); next the audits in fresh sessions: `/audit-phase X14`, `/audit-phase X12`, `/audit-phase X13`. Owed to the human: `/audit-phase X12` in a fresh session (with the ★ reviews of X12.2 and X12.5).** X12.7, X12.6, X12.5, X12.4 and X12.3 are built and committed (X12.5's independent ★ review comes at the end of X12); X12.2 is built and committed (its independent ★ review comes at the end of X12). The independent ★ review of X14 in a fresh session is owed (`Refs: X14`). The X10.7 live SMS checks are done **later** (the SMS provider has a problem) and closing X10 waits for them. Order of everything left: `docs/prompts/NEXT_ORDER.md`.
 
@@ -444,8 +444,10 @@ Track A (web): X10.7 → close X10 → **X14 → X12 → X13** → optional X10.
 
 #### X14 Assistant limits (started before X10 is closed: the human, 2026-12-11) — `docs/prompts/X14-assistant-scope.md`
 - [x] **X14** Citizens see only their own data; officers get their own portal access (**Opus**, ★). Needs X10.5. Built 2026-12-11 with Sonnet, at the human's word before X10 is closed (ADR-X103); `make ci` green (3897 / 877, 93.73 %), `make e2e` 79 passed. **Phase closed 2026-12-13, tag `phase-X14`** (red-team suite ≥ 60 asserted, assistant tests 131 passed, `make ci` reused from X13.1).
-  - [ ] ★ **independent review in a fresh session** (`Refs: X14 review`); the in-session `phase-reviewer` passed with fixes (2 medium, 8 low, all fixed).
+  - [x] ★ **independent review in a fresh session**: done by `/audit-phase X14` on 2026-12-13 (`Refs: X14, audit`), one gap fixed (officer starter chips); lows below.
+  - [x] (was:) independent review in a fresh session (`Refs: X14 review`); the in-session `phase-reviewer` passed with fixes (2 medium, 8 low, all fixed).
   - **Gaps:** a person's name, or a relative written in Latin-letter Bangla, is not recognised in a citizen's message (the reply still comes from the caller's own data or the public bank); case, invoice and receipt numbers are not looked up by the officer assistant; (the zone scope of the cases on the officer's person card is now tested: `assistant/tests/test_x14_scope.py`).
+  - **Audit lows (2026-12-13, not fixed):** `guard.all_own` substring compare (no leak); NID-sized number with vehicle pages but no person pages says "no permission" instead of "not found"; a citizen's unanswered question with a name and no number is kept for the report; `tasks`/`today` use their own denial wording; `respond` never passes `tools` (X15).
   - **Manual tests (the human):** (1) as a citizen, own status, then another demo owner's NID and registration number → one fixed sentence; (2) as a zone-3 officer, "০১৭১২৩৪৫৬৭৮ কার নম্বর?" for a zone-3 and a zone-1 person (the zone-1 person is shown, as on the people pages, their vehicles only counted); (3) as super admin, the same two.
 
 #### X12 Three UI styles and the Appearance editor (after X14) — `docs/prompts/X12-ui-three-styles.md`
