@@ -38,6 +38,15 @@ def _name(block: dict[str, Any]) -> str:
     return _text(block.get("name_bn") or block.get("name_en") or "")
 
 
+def _chip_text(chip: dict[str, Any] | None) -> str:
+    """The Blue Book's line for the chassis chip (X13.2); empty when the chassis has none."""
+    if not chip:
+        return ""
+    if chip.get("outcome") == "PASS":
+        return f"আছে; পরিদর্শনে যাচাই হয়েছে ({_date(chip['checked_on'])})"
+    return "আছে"
+
+
 def bangla_view(snap: dict[str, Any]) -> dict[str, Any]:
     reg, zone, vehicle = snap["registration"], snap["zone"], snap["vehicle"]
     owner, garage = snap.get("owner"), snap.get("garage")
@@ -63,6 +72,7 @@ def bangla_view(snap: dict[str, Any]) -> dict[str, Any]:
             "seats": _text(vehicle["passenger_capacity"]),
             "colour": _text(vehicle["body_colour"]),
             "year": _text(vehicle["manufacture_year"]),
+            "chip": _chip_text(vehicle.get("chassis_chip")),
         },
         "owner": (
             {

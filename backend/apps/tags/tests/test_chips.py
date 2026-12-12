@@ -610,3 +610,57 @@ def test_every_write_of_the_chip_flow_is_audited(dscc, admin, acme, user, three,
     )
     assert seen == {"tags.allocation", "tags.allocation_line", "tags.replacement"}
     assert AuditLog.objects.filter(entity="tags.allocation").count() >= 3  # create, hand over, sign
+
+
+def test_the_install_photo_must_be_a_picture(dscc, admin, acme, user, three, stock):
+    from apps.core.models import File
+
+    allocation = received(dscc, user, acme, model_of(admin, acme))
+    line = allocation.lines.first()
+    photo = plate_photo(user)
+    File.objects.filter(pk=photo).update(mime_type="application/pdf")
+    assert (
+        code_of(
+            lambda: chips.install(
+                actor=user,
+                maker=acme,
+                url=simulator.tap(Tag.objects.get(pk=line.tag_id)),
+                photo_id=photo,
+            )
+        )
+        == "PHOTO_FILE_INVALID"
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_allocations_at_once_never_exceed_the_quota_or_share_a_chip(
+    dscc, admin, acme, three, stock
+):
+    """The licence row is locked first and stock is taken with SKIP LOCKED: of two simultaneous
+    requests for the whole quota (3), exactly one is served and no chip is allocated twice."""
+    import threading
+
+    from django.db import connection
+
+    model = model_of(admin, acme)  # quota 3
+    outcomes: list[str] = []
+    barrier = threading.Barrier(2)
+
+    def work() -> None:
+        try:
+            barrier.wait(timeout=10)
+            chips.create_allocation(actor=dscc, maker=acme, model=model, quantity=3)
+            outcomes.append("ok")
+        except (BusinessRuleError, ConflictError) as exc:
+            outcomes.append(exc.code)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=work) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    assert outcomes.count("ok") == 1 and "CHIP_ALLOCATION_OVER_QUOTA" in outcomes
+    assert ChipAllocationLine.objects.count() == 3
+    assert ChipAllocationLine.objects.values("tag").distinct().count() == 3

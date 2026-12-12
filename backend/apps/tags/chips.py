@@ -257,6 +257,8 @@ def _own_file(actor: Any, file_id: Any) -> File:
         owner.pk != getattr(actor, "pk", None) and (mine is None or owner.organisation_id != mine)
     ):
         raise _err("PHOTO_FILE_INVALID")
+    if not str(file.mime_type or "").startswith("image/"):
+        raise _err("PHOTO_FILE_INVALID")  # a picture, not a document
     return file
 
 

@@ -43,6 +43,26 @@ def display_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
     return snap
 
 
+def _chip_block(vehicle: Any) -> dict[str, Any] | None:
+    """X13.2: the chassis carries a chip, and what the last inspection that tapped it found. Only
+    the outcome and the date are kept (never the UID or the reason), or None for no chip."""
+    from apps.compliance.models import Inspection
+    from apps.tags import chips
+
+    if vehicle.chassis_master_id is None or not chips.has_chip(vehicle.chassis_master_id):
+        return None
+    for insp in Inspection.objects.filter(vehicle=vehicle, completed_at__isnull=False).order_by(
+        "-completed_at"
+    ):
+        stored = (insp.verification or {}).get(chips.VERIFICATION_KEY)
+        if stored:
+            return {
+                "outcome": stored.get("outcome"),
+                "checked_on": str(stored.get("checked_at", ""))[:10],
+            }
+    return {"outcome": None, "checked_on": ""}
+
+
 def build_snapshot(registration: Registration, on: date) -> dict[str, Any]:
     vehicle = registration.vehicle
     zone = registration.op_zone
@@ -80,6 +100,7 @@ def build_snapshot(registration: Registration, on: date) -> dict[str, Any]:
             "passenger_capacity": vehicle.passenger_capacity,
             "body_colour": vehicle.body_colour,
             "manufacture_year": vehicle.manufacture_year,
+            "chassis_chip": _chip_block(vehicle),
         },
         "owner": _person_block(owner.person) if owner else None,
         "garage": (

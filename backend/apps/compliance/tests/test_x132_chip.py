@@ -391,3 +391,22 @@ def test_the_chip_alert_says_whether_the_chassis_was_frozen(
             format="json",
         )
     assert EventLog.objects.get(code="chassis.chip_mismatch").payload["frozen"] is False
+
+
+def test_the_blue_book_says_the_chassis_has_a_chip_and_that_the_inspection_checked_it(
+    case, chassis, chip
+):
+    """X13.2: the Blue Book carries the chip line: outcome and date only, never the UID or why."""
+    from apps.fleet import bluebook, bluebook_view
+
+    vehicle = case["vehicle"]
+    assert bluebook._chip_block(vehicle) == {"outcome": None, "checked_on": ""}
+    assert bluebook_view._chip_text(bluebook._chip_block(vehicle)) == "আছে"
+    insp = ready(case)
+    assert tap(case, insp, chip)["ok"]
+    assert finish(case, insp).result == "PASS"
+    block = bluebook._chip_block(vehicle)
+    assert block and block["outcome"] == "PASS" and block["checked_on"]
+    text = bluebook_view._chip_text(block)
+    assert text.startswith("আছে; পরিদর্শনে যাচাই হয়েছে") and chip.uid not in text
+    assert bluebook_view._chip_text(None) == ""  # a chassis with no chip has no line

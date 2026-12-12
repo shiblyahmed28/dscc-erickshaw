@@ -42,6 +42,7 @@ th { background: #eef3f0; font-weight: 700; font-size: 8.5pt }
     <tr><td class="k">আসন সংখ্যা</td><td>{{ v.vehicle.seats|default:"—" }}</td></tr>
     <tr><td class="k">রং</td><td>{{ v.vehicle.colour|default:"—" }}</td></tr>
     <tr><td class="k">তৈরির বছর</td><td>{{ v.vehicle.year|default:"—" }}</td></tr>
+    {% if v.vehicle.chip %}<tr><td class="k">চেসিস চিপ</td><td>{{ v.vehicle.chip }}</td></tr>{% endif %}
   </table>
 </div>
 
