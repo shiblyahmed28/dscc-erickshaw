@@ -24,6 +24,7 @@ html[data-ui="nothi"] {
   --radius: 2px;
   --shadow: none;
   --top: #1b2130;
+  --top-ink: #ebe6d8;
   --signal: #e0a21b;
   --signal-ink: #1b2130;
   --accent: #b8321f;
@@ -48,7 +49,20 @@ html[data-ui="nothi"] {
 [data-ui="nothi"] .menu,
 [data-ui="nothi"] .footer {
   background: var(--top);
-  color: #ebe6d8;
+  color: var(--top-ink);
+}
+[data-ui="nothi"] .topbar a,
+[data-ui="nothi"] .menu a,
+[data-ui="nothi"] .footer a,
+[data-ui="nothi"] .lang-switch {
+  color: var(--top-ink);
+}
+[data-ui="nothi"] .lang-switch {
+  border-color: currentColor;
+}
+[data-ui="nothi"] .footer-demo {
+  color: var(--top-ink);
+  opacity: 0.8;
 }
 [data-ui="nothi"] .brand {
   border-bottom: 3px double var(--ink);

@@ -77,7 +77,13 @@
         return r.ok ? r.json() : null;
       })
       .then(function (data) {
-        if (data && known(data.default)) apply(data.default);
+        // the same style again would reload its sheets and flash
+        if (
+          data &&
+          known(data.default) &&
+          data.default !== document.documentElement.getAttribute("data-ui")
+        )
+          apply(data.default);
       })
       .catch(function () {
         /* the configured style stays */
