@@ -13,6 +13,23 @@ Entry template:
 ### Known gaps
 ```
 
+## [Audit X12] — 2026-12-13 — Phase X12 audit
+### Fixed
+- **X12.6 (high):** the nothi homepage had cream text on a paper bar once a nothi look was published (the published `--top` is paper); the bars, links, language switch, footer and poth hero now use `--top-ink`. Poth headings kept their font only before a look was published (the published stack names `Anek Bangla Variable` and `Archivo Variable`): the same files are declared under those names. `ui.js` no longer re-applies the style already shown. `e2e/homepage-style.spec.ts` (failing since X13.4) now expects the token as it resolves, checks contrast of the bars, a stubbed published look, and no longer depends on test order.
+- **X12.4:** the nothi 14-day chart asks for the 14 days up to today and fills quiet days with zero; "my desk" counts Dhaka days and filters its tabs on the server; the licences register shows "N দিন বাকি".
+- **X12.3:** the in-page citizen tabs are not shown beside poth's own navigation (nothi: phones only); one `aria-current` on the poth module tabs.
+- **X12.2:** one unreadable stored theme row no longer returns 422 to every administrator (`theme_tokens.read_stored`).
+- **X12.7:** the poth print rule no longer hides the stat tiles; stale lines in `UI_GUIDE.md`, `CONTEXT_CLAUDE.md` and `API.md` (`ui_style`); `frontend/e2e/.shots/` ignored.
+- `test_w82_lifecycle.py`: two fixed NIDs replaced by `fake_nid()` (they collided with the factory counter in a parallel run).
+### Tests
+- Backend: `test_one_unreadable_stored_row_does_not_lock_the_editor`. Frontend: `lastDays` (2), a print-rule guard in `style.test.ts` (998 passed in all). E2E: `make e2e` 92 passed, 1 skipped; `make e2e-style FULL=1` nothi 90 and poth 90 passed; smoke poth 9, nothi 8, classic 2.
+### Docs
+- `docs/reports/audit-phase-X12.md`.
+### Gaps / Bugs / Manual tests
+- Gaps: listed in the report and in TODO.md "New from the X12 audit" (1 MB phone budget unmeasured, print checks, poth and nothi design gaps, editor lows).
+- Bugs: none open from the audit; a chip test (`test_x132_chip.py` foreign key) is flaky in a full run (for the X13 audit); `poth-process.spec.ts` stalled four times after interrupted runs and passes alone.
+- Manual tests (the human): the X12 tests of `[X12.1]`…`[X12.7]`, not done yet.
+
 ## [Audit X14] — 2026-12-13 — Phase X14 audit
 ### Changed
 - The officer widget's clickable suggestions now include a lookup ("গ-০১-১২৩৪ কার?" / "Whose vehicle is GA-01-1234?"), as prompt §3.4 asks. The city name is left out of the text on purpose (X2.5, `noCityName.test.ts`).
