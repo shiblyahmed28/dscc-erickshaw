@@ -187,6 +187,9 @@ NAMES: dict[str, tuple[str, str]] = {
     "export.ready": ("রপ্তানি প্রস্তুত", "Export ready"),
     # ---- X8.2: the real SMS gateway refused our messages (the administrator is told)
     "sms.provider_fault": ("এসএমএস প্রদানকারী ত্রুটি", "SMS provider fault"),
+    # ---- X13.1: a smart plate or chassis chip that looks cloned or tampered with (staff are told)
+    "tag.clone_suspected": ("সন্দেহজনক নকল চিপ", "Cloned or fake chip suspected"),
+    "tag.tamper_open": ("চিপের টেম্পার লুপ খোলা", "Chip tamper loop open"),
 }
 
 # emitted for the audit trail and for other code; no message text is built from them

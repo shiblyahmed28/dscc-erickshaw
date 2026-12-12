@@ -1171,6 +1171,44 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
 )
 
+# X13.1: smart plates and chassis chips. The registry of tags is administration; what an inspector
+# does with a chip (X13.2) and a plate desk with a plate (X13.3) gets its own permissions there.
+PERMISSIONS = (
+    *PERMISSIONS,
+    _p(
+        "tags.view",
+        "administration",
+        ACTION,
+        "ট্যাগ ও চিপ তালিকা",
+        "Tags and chips",
+        "Open the batches, tags and events of the smart plates and chassis chips",
+    ),
+    _p(
+        "tags.manage_batches",
+        "administration",
+        ACTION,
+        "চিপের ব্যাচ ব্যবস্থাপনা",
+        "Manage chip batches",
+        "Order a batch, make the encoding file for the supplier and import the supplier's manifest",
+    ),
+    _p(
+        "tags.block",
+        "administration",
+        ACTION,
+        "চিপ আটকানো ও ছাড়া",
+        "Block and unblock a tag",
+        "Block a tag, or unblock it, with a reason",
+    ),
+    _p(
+        "tags.verify",
+        "administration",
+        ACTION,
+        "চিপ যাচাই",
+        "Check a tag",
+        "Check what a chip or plate said when it was tapped or read; the check is recorded",
+    ),
+)
+
 # W1.2: one permission per settings group (settings.dscc.<group>, settings.police.<group>) and one
 # for the system settings; the registry in core.settings_registry names them
 _SETTINGS_NAMES: dict[str, tuple[str, str]] = {
@@ -1182,6 +1220,7 @@ _SETTINGS_NAMES: dict[str, tuple[str, str]] = {
     "settings.dscc.appearance": ("চেহারা ও রং সেটিংস", "Appearance settings"),
     "settings.dscc.nid_limits": ("এনআইডি-প্রতি সীমার সেটিংস", "Per-NID limit settings"),
     "settings.dscc.driving": ("ড্রাইভিং লাইসেন্স সেটিংস", "Driving licence settings"),
+    "settings.dscc.tags": ("স্মার্ট প্লেট ও চিপ সেটিংস", "Smart plate and chip settings"),
     "settings.dscc.chassis": ("চেসিস সেটিংস", "Chassis settings"),
     "settings.dscc.refund": ("ফেরত সেটিংস", "Refund settings"),
     "settings.police.fitness": ("পুলিশ ফিটনেস সেটিংস", "Police fitness settings"),

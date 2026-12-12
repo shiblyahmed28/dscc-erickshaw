@@ -711,7 +711,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-709 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+723 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -1477,6 +1477,25 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | --- | --- | --- |
 | `/api/v1/search/` | GET | `page.owners` or `page.drivers` or `page.vehicles` or `page.applications` |
 | `/api/v1/search/` | POST | `page.owners` or `page.drivers` |
+
+### tags
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/tags/batches/` | GET | `tags.view` |
+| `/api/v1/tags/batches/` | POST | `tags.manage_batches` |
+| `/api/v1/tags/batches/{pk}/` | GET | `tags.view` |
+| `/api/v1/tags/batches/{pk}/close/` | POST | `tags.manage_batches` |
+| `/api/v1/tags/batches/{pk}/export/` | POST | `tags.manage_batches` |
+| `/api/v1/tags/batches/{pk}/import-manifest/` | POST | `tags.manage_batches` |
+| `/api/v1/tags/events/` | GET | `tags.view` |
+| `/api/v1/tags/options/` | GET | `tags.view` |
+| `/api/v1/tags/tags/` | GET | `tags.view` |
+| `/api/v1/tags/tags/{pk}/` | GET | `tags.view` |
+| `/api/v1/tags/tags/{pk}/block/` | POST | `tags.block` |
+| `/api/v1/tags/tags/{pk}/unblock/` | POST | `tags.block` |
+| `/api/v1/tags/verify/nfc/` | POST | `tags.verify` |
+| `/api/v1/tags/verify/uhf/` | POST | `tags.verify` |
 
 ### workflow
 

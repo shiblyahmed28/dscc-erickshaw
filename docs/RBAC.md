@@ -317,7 +317,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 159 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 164 |
 | `cro` | CRO | DSCC | 50 | 40 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 14 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
@@ -338,9 +338,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 23 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 8 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 165 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 170 |
 
-### Permissions (165) and the default roles that hold them
+### Permissions (170) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -378,6 +378,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `role.manage` | administration | ACTION | Manage roles | dscc_admin, manufacturer_admin, police_admin |
 | `settings.dscc.appearance` | administration | ACTION | Appearance settings | dscc_admin |
 | `settings.dscc.city` | administration | ACTION | City identity settings | dscc_admin |
+| `settings.dscc.tags` | administration | ACTION | Smart plate and chip settings | dscc_admin |
 | `settings.geo_manage` | administration | ACTION | Manage geography & offices | dscc_admin |
 | `settings.policies_manage` | administration | ACTION | Manage approval policies | dscc_admin |
 | `settings.rules_manage` | administration | ACTION | Manage rules | dscc_admin |
@@ -385,6 +386,10 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `settings.system` | administration | ACTION | System settings | (super_admin only) |
 | `staff.edit_own_profile` | administration | ACTION | Edit own profile | case_officer, collection_desk, committee_chair, committee_member, cro, data_entry_operator, dl_examiner, dl_issuing_officer, dscc_admin, finance_officer, garage_inspector, licence_issuer, licence_verification_officer, manufacturer_admin, manufacturer_user, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer |
 | `staff.manage_profiles` | administration | ACTION | Manage staff profiles | dscc_admin |
+| `tags.block` | administration | ACTION | Block and unblock a tag | dscc_admin |
+| `tags.manage_batches` | administration | ACTION | Manage chip batches | dscc_admin |
+| `tags.verify` | administration | ACTION | Check a tag | dscc_admin |
+| `tags.view` | administration | ACTION | Tags and chips | dscc_admin |
 | `user.manage` | administration | ACTION | Manage users | dscc_admin, manufacturer_admin, police_admin |
 | `user.reset_password` | administration | ACTION | Reset password | dscc_admin, manufacturer_admin, police_admin |
 | `driver.apply_licence` | driving | ACTION | Apply for a driver licence | data_entry_operator, dscc_admin, officer |
@@ -518,7 +523,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 <!-- BEGIN GENERATED: rbac_endpoints -->
 
-131 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.chassis`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
+135 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.chassis`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.dscc.tags`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
 
 | Permission | API operations |
 | --- | --- |
@@ -649,6 +654,10 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `slot.manage` | GET `/api/v1/police/places/`<br>GET `/api/v1/police/slots/`<br>POST `/api/v1/police/slots/publish/`<br>POST `/api/v1/police/slots/{pk}/close/` |
 | `speedometer.manage` | POST `/api/v1/manufacturing/speedometers/`<br>PATCH `/api/v1/manufacturing/speedometers/{pk}/` |
 | `staff.manage_profiles` | GET `/api/v1/iam/users/{pk}/postings/`<br>POST `/api/v1/iam/users/{pk}/postings/`<br>GET `/api/v1/iam/users/{pk}/profile/`<br>PATCH `/api/v1/iam/users/{pk}/profile/`<br>PUT `/api/v1/iam/users/{pk}/profile/photo/`<br>PUT `/api/v1/iam/users/{pk}/profile/signature/`<br>DELETE `/api/v1/iam/users/{pk}/profile/signature/` |
+| `tags.block` | POST `/api/v1/tags/tags/{pk}/block/`<br>POST `/api/v1/tags/tags/{pk}/unblock/` |
+| `tags.manage_batches` | POST `/api/v1/tags/batches/`<br>POST `/api/v1/tags/batches/{pk}/close/`<br>POST `/api/v1/tags/batches/{pk}/export/`<br>POST `/api/v1/tags/batches/{pk}/import-manifest/` |
+| `tags.verify` | POST `/api/v1/tags/verify/nfc/`<br>POST `/api/v1/tags/verify/uhf/` |
+| `tags.view` | GET `/api/v1/tags/batches/`<br>GET `/api/v1/tags/batches/{pk}/`<br>GET `/api/v1/tags/events/`<br>GET `/api/v1/tags/options/`<br>GET `/api/v1/tags/tags/`<br>GET `/api/v1/tags/tags/{pk}/` |
 | `user.manage` | POST `/api/v1/iam/users/`<br>PUT `/api/v1/iam/users/{pk}/`<br>PATCH `/api/v1/iam/users/{pk}/`<br>POST `/api/v1/iam/users/{pk}/disable/`<br>POST `/api/v1/iam/users/{pk}/enable/`<br>POST `/api/v1/iam/users/{pk}/roles/`<br>PATCH `/api/v1/iam/users/{pk}/roles/{assignment_id}/`<br>DELETE `/api/v1/iam/users/{pk}/roles/{assignment_id}/` |
 | `user.reset_password` | POST `/api/v1/iam/users/{pk}/resend-setup/`<br>POST `/api/v1/iam/users/{pk}/reset-password/` |
 | `vehicle.manage` | POST `/api/v1/fleet/vehicles/`<br>GET `/api/v1/fleet/vehicles/check-duplicates/`<br>PATCH `/api/v1/fleet/vehicles/{pk}/`<br>POST `/api/v1/fleet/vehicles/{pk}/assign-driver/`<br>POST `/api/v1/fleet/vehicles/{pk}/assign-garage/`<br>POST `/api/v1/fleet/vehicles/{pk}/end-assignment/`<br>POST `/api/v1/fleet/vehicles/{pk}/photos/`<br>POST `/api/v1/fleet/vehicles/{pk}/replace-battery/` |

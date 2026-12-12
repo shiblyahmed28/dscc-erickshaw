@@ -1,0 +1,188 @@
+{
+  "title": "Smart plates and chassis chips",
+  "subtitle": "Batches of chips from the suppliers, every chip, and what happened to it. Keys are never shown here.",
+  "tabs": {
+    "batches": "Batches",
+    "tags": "Tags",
+    "events": "History",
+    "check": "Check a tap"
+  },
+  "kind": {
+    "CHASSIS_CHIP": "Chassis chip (NFC)",
+    "PLATE_NFC": "Plate NFC",
+    "PLATE_UHF": "Plate UHF",
+    "BODY_UHF": "Body sticker UHF"
+  },
+  "batchStatus": {
+    "ORDERED": "Ordered",
+    "ENCODED": "With the supplier",
+    "RECEIVED": "Received",
+    "CLOSED": "Closed"
+  },
+  "status": {
+    "BLANK": "Blank",
+    "PERSONALISED": "Personalised",
+    "ISSUED": "Issued",
+    "INSTALLED": "Installed",
+    "BOUND": "Bound",
+    "BLOCKED": "Blocked",
+    "RETIRED": "Retired"
+  },
+  "tamper": {
+    "CLOSED": "Closed",
+    "OPEN": "Open",
+    "UNKNOWN": "Not reported"
+  },
+  "eventType": {
+    "PERSONALISE": "Personalised",
+    "ISSUE": "Issued",
+    "INSTALL": "Installed",
+    "BIND": "Bound",
+    "VERIFY_OK": "Check passed",
+    "VERIFY_FAIL": "Check failed",
+    "TAMPER_OPEN": "Tamper loop open",
+    "BLOCK": "Blocked",
+    "UNBLOCK": "Unblocked",
+    "RETIRE": "Retired"
+  },
+  "outcome": {
+    "PASS": "Passed",
+    "FAIL": "Failed",
+    "IDENTIFIED": "Identified only"
+  },
+  "match": {
+    "NOT_CHECKED": "Nothing expected",
+    "MATCH": "Matches",
+    "MISMATCH": "Does not match",
+    "UNBOUND": "Tag is not bound"
+  },
+  "flag": {
+    "COUNTER_JUMP": "Counter jumped",
+    "TAMPER_OPEN": "Tamper loop open"
+  },
+  "reason": {
+    "MALFORMED": "Not an address of this system",
+    "KEYS_NOT_CONFIGURED": "The server has no tag keys",
+    "UNKNOWN_KEY": "Unknown key id",
+    "BAD_PICC": "The encrypted block does not belong to this system",
+    "UNKNOWN_TAG": "Unknown tag",
+    "KIND_MISMATCH": "Wrong kind of tag",
+    "NOT_PERSONALISED": "Tag is not personalised",
+    "TAG_BLOCKED": "Tag is blocked",
+    "TAG_RETIRED": "Tag is retired",
+    "SIMULATED_REFUSED": "A simulated tag, refused here",
+    "CLONE_BAD_CMAC": "Wrong signature: a fake or cloned tag",
+    "CLONE_BAD_TAM": "Wrong answer to the challenge: a fake or cloned tag",
+    "REPLAY": "The same tap again (a reload or a copied link)",
+    "CLONE_COUNTER_BACKWARDS": "The counter went backwards: a cloned tag or an old link",
+    "TAMPER_OPEN": "The tamper loop is open",
+    "CONTEXT_MISMATCH": "The tag belongs to something else",
+    "NOT_BOUND": "The tag is not bound to anything",
+    "UNAUTHENTICATED": "Read without proof (identification only)",
+    "CLONE_TID_MISMATCH": "Another chip carries the EPC of a registered tag: a copied EPC"
+  },
+  "loading": "Loading…",
+  "empty": "Nothing here yet.",
+  "search": "UID, EPC, batch or the id it is bound to",
+  "all": "All",
+  "page": {
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "batches": {
+    "add": "Order a batch",
+    "kind": "Kind",
+    "supplier": "Supplier",
+    "keyId": "Key id",
+    "quantity": "Quantity",
+    "uids": "UIDs known beforehand (one per line, optional)",
+    "note": "Note",
+    "create": "Order",
+    "created": "Batch ordered",
+    "columns": {
+      "batchNo": "Batch",
+      "kind": "Kind",
+      "supplier": "Supplier",
+      "quantity": "Chips",
+      "personalised": "Personalised",
+      "status": "Status",
+      "at": "Ordered",
+      "actions": "Actions"
+    },
+    "export": "Encoding file",
+    "exported": "Encoding file downloaded (the batch is now with the supplier)",
+    "import": "Import the supplier's manifest",
+    "imported": "Manifest imported: {{count}} chips registered",
+    "importedAgain": "This manifest was imported before: nothing changed",
+    "close": "Close",
+    "closed": "Batch closed",
+    "simulated": "Simulated",
+    "noKeys": "The server has no tag keys: set them up first (see the security guide).",
+    "simulator": "The tag simulator is on: this server is for development or the demonstration."
+  },
+  "tags": {
+    "columns": {
+      "uid": "UID",
+      "kind": "Kind",
+      "batch": "Batch",
+      "status": "Status",
+      "bound": "Bound to",
+      "counter": "Counter",
+      "tamper": "Tamper",
+      "seen": "Last seen",
+      "actions": "Actions"
+    },
+    "kind": "Kind",
+    "status": "Status",
+    "bound": "Bound",
+    "boundYes": "Bound",
+    "boundNo": "Not bound",
+    "block": "Block",
+    "unblock": "Unblock",
+    "blockTitle": "Block this tag",
+    "unblockTitle": "Unblock this tag",
+    "blocked": "Tag blocked",
+    "unblocked": "Tag unblocked",
+    "blockHelp": "A blocked tag fails every check. The reason is kept in the history.",
+    "history": "History"
+  },
+  "events": {
+    "columns": {
+      "at": "When",
+      "type": "What",
+      "uid": "UID",
+      "reason": "Reason",
+      "by": "By",
+      "place": "Where",
+      "counter": "Counter"
+    },
+    "failed": "Only failed checks",
+    "type": "What",
+    "system": "System"
+  },
+  "check": {
+    "help": "Paste the address a chip showed when tapped. The check is recorded like any other.",
+    "url": "Tap address",
+    "chassis": "Expected chassis id (optional)",
+    "plate": "Expected plate id (optional)",
+    "place": "Where (optional)",
+    "run": "Check",
+    "result": "Result",
+    "reason": "Reason",
+    "uid": "UID",
+    "authentic": "Authentic",
+    "counter": "Counter",
+    "tamper": "Tamper loop",
+    "match": "Against what was expected",
+    "flags": "Flags",
+    "blocked": "This check blocked the tag",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "boundType": {
+    "CHASSIS": "Chassis",
+    "PLATE": "Plate",
+    "BODY": "Body"
+  },
+  "find": "Search"
+}

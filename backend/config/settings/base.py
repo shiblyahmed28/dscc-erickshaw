@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.citizen",
     "apps.mobile",
     "apps.assistant",
+    "apps.tags",
 ]
 
 MIDDLEWARE = [
@@ -365,6 +366,13 @@ NID_VERIFY_PROVIDER = env.str("NID_VERIFY_PROVIDER", default="mock")
 NIDMOCK_URL = env.str("NIDMOCK_URL", default="http://nidmock:8000")
 NIDMOCK_API_KEY = env.str("NIDMOCK_API_KEY", default="")  # a secret in any shared setup
 NIDMOCK_TIMEOUT_SECONDS = env.float("NIDMOCK_TIMEOUT_SECONDS", default=5.0)
+
+# --- Smart plates and chassis chips (X13.1, ADR-X111) ---
+# The master keys of the tags are never in the database or the repository: a secrets file the
+# backend reads (docs/SECURITY.md, "Tag keys"). The simulator makes fake tags with fixed test keys
+# and is for development and the demonstration only: production leaves it off (hard rule 18).
+TAG_KEYS_FILE = env.str("TAG_KEYS_FILE", default="")
+TAG_SIMULATOR_ENABLED = env.bool("TAG_SIMULATOR_ENABLED", default=False)
 
 # --- National NID hub (X2.6, ADR-X29): per-NID counts shared between city corporations ---
 # Only HMAC hashes of the NID (with NATIONAL_NID_PEPPER, the same in every city and different

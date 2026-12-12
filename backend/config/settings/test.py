@@ -24,6 +24,8 @@ PII_ENCRYPTION_KEY = "dGVzdC1rZXktMzItYnl0ZXMtdGVzdC1rZXktMzItYnk="  # gitleaks:
 PII_KEY_ID = 1
 PII_OLD_KEYS = ""
 PII_HASH_PEPPER = "test-pepper-not-secret"
+TAG_SIMULATOR_ENABLED = True  # X13.1: tests use the fixed test keys
+TAG_KEYS_FILE = ""
 NID_VERIFY_MODE = "manual"
 NID_MOCK_DELAY_SECONDS = 0
 NID_VERIFY_PROVIDER = "mock"

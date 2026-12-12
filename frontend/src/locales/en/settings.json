@@ -450,7 +450,8 @@
       "nid_limits": "Per-NID limits",
       "chassis": "Chassis limits",
       "refund": "Refunds",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "tags": "Smart plates and chips"
     },
     "choice": {
       "BLOCK": "Refuse",
@@ -466,7 +467,10 @@
       "PROPOSE_ONLY": "Proposal only",
       "classic": "Classic",
       "nothi": "City File",
-      "poth": "Path"
+      "poth": "Path",
+      "FAIL": "Fail the check",
+      "BLOCK_TAG": "Block the chip",
+      "FLAG_ONLY": "Only flag it"
     },
     "logoUploaded": "Uploaded logo",
     "logoBundled": "The bundled logo",

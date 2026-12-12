@@ -68,7 +68,8 @@
     "speedometers": "বুয়েট অনুমোদিত স্পিডোমিটার",
     "manufacturerProduction": "প্রস্তুতকারকের উৎপাদন ও কোটা",
     "smsLog": "এসএমএস লগ",
-    "assistantLog": "সহকারীর প্রশ্ন"
+    "assistantLog": "সহকারীর প্রশ্ন",
+    "tags": "ট্যাগ ও চিপ"
   },
   "count": {
     "applicationsOpen": "চলমান আবেদন",

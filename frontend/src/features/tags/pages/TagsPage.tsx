@@ -1,0 +1,48 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Can } from '@/shared/auth/Can'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
+import { BatchesTab } from '../components/BatchesTab'
+import { CheckTab } from '../components/CheckTab'
+import { EventsTab } from '../components/EventsTab'
+import { TagsTab } from '../components/TagsTab'
+
+/** The registry of smart plates and chassis chips (X13.1): batches, tags, history, and a check. */
+export default function TagsPage() {
+  const { t } = useTranslation('tags')
+  const [tab, setTab] = useState('batches')
+  const [tag, setTag] = useState<{ id: string; uid: string } | null>(null)
+  return (
+    <div className="grid gap-4">
+      <PageHeader title={t('title')} subtitle={t('subtitle')} />
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="batches">{t('tabs.batches')}</TabsTrigger>
+          <TabsTrigger value="tags">{t('tabs.tags')}</TabsTrigger>
+          <TabsTrigger value="events">{t('tabs.events')}</TabsTrigger>
+          <Can perm="tags.verify">
+            <TabsTrigger value="check">{t('tabs.check')}</TabsTrigger>
+          </Can>
+        </TabsList>
+        <TabsContent value="batches">
+          <BatchesTab />
+        </TabsContent>
+        <TabsContent value="tags">
+          <TagsTab
+            onHistory={(row) => {
+              setTag({ id: row.id, uid: row.uid })
+              setTab('events')
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="events">
+          <EventsTab tag={tag} onClearTag={() => setTag(null)} />
+        </TabsContent>
+        <TabsContent value="check">
+          <CheckTab />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}

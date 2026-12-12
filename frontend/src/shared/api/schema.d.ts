@@ -9561,6 +9561,223 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tags/batches/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tags_batches_list"];
+        put?: never;
+        post: operations["tags_batches_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/batches/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tags_batches_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/batches/{id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tags_batches_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/batches/{id}/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tags_batches_export_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/batches/{id}/import-manifest/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tags_batches_import_manifest_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tags_events_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description What the batch form offers: the kinds, the key ids and the suppliers of the key file (names
+         *     only, never a key).
+         */
+        get: operations["tags_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/tags/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tags_tags_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/tags/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tags_tags_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/tags/{id}/block/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tags_tags_block_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/tags/{id}/unblock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tags_tags_unblock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/verify/nfc/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST {url, chassis_id?, plate_id?, body_id?, place?}``: check the URL a tap mirrored. The
+         *     URL goes in the body, never in a query string (it carries the chip's one-time message).
+         */
+        post: operations["tags_verify_nfc_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/verify/uhf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST {tid?, epc?, challenge?, response?, reader?, ...}``: check one UHF read. */
+        post: operations["tags_verify_uhf_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/appeals/": {
         parameters: {
             query?: never;
@@ -11532,6 +11749,13 @@ export interface components {
          * @enum {string}
          */
         BookingStatusEnum: "REQUESTED" | "CONFIRMED" | "CANCELLED" | "NO_SHOW" | "DONE";
+        /**
+         * @description * `CHASSIS` - Chassis
+         *     * `PLATE` - Plate
+         *     * `BODY` - Vehicle body
+         * @enum {string}
+         */
+        BoundTypeEnum: "CHASSIS" | "PLATE" | "BODY";
         /**
          * @description * `OFFICIAL` - Official
          *     * `OSM` - OpenStreetMap
@@ -13866,6 +14090,14 @@ export interface components {
          */
         Kind378Enum: "NEW_REGISTRATION" | "FITNESS_RENEWAL" | "RENEWAL_FEE" | "OWNER_CHANGE" | "VEHICLE_CHANGE" | "TRANSFER" | "DRIVER_CHANGE" | "DRIVER_LICENCE" | "DUPLICATE_PLATE" | "DUPLICATE_BLUE_BOOK" | "CANCEL" | "MANUFACTURER_LICENCE" | "MODEL_APPROVAL" | "DRIVING_LICENCE" | "GARAGE_LICENCE" | "LICENCE_RENEWAL";
         /**
+         * @description * `CHASSIS_CHIP` - Chassis chip (NFC)
+         *     * `PLATE_NFC` - Plate NFC
+         *     * `PLATE_UHF` - Plate UHF RFID
+         *     * `BODY_UHF` - Body sticker UHF RFID
+         * @enum {string}
+         */
+        Kind6c9Enum: "CHASSIS_CHIP" | "PLATE_NFC" | "PLATE_UHF" | "BODY_UHF";
+        /**
          * @description * `INITIAL` - Initial
          *     * `ANNUAL` - Annual
          *     * `REINSPECTION` - Re-inspection
@@ -15184,6 +15416,51 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Speedometer"][];
+        };
+        PaginatedTagBatchList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TagBatch"][];
+        };
+        PaginatedTagEventList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TagEvent"][];
+        };
+        PaginatedTagRecordList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TagRecord"][];
         };
         PaginatedUserAdminList: {
             /** @example 123 */
@@ -17713,6 +17990,190 @@ export interface components {
             /** Format: uuid */
             case_id?: string | null;
         };
+        TagBatch: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly batch_no: string;
+            readonly kind: components["schemas"]["Kind6c9Enum"];
+            readonly supplier: string;
+            readonly key_id: string;
+            readonly quantity: number;
+            readonly status: components["schemas"]["TagBatchStatusEnum"];
+            readonly simulated: boolean;
+            readonly note: string;
+            /** Format: date-time */
+            readonly exported_at: string | null;
+            /** Format: date-time */
+            readonly received_at: string | null;
+            /** @default 0 */
+            readonly tag_count: number;
+            /** @default 0 */
+            readonly personalised_count: number;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        TagBatchInput: {
+            kind: components["schemas"]["Kind6c9Enum"];
+            supplier: string;
+            key_id: string;
+            quantity?: number;
+            uids?: string[];
+            /** @default  */
+            note: string;
+        };
+        /**
+         * @description * `ORDERED` - Ordered
+         *     * `ENCODED` - Sent to the supplier for encoding
+         *     * `RECEIVED` - Received (manifest imported)
+         *     * `CLOSED` - Closed
+         * @enum {string}
+         */
+        TagBatchStatusEnum: "ORDERED" | "ENCODED" | "RECEIVED" | "CLOSED";
+        TagCheck: {
+            outcome: string;
+            ok: boolean;
+            reason: string;
+            kind: string;
+            uid: string;
+            tag_id: string | null;
+            tag_status: string | null;
+            authentic: boolean;
+            counter: number | null;
+            counter_ok: boolean;
+            tamper: string;
+            bound_type: string;
+            bound_id: string | null;
+            match: string;
+            flags: string[];
+            blocked: boolean;
+            event_id: string | null;
+        };
+        TagEvent: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly tag: string | null;
+            readonly uid: string;
+            readonly type: components["schemas"]["TagEventTypeEnum"];
+            readonly source: components["schemas"]["TagEventSourceEnum"];
+            readonly actor_name: string;
+            /** Format: date-time */
+            readonly at: string;
+            readonly place: string;
+            readonly reason: string;
+            readonly authentic: boolean | null;
+            readonly counter: number | null;
+            readonly tamper: string;
+            readonly flags: unknown;
+            readonly context: unknown;
+            readonly data: unknown;
+        };
+        /**
+         * @description * `NFC` - NFC
+         *     * `UHF` - UHF
+         *     * `ADMIN` - Admin
+         * @enum {string}
+         */
+        TagEventSourceEnum: "NFC" | "UHF" | "ADMIN";
+        /**
+         * @description * `PERSONALISE` - Personalised (manifest imported)
+         *     * `ISSUE` - Issued
+         *     * `INSTALL` - Installed
+         *     * `BIND` - Bound
+         *     * `VERIFY_OK` - Check passed
+         *     * `VERIFY_FAIL` - Check failed
+         *     * `TAMPER_OPEN` - Tamper loop open
+         *     * `BLOCK` - Blocked
+         *     * `UNBLOCK` - Unblocked
+         *     * `RETIRE` - Retired
+         * @enum {string}
+         */
+        TagEventTypeEnum: "PERSONALISE" | "ISSUE" | "INSTALL" | "BIND" | "VERIFY_OK" | "VERIFY_FAIL" | "TAMPER_OPEN" | "BLOCK" | "UNBLOCK" | "RETIRE";
+        TagManifestInput: {
+            /** Format: uri */
+            file: string;
+        };
+        TagOptions: {
+            kinds: string[];
+            key_ids: string[];
+            suppliers: string[];
+            keys_configured: boolean;
+            simulator: boolean;
+        };
+        TagReasonInput: {
+            reason: string;
+        };
+        TagRecord: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly uid: string;
+            readonly epc: string;
+            readonly kind: components["schemas"]["Kind6c9Enum"];
+            /** @default BLANK */
+            readonly status: components["schemas"]["TagRecordStatusEnum"];
+            /** Format: uuid */
+            readonly batch: string;
+            readonly batch_no: string;
+            readonly simulated: boolean;
+            readonly last_counter: number | null;
+            readonly tamper_state: components["schemas"]["TamperStateEnum"];
+            readonly bound_type: components["schemas"]["BoundTypeEnum"];
+            /** Format: uuid */
+            readonly bound_id: string | null;
+            /** Format: date-time */
+            readonly bound_at: string | null;
+            /** Format: date-time */
+            readonly last_seen_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `BLANK` - Blank
+         *     * `PERSONALISED` - Personalised
+         *     * `ISSUED` - Issued
+         *     * `INSTALLED` - Installed
+         *     * `BOUND` - Bound
+         *     * `BLOCKED` - Blocked
+         *     * `RETIRED` - Retired
+         * @enum {string}
+         */
+        TagRecordStatusEnum: "BLANK" | "PERSONALISED" | "ISSUED" | "INSTALLED" | "BOUND" | "BLOCKED" | "RETIRED";
+        TagVerifyNfcInput: {
+            /** Format: uuid */
+            chassis_id?: string;
+            /** Format: uuid */
+            plate_id?: string;
+            /** Format: uuid */
+            body_id?: string;
+            /** @default  */
+            place: string;
+            url: string;
+        };
+        TagVerifyUhfInput: {
+            /** Format: uuid */
+            chassis_id?: string;
+            /** Format: uuid */
+            plate_id?: string;
+            /** Format: uuid */
+            body_id?: string;
+            /** @default  */
+            place: string;
+            /** @default  */
+            tid: string;
+            /** @default  */
+            epc: string;
+            challenge?: string;
+            response?: string;
+            /** @default  */
+            reader: string;
+        };
+        /**
+         * @description * `CLOSED` - Closed
+         *     * `OPEN` - Open
+         *     * `UNKNOWN` - Not reported
+         * @enum {string}
+         */
+        TamperStateEnum: "CLOSED" | "OPEN" | "UNKNOWN";
         Target: {
             /** Format: uuid */
             to_user_id: string;
@@ -35040,6 +35501,356 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tags_batches_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTagBatchList"];
+                };
+            };
+        };
+    };
+    tags_batches_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagBatchInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagBatchInput"];
+                "multipart/form-data": components["schemas"]["TagBatchInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagBatch"];
+                };
+            };
+        };
+    };
+    tags_batches_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tag batch. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagBatch"];
+                };
+            };
+        };
+    };
+    tags_batches_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tag batch. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagBatch"];
+                };
+            };
+        };
+    };
+    tags_batches_export_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tag batch. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    tags_batches_import_manifest_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tag batch. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["TagManifestInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagManifestInput"];
+                "application/json": components["schemas"]["TagManifestInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagBatch"];
+                };
+            };
+        };
+    };
+    tags_events_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTagEventList"];
+                };
+            };
+        };
+    };
+    tags_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOptions"];
+                };
+            };
+        };
+    };
+    tags_tags_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTagRecordList"];
+                };
+            };
+        };
+    };
+    tags_tags_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tag. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagRecord"];
+                };
+            };
+        };
+    };
+    tags_tags_block_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tag. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagReasonInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagReasonInput"];
+                "multipart/form-data": components["schemas"]["TagReasonInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagRecord"];
+                };
+            };
+        };
+    };
+    tags_tags_unblock_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tag. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagReasonInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagReasonInput"];
+                "multipart/form-data": components["schemas"]["TagReasonInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagRecord"];
+                };
+            };
+        };
+    };
+    tags_verify_nfc_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagVerifyNfcInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagVerifyNfcInput"];
+                "multipart/form-data": components["schemas"]["TagVerifyNfcInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagCheck"];
+                };
+            };
+        };
+    };
+    tags_verify_uhf_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TagVerifyUhfInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagVerifyUhfInput"];
+                "multipart/form-data": components["schemas"]["TagVerifyUhfInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagCheck"];
                 };
             };
         };

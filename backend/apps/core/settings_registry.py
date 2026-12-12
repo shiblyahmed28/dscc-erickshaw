@@ -43,6 +43,7 @@ GROUP_MODULES: dict[tuple[str, str], str] = {
     ("DSCC", "city"): m.ADMINISTRATION,
     ("DSCC", "appearance"): m.ADMINISTRATION,  # X12.1: the UI styles
     ("DSCC", "signatory"): m.ADMINISTRATION,
+    ("DSCC", "tags"): m.ADMINISTRATION,  # X13.1: smart plates and chassis chips
     ("POLICE", "fitness"): m.POLICE_FITNESS,
     ("POLICE", "countersign"): m.POLICE_FITNESS,
     ("POLICE", "assignment"): m.POLICE_FITNESS,
@@ -1475,6 +1476,58 @@ _DEFS: list[SettingDef] = [
         "0 keeps it forever (history is never deleted).",
         minimum=0,
         maximum=100,
+    ),
+    # ---- X13.1: smart plates and chassis chips (ADR-X111)
+    _d(
+        "TAG_COUNTER_MAX_JUMP",
+        "DSCC",
+        "tags",
+        INT,
+        1000,
+        "চিপের কাউন্টারের সর্বোচ্চ স্বাভাবিক লাফ",
+        "Largest normal jump of a chip's read counter",
+        "দুই যাচাইয়ের মধ্যে কাউন্টার এর চেয়ে বেশি বাড়লে যাচাই চলে, কিন্তু চিহ্ন দেওয়া হয় (বহু বার ট্যাপ হয়েছে)।",
+        "When the counter rose by more between two checks the check still passes but is flagged "
+        "(the chip was tapped many times).",
+        minimum=1,
+        maximum=1000000,
+    ),
+    _d(
+        "TAG_TAMPER_POLICY",
+        "DSCC",
+        "tags",
+        CHOICE,
+        "FAIL",
+        "টেম্পার লুপ খোলা থাকলে",
+        "When the tamper loop is open",
+        "FAIL: যাচাই ব্যর্থ। WARN: যাচাই চলে, চিহ্ন দেওয়া হয়।",
+        "FAIL fails the check. WARN lets it pass and flags it.",
+        choices=("FAIL", "WARN"),
+    ),
+    _d(
+        "TAG_CLONE_ACTION",
+        "DSCC",
+        "tags",
+        CHOICE,
+        "BLOCK",
+        "নকল বা ভুয়া চিপ ধরা পড়লে",
+        "When a cloned or fake chip is detected",
+        "BLOCK: চিপ আটকানো হয়। FLAG: শুধু চিহ্ন ও সতর্কতা। (ভুল সিএমএসি বা পেছনের কাউন্টারে প্রযোজ্য।)",
+        "BLOCK blocks the chip. FLAG only flags it and raises the alert. (For a wrong MAC or a "
+        "counter that went backwards.)",
+        choices=("BLOCK", "FLAG"),
+    ),
+    _d(
+        "TAG_ALERT_ROLES",
+        "DSCC",
+        "tags",
+        JSON,
+        ["cro", "police_admin"],
+        "চিপ সতর্কতা পাবেন যে রোলগুলো",
+        "Roles that receive tag alerts",
+        "প্রতি লাইনে একটি রোল কোড।",
+        "One role code per line.",
+        item="text",
     ),
 ]
 

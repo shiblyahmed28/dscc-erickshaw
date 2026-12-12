@@ -114,6 +114,9 @@ x-backend-env: &backend-env
   PAYMENT_SSLCOMMERZ_STORE_PASSWORD: ${PAYMENT_SSLCOMMERZ_STORE_PASSWORD:-}
   PAYMENT_CALLBACK_ALLOWED_IPS: ${PAYMENT_CALLBACK_ALLOWED_IPS:-}
   SMS_PROVIDER: ${SMS_PROVIDER:-mock}
+  TAG_KEYS_FILE: ${TAG_KEYS_FILE:-}  # X13.1: the tag master keys (a file mounted read-only)
+  TAG_SIMULATOR_ENABLED: ${TAG_SIMULATOR_ENABLED:-false}  # a demo install only (rule 18)
+  TAG_ALLOW_SIMULATOR: ${TAG_ALLOW_SIMULATOR:-false}  # the second switch for the line above
   SMS_ALLOW_MOCK: ${SMS_ALLOW_MOCK:-false}  # a demo install only (rule 18)
   # X8.2 settings (X10.3 audit: they were never passed on, so .env had no effect). A bare name is
   # passed only when it is set: unset, SMS texts start with the city code; empty, with nothing.

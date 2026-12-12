@@ -26,6 +26,7 @@ APP_ROUTES = [
     "garage",
     "mobile",
     "assistant",
+    "tags",
 ]
 
 urlpatterns = [

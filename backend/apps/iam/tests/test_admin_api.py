@@ -286,7 +286,8 @@ def test_permission_catalogue(admin):
     # moved to the module that uses them)
     # 153 + the eight citizen-account permissions of X9.3 (one page, seven actions)
     # + assistant.view_log of X10.5 (assistant.use already existed)
-    assert len(body) == 165 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # + tags.view, tags.manage_batches, tags.block, tags.verify of X13.1 and settings.dscc.tags
+    assert len(body) == 170 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

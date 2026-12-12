@@ -1936,6 +1936,30 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     ),
     # ---- X8.2: the real SMS gateway refused our messages (the administrators are told; the
     # email to SMS_LOW_CREDIT_ALERT_EMAIL goes out with the event, not through a rule)
+    # ---- X13.1: a cloned, fake or tampered chip (the CRO and the police administrator are told;
+    # an administrator changes who in the notification rules)
+    "tag.clone_suspected": (
+        [("ROLE:cro", ["IN_APP"]), ("ROLE:police_admin", ["IN_APP"])],
+        {
+            "IN_APP": Text(
+                "নকল বা ভুয়া চিপের সন্দেহ: {{ tag_uid }}",
+                "Cloned or fake chip suspected: {{ tag_uid }}",
+                "{{ reason }}; আটকানো: {{ blocked }}",
+                "{{ reason }}; blocked: {{ blocked }}",
+            ),
+        },
+    ),
+    "tag.tamper_open": (
+        [("ROLE:cro", ["IN_APP"]), ("ROLE:police_admin", ["IN_APP"])],
+        {
+            "IN_APP": Text(
+                "চিপের টেম্পার লুপ খোলা: {{ tag_uid }}",
+                "Chip tamper loop open: {{ tag_uid }}",
+                "{{ reason }}",
+                "{{ reason }}",
+            ),
+        },
+    ),
     "sms.provider_fault": (
         [("PERMISSION:notification.sms_log_view", ["IN_APP"])],
         {

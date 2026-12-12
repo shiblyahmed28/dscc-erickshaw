@@ -15,6 +15,7 @@ import {
   FileSearch,
   ListChecks,
   Gauge,
+  Nfc,
   Gavel,
   History,
   IdCard,
@@ -653,6 +654,15 @@ const GROUPS: GroupDefinition[] = [
         icon: MessageSquare,
         permission: 'notification.sms_log_view',
         phase: 'X8.2',
+        ready: true,
+      },
+      {
+        // X13.1: smart plates and chassis chips: batches, tags, history
+        key: 'tags',
+        path: '/tags',
+        icon: Nfc,
+        permission: 'tags.view',
+        phase: 'X13.1',
         ready: true,
       },
       {

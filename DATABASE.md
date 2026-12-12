@@ -434,7 +434,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-139 managed tables in 17 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+142 managed tables in 18 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### assistant
 
@@ -642,6 +642,14 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `reports_report_definition` | ReportDefinition | name_bn, name_en, dataset, columns, filters, period, organisation_id → iam_organisation, is_shared | — |
 | `reports_report_export` | ReportExport | definition_id → reports_report_definition, report_key, filters, format, status, file_id → core_file, expires_at, error | — |
 
+### tags
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `tags_batch` | TagBatch | batch_no, kind, supplier, key_id, quantity, status, simulated, note, export_file_id → core_file, exported_at, manifest_file_id → core_file, manifest_sha256, received_at | tags_batch_quantity_positive |
+| `tags_event` | TagEvent | tag_id → tags_tag, uid, type, source, actor_id → iam_user, at, place, reason, authentic, counter, tamper, flags, context, data | — |
+| `tags_tag` | Tag | batch_id → tags_batch, kind, uid, epc, status, status_before_block, last_counter, last_challenge, tamper_state, bound_type, bound_id, bound_at, last_seen_at, sim_counter | tags_tag_bound_both_or_none, tags_tag_one_live_per_object |
+
 ### workflow
 
 | Table | Model | Columns | Constraints |
@@ -777,6 +785,16 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | reports | DatasetKind | APPLICATIONS, PAYMENTS, INVOICES_DUES, FITNESS, BOOKINGS, VEHICLES, OWNERS, DRIVERS, CHASSIS, MODEL_LICENCES, CASES, ACCIDENTS |
 | reports | ExportFormat | XLSX, CSV, PDF |
 | reports | ExportStatus | PENDING, READY, FAILED |
+| tags | BatchStatus | ORDERED, ENCODED, RECEIVED, CLOSED |
+| tags | BoundType | CHASSIS, PLATE, BODY |
+| tags | CloneAction | BLOCK, FLAG |
+| tags | EventType | PERSONALISE, ISSUE, INSTALL, BIND, VERIFY_OK, VERIFY_FAIL, TAMPER_OPEN, BLOCK, UNBLOCK, RETIRE |
+| tags | Match | NOT_CHECKED, MATCH, MISMATCH, UNBOUND |
+| tags | Outcome | PASS, FAIL, IDENTIFIED |
+| tags | Source | NFC, UHF, ADMIN |
+| tags | TagKind | CHASSIS_CHIP, PLATE_NFC, PLATE_UHF, BODY_UHF |
+| tags | TagStatus | BLANK, PERSONALISED, ISSUED, INSTALLED, BOUND, BLOCKED, RETIRED |
+| tags | TamperState | CLOSED, OPEN, UNKNOWN |
 | workflow | AppealDecision | UPHELD, OVERTURNED |
 | workflow | AppealSubject | APPLICATION, CASE |
 | workflow | ApplicationKind | NEW_REGISTRATION, FITNESS_RENEWAL, RENEWAL_FEE, OWNER_CHANGE, VEHICLE_CHANGE, TRANSFER, DRIVER_CHANGE, DRIVER_LICENCE, DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, CANCEL, MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, GARAGE_LICENCE, LICENCE_RENEWAL |

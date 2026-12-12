@@ -665,6 +665,20 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **The frames (X12.3).** *Path* and *City File* also change the frame of the pages, not only the colours. *Path*: a dark bar on top with the modules as tabs (the page you are in has a yellow line), a search box (press Ctrl+K, type a page name, a person, a chassis or an application number), the bell, language and your initial in a yellow circle (it opens your profile; the palette icon changes the look); the pages of the module are the tabs under the page title. *City File*: a dark list of pages on the left, today's Bangla and English date on top. On a phone or a narrow window the menu opens with the ☰ button. Citizens get links at the top (and, in *Path*, five buttons at the bottom of a phone). The same pages show for the same role in every look.
 
+## 29. Smart plates and chassis chips: batches, tags and checks (Revision X, X13.1)
+
+For the DSCC administrator and the police administrator (rights `tags.view`, `tags.manage_batches`, `tags.block`, `tags.verify`). Menu: Administration → "Tags and chips".
+
+1. **Batches.** "Order a batch": the kind of chip, the supplier, the key id and a quantity (or the UIDs the supplier already gave). The page warns when the server has no tag keys: set them up first (`docs/SECURITY.md`, "X13.1 Tag keys"; the people who hold the keys do this, never this page).
+2. **Encoding file.** "Encoding file" downloads the encrypted file for the supplier and marks the batch "with the supplier". It holds no key. Send it by one channel and the supplier's secret by another.
+3. **Manifest.** When the supplier returns the signed manifest, "Import the supplier's manifest". A chip that is not in the manifest does not exist for the system. Importing the same file again changes nothing. "Close" when the physical count is checked.
+4. **Tags.** Search by UID, EPC or batch; filter by kind, state and whether it is bound. "History" shows every check and change of one tag. "Block" needs a reason; a blocked tag fails every check until someone with the right unblocks it, also with a reason.
+5. **Check a tap.** Paste the address a chip showed. The result is recorded like any other check. A "Failed" result carries the reason: a wrong signature or a counter that went backwards means a copied or fake chip (the tag is blocked at once unless the setting says only to flag it); "the same tap again" is only a reload or a copied link and blocks nothing.
+6. **Settings** (Settings → "Smart plates and chips"): how far a counter may jump before it is flagged, whether an open tamper loop fails or only warns, whether a clone alarm blocks or only flags, and who is told.
+7. **Simulator.** On a development or demonstration server `python manage.py tag_sim batch --kind CHASSIS_CHIP --count 3`, then `tag_sim list`, `tag_sim tap <uid> --verify` and `tag_sim tap <uid> --bad wrong_cmac --verify` show a good and a bad tap. Chips marked "Simulated" never pass on a production server.
+
+**What a citizen sees.** Nothing here. A citizen who taps a plate gets a neutral page (from X13.4) and never learns why a check failed.
+
 ## 28. Choosing and recolouring the look, printing (Revision X, X12.7)
 
 **Administrators** (DSCC administrator, super admin): *Master settings → Appearance*: the **default look** for everybody (classic, City File or Path), whether users may choose their own, which looks are on offer, and the **colour editor** of each look (the page refuses colours that cannot be read; *Publish* makes them live for every page on its next load; *Restore* goes back to an earlier version). The public homepage follows the default; `HOME_UI` in the server's `.env` is only its first look while the page loads. **To show a look without changing anything**, add `?ui=poth` (or `?ui=nothi`, `?ui=classic`) to an address: it lasts for that browser tab.

@@ -2473,6 +2473,76 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এনআইডি ঠিকানায় (URL) দেওয়া যাবে না; খোঁজার ফরমে লিখুন।",
         "A NID must not be sent in the address; use the search form.",
     ),
+    # X13.1: the tag registry. Staff only: a citizen never reads these (a check that fails answers
+    # a citizen neutrally, X13 §0.4).
+    "TAG_KEYS_NOT_CONFIGURED": (
+        "ট্যাগের মাস্টার কী সার্ভারে সেট করা নেই। প্রশাসকের সাথে যোগাযোগ করুন।",
+        "The tag master keys are not set up on the server. Contact an administrator.",
+    ),
+    "TAG_KEY_UNKNOWN": (
+        "এই কী আইডি সার্ভারের কী ফাইলে নেই।",
+        "This key id is not in the server's key file.",
+    ),
+    "TAG_SUPPLIER_UNKNOWN": (
+        "এই সরবরাহকারীর গোপন কী সার্ভারে নেই।",
+        "The server has no secret for this supplier.",
+    ),
+    "TAG_KEY_FILE_INVALID": (
+        "ট্যাগের কী ফাইলটি পড়া যায়নি।",
+        "The tag key file could not be read.",
+    ),
+    "TAG_BATCH_STATE": (
+        "ব্যাচের বর্তমান অবস্থায় এই কাজ করা যায় না।",
+        "That cannot be done in the batch's current state.",
+    ),
+    "TAG_BATCH_INVALID": (
+        "ব্যাচের তথ্য সঠিক নয়: ধরন, সংখ্যা বা ইউআইডি তালিকা দেখুন।",
+        "The batch is not valid: check the kind, the quantity and the UID list.",
+    ),
+    "TAG_UID_INVALID": (
+        "ট্যাগের ইউআইডি সঠিক নয়।",
+        "The tag UID is not valid.",
+    ),
+    "TAG_UID_TAKEN": (
+        "এই ইউআইডি আগে থেকেই আছে।",
+        "This UID is already registered.",
+    ),
+    "TAG_MANIFEST_INVALID": (
+        "ম্যানিফেস্ট ফাইলটি সঠিক নয় বা স্বাক্ষর মেলেনি।",
+        "The manifest is not valid or its signature does not match.",
+    ),
+    "TAG_MANIFEST_MISMATCH": (
+        "ম্যানিফেস্ট এই ব্যাচের সাথে মেলে না (ব্যাচ নম্বর, ধরন, সরবরাহকারী বা সংখ্যা)।",
+        "The manifest does not match this batch (number, kind, supplier or count).",
+    ),
+    "TAG_MANIFEST_DUPLICATE": (
+        "ম্যানিফেস্টে একই ইউআইডি একাধিকবার আছে।",
+        "The manifest lists the same UID more than once.",
+    ),
+    "TAG_ENCODING_FILE_INVALID": (
+        "এনকোডিং ফাইলটি খোলা যায়নি।",
+        "The encoding file could not be opened.",
+    ),
+    "TAG_REASON_REQUIRED": (
+        "কারণ লিখুন।",
+        "Give a reason.",
+    ),
+    "TAG_STATE": (
+        "ট্যাগের বর্তমান অবস্থায় এই কাজ করা যায় না।",
+        "That cannot be done to a tag in its current state.",
+    ),
+    "TAG_ALREADY_BOUND": (
+        "এই ট্যাগ আগেই অন্য কিছুর সাথে যুক্ত করা হয়েছে।",
+        "This tag is already bound to something.",
+    ),
+    "TAG_SIMULATOR_OFF": (
+        "ট্যাগ সিমুলেটর এই সার্ভারে বন্ধ।",
+        "The tag simulator is off on this server.",
+    ),
+    "TAG_URL_INVALID": (
+        "এটি এই সিস্টেমের ট্যাগের ঠিকানা নয়।",
+        "This is not a tag address of this system.",
+    ),
 }
 
 

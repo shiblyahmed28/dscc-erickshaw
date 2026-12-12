@@ -10,6 +10,7 @@ from .base import (
 )
 
 DEBUG = env.bool("DJANGO_DEBUG", default=True)
+TAG_SIMULATOR_ENABLED = env.bool("TAG_SIMULATOR_ENABLED", default=True)  # X13.1: fake tags
 INSTALLED_APPS = [*INSTALLED_APPS, "django_extensions"]
 # both portals call the same API; their ports come from .env
 _PORTS = (os.environ.get("CITIZEN_PORT", "8080"), os.environ.get("OFFICER_PORT", "8090"))

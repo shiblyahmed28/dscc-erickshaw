@@ -22,6 +22,12 @@ from django.core.exceptions import ImproperlyConfigured  # noqa: E402
 if not PII_ENCRYPTION_KEY or not PII_HASH_PEPPER:
     raise ImproperlyConfigured("PII_ENCRYPTION_KEY and PII_HASH_PEPPER must be set in production.")
 
+if TAG_SIMULATOR_ENABLED and not env.bool("TAG_ALLOW_SIMULATOR", default=False):
+    raise ImproperlyConfigured(
+        "TAG_SIMULATOR_ENABLED makes fake tags and test keys: it is a development tool. "
+        "A demo install sets TAG_ALLOW_SIMULATOR=true as well; a real one never does."
+    )
+
 if KEYCLOAK_EXTRA_ISSUERS:
     raise ImproperlyConfigured(
         "KEYCLOAK_EXTRA_ISSUERS is a development tool for testing a phone: remove it in production."

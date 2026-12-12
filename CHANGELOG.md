@@ -13,6 +13,27 @@ Entry template:
 ### Known gaps
 ```
 
+## [X13.1] — 2026-12-13 — Tag security core: keys, registry, verification, simulator
+
+### Added
+- **App `tags`** (`backend/apps/tags/`): `crypto.py` (AES-CMAC RFC 4493, NXP AN10922 diversification, AN12196 secure dynamic messaging: decrypt the PICC block, session MAC key, truncated MAC; only the `cryptography` library, checked in the tests against the published vectors), `keys.py` (key sets from the file named by `TAG_KEYS_FILE`; test keys only while the simulator is on; a key set never prints), `verification.py` (the NFC check and the UHF check), `supplier.py` (encrypted encoding file, signed manifest), `services.py` (batches, issue, bind, block, unblock; all audited), `simulator.py` and `manage.py tag_sim` (good and bad taps: wrong MAC, replay, counter backwards, tamper open, jump, unknown UID, foreign key; UHF wrong answer or none).
+- **Tables** `tags_tagbatch`, `tags_tag`, `tags_tagevent` (append-only), migration `tags/0001_initial_registry` (applied, reversed and re-applied).
+- **API** `/api/v1/tags/`: `options/`, `batches/` (+ `export`, `import-manifest`, `close`), `tags/` (+ `block`, `unblock`), `events/`, `verify/nfc/`, `verify/uhf/`. A NFC address travels in the POST body, never in a URL.
+- **Permissions** `tags.view`, `tags.manage_batches`, `tags.block`, `tags.verify` and the setting right `settings.dscc.tags`; **settings** `TAG_COUNTER_MAX_JUMP`, `TAG_TAMPER_POLICY`, `TAG_CLONE_ACTION`, `TAG_ALERT_ROLES`; **events** `tag.clone_suspected`, `tag.tamper_open`; bilingual messages `TAG_*`.
+- **Officer page** "Tags and chips" (Administration): batches (order, encoding file, manifest import, close), tags (search, filters, block and unblock with a reason, history), history of checks, and a "check a tap" form; bn and en.
+- Docs: ADR-X111, `docs/SECURITY.md` "X13.1 Tag keys" (ceremony, rotation, incident steps), `docs/HARDWARE.md` (new), `MANUALS.md` §29.
+
+### Changed
+- Production env (`docker-compose.prod.yml`, `.env.prod.example`) passes `TAG_KEYS_FILE` and `TAG_SIMULATOR_ENABLED` (default off); production settings refuse the simulator unless `TAG_ALLOW_SIMULATOR=true` is also set (a demo install).
+
+### Database (migrations: tags/0001_initial_registry)
+- One live tag per kind per chassis or plate (partial unique constraint); a tag is bound to both a type and an id or to neither (check constraint).
+
+### Known gaps
+- **Gaps:** the UHF challenge answer uses a documented test scheme, not the ISO 29167-10 framing (until the hardware acceptance test, X13.5); the key file "encrypted at rest" and its read-only mount are a deployment requirement, not code; no `/t/…` landing page yet (X13.4); chassis and plate binding and the inspector and police role grants come in X13.2 and X13.3; **UHF is simulator-grade until X13.4:** the challenge comes from the reader, so only a repeat of the same challenge is caught (a recorded exchange replayed in turn would pass), and a wrong answer or a copied EPC flags and alerts but never blocks; the alarm events `tag.clone_suspected` and `tag.tamper_open` are in the notification catalogue (in-app only, to the CRO and the police administrator by default, editable in the rules; no SMS or e-mail text; `TAG_ALERT_ROLES` is only a payload hint) until X13.5; an unmeasured tamper loop (`II`, no letters) is not a failure; a key file readable by group or other only logs a warning; the batch import saves tags one at a time (slow for 100 000); the verify endpoint takes any chassis, plate or body id in the context without a zone check (X13.2 and X13.3 add the scope); the block-on-clone default lets an insider with an old link block a real tag (setting `TAG_CLONE_ACTION=FLAG` removes it).
+- **Bugs:** none open. Found by the in-session review and fixed: a garbled UHF answer blocked a plate; a known EPC with another TID was not caught; a chip bound to another kind of object passed a context check; `select_for_update` also locked the batch row (now `of=self`); the Django admin could delete history (now read-only); a non-ASCII manifest signature gave a 500; UHF ids of other lengths were accepted; importing a manifest unblocked a blocked blank tag. Found and fixed while building: an unordered batch list after annotate; an invalid UUID filter returning 500; the verify endpoint answering 403 (not 405) on GET (fail-closed, tested).
+- **Manual tests (pending, the human):** `manage.py tag_sim batch`, then a good tap and each bad tap with `--verify` (expect: good = PASS; `wrong_cmac` and `backwards` = FAIL and the tag blocked; `replay` = FAIL, not blocked; `tamper_open` = FAIL; `jump` = PASS with a flag); open the Tags page in both languages and block and unblock a tag with a reason; the real chip and key ceremony is done by the human only (the AI never sees keys).
+
 ## [X12.7] — 2026-12-13 — All styles end to end, print, docs
 
 ### Added

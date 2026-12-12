@@ -89,6 +89,8 @@ x-backend-env: &backend-env
   CHASSIS_LOOKUP_RATE: ${CHASSIS_LOOKUP_RATE:-10/min}
   PAYMENT_MODE: ${PAYMENT_MODE}
   SMS_PROVIDER: ${SMS_PROVIDER}
+  TAG_KEYS_FILE: ${TAG_KEYS_FILE:-}  # X13.1: master keys of the tags (a file; never in git)
+  TAG_SIMULATOR_ENABLED: ${TAG_SIMULATOR_ENABLED:-true}  # fake tags for development
   SMS_TEST_ENGLISH: ${SMS_TEST_ENGLISH:-false}
   # X8.2 settings (X10.3 audit: they were never passed on, so .env had no effect). A bare name is
   # passed only when it is set: unset, SMS texts start with the city code; empty, with nothing.

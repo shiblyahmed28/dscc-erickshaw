@@ -68,7 +68,8 @@
     "speedometers": "BUET-approved speedometers",
     "manufacturerProduction": "Manufacturer production and quota",
     "smsLog": "SMS log",
-    "assistantLog": "Assistant questions"
+    "assistantLog": "Assistant questions",
+    "tags": "Tags and chips"
   },
   "count": {
     "applicationsOpen": "Applications on the way",

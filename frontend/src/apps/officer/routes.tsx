@@ -139,6 +139,7 @@ const CommitteeInboxPage = lazy(() => import('@/features/committees/pages/Commit
 const CommitteeRoundPage = lazy(() => import('@/features/committees/pages/CommitteeRoundPage'))
 const PlacesPage = lazy(() => import('@/features/appointments/pages/PlacesPage'))
 const SpeedometersPage = lazy(() => import('@/features/manufacturing/pages/SpeedometersPage'))
+const TagsPage = lazy(() => import('@/features/tags/pages/TagsPage'))
 const ChecklistRunsPage = lazy(() => import('@/features/checklists/pages/ChecklistRunsPage'))
 const ChecklistRunPage = lazy(() => import('@/features/checklists/pages/ChecklistRunPage'))
 const ChecklistTemplatesPage = lazy(
@@ -515,6 +516,8 @@ export const routes: RouteObject[] = [
       guarded('admin/committees', 'committee.manage', <CommitteesPage />, 'nav:item.committees'),
       // X5.1: the BUET-approved speedometer master
       guarded('speedometers', 'page.speedometers', <SpeedometersPage />, 'nav:item.speedometers'),
+      // X13.1: the registry of smart plates and chassis chips
+      guarded('tags', 'tags.view', <TagsPage />, 'nav:item.tags'),
       // X3.3: appointments and scored checklists
       guarded('appointments', 'page.appointments', <AppointmentsPage />, 'nav:item.appointments'),
       guarded(

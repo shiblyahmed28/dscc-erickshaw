@@ -1724,6 +1724,38 @@ def _garage_expiry_context(payload: dict[str, Any]) -> EventContext | None:
 event("garage.licence_expired", GARAGE_EXPIRY_VARS)(_garage_expiry_context)
 
 
+# ---- X13.1: a chip that looks cloned, fake or tampered with (staff are told; no citizen audience)
+TAG_ALARM_VARS = {
+    "tag_uid": ("Chip UID or TID", "চিপের ইউআইডি বা টিআইডি"),
+    "tag_kind": ("Kind of chip", "চিপের ধরন"),
+    "reason": ("Why the check failed", "যাচাই ব্যর্থ হওয়ার কারণ"),
+    "blocked": ("Was the chip blocked", "চিপ আটকানো হয়েছে কি না"),
+}
+
+
+def _tag_alarm_context(payload: dict[str, Any]) -> EventContext | None:
+    """X13.1: only the UID of the chip, its kind, the reason code and whether it was blocked —
+    never a key, a decrypted block or a MAC (ADR-X111). The UID is the chip's public identity."""
+    from apps.tags.enums import TagKind
+
+    kind = str(payload.get("kind", "") or "")
+    label = dict(TagKind.choices).get(kind, kind)
+    blocked = bool(payload.get("blocked"))
+    return EventContext(
+        values={
+            "tag_uid": str(payload.get("uid", "") or ""),
+            "tag_kind": str(label),
+            "reason": str(payload.get("reason", "") or ""),
+            "blocked": {"bn": "হ্যাঁ" if blocked else "না", "en": "yes" if blocked else "no"},
+        },
+        officer_path="/tags",
+    )
+
+
+event("tag.clone_suspected", TAG_ALARM_VARS)(_tag_alarm_context)
+event("tag.tamper_open", TAG_ALARM_VARS)(_tag_alarm_context)
+
+
 # ---- X8.2: the real SMS gateway refused our messages (a wrong key, no credit left)
 
 
