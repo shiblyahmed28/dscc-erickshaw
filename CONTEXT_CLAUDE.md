@@ -117,6 +117,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-13 23:59 — account unknown — Phase X13 closed (tag `phase-X13`)
+- State: X13 is 5/5 and closed; exit check reused from `make ci` on `63bb03c` (nothing changed since). Everything ran on the simulator: no real chip, reader or key.
+- Changed: tracking only (STATUS, TODO, CHANGELOG phase entry, this entry).
+- Next: audits in fresh sessions, one at a time: `/audit-phase X14`, `/audit-phase X12` (with the ★ reviews of X12.2 and X12.5), `/audit-phase X13` (with the ★ reviews of X13.1 and X13.2). Later: X10.7 live SMS checks and the X10 close; optional X10.8 and X15.
+- Open questions: none. The hardware acceptance test (`docs/HARDWARE.md` §10) waits for real chips.
+- Traps: `e2e/homepage-style.spec.ts` fails for nothi and poth (TODO Follow-ups, not X13).
+
 ### 2026-12-13 23:59 — account unknown — X13.5 done: reports, alerts, manuals, end to end
 - State: built by Sonnet 5.5 (the playbook suggests Sonnet); self-review. `make ci` green; ADR-X115. Phase X13 is built 5/5; it is not yet closed.
 - Changed: reports 14 to 17 (`apps/tags/reports.py`, `apps/reports/catalogue.py`, labels), the `watch.hit` message (`notify` catalogue, defaults, names, SMS text, audience `WATCH_DUTY`, settings `WATCH_SMS_RULES` and `WATCH_DUTY_ROLES`), `MANUALS.md` §33, `docs/HARDWARE.md` §10, `frontend/e2e/tag-readers.spec.ts`.
@@ -327,8 +334,3 @@ Entry template (written by `/handoff`):
 - Changed: `citizen/next_actions.py` (one next-action function, ADR-X79), tracker `progress` and `waiting_for`, `GET /citizen/actions/`, citizen box/card/tracker, officer waiting panel.
 - Next: X9.2 (`docs/prompts/X9.2-starter-data-manuals-docs.md`), then the phase: `/phase-done X9`.
 - Traps: the new field is `next_step`; `next_action` stays the old `{bn, en}` sentence.
-
-### 2026-12-07 — account unknown — X9.3
-- State: done (independent ★ review pending; X9.1 review also pending). Tests: see CHANGELOG [X9.3].
-- Last commit: see `git log` (Refs: X9.3)
-- Next: X9.4 (`docs/prompts/X9.4-citizen-status-next-steps.md`). Run `make kc-config` on any existing Keycloak; local `.env` needs `SIGNUP_MAX_PER_IP_PER_HOUR=300` for repeat e2e runs.

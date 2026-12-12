@@ -333,6 +333,24 @@ Tag `phase-X14`. One sub-phase, X14 (2026-12-11, ADR-X103): the citizen assistan
 ### Manual tests (pending, the human)
 - (1) as a citizen, own status, then another demo owner's NID and registration number → one fixed sentence; (2) as a zone-3 officer, "০১৭১২৩৪৫৬৭৮ কার নম্বর?" for a zone-3 and a zone-1 person; (3) as super admin, the same two.
 
+## [Phase X13] — 2026-12-13 — Smart plates and chassis chips (closed)
+
+Tag `phase-X13`. Sub-phases X13.1 (tag security core ★), X13.2 (chassis chips ★), X13.3 (smart plates), X13.4 (UHF reader gateway and watch list), X13.5 (reports, alerts, manuals). ADRs X111 to X115.
+
+### Delivered
+- **Tag security core:** keys held outside the repository (key ceremony is the human's), registry of tags, verification of NFC (rolling MAC, replay counter, tamper loop) and UHF reads (proven or not), a development simulator that is refused in production unless `TAG_ALLOW_SIMULATOR`.
+- **Chassis chips:** allocation within the model's quota, signed hand-over, install with a first genuine tap, check at the fitness inspection (another chassis's chip, a copy or an open tamper loop fails the inspection and freezes the chassis; the owner is told nothing of why), roadside check, replacement.
+- **Smart plates:** orders, binding on arrival, the three-way check (QR, plate chip, chassis chip) that gates the handover, check levels, duplicate plate, old plates and their deadline.
+- **UHF readers and the watch list:** one HMAC credential per reader (shown once), signed ingest with replay and clock checks, eight read rules, a watch list where only a person closes an event, the `reader_sim` tool.
+- **Reports, alerts, manuals:** four reports (14 to 17), the `watch.hit` notification (SMS to duty officers only by setting), manuals §33, the hardware acceptance procedure.
+- Tests at close: backend 4242 passed (93.92 %), frontend 995 passed; `make e2e` 89 passed, 2 failed, 1 skipped.
+
+### Known gaps (whole phase)
+- **Gaps:** **no real chip, reader or key was used: everything ran on the simulator** and no hardware acceptance test was run (`docs/HARDWARE.md` §10 is the procedure; `docs/reports/hardware-acceptance.md` is not written); UHF proof is simulator-grade until real TAM1 chips are tested; the mobile app's NFC tap (M7.1) waits on the mobile track; the independent ★ reviews of X13.1 and X13.2 and `/audit-phase X13` are owed (fresh session).
+- **Bugs:** none open in X13. Open and unrelated: `e2e/homepage-style.spec.ts` fails for the nothi and poth looks when a published appearance exists (TODO.md "Follow-ups").
+- **Manual tests (pending, the human):** the per-sub-phase lists in the entries `[X13.1]` to `[X13.5]` (allocate, hand over, install, inspect with the right and a swapped chip, plate order and fit, reader and watch list, the duty SMS, the four reports); the hardware test when chips arrive.
+- **Needed from DSCC / the human for later:** real chips and readers, the key ceremony, the SMS provider fix for the X10.7 checks.
+
 ## [Phase X12] — 2026-12-13 — Three UI styles and the Appearance editor (closed)
 
 Tag `phase-X12`. Sub-phases X12.1 (style framework), X12.2 (Appearance editor ★), X12.3 (shells), X12.4 (City File officer screens), X12.5 (Path officer screens ★), X12.6 (citizen portal and homepage), X12.7 (all styles end to end, print, docs). ADRs X104 to X110.
