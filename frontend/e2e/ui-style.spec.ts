@@ -28,6 +28,14 @@ async function followTheDefault(page: Page) {
   })
 }
 
+// X12.7: a full run in another style sets the default look and turns user switching off
+// (infra/scripts/e2e-style-full.sh); these two specs test that very switching, so they run in the
+// ordinary and the classic runs only.
+test.skip(
+  process.env.E2E_FULL === '1' && (process.env.E2E_STYLE ?? 'classic') !== 'classic',
+  'the run fixes the look for everyone; the switching is tested in the ordinary run',
+)
+
 test.beforeEach(async ({ page }) => followTheDefault(page))
 test.afterEach(async ({ page }) => followTheDefault(page))
 

@@ -68,7 +68,7 @@ export function NothiOfficerLayout() {
             <UserMenu profileHref="/profile" detailed />
           </div>
           <div className="hidden max-[640px]:block">
-            <UserMenu profileHref="/profile" compact />
+            <UserMenu profileHref="/profile" compact avatarTestId="user-avatar" />
           </div>
         </header>
         <main className="mx-auto grid w-full max-w-[1440px] flex-1 content-start gap-[18px] px-6 pt-[22px] pb-2 max-[560px]:px-3">

@@ -45,6 +45,8 @@ async function phoneContext(browser: Browser) {
   return browser.newContext({ storageState: EMPTY, viewport: PHONE })
 }
 
+// the officer's menu is a drawer on a phone in City File and Path, so the page's `main` shows the
+// shell has loaded
 test.use({ storageState: EMPTY, viewport: PHONE })
 
 test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral refusal; officer sees ONLINE', async ({
@@ -60,7 +62,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   const setup = await browser.newContext({ storageState: OFFICER_STATE })
   const setupPage = await setup.newPage()
   await setupPage.goto('/officer/')
-  await expect(setupPage.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(setupPage.getByRole('main')).toBeVisible({ timeout: 30_000 })
   const chassis = await makeChassis(setupPage, tag, 'E4')
   const garageId = await makeGarage(setupPage)
   await setup.close()
@@ -189,7 +191,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   let userId = ''
   try {
     await sp.goto('/officer/')
-    await expect(sp.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+    await expect(sp.getByRole('main')).toBeVisible({ timeout: 30_000 })
     userId = ((await apiJson(sp, 'GET', '/iam/me/')).data as { id: string }).id
     const rolesData = (await apiJson(sp, 'GET', '/iam/roles/')).data as
       Array<{ id: string; code: string }> | { results: Array<{ id: string; code: string }> }
@@ -231,7 +233,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   try {
     const pp = await payer.newPage()
     await pp.goto('/officer/')
-    await expect(pp.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+    await expect(pp.getByRole('main')).toBeVisible({ timeout: 30_000 })
     const paid = await apiJson(pp, 'POST', `/finance/invoices/${invoiceId}/mock-pay/`)
     expect(paid.status, JSON.stringify(paid.data)).toBe(200)
   } finally {
@@ -255,7 +257,7 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   const desk = await browser.newContext({ storageState: OFFICER_STATE })
   const op = await desk.newPage()
   await op.goto('/officer/')
-  await expect(op.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(op.getByRole('main')).toBeVisible({ timeout: 30_000 })
   const held = await grantRoles(op, ['officer', 'cro'])
   // the card prints with the signatory's signature. A development database may have none: the
   // e2e officer signs for the run and the old choice is put back at the end (as the driving spec

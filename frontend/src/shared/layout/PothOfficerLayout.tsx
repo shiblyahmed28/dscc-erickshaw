@@ -65,7 +65,7 @@ export function PothOfficerLayout() {
               data-slot="module-tab"
               data-current={g.key === current?.key}
               className={cn(
-                'inline-flex min-h-11 items-center gap-1.5 self-center border-b-[3px] border-transparent px-3 text-sm whitespace-nowrap text-inherit no-underline opacity-80 hover:opacity-100',
+                'inline-flex min-h-11 shrink-0 items-center gap-1.5 self-center border-b-[3px] border-transparent px-3 text-sm whitespace-nowrap text-inherit no-underline opacity-80 hover:opacity-100',
                 g.key === current?.key && 'border-signal font-semibold opacity-100',
               )}
             >
@@ -104,7 +104,7 @@ export function PothOfficerLayout() {
                 data-slot="page-tab"
                 className={({ isActive }) =>
                   cn(
-                    'inline-flex min-h-11 items-center gap-1 border-b-2 border-transparent text-sm whitespace-nowrap text-muted no-underline hover:text-ink',
+                    'inline-flex min-h-11 shrink-0 items-center gap-1 border-b-2 border-transparent text-sm whitespace-nowrap text-muted no-underline hover:text-ink',
                     isActive && 'border-ink font-semibold text-ink',
                   )
                 }

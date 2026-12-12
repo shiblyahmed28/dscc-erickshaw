@@ -37,7 +37,10 @@ test('sign up with an email, the code comes in Bangla, sign in with the password
   // Keycloak: the username is filled in; only the password is asked
   await signInWithPassword(page, CITIZEN_PASSWORD)
   await expect(
-    page.getByRole('heading', { name: /স্বাগতম, Rahim Uddin|স্বাগতম, রহিম উদ্দিন/ }),
+    // classic and City File welcome; Path greets by the time of day
+    page.getByRole('heading', {
+      name: /(স্বাগতম|শুভ সকাল|শুভ অপরাহ্ন|শুভ সন্ধ্যা|রাত হয়েছে), (Rahim Uddin|রহিম উদ্দিন)/,
+    }),
   ).toBeVisible()
   // the account has no mobile yet: the portal offers to add one
   await expect(page.getByTestId('add-contact')).toBeVisible()

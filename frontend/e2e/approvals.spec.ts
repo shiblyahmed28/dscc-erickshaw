@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { apiJson } from './helpers'
+import { apiJson, APPROVE_BUTTON, openFolderTab } from './helpers'
 import {
   approveGarage,
   fillInspection,
@@ -30,7 +30,7 @@ test('a counter application goes through the officer steps in the inbox to issua
   const tag = randomBytes(3).toString('hex')
 
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
     'data_entry_operator',
     'officer',
@@ -76,7 +76,7 @@ test('a counter application goes through the officer steps in the inbox to issua
         .getByRole('button', { name: 'বাতিল', exact: true })
         .click()
     const approve = async () => {
-      await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
+      await page.getByRole('button', { name: APPROVE_BUTTON }).click()
       await page.getByLabel('মন্তব্য (ঐচ্ছিক)').fill('পরীক্ষা অনুমোদন')
       await page.getByRole('button', { name: 'নিশ্চিত করুন' }).click()
       await expect(page.getByText('অনুমোদিত', { exact: true }).first()).toBeVisible({
@@ -87,7 +87,7 @@ test('a counter application goes through the officer steps in the inbox to issua
     // 1) inspector: approval is blocked until a PASS inspection exists, then the form is filled
     await openFromInbox('police_inspector')
     await expect(page.getByRole('heading', { name: app.no, level: 2 })).toBeVisible()
-    await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
+    await page.getByRole('button', { name: APPROVE_BUTTON }).click()
     await expect(
       page.getByRole('alert').filter({ hasText: 'কোনো উত্তীর্ণ ফিটনেস পরিদর্শন' }),
     ).toBeVisible()
@@ -104,7 +104,7 @@ test('a counter application goes through the officer steps in the inbox to issua
 
     // 2) Traffic: the certificate must be countersigned (which also approves the task)
     await openFromInbox('police_countersigner')
-    await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
+    await page.getByRole('button', { name: APPROVE_BUTTON }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'প্রতিস্বাক্ষর করেনি' })).toBeVisible()
     await cancelDecision()
     await page.getByRole('button', { name: 'প্রতিস্বাক্ষর ও অনুমোদন করুন' }).click()
@@ -117,11 +117,12 @@ test('a counter application goes through the officer steps in the inbox to issua
 
     // 3) DSCC verification: the gate blocks approval until every document is verified
     await openFromInbox('officer')
-    await page.getByRole('button', { name: 'অনুমোদন', exact: true }).click()
+    await page.getByRole('button', { name: APPROVE_BUTTON }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'নথি যাচাই' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'নিশ্চিত করুন' })).toBeDisabled()
     await cancelDecision()
     const verify = page.getByRole('button', { name: 'যাচাই করুন', exact: true })
+    await openFolderTab(page, 'নথিপত্র', verify.first()) // City File keeps the documents in a tab
     await expect(verify.first()).toBeVisible({ timeout: 15_000 }) // the application has loaded
     const total = await verify.count()
     expect(total).toBeGreaterThanOrEqual(4) // NID copy, two photos, signed form

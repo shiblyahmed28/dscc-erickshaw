@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
-import { setServerPreferences, CITIZEN_URL } from './helpers'
+import { setServerPreferences, CITIZEN_URL, FULL_STYLE } from './helpers'
 
 async function resetPrefs(page: Page) {
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible()
+  await expect(page.getByRole('navigation').first()).toBeVisible()
   await setServerPreferences(page, { preferred_language: 'BN', preferred_theme: 'DSCC' })
   await page.evaluate(() => localStorage.clear())
 }
@@ -18,23 +18,27 @@ test.describe('officer shell', () => {
 
   test('renders the shell and switches language and theme, kept after reload', async ({ page }) => {
     await page.goto('/officer/')
-    await expect(page.getByRole('navigation')).toBeVisible()
+    await expect(page.getByRole('navigation').first()).toBeVisible()
     await expect(page.getByRole('link', { name: 'ড্যাশবোর্ড', exact: true })).toBeVisible()
-    await expect(page.locator('html')).toHaveAttribute('data-skin', 'dscc')
+    // the colour skins belong to classic: City File and Path have no switch (ui-style.spec.ts)
+    const skins = FULL_STYLE === 'classic'
+    if (skins) await expect(page.locator('html')).toHaveAttribute('data-skin', 'dscc')
 
     await page.getByRole('radio', { name: 'EN' }).click()
     await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     // the dashboard headline switches language too (P5.2 replaced the sample numbers)
     await expect(page.getByRole('heading', { level: 2 })).toContainText(
-      'e-rickshaws are legally eligible',
+      skins ? 'e-rickshaws are legally eligible' : 'Good',
     )
 
-    await page.getByRole('radio', { name: 'Dark' }).click()
-    await expect(page.locator('html')).toHaveAttribute('data-skin', 'dark')
+    if (skins) {
+      await page.getByRole('radio', { name: 'Dark' }).click()
+      await expect(page.locator('html')).toHaveAttribute('data-skin', 'dark')
+    }
 
     await page.reload()
-    await expect(page.locator('html')).toHaveAttribute('data-skin', 'dark')
+    if (skins) await expect(page.locator('html')).toHaveAttribute('data-skin', 'dark')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
   })
@@ -45,7 +49,7 @@ test.describe('officer shell', () => {
 
     await page.goto('/officer/xyz')
     await expect(page.getByText('পাতাটি পাওয়া যায়নি')).toBeVisible()
-    await expect(page.getByRole('navigation')).toBeVisible()
+    await expect(page.getByRole('navigation').first()).toBeVisible()
   })
 
   test('root redirects to the officer app', async ({ page }) => {

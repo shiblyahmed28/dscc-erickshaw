@@ -16,7 +16,7 @@ test('counter cash, pay order and a legacy paper form; only the paper form is in
   test.setTimeout(180_000)
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, ['data_entry_operator'])
   try {
     // cash with a paper receipt: a draft has no number until the fee is recorded

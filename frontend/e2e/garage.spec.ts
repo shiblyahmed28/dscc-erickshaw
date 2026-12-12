@@ -67,7 +67,7 @@ test('the garage licence chain: application, visit, decision, fee, licence and t
   const garageName = `E2E Garage ${tag}`
 
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
     'licence_verification_officer',
     'garage_inspector',
@@ -299,7 +299,7 @@ test('the garage licence chain: application, visit, decision, fee, licence and t
     expect(second.status).toBeLessThan(500)
   } finally {
     await page.goto('/officer/')
-    await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
     await revokeRoles(page, me, grants)
     await citizenContext.close()
     await deleteKeycloakUser(await findKeycloakUserId(citizenEmail))

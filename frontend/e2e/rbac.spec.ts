@@ -8,6 +8,7 @@ import {
   KEYCLOAK_PAGE,
   OFFICER_URL,
   OFFICER_APP,
+  officerMenu,
 } from './helpers'
 
 // Journey E2 (docs/TESTING.md): an admin builds a role and a user; the user sees a restricted menu.
@@ -95,7 +96,7 @@ test('admin creates a role and a user; the user sees only what the role allows',
     await clerk.waitForURL(OFFICER_APP)
 
     // only the permitted menu entries, nothing administrative
-    const nav = clerk.getByRole('navigation')
+    const nav = await officerMenu(clerk)
     await expect(nav.getByRole('link', { name: 'ই-রিকশা প্রোফাইল' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'আবেদনসমূহ' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'ব্যবহারকারী' })).toHaveCount(0)

@@ -7,7 +7,7 @@ import { initI18n } from '@/shared/i18n'
 import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
 import { ThemeProvider } from '@/shared/theme/ThemeProvider'
 import { ThemeSwitch } from '@/shared/theme/ThemeSwitch'
-import { UiStyleContext } from './context'
+import { UiStyleContext, useUiStyle } from './context'
 import { UiStyleProvider } from './UiStyleProvider'
 import { UiStyleSwitch } from './UiStyleSwitch'
 import { CHOICE_KEY, FALLBACK_APPEARANCE, STYLE_KEY, URL_STYLE_KEY, UI_STYLES } from './styles'
@@ -84,6 +84,29 @@ describe('UiStyleProvider and the switch', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Classic' }))
     expect(ui()).toBe('classic')
     expect(screen.getByRole('radio', { name: 'Dark' })).toBeInTheDocument()
+  })
+
+  it('holds the page of a first visit until the answer, so it never draws classic first (X12.7)', async () => {
+    answer({ default: 'poth', enabled: [...UI_STYLES], user_switch: true })
+    const seen: string[] = []
+    function Probe() {
+      seen.push(useUiStyle().style)
+      return <p>page</p>
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={client}>
+          <UiStyleProvider>
+            <Probe />
+          </UiStyleProvider>
+        </QueryClientProvider>
+      </I18nextProvider>,
+    )
+    expect(screen.queryByText('page')).not.toBeInTheDocument()
+    await screen.findByText('page')
+    expect(ui()).toBe('poth')
+    expect(seen).not.toContain('classic')
   })
 
   it('takes ?ui= for this tab only, until the user picks another', async () => {

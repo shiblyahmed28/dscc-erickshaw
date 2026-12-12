@@ -34,7 +34,7 @@ test('a case filed by QR is seen by the citizen, paid and settled', async ({ pag
   test.setTimeout(420_000)
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, ['case_officer', 'officer'])
   const citizen = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   try {

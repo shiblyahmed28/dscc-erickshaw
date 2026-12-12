@@ -222,7 +222,10 @@ function Wizard({ app, step }: { app: CitizenApplication; step: CitizenStep }) {
           {body}
         </section>
         {step !== 'declaration' ? (
-          <div className="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t border-line bg-surface p-3">
+          <div
+            data-slot="wizard-bar"
+            className="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t border-line bg-surface p-3"
+          >
             {index > 0 ? (
               <Button
                 variant="outline"

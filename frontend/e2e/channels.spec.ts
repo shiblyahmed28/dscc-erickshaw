@@ -25,7 +25,7 @@ test('each online channel pays an invoice; the buttons are the channel master', 
   test.setTimeout(300_000)
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, ['data_entry_operator', 'finance_officer'])
   try {
     const app = await submitCounterApplication(page, tag)

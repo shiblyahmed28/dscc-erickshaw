@@ -121,7 +121,11 @@ export function PothCitizenHome() {
       </div>
       <section aria-label={t('citizen:home.newApplication')} className="grid gap-2">
         <div className="flex items-center justify-between">
-          <h3 className="m-0 text-base font-semibold">{t('citizen:home.newApplication')}</h3>
+          <h3 className="m-0 text-base font-semibold">
+            <Link to="/apply" className="text-inherit no-underline">
+              {t('citizen:home.newApplication')}
+            </Link>
+          </h3>
           <Link to="/applications" className="min-h-11 content-center text-sm">
             {t('citizen:home.all')}
           </Link>

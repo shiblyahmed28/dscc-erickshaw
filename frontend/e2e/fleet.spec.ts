@@ -25,7 +25,7 @@ test('vehicle with photos, duplicate warning, driver shifts, garage on the map',
   const people: Record<string, string> = {}
 
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const me = (await apiJson(page, 'GET', '/iam/me/')).data as { id: string }
   const rolesData = (await apiJson(page, 'GET', '/iam/roles/')).data as
     Array<{ id: string; code: string }> | { results: Array<{ id: string; code: string }> }

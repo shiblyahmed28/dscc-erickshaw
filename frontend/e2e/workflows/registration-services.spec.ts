@@ -44,7 +44,7 @@ test('a registered e-rickshaw is transferred, gets a duplicate plate and asks fo
   test.setTimeout(480_000)
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, ['officer', 'cro'])
   try {
     const app = await submitCounterApplication(page, tag)

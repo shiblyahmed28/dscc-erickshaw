@@ -2575,6 +2575,14 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A style removed from the list disappears from the switch and users who had it fall back to the default without any data change. Adding a fourth style means: its id in `UI_STYLES` (backend and `styles.ts`), a token block, a font module, a locale name and a preview picture.
 
+## ADR-X110 — A full-style test run sets the default look; the first visit waits for the answer (2026-12-13)
+
+**Context.** X12.7 requires the whole browser suite in each style. The specs are written by role and label, so the only thing they need is for every page to be drawn in the style. Setting `?ui=` in every `goto` would change every spec, and specs that open their own browser contexts would miss it. A first visit with no cached answer also drew classic and then swapped, which remounted the page (the sign-in callback, the sign-up form).
+
+**Decision.** `make e2e-style … FULL=1` writes `UI_STYLE_DEFAULT=<style>` and `UI_STYLE_USER_SWITCH=false` through the settings store, runs the specs and restores both in an `EXIT` trap; it is a development tool (it needs the backend container and its shell) and never runs on a server. The specs that test the switching itself skip under a non-classic full run. `UiStyleProvider` renders nothing for at most 1.5 s on a first visit with no cache and no `?ui=`, so the first paint is already the right look.
+
+**Consequences.** A new spec needs no style code unless a style changes what it looks at (then it uses a role or label that all styles share, or `FULL_STYLE`). A failure of the appearance API costs a first visitor 1.5 s of blank page, then the page draws in the fallback look.
+
 ## ADR-X109 — The homepage chooses its style in a first script, and the journey is the tracker drawn differently (2026-12-13)
 
 **Context.** X12.6 gives the citizen portal and the static public homepage the two designed styles. The homepage has no build step, a strict CSP (same-origin scripts, styles and connections) and must not flash the wrong style.

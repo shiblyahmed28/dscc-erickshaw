@@ -37,7 +37,7 @@ test('a failed inspection gives a defect notice; a passing one is countersigned'
 }) => {
   test.setTimeout(300_000)
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
     'data_entry_operator',
     'police_inspector',

@@ -110,7 +110,7 @@ test('the driving chain: the permit, a failed exam, the retake, the pass and the
   const nid = `9${String(randomInt(100_000_000, 999_999_999))}`
 
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
     'data_entry_operator',
     'licence_verification_officer',

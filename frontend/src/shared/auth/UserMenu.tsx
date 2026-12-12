@@ -14,10 +14,12 @@ function SignedIn({
   profileHref,
   detailed,
   compact,
+  avatarTestId,
 }: {
   profileHref?: string
   detailed?: boolean
   compact?: boolean
+  avatarTestId?: string
 }) {
   const auth = useAuth()
   const lang = useLang()
@@ -34,7 +36,7 @@ function SignedIn({
       <div className="flex items-center gap-1 text-[13.5px]" aria-label={t('userMenu.label')}>
         <Link
           to={profileHref ?? '/profile'}
-          data-testid="user-name"
+          data-testid={avatarTestId ?? 'user-name'}
           data-slot="avatar"
           aria-label={name}
           title={name}
@@ -109,7 +111,14 @@ export function UserMenu({
   profileHref,
   detailed,
   compact,
-}: { profileHref?: string; detailed?: boolean; compact?: boolean } = {}) {
+  avatarTestId,
+}: {
+  profileHref?: string
+  detailed?: boolean
+  compact?: boolean
+  /** Test id of the compact avatar; a layout that draws two menus gives one of them another. */
+  avatarTestId?: string
+} = {}) {
   const ctx = useContext(AuthContext)
   const { t } = useTranslation('common')
   if (ctx?.isAuthenticated)
@@ -118,6 +127,7 @@ export function UserMenu({
         {...(profileHref ? { profileHref } : {})}
         {...(detailed ? { detailed } : {})}
         {...(compact ? { compact } : {})}
+        {...(avatarTestId ? { avatarTestId } : {})}
       />
     )
   return (

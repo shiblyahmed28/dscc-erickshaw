@@ -714,3 +714,19 @@ For a **development or demo** stack (`docker-compose.yml`):
 ## 22. Upgrading to the X12.2 code (the appearance editor)
 
 `up -d --build` runs the migration (`core/0019`) and the seeds add the permissions `appearance.manage` and `appearance.publish` (super admin and DSCC admin). The three pages (homepage excepted until X12.6) link `GET /api/v1/public/appearance.css`. **A front proxy or CDN must not keep that file for longer than it takes to revalidate it**: the server sends `Cache-Control: public, no-cache` and an `ETag`, so a browser asks every time and gets a short `304`; a cache that ignores `no-cache` would show an old look after a publish. The bundled nginx caches nothing here. Check: publish a change in Master settings → Appearance, reload a page in a second browser: the new colours show at once.
+
+## 23. The look of the system: setting the default on the VM (X12.6, X12.7)
+
+Three looks exist: `classic` (the built-in one), `nothi` (City File) and `poth` (Path). Nothing needs a deploy to change them.
+
+**Set the default for everyone.** Sign in as the DSCC administrator (or the super admin): **Master settings → Appearance** → *Default look for everyone* → choose `poth` or `nothi` → save. Staff, citizens and the public homepage follow it. *Users may choose their own look* (off: everybody sees the default) and *Styles on offer to users* are on the same page. Nothing is lost by changing it back.
+
+**Try it without changing anything.** Add `?ui=poth` (or `?ui=nothi`, `?ui=classic`) to any address, for example `https://<server>/erickshaw/?ui=poth`; the choice lasts for that browser tab. The same on the officer and citizen portals.
+
+**Recolour a look.** Master settings → Appearance → the look's editor: change the colours, the page refuses colours that cannot be read (contrast gate), *Publish*. Every page picks the published colours up on its next load. *Restore* returns to an earlier version; *Reset to default* returns to the built-in colours.
+
+**The homepage** (`homepage/`) uses the administrator's default too, read from the appearance API of the same server. `HOME_UI` in `.env.prod` (`classic`, `nothi` or `poth`) is only its first look while the page loads and when the API cannot be reached.
+
+**Caching of `appearance.css`.** The file `GET /api/v1/public/appearance.css` carries `Cache-Control: public, no-cache` and an `ETag`: a browser asks every time and gets a short `304 Not Modified` when nothing changed. **A front proxy or CDN in front of the server must not keep it for longer than its ETag allows** (no `proxy_cache_valid`, no "cache everything" rule for `*.css`, no `immutable` override); a cache that ignores `no-cache` shows the old colours after a publish. The bundled nginx caches nothing here. Check after a publish: reload a page in a second browser, the new colours show at once, and `curl -sI <server>/api/v1/public/appearance.css` shows the `ETag`.
+
+**Browser tests in a style.** `make e2e-style STYLE=poth FULL=1` (and `nothi`) runs the whole browser suite with that look as the default for everyone and user switching off, then puts the two settings back. Run it only on a development stack, never on a server with real data.

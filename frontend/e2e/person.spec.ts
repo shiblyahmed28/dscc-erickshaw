@@ -20,7 +20,7 @@ test('create with a Bangla NID, find it, duplicate offers the existing record, N
   page.on('request', (r) => urls.push(r.url()))
 
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const me = (await apiJson(page, 'GET', '/iam/me/')).data as { id: string }
   const roles = (await apiJson(page, 'GET', '/iam/roles/')).data as
     Array<{ id: string; code: string }> | { results: Array<{ id: string; code: string }> }

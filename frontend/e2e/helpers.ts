@@ -1,5 +1,31 @@
 import { createHmac, randomBytes } from 'node:crypto'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
+
+/** The look of this run: classic, or the style a full run sets for everybody
+ * (`make e2e-style STYLE=… FULL=1`, X12.7). */
+export const FULL_STYLE =
+  process.env.E2E_FULL === '1' ? (process.env.E2E_STYLE ?? 'classic') : 'classic'
+
+/** The button that approves a task: classic says "অনুমোদন", Path "অনুমোদন করে পাঠান", City File
+ * "স্বাক্ষর করে পাঠান" (the decision panel is the same). */
+export const APPROVE_BUTTON = /^(অনুমোদন|অনুমোদন করে পাঠান|স্বাক্ষর করে পাঠান)$/
+
+/** The officer's whole menu. Classic and City File show it as a rail; Path keeps the pages of one
+ * module in its sub-bar and the whole menu in the drawer of the ☰ button (below 820 px). */
+export async function officerMenu(page: Page): Promise<Locator> {
+  if (FULL_STYLE !== 'poth') return page.getByRole('navigation').first()
+  await page.setViewportSize({ width: 800, height: 900 })
+  await page.getByRole('button', { name: 'মেনু খুলুন' }).click()
+  return page.getByRole('dialog').getByRole('navigation')
+}
+
+/** City File shows the sections of a file as folder tabs: open the tab when the page has one, and
+ * wait for the `target` when it does not (classic and Path show it at once). */
+export async function openFolderTab(page: Page, name: string, target: Locator): Promise<void> {
+  const tab = page.getByRole('tab', { name, exact: true })
+  await expect(tab.or(target).first()).toBeVisible({ timeout: 30_000 })
+  if ((await tab.count()) > 0) await tab.click()
+}
 
 // X10.2: every address follows the ports in .env (Compose passes them in); the fallbacks are the
 // default ports, for a run outside Compose.

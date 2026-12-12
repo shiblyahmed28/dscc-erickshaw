@@ -30,6 +30,7 @@ import {
   useDashboardFilters,
 } from '@/features/dashboard/hooks/useDashboardFilters'
 import type { DrilldownKpi } from '@/features/dashboard/types'
+import { kpiItems } from '@/features/dashboard/lib/kpiItems'
 import { MyTasks } from './MyTasks'
 import { StatRow } from './StatRow'
 import { TransitLine } from './TransitLine'
@@ -151,11 +152,33 @@ export function PothDashboard() {
           </div>
         ) : null}
         {tab === 'collections' ? (
-          showRevenue ? (
-            <section className="grid gap-4 md:grid-cols-2">
-              <RevenueChart trend={revenueTrend.data} />
-              <ChannelChart revenue={k?.revenue ?? null} />
-            </section>
+          showRevenue && k ? (
+            <>
+              {/* the revenue figure opens the paid invoices, as its tile does in the other looks */}
+              <section
+                aria-label={t('kpis.title')}
+                className="grid grid-cols-[minmax(190px,320px)]"
+              >
+                {kpiItems(k, t, lang)
+                  .filter((i) => i.key === 'revenue')
+                  .map((i) => (
+                    <button
+                      key={i.key}
+                      type="button"
+                      data-kpi={i.key}
+                      onClick={() => setOpen(i.key)}
+                      className="grid min-h-11 content-start gap-1 rounded-[var(--radius)] border border-line bg-surface p-3.5 text-start text-ink hover:border-ink"
+                    >
+                      <span className="text-[0.82rem] text-muted">{i.label}</span>
+                      <b className="text-[2rem] leading-none">{i.value}</b>
+                    </button>
+                  ))}
+              </section>
+              <section className="grid gap-4 md:grid-cols-2">
+                <RevenueChart trend={revenueTrend.data} />
+                <ChannelChart revenue={k.revenue} />
+              </section>
+            </>
           ) : (
             <p className="m-0 text-sm text-muted">{t('poth.collections.none')}</p>
           )

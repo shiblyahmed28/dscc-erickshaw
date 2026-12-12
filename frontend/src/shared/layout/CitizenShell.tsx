@@ -69,7 +69,7 @@ export function CitizenShell({ style }: { style: Exclude<UiStyle, 'classic'> }) 
         <nav
           aria-label={t('menu.main')}
           data-shell="nothi-citizen-tabs"
-          className="flex gap-5 overflow-x-auto border-b border-line bg-surface px-4"
+          className="flex gap-5 overflow-x-auto border-b border-line bg-surface px-4 max-[640px]:hidden"
         >
           {CITIZEN_NAV.map((item) => (
             <NavLink
@@ -78,7 +78,7 @@ export function CitizenShell({ style }: { style: Exclude<UiStyle, 'classic'> }) 
               data-slot="page-tab"
               className={({ isActive }) =>
                 cn(
-                  'inline-flex min-h-11 items-center border-b-2 border-transparent text-sm whitespace-nowrap text-muted no-underline hover:text-ink',
+                  'inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent text-sm whitespace-nowrap text-muted no-underline hover:text-ink',
                   isActive && 'border-brand font-semibold text-ink',
                 )
               }

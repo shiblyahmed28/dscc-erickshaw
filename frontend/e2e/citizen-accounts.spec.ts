@@ -26,7 +26,7 @@ test('an officer changes a citizen mobile; the citizen signs in with the new one
   const newMobile = mobile()
   const name = `পরীক্ষা নাগরিক ${tag}`
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
 
   const signedUp = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   let username = oldMobile

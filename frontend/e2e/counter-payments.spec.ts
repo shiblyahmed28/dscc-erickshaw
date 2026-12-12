@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { apiJson } from './helpers'
+import { apiJson, openFolderTab } from './helpers'
 import { submitCounterApplication } from './workflow-helpers'
 
 // X2.3: a counter operator takes the payments of an application from its own screen (a panel of
@@ -15,13 +15,14 @@ test('counter payment: pay a stage from the application screen and find it again
   test.setTimeout(180_000)
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const app = await submitCounterApplication(page, tag)
 
   // 1) the application screen lists the invoices of every stage that exists (the fitness fee is
   // due after the submit) and the operator records the payment there
   await page.goto(`/officer/applications/${app.id}`)
   const panel = page.getByRole('list', { name: 'এই আবেদনের পরিশোধ' })
+  await openFolderTab(page, 'পরিশোধ', panel)
   await expect(panel).toBeVisible({ timeout: 30_000 })
   const row = panel.getByRole('listitem').first()
   await expect(row).toContainText('অপরিশোধিত')
@@ -32,7 +33,9 @@ test('counter payment: pay a stage from the application screen and find it again
 
   // 2) the invoice is PAID now and its receipt can be printed again from the panel
   await page.reload()
-  const paid = page.getByRole('list', { name: 'এই আবেদনের পরিশোধ' }).getByRole('listitem').first()
+  const paidList = page.getByRole('list', { name: 'এই আবেদনের পরিশোধ' })
+  await openFolderTab(page, 'পরিশোধ', paidList)
+  const paid = paidList.getByRole('listitem').first()
   await expect(paid).toContainText('পরিশোধিত')
   await paid.getByRole('button', { name: 'রসিদ', exact: true }).click()
   await expect(paid.getByRole('button', { name: /রসিদ ছাপুন RCP-/ })).toBeVisible()

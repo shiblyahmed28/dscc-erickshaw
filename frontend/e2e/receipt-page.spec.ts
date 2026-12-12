@@ -26,7 +26,7 @@ test('the receipt QR opens a public page that needs no login', async ({ page, br
   const tag = randomBytes(3).toString('hex')
 
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, ['data_entry_operator', 'finance_officer'])
   const stranger = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   try {

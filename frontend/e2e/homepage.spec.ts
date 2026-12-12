@@ -42,7 +42,7 @@ test.describe('the public homepage', () => {
     await expect(page.locator('#service-cards')).toContainText('আবেদনের অবস্থা দেখুন')
 
     // the menu and the footer are there
-    await expect(page.getByRole('navigation')).toBeVisible()
+    await expect(page.getByRole('navigation').first()).toBeVisible()
     await expect(page.locator('.footer')).toBeVisible()
   })
 

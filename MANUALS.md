@@ -665,6 +665,16 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **The frames (X12.3).** *Path* and *City File* also change the frame of the pages, not only the colours. *Path*: a dark bar on top with the modules as tabs (the page you are in has a yellow line), a search box (press Ctrl+K, type a page name, a person, a chassis or an application number), the bell, language and your initial in a yellow circle (it opens your profile; the palette icon changes the look); the pages of the module are the tabs under the page title. *City File*: a dark list of pages on the left, today's Bangla and English date on top. On a phone or a narrow window the menu opens with the ☰ button. Citizens get links at the top (and, in *Path*, five buttons at the bottom of a phone). The same pages show for the same role in every look.
 
+## 28. Choosing and recolouring the look, printing (Revision X, X12.7)
+
+**Administrators** (DSCC administrator, super admin): *Master settings → Appearance*: the **default look** for everybody (classic, City File or Path), whether users may choose their own, which looks are on offer, and the **colour editor** of each look (the page refuses colours that cannot be read; *Publish* makes them live for every page on its next load; *Restore* goes back to an earlier version). The public homepage follows the default; `HOME_UI` in the server's `.env` is only its first look while the page loads. **To show a look without changing anything**, add `?ui=poth` (or `?ui=nothi`, `?ui=classic`) to an address: it lasts for that browser tab.
+
+**Everybody:** the **চেহারা** button in the top bar (staff) or the *চেহারা* row in the footer (citizens) changes your own look when the administrator allows it.
+
+**Printing.** In City File and Path *Print* gives a black-on-white page without menus, tabs and buttons: open an application and print it, or print a register page. Check: print preview shows no sidebar and no blank first page.
+
+**Keyboard in Path's inbox:** `J` / `K` next and previous task, `A` approve, `R` reject (not while you are typing in a box).
+
 ## 27. Path and City File for citizens and the homepage (Revision X, X12.6)
 
 **For citizens** who sign in while the system's look is *Path* or *City File* (or add `?ui=poth` / `?ui=nothi`). *Path:* the top of the home is a **yellow card "এখন আপনার কাজ"** with the one thing you must do now, the day it is due at the right and one button; below it the **journey** of your application as a line (dark dots done, yellow dot where you are, hollow dots to come), your e-rickshaws, cases and dues, and four tiles for a **new application**. *City File:* a **ticket** with the same next step, the route of your file, three cells (applications, e-rickshaws, dues) and a numbered list of services. The words, the buttons and where they lead are the same as in the classic look.

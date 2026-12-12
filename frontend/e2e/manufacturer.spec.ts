@@ -188,7 +188,7 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
   const modelName = `Padma Rider ${tag}`
 
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const committees = rows(
     await call<Row[] | { results: Row[] }>(page, 'GET', '/licensing/committees/'),
   )
@@ -408,7 +408,7 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     await portal.locator('input[name=otp]').fill(totp(secret))
     await portal.locator('#kc-login').click()
     await portal.waitForURL(OFFICER_APP)
-    await expect(portal.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+    await expect(portal.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
     // X5.4: a chassis comes with every part number and the plate photo, and takes a quota place
     const chassis = await call(portal, 'POST', '/fleet/portal/chassis/', {
       chassis_no: `X52CH${tag.toUpperCase()}`,
@@ -529,7 +529,7 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
   } finally {
     await citizenContext.close()
     await page.goto('/officer/')
-    await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
     for (const id of [committeeId, modelCommitteeId].filter(Boolean))
       await apiJson(page, 'PATCH', `/licensing/committees/${id}/`, { is_active: false })
     await revokeRoles(page, me, grants)

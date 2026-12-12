@@ -11,7 +11,7 @@ import { grantRoles, revokeRoles } from './workflow-helpers'
 test('the officer asks the assistant for tasks, counts and a how-to', async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, ['officer'])
   try {
     await page.reload()

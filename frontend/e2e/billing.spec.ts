@@ -41,7 +41,7 @@ const withLine = (rows: InvoiceRow[], prefix: string) =>
 
 async function officer(page: Page) {
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   return grantRoles(page, ['data_entry_operator', 'officer', 'police_inspector'])
 }
 

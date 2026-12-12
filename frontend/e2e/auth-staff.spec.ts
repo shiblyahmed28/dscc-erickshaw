@@ -16,7 +16,8 @@ test('staff sign in (no TOTP for the e2e role), name shown, preferences persist,
   await setServerPreferences(page, { preferred_language: 'BN', preferred_theme: 'DSCC' })
   await page.reload()
 
-  await expect(page.getByTestId('user-name')).toHaveText('E2E Officer')
+  // Path shows an initial in a circle; its accessible name is the full name in every style
+  await expect(page.getByTestId('user-name')).toHaveAccessibleName('E2E Officer')
 
   // language switch -> saved on the server (PATCH /iam/me/preferences/)
   const saved = page.waitForResponse(

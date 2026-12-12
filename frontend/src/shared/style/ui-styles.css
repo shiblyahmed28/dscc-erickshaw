@@ -495,3 +495,140 @@
   color: var(--accent);
   font-weight: 700;
 }
+
+/* Path's tab bar is fixed to the foot of a phone screen: the wizard's own fixed action row (back
+   and next) sits on top of it instead of under it, and the page leaves room for both (X12.7) */
+@media (max-width: 640px) {
+  body:has([data-slot='tab-bar']) [data-slot='wizard-bar'] {
+    bottom: calc(3.5rem + 1px);
+  }
+  body:has([data-slot='tab-bar']) main {
+    padding-bottom: 10rem;
+  }
+}
+
+/* ---- print (X12.7): City File and Path on A4 -----------------------------------------------
+ * The file view, the receipt and acknowledgement screens and the registers print as a plain,
+ * black-on-white document: no bars, tabs, filters, action rows, inbox list or toasts; sections and
+ * table rows do not break across pages; table heads repeat; colours that carry meaning (the file
+ * stamp, status pills) keep their ink. Classic has its own print rules (tokens.css, `print:`). */
+@media print {
+  html[data-ui='nothi'],
+  html[data-ui='poth'] {
+    --bg: #fff;
+    --surface: #fff;
+    --soft: #fff;
+    --ink: #000;
+    --muted: #333;
+    --line: #999;
+    --line-strong: #555;
+    --radius: 0;
+    background: #fff !important;
+    color: #000;
+  }
+  [data-ui='nothi'] body,
+  [data-ui='poth'] body {
+    background: #fff !important;
+    color: #000;
+    font-size: 11pt;
+  }
+  /* what is only for working on screen */
+  [data-ui='nothi'] [data-slot='action-bar'],
+  [data-ui='nothi'] [data-slot='filter-sentence'],
+  [data-ui='nothi'] [data-slot='decision-box'],
+  [data-ui='nothi'] [role='tablist'],
+  [data-ui='poth'] [data-slot='action-bar'],
+  [data-ui='poth'] [data-slot='facet-column'],
+  [data-ui='poth'] [data-slot='inbox-list'],
+  [data-ui='poth'] [data-slot='decision-box'],
+  [data-ui='poth'] [data-slot='transit-line'],
+  [data-ui='poth'] [data-slot='mini-transit'],
+  [data-ui='poth'] [data-slot='stat-row'] button,
+  [data-ui='nothi'] [data-slot='assistant-button'],
+  [data-ui='poth'] [data-slot='assistant-button'],
+  [data-ui='nothi'] [data-sonner-toaster],
+  [data-ui='poth'] [data-sonner-toaster] {
+    display: none !important;
+  }
+  /* one column, no sticky or screen-high boxes */
+  [data-ui='nothi'] [data-slot='file-folder'] > div:not([role='tablist']),
+  [data-ui='poth'] [data-slot='poth-inbox'],
+  [data-ui='poth'] [data-slot='poth-inbox'] > div {
+    display: block !important;
+  }
+  [data-ui='nothi'] *,
+  [data-ui='poth'] * {
+    box-shadow: none !important;
+  }
+  [data-ui='nothi'] .sticky,
+  [data-ui='poth'] .sticky {
+    position: static;
+  }
+  /* Chrome does not split the items of a grid across pages, so a long panel jumps to the next
+     page and leaves a hole: the page and its panels flow as blocks, spaced by their margins */
+  [data-ui='nothi'] main,
+  [data-ui='poth'] main,
+  [data-ui='nothi'] main > div,
+  [data-ui='poth'] main > div,
+  [data-ui='nothi'] main section,
+  [data-ui='poth'] main section,
+  [data-ui='nothi'] [role='tabpanel'],
+  [data-ui='nothi'] [data-slot='file-folder'] > div > div,
+  [data-ui='poth'] [data-slot='task-pane'] {
+    display: block !important;
+  }
+  [data-ui='nothi'] main > * + *,
+  [data-ui='poth'] main > * + *,
+  [data-ui='nothi'] main > div > * + *,
+  [data-ui='poth'] main > div > * + *,
+  [data-ui='nothi'] main section > * + *,
+  [data-ui='poth'] main section > * + *,
+  [data-ui='nothi'] [role='tabpanel'] > * + *,
+  [data-ui='poth'] [data-slot='task-pane'] > * + * {
+    margin-top: 12pt;
+  }
+  [data-ui='nothi'] [data-slot='file-head'],
+  [data-ui='poth'] [data-slot='task-pane'] {
+    border: 1px solid #000;
+    background: #fff;
+  }
+  [data-ui='nothi'] [data-slot='file-stamp'] {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  [data-ui='nothi'] [data-slot='pill'],
+  [data-ui='poth'] [data-slot='pill'] {
+    border: 1px solid #000;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  /* pages: keep a row, a note and a label with its value in one piece (a whole section may be longer
+   than a page, and `break-inside: avoid` on it leaves a blank page); repeat the table head */
+  [data-ui='nothi'] [data-slot='note-sheet'] li,
+  [data-ui='nothi'] tr,
+  [data-ui='poth'] tr,
+  [data-ui='nothi'] dl > div,
+  [data-ui='poth'] dl > div {
+    break-inside: avoid;
+  }
+  [data-ui='nothi'] thead,
+  [data-ui='poth'] thead {
+    display: table-header-group;
+  }
+  [data-ui='nothi'] table,
+  [data-ui='poth'] table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  [data-ui='nothi'] th,
+  [data-ui='nothi'] td,
+  [data-ui='poth'] th,
+  [data-ui='poth'] td {
+    border-bottom: 1px solid #999;
+  }
+  [data-ui='nothi'] a,
+  [data-ui='poth'] a {
+    color: #000;
+    text-decoration: none;
+  }
+}

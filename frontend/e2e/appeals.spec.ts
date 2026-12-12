@@ -22,7 +22,7 @@ test('a rejection gets a letter, the counter files an appeal and the rank rule h
   test.setTimeout(300_000)
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
     'data_entry_operator',
     'officer',

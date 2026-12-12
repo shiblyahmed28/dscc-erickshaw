@@ -90,7 +90,11 @@ export function NothiCitizenHome() {
         </li>
       </ul>
       <section aria-label={t('citizen:home.newApplication')} className="grid gap-2">
-        <h3 className="m-0 text-base font-semibold">{t('citizen:home.newApplication')}</h3>
+        <h3 className="m-0 text-base font-semibold">
+          <Link to="/apply" className="text-inherit no-underline">
+            {t('citizen:home.newApplication')}
+          </Link>
+        </h3>
         <ol className="m-0 grid list-none gap-0 p-0" data-slot="numbered-services">
           {SERVICE_TILES.map((s, i) => (
             <li key={s.kind}>

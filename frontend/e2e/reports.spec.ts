@@ -21,7 +21,7 @@ test('the reports open, the filters narrow them, an export is a file and the mon
   test.setTimeout(240_000)
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
 
   // ---- the catalogue: the thirteen pre-built reports, each with a Bangla and an English title
   const catalogue = (await apiJson(page, 'GET', '/reports/fixed/reports/')).data as {

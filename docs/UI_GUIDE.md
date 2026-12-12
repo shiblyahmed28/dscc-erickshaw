@@ -79,6 +79,17 @@ Fonts are self-hosted (`@fontsource` packages) and loaded by a dynamic import on
 
 **The switch** ("Look: Classic · City File · Path", `UiStyleSwitch`, each with a small picture): officers open it from the palette button beside their name in the header (`StyleButton`); citizens find it in the footer and on the profile page (`CitizenStyleSwitch`, only when signed in). It is not shown when users may not choose or only one style is on offer.
 
+**Print, tests and pictures (X12.7).** City File and Path print through one `@media print` block at the end of `ui-styles.css` (black on white, no working chrome, panels flow as blocks, rows are not split, table heads repeat); classic keeps its own rules. The same four screens in the three looks (`docs/images/ui-styles/<style>-<dashboard|register|file|citizen>.webp`; retake with `docker compose --profile e2e run --rm -e E2E_STYLE=classic -e E2E_SHOTS=1 e2e e2e/style/screens.spec.ts`, then copy from `frontend/e2e/.shots/`):
+
+| Screen | Classic | City File | Path |
+| --- | --- | --- | --- |
+| Dashboard | ![](images/ui-styles/classic-dashboard.webp) | ![](images/ui-styles/nothi-dashboard.webp) | ![](images/ui-styles/poth-dashboard.webp) |
+| Register | ![](images/ui-styles/classic-register.webp) | ![](images/ui-styles/nothi-register.webp) | ![](images/ui-styles/poth-register.webp) |
+| A file | ![](images/ui-styles/classic-file.webp) | ![](images/ui-styles/nothi-file.webp) | ![](images/ui-styles/poth-file.webp) |
+| Citizen home (phone) | ![](images/ui-styles/classic-citizen.webp) | ![](images/ui-styles/nothi-citizen.webp) | ![](images/ui-styles/poth-citizen.webp) |
+
+Writing a spec that works in every look: find things by role and label that all looks share (`getByRole('navigation').first()`, `APPROVE_BUTTON`, `openFolderTab`, `officerMenu` in `e2e/helpers.ts`); `FULL_STYLE` says which look a full run is in. `make e2e-style STYLE=… FULL=1` runs the whole suite in one look (ADR-X110).
+
 **Citizen and homepage (X12.6).** The citizen home branches on the style (`features/poth/CitizenHome.tsx`, `features/nothi/CitizenHome.tsx`; one data hook `useCitizenHome`); `Journey` draws the tracker's stages as a vertical line (poth) or a ruled route (nothi) and keeps the tracker's hooks; `NextStepBox` has `tone` `now` or `ticket`. Other citizen pages use tokens and CSS only (`data-portal="citizen"`, 44 px targets). The homepage (`homepage/js/ui.js`, `css/poth.css`, `css/nothi.css`) picks its style from `?ui=`, the appearance API or `HOME_UI`, then links `appearance.css`; classic is `site.css` alone. **Poth officer screens (X12.5).** `features/poth/`: `PothDashboard` (StatRow, `TransitLine`, `MyTasks`, `ZoneLines`), `PothInbox` + `TaskPane` (split view; `?selected=` in the URL; keys J K A R from `shortcuts.ts`; the bar is `data-slot="action-bar"` and its buttons `data-action`), `FacetShell` (facet column, chips, phone sheet) with `useFacetCounts` (one `page_size=1` request per choice, the other filters kept) and `useHiddenColumns`. Facets write the page's own filter state; never give a facet a query of its own. **Layouts** (sidebar, top bars, citizen and field shells, dashboard, details) are still the classic ones in all three styles; X12.3 onwards add the style's own. Dark variants of nothi and poth are a follow-up.
 
 ## 1b. The public homepage's theme (H1)

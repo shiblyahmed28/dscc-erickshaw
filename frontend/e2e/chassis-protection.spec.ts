@@ -15,7 +15,7 @@ test('wrong sale codes freeze a chassis, the officer sees it, the citizen is not
   test.setTimeout(240_000)
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const chassis = await makeChassis(page, tag, 'FZ')
 
   // the chassis check is limited to 10 a minute **per address** (CHASSIS_LOOKUP_RATE), shared by

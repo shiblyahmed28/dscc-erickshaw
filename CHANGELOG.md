@@ -13,6 +13,32 @@ Entry template:
 ### Known gaps
 ```
 
+## [X12.7] — 2026-12-13 — All styles end to end, print, docs
+
+### Added
+- **The whole browser suite in one style:** `make e2e-style STYLE=nothi|poth|classic FULL=1` (`infra/scripts/e2e-style-full.sh`) sets the style as the default look for everybody and turns user switching off, runs every spec, and puts the two settings back when it ends (a trap, also on failure). `SPECS="e2e/a.spec.ts …"` limits it. Without `FULL` the target still runs only the smoke walk.
+- **Print:** an `@media print` block in `ui-styles.css` for City File and Path: black on white, no bars, tabs, filters, action rows, inbox list, toasts; pages and panels flow as blocks (Chrome does not split grid items, which left blank pages), rows and notes are not split, table heads repeat. `e2e/print-style.spec.ts` checks A4 width and print media in the three styles (no sideways scroll, white page, the shell hidden).
+- **Pictures:** `docs/images/ui-styles/<style>-<dashboard|register|file|citizen>.webp` (12 images, 500 KB in all), taken by `e2e/style/screens.spec.ts` (runs only with `E2E_SHOTS=1`).
+- `DEPLOY.md` §23 (setting the default look on the VM, trying `?ui=`, recolouring, the homepage, **`appearance.css` must not be cached by a front proxy longer than its ETag allows**, the full-style runs).
+- Path: the revenue figure is a tile under the "আদায়" tab (inside the "মূল সংখ্যা" region), opening the same paid-invoice drill-down as the other looks (it had no entry in Path).
+
+### Changed
+- **First visit:** `UiStyleProvider` holds the page back (at most 1.5 s) until the appearance answer arrives when nothing is cached and there is no `?ui=`, so a first-time visitor never sees classic and then a swap that remounted the page and dropped what they had typed (sign-in callbacks, the sign-up form). A unit test covers it.
+- Citizen wizard (`ApplyWizardPage`): its fixed back/next row sits above Path's tab bar on a phone and the page leaves room for both (the tab bar covered the "সংরক্ষণ করে এগিয়ে যান" button).
+- Module and page tabs of Path and the page tabs of City File's citizen shell no longer shrink (their labels overlapped); City File's citizen tab row is hidden below 640 px where the bottom bar is shown. The services heading on both citizen homes links to the chooser (`/apply`), as the classic home's "নতুন আবেদন" button does. The narrow City File avatar has its own test id (two menus were drawn with the same one).
+- **Specs, by role and label, not by classic classes** (never loosened; each new branch is by style): `getByRole('navigation').first()` (Path draws two navigations); `APPROVE_BUTTON` (classic "অনুমোদন", Path "অনুমোদন করে পাঠান", City File "স্বাক্ষর করে পাঠান"); `openFolderTab` (City File keeps a file's documents and payments in folder tabs); `officerMenu` (Path keeps the whole menu in the ☰ drawer); the dashboard headline, the colour skins and the user name (accessible name) are checked per style; the citizen greeting of Path (by the time of day); `main` instead of `navigation` on a phone-sized officer page; the two switching specs (`ui-style`) run only in the ordinary and classic runs.
+
+### Gaps
+- The "citizen home under 1 MB on a phone profile" check is still not automated (the dev server serves unbundled modules); to be measured on the production build with the phone profile (`make build-fe`, the sum of the files the home loads); the photo is 62 KB and the fonts of a style load only when it is on.
+- Print was checked as PDF pages of an application in City File and Path, not every register and receipt screen one by one.
+- Deploying to the VM and showing `?ui=poth` there is the human's step.
+
+### Bugs found by the full runs and fixed
+- Path: tab labels overlapped (flex shrink); the wizard's buttons hidden by the tab bar; City File citizen tabs overlapped on a phone; two `user-name` test ids in City File's header; sign-in callbacks and forms remounted by the first-visit style swap; Path had no revenue entry.
+
+### Manual tests
+- Show the three looks to two colleagues who know none of them and note which looks most like a professional product; recolour Path's primary to DSCC's red in the editor, publish, check a phone, restore; process an application with the keyboard in the Path inbox. Result: pending (human).
+
 ## [X12.6] — 2026-12-13 — Citizen portal and homepage in nothi and poth
 
 ### Added

@@ -70,7 +70,7 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
   const tag = randomBytes(3).toString('hex')
 
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const { me, grants } = await grantRoles(page, [
     'data_entry_operator',
     'licence_verification_officer',
@@ -374,7 +374,7 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
     })
   } finally {
     await page.goto('/officer/')
-    await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
     if (committeeId) {
       // a committee with an open round cannot be retired, and the engine opens the post-visit
       // round once the visit is done: close it (a rejection) so the next spec finds no active

@@ -20,6 +20,9 @@ import {
   type UiStyle,
 } from './styles'
 
+/** How long a first visit waits for the appearance answer before drawing the page anyway. */
+const FIRST_VISIT_WAIT_MS = 1500
+
 function urlStyle(): UiStyle | null {
   const asked = new URLSearchParams(window.location.search).get('ui')
   if (isUiStyle(asked)) writeItem(URL_STYLE_KEY, asked, true)
@@ -51,6 +54,16 @@ export function UiStyleProvider({ children }: { children: ReactNode }) {
   })
   const answer = useMemo(() => parseAppearance(query.data), [query.data])
   const appearance = answer ?? cached ?? FALLBACK_APPEARANCE
+  // A first visit (no `?ui=`, nothing cached) would draw the page in classic and swap to the real
+  // look when the answer arrives; the layouts differ, so the page would remount and drop what was
+  // typed. Hold the page back for the answer, at most a moment (X12.7).
+  const undecided = !url && !cached && !answer && query.isPending
+  const [gaveUp, setGaveUp] = useState(false)
+  useEffect(() => {
+    if (!undecided) return
+    const timer = window.setTimeout(() => setGaveUp(true), FIRST_VISIT_WAIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [undecided])
   const style = resolveStyle({ url, choice, appearance })
   const remembered = resolveStyle({ url: null, choice, appearance })
 
@@ -85,5 +98,9 @@ export function UiStyleProvider({ children }: { children: ReactNode }) {
     () => ({ style, appearance, choice, choose, adopt }),
     [style, appearance, choice, choose, adopt],
   )
-  return <UiStyleContext.Provider value={value}>{children}</UiStyleContext.Provider>
+  return (
+    <UiStyleContext.Provider value={value}>
+      {undecided && !gaveUp ? null : children}
+    </UiStyleContext.Provider>
+  )
 }

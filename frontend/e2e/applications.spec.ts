@@ -43,7 +43,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
   const ownerName = `পরীক্ষা মালিক ${banglaTag(tag)}`
 
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const me = (await apiJson(page, 'GET', '/iam/me/')).data as { id: string }
   const rolesData = (await apiJson(page, 'GET', '/iam/roles/')).data as
     Array<{ id: string; code: string }> | { results: Array<{ id: string; code: string }> }
@@ -214,7 +214,7 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     await expect(page).toHaveURL(new RegExp(`/officer/applications/${draftId}$`))
     await expect(page.getByRole('heading', { name: /APP-/ }).first()).toBeVisible()
     await expect(page.getByRole('region', { name: 'সতর্কতা' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'ঘটনাক্রম' })).toContainText('জমা হয়েছে')
+    await expect(page.getByRole('region', { name: /ঘটনাক্রম|নোটশিট/ })).toContainText('জমা হয়েছে')
   } finally {
     await apiJson(page, 'DELETE', `/iam/users/${me.id}/roles/${assignmentId}/`)
   }
@@ -226,7 +226,7 @@ test('R1.3: the owner area is the registration area; a changed ward shows a noti
   test.setTimeout(120_000)
   const tag = randomBytes(3).toString('hex')
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const areas = (await apiJson(page, 'GET', '/geo/lookup/areas/?q=E2E')).data as Array<{
     id: string
     ward: string

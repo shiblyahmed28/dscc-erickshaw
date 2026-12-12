@@ -182,11 +182,12 @@ e2e: ## Playwright e2e in Docker (needs the stack up with the frontend profile)
 	@n=$$(sed -n 's/^SIGNUP_MAX_PER_IP_PER_HOUR=//p' .env 2>/dev/null | tail -1); \
 	if [ -z "$$n" ] || [ "$$n" -lt 300 ]; then echo "WARNING: SIGNUP_MAX_PER_IP_PER_HOUR is '$${n:-60}' in .env; a second full run within the hour will fail with 429. Set 300 (dev only) and recreate the backend (frontend/e2e/README.md)."; fi
 	$(FULL_SPEED_RUN) $(DC) --profile e2e run --rm e2e
-e2e-style: ## X12.1: the smoke walk in one UI style (STYLE=classic|nothi|poth)
+e2e-style: ## X12.1/X12.7: the smoke walk in one UI style (STYLE=classic|nothi|poth); FULL=1 runs the whole suite in that style
 	@case "$(STYLE)" in classic|nothi|poth) ;; *) echo "usage: make e2e-style STYLE=nothi|poth|classic"; exit 2;; esac
 	@$(DC) exec -T backend printenv SMS_PROVIDER | grep -qx mock \
 	  || { echo "e2e: refused: the stack must be up with SMS_PROVIDER=mock (X10.7: no real SMS from automated tests)"; exit 1; }
-	$(FULL_SPEED_RUN) $(DC) --profile e2e run --rm -e E2E_STYLE=$(STYLE) e2e
+	@if [ "$(FULL)" = "1" ]; then bash infra/scripts/e2e-style-full.sh $(STYLE) $(SPECS); \
+	else $(FULL_SPEED_RUN) $(DC) --profile e2e run --rm -e E2E_STYLE=$(STYLE) e2e; fi
 docs-shots: ## DOC1: screenshots for the proposal and the manual -> dist/docs-screens.zip (throwaway stack)
 	$(FULL_SPEED_RUN) bash frontend/e2e/docs/stack.sh all
 e2e-ports: ## Playwright with other ports (default 9080/9090/9030/9081), then put the stack back

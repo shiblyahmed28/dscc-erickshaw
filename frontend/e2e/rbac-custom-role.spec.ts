@@ -8,6 +8,7 @@ import {
   KEYCLOAK_PAGE,
   OFFICER_URL,
   OFFICER_APP,
+  officerMenu,
 } from './helpers'
 
 // X10.1 (docs/RBAC.md §10): an administrator makes a custom role with only the driving licence
@@ -97,7 +98,7 @@ test('a custom role with driving pages and zone 1 controls what its user sees', 
 
     // no dashboard: the home sends the user to their first allowed page
     await expect(desk).not.toHaveURL(/\/officer\/$/)
-    const nav = desk.getByRole('navigation')
+    const nav = await officerMenu(desk)
     await expect(nav.getByRole('link', { name: 'ড্রাইভিং পরীক্ষা' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'ড্যাশবোর্ড', exact: true })).toHaveCount(0)
     await expect(nav.getByRole('link', { name: 'ব্যবহারকারী' })).toHaveCount(0)
