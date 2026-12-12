@@ -38,13 +38,13 @@ def theme_dict(row: AppearanceTheme | None) -> dict[str, Any] | None:
         "style": row.style,
         "status": row.status,
         "version": row.version,
-        "tokens": theme_tokens.validate(row.style, row.tokens),
+        "tokens": theme_tokens.read_stored(row.style, row.tokens),
         "based_on_version": row.based_on_version,
         "published_at": row.published_at,
         "published_by": row.published_by.full_name_en if row.published_by else None,
         "updated_at": row.updated_at,
         "contrast": theme_tokens.contrast_report(
-            row.style, theme_tokens.validate(row.style, row.tokens)
+            row.style, theme_tokens.read_stored(row.style, row.tokens)
         ),
     }
 

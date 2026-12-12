@@ -169,6 +169,23 @@ def _bad(key: str, why: str) -> BusinessRuleError:
     return BusinessRuleError.from_code("THEME_INVALID", name=key, why=why)
 
 
+def read_stored(style: str, tokens: Any) -> dict[str, Any]:
+    """The token set of a row already stored: like ``validate`` but forgiving, so one row that a
+    later release no longer understands (a renamed or removed token, a hand edit) is shown with the
+    built-in value for what it cannot read, and does not lock the editor for every administrator.
+    New input is always checked with ``validate``; so is a publish."""
+    if not isinstance(tokens, dict):
+        return validate(style, {})
+    readable: dict[str, Any] = {}
+    for key, value in tokens.items():
+        try:
+            validate(style, {key: value})
+        except BusinessRuleError:
+            continue
+        readable[key] = value
+    return validate(style, readable)
+
+
 def validate(style: str, tokens: Any) -> dict[str, Any]:
     """The full, normalised token set of ``style``: the given values over the built-in ones. An
     unknown style or token, or a value outside its rule, is refused."""

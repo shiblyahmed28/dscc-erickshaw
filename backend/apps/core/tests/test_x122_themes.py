@@ -383,3 +383,20 @@ def test_restore_is_noted_in_the_audit_row(api):
     api.post(f"{BASE}poth/restore/", {"version": 1}, format="json")
     last = AuditLog.objects.filter(entity="core.appearance_theme").order_by("id").last()
     assert last is not None and last.after is not None and last.after["restored_from_version"] == 1
+
+
+def test_one_unreadable_stored_row_does_not_lock_the_editor(api):
+    """X12 audit: the editor reads stored rows forgivingly (the built-in value for what a later
+    release no longer understands), so a single bad row cannot return 422 to every administrator;
+    a new draft and a publish are still checked strictly."""
+    draft(api, bg="#F0F0F0")
+    publish(api)
+    AppearanceTheme.objects.filter(style="poth", status="PUBLISHED").update(
+        tokens={"nope": 1, "bg": "#F0F0F0", "ink": "red"}
+    )
+    res = api.get(BASE)
+    assert res.status_code == 200
+    published = res.json()["styles"]["poth"]["published"]
+    assert published is not None and published["tokens"]["bg"].startswith("#")
+    # a fresh draft over the unreadable published row still works, and stays strict
+    assert draft(api, bg="red").status_code == 422

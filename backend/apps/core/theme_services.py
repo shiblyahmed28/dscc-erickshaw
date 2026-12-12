@@ -45,7 +45,7 @@ def save_draft(
             .filter(style=style, status=Status.DRAFT, created_by=actor)
             .first()
         )
-        before = theme_tokens.validate(style, draft.tokens) if draft else None
+        before = theme_tokens.read_stored(style, draft.tokens) if draft else None
         if draft is None:
             draft = AppearanceTheme(style=style, status=Status.DRAFT)
         draft.tokens = theme_tokens.compact(style, full)
@@ -113,7 +113,7 @@ def publish(*, actor: Any, style: str) -> AppearanceTheme:
             before={
                 "style": style,
                 "version": current.version if current else None,
-                "tokens": theme_tokens.validate(style, current.tokens)
+                "tokens": theme_tokens.read_stored(style, current.tokens)
                 if current
                 else theme_tokens.DEFAULTS[style],
             },
