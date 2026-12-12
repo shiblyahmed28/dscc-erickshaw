@@ -1422,6 +1422,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/inspections/{id}/chip-check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description X13.2: the inspector taps the chassis chip; the server judges and records it. */
+        post: operations["compliance_inspections_chip_check_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/compliance/inspections/{id}/complete/": {
         parameters: {
             query?: never;
@@ -9561,6 +9578,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tags/allocations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description DSCC's side: issue chips to a manufacturer within a model quota, hand them over, and keep
+         *     the signed record (``tags.allocate``). The sheet is a PDF with a QR per chip.
+         */
+        get: operations["tags_allocations_list"];
+        put?: never;
+        /**
+         * @description DSCC's side: issue chips to a manufacturer within a model quota, hand them over, and keep
+         *     the signed record (``tags.allocate``). The sheet is a PDF with a QR per chip.
+         */
+        post: operations["tags_allocations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/allocations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description DSCC's side: issue chips to a manufacturer within a model quota, hand them over, and keep
+         *     the signed record (``tags.allocate``). The sheet is a PDF with a QR per chip.
+         */
+        get: operations["tags_allocations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/allocations/{id}/hand-over/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description DSCC's side: issue chips to a manufacturer within a model quota, hand them over, and keep
+         *     the signed record (``tags.allocate``). The sheet is a PDF with a QR per chip.
+         */
+        post: operations["tags_allocations_hand_over_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/allocations/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description DSCC's side: issue chips to a manufacturer within a model quota, hand them over, and keep
+         *     the signed record (``tags.allocate``). The sheet is a PDF with a QR per chip.
+         */
+        get: operations["tags_allocations_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tags/batches/": {
         parameters: {
             query?: never;
@@ -9677,6 +9778,197 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tags/portal/allocations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The manufacturer's side (``tags.install``): its own allocations, receive, install, ask for a
+         *     replacement. Another maker's chip looks exactly like a chip that does not exist.
+         */
+        get: operations["tags_portal_allocations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/portal/allocations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The manufacturer's side (``tags.install``): its own allocations, receive, install, ask for a
+         *     replacement. Another maker's chip looks exactly like a chip that does not exist.
+         */
+        get: operations["tags_portal_allocations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/portal/allocations/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The manufacturer's side (``tags.install``): its own allocations, receive, install, ask for a
+         *     replacement. Another maker's chip looks exactly like a chip that does not exist.
+         */
+        get: operations["tags_portal_allocations_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/portal/allocations/{id}/receive/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The manufacturer's side (``tags.install``): its own allocations, receive, install, ask for a
+         *     replacement. Another maker's chip looks exactly like a chip that does not exist.
+         */
+        post: operations["tags_portal_allocations_receive_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/portal/allocations/install/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The manufacturer's side (``tags.install``): its own allocations, receive, install, ask for a
+         *     replacement. Another maker's chip looks exactly like a chip that does not exist.
+         */
+        post: operations["tags_portal_allocations_install_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/portal/allocations/replacements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The manufacturer's side (``tags.install``): its own allocations, receive, install, ask for a
+         *     replacement. Another maker's chip looks exactly like a chip that does not exist.
+         */
+        get: operations["tags_portal_allocations_replacements_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/portal/allocations/replacements/request/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The manufacturer's side (``tags.install``): its own allocations, receive, install, ask for a
+         *     replacement. Another maker's chip looks exactly like a chip that does not exist.
+         */
+        post: operations["tags_portal_allocations_replacements_request_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/replacements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description DSCC decides the manufacturers' replacement requests (``tags.allocate``). */
+        get: operations["tags_replacements_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/replacements/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description DSCC decides the manufacturers' replacement requests (``tags.allocate``). */
+        get: operations["tags_replacements_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/replacements/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description DSCC decides the manufacturers' replacement requests (``tags.allocate``). */
+        post: operations["tags_replacements_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tags/tags/": {
         parameters: {
             query?: never;
@@ -9735,6 +10027,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["tags_tags_unblock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/vehicles/{id}/chip-check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /tags/vehicles/{id}/chip-check/``: any officer taps the chassis chip from the vehicle
+         *     profile (``tags.verify``). The vehicle must be in the officer's scope.
+         */
+        post: operations["tags_vehicles_chip_check_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13756,9 +14068,10 @@ export interface components {
         /**
          * @description * `FAILED_ATTEMPTS` - Repeated failed checks
          *     * `DUPLICATE_SERIAL` - Duplicate chassis or motor number
+         *     * `CHIP_MISMATCH` - Chassis chip does not match (X13.2)
          * @enum {string}
          */
-        FreezeReasonEnum: "FAILED_ATTEMPTS" | "DUPLICATE_SERIAL";
+        FreezeReasonEnum: "FAILED_ATTEMPTS" | "DUPLICATE_SERIAL" | "CHIP_MISMATCH";
         /** @description Garage / charging point / parking area as shown to staff: ward, zone colour, coordinates. */
         Garage: {
             /** Format: uuid */
@@ -13907,6 +14220,9 @@ export interface components {
             } | null;
             verification?: unknown;
             readonly serial_checks: components["schemas"]["SerialCheck"][];
+            readonly chip_check: {
+                [key: string]: unknown;
+            };
             notes?: string;
         };
         InspectionCreate: {
@@ -15417,6 +15733,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Speedometer"][];
         };
+        PaginatedTagAllocationListList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TagAllocationList"][];
+        };
         PaginatedTagBatchList: {
             /** @example 123 */
             count: number;
@@ -15461,6 +15792,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["TagRecord"][];
+        };
+        PaginatedTagReplacementList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TagReplacement"][];
         };
         PaginatedUserAdminList: {
             /** @example 123 */
@@ -17917,6 +18263,14 @@ export interface components {
          */
         Status57fEnum: "PENDING" | "APPROVED" | "SUSPENDED" | "CLOSED";
         /**
+         * @description * `PREPARED` - Prepared by DSCC
+         *     * `HANDED_OVER` - Handed over by DSCC
+         *     * `RECEIVED` - Received by the manufacturer
+         *     * `CLOSED` - Closed
+         * @enum {string}
+         */
+        Status8f4Enum: "PREPARED" | "HANDED_OVER" | "RECEIVED" | "CLOSED";
+        /**
          * @description * `INITIATED` - Started
          *     * `PENDING` - Waiting for confirmation
          *     * `SUCCESS` - Paid
@@ -17990,6 +18344,86 @@ export interface components {
             /** Format: uuid */
             case_id?: string | null;
         };
+        TagAllocation: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly allocation_no: string;
+            /** Format: uuid */
+            readonly manufacturer: string;
+            readonly manufacturer_name: {
+                [key: string]: string;
+            };
+            /** Format: uuid */
+            readonly approved_model: string | null;
+            /** @default  */
+            readonly model_name: string;
+            readonly quantity: number;
+            readonly numbers_by_dscc: boolean;
+            readonly status: components["schemas"]["Status8f4Enum"];
+            readonly note: string;
+            /** Format: date-time */
+            readonly handed_over_at: string | null;
+            /** Format: date-time */
+            readonly received_at: string | null;
+            /** @default 0 */
+            readonly installed_count: number;
+            readonly has_pdf: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly lines: components["schemas"]["TagAllocationLine"][];
+        };
+        TagAllocationInput: {
+            /** Format: uuid */
+            manufacturer: string;
+            /** Format: uuid */
+            approved_model: string;
+            quantity: number;
+            /** @default  */
+            note: string;
+        };
+        TagAllocationLine: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly tag_id: string;
+            readonly uid: string;
+            readonly tag_status: string;
+            readonly chassis_no: string;
+            /** Format: date-time */
+            readonly installed_at: string | null;
+            /** Format: uuid */
+            readonly install_photo_id: string;
+            /** @default false */
+            readonly replacement_open: boolean;
+        };
+        /** @description The list leaves out the lines (a detail call has them). */
+        TagAllocationList: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly allocation_no: string;
+            /** Format: uuid */
+            readonly manufacturer: string;
+            readonly manufacturer_name: {
+                [key: string]: string;
+            };
+            /** Format: uuid */
+            readonly approved_model: string | null;
+            /** @default  */
+            readonly model_name: string;
+            readonly quantity: number;
+            readonly numbers_by_dscc: boolean;
+            readonly status: components["schemas"]["Status8f4Enum"];
+            readonly note: string;
+            /** Format: date-time */
+            readonly handed_over_at: string | null;
+            /** Format: date-time */
+            readonly received_at: string | null;
+            /** @default 0 */
+            readonly installed_count: number;
+            readonly has_pdf: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         TagBatch: {
             /** Format: uuid */
             readonly id: string;
@@ -18047,6 +18481,30 @@ export interface components {
             flags: string[];
             blocked: boolean;
             event_id: string | null;
+        };
+        /** @description What an officer gets back from a chip check on an inspection or a vehicle. */
+        TagChipCheck: {
+            outcome: string;
+            ok: boolean;
+            reason: string;
+            reason_text: {
+                [key: string]: string;
+            };
+            uid: string;
+            counter: number | null;
+            tamper: string;
+            match: string;
+            flags: string[];
+            blocked: boolean;
+            retry: boolean;
+            recorded: boolean;
+        };
+        TagChipInstallInput: {
+            url: string;
+            /** @default  */
+            chassis_no: string;
+            /** Format: uuid */
+            photo: string;
         };
         TagEvent: {
             /** Format: uuid */
@@ -18138,6 +18596,44 @@ export interface components {
          * @enum {string}
          */
         TagRecordStatusEnum: "BLANK" | "PERSONALISED" | "ISSUED" | "INSTALLED" | "BOUND" | "BLOCKED" | "RETIRED";
+        TagReplacement: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly allocation_no: string;
+            readonly manufacturer_name: {
+                [key: string]: string;
+            };
+            readonly chassis_no: string;
+            readonly old_uid: string;
+            /** @default  */
+            readonly new_uid: string;
+            readonly reason: string;
+            readonly status: components["schemas"]["TagReplacementStatusEnum"];
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            readonly decision_note: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        TagReplacementDecisionInput: {
+            approve: boolean;
+            note: string;
+        };
+        TagReplacementRequestInput: {
+            /** Format: uuid */
+            line: string;
+            reason: string;
+        };
+        /**
+         * @description * `REQUESTED` - Requested
+         *     * `APPROVED` - Approved
+         *     * `REJECTED` - Rejected
+         * @enum {string}
+         */
+        TagReplacementStatusEnum: "REQUESTED" | "APPROVED" | "REJECTED";
+        TagUrlInput: {
+            url: string;
+        };
         TagVerifyNfcInput: {
             /** Format: uuid */
             chassis_id?: string;
@@ -21234,6 +21730,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Inspection"];
+                };
+            };
+        };
+    };
+    compliance_inspections_chip_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this inspection. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagUrlInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagUrlInput"];
+                "multipart/form-data": components["schemas"]["TagUrlInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagChipCheck"];
                 };
             };
         };
@@ -35505,6 +36029,127 @@ export interface operations {
             };
         };
     };
+    tags_allocations_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTagAllocationListList"];
+                };
+            };
+        };
+    };
+    tags_allocations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagAllocationInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagAllocationInput"];
+                "multipart/form-data": components["schemas"]["TagAllocationInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagAllocation"];
+                };
+            };
+        };
+    };
+    tags_allocations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chip allocation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagAllocation"];
+                };
+            };
+        };
+    };
+    tags_allocations_hand_over_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chip allocation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagAllocation"];
+                };
+            };
+        };
+    };
+    tags_allocations_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chip allocation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     tags_batches_list: {
         parameters: {
             query?: {
@@ -35699,6 +36344,254 @@ export interface operations {
             };
         };
     };
+    tags_portal_allocations_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTagAllocationListList"];
+                };
+            };
+        };
+    };
+    tags_portal_allocations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chip allocation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagAllocation"];
+                };
+            };
+        };
+    };
+    tags_portal_allocations_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chip allocation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    tags_portal_allocations_receive_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chip allocation. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagAllocation"];
+                };
+            };
+        };
+    };
+    tags_portal_allocations_install_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagChipInstallInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagChipInstallInput"];
+                "multipart/form-data": components["schemas"]["TagChipInstallInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagAllocation"];
+                };
+            };
+        };
+    };
+    tags_portal_allocations_replacements_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReplacement"][];
+                };
+            };
+        };
+    };
+    tags_portal_allocations_replacements_request_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagReplacementRequestInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagReplacementRequestInput"];
+                "multipart/form-data": components["schemas"]["TagReplacementRequestInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReplacement"];
+                };
+            };
+        };
+    };
+    tags_replacements_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTagReplacementList"];
+                };
+            };
+        };
+    };
+    tags_replacements_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chip replacement. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReplacement"];
+                };
+            };
+        };
+    };
+    tags_replacements_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this chip replacement. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagReplacementDecisionInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagReplacementDecisionInput"];
+                "multipart/form-data": components["schemas"]["TagReplacementDecisionInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReplacement"];
+                };
+            };
+        };
+    };
     tags_tags_list: {
         parameters: {
             query?: {
@@ -35801,6 +36694,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagRecord"];
+                };
+            };
+        };
+    };
+    tags_vehicles_chip_check_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagUrlInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagUrlInput"];
+                "multipart/form-data": components["schemas"]["TagUrlInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagChipCheck"];
                 };
             };
         };

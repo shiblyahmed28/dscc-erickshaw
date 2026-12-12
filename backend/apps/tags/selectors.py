@@ -4,9 +4,10 @@ import re
 import uuid
 from typing import Any
 
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q, QuerySet
 
-from .models import Tag, TagBatch, TagEvent
+from .enums import ReplacementStatus
+from .models import ChipAllocation, ChipAllocationLine, ChipReplacement, Tag, TagBatch, TagEvent
 
 _UUID = re.compile(r"^[0-9a-fA-F-]{32,36}$")
 
@@ -80,3 +81,47 @@ def event_params(params: Any) -> dict[str, Any]:
         "q": params.get("q") or "",
         "failed": params.get("failed") == "1",
     }
+
+
+# ---------------------------------------------------------------- X13.2: chassis chips
+
+
+def allocations(
+    *, maker_id: Any = None, q: str = "", status: str = "", with_lines: bool = False
+) -> QuerySet[ChipAllocation]:
+    rows = ChipAllocation.objects.select_related("manufacturer", "approved_model").annotate(
+        installed_count=Count("lines", filter=Q(lines__installed_at__isnull=False))
+    )
+    if with_lines:
+        open_request = ChipReplacement.objects.filter(
+            old_tag=OuterRef("tag"), status=ReplacementStatus.REQUESTED
+        )
+        lines = (
+            ChipAllocationLine.objects.select_related("tag")
+            .annotate(replacement_open=Exists(open_request))
+            .order_by("chassis_no", "created_at")
+        )
+        rows = rows.prefetch_related(Prefetch("lines", queryset=lines))
+    if maker_id is not None:
+        rows = rows.filter(manufacturer_id=maker_id)
+    if status:
+        rows = rows.filter(status=status)
+    if q.strip():
+        rows = rows.filter(
+            Q(allocation_no__icontains=q.strip())
+            | Q(manufacturer__name_en__icontains=q.strip())
+            | Q(manufacturer__name_bn__icontains=q.strip())
+            | Q(lines__chassis_no__icontains=q.strip().upper())
+        ).distinct()
+    return rows.order_by("-created_at")
+
+
+def replacements(*, maker_id: Any = None, status: str = "") -> QuerySet[ChipReplacement]:
+    rows = ChipReplacement.objects.select_related(
+        "old_tag", "new_tag", "line__allocation__manufacturer"
+    )
+    if maker_id is not None:
+        rows = rows.filter(line__allocation__manufacturer_id=maker_id)
+    if status:
+        rows = rows.filter(status=status)
+    return rows.order_by("-created_at")

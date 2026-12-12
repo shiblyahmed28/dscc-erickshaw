@@ -157,6 +157,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     fee = serializers.SerializerMethodField()
     reinspection_block = serializers.SerializerMethodField()
     serial_checks = serializers.SerializerMethodField()
+    chip_check = serializers.SerializerMethodField()
 
     class Meta:
         model = Inspection
@@ -184,6 +185,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
             "fee",
             "verification",
             "serial_checks",
+            "chip_check",
             "notes",
         ]
 
@@ -192,6 +194,16 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
         if getattr(self.context.get("view"), "action", "") == "list":
             return []  # the inspection page asks for one
         return serials.checks(obj)
+
+    @extend_schema_field(serializers.DictField())
+    def get_chip_check(self, obj: Inspection) -> dict[str, Any]:
+        """X13.2: does this inspection need the chassis chip check, and what did it find. An
+        officer sees the reason (this serializer is staff-only; a citizen never gets it)."""
+        from apps.tags import chips
+
+        if getattr(self.context.get("view"), "action", "") == "list":
+            return {"required": False, "result": None}  # the inspection page asks for one
+        return chips.inspection_state(obj)
 
     def get_inspector_name(self, obj: Inspection) -> dict[str, str]:
         return {"bn": obj.inspector.full_name_bn, "en": obj.inspector.full_name_en}

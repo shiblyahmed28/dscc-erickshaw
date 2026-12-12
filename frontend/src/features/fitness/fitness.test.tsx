@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import fitnessBn from '@/locales/bn/fitness.json'
+import tagsBn from '@/locales/bn/tags.json'
 import { renderWithProviders } from '@/test/utils'
 import type { ApprovalTaskDetail } from '@/features/approvals/types'
 import { FitnessPanel } from './components/FitnessPanel'
@@ -321,6 +322,71 @@ describe('Inspection form', () => {
     )
     expect(screen.getByText('অনুত্তীর্ণ হবে')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).toBeEnabled()
+  })
+
+  it('X13.2: a chassis with a chip needs the chip tapped before a pass; the server keeps the result', async () => {
+    const user = userEvent.setup()
+    openForm(inspection({ items: [BRAKES], chip_check: { required: true, result: null } }))
+    await user.click(
+      within(await screen.findByTestId('item-BRAKES')).getByRole('button', { name: 'উত্তীর্ণ' }),
+    )
+    const finish = screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })
+    expect(finish).toBeDisabled()
+    expect(screen.getByText(fitnessBn.chip.needed)).toBeInTheDocument()
+    const panel = screen.getByTestId('chip-check')
+    await user.type(
+      within(panel).getByLabelText(tagsBn.tap.url),
+      'https://x.test/t/chassis?k=K1&p=AA&m=BB',
+    )
+    mocks.apiFetch.mockImplementationOnce(() =>
+      Promise.resolve({
+        outcome: 'PASS',
+        ok: true,
+        reason: '',
+        flags: [],
+        retry: false,
+        recorded: true,
+      }),
+    )
+    await user.click(within(panel).getByRole('button', { name: tagsBn.tap.run }))
+    const call = await waitFor(() => {
+      const c = mocks.apiFetch.mock.calls.find((x) => String(x[0]).endsWith('/chip-check/'))
+      expect(c).toBeTruthy()
+      return c
+    })
+    // the address travels in the body, never in the address bar
+    expect(String(call?.[0])).not.toContain('?')
+    expect(call?.[1]).toMatchObject({
+      method: 'POST',
+      body: { url: 'https://x.test/t/chassis?k=K1&p=AA&m=BB' },
+    })
+  })
+
+  it('X13.2: a chip that failed previews a failure, says why to the officer and cannot be tapped again', async () => {
+    openForm(
+      inspection({
+        items: [BRAKES],
+        chip_check: {
+          required: true,
+          result: {
+            outcome: 'FAIL',
+            reason: 'CLONE_BAD_CMAC',
+            uid: '04AA',
+            checked_at: '2026-12-12T10:00:00+06:00',
+          },
+        },
+      }),
+    )
+    const panel = await screen.findByTestId('chip-check')
+    expect(within(panel).getByText(new RegExp(tagsBn.reason.CLONE_BAD_CMAC))).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: tagsBn.tap.run })).toBeNull()
+    expect(screen.getByText('অনুত্তীর্ণ হবে')).toBeInTheDocument()
+  })
+
+  it('X13.2: a chassis without a chip shows no chip panel', async () => {
+    openForm(inspection({ items: [BRAKES], chip_check: { required: false, result: null } }))
+    await screen.findByTestId('item-BRAKES')
+    expect(screen.queryByTestId('chip-check')).toBeNull()
   })
 
   it('a failure can be recorded without the ticks (a chassis that does not match cannot be ticked)', async () => {

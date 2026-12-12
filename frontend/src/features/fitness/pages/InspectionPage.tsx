@@ -22,6 +22,7 @@ import {
 } from '../api/fitnessApi'
 import { CertificateChip, ResultChip } from '../components/CertificateChip'
 import { InspectionContextPanel } from '../components/InspectionContextPanel'
+import { ChipCheckPanel } from '../components/ChipCheckPanel'
 import { needsVerification, verificationDone } from '../lib/verification'
 import { SignOff } from '../components/SignOff'
 import { itemState, previewResult, type Entry } from '../lib/evaluate'
@@ -69,9 +70,14 @@ function InspectionForm({ data }: { data: Inspection }) {
   const parts = data.serial_checks ?? []
   const partDiffers = parts.some((p) => p.matches === false)
   const partsOpen = data.completed_at === null && parts.some((p) => p.matches === null)
+  // X13.2: a chassis chip that failed fails the inspection; one not yet tapped blocks a pass
+  const chipFailed = data.chip_check?.result?.outcome === 'FAIL'
+  const chipOpen =
+    data.completed_at === null && !!data.chip_check?.required && !data.chip_check.result
   const items = useMemo(() => previewResult(data.items, rows), [data, rows])
-  const preview = partDiffers ? { ...items, result: 'FAIL' as const } : items
+  const preview = partDiffers || chipFailed ? { ...items, result: 'FAIL' as const } : items
   const partsUnanswered = partsOpen && preview.result !== 'FAIL'
+  const chipUntapped = chipOpen && preview.result !== 'FAIL'
 
   const open = data.completed_at === null
   const name = (o: { name_bn: string; name_en: string }) =>
@@ -140,6 +146,7 @@ function InspectionForm({ data }: { data: Inspection }) {
       </div>
 
       <InspectionContextPanel data={data} />
+      <ChipCheckPanel data={data} />
 
       <ul className="m-0 grid list-none gap-3 p-0" aria-label={t('inspection.items')}>
         {data.items.map((item) => {
@@ -250,13 +257,22 @@ function InspectionForm({ data }: { data: Inspection }) {
           </Button>
           <Button
             className="min-h-11"
-            disabled={busy || preview?.result === 'INCOMPLETE' || ticksMissing || partsUnanswered}
+            disabled={
+              busy ||
+              preview?.result === 'INCOMPLETE' ||
+              ticksMissing ||
+              partsUnanswered ||
+              chipUntapped
+            }
             onClick={() => run(true)}
           >
             {t('inspection.complete')}
           </Button>
           {partsUnanswered ? (
             <span className="self-center text-sm text-muted">{t('parts.needed')}</span>
+          ) : null}
+          {chipUntapped ? (
+            <span className="self-center text-sm text-muted">{t('chip.needed')}</span>
           ) : null}
           {ticksMissing ? (
             <span className="self-center text-sm text-muted">

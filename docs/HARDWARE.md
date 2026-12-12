@@ -49,3 +49,14 @@ The supplier gets: its supplier secret (by a separate channel), the encoding fil
 ## 6. Not decided here
 
 Housing of the plate chip, the plate material, the reader model and the exact UHF framing (ISO 29167-10) are decided with the supplier in the hardware acceptance test (X13.5). The UHF challenge in X13.1 is a documented test scheme, not the final framing.
+
+## 7. Chassis chips: allocation, installing and the inspection (X13.2)
+
+1. **Allocation.** On the Tags page, "Chip allocations" → "New allocation": the manufacturer, one of its models, a quantity. The quantity cannot exceed the places left in that model's licence quota, and the chips must be in stock (personalised, unbound). With the setting "DSCC assigns the chassis numbers" on, each chip gets a chassis number from the pattern; otherwise the manufacturer gives it at the install. The allocation sheet (PDF) lists chip UID, chassis number and a QR per row.
+2. **Hand-over.** DSCC presses "Hand over" (the chips leave stock); the manufacturer presses "Sign for these chips" in its portal (Chassis chips). Both signatures are on the sheet. Nothing can be installed before the manufacturer has signed.
+3. **Installing.** The manufacturer fixes the chip to the chassis plate, taps it with an NFC phone or a USB NFC reader (the address it shows is pasted in the box), gives the chassis number if DSCC did not, and attaches a photo of the plate with the chip. The first tap is checked: a chip that fails is not installed. A chip is installed once.
+4. **Entering the chassis.** When the manufacturer enters the chassis with that number, the chip is tied to the chassis. From the date in "Date from which chips are required", a model approved on or after it cannot enter a chassis without an installed chip.
+5. **Replacing a chip.** A damaged or lost chip: "Replace" with the reason; DSCC approves with a reason (the old chip is blocked and a new chip is issued for the same chassis number, to be installed) or rejects.
+6. **At the fitness inspection** the inspector taps the chassis chip on the inspection screen. A genuine chip of this chassis passes; any other result (a chip DSCC never registered, another chassis's chip, a cloned chip, an open tamper loop, a chip fixed to nothing) fails the inspection, freezes the chassis and alerts DSCC and the Police. The owner is told only that a problem was found and to contact the office.
+7. **On the road** any officer with the right can tap the chip from the vehicle profile ("চিপ যাচাই"); a failure alerts but freezes nothing.
+8. **Simulator.** With `TAG_SIMULATOR_ENABLED`, the Tags page's simulator endpoint and `tag_sim` make chips and taps; `tag_sim tap <uid> --bad unknown_uid` is the "foreign chip", a good tap of another chassis's chip is the "swapped chip".

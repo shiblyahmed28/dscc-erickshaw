@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="bn">
+<head><meta charset="utf-8"><style>{% include "pdf/_pdf_base.css" %}
+table.rows { width: 100%; border-collapse: collapse; font-size: 9pt }
+table.rows th, table.rows td { border: 0.2mm solid #9bb; padding: 1mm 2mm; text-align: left; vertical-align: middle }
+table.rows th { background: #eef3f0 }
+table.rows img { width: 11mm; height: 11mm; display: block }
+.mono { font-family: monospace }
+</style></head>
+<body>
+<div class="head">
+  <div class="org">{{ city.name_bn }}</div>
+  <h1>চেসিস চিপ বরাদ্দ ও হস্তান্তর</h1>
+  <div class="muted">Chassis chip allocation and hand-over</div>
+</div>
+<table class="kv">
+  <tr><td class="k">বরাদ্দ নম্বর / Allocation no.</td><td>{{ allocation_no }}</td><td class="k">তারিখ / Date</td><td>{{ date_bn }}</td></tr>
+  <tr><td class="k">প্রস্তুতকারক / Manufacturer</td><td>{{ maker_bn }}<br>{{ maker_en }}</td><td class="k">মডেল / Model</td><td>{{ model_name }}</td></tr>
+  <tr><td class="k">সংখ্যা / Quantity</td><td>{{ quantity }}</td><td class="k">চেসিস নম্বর দেয় / Numbers by</td><td>{% if numbers_by_dscc %}{{ city.short_bn }} / {{ city.short_en }}{% else %}প্রস্তুতকারক / manufacturer{% endif %}</td></tr>
+</table>
+<table class="rows">
+  <tr><th>#</th><th>চিপ ইউআইডি / Chip UID</th><th>চেসিস নম্বর / Chassis no.</th><th>কিউআর</th></tr>
+{% for row in rows %}  <tr><td>{{ forloop.counter }}</td><td class="mono">{{ row.uid }}</td><td class="mono">{% if row.chassis_no %}{{ row.chassis_no }}{% else %}—{% endif %}</td><td>{% if row.qr %}<img src="{{ row.qr }}" alt="">{% endif %}</td></tr>
+{% endfor %}</table>
+<div class="sig">
+  <div class="box">হস্তান্তরকারী ({{ city.short_bn }}) / Handed over by<br><b>{{ handed_by }}</b><br>{{ handed_at }}</div>
+  <div class="box">গ্রহণকারী (প্রস্তুতকারক) / Received by<br><b>{{ received_by }}</b><br>{{ received_at }}</div>
+</div>
+<div class="foot">{{ allocation_no }} · {{ status_bn }} / {{ status_en }}</div>
+</body>
+</html>

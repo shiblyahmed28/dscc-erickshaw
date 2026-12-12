@@ -54,7 +54,7 @@ export async function submitCounterApplication(
   tag: string,
   ownerEmail?: string,
   ownerExtra: Record<string, unknown> = {},
-): Promise<{ id: string; no: string }> {
+): Promise<{ id: string; no: string; chassis_id: string }> {
   // a mobile nobody else has: the owner then gets a counter account (W2.1) to book with
   const mobile = randomMobile()
   // W5.2: the form is bought first (cash at the counter), which issues the application number
@@ -112,7 +112,11 @@ export async function submitCounterApplication(
   const done = await apiJson(page, 'POST', `/workflow/drafts/${id}/submit/`)
   expect(done.status).toBe(200)
   ownerMobiles.set(id, mobile)
-  return { id, no: (done.data as { application_no: string }).application_no }
+  return {
+    id,
+    no: (done.data as { application_no: string }).application_no,
+    chassis_id: chassis.id,
+  }
 }
 
 /** X2.2: a chassis in the approved master with a sale code: a vehicle is never typed in. Returns its

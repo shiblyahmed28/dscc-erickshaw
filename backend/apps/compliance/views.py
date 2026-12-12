@@ -21,6 +21,7 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 from apps.fleet.selectors import scope_vehicles
 from apps.iam.models import User
+from apps.tags.serializers import TagChipCheckSerializer, TagUrlInput
 
 from . import cycles, dues, selectors, serializers, services
 from .models import AnnualCycle, Checklist, FitnessCertificate, Inspection, InspectionCentre
@@ -102,6 +103,7 @@ class InspectionViewSet(
         "defect_notice": PAGE,
         "context": PAGE,
         "verification": RECORD,
+        "chip_check": RECORD,
     }
     serializer_class = serializers.InspectionSerializer
 
@@ -194,6 +196,19 @@ class InspectionViewSet(
             notes=body.validated_data.get("notes"),
         )
         return self._out(request, inspection)
+
+    @extend_schema(request=TagUrlInput, responses={200: TagChipCheckSerializer})
+    @action(detail=True, methods=["post"], url_path="chip-check")
+    def chip_check(self, request: Request, pk: str) -> Response:
+        """X13.2: the inspector taps the chassis chip; the server judges and records it."""
+        from apps.tags import chips
+
+        body = TagUrlInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        result = chips.check_for_inspection(
+            actor=_user(request), inspection=self.get_object(), url=body.validated_data["url"]
+        )
+        return Response(result)
 
     @extend_schema(request=None, responses={200: serializers.InspectionSerializer})
     @action(detail=True, methods=["post"])

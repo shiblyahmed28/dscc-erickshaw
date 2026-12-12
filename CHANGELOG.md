@@ -13,6 +13,29 @@ Entry template:
 ### Known gaps
 ```
 
+## [X13.2] — 2026-12-13 — Chassis chips: allocation, installing, inspection check (★)
+
+### Added
+- **Chip allocation** (`tags/chips.py`, tables `tags_chipallocation`, `tags_chipallocationline`, `tags_chipreplacement`; migration `tags/0002_chip_allocations`): DSCC allocates chips to a manufacturer's model within the MODEL licence quota (allocated chips never exceed `quota_total`; stock taken with `SKIP LOCKED`), optionally with chassis numbers from `CHASSIS_NUMBER_PATTERN`; PDF allocation sheet with a QR per row; hand-over and the manufacturer's signature (`PREPARED → HANDED_OVER → RECEIVED`).
+- **Install** by the manufacturer: first tap checked like any tap (X13.1), photo of the plate with the chip, chip tied to the chassis when it is entered or at once if it exists; **replacement** requests decided by DSCC (old chip blocked, new chip issued).
+- **Inspection check**: `POST /compliance/inspections/{id}/chip-check/` (server-produced, final, stored in `Inspection.verification["chassis_chip"]`); a failure freezes the chassis (`FreezeReason.CHIP_MISMATCH`, fleet migration `0025`), raises `chassis.chip_mismatch` and fails the inspection; a pass needs a recorded PASS. **Roadside check** from the vehicle profile (`POST /tags/vehicles/{id}/chip-check/`): alerts, never freezes. Owners get one neutral line.
+- **API** `/tags/allocations/`, `/tags/replacements/`, `/tags/portal/allocations/` (+ receive, install, replacements, pdf), `/tags/simulator/` (development only).
+- **Permissions** `tags.allocate`, `tags.install` (module manufacturer); grants: CRO, manufacturer roles, police inspector (`tags.verify`). **Settings** `CHASSIS_NUMBER_ASSIGNED_BY_DSCC`, `CHASSIS_NUMBER_PATTERN`, `CHASSIS_CHIP_REQUIRED`, `CHASSIS_CHIP_REQUIRED_FROM`. **Event** `chassis.chip_mismatch` (e-mail, in-app, short SMS).
+- **Screens**: Tags page "Chip allocations" tab; manufacturer "Chassis chips" page; chip panel on the inspection screen; "চিপ যাচাই" on the vehicle profile; bn and en.
+- Tests: backend `tags/tests/test_chips.py`, `compliance/tests/test_x132_chip.py`; frontend `tags/chips.test.tsx`, 3 in `fitness.test.tsx`; browser `e2e/chassis-chip.spec.ts` (genuine chip passes; swapped chip fails and freezes).
+- Docs: ADR-X112, `docs/SECURITY.md`, `docs/HARDWARE.md` §7, `MANUALS.md` §30.
+
+### Changed
+- Permission count 170 → 172 and e-mail events 93 → 94 in their guard tests (new permissions and a new event; not loosened). Chassis numbers are stored normalised, so a generated number has no dashes.
+
+### Database (migrations: tags/0002_chip_allocations, fleet/0025_freeze_reason_chip_mismatch)
+- One chip per chassis number (partial unique); one open replacement per old chip.
+
+### Known gaps
+- **Gaps:** the roadside mismatch alerts but never freezes (by design); the chip result is final within one inspection; the allocation PDF is served by dedicated endpoints (a manufacturer cannot use the generic file route); the officer mobile app tap (M7.1) is not built (web paste or USB reader only); the manufacturer-install path (portal) is covered by backend and unit tests, the browser test uses the simulator's install (and reads the staff side only); the chip is not printed on the Blue Book; a chassis with only a blocked chip fails every inspection until the replacement is installed (intended, fail closed); there is no concurrency test for allocation (the locks are reviewed, not stress-tested); the install photo is checked for ownership, not for being an image; the real chip and key ceremony is the human's.
+- **Bugs:** none open. **Found by the in-session reviewer and fixed:** a chip installed on a chassis that came in by the file import or DSCC entry was never tied and the inspection passed unchecked (now `create_chassis` ties it and requires it; an installed but untied chip fails closed); an open or unreported tamper loop passed under policy WARN (a chassis chip must report closed); a garbled address, unknown key id or a plate's chip froze the chassis for good (now a retry); the roadside alert said the chassis was frozen (it now says not frozen and alerts only for a real mismatch); another maker could enter a number DSCC had given; a recorded result vanished from the screen after completion; the allocation size is capped at 5000. Found and fixed while building: number-series key over 64 characters; chassis numbers expected with dashes; a stale inspection object in tests; the `chip_check` action missing from the permission map; city name hard-coded in the allocation PDF and locale strings; a 61-character SMS text.
+- **Manual tests (pending, the human):** simulate a batch (`tag_sim batch --kind CHASSIS_CHIP --count 5`), allocate 3 to a manufacturer model, hand over, sign in as the manufacturer and sign, install a chip with a photo, enter the chassis, run an inspection and tap the chip (pass); tap another chip (fail, chassis frozen, DSCC and Police alerted by e-mail and SMS); open the owner's view and check only the neutral line shows; request and approve a replacement; check both languages.
+
 ## [X13.1] — 2026-12-13 — Tag security core: keys, registry, verification, simulator
 
 ### Added

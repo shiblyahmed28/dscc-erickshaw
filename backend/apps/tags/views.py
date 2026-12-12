@@ -22,18 +22,28 @@ from rest_framework.views import APIView
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 
-from . import keys, selectors, services, supplier, verification
+from . import chips, keys, selectors, services, supplier, verification
 from .enums import TagKind
-from .models import Tag, TagBatch
+from .models import ChipAllocation, ChipReplacement, Tag, TagBatch
 from .serializers import (
+    TagAllocationInput,
+    TagAllocationListSerializer,
+    TagAllocationSerializer,
     TagBatchInput,
     TagBatchSerializer,
     TagCheckSerializer,
+    TagChipCheckSerializer,
+    TagChipInstallInput,
     TagEventSerializer,
     TagManifestInput,
     TagOptionsSerializer,
     TagReasonInput,
     TagRecordSerializer,
+    TagReplacementDecisionInput,
+    TagReplacementRequestInput,
+    TagReplacementSerializer,
+    TagSimulatorInput,
+    TagUrlInput,
     TagVerifyNfcInput,
     TagVerifyUhfInput,
 )
@@ -42,6 +52,8 @@ VIEW = "tags.view"
 MANAGE = "tags.manage_batches"
 BLOCK = "tags.block"
 VERIFY = "tags.verify"
+ALLOCATE = "tags.allocate"
+INSTALL = "tags.install"
 MAX_MANIFEST_BYTES = 8 * 1024 * 1024
 
 
@@ -245,3 +257,270 @@ class VerifyUhfView(APIView):
             read, context=_context(d), actor=request.user, place=d["place"]
         )
         return Response(check.officer_view())
+
+
+# ---------------------------------------------------------------- X13.2: chassis chips
+
+
+def _uuid_or_404(value: Any) -> Any:
+    from uuid import UUID
+
+    try:
+        return UUID(str(value))
+    except ValueError:
+        raise BusinessRuleError("NOT_FOUND", "পাওয়া যায়নি।", "Not found.", status=404) from None
+
+
+class AllocationViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """DSCC's side: issue chips to a manufacturer within a model quota, hand them over, and keep
+    the signed record (``tags.allocate``). The sheet is a PDF with a QR per chip."""
+
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": ALLOCATE,
+        "retrieve": ALLOCATE,
+        "create": ALLOCATE,
+        "hand_over": ALLOCATE,
+        "pdf": ALLOCATE,
+    }
+    serializer_class = TagAllocationSerializer
+
+    def get_serializer_class(self) -> Any:
+        return TagAllocationListSerializer if self.action == "list" else TagAllocationSerializer
+
+    def get_queryset(self) -> Any:
+        if getattr(self, "swagger_fake_view", False):
+            return ChipAllocation.objects.none()
+        p = self.request.query_params
+        return selectors.allocations(
+            q=p.get("q", ""), status=p.get("status", ""), with_lines=self.action != "list"
+        )
+
+    @extend_schema(request=TagAllocationInput, responses={201: TagAllocationSerializer})
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        from apps.fleet.models import ApprovedModel, Manufacturer
+
+        body = TagAllocationInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        maker = Manufacturer.objects.filter(pk=data["manufacturer"], is_active=True).first()
+        model = ApprovedModel.objects.filter(pk=data["approved_model"], manufacturer=maker).first()
+        if maker is None or model is None:
+            raise BusinessRuleError("NOT_FOUND", "পাওয়া যায়নি।", "Not found.", status=404)
+        made = chips.create_allocation(
+            actor=request.user,
+            maker=maker,
+            model=model,
+            quantity=data["quantity"],
+            note=data["note"],
+        )
+        fresh = selectors.allocations(with_lines=True).get(pk=made.pk)
+        return Response(TagAllocationSerializer(fresh).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(request=None, responses={200: TagAllocationSerializer})
+    @action(detail=True, methods=["post"], url_path="hand-over")
+    def hand_over(self, request: Request, pk: Any = None) -> Response:
+        chips.hand_over(actor=request.user, allocation=self.get_object())
+        return Response(
+            TagAllocationSerializer(selectors.allocations(with_lines=True).get(pk=pk)).data
+        )
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="pdf", pagination_class=None)
+    def pdf(self, request: Request, pk: Any = None) -> Response:
+        return _pdf_link(self.get_object())
+
+
+def _pdf_link(allocation: ChipAllocation) -> Response:
+    from apps.core import storage
+
+    file = allocation.pdf_file
+    if file is None:
+        raise BusinessRuleError("FILE_NOT_FOUND", "ফাইল পাওয়া যায়নি।", "File not found.", status=404)
+    url, expires = storage.presign_get(file.object_key, file.original_name)
+    return Response({"url": url, "expires_at": expires.isoformat()})
+
+
+class ReplacementViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """DSCC decides the manufacturers' replacement requests (``tags.allocate``)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"list": ALLOCATE, "retrieve": ALLOCATE, "decide": ALLOCATE}
+    serializer_class = TagReplacementSerializer
+
+    def get_queryset(self) -> Any:
+        if getattr(self, "swagger_fake_view", False):
+            return ChipReplacement.objects.none()
+        return selectors.replacements(status=self.request.query_params.get("status", ""))
+
+    @extend_schema(request=TagReplacementDecisionInput, responses={200: TagReplacementSerializer})
+    @action(detail=True, methods=["post"])
+    def decide(self, request: Request, pk: Any = None) -> Response:
+        body = TagReplacementDecisionInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        row = chips.decide_replacement(
+            actor=request.user,
+            replacement=self.get_object(),
+            approve=body.validated_data["approve"],
+            note=body.validated_data["note"],
+        )
+        return Response(TagReplacementSerializer(selectors.replacements().get(pk=row.pk)).data)
+
+
+class PortalAllocationViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    """The manufacturer's side (``tags.install``): its own allocations, receive, install, ask for a
+    replacement. Another maker's chip looks exactly like a chip that does not exist."""
+
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": INSTALL,
+        "retrieve": INSTALL,
+        "receive": INSTALL,
+        "pdf": INSTALL,
+        "install": INSTALL,
+        "replacements": INSTALL,
+        "request_replacement": INSTALL,
+    }
+    serializer_class = TagAllocationSerializer
+
+    def get_serializer_class(self) -> Any:
+        return TagAllocationListSerializer if self.action == "list" else TagAllocationSerializer
+
+    def _maker(self) -> Any:
+        from apps.fleet.portal_views import maker_of
+
+        return maker_of(self.request)
+
+    def get_queryset(self) -> Any:
+        if getattr(self, "swagger_fake_view", False):
+            return ChipAllocation.objects.none()
+        # a prepared allocation is DSCC's own paperwork until it is handed over
+        return selectors.allocations(
+            maker_id=self._maker().pk,
+            status=self.request.query_params.get("status", ""),
+            with_lines=self.action != "list",
+        ).exclude(status="PREPARED")
+
+    @extend_schema(request=None, responses={200: TagAllocationSerializer})
+    @action(detail=True, methods=["post"])
+    def receive(self, request: Request, pk: Any = None) -> Response:
+        chips.receive(actor=request.user, maker=self._maker(), allocation=self.get_object())
+        return Response(TagAllocationSerializer(self.get_queryset().get(pk=pk)).data)
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["get"], url_path="pdf", pagination_class=None)
+    def pdf(self, request: Request, pk: Any = None) -> Response:
+        return _pdf_link(self.get_object())
+
+    @extend_schema(request=TagChipInstallInput, responses={200: TagAllocationSerializer})
+    @action(detail=False, methods=["post"], url_path="install")
+    def install(self, request: Request) -> Response:
+        body = TagChipInstallInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        line = chips.install(
+            actor=request.user,
+            maker=self._maker(),
+            url=body.validated_data["url"],
+            chassis_no=body.validated_data["chassis_no"],
+            photo_id=body.validated_data["photo"],
+        )
+        return Response(
+            TagAllocationSerializer(self.get_queryset().get(pk=line.allocation_id)).data
+        )
+
+    @extend_schema(responses={200: TagReplacementSerializer(many=True)})
+    @action(detail=False, methods=["get"], url_path="replacements", pagination_class=None)
+    def replacements(self, request: Request) -> Response:
+        rows = selectors.replacements(maker_id=self._maker().pk)
+        return Response(TagReplacementSerializer(rows, many=True).data)
+
+    @extend_schema(request=TagReplacementRequestInput, responses={201: TagReplacementSerializer})
+    @action(detail=False, methods=["post"], url_path="replacements/request")
+    def request_replacement(self, request: Request) -> Response:
+        body = TagReplacementRequestInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        row = chips.request_replacement(
+            actor=request.user,
+            maker=self._maker(),
+            line_id=body.validated_data["line"],
+            reason=body.validated_data["reason"],
+        )
+        return Response(
+            TagReplacementSerializer(selectors.replacements().get(pk=row.pk)).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class VehicleChipCheckView(APIView):
+    """``POST /tags/vehicles/{id}/chip-check/``: any officer taps the chassis chip from the vehicle
+    profile (``tags.verify``). The vehicle must be in the officer's scope."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": VERIFY}
+
+    @extend_schema(request=TagUrlInput, responses={200: TagChipCheckSerializer})
+    def post(self, request: Request, pk: Any) -> Response:
+        from apps.fleet import selectors as fleet_selectors
+
+        body = TagUrlInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        vehicle = fleet_selectors.scope_vehicles(request.user).filter(pk=_uuid_or_404(pk)).first()
+        if vehicle is None:
+            raise BusinessRuleError("NOT_FOUND", "পাওয়া যায়নি।", "Not found.", status=404)
+        return Response(
+            chips.check_on_road(actor=request.user, vehicle=vehicle, url=body.validated_data["url"])
+        )
+
+
+class SimulatorView(APIView):
+    """``POST /tags/simulator/``: fake chips and taps for the browser tests and the demo
+    (``tags.manage_batches``). **Refused unless ``TAG_SIMULATOR_ENABLED``**, which the production
+    settings refuse to start with (hard rule 18). ``install`` stands in for the manufacturer's
+    install on an existing chassis; the real install is ``portal/allocations/install/``."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": MANAGE}
+
+    @extend_schema(request=TagSimulatorInput, responses={200: dict})
+    def post(self, request: Request) -> Response:
+        from apps.fleet.models import ChassisMaster
+
+        from . import simulator
+        from .enums import BoundType, TagStatus
+
+        simulator.require_enabled()
+        body = TagSimulatorInput(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        if data["action"] == "batch":
+            batch = simulator.make_batch(
+                actor=request.user, kind=TagKind.CHASSIS_CHIP, quantity=data["quantity"]
+            )
+            rows = batch.tags.order_by("uid")
+            return Response(
+                {"batch": batch.batch_no, "tags": [{"id": str(t.pk), "uid": t.uid} for t in rows]}
+            )
+        tag = Tag.objects.filter(pk=data.get("tag"), batch__simulated=True).first()
+        if tag is None:
+            raise BusinessRuleError("NOT_FOUND", "পাওয়া যায়নি।", "Not found.", status=404)
+        if data["action"] == "tap":
+            if data["bad"] and data["bad"] not in simulator.BAD_TAPS:
+                raise BusinessRuleError.from_code("validation")
+            return Response({"url": simulator.tap(tag, bad=data["bad"] or None)})
+        chassis = ChassisMaster.objects.filter(pk=data.get("chassis")).first()
+        if chassis is None:
+            raise BusinessRuleError("NOT_FOUND", "পাওয়া যায়নি।", "Not found.", status=404)
+        if tag.status == TagStatus.PERSONALISED:
+            services.issue(actor=request.user, tag=tag, note="simulator")
+        services.install(actor=request.user, tag=tag, note="simulator")
+        services.bind(
+            actor=request.user, tag=tag, bound_type=BoundType.CHASSIS, bound_id=chassis.pk
+        )
+        return Response({"id": str(tag.pk), "uid": tag.uid, "bound_to": str(chassis.pk)})

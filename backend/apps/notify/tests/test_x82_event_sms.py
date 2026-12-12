@@ -94,7 +94,8 @@ def test_every_event_that_sends_an_email_has_a_text_too():
     # 84 + the four citizen-account events of X9.3 (contact changed, reset link sent, locked,
     # unlocked): each has its short text in ``sms_texts``, as the check below proves
     # + the three licence status notices (suspended, reinstated, cancelled; ADR-X92)
-    assert len(email_events) == 93
+    # + the chassis chip mismatch alert (X13.2)
+    assert len(email_events) == 94
     missing = email_events - set(SMS_TEXTS)
     assert not missing, f"these e-mail events have no short text: {sorted(missing)}"
 

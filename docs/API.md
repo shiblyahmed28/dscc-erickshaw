@@ -711,7 +711,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-723 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+741 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -812,6 +812,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/compliance/inspections/` | GET | `page.fitness` |
 | `/api/v1/compliance/inspections/` | POST | `inspection.record` |
 | `/api/v1/compliance/inspections/{pk}/` | GET | `page.fitness` |
+| `/api/v1/compliance/inspections/{pk}/chip-check/` | POST | `inspection.record` |
 | `/api/v1/compliance/inspections/{pk}/complete/` | POST | `inspection.record` |
 | `/api/v1/compliance/inspections/{pk}/context/` | GET | `page.fitness` |
 | `/api/v1/compliance/inspections/{pk}/defect-notice/` | GET | `page.fitness` |
@@ -1482,6 +1483,11 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 | Path | Method | Access |
 | --- | --- | --- |
+| `/api/v1/tags/allocations/` | GET | `tags.allocate` |
+| `/api/v1/tags/allocations/` | POST | `tags.allocate` |
+| `/api/v1/tags/allocations/{pk}/` | GET | `tags.allocate` |
+| `/api/v1/tags/allocations/{pk}/hand-over/` | POST | `tags.allocate` |
+| `/api/v1/tags/allocations/{pk}/pdf/` | GET | `tags.allocate` |
 | `/api/v1/tags/batches/` | GET | `tags.view` |
 | `/api/v1/tags/batches/` | POST | `tags.manage_batches` |
 | `/api/v1/tags/batches/{pk}/` | GET | `tags.view` |
@@ -1490,10 +1496,22 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/tags/batches/{pk}/import-manifest/` | POST | `tags.manage_batches` |
 | `/api/v1/tags/events/` | GET | `tags.view` |
 | `/api/v1/tags/options/` | GET | `tags.view` |
+| `/api/v1/tags/portal/allocations/` | GET | `tags.install` |
+| `/api/v1/tags/portal/allocations/install/` | POST | `tags.install` |
+| `/api/v1/tags/portal/allocations/replacements/` | GET | `tags.install` |
+| `/api/v1/tags/portal/allocations/replacements/request/` | POST | `tags.install` |
+| `/api/v1/tags/portal/allocations/{pk}/` | GET | `tags.install` |
+| `/api/v1/tags/portal/allocations/{pk}/pdf/` | GET | `tags.install` |
+| `/api/v1/tags/portal/allocations/{pk}/receive/` | POST | `tags.install` |
+| `/api/v1/tags/replacements/` | GET | `tags.allocate` |
+| `/api/v1/tags/replacements/{pk}/` | GET | `tags.allocate` |
+| `/api/v1/tags/replacements/{pk}/decide/` | POST | `tags.allocate` |
+| `/api/v1/tags/simulator/` | POST | `tags.manage_batches` |
 | `/api/v1/tags/tags/` | GET | `tags.view` |
 | `/api/v1/tags/tags/{pk}/` | GET | `tags.view` |
 | `/api/v1/tags/tags/{pk}/block/` | POST | `tags.block` |
 | `/api/v1/tags/tags/{pk}/unblock/` | POST | `tags.block` |
+| `/api/v1/tags/vehicles/{pk}/chip-check/` | POST | `tags.verify` |
 | `/api/v1/tags/verify/nfc/` | POST | `tags.verify` |
 | `/api/v1/tags/verify/uhf/` | POST | `tags.verify` |
 

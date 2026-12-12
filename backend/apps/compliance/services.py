@@ -428,6 +428,14 @@ def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
         parts = serials.checks(insp)  # X5.4: a part that does not match fails the inspection
         mismatched = [row for row in parts if row["matches"] is False]
         failed += [f"{row['label_en']} does not match the record" for row in mismatched]
+        # X13.2: a chassis that has a chip needs the chip check; a failed one fails the inspection
+        # (the chassis was frozen and the alert raised when the chip was tapped)
+        from apps.tags import chips
+
+        chip = chips.inspection_state(insp)
+        chip_failed = chip["required"] and chips.failed_in(insp)
+        if chip_failed:
+            failed.append("Chassis chip check failed")
         if not failed and insp.application_id is not None and not verification_complete(insp):
             raise BusinessRuleError.from_code("INSPECTION_VERIFICATION_REQUIRED")
         # a pass needs every recorded part number answered; a failure needs none (as the ticks)
@@ -438,6 +446,8 @@ def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
                 missing_bn=", ".join(row["label_bn"] for row in unanswered),
                 missing_en=", ".join(row["label_en"] for row in unanswered),
             )
+        if not failed and chip["required"] and not chips.passed_in(insp):
+            raise BusinessRuleError.from_code("INSPECTION_CHIP_REQUIRED")
         insp.result = InspectionResultCode.FAIL if failed else InspectionResultCode.PASS
         insp.completed_at = timezone.now()
         insp.defects_summary = ", ".join(failed)

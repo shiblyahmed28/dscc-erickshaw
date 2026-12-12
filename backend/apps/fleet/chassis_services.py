@@ -192,8 +192,15 @@ def create_chassis(
     motor_norm, motor_raw = _serial(motor_no, "motor")
     # W0.2: no default seat count any more (rule SEAT_CAPACITY_DEFAULT retired): it must be given
     fields["seat_capacity"] = _seats(fields.get("seat_capacity"))
+    from apps.tags import chips  # X13.2: lazy, the tags app sits above fleet
+
     with transaction.atomic():
         check_numbers_free(chassis_no=chassis_norm, motor_no=motor_norm, vehicle=for_vehicle)
+        if for_vehicle is None:  # every way a chassis enters the master (form, files, DSCC entry)
+            chips.assert_number_not_reserved(maker=maker, chassis_no=chassis_norm)
+            model = fields.get("approved_model")
+            if model is not None:
+                chips.require_for_new_chassis(maker=maker, model=model, chassis_no=chassis_norm)
         obj = ChassisMaster(
             manufacturer=maker,
             status=ChassisStatus.USED if for_vehicle else ChassisStatus.AVAILABLE,
@@ -213,6 +220,8 @@ def create_chassis(
                 obj.save()
         except IntegrityError:  # lost a race with another writer on the unique numbers
             raise _duplicate("chassis") from None
+        if for_vehicle is None:
+            chips.attach(actor=actor, maker=maker, chassis=obj)  # an installed chip is tied now
         extra: dict[str, Any] = {}
         if battery and _has_battery_data(battery):
             extra["battery"] = _save_battery(actor, obj, None, battery).pk

@@ -186,5 +186,13 @@
     "same": "Matches",
     "differs": "Differs",
     "needed": "Answer every part number first"
+  },
+  "chip": {
+    "title": "Chassis chip",
+    "hint": "This chassis has a chip. Tap it to check it is the right one before you finish.",
+    "passed": "The chip is genuine and belongs to this chassis.",
+    "failedHint": "The inspection fails and the chassis is frozen.",
+    "notChecked": "The chip was not checked.",
+    "needed": "Check the chassis chip first"
   }
 }

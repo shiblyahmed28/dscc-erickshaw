@@ -492,6 +492,23 @@ class Form4View(_CitizenView):
         return Response({"url": url, "expires_at": expires.isoformat(), "cert_no": cert.cert_no})
 
 
+def _neutral_chip_problem(insp: Any) -> list[dict[str, Any]]:
+    """X13.2: a chassis chip that failed is one neutral line to the owner, never the reason."""
+    from apps.tags import chips
+
+    if not chips.failed_in(insp):
+        return []
+    return [
+        {
+            "name_bn": "পরিদর্শনে সমস্যা, অফিসে যোগাযোগ করুন",
+            "name_en": "A problem was found at the inspection; contact the office",
+            "measured_value": None,
+            "limit_value": None,
+            "unit": "",
+        }
+    ]
+
+
 class InspectionView(_CitizenView):
     """The owner's view of the fitness inspection of their application: the outcome, the defects to
     repair and the defect notice (object-level check through ``_app``; no staff permission)."""
@@ -528,7 +545,8 @@ class InspectionView(_CitizenView):
                             "unit": r.item.measure_unit,
                         }
                         for r in failed
-                    ],
+                    ]
+                    + _neutral_chip_problem(insp),
                     "certificate": (
                         {
                             "cert_no": cert.cert_no,

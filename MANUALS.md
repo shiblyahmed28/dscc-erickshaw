@@ -665,6 +665,24 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **The frames (X12.3).** *Path* and *City File* also change the frame of the pages, not only the colours. *Path*: a dark bar on top with the modules as tabs (the page you are in has a yellow line), a search box (press Ctrl+K, type a page name, a person, a chassis or an application number), the bell, language and your initial in a yellow circle (it opens your profile; the palette icon changes the look); the pages of the module are the tabs under the page title. *City File*: a dark list of pages on the left, today's Bangla and English date on top. On a phone or a narrow window the menu opens with the ☰ button. Citizens get links at the top (and, in *Path*, five buttons at the bottom of a phone). The same pages show for the same role in every look.
 
+## 30. Chassis chips: allocation, installing and the inspection check (Revision X, X13.2)
+
+**DSCC chassis officer** (right `tags.allocate`; Tags page → "Chip allocations").
+1. "New allocation": choose the manufacturer and one of its approved models and give a quantity. The page refuses more than the places left in the model's quota or more than the chips in stock. Open the allocation to see each chip with its chassis number (given by the corporation, or empty if the manufacturer gives them), and download the allocation sheet.
+2. "Hand over to the manufacturer" gives the chips out; wait until the status says "Received" (the manufacturer signs for them).
+3. "Replacement requests" (below): "Approve" blocks the old chip and issues a new one; "Reject" leaves everything as it is. A reason is always needed.
+4. Settings → Chassis: whether the corporation gives the chassis numbers and their pattern, whether a chip is required, and **the date from which it is required** (leave it empty until the chips are in stock).
+
+**Manufacturer** (right `tags.install`; menu "Chassis chips").
+1. Open the allocation and press "Sign for these chips" once you have the chips in your hands.
+2. "Install a chip": tap the chip fixed to the chassis plate with an NFC phone or a USB reader (paste the address it shows), type the chassis number if the corporation did not give one, and attach a photo of the plate with the chip. A chip that fails its first check is not installed; tell the corporation.
+3. "Replace" on a line asks for another chip (damaged or lost), with the reason.
+4. When you enter the chassis, its chip is tied to it. After the required-from date, a new model's chassis cannot be entered without an installed chip.
+
+**Inspector** (rights `inspection.record`, `tags.verify`). On the inspection screen of a chassis that has a chip a "Chassis chip" box appears: tap the chip and press "Check the chip". "Complete" waits for a good result. If the chip is not the chassis's own the inspection fails, the chassis is frozen and the corporation and the Police are told; the owner is told only that there is a problem and to contact the office. A "tap again" message means that tap proved nothing (the same tap, or an unreadable address).
+
+**Any officer with `tags.verify`:** on a vehicle's profile, "চিপ যাচাই" taps the chip at any time; the check is recorded in the tag history.
+
 ## 29. Smart plates and chassis chips: batches, tags and checks (Revision X, X13.1)
 
 For the DSCC administrator and the police administrator (rights `tags.view`, `tags.manage_batches`, `tags.block`, `tags.verify`). Menu: Administration → "Tags and chips".

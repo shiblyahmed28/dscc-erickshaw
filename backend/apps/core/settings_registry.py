@@ -1477,6 +1477,60 @@ _DEFS: list[SettingDef] = [
         minimum=0,
         maximum=100,
     ),
+    # ---- X13.2: the chassis chips of the manufacturers (the chassis group)
+    _d(
+        "CHASSIS_NUMBER_ASSIGNED_BY_DSCC",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "চেসিস নম্বর দেয় ডিএসসিসি",
+        "DSCC assigns the chassis numbers",
+        "চালু: চিপের সাথে ডিএসসিসি চেসিস নম্বর দেয়। বন্ধ: প্রস্তুতকারক চিপ লাগানোর সময় নম্বর দেয়।",
+        "On: DSCC gives each chip its chassis number. Off: the manufacturer gives the number "
+        "when it installs the chip.",
+    ),
+    _d(
+        "CHASSIS_NUMBER_PATTERN",
+        "DSCC",
+        _DSCC_CHASSIS,
+        TEXT,
+        "{MFR}-{MODEL}-{YYYY}-{SEQ:6}",
+        "চেসিস নম্বরের বিন্যাস",
+        "Chassis number pattern",
+        "{MFR} = প্রস্তুতকারকের কোড, {MODEL} = মডেলের নাম (ইংরেজি অক্ষর ও অঙ্ক), {YYYY} = বছর, "
+        "{SEQ:n} = n অঙ্কের ক্রমিক (৩ থেকে ৯)। শুধু বড় হাতের অক্ষর, অঙ্ক, - ও /। আগের নম্বর বদলায় না।",
+        "{MFR} = the manufacturer's code, {MODEL} = the model name (letters and digits), {YYYY} = "
+        "the year, {SEQ:n} = a counter of n digits (3 to 9). Capital letters, digits, - and / "
+        "only. Numbers already issued do not change.",
+        pattern=r"(?=.*\{SEQ:[3-9]\})(?!.*\{SEQ:.*\{SEQ:)(?:[A-Z0-9/\-]|\{(?:MFR|MODEL|YYYY|SEQ:[3-9])\}){4,80}",
+        required=True,
+    ),
+    _d(
+        "CHASSIS_CHIP_REQUIRED",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "চেসিস নথিতে চিপ বাধ্যতামূলক",
+        "A chip is required to enter a chassis",
+        "চালু থাকলে নিচের তারিখের পরে অনুমোদিত মডেলের চেসিস চিপ ছাড়া তোলা যায় না।",
+        "When on, a chassis of a model approved on or after the date below cannot be entered "
+        "without an installed chip.",
+    ),
+    _d(
+        "CHASSIS_CHIP_REQUIRED_FROM",
+        "DSCC",
+        _DSCC_CHASSIS,
+        TEXT,
+        "",
+        "চিপ বাধ্যতামূলক হওয়ার তারিখ (বছর-মাস-দিন)",
+        "Date from which chips are required (YYYY-MM-DD)",
+        "খালি থাকলে চিপ বাধ্যতামূলক নয়। ভান্ডারে চিপ আসার পর তারিখ দিন; এর আগের মডেল প্রভাবিত হয় না।",
+        "Empty means chips are not yet required. Set the date once the chips are in stock; models "
+        "approved before it are not affected.",
+        pattern=r"(\d{4}-\d{2}-\d{2})?",
+    ),
     # ---- X13.1: smart plates and chassis chips (ADR-X111)
     _d(
         "TAG_COUNTER_MAX_JUMP",

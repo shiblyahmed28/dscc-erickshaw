@@ -57,6 +57,11 @@ def application_no(year: int) -> str:
     return _yearly("APP", "APP", year)
 
 
+def chip_allocation_no(year: int) -> str:
+    """The number of an allocation of chassis chips (X13.2): ``CHA-YYYY-NNNNNN``."""
+    return _yearly("CHA", "CHA", year)
+
+
 def request_no(prefix: str, year: int) -> str:
     """W5.1: every kind of request has its own series, e.g. ``TRF-2026-000001``."""
     return _yearly(prefix, prefix, year)

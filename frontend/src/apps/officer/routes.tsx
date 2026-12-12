@@ -17,6 +17,9 @@ const ManufacturerModelsPage = lazy(
 const ManufacturerApplicationPage = lazy(
   () => import('@/features/manufacturer/pages/ManufacturerApplicationPage'),
 )
+const ManufacturerChipsPage = lazy(
+  () => import('@/features/manufacturer/pages/ManufacturerChipsPage'),
+)
 const ManufacturerChassisPage = lazy(
   () => import('@/features/manufacturer/pages/ManufacturerChassisPage'),
 )
@@ -271,6 +274,14 @@ export const routes: RouteObject[] = [
           <ManufacturerChassisPage />
         </PortalGate>,
         'manufacturer:chassis.title',
+      ),
+      guarded(
+        'manufacturer/chips',
+        'tags.install',
+        <PortalGate>
+          <ManufacturerChipsPage />
+        </PortalGate>,
+        'tags:portal.title',
       ),
       guarded(
         'manufacturer/import',

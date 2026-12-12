@@ -1055,6 +1055,7 @@ _FREEZE_REASONS = {
         "একই চেসিস বা মোটর নম্বরের আরেকটি যানবাহন",
         "another vehicle with the same number",
     ),
+    "CHIP_MISMATCH": ("চিপ মেলেনি", "the chip did not match"),
 }
 _PART_NAMES = {
     "motor": ("মোটর", "motor"),
@@ -1093,6 +1094,34 @@ def _chassis_alert_context(payload: dict[str, Any]) -> EventContext | None:
 
 event("chassis.suspicious_attempt", CHASSIS_ALERT_VARS)(_chassis_alert_context)
 event("chassis.mismatch", CHASSIS_ALERT_VARS)(_chassis_alert_context)
+
+
+def _chip_mismatch_context(payload: dict[str, Any]) -> EventContext | None:
+    """X13.2: the chassis chip failed a check (at the fitness inspection or on the road). The
+    reason code is shown to staff in words; a citizen is never an audience of this event."""
+    from apps.tags.chips import reason_text
+
+    ctx = _chassis_alert_context(payload)
+    if ctx is None:
+        return None
+    bn, en = reason_text(str(payload.get("reason", "")))
+    ctx.values["reason"] = {"bn": bn, "en": en}
+    frozen = bool(payload.get("frozen"))
+    ctx.values["action"] = (
+        {"bn": "চেসিসটি স্থগিত করা হয়েছে।", "en": "The chassis is frozen."}
+        if frozen
+        else {"bn": "চেসিসটি স্থগিত করা হয়নি।", "en": "The chassis was not frozen."}
+    )
+    return ctx
+
+
+event(
+    "chassis.chip_mismatch",
+    {
+        **CHASSIS_ALERT_VARS,
+        "action": ("What was done", "কী করা হয়েছে"),
+    },
+)(_chip_mismatch_context)
 
 
 APPOINTMENT_VARS = {

@@ -16,9 +16,11 @@ from django.utils import timezone
 from apps.core.models import BaseModel
 
 from .enums import (
+    AllocationStatus,
     BatchStatus,
     BoundType,
     EventType,
+    ReplacementStatus,
     Source,
     TagKind,
     TagStatus,
@@ -152,3 +154,106 @@ class TagEvent(BaseModel):
 
     def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
         raise RuntimeError("a tag event is never deleted")
+
+
+class ChipAllocation(BaseModel):
+    """DSCC's issue of chassis chips to one manufacturer for one model licence's quota (X13.2).
+    Each line is one chip, and one chassis number: assigned by DSCC from the pattern setting, or
+    left empty for the manufacturer to give when it installs the chip."""
+
+    allocation_no = models.CharField(max_length=30, unique=True)
+    manufacturer = models.ForeignKey(
+        "fleet.Manufacturer", on_delete=models.PROTECT, related_name="chip_allocations"
+    )
+    approved_model = models.ForeignKey(
+        "fleet.ApprovedModel", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # the MODEL licence whose quota this allocation is for (a plain id: licensing sits above)
+    licence_id = models.UUIDField(null=True, blank=True, db_index=True)
+    quantity = models.PositiveIntegerField()
+    numbers_by_dscc = models.BooleanField(default=True)
+    status = models.CharField(
+        max_length=12, choices=AllocationStatus.choices, default=AllocationStatus.PREPARED
+    )
+    note = models.CharField(max_length=300, blank=True)
+    handed_over_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    handed_over_at = models.DateTimeField(null=True, blank=True)
+    received_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    received_at = models.DateTimeField(null=True, blank=True)
+    pdf_file = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(quantity__gte=1), name="tags_allocation_quantity_positive"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.allocation_no
+
+
+class ChipAllocationLine(BaseModel):
+    """One chip of an allocation and the chassis number it is issued with. ``installed_at`` is
+    set when the manufacturer taps it onto that chassis (the first tap is verified)."""
+
+    allocation = models.ForeignKey(ChipAllocation, on_delete=models.PROTECT, related_name="lines")
+    tag = models.OneToOneField(Tag, on_delete=models.PROTECT, related_name="allocation_line")
+    chassis_no = models.CharField(max_length=50, blank=True)  # normalised
+    installed_at = models.DateTimeField(null=True, blank=True)
+    installed_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    install_photo = models.ForeignKey(
+        "core.File", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["allocation", "chassis_no", "created_at"]
+        constraints = [
+            # one chip per chassis number, ever (a replacement chip takes over its line)
+            models.UniqueConstraint(
+                fields=["chassis_no"],
+                condition=~Q(chassis_no=""),
+                name="tags_allocation_line_one_chip_per_chassis_no",
+            ),
+        ]
+
+
+class ChipReplacement(BaseModel):
+    """A damaged or lost chip: the manufacturer asks, DSCC approves with a reason, the old chip
+    is blocked and the line gets a new one (to be installed again)."""
+
+    line = models.ForeignKey(ChipAllocationLine, on_delete=models.PROTECT, related_name="+")
+    old_tag = models.ForeignKey(Tag, on_delete=models.PROTECT, related_name="+")
+    new_tag = models.ForeignKey(
+        Tag, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.CharField(max_length=300)
+    status = models.CharField(
+        max_length=10, choices=ReplacementStatus.choices, default=ReplacementStatus.REQUESTED
+    )
+    requested_by = models.ForeignKey("iam.User", on_delete=models.PROTECT, related_name="+")
+    decided_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            # one open request per chip
+            models.UniqueConstraint(
+                fields=["old_tag"],
+                condition=Q(status="REQUESTED"),
+                name="tags_replacement_one_open_per_tag",
+            ),
+        ]

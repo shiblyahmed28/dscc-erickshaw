@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Can } from '@/shared/auth/Can'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
+import { AllocationsTab } from '../components/AllocationsTab'
 import { BatchesTab } from '../components/BatchesTab'
 import { CheckTab } from '../components/CheckTab'
 import { EventsTab } from '../components/EventsTab'
@@ -21,6 +22,9 @@ export default function TagsPage() {
           <TabsTrigger value="batches">{t('tabs.batches')}</TabsTrigger>
           <TabsTrigger value="tags">{t('tabs.tags')}</TabsTrigger>
           <TabsTrigger value="events">{t('tabs.events')}</TabsTrigger>
+          <Can perm="tags.allocate">
+            <TabsTrigger value="allocations">{t('tabs.allocations')}</TabsTrigger>
+          </Can>
           <Can perm="tags.verify">
             <TabsTrigger value="check">{t('tabs.check')}</TabsTrigger>
           </Can>
@@ -38,6 +42,9 @@ export default function TagsPage() {
         </TabsContent>
         <TabsContent value="events">
           <EventsTab tag={tag} onClearTag={() => setTag(null)} />
+        </TabsContent>
+        <TabsContent value="allocations">
+          <AllocationsTab />
         </TabsContent>
         <TabsContent value="check">
           <CheckTab />

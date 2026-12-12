@@ -5,7 +5,8 @@
     "batches": "Batches",
     "tags": "Tags",
     "events": "History",
-    "check": "Check a tap"
+    "check": "Check a tap",
+    "allocations": "Chip allocations"
   },
   "kind": {
     "CHASSIS_CHIP": "Chassis chip (NFC)",
@@ -79,7 +80,8 @@
     "CONTEXT_MISMATCH": "The tag belongs to something else",
     "NOT_BOUND": "The tag is not bound to anything",
     "UNAUTHENTICATED": "Read without proof (identification only)",
-    "CLONE_TID_MISMATCH": "Another chip carries the EPC of a registered tag: a copied EPC"
+    "CLONE_TID_MISMATCH": "Another chip carries the EPC of a registered tag: a copied EPC",
+    "CHASSIS_NO_MISMATCH": "The chip was issued for another chassis number"
   },
   "loading": "Loading…",
   "empty": "Nothing here yet.",
@@ -184,5 +186,106 @@
     "PLATE": "Plate",
     "BODY": "Body"
   },
-  "find": "Search"
+  "find": "Search",
+  "allocations": {
+    "help": "Issue chassis chips to a manufacturer within a model licence quota. The manufacturer signs for them, then installs each on a chassis with its first tap.",
+    "add": "New allocation",
+    "addHelp": "The chips come from the corporation's stock. The quantity cannot exceed the places left in the model quota.",
+    "maker": "Manufacturer",
+    "model": "Model",
+    "quantity": "Quantity",
+    "note": "Note",
+    "create": "Create allocation",
+    "created": "Allocation created",
+    "pick": "Choose",
+    "filter": "Status",
+    "empty": "No allocations yet",
+    "close": "Close",
+    "lines": "Chips of the allocation",
+    "handOver": "Hand over to the manufacturer",
+    "handedOver": "Handed over",
+    "sheet": "Allocation sheet (PDF)",
+    "numbersDscc": "Chassis numbers given by the corporation",
+    "numbersMaker": "Chassis numbers given by the manufacturer at install",
+    "status": {
+      "PREPARED": "Prepared",
+      "HANDED_OVER": "Handed over",
+      "RECEIVED": "Received",
+      "CLOSED": "Closed"
+    },
+    "columns": {
+      "no": "Allocation",
+      "maker": "Manufacturer",
+      "model": "Model",
+      "quantity": "Installed / issued",
+      "status": "Status",
+      "date": "Date"
+    },
+    "line": {
+      "uid": "Chip UID",
+      "chassis": "Chassis number",
+      "status": "Chip",
+      "installed": "Installed"
+    }
+  },
+  "replacements": {
+    "title": "Replacement requests",
+    "filter": "Status",
+    "empty": "No requests",
+    "approve": "Approve",
+    "reject": "Reject",
+    "note": "Reason for the decision",
+    "decided": "Decision recorded",
+    "status": {
+      "REQUESTED": "Requested",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "columns": {
+      "allocation": "Allocation",
+      "maker": "Manufacturer",
+      "chassis": "Chassis number",
+      "old": "Old chip",
+      "reason": "Reason",
+      "status": "Status"
+    }
+  },
+  "tap": {
+    "help": "Tap the chip with the reader (or paste the address it showed). The server checks it and keeps the result.",
+    "url": "Tap address",
+    "run": "Check the chip",
+    "retry": "This tap proved nothing. Tap the chip again.",
+    "recordedPass": "The result is recorded.",
+    "recordedFail": "The result is recorded. The chassis is frozen and the corporation and Police are alerted."
+  },
+  "roadside": {
+    "button": "Check chip",
+    "title": "Check the chassis chip",
+    "help": "Any officer may tap the chip at any time. The check is recorded in the tag history."
+  },
+  "portal": {
+    "title": "Chassis chips",
+    "subtitle": "Sign for the chips the corporation handed over, install each on its chassis, and ask for a replacement of a damaged or lost one.",
+    "none": "No chip allocations yet",
+    "noneHelp": "When the corporation hands chips over to you they appear here.",
+    "receive": "Sign for these chips",
+    "received": "Received: you may now install the chips",
+    "open": "Open",
+    "install": {
+      "title": "Install a chip",
+      "help": "Tap the chip fixed to the chassis plate (or paste the address it showed), give the chassis number if the corporation did not, and attach a photo of the plate with the chip. The first tap is checked.",
+      "chassis": "Chassis number",
+      "chassisOptional": "Chassis number (only if the corporation did not give one)",
+      "photo": "Photo of the chassis plate with the chip",
+      "run": "Install",
+      "done": "Chip installed"
+    },
+    "replace": {
+      "title": "Ask for a replacement",
+      "ask": "Replace",
+      "reason": "What happened to the chip",
+      "send": "Send request",
+      "sent": "Request sent to the corporation"
+    }
+  }
 }

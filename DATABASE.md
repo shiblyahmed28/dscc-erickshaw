@@ -434,7 +434,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-142 managed tables in 18 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+145 managed tables in 18 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### assistant
 
@@ -647,6 +647,9 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | Table | Model | Columns | Constraints |
 | --- | --- | --- | --- |
 | `tags_batch` | TagBatch | batch_no, kind, supplier, key_id, quantity, status, simulated, note, export_file_id → core_file, exported_at, manifest_file_id → core_file, manifest_sha256, received_at | tags_batch_quantity_positive |
+| `tags_chipallocation` | ChipAllocation | allocation_no, manufacturer_id → fleet_manufacturer, approved_model_id → fleet_approvedmodel, licence_id, quantity, numbers_by_dscc, status, note, handed_over_by_id → iam_user, handed_over_at, received_by_id → iam_user, received_at, pdf_file_id → core_file | tags_allocation_quantity_positive |
+| `tags_chipallocationline` | ChipAllocationLine | allocation_id → tags_chipallocation, tag_id → tags_tag, chassis_no, installed_at, installed_by_id → iam_user, install_photo_id → core_file | tags_allocation_line_one_chip_per_chassis_no |
+| `tags_chipreplacement` | ChipReplacement | line_id → tags_chipallocationline, old_tag_id → tags_tag, new_tag_id → tags_tag, reason, status, requested_by_id → iam_user, decided_by_id → iam_user, decided_at, decision_note | tags_replacement_one_open_per_tag |
 | `tags_event` | TagEvent | tag_id → tags_tag, uid, type, source, actor_id → iam_user, at, place, reason, authentic, counter, tamper, flags, context, data | — |
 | `tags_tag` | Tag | batch_id → tags_batch, kind, uid, epc, status, status_before_block, last_counter, last_challenge, tamper_state, bound_type, bound_id, bound_at, last_seen_at, sim_counter | tags_tag_bound_both_or_none, tags_tag_one_live_per_object |
 
@@ -710,7 +713,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | fleet | ChassisSource | MASTER, MANUAL |
 | fleet | ChassisStatus | AVAILABLE, RESERVED, USED, BLOCKED |
 | fleet | DocumentPrintType | PLATE, CARD |
-| fleet | FreezeReason | FAILED_ATTEMPTS, DUPLICATE_SERIAL |
+| fleet | FreezeReason | FAILED_ATTEMPTS, DUPLICATE_SERIAL, CHIP_MISMATCH |
 | fleet | HandoverItem | PLATE, CARD, BLUE_BOOK |
 | fleet | HandoverStatus | STARTED, DELIVERED, CANCELLED |
 | fleet | ManufacturerStatus | ACTIVE, SUSPENDED |
@@ -785,12 +788,14 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | reports | DatasetKind | APPLICATIONS, PAYMENTS, INVOICES_DUES, FITNESS, BOOKINGS, VEHICLES, OWNERS, DRIVERS, CHASSIS, MODEL_LICENCES, CASES, ACCIDENTS |
 | reports | ExportFormat | XLSX, CSV, PDF |
 | reports | ExportStatus | PENDING, READY, FAILED |
+| tags | AllocationStatus | PREPARED, HANDED_OVER, RECEIVED, CLOSED |
 | tags | BatchStatus | ORDERED, ENCODED, RECEIVED, CLOSED |
 | tags | BoundType | CHASSIS, PLATE, BODY |
 | tags | CloneAction | BLOCK, FLAG |
 | tags | EventType | PERSONALISE, ISSUE, INSTALL, BIND, VERIFY_OK, VERIFY_FAIL, TAMPER_OPEN, BLOCK, UNBLOCK, RETIRE |
 | tags | Match | NOT_CHECKED, MATCH, MISMATCH, UNBOUND |
 | tags | Outcome | PASS, FAIL, IDENTIFIED |
+| tags | ReplacementStatus | REQUESTED, APPROVED, REJECTED |
 | tags | Source | NFC, UHF, ADMIN |
 | tags | TagKind | CHASSIS_CHIP, PLATE_NFC, PLATE_UHF, BODY_UHF |
 | tags | TagStatus | BLANK, PERSONALISED, ISSUED, INSTALLED, BOUND, BLOCKED, RETIRED |

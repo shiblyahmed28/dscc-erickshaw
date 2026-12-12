@@ -791,6 +791,28 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---- X13.2: the chassis chip did not match; frozen after an inspection, not on the road (DSCC chassis officers and
+    # Police are told, citizens never)
+    "chassis.chip_mismatch": (
+        [
+            ("PERMISSION:chassis.unfreeze", ["EMAIL", "IN_APP"]),
+            ("PERMISSION:page.police_dashboard", ["EMAIL", "IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "চেসিস চিপ মেলেনি: {{ chassis_no }}",
+                "Chassis chip did not match: {{ chassis_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }}-এর চেসিস {{ chassis_no }}-এর চিপ যাচাইয়ে ব্যর্থ: {{ reason }}। {{ action }} যাচাই করে ব্যবস্থা নিন।",
+                "Dear {{ recipient_name }},\n\nThe chip of chassis {{ chassis_no }} ({{ manufacturer }}) failed its check: {{ reason }}. {{ action }} Please check it.",
+            ),
+            "IN_APP": Text(
+                "চেসিস চিপ মেলেনি: {{ chassis_no }}",
+                "Chassis chip did not match: {{ chassis_no }}",
+                "{{ reason }}",
+                "{{ reason }}",
+            ),
+        },
+    ),
     "chassis.mismatch": (
         [
             ("PERMISSION:chassis.unfreeze", ["EMAIL", "IN_APP"]),

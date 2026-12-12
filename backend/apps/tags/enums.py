@@ -112,3 +112,19 @@ class Flag:
 class CloneAction(models.TextChoices):
     BLOCK = "BLOCK", _("Block the tag")
     FLAG = "FLAG", _("Only flag it")
+
+
+class AllocationStatus(models.TextChoices):
+    """A manufacturer's allocation of chassis chips (X13.2): prepared by DSCC, handed over, and
+    received (signed for) by the manufacturer. Chips are installed only after it is received."""
+
+    PREPARED = "PREPARED", _("Prepared by DSCC")
+    HANDED_OVER = "HANDED_OVER", _("Handed over by DSCC")
+    RECEIVED = "RECEIVED", _("Received by the manufacturer")
+    CLOSED = "CLOSED", _("Closed")
+
+
+class ReplacementStatus(models.TextChoices):
+    REQUESTED = "REQUESTED", _("Requested")
+    APPROVED = "APPROVED", _("Approved")
+    REJECTED = "REJECTED", _("Rejected")

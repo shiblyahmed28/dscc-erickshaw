@@ -60,6 +60,13 @@ export interface SerialCheck {
   matches: boolean | null
 }
 
+export interface ChipResultStored {
+  outcome: 'PASS' | 'FAIL' | 'IDENTIFIED'
+  reason: string
+  uid: string
+  checked_at: string
+}
+
 export interface Inspection {
   id: string
   inspection_no: string
@@ -85,6 +92,8 @@ export interface Inspection {
   verification: Partial<Record<VerificationKey, boolean>>
   /** X5.4: the part numbers to match (the first inspection of a new vehicle). */
   serial_checks?: SerialCheck[]
+  /** X13.2: a chassis with a chip needs its chip tapped; the server keeps the result. */
+  chip_check?: { required: boolean; result: ChipResultStored | null }
   notes: string
   fee: {
     invoice_id: string

@@ -119,6 +119,7 @@ class FreezeReason(models.TextChoices):
 
     FAILED_ATTEMPTS = "FAILED_ATTEMPTS", _("Repeated failed checks")
     DUPLICATE_SERIAL = "DUPLICATE_SERIAL", _("Duplicate chassis or motor number")
+    CHIP_MISMATCH = "CHIP_MISMATCH", _("Chassis chip does not match (X13.2)")
 
 
 class SaleMethod(models.TextChoices):

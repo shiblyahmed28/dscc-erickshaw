@@ -29,18 +29,18 @@ Two tracks take turns on `master`, never both at once.
 
 | | |
 | --- | --- |
-| Current phase | **X13 Smart plates and chassis chips** (1/5: X13.1 built). Closed, audit owed: **X12** (tag `phase-X12`) and **X14** (tag `phase-X14`) — see "Audits and reviews due" in `TODO.md`. **X10** is 6/7: the X10.7 live SMS checks are deferred and the X10 close is owed. Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
-| Last completed sub-phase | **X13.1** (2026-12-13) — tag security core: keys, registry, verification, simulator, the Tags page (ADR-X111). Before it **X12.7** (2026-12-13) — all styles end to end: `make e2e-style … FULL=1` (whole suite in nothi and poth, green), print stylesheet, first-visit hold of the style, pictures and docs (ADR-X110). Before it **X12.6**. |
-| Previous sub-phase | **X12.7** (2026-12-13) — all styles end to end (ADR-X110). |
+| Current phase | **X13 Smart plates and chassis chips** (2/5: X13.1 and X13.2 built). Closed, audit owed: **X12** (tag `phase-X12`) and **X14** (tag `phase-X14`) — see "Audits and reviews due" in `TODO.md`. **X10** is 6/7: the X10.7 live SMS checks are deferred and the X10 close is owed. Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
+| Last completed sub-phase | **X13.2** (2026-12-13) — chassis chips: allocation within the model quota, hand-over and signature, install with a first tap and photo, the chip check at the fitness inspection (freeze and alert), roadside check, replacement (ADR-X112). Before it **X13.1** (tag security core, ADR-X111). |
+| Previous sub-phase | **X13.1** (2026-12-13) — tag security core (ADR-X111). |
 | In progress | **X10.7** (2026-12-11): tooling and fixes built and committed; **the 8 live checks are pending** (`docs/SMS_TEST_CHECKLIST.md`). Also open: **mobile app M2.1**, built, not closed (`/m-check M2.1`). A demonstration runs on the VM (`DEPLOY.md`) on commit `b38798a`. |
-| **Next sub-phase** | **Web (track A):** X13.2 — chassis chips (`docs/prompts/X13-secure-plates-and-chassis-chips.md`, Opus suggested, ★); owed: `/audit-phase X12` in a fresh session. **Mobile (track M):** close M2.1, then M2.2. |
+| **Next sub-phase** | **Web (track A):** X13.3 — smart plates: production, binding, three-way check (`docs/prompts/X13-secure-plates-and-chassis-chips.md`, Sonnet); owed: `/audit-phase X12` and `/audit-phase X14` in fresh sessions. **Mobile (track M):** close M2.1, then M2.2. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-13 (X12.6): `make ci` green** — backend 3967 passed / 4 skipped, coverage 93.79 %, frontend 964 passed, build, `make check-theme`, `make homepage-check`. **`make e2e` 87 passed; `make e2e-style` poth 9, nothi 8, classic 2 passed.** |
+| `make ci` on last commit | **2026-12-13 (X13.2): every gate green** — backend 4149 passed / 4 skipped, coverage 93.88 %, frontend 986 passed, build, `make check-theme`, `make homepage-check` (the first run failed only because the disk was full and MinIO refused writes; the Docker build cache was pruned and it was re-run; a frontend menu count test was then updated and the frontend gates re-run alone). `make e2e` **90 passed, 1 skipped** (the new `chassis-chip.spec.ts` included). |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X13.2** (chassis chips: issue, install, verify at inspection; ★). Owed: `/audit-phase X12` in a fresh session with the ★ reviews of X12.2 and X12.5.
+- 1. **X13.3** (smart plates: production, binding, three-way check). Owed: `/audit-phase X12` in a fresh session with the ★ reviews of X12.2 and X12.5.
 - 2. **Later, when the SMS provider works:** the 8 X10.7 live checks, then close X10 (independent ★ review of X10.1, `/phase-done X10`, `/audit-phase X10`, deploy to the VM).
 - 3. **Audits and reviews due** (fresh session, `TODO.md` "Audits and reviews due"): `/audit-phase X12`, `/audit-phase X14`, the ★ reviews of X12.2, X12.5 and X14.
 
@@ -75,6 +75,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X13.2 | Chassis chips: allocation within the quota, install with first tap, inspection check with freeze and alert, roadside check, replacement | 2026-12-13 | see `git log` (Refs: X13.2) | in-session reviewer ★ (1 high, 5 medium fixed; independent at end of X13) | `make ci` green (4149 / 986, 93.88 %); `make e2e` 90 passed, 1 skipped; ADR-X112 |
 | X13.1 | Tag security core: keys, registry, verification, simulator, the Tags page | 2026-12-13 | see `git log` (Refs: X13.1) | in-session reviewer ★ (6 medium fixed; independent at end of X13) | `make ci` green (backend 4094 passed / 4 skipped, coverage 93.86 %, frontend 972 passed, build); tags tests 138 |
 | X12.7 | All styles end to end: full-style e2e runs, print, first-visit hold, pictures, docs | 2026-12-13 | see `git log` (Refs: X12.7) | self | `make ci` green, `make e2e` and `make e2e-style FULL=1` in nothi and poth green (twice) |
 | X12.6 | Citizen portal and homepage in nothi and poth: citizen homes, `Journey`, homepage `ui.js` and two stylesheets, `HOME_UI` | 2026-12-13 | see `git log` (Refs: X12.6) | self | `make ci` green (3967 / 964), `make e2e` 87, `make e2e-style` poth 9 / nothi 8 / classic 2, homepage specs 15 |
@@ -150,7 +151,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 | X10 Hardening, demo data, deployment | **in progress (6/7: X10.1–X10.6; tags `x10.3-audited`, `x10.6`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X_PLAYBOOK.md` Part D |
 | X14 Assistant limits (1) ★ | **done (1/1)** — closed 2026-12-13, tag `phase-X14`; independent ★ review and `/audit-phase X14` owed | `docs/prompts/X14-assistant-scope.md` |
 | X12 Three UI styles and the Appearance editor (7; X12.2 and X12.5 ★) | **7/7 done** — closed 2026-12-13, tag `phase-X12`; `/audit-phase X12` next | `docs/prompts/X12-ui-three-styles.md` |
-| X13 Smart plates and chassis chips (5; X13.1 and X13.2 ★) | **in progress (1/5: X13.1)** — built with the simulator | `docs/prompts/X13-secure-plates-and-chassis-chips.md` |
+| X13 Smart plates and chassis chips (5; X13.1 and X13.2 ★) | **in progress (2/5: X13.1, X13.2)** — built with the simulator | `docs/prompts/X13-secure-plates-and-chassis-chips.md` |
 | X10.8 (optional) | **not started** — homepage management; now needs X12 | `docs/prompts/X10.8-homepage-redesign.md` |
 | X15 Local AI for officers (optional, 3; X15.2 ★) | **not started** — needs X14 | `docs/prompts/X15-local-ai-officer-assistant.md` |
 | X11 Final review (optional, F0–F6) | **not started** — last of all, after the mobile app | `docs/prompts/X11-final-review.md` |
@@ -195,6 +196,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
 | 2026-12-13 | **Phase X14 closed** (tag `phase-X14`) | Exit check: 131 assistant tests (red-team ≥ 60 asserted), `make ci` reused from X13.1 (it contains X14). Owed: ★ review and `/audit-phase X14`. |
+| 2026-12-13 | X13.2 (done) | Chassis chips: allocation (model quota), signed hand-over, install, inspection check (closed tamper loop needed; freeze, one alert), roadside, replacement; reviewer: untied chip on import paths fixed in `create_chassis`; disk was full once (build cache pruned) |
 | 2026-12-13 | X13.1 (done) | Tag security core: NXP vectors, keys, registry, verification, simulator, `tag_sim`, Tags page; reviewer's 6 medium findings fixed |
 | 2026-12-13 | **Phase X12 closed** (tag `phase-X12`) | Exit check: classic, nothi and poth full suites green twice in a row, `make ci` green. Owed: `/audit-phase X12`, ★ reviews of X12.2 and X12.5. |
 | 2026-12-13 | X12.7 (done) | Whole suite green in nothi and poth (`FULL=1`), print, first-visit hold, pictures in `docs/images/ui-styles/`, DEPLOY §23. **Needs you:** show the three looks to two colleagues; recolour Path's primary to DSCC's red and restore; keyboard in the Path inbox (MANUALS §28). |

@@ -163,6 +163,26 @@ def render_certificate(cert: FitnessCertificate, *, actor: Any) -> File:
     )
 
 
+def _chip_item(inspection: Inspection) -> list[dict[str, str]]:
+    """X13.2: a chassis chip that failed is told to the owner in one neutral line, never why."""
+    from apps.tags import chips
+
+    if not chips.failed_in(inspection):
+        return []
+    return [
+        {
+            "name_bn": "পরিদর্শনে সমস্যা, অফিসে যোগাযোগ করুন",
+            "name_en": "A problem was found at the inspection; contact the office",
+            "criteria_bn": "",
+            "criteria_en": "",
+            "measured": "",
+            "limit": "",
+            "unit": "",
+            "remarks": "",
+        }
+    ]
+
+
 def render_defect_notice(inspection: Inspection, *, actor: Any) -> File:
     failed = (
         inspection.results.select_related("item").filter(passed=False).order_by("item__sort_order")
@@ -187,7 +207,8 @@ def render_defect_notice(inspection: Inspection, *, actor: Any) -> File:
             }
             for row in serials.checks(inspection)
             if row["matches"] is False
-        ],
+        ]
+        + _chip_item(inspection),
         "inspector_name_bn": _name(inspection.inspector, "bn"),
         "inspector_name_en": _name(inspection.inspector, "en"),
     }

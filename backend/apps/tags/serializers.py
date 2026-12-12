@@ -3,7 +3,7 @@
 from rest_framework import serializers
 
 from .enums import TagKind
-from .models import Tag, TagBatch, TagEvent
+from .models import ChipAllocation, ChipAllocationLine, ChipReplacement, Tag, TagBatch, TagEvent
 
 
 class TagBatchSerializer(serializers.ModelSerializer[TagBatch]):
@@ -150,3 +150,156 @@ class TagOptionsSerializer(serializers.Serializer[None]):
     suppliers = serializers.ListField(child=serializers.CharField())
     keys_configured = serializers.BooleanField()
     simulator = serializers.BooleanField()
+
+
+# ---------------------------------------------------------------- X13.2: chassis chips
+
+
+class TagAllocationLineSerializer(serializers.ModelSerializer[ChipAllocationLine]):
+    uid = serializers.CharField(source="tag.uid", read_only=True)
+    tag_id = serializers.UUIDField(read_only=True)
+    tag_status = serializers.CharField(source="tag.status", read_only=True)
+    install_photo_id = serializers.UUIDField(read_only=True)
+    replacement_open = serializers.BooleanField(read_only=True, default=False)
+
+    class Meta:
+        model = ChipAllocationLine
+        fields = [
+            "id",
+            "tag_id",
+            "uid",
+            "tag_status",
+            "chassis_no",
+            "installed_at",
+            "install_photo_id",
+            "replacement_open",
+        ]
+        read_only_fields = fields
+
+
+class TagAllocationSerializer(serializers.ModelSerializer[ChipAllocation]):
+    manufacturer_name = serializers.SerializerMethodField()
+    model_name = serializers.CharField(
+        source="approved_model.model_name", default="", read_only=True
+    )
+    installed_count = serializers.IntegerField(read_only=True, default=0)
+    has_pdf = serializers.SerializerMethodField()
+    lines = TagAllocationLineSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = ChipAllocation
+        fields = [
+            "id",
+            "allocation_no",
+            "manufacturer",
+            "manufacturer_name",
+            "approved_model",
+            "model_name",
+            "quantity",
+            "numbers_by_dscc",
+            "status",
+            "note",
+            "handed_over_at",
+            "received_at",
+            "installed_count",
+            "has_pdf",
+            "created_at",
+            "lines",
+        ]
+        read_only_fields = fields  # a response only: every field is then always present
+
+    def get_manufacturer_name(self, obj: ChipAllocation) -> dict[str, str]:
+        return {"bn": obj.manufacturer.name_bn, "en": obj.manufacturer.name_en}
+
+    def get_has_pdf(self, obj: ChipAllocation) -> bool:
+        return obj.pdf_file_id is not None
+
+
+class TagAllocationListSerializer(TagAllocationSerializer):
+    """The list leaves out the lines (a detail call has them)."""
+
+    class Meta(TagAllocationSerializer.Meta):
+        fields = [f for f in TagAllocationSerializer.Meta.fields if f != "lines"]
+
+
+class TagAllocationInput(serializers.Serializer[None]):
+    manufacturer = serializers.UUIDField()
+    approved_model = serializers.UUIDField()
+    quantity = serializers.IntegerField(min_value=1, max_value=5000)
+    note = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+
+class TagChipInstallInput(serializers.Serializer[None]):
+    url = serializers.CharField(max_length=400)
+    chassis_no = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
+    photo = serializers.UUIDField()
+
+
+class TagReplacementSerializer(serializers.ModelSerializer[ChipReplacement]):
+    old_uid = serializers.CharField(source="old_tag.uid", read_only=True)
+    new_uid = serializers.CharField(source="new_tag.uid", default="", read_only=True)
+    chassis_no = serializers.CharField(source="line.chassis_no", read_only=True)
+    allocation_no = serializers.CharField(source="line.allocation.allocation_no", read_only=True)
+    manufacturer_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ChipReplacement
+        fields = [
+            "id",
+            "allocation_no",
+            "manufacturer_name",
+            "chassis_no",
+            "old_uid",
+            "new_uid",
+            "reason",
+            "status",
+            "decided_at",
+            "decision_note",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_manufacturer_name(self, obj: ChipReplacement) -> dict[str, str]:
+        maker = obj.line.allocation.manufacturer
+        return {"bn": maker.name_bn, "en": maker.name_en}
+
+
+class TagReplacementRequestInput(serializers.Serializer[None]):
+    line = serializers.UUIDField()
+    reason = serializers.CharField(max_length=300)
+
+
+class TagReplacementDecisionInput(serializers.Serializer[None]):
+    approve = serializers.BooleanField()
+    note = serializers.CharField(max_length=300)
+
+
+class TagSimulatorInput(serializers.Serializer[None]):
+    """The development simulator (X13.2; refused unless ``TAG_SIMULATOR_ENABLED``)."""
+
+    action = serializers.ChoiceField(choices=["batch", "tap", "install"])
+    quantity = serializers.IntegerField(min_value=1, max_value=50, required=False, default=3)
+    tag = serializers.UUIDField(required=False)
+    chassis = serializers.UUIDField(required=False)
+    bad = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
+
+
+class TagUrlInput(serializers.Serializer[None]):
+    url = serializers.CharField(max_length=400)
+
+
+class TagChipCheckSerializer(serializers.Serializer[None]):
+    """What an officer gets back from a chip check on an inspection or a vehicle."""
+
+    outcome = serializers.CharField()
+    ok = serializers.BooleanField()
+    reason = serializers.CharField(allow_blank=True)
+    reason_text = serializers.DictField(child=serializers.CharField())
+    uid = serializers.CharField(allow_blank=True)
+    counter = serializers.IntegerField(allow_null=True)
+    tamper = serializers.CharField()
+    match = serializers.CharField()
+    flags = serializers.ListField(child=serializers.CharField())
+    blocked = serializers.BooleanField()
+    retry = serializers.BooleanField()
+    recorded = serializers.BooleanField()

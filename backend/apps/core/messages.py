@@ -2543,6 +2543,87 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এটি এই সিস্টেমের ট্যাগের ঠিকানা নয়।",
         "This is not a tag address of this system.",
     ),
+    # ---- X13.2: chassis chips
+    "CHIP_ALLOCATION_NO_STOCK": (
+        "ভান্ডারে যথেষ্ট প্রস্তুত চেসিস চিপ নেই: আছে {have}টি, দরকার {wanted}টি।",
+        "There are not enough personalised chassis chips in stock: {have} left, {wanted} needed.",
+    ),
+    "CHIP_ALLOCATION_OVER_QUOTA": (
+        "এই মডেলের কোটায় আর {left}টি চিপ দেওয়া যায়; {wanted}টি চাওয়া হয়েছে।",
+        "Only {left} more chips can be issued within this model's quota; {wanted} were asked for.",
+    ),
+    "CHIP_ALLOCATION_NO_LICENCE": (
+        "এই প্রস্তুতকারকের এই মডেলের কোনো বৈধ মডেল লাইসেন্স নেই।",
+        "This manufacturer has no valid model licence for this model.",
+    ),
+    "CHIP_ALLOCATION_STATE": (
+        "বরাদ্দের বর্তমান অবস্থায় এই কাজ করা যায় না।",
+        "That cannot be done to a chip allocation in its current state.",
+    ),
+    "CHIP_NOT_FOUND": (
+        "এই চিপ আপনার প্রতিষ্ঠানের বরাদ্দে পাওয়া যায়নি।",
+        "This chip was not found in your organisation's allocation.",
+    ),
+    "CHIP_ALREADY_INSTALLED": (
+        "এই চিপ আগেই লাগানো হয়েছে।",
+        "This chip is already installed.",
+    ),
+    "CHIP_NOT_RECEIVED": (
+        "বরাদ্দ বুঝে নেওয়ার আগে চিপ লাগানো যায় না।",
+        "Chips cannot be installed before the allocation is received.",
+    ),
+    "CHIP_CHASSIS_NO_REQUIRED": (
+        "চিপ লাগানোর সময় চেসিস নম্বর দিন।",
+        "Give the chassis number when installing the chip.",
+    ),
+    "CHIP_CHASSIS_NO_MISMATCH": (
+        "এই চিপ অন্য চেসিস নম্বরের জন্য দেওয়া হয়েছে।",
+        "This chip was issued for another chassis number.",
+    ),
+    "CHIP_CHASSIS_NO_TAKEN": (
+        "এই চেসিস নম্বরে আগেই একটি চিপ আছে বা নম্বরটি ব্যবহৃত।",
+        "This chassis number already has a chip or is in use.",
+    ),
+    "CHIP_PHOTO_REQUIRED": (
+        "চিপসহ চেসিস প্লেটের ছবি দিন।",
+        "Attach a photo of the chassis plate with the chip.",
+    ),
+    "CHIP_INSTALL_CHECK_FAILED": (
+        "চিপটির প্রথম যাচাই সফল হয়নি; এটি লাগানো গেল না।",
+        "The chip's first check did not pass, so it was not installed.",
+    ),
+    "CHASSIS_CHIP_REQUIRED": (
+        "এই মডেলের চেসিসের জন্য আগে চিপ লাগিয়ে যাচাই করতে হবে (চেসিস নম্বর {chassis_no})।",
+        "This model's chassis needs an installed chip first (chassis number {chassis_no}).",
+    ),
+    "CHIP_CHECK_UNREADABLE": (
+        "ঠিকানাটি পড়া গেল না। চিপ আবার ট্যাপ করে নতুন ঠিকানা দিন।",
+        "The address could not be read. Tap the chip again and give the new address.",
+    ),
+    "CHIP_REPLACEMENT_STATE": (
+        "এই প্রতিস্থাপনের অনুরোধ আর খোলা নেই।",
+        "This replacement request is no longer open.",
+    ),
+    "CHIP_REPLACEMENT_OPEN": (
+        "এই চিপের জন্য প্রতিস্থাপনের অনুরোধ আগেই খোলা আছে।",
+        "A replacement request is already open for this chip.",
+    ),
+    "CHIP_REASON_REQUIRED": (
+        "কারণ লিখুন।",
+        "Give a reason.",
+    ),
+    "INSPECTION_CHIP_REQUIRED": (
+        "এই চেসিসে চিপ আছে: পরিদর্শন শেষ করার আগে চেসিস চিপ যাচাই করুন।",
+        "This chassis has a chip: check the chassis chip before completing the inspection.",
+    ),
+    "CHIP_ALREADY_CHECKED": (
+        "এই পরিদর্শনে চিপের ফলাফল আগেই নথিভুক্ত হয়েছে।",
+        "The chip result of this inspection is already recorded.",
+    ),
+    "CHIP_NONE_ON_CHASSIS": (
+        "এই চেসিসে কোনো চিপ নিবন্ধিত নেই।",
+        "No chip is registered for this chassis.",
+    ),
 }
 
 

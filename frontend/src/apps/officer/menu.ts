@@ -359,6 +359,15 @@ const GROUPS: GroupDefinition[] = [
         organisationKind: 'MANUFACTURER',
       },
       {
+        key: 'chipsPortal',
+        path: '/manufacturer/chips',
+        icon: Nfc,
+        permission: 'tags.install',
+        phase: 'X13.2',
+        ready: true,
+        organisationKind: 'MANUFACTURER',
+      },
+      {
         key: 'importPortal',
         path: '/manufacturer/import',
         icon: Upload,

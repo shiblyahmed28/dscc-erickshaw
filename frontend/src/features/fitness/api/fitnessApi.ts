@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ChipCheck } from '@/features/tags/api/tagsApi'
 import { apiFetch } from '@/shared/api/client'
 import type {
   Certificate,
@@ -133,6 +134,19 @@ export function useCompleteInspection(id: string) {
   return useMutation({
     mutationFn: () =>
       apiFetch<Inspection>(`${ROOT}/inspections/${id}/complete/`, { method: 'POST' }),
+    onSuccess: done,
+  })
+}
+
+/** X13.2: the inspector taps the chassis chip; the server judges the tap and keeps the result. */
+export function useChipCheck(id: string) {
+  const done = useInvalidate()
+  return useMutation({
+    mutationFn: (url: string) =>
+      apiFetch<ChipCheck>(`${ROOT}/inspections/${id}/chip-check/`, {
+        method: 'POST',
+        body: { url },
+      }),
     onSuccess: done,
   })
 }

@@ -292,6 +292,28 @@ def issue(*, actor: Any, tag: Tag, note: str = "") -> Tag:
     return locked
 
 
+def install(*, actor: Any, tag: Tag, note: str = "") -> Tag:
+    """The manufacturer fixed the chip to a chassis (X13.2). The chip is not yet tied to a
+    chassis record: ``bind`` does that when the chassis is entered."""
+    with transaction.atomic():
+        locked = _lock(tag)
+        if locked.status != TagStatus.ISSUED or locked.kind != TagKind.CHASSIS_CHIP:
+            raise BusinessRuleError.from_code("TAG_STATE")
+        locked.status = TagStatus.INSTALLED
+        locked.stamp(actor)
+        locked.save()
+        record_event(tag=locked, type=EventType.INSTALL, actor=actor, data={"note": note[:200]})
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity=ENTITY_TAG,
+            entity_id=locked.pk,
+            before={"status": TagStatus.ISSUED},
+            after={"status": TagStatus.INSTALLED},
+        )
+    return locked
+
+
 def bind(*, actor: Any, tag: Tag, bound_type: str, bound_id: Any) -> Tag:
     """Fix the chip to a chassis, a plate or a vehicle body. Once: a bound chip is never moved
     (replace it: block the old one, bind a new one). X13.2 and X13.3 call this."""
@@ -301,7 +323,12 @@ def bind(*, actor: Any, tag: Tag, bound_type: str, bound_id: Any) -> Tag:
             raise BusinessRuleError.from_code("TAG_STATE")
         if locked.bound_id is not None:
             raise ConflictError.from_code("TAG_ALREADY_BOUND")
-        if locked.status not in (TagStatus.PERSONALISED, TagStatus.ISSUED):
+        # a chassis chip may already be INSTALLED on its chassis number (X13.2), before the
+        # chassis record exists
+        allowed: tuple[str, ...] = (TagStatus.PERSONALISED, TagStatus.ISSUED)
+        if bound_type == BoundType.CHASSIS:
+            allowed = (*allowed, TagStatus.INSTALLED)
+        if locked.status not in allowed:
             raise BusinessRuleError.from_code("TAG_STATE")
         before = locked.status
         locked.bound_type = bound_type
@@ -316,7 +343,9 @@ def bind(*, actor: Any, tag: Tag, bound_type: str, bound_id: Any) -> Tag:
             raise ConflictError.from_code("TAG_ALREADY_BOUND") from exc
         record_event(
             tag=locked,
-            type=EventType.INSTALL if bound_type == BoundType.CHASSIS else EventType.BIND,
+            type=EventType.INSTALL
+            if bound_type == BoundType.CHASSIS and before != TagStatus.INSTALLED
+            else EventType.BIND,
             actor=actor,
             data={"bound_type": bound_type, "bound_id": str(bound_id)},
         )

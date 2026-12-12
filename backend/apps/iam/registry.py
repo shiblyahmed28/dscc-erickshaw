@@ -1207,6 +1207,25 @@ PERMISSIONS = (
         "Check a tag",
         "Check what a chip or plate said when it was tapped or read; the check is recorded",
     ),
+    # X13.2: the chassis chips of the manufacturers
+    _p(
+        "tags.allocate",
+        "manufacturer",
+        ACTION,
+        "চেসিস চিপ বরাদ্দ",
+        "Issue chassis chips",
+        "Allocate chassis chips to a manufacturer within a model's quota, hand them over and "
+        "decide replacement requests",
+    ),
+    _p(
+        "tags.install",
+        "manufacturer",
+        ACTION,
+        "চেসিস চিপ লাগানো",
+        "Install chassis chips",
+        "Receive the allocation, install a chip on a chassis and ask for a replacement (the "
+        "manufacturer's own chips only)",
+    ),
 )
 
 # W1.2: one permission per settings group (settings.dscc.<group>, settings.police.<group>) and one
@@ -1426,6 +1445,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.chassis_review",
             "chassis.approve",
             "chassis.unfreeze",
+            "tags.allocate",
+            "tags.verify",
             "finance.mushak_view",
             "finance.mushak_cancel",
             "person.nid_verify",
@@ -1497,6 +1518,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "booking.manage",
             "slot.manage",
             "inspection.record",
+            "tags.verify",
             "scan.perform",
             "violation.record",
             "page.enforcement",
@@ -1731,7 +1753,7 @@ _POLICE_OPERATIONAL = frozenset().union(
     *(r.permissions for r in DEFAULT_ROLES if r.kind == "POLICE")
 )
 _MANUFACTURER = frozenset(
-    {"page.manufacturer", "manufacturer.chassis_manage", "manufacturer.sales"}
+    {"page.manufacturer", "manufacturer.chassis_manage", "manufacturer.sales", "tags.install"}
 )
 _ORG_USER_ADMIN = frozenset(
     {

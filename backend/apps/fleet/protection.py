@@ -26,8 +26,11 @@ def _actor(user: Any) -> Any:
     return user if getattr(user, "pk", None) else None
 
 
-def freeze(*, chassis_id: Any, reason: str, actor: Any = None, request: Any = None) -> bool:
-    """Freeze one chassis and alert DSCC and Police; False when it already is frozen."""
+def freeze(
+    *, chassis_id: Any, reason: str, actor: Any = None, request: Any = None, alert: bool = True
+) -> bool:
+    """Freeze one chassis and alert DSCC and Police; False when it already is frozen. ``alert``
+    False is for a caller that raises its own, more specific alert (the chip check, X13.2)."""
     with transaction.atomic():
         locked = ChassisMaster.objects.select_for_update().filter(pk=chassis_id).first()
         if locked is None or locked.frozen_at is not None:
@@ -44,11 +47,12 @@ def freeze(*, chassis_id: Any, reason: str, actor: Any = None, request: Any = No
             after={"frozen": True, "reason": locked.freeze_reason},
             request=request,
         )
-        events.emit(
-            "chassis.suspicious_attempt",
-            payload={"chassis": str(locked.pk), "reason": locked.freeze_reason},
-            actor=_actor(actor),
-        )
+        if alert:
+            events.emit(
+                "chassis.suspicious_attempt",
+                payload={"chassis": str(locked.pk), "reason": locked.freeze_reason},
+                actor=_actor(actor),
+            )
     return True
 
 

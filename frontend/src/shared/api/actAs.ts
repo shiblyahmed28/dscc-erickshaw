@@ -12,10 +12,11 @@ const HEADER: Record<ActAsKind, string> = {
   manufacturer: 'X-Act-As-Manufacturer',
 }
 // the manufacturer's own portal is two APIs: the chassis and sales (`/fleet/portal/`) and the
-// licence and model applications (`/manufacturing/portal/`, X5); the models page reads both
+// licence and model applications (`/manufacturing/portal/`, X5), and its chassis chips
+// (`/tags/portal/`, X13.2); the models page reads the first two
 const PREFIX: Record<ActAsKind, readonly string[]> = {
   citizen: ['/citizen/'],
-  manufacturer: ['/fleet/portal/', '/manufacturing/portal/'],
+  manufacturer: ['/fleet/portal/', '/manufacturing/portal/', '/tags/portal/'],
 }
 const EVENT = 'dscc:act-as-change'
 
