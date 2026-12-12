@@ -24,7 +24,7 @@ from apps.iam.models import Organisation
 from apps.police.models import PoliceDivision
 from apps.tags import plates, readers, services, simulator, watch
 from apps.tags.enums import BoundType, ReaderKind, TagKind, WatchRule, WatchStatus
-from apps.tags.models import ReaderBatch, ReaderRead, Tag, WatchEvent
+from apps.tags.models import Reader, ReaderBatch, ReaderRead, Tag, WatchEvent
 from apps.tags.tests.test_plates import arrive, desk, issued, tags  # noqa: F401  (fixtures)
 from apps.workflow.tests.test_engine import masters, person, world  # noqa: F401  (fixtures)
 from apps.workflow.tests.test_issuance import approved, object_store  # noqa: F401
@@ -742,6 +742,30 @@ def test_the_registry_api_needs_its_right_and_shows_only_the_own_organisation(
     listed = api(cop).get("/api/v1/tags/readers/").data["results"]
     assert [r["code"] for r in listed] == [mine.code]
     assert api(cop).post(f"/api/v1/tags/readers/{theirs.pk}/rotate/").status_code == 404
+
+
+def test_an_administrator_cannot_register_a_reader_for_another_organisation(
+    desk, police_org, django_user_model, grant
+):
+    """Audit X13: a foreign organisation id used to create the reader and then fail with a 500
+    (the credential lost); it is refused before anything is written."""
+    cop = django_user_model.objects.create_user(
+        "r-4@dscc.local", "pw-12345-test", user_type="STAFF"
+    )
+    grant(cop, "tags.manage_readers")
+    assert cop.organisation_id != police_org.pk
+    got = api(cop).post(
+        "/api/v1/tags/readers/",
+        {
+            "code": "foreign-1",
+            "name": "x",
+            "kind": "HANDHELD",
+            "organisation": str(police_org.pk),
+        },
+        format="json",
+    )
+    assert got.status_code == 422 and got.json()["code"] == "READER_ORG_OTHER"
+    assert not Reader.objects.filter(code="foreign-1").exists()
 
 
 # ------------------------------------------------------------------ the simulator command

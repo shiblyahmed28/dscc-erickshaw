@@ -801,6 +801,7 @@ class ReaderViewSet(
     @extend_schema(request=TagReaderInput, responses={201: TagReaderCredentialSerializer})
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         from apps.geo.models import Ward
+        from apps.iam import selectors as iam_selectors
         from apps.iam.models import Organisation
         from apps.police.models import PoliceDivision
 
@@ -816,11 +817,14 @@ class ReaderViewSet(
                 raise BusinessRuleError("NOT_FOUND", "পাওয়া যায়নি।", "Not found.", status=404)
             return found
 
-        organisation = pick(Organisation, "organisation") or getattr(
-            request.user, "organisation", None
-        )
+        own = getattr(request.user, "organisation", None)
+        organisation = pick(Organisation, "organisation") or own
         if organisation is None:
             raise BusinessRuleError.from_code("READER_ORG_INVALID")
+        if not iam_selectors.is_super_admin(request.user) and organisation.pk != getattr(
+            own, "pk", None
+        ):  # an administrator registers readers of their own organisation only (audit X13)
+            raise BusinessRuleError.from_code("READER_ORG_OTHER")
         reader, credential = readers.create_reader(
             actor=request.user,
             code=d["code"],
