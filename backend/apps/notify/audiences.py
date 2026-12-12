@@ -3,9 +3,10 @@ and language they should be written to; nobody is returned twice. A person witho
 email only when ``person.email`` is set, and Bangla (the default language)."""
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
+from apps.core import settings_store
 from apps.fleet import selectors as fleet_selectors
 from apps.iam.enums import UserType
 from apps.iam.models import Role, User
@@ -133,8 +134,23 @@ def _task_assignees(ctx: EventContext) -> list[User]:
 
 
 def _division_of(ctx: EventContext) -> Any:
-    """The police division the event's application is routed to (None when not routed)."""
-    return ctx.application.police_division_id if ctx.application is not None else None
+    """The police division the event's application is routed to (None when not routed); for an
+    event with no application (a reader's watch hit, X13.5) the division its values name."""
+    if ctx.application is not None:
+        return ctx.application.police_division_id
+    return ctx.values.get("police_division_id") or None
+
+
+def _watch_duty(ctx: EventContext) -> list[User]:
+    """The duty officers of the area (X13.5): the holders of the roles in ``WATCH_DUTY_ROLES``
+    whose area covers the event, and only when the event's reason is one the setting texts for."""
+    if not ctx.values.get("sms"):
+        return []
+    out: dict[Any, User] = {}
+    for code in settings_store.get_value("WATCH_DUTY_ROLES") or []:
+        for user in users_with_role(str(code), ctx.zone, _division_of(ctx)):
+            out.setdefault(user.pk, user)
+    return list(out.values())
 
 
 def _division_staff(ctx: EventContext) -> list[User]:
@@ -192,6 +208,9 @@ def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
         out = [for_user(u) for u in User.objects.filter(pk__in=ids, is_active=True)]
     elif audience == "DIVISION_STAFF":  # W6.1: the officers of the booking's police division
         out = [for_user(u) for u in _division_staff(ctx)]
+    elif audience == "WATCH_DUTY":  # X13.5: the duty officers of a reader's watch hit
+        # a staff member has no person record: their own phone (set on their account) is used
+        out = [replace(for_user(u), mobile=u.phone or "") for u in _watch_duty(ctx)]
     elif audience.startswith("ZONE_ROLE:"):
         out = [
             for_user(u)

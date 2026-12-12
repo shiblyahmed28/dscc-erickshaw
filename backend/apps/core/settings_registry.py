@@ -1750,6 +1750,31 @@ _DEFS: list[SettingDef] = [
         maximum=2000,
     ),
     _d(
+        "WATCH_SMS_RULES",
+        "POLICE",
+        "enforcement",
+        JSON,
+        [],
+        "যে নজরদারি কারণে ডিউটি অফিসারকে এসএমএস যাবে",
+        "Watch reasons that also text the duty officers",
+        "প্রতি লাইনে একটি কারণের কোড (যেমন TAG_FAKE, CLONE_DISTANCE)। ফাঁকা থাকলে কোনো এসএমএস যায় না; অ্যাপে ও ইমেইলে সবসময় জানানো হয়।",  # noqa: E501
+        "One reason code per line (for example TAG_FAKE, CLONE_DISTANCE). Empty means no SMS; "
+        "the in-app message and the email are always sent.",
+        item="text",
+    ),
+    _d(
+        "WATCH_DUTY_ROLES",
+        "POLICE",
+        "enforcement",
+        JSON,
+        ["police_inspector"],
+        "নজরদারির এসএমএস পাবেন যে রোলগুলো",
+        "Roles that receive the watch SMS (duty officers)",
+        "প্রতি লাইনে একটি রোল কোড; শুধু ঘটনার এলাকার (বিভাগ বা অঞ্চল) অফিসাররা পান।",
+        "One role code per line; only the officers whose area covers the event are texted.",
+        item="text",
+    ),
+    _d(
         "READER_RATE_PER_MINUTE",
         "POLICE",
         "enforcement",

@@ -45,11 +45,12 @@ def run(key, user=None, **params):
 
 
 def test_the_catalogue_lists_the_thirteen_reports_in_order(full, admin):
-    """The prompt asks for thirteen; the list has thirteen, numbered 1 to 13."""
+    """The prompt asks for thirteen; the list has those thirteen, numbered 1 to 13, and the four
+    reports of the smart plates and chips (X13.5) after them, numbered 14 to 17."""
     entries = catalogue.catalogue(admin)
-    assert len(entries) == 13
-    assert [e["number"] for e in entries] == list(range(1, 14))
-    assert len({e["key"] for e in entries}) == 13
+    assert len(entries) == 17
+    assert [e["number"] for e in entries] == list(range(1, 18))
+    assert len({e["key"] for e in entries}) == 17
     for entry in entries:
         assert entry["title_bn"] and entry["title_en"]
         assert entry["description_bn"] and entry["description_en"]
@@ -76,7 +77,7 @@ def test_the_catalogue_is_scoped_to_what_the_caller_may_run(full, person):
 
 def test_the_endpoint_returns_the_list_and_one_report(full, admin):
     listing = api(admin).get(R + "fixed/reports/").json()
-    assert len(listing["reports"]) == 13
+    assert len(listing["reports"]) == 17  # the thirteen of X8.1 and the four of X13.5
     body = api(admin).get(R + "fixed/reports/revenue-summary/").json()
     assert body["key"] == "revenue-summary"
     assert body["columns"]

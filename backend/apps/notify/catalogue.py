@@ -1813,6 +1813,48 @@ event("plate.mismatch", PLATE_ALARM_VARS)(_plate_mismatch_context)
 event("tag.clone_suspected", TAG_ALARM_VARS)(_tag_alarm_context)
 event("tag.tamper_open", TAG_ALARM_VARS)(_tag_alarm_context)
 
+# ---- X13.4/X13.5: a UHF reader flagged something (the police of that area are told)
+
+WATCH_HIT_VARS = {
+    "reason": ("Why it was flagged", "কেন চিহ্নিত হয়েছে"),
+    "subject": ("The registration number, or the tag when none is known", "নিবন্ধন নম্বর বা ট্যাগ"),
+    "reader": ("The reader that read it", "যে রিডার পড়েছে"),
+    "proof": ("Whether the tag answered its challenge", "ট্যাগ প্রমাণ দিয়েছে কি না"),
+}
+
+
+def _watch_hit_context(payload: dict[str, Any]) -> EventContext | None:
+    """The reason in words, the registration (or tag) and the reader. Never a key, a NID or the
+    reader's credential. The zone and the police division route it to the officers of that area."""
+    from apps.fleet.models import Registration
+    from apps.tags.watch import RULE_TEXT
+
+    reg_id = str(payload.get("registration") or "")
+    reg = (
+        Registration.objects.filter(pk=reg_id).select_related("op_zone").first() if reg_id else None
+    )
+    bn, en = RULE_TEXT.get(str(payload.get("rule", "")), ("নজরদারি", "Watch"))
+    proven = bool(payload.get("authentic"))
+    return EventContext(
+        values={
+            "reason": {"bn": bn, "en": en},
+            "subject": reg.registration_no if reg else str(payload.get("uid", "") or ""),
+            "reader": str(payload.get("reader", "") or ""),
+            "proof": {
+                "bn": "প্রমাণিত" if proven else "প্রমাণহীন",
+                "en": "proven" if proven else "not proven",
+            },
+            "police_division_id": str(payload.get("police_division") or ""),
+            "sms": bool(payload.get("sms")),
+        },
+        zone=reg.op_zone if reg is not None else None,
+        registration=reg,
+        officer_path="/watch",
+    )
+
+
+event("watch.hit", WATCH_HIT_VARS)(_watch_hit_context)
+
 
 # ---- X8.2: the real SMS gateway refused our messages (a wrong key, no credit left)
 

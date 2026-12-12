@@ -2575,6 +2575,18 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A style removed from the list disappears from the switch and users who had it fall back to the default without any data change. Adding a fourth style means: its id in `UI_STYLES` (backend and `styles.ts`), a token block, a font module, a locale name and a preview picture.
 
+## ADR-X115 — Smart plates and chips: four reports in the existing catalogue, one `watch.hit` message, and no hardware result without hardware (2026-12-13)
+
+**Context.** X13.5 closes the phase: the people who run the plates, the chips and the readers need numbers, the police need to be told when a reader flags something, and the manuals must say how each role does its part.
+
+**Decision.**
+- **Reports 14 to 17 join the pre-built catalogue** (`apps/reports/catalogue.py`, read side in `apps/tags/reports.py`): chips per manufacturer and model against the model's quota (allocated, handed over, installed, verified, waiting); plates per zone (ordered, bound, fitted, old plates and those past the deadline); mismatches, clones, tamper and blocked tags per day and zone; reader activity and the watch events each raised. They follow the catalogue's rules: one key, one permission list, XLSX/CSV/PDF export, labels in `reports/labels.py`. The catalogue's count guard moves from 13 to 17 (the thirteen of X8.1 keep their order and numbers); the "every report filters by a status" guard now covers the thirteen, because the four new reports are counts per model, zone, day and reader and have no row state.
+- **Scope.** Chips follow the manufacturer rule of report 10 (a manufacturer sees its own, DSCC staff the ones in scope). Plates and alarms follow the caller's zone scope for `report.operations` or `tags.view`; a scoped officer never sees an alarm that cannot be placed in their zones. Readers follow the reader registry (own organisation, super administrator all) and the watch list's own scope for the events. No row holds a key, a MAC, a NID or a credential.
+- **`watch.hit`** is sent once for each **new** watch event (a repeat inside the window is one more read, not one more message). It goes in-app and by e-mail to the police inspectors and in-app to case officers of the event's police division, and in-app to the police administrator; the duty officers (`WATCH_DUTY_ROLES`) are texted only for the reasons in `WATCH_SMS_RULES` (none by default, so a new system sends no text until the police choose). The text names the reason and the registration or tag, never a key. A staff member's SMS number is the phone on their account (staff have no person record).
+- **No hardware claim.** The acceptance test for real chips is a procedure in `docs/HARDWARE.md` (10 chips per kind); `docs/reports/hardware-acceptance.md` is written only by a person who ran it. Nothing in the build says real chips were tested.
+
+**Consequences.** The reports hub gains four rows without a new screen. Texting police on a flag is opt-in per reason, which keeps the SMS bill and the alert fatigue in the police administrator's hands.
+
 ## ADR-X114 — UHF readers: one signed credential per reader, counts-only answers, a watch list that only a person closes (2026-12-13)
 
 **Context.** X13.4 lets UHF readers (handheld on a patrol, fixed at a garage gate or a road) send what they read. A reader is a small device on a street; its credential can be taken, and a tag's EPC alone can be copied by anyone with a reader. The system must raise alerts on what it reads without letting a copied EPC, a stolen credential or a replayed request hide a problem or clear one.

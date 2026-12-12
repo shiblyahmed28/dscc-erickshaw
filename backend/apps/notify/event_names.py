@@ -193,6 +193,8 @@ NAMES: dict[str, tuple[str, str]] = {
     "tag.tamper_open": ("চিপের টেম্পার লুপ খোলা", "Chip tamper loop open"),
     # ---- X13.3: a plate that is not the registration's own (staff are told, never the owner)
     "plate.mismatch": ("প্লেট নিবন্ধনের সাথে মেলেনি", "Plate does not match the registration"),
+    # ---- X13.5: a UHF reader flagged a vehicle or a tag (the police of that area are told)
+    "watch.hit": ("রিডার একটি গাড়ি বা ট্যাগ চিহ্নিত করেছে", "A reader flagged a vehicle or a tag"),
 }
 
 # emitted for the audit trail and for other code; no message text is built from them

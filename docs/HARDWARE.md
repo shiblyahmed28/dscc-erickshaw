@@ -79,3 +79,16 @@ The system is vendor-neutral: any reader that can send an HTTPS request, or sits
 4. **Power and housing.** A fixed reader needs mains or a protected battery, a weatherproof housing and an antenna that covers one lane; mount it where the plate passes at no more than the speed of the setting for that site.
 5. **Installation and calibration.** Register the reader, copy its credential into it once, then walk a test tag past it at the real distance and angle and set the read power so one plate is read once per pass and the next lane's plates are not. Check the watch list: a test tag must show as "proven".
 6. **Replacement.** A broken or stolen reader is disabled in the registry; its replacement gets a new credential.
+
+## 10. The acceptance test when real chips arrive (X13.5)
+
+No real chip has been tested by this build; everything so far ran on the software simulator. When the first delivery arrives, a person (not the AI) runs this test and writes the result in `docs/reports/hardware-acceptance.md`:
+
+1. **Ten chips of each kind** (chassis chip, plate NFC, plate UHF, body UHF): import the supplier's personalisation manifest (`Tags and chips → Batches`) and check that every UID is found and personalised.
+2. **Tap or read each chip** with the real phone or reader: the first tap is accepted; a second tap with a higher counter is accepted; the same URL again is refused as a replay.
+3. **Tamper:** open the tamper loop of two chassis chips and tap: the reading must say open, and the inspection must fail.
+4. **Clone:** change one byte of the MAC in a URL (a phone can edit the text): refused as a wrong answer, and the chip is blocked or flagged by the setting.
+5. **UHF:** read a plate tag with a reader that supports TAM1 (a proven read), then with one that cannot (shown as not proven on the watch list).
+6. **Distance and angle** for the fixed reader (HARDWARE §9), with the plate mounted on the vehicle.
+
+Record for each chip: UID, the date, the device, the result. Any chip that fails goes back to the supplier; none is issued before its row says it passed.

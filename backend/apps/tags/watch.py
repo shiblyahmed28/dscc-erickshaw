@@ -298,7 +298,45 @@ def raise_event(
                 "registration": str(reg.pk) if reg is not None else None,
             },
         )
+        _announce(event, reader)
     return event
+
+
+# the reason of an event in words, for a message (the screens hold the same words)
+RULE_TEXT: dict[str, tuple[str, str]] = {
+    WatchRule.TAG_UNKNOWN: ("রেজিস্ট্রিতে নেই এমন ট্যাগ", "Tag unknown to the registry"),
+    WatchRule.TAG_BLOCKED: ("আটকানো ট্যাগ", "Blocked tag"),
+    WatchRule.TAG_FAKE: ("ট্যাগ প্রমাণে ব্যর্থ", "Tag failed its proof"),
+    WatchRule.REG_NOT_LIVE: ("নিবন্ধন কার্যকর নয়", "Registration not in force"),
+    WatchRule.FITNESS_EXPIRED: ("ফিটনেসের মেয়াদ শেষ", "Fitness expired"),
+    WatchRule.FINES_DUE: ("অপরিশোধিত জরিমানা", "Unpaid fines"),
+    WatchRule.MOVED_PLATE: ("বডির ট্যাগ ছাড়া প্লেট", "Plate without its body tag"),
+    WatchRule.CLONE_DISTANCE: ("একই ট্যাগ অসম্ভব দূরে", "Same tag too far apart"),
+}
+
+
+def _announce(event: WatchEvent, reader: Reader) -> None:
+    """Tell the people who watch this area (``watch.hit``). Only a **new** event announces: a
+    repeat of an open one is one more read, not one more message. The message carries the reason
+    and the place, never a key, a NID or the reader's credential."""
+    from apps.core import events
+
+    sms_rules = settings_store.get_value("WATCH_SMS_RULES") or []
+    events.emit(
+        "watch.hit",
+        payload={
+            "event": str(event.pk),
+            "rule": event.rule,
+            "registration": str(event.registration_id) if event.registration_id else "",
+            "uid": event.uid or (event.tag.uid if event.tag is not None else ""),
+            "reader": reader.name,
+            "zone": str(event.zone_id) if event.zone_id else "",
+            "police_division": str(event.police_division_id) if event.police_division_id else "",
+            "authentic": event.authentic,
+            "sms": event.rule in {str(r) for r in sms_rules},
+        },
+        actor=None,
+    )
 
 
 # ------------------------------------------------------------------ who sees what

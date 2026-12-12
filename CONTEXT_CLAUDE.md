@@ -117,6 +117,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-13 23:59 — account unknown — X13.5 done: reports, alerts, manuals, end to end
+- State: built by Sonnet 5.5 (the playbook suggests Sonnet); self-review. `make ci` green; ADR-X115. Phase X13 is built 5/5; it is not yet closed.
+- Changed: reports 14 to 17 (`apps/tags/reports.py`, `apps/reports/catalogue.py`, labels), the `watch.hit` message (`notify` catalogue, defaults, names, SMS text, audience `WATCH_DUTY`, settings `WATCH_SMS_RULES` and `WATCH_DUTY_ROLES`), `MANUALS.md` §33, `docs/HARDWARE.md` §10, `frontend/e2e/tag-readers.spec.ts`.
+- Next: `/phase-done X13`, then `/audit-phase X13` in a fresh session (X13.1 and X13.2 are ★). Owed to the human: `/audit-phase X12` and `/audit-phase X14`; X10.7 live SMS checks; the hardware acceptance test when chips arrive (`docs/HARDWARE.md` §10).
+- Open questions: none. Real chips, readers and the key ceremony are the human's; no hardware result is claimed.
+- Traps: the report catalogue now has 17 entries (guards moved with the reason in ADR-X115); a staff member's SMS number is `User.phone`; `watch.hit` is sent for a new event only; a tag search of 10, 13 or 17 digits is refused as a NID search; the homepage-style e2e spec fails for nothi and poth when published looks exist (TODO follow-up).
+
 ### 2026-12-13 23:59 — account unknown — X13.4 done: UHF reader gateway and watch list
 - State: built by Sonnet 5.5 (the playbook suggests Sonnet); self-review. `make ci` green; ADR-X114.
 - Changed: `backend/apps/tags` (`readers.py`, `watch.py`, models `Reader`/`ReaderBatch`/`ReaderRead`/`WatchEvent`, migration `0004_readers_and_watch`, API `/tags/reads/` (public, signed), `/tags/readers/`, `/tags/watch/`, `reader_sim`), `backend/integrations/readers`, 17 Police settings, permissions `tags.manage_readers`, `page.watch`, `watch.manage`; frontend Readers tab, Watch page (`/watch`).
@@ -325,9 +332,3 @@ Entry template (written by `/handoff`):
 - State: done (independent ★ review pending; X9.1 review also pending). Tests: see CHANGELOG [X9.3].
 - Last commit: see `git log` (Refs: X9.3)
 - Next: X9.4 (`docs/prompts/X9.4-citizen-status-next-steps.md`). Run `make kc-config` on any existing Keycloak; local `.env` needs `SIGNUP_MAX_PER_IP_PER_HOUR=300` for repeat e2e runs.
-
-### 2026-12-07 — XR-6 done: the XR pass is closed (tag `xr-reviewed`)
-- State: done. `make ci` green (backend 3446 passed, coverage 93.67 %, frontend 820); `make e2e` 62 passed, 1 red (`licensing.spec.ts`, owner X9.1). Report `docs/reports/review-XR-6.md`.
-- Changed: `infra/scripts/parallel-lint.sh` (no `pipefail`: dash), e2e helpers and five specs (`chooseCodeChannel`, `signInCounterOwner`, exam slots, QR route, licensing citizen step), docs.
-- Next: `/clear`, then `/subphase X9.1` (Opus; first the licensing spec's citizen flow and the seed garages' places).
-- Traps: the sign-up routes allow 60 requests an hour per address (do not run the full e2e more than twice an hour); about ten full runs fill the 60 places of the three seed garages (capacity of the sample garages was raised to 200 on the dev DB); never edit files while `make ci` runs (the hygiene hook fails). Standing rule: every heavy run uses the whole machine, through `make` or `full-speed.sh` (AGENTS.md §10a).

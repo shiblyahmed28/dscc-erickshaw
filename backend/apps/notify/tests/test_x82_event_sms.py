@@ -45,6 +45,7 @@ REAL_VALUES = {
     "accident_no": "ACC-2026-000123",
     "appeal_no": "APL-2026-000123",
     "registration_no": "REG-2026-000123",
+    "subject": "DHA-METRO-GA-12-3456",  # X13.5: a registration number, or a tag's UID
     "manufacturer": "Bangladesh E-Rickshaw Manufacturing Ltd.",
     "model_name": "Model X-200",
     "decision": "approved",
@@ -95,7 +96,8 @@ def test_every_event_that_sends_an_email_has_a_text_too():
     # unlocked): each has its short text in ``sms_texts``, as the check below proves
     # + the three licence status notices (suspended, reinstated, cancelled; ADR-X92)
     # + the chassis chip mismatch alert (X13.2)
-    assert len(email_events) == 94
+    # + the reader's watch hit, whose duty officers are texted by setting (X13.5)
+    assert len(email_events) == 95
     missing = email_events - set(SMS_TEXTS)
     assert not missing, f"these e-mail events have no short text: {sorted(missing)}"
 

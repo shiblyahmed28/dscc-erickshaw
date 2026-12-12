@@ -334,8 +334,11 @@ def test_every_report_says_which_states_it_filters_by(full, admin):
     everything. Now the catalogue names the states each report may be narrowed to, so the
     filter bar offers them as a list."""
     entries = catalogue.catalogue(admin)
-    assert len(entries) == 13
-    for entry in entries:
+    assert len(entries) == 17
+    # the thirteen of X8.1 filter by a status; the four of X13.5 (counts per model, zone, day and
+    # reader) have no row state to filter by, and say so by offering no status filter
+    assert [e["key"] for e in entries[13:] if "status" in e["filters"]] == []
+    for entry in entries[:13]:
         assert "status" in entry["filters"], entry["key"]
         assert entry["status_options"], entry["key"]
         # the states are the domain's own — they are upper-case codes

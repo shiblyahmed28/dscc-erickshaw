@@ -13,6 +13,25 @@ Entry template:
 ### Known gaps
 ```
 
+## [X13.5] — 2026-12-13 — Reports, alerts, manuals, end to end (closes Phase X13)
+
+### Added
+- **Four reports** in the pre-built catalogue (numbers 14 to 17; read side `tags/reports.py`): chassis chips per manufacturer and model against the quota; smart plates and old plates per zone; mismatches, clones, tamper and blocked tags per day and zone; reader activity and the watch events each raised. Labels in `reports/labels.py` and `common.json` (bn, en); XLSX, CSV and PDF exports as for every pre-built report.
+- **`watch.hit`** notification: one message for each new watch event (in-app and e-mail to the police inspectors of the division, in-app to case officers and the police administrator); the duty officers are texted only for the reasons in the new Police setting `WATCH_SMS_RULES` (none by default) and the roles in `WATCH_DUTY_ROLES`; new audience `WATCH_DUTY`.
+- **Browser spec** `frontend/e2e/tag-readers.spec.ts`: register a reader, the credential shown once, a signed read, replay / wrong key / stale clock refused, the watch list, a person dismisses the event, the reader report, disable the reader.
+- **Manuals** (`MANUALS.md` §33: manufacturer, plate desk, inspector, police, administrator); `docs/HARDWARE.md` §10: the acceptance test for real chips (a procedure; no result recorded). ADR-X115.
+- Tests: `tags/tests/test_x135.py`, `tags/tests/test_x135_chips_report.py`.
+
+### Changed
+- The catalogue guards move from 13 to 17 reports (`test_x81_reports.py`, `test_x81_review.py`); the "every report filters by a status" guard now covers the thirteen of X8.1, because the four new reports have no row state (reason in ADR-X115). The e-mail-event count of the SMS guard moves from 94 to 95 (`watch.hit` has an e-mail and a short text; its sample value `subject` is added to the real-values test). Neither guard was loosened.
+- The recipient of a duty SMS uses the phone on the staff account (staff have no person record).
+
+### Known gaps
+- **Checks:** `make ci` green (backend 4242 passed / 4 skipped, 93.92 %; frontend 995). `make e2e`: 89 passed, 2 failed, 1 skipped; the failures are the homepage-style specs for nothi and poth, open since X13.4 and unrelated (TODO.md Follow-ups). The new reader spec failed once on an ambiguous button name (fixed) and passes.
+- **Gaps:** **no hardware acceptance test was run: no real chip or reader has arrived** (`docs/HARDWARE.md` §10 is the procedure; `docs/reports/hardware-acceptance.md` is not written); the e2e spec does not drive the simulator's chips and plates through the browser (the backend tests do), and the two UI styles other than the default are covered by the existing style specs only; the chips report ignores the period filter (it is a stock position); SMS to a duty officer needs a phone on their account.
+- **Bugs:** none open from this sub-phase.
+- **Manual tests (pending, the human):** read the manuals (§33) as each role; set `Watch reasons that also text the duty officers` to `TAG_FAKE`, give an inspector a phone number, send a bad read with `reader_sim send --bad wrong_answer` and check the text; open the four new reports in the Reports hub and export one; when chips arrive, run `docs/HARDWARE.md` §10.
+
 ## [X13.4] — 2026-12-13 — UHF reader gateway and watch list
 
 ### Added

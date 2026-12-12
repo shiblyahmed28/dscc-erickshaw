@@ -1983,6 +1983,31 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    # ---- X13.5: a UHF reader flagged something. The officers whose area covers it are told in the
+    # app and by e-mail; WATCH_DUTY is the duty officers (setting WATCH_DUTY_ROLES) and is texted
+    # only for the reasons in the setting WATCH_SMS_RULES (none by default).
+    "watch.hit": (
+        [
+            ("ZONE_ROLE:police_inspector", ["IN_APP", "EMAIL"]),
+            ("ZONE_ROLE:case_officer", ["IN_APP"]),
+            ("ROLE:police_admin", ["IN_APP"]),
+            ("WATCH_DUTY", ["SMS"]),
+        ],
+        {
+            "IN_APP": Text(
+                "রিডার চিহ্নিত করেছে: {{ subject }}",
+                "A reader flagged: {{ subject }}",
+                "{{ reason }} ({{ proof }}), রিডার {{ reader }}",
+                "{{ reason }} ({{ proof }}), reader {{ reader }}",
+            ),
+            "EMAIL": Text(
+                "রিডার চিহ্নিত করেছে: {{ subject }}",
+                "A reader flagged: {{ subject }}",
+                "{{ reason }} ({{ proof }}), রিডার {{ reader }}। নজরদারির তালিকায় দেখুন: {{ link }}",
+                "{{ reason }} ({{ proof }}), reader {{ reader }}. See the watch list: {{ link }}",
+            ),
+        },
+    ),
     "tag.tamper_open": (
         [("ROLE:cro", ["IN_APP"]), ("ROLE:police_admin", ["IN_APP"])],
         {

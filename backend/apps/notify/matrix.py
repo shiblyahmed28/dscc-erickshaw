@@ -33,6 +33,7 @@ COLUMN_NAMES = {
     "ASSIGNED_OFFICERS": ("দায়িত্বপ্রাপ্ত কর্মকর্তা", "Assigned officers"),
     "COMMITTEE_MEMBERS": ("কমিটির সদস্য", "Committee members"),
     "ACCOUNT_HOLDER": ("অ্যাকাউন্টের মালিক", "Account holder"),
+    "WATCH_DUTY": ("ডিউটি অফিসার (নজরদারি)", "Duty officers (watch list)"),
 }
 
 

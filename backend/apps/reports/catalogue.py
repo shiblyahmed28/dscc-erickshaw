@@ -50,6 +50,7 @@ from apps.fleet.models import Registration, VehicleGarage
 from apps.geo.enums import GarageStatus
 from apps.geo.models import ChargingPoint, Garage, OpZone, Ward
 from apps.licensing.enums import LicenceKind, LicenceStatus
+from apps.tags import reports as tag_reports
 from apps.workflow.enums import ApplicationState
 
 from . import report_modules
@@ -1325,6 +1326,112 @@ REPORTS: tuple[ReportSpec, ...] = (
             "paid",
             "unpaid",
             "filed_at",
+        ),
+    ),
+)
+
+# ------------------------------------------------------------ 14-17: plates and chips (X13.5)
+
+
+def _tag_report(
+    read: Callable[[Any, Filters], tuple[list[dict[str, Any]], dict[str, Any]]],
+) -> Callable[[Any, Filters], dict[str, Any]]:
+    def build(user: Any, f: Filters) -> dict[str, Any]:
+        rows, totals = read(user, f)
+        return _rows(rows, **totals)
+
+    return build
+
+
+REPORTS = (
+    *REPORTS,
+    ReportSpec(
+        key="tag-chips",
+        number=14,
+        title_bn="চেসিস চিপ: প্রস্তুতকারক ও মডেল অনুযায়ী",
+        title_en="Chassis chips by manufacturer and model",
+        description_bn="কত চিপ বরাদ্দ, হস্তান্তর, বসানো ও যাচাই হয়েছে, মডেলের কোটার বিপরীতে।",
+        description_en="How many chips were allocated, handed over, installed and verified, "
+        "against the model's quota.",
+        permissions=("report.operations", "tags.view", "page.manufacturer"),
+        filters=(),
+        builder=_tag_report(tag_reports.chips_by_model),
+        columns=(
+            "manufacturer_code",
+            "manufacturer_name_bn",
+            "manufacturer_name_en",
+            "model_name",
+            "quota_total",
+            "chips_allocated",
+            "chips_handed_over",
+            "chips_installed",
+            "chips_verified",
+            "chips_waiting",
+        ),
+    ),
+    ReportSpec(
+        key="tag-plates",
+        number=15,
+        title_bn="স্মার্ট প্লেট ও পুরোনো প্লেট",
+        title_en="Smart plates and old plates",
+        description_bn="অঞ্চল অনুযায়ী কত প্লেট অর্ডার, বাঁধা ও লাগানো হয়েছে এবং কত পুরোনো প্লেট বাকি।",
+        description_en="Per zone: plates ordered, bound and fitted, and the old plates left.",
+        permissions=("report.operations", "tags.view"),
+        filters=("op_zone",),
+        builder=_tag_report(tag_reports.plates_by_zone),
+        columns=(
+            "zone",
+            "registrations",
+            "plates_ordered",
+            "plates_bound",
+            "plates_fitted",
+            "old_plates",
+            "old_plates_due",
+        ),
+    ),
+    ReportSpec(
+        key="tag-alarms",
+        number=16,
+        title_bn="অমিল ও আটকানো ট্যাগ: সময় ও অঞ্চল অনুযায়ী",
+        title_en="Mismatches and blocked tags over time, by zone",
+        description_bn="প্রতিদিন ও অঞ্চল ধরে প্লেট ও চিপ অমিল, নকলের সন্দেহ, টেম্পার ও আটকানো ট্যাগ।",
+        description_en="Per day and zone: plate and chip mismatches, cloned tags, tamper and "
+        "blocked tags.",
+        permissions=("report.operations", "tags.view"),
+        filters=("period", "from", "to"),
+        builder=_tag_report(tag_reports.alarms_by_zone),
+        columns=(
+            "day",
+            "zone",
+            "plate_mismatches",
+            "chip_mismatches",
+            "clone_suspected",
+            "tamper_open",
+            "tags_blocked",
+        ),
+    ),
+    ReportSpec(
+        key="tag-readers",
+        number=17,
+        title_bn="রিডারের কাজ ও নজরদারির ঘটনা",
+        title_en="Reader activity and watch events",
+        description_bn="প্রতিটি রিডার কত পড়েছে এবং তা থেকে নজরদারির তালিকায় কী উঠেছে।",
+        description_en="What each reader read and what it raised on the watch list.",
+        permissions=("tags.manage_readers", "page.watch"),
+        filters=("period", "from", "to"),
+        builder=_tag_report(tag_reports.readers_activity),
+        columns=(
+            "reader_code",
+            "reader_name",
+            "reader_kind",
+            "reader_status",
+            "last_seen_at",
+            "reads",
+            "proven_reads",
+            "watch_events",
+            "watch_open",
+            "watch_cases",
+            "watch_dismissed",
         ),
     ),
 )

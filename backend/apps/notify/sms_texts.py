@@ -104,6 +104,7 @@ SMS_TEXTS: dict[str, str] = {
     "chassis.suspicious_attempt": "Chassis {{ chassis_no }} frozen. Please check.",
     "chassis.mismatch": "Chassis {{ chassis_no }} parts do not match.",
     "chassis.chip_mismatch": "Chassis {{ chassis_no }}: chip did not match. Check it.",
+    "watch.hit": "Flag: {{ subject }}: {{ reason }}",
     # ---- the enforcement
     "enforcement.case_filed": "Case {{ case_no }} filed. Fine {{ fine_amount }}.",
     "enforcement.case_settled": "Case {{ case_no }} settled.",
