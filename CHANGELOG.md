@@ -223,6 +223,26 @@ Entry template:
 2. Master settings → Appearance: set the default to Path, sign in with another account: Path. Take Path off the list: the switch loses it, a user who had it sees the default.
 3. Pick a look as an officer, sign in from another browser: the same look. Same as a citizen (footer).
 
+## [Phase X14] — 2026-12-13 — Assistant limits (closed)
+
+Tag `phase-X14`. One sub-phase, X14 (2026-12-11, ADR-X103): the citizen assistant answers only with the caller's own data or the public bank, and every other request for a record gets one fixed sentence; the officer assistant looks up by role and zone, audited, in the officer portal's own endpoint.
+
+### Exit check (2026-12-13)
+- Citizen red-team suite: `test_the_red_team_list_gets_nothing_and_cannot_tell_what_exists` asserts at least 60 asked messages (8 identifiers × templates × real and invented, plus phrases and injection strings), the same answer for a real and an invented value, the same number of queries, and no secret in the reply. `apps/assistant` 131 passed.
+- Officer lookups follow role and zone and are audited (`test_x14_officer.py`, `test_x14_scope.py`).
+- `make ci` green on 2026-12-13 with X14's code in the tree (backend 4094 passed / 4 skipped, coverage 93.86 %, frontend 972 passed, build); reused, no code changed for the close.
+- **Not done: the independent ★ review in a fresh session (`Refs: X14 review`), and `/audit-phase X14`.** Both are owed (ADR-X38: they run at the end of a phase, in a fresh session).
+
+### Gaps
+- A person's name, or a relative written in Latin-letter Bangla, is not recognised in a citizen's message (the reply still comes from the caller's own data or the public bank); case, invoice and receipt numbers are not looked up by the officer assistant.
+- The independent review and the phase audit (above).
+
+### Bugs
+- None open. The in-session reviewer's 2 medium and 8 low findings were fixed in X14.
+
+### Manual tests (pending, the human)
+- (1) as a citizen, own status, then another demo owner's NID and registration number → one fixed sentence; (2) as a zone-3 officer, "০১৭১২৩৪৫৬৭৮ কার নম্বর?" for a zone-3 and a zone-1 person; (3) as super admin, the same two.
+
 ## [Phase X12] — 2026-12-13 — Three UI styles and the Appearance editor (closed)
 
 Tag `phase-X12`. Sub-phases X12.1 (style framework), X12.2 (Appearance editor ★), X12.3 (shells), X12.4 (City File officer screens), X12.5 (Path officer screens ★), X12.6 (citizen portal and homepage), X12.7 (all styles end to end, print, docs). ADRs X104 to X110.
