@@ -50,7 +50,7 @@ describe('ChatWidget', () => {
     const user = await openIt('officer')
     const dialog = screen.getByRole('dialog', { name: 'সহায়তা সহকারী' })
     expect(within(dialog).getByText('কর্মকর্তা সহকারী')).toBeVisible()
-    expect(within(dialog).getByText(/গ-০১-১২৩৪ কার/)).toBeVisible()
+    expect(within(dialog).getByText(/কিংবা মোবাইল/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'আজকের সংখ্যা' }))
     expect(mocks.apiFetch.mock.calls[0]?.[0]).toBe('/assistant/officer/message/')
   })
@@ -58,6 +58,8 @@ describe('ChatWidget', () => {
   it('shows the officer starters in the officer portal', async () => {
     await openIt('officer')
     expect(screen.getByRole('button', { name: 'আজকের সংখ্যা' })).toBeVisible()
+    // a suggested lookup, as the X14 prompt asks (§3.4)
+    expect(screen.getByRole('button', { name: 'গ-০১-১২৩৪ কার?' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'আমার কত বকেয়া আছে?' })).toBeNull()
   })
 

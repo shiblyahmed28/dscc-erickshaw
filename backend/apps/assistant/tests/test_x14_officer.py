@@ -243,3 +243,14 @@ def test_a_name_lookup_is_audited_with_the_person(records, super_admin):
     ask(super_admin, f"find person {records['person'].name_en}")
     rows = lookups_of(super_admin)
     assert [(r.after["query"], r.entity_id) for r in rows] == [("name", str(records["person"].pk))]
+
+
+@pytest.mark.parametrize(
+    ("lang", "chip"),
+    [("bn", "গ-০১-১২৩৪ কার?"), ("en", "Whose vehicle is GA-01-1234?")],
+)
+def test_the_suggested_lookup_chip_is_run_as_a_vehicle_lookup(super_admin, lang, chip):
+    """X14 audit: the officer widget chip (starters.officer) runs as a lookup and is audited."""
+    body = ask(super_admin, chip, lang)
+    assert body["intent"] != "fallback", body
+    assert len(lookups_of(super_admin)) == 1
