@@ -2575,6 +2575,14 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A style removed from the list disappears from the switch and users who had it fall back to the default without any data change. Adding a fourth style means: its id in `UI_STYLES` (backend and `styles.ts`), a token block, a font module, a locale name and a preview picture.
 
+## ADR-X109 — The homepage chooses its style in a first script, and the journey is the tracker drawn differently (2026-12-13)
+
+**Context.** X12.6 gives the citizen portal and the static public homepage the two designed styles. The homepage has no build step, a strict CSP (same-origin scripts, styles and connections) and must not flash the wrong style.
+
+**Decision.** `js/ui.js` runs first in every page (synchronously, no inline script) and sets `data-ui`, then adds `css/<style>.css` and the published `appearance.css`. The style is `?ui=` (sessionStorage for the tab), else the administrator's default from the appearance API (same origin; a failure leaves the configured one), else `HOME_UI`. The two stylesheets are written against the homepage's own tokens and map the shared ones (`--bg --surface --ink --line --radius --signal --top`), so a published look overrides them. In the portal the home branches on `useUiStyle()` (allowed by the prompt §0.5), and the journey is `Journey` over the same `TrackerStep`s the classic list shows; no new request and no new rule.
+
+**Consequences.** A new homepage style is a stylesheet and a name in `ui.js`. The page shows `HOME_UI` for a moment when the administrator's default differs.
+
 ## ADR-X108 — The Path inbox is a split view over the same panels; the numbers behind it are the existing queries (2026-12-12)
 
 **Context.** X12.5 needs a list-and-detail inbox, a transit line of the pipeline and registers with facets, without a new action, permission or data rule.

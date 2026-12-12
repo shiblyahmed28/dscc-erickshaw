@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { useUiStyle } from '@/shared/style/context'
+import { Journey } from './Journey'
 import { useCitizenTracker, type TrackerStep } from '../api/citizenApi'
 import { NextStepBox } from './NextStepBox'
 
@@ -20,6 +22,7 @@ export function Tracker({ id }: { id: string }) {
   const { t } = useTranslation('citizen')
   const lang = useLang()
   const q = useCitizenTracker(id)
+  const { style } = useUiStyle()
   if (q.isLoading) return <LoadingState />
   if (!q.data) return null
   const tr = q.data
@@ -43,7 +46,9 @@ export function Tracker({ id }: { id: string }) {
           })}
         </p>
       ) : null}
-      {steps.length > 0 ? (
+      {steps.length > 0 && style !== 'classic' ? (
+        <Journey steps={steps} variant={style} />
+      ) : steps.length > 0 ? (
         <ol
           className="m-0 grid list-none gap-2 p-0 md:flex md:flex-wrap md:gap-x-6"
           data-testid="tracker-steps"

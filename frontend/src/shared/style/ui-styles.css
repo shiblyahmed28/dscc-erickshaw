@@ -322,3 +322,176 @@
     bottom: 56px;
   }
 }
+
+/* ---- citizen portal in poth and nothi (X12.6) ---- */
+/* large touch targets: buttons, text fields and selects are at least 44 px high */
+:is([data-ui='nothi'], [data-ui='poth']) [data-portal='citizen'] :is(button, select, textarea),
+:is([data-ui='nothi'], [data-ui='poth'])
+  [data-portal='citizen']
+  input:not([type='checkbox'], [type='radio'], [type='file']) {
+  min-height: 44px;
+}
+
+/* the journey: a line with a dot for each stage */
+[data-slot='journey'] {
+  position: relative;
+}
+[data-slot='journey'] > li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.5rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--line-strong);
+}
+[data-slot='journey'] > li:first-child::before {
+  top: 50%;
+}
+[data-slot='journey'] > li:last-child::before {
+  bottom: 50%;
+}
+[data-slot='journey'] > li:only-child::before {
+  display: none;
+}
+[data-slot='journey-dot'] {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  width: 1.1rem;
+  height: 1.1rem;
+  translate: 0 -50%;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  z-index: 1;
+}
+[data-slot='journey'][data-variant='nothi'] [data-slot='journey-dot'] {
+  border-radius: 0;
+  width: 0.9rem;
+  height: 0.9rem;
+  inset-inline-start: 0.1rem;
+}
+[data-slot='journey-stop'][data-progress='DONE'] [data-slot='journey-dot'] {
+  background: var(--ink);
+}
+[data-slot='journey-stop'][data-progress='CURRENT'] [data-slot='journey-dot'] {
+  background: var(--signal);
+  border-color: var(--signal-ink);
+}
+[data-slot='journey-stop'][data-progress='FAILED'] [data-slot='journey-dot'] {
+  background: var(--bad);
+  border-color: var(--bad);
+}
+
+/* poth: the yellow "your task now" card, one charcoal button, the deadline at the top right */
+[data-ui='poth'] [data-slot='now-card'] {
+  position: relative;
+  background: var(--signal);
+  color: var(--signal-ink);
+  border-radius: var(--radius);
+}
+[data-ui='poth'] [data-slot='now-card'] [data-slot='next-now'] p {
+  color: inherit;
+}
+[data-ui='poth'] [data-slot='now-card'] [data-testid='next-step-due'] {
+  position: absolute;
+  top: 0.75rem;
+  inset-inline-end: 1rem;
+  font-weight: 700;
+}
+[data-ui='poth'] [data-slot='now-card'] [data-slot='button'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+[data-ui='poth'] [data-slot='photo-panel'] {
+  background: var(--signal);
+  border-radius: var(--radius);
+  overflow: hidden;
+  padding-top: 1rem;
+}
+[data-ui='poth'] [data-slot='photo-panel'] img {
+  display: block;
+  width: min(100%, 22rem);
+  height: auto;
+  max-height: 22rem;
+  object-fit: contain;
+  object-position: bottom;
+}
+[data-ui='poth'] [data-slot='small-card'],
+[data-ui='poth'] [data-slot='service-tile'] {
+  display: grid;
+  align-content: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-ui='poth'] [data-slot='small-card'] b {
+  font-family: var(--font-num);
+  font-size: 1.25rem;
+}
+[data-ui='poth'] [data-slot='small-card'] small {
+  color: var(--muted);
+}
+[data-ui='poth'] [data-slot='service-tile'] {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4.5rem;
+  font-weight: 600;
+}
+[data-ui='poth'] [data-slot='line-dot'] {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+}
+
+/* nothi: the ticket, the ledger cells and the numbered services */
+[data-ui='nothi'] [data-slot='ticket'] {
+  padding: 1rem;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  border-bottom-style: dashed;
+}
+[data-ui='nothi'] [data-slot='ticket'] [data-slot='next-ticket'] {
+  padding: 0.5rem 0 0;
+}
+[data-ui='nothi'] [data-slot='ledger-cells'] {
+  border: 1.5px solid var(--ink);
+}
+[data-ui='nothi'] [data-slot='ledger-cells'] > li + li {
+  border-inline-start: 1px solid var(--line-strong);
+}
+[data-ui='nothi'] [data-slot='ledger-cells'] a {
+  display: grid;
+  gap: 0.25rem;
+  min-height: 44px;
+  padding: 0.75rem;
+  color: var(--ink);
+}
+[data-ui='nothi'] [data-slot='ledger-cells'] b {
+  font-family: var(--font-num);
+  font-size: 1.25rem;
+}
+[data-ui='nothi'] [data-slot='numbered-services'] a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+[data-ui='nothi'] [data-slot='service-no'] {
+  font-family: var(--font-num);
+  min-width: 1.5rem;
+  color: var(--accent);
+  font-weight: 700;
+}

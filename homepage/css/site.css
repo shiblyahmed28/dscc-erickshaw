@@ -265,6 +265,11 @@ main {
   line-height: 1.3;
 }
 
+/* the second line of the headline belongs to the Path style (css/poth.css); classic hides it */
+.hero-line2 {
+  display: none;
+}
+
 .hero p {
   margin: 0 0 1.4rem;
   color: #d6e8df;

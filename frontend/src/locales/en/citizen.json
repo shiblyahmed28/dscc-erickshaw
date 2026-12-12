@@ -232,5 +232,20 @@
     "amount": "Amount: {{amount}}",
     "due": "Pay by {{date}}",
     "on": "On {{date}}"
+  },
+  "poth": {
+    "now": "Your task now",
+    "nothingNow": "Nothing is waiting for you right now.",
+    "more": "More to do",
+    "journey": "The journey of your application",
+    "journeyNone": "When you apply, its journey appears here.",
+    "openApplication": "Open the application",
+    "vehicle": "My e-rickshaws",
+    "dues": "Dues"
+  },
+  "nothi": {
+    "ticket": "Your ticket",
+    "route": "The route of your file",
+    "applications": "Applications"
   }
 }

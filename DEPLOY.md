@@ -210,7 +210,7 @@ DJANGO_SECURE_COOKIES=true
 | `VITE_MAP_TILE_URL` | Map tiles. The default is OpenStreetMap's public server (light use only); use your own tile server for go-live |
 | `HOME_BASE_PATH` | **The public homepage** (H1): the path it is served under. `/` for a plain install; `/erickshaw/` when the site lives under a prefix. The default in `.env.prod.example` is `/erickshaw/` |
 | `HOME_CITIZEN_URL`, `HOME_OFFICER_URL` | Where the homepage's "new application", "citizen login" and "officer login" buttons go. The defaults follow `PUBLIC_BASE_URL` and the prefix. Set them when the portals are on **two** addresses (`CITIZEN_BASE_URL`, `OFFICER_BASE_URL`) |
-| `HOME_SIGNUP_PATH`, `HOME_APPLY_URL_TEMPLATE`, `HOME_DEFAULT_LANG` | Optional. The sign-up path (default `register`), how an application link is built (`{citizen}apply?kind={kind}`) and the homepage's first language (`bn`) |
+| `HOME_SIGNUP_PATH`, `HOME_APPLY_URL_TEMPLATE`, `HOME_DEFAULT_LANG`, `HOME_UI` | Optional. The sign-up path (default `register`), how an application link is built (`{citizen}apply?kind={kind}`) the homepage's first language (`bn`) and its first style (`HOME_UI`: `classic`, `nothi` or `poth`; the administrator's default and `?ui=` override it once the page has loaded) |
 | `PUBLIC_BASE_PATH` | The prefix of the **whole site** in production (default empty = the root). It is compiled into the frontend bundle as `VITE_BASE_PATH`, so **changing it needs a rebuild** (`--build`), not just a restart. See `docs/DEPLOY_SPECTRUMBD.md` |
 
 If a required value is missing, `docker compose` stops immediately and names it ("set POSTGRES_PASSWORD").

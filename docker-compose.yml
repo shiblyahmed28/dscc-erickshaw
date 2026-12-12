@@ -325,6 +325,7 @@ services:
       HOME_SIGNUP_PATH: ${HOME_SIGNUP_PATH:-register}
       HOME_APPLY_URL_TEMPLATE: ${HOME_APPLY_URL_TEMPLATE:-{citizen}apply?kind={kind}}
       HOME_DEFAULT_LANG: ${HOME_DEFAULT_LANG:-bn}
+      HOME_UI: ${HOME_UI:-classic}
     volumes:
       - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./infra/nginx/dev.conf.template:/etc/nginx/templates/default.conf.template:ro

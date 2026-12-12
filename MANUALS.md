@@ -665,6 +665,14 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **The frames (X12.3).** *Path* and *City File* also change the frame of the pages, not only the colours. *Path*: a dark bar on top with the modules as tabs (the page you are in has a yellow line), a search box (press Ctrl+K, type a page name, a person, a chassis or an application number), the bell, language and your initial in a yellow circle (it opens your profile; the palette icon changes the look); the pages of the module are the tabs under the page title. *City File*: a dark list of pages on the left, today's Bangla and English date on top. On a phone or a narrow window the menu opens with the ☰ button. Citizens get links at the top (and, in *Path*, five buttons at the bottom of a phone). The same pages show for the same role in every look.
 
+## 27. Path and City File for citizens and the homepage (Revision X, X12.6)
+
+**For citizens** who sign in while the system's look is *Path* or *City File* (or add `?ui=poth` / `?ui=nothi`). *Path:* the top of the home is a **yellow card "এখন আপনার কাজ"** with the one thing you must do now, the day it is due at the right and one button; below it the **journey** of your application as a line (dark dots done, yellow dot where you are, hollow dots to come), your e-rickshaws, cases and dues, and four tiles for a **new application**. *City File:* a **ticket** with the same next step, the route of your file, three cells (applications, e-rickshaws, dues) and a numbered list of services. The words, the buttons and where they lead are the same as in the classic look.
+
+**The public homepage** follows the same choice: `/?ui=poth` (charcoal and yellow, the services as large rows) or `/?ui=nothi` (paper and ink, numbered services). The administrator's default in Master settings applies when nobody chose; `HOME_UI` in the server's `.env` is the first look while the page loads.
+
+**Check:** sign in as a citizen with an application waiting for a payment; the card shows the amount and the button; open `/?ui=poth` on a phone: no sideways scrolling.
+
 ## 26. Path (পথ) officer screens (Revision X, X12.5)
 
 **For officers** who pick *Path* (palette button, or `?ui=poth` for a try). The **dashboard** opens with the work that is yours (yellow), then the registered, eligible and in-review counts (the same numbers as the classic tiles; a click opens the list behind them), and **"আবেদনের পথ"**: the steps of one service as stations on a line, with the number waiting over each station. The station with the most waiting is yellow; click a station to open the inbox at that step.

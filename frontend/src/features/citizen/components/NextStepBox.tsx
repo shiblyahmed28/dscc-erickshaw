@@ -8,7 +8,16 @@ import type { NextStep } from '../types'
 /** X9.4: the next step of an application: what it is, who is waited for, the amount and the day
  * when there are any, and the button that does it. The words come from the server (one function
  * for the list, the tracker, the dashboard and the e-mails); nothing is decided here. */
-export function NextStepBox({ step, compact = false }: { step: NextStep; compact?: boolean }) {
+export function NextStepBox({
+  step,
+  compact = false,
+  tone,
+}: {
+  step: NextStep
+  compact?: boolean
+  /** `now`: poth's yellow "your task now" card; `ticket`: nothi's ruled ticket (X12.6). */
+  tone?: 'now' | 'ticket'
+}) {
   const { t } = useTranslation('citizen')
   const lang = useLang()
   const title = lang === 'bn' ? step.title_bn : step.title_en
@@ -18,7 +27,13 @@ export function NextStepBox({ step, compact = false }: { step: NextStep; compact
     <div
       data-testid="next-step"
       data-code={step.code}
-      className={`grid gap-1 rounded-lg border p-3 ${mine ? 'border-warn bg-warn/10' : 'border-line bg-soft'}`}
+      data-slot={tone ? `next-${tone}` : undefined}
+      data-mine={mine || undefined}
+      className={
+        tone
+          ? 'grid gap-1 p-4'
+          : `grid gap-1 rounded-lg border p-3 ${mine ? 'border-warn bg-warn/10' : 'border-line bg-soft'}`
+      }
     >
       {compact ? null : (
         <p className="m-0 text-xs uppercase text-muted">

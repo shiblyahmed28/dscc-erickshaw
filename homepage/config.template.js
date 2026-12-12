@@ -21,4 +21,7 @@ window.HOME_CONFIG = {
   APPLY_URL_TEMPLATE: "${HOME_APPLY_URL_TEMPLATE}",
   /** The language the page starts in when the visitor has no stored choice. */
   DEFAULT_LANG: "${HOME_DEFAULT_LANG}",
+  /** The style the page starts in: classic, nothi or poth. `?ui=` and the administrator's choice
+   * (the appearance API) override it; js/ui.js reads it. */
+  UI: "${HOME_UI}",
 };

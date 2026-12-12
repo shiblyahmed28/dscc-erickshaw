@@ -33,10 +33,11 @@ if [ -z "${HOME_APPLY_URL_TEMPLATE:-}" ]; then
   HOME_APPLY_URL_TEMPLATE='{citizen}apply?kind={kind}'
 fi
 : "${HOME_DEFAULT_LANG:=bn}"
+: "${HOME_UI:=classic}"
 export HOME_BASE_PATH HOME_CITIZEN_URL HOME_OFFICER_URL HOME_SIGNUP_PATH \
-  HOME_APPLY_URL_TEMPLATE HOME_DEFAULT_LANG
+  HOME_APPLY_URL_TEMPLATE HOME_DEFAULT_LANG HOME_UI
 
-envsubst '${HOME_BASE_PATH} ${HOME_CITIZEN_URL} ${HOME_OFFICER_URL} ${HOME_SIGNUP_PATH} ${HOME_APPLY_URL_TEMPLATE} ${HOME_DEFAULT_LANG}' \
+envsubst '${HOME_BASE_PATH} ${HOME_CITIZEN_URL} ${HOME_OFFICER_URL} ${HOME_SIGNUP_PATH} ${HOME_APPLY_URL_TEMPLATE} ${HOME_DEFAULT_LANG} ${HOME_UI}' \
   < "$template" > "$out"
 
 # The homepage directory is mounted read-only, so the rendered file lives on its own and is served

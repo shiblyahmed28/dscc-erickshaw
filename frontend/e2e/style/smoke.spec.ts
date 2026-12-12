@@ -62,7 +62,9 @@ test.describe('citizen', () => {
       `citizen.${randomBytes(4).toString('hex')}@example.com`,
       'রহিম উদ্দিন',
     )
-    await expect(page.getByRole('heading', { name: /স্বাগতম/ }).first()).toBeVisible()
+    // classic and nothi say "স্বাগতম"; Path greets by the time of day (X12.6)
+    await expect(page.getByRole('heading', { name: /স্বাগতম|শুভ|রাত হয়েছে/ }).first()).toBeVisible()
+    if (STYLE !== 'classic') await expect(page.locator('[data-slot="citizen-home"]')).toBeVisible()
     await healthy(page, errors)
     await page.setViewportSize({ width: 360, height: 780 })
     await healthy(page, errors)

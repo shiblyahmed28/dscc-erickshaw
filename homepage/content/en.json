@@ -27,6 +27,7 @@
   },
   "hero": {
     "title": "E-rickshaw services in one place",
+    "title2": "From registration to licence",
     "text": "Registration, licences, fitness certificates and fee payments — all online, at the government rates.",
     "primary": "New registration",
     "secondary": "Sign in"

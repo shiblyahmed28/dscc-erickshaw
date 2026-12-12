@@ -1,0 +1,186 @@
+/* The public homepage in City File (নগর নথি), X12.6: paper and ink, sindoor red, ruled lists,
+ * square corners. Loaded after site.css by js/ui.js when data-ui="nothi". It only changes the
+ * look: the same pages, the same words. The published appearance loads after this file. */
+
+@font-face {
+  font-family: "Tiro Bangla";
+  src: url("../assets/fonts/TiroBangla-bengali.woff2") format("woff2");
+  unicode-range: U+0980-09FF, U+200C-200D, U+0964-0965;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Tiro Bangla";
+  src: url("../assets/fonts/TiroBangla-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+  font-display: swap;
+}
+
+html[data-ui="nothi"] {
+  --bg: #f4efe4;
+  --surface: #fbf8f0;
+  --ink: #1b2130;
+  --ink-soft: #4b5160;
+  --line: #d8cfba;
+  --radius: 2px;
+  --shadow: none;
+  --top: #1b2130;
+  --signal: #e0a21b;
+  --signal-ink: #1b2130;
+  --accent: #b8321f;
+  --green: var(--top);
+  --green-dark: var(--top);
+  --gold: var(--signal);
+  --font-head: "Tiro Bangla", "Noto Sans Bengali", serif;
+}
+
+[data-ui="nothi"] h1,
+[data-ui="nothi"] h2,
+[data-ui="nothi"] h3 {
+  font-family: var(--font-head);
+  font-weight: 400;
+}
+[data-ui="nothi"] :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[data-ui="nothi"] .topbar,
+[data-ui="nothi"] .menu,
+[data-ui="nothi"] .footer {
+  background: var(--top);
+  color: #ebe6d8;
+}
+[data-ui="nothi"] .brand {
+  border-bottom: 3px double var(--ink);
+}
+[data-ui="nothi"] .brand-text h1 {
+  color: var(--ink);
+}
+[data-ui="nothi"] .menu a {
+  border-inline-end: 0;
+  border-inline-start: 4px solid transparent;
+  min-height: 44px;
+}
+[data-ui="nothi"] .menu a:hover,
+[data-ui="nothi"] .menu a[aria-current="page"] {
+  background: transparent;
+  border-inline-start-color: var(--signal);
+}
+[data-ui="nothi"] .menu .menu-signin a {
+  background: var(--accent);
+  color: #fff;
+}
+[data-ui="nothi"] .lang-switch,
+[data-ui="nothi"] .btn {
+  border-radius: 2px;
+  min-height: 44px;
+}
+
+/* the hero is a sheet of paper with a sindoor stamp, not a coloured banner */
+[data-ui="nothi"] .hero {
+  background: var(--surface);
+  color: var(--ink);
+  border-bottom: 3px double var(--ink);
+  padding-block: 2.6rem;
+}
+[data-ui="nothi"] .hero .wrap {
+  max-width: var(--wrap);
+}
+[data-ui="nothi"] .hero h2,
+[data-ui="nothi"] .hero p,
+[data-ui="nothi"] .hero-actions {
+  max-width: 44rem;
+}
+[data-ui="nothi"] .hero h2 {
+  color: var(--ink);
+}
+[data-ui="nothi"] .hero-line2 {
+  display: block;
+  color: var(--accent);
+  font-size: 0.7em;
+}
+[data-ui="nothi"] .hero p {
+  color: var(--ink-soft);
+}
+[data-ui="nothi"] .btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+[data-ui="nothi"] .btn-primary:hover {
+  background: #99281a;
+  color: #fff;
+}
+[data-ui="nothi"] .btn-outline {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+[data-ui="nothi"] .btn-outline:hover {
+  background: var(--soft, #ece5d3);
+  color: var(--ink);
+}
+[data-ui="nothi"] .btn-green {
+  background: var(--ink);
+  color: #fff;
+}
+[data-ui="nothi"] .btn-quiet {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+/* the services are a numbered, ruled list */
+[data-ui="nothi"] .section-head h2 {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 0.3rem;
+}
+[data-ui="nothi"] .cards {
+  grid-template-columns: 1fr;
+  gap: 0;
+  counter-reset: row;
+}
+[data-ui="nothi"] .card {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 1rem 0;
+  counter-increment: row;
+}
+[data-ui="nothi"] .card::before {
+  content: counter(row);
+  min-width: 1.75rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+[data-ui="nothi"] .card-icon {
+  display: none;
+}
+[data-ui="nothi"] .card h3 {
+  color: var(--ink);
+}
+[data-ui="nothi"] .card p {
+  flex: 1 1 14rem;
+}
+[data-ui="nothi"] .steps li {
+  border-radius: 0;
+  border-color: var(--ink);
+  background: var(--surface);
+}
+[data-ui="nothi"] .steps li::before {
+  border-radius: 0;
+  background: var(--accent);
+  color: #fff;
+}
+[data-ui="nothi"] .steps h3 {
+  color: var(--ink);
+}
+[data-ui="nothi"] .footer a,
+[data-ui="nothi"] .footer h2 {
+  color: #fff;
+}

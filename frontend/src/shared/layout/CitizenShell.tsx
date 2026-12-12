@@ -33,7 +33,7 @@ export function CitizenShell({ style }: { style: Exclude<UiStyle, 'classic'> }) 
   useDocumentTitle(t('portal.citizen'))
   const poth = style === 'poth'
   return (
-    <div className="flex min-h-screen flex-col pb-20 print:pb-0">
+    <div className="flex min-h-screen flex-col pb-20 print:pb-0" data-portal="citizen">
       <header
         data-shell={`${style}-citizen-bar`}
         className="flex items-center gap-3 border-b border-line bg-top px-4 py-2.5 text-top-ink"

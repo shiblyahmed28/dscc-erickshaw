@@ -13,6 +13,30 @@ Entry template:
 ### Known gaps
 ```
 
+## [X12.6] — 2026-12-13 — Citizen portal and homepage in nothi and poth
+
+### Added
+- **Citizen home in Path** (`features/poth/CitizenHome.tsx`, branch in `apps/citizen/pages/HomePage.tsx`): a greeting by the Dhaka time of day, the yellow **"এখন আপনার কাজ"** card (the X9.4 next action: deadline at the top right, one charcoal button; the profile card while the profile is incomplete), the **journey** of that application as a vertical line (done charcoal, current yellow, to come hollow), the photo on a yellow block, small cards (my e-rickshaws, cases, dues) and the four "নতুন আবেদন" tiles with line circles that open `/apply?kind=…`.
+- **Citizen home in City File** (`features/nothi/CitizenHome.tsx`): the ticket (application number and next step), the route line, a three-cell ledger (applications, e-rickshaws, dues) and the services as a numbered list.
+- `Journey` (`features/citizen/components/Journey.tsx`): the tracker's stages as a line, used by the home and by `Tracker` under nothi and poth (classic keeps its list; test ids `tracker-steps`, `data-progress` and `aria-current` are the same). `NextStepBox` has a `tone` (`now`, `ticket`); `useCitizenHome` (one place for the hooks the home reads: actions, applications, tracker, vehicles, dues, cases).
+- Other citizen pages (application detail, payments and fines, vehicles and licences, wizards, profile) take both styles through tokens and CSS: `data-portal="citizen"` on the shell, buttons, fields and selects at least 44 px high.
+- **Photo:** `docs/images/erickshaw.png` (6 MB) as a 720 px WebP with transparency (62 KB) in `frontend/src/assets/` and `homepage/assets/`; the original is not bundled.
+- **Homepage** (`homepage/`): `js/ui.js` (loaded first in every page) picks the style: `?ui=` (kept for the tab), else the administrator's default from `GET api/v1/core/appearance/` (same origin), else `HOME_UI` of `config.js` (new environment variable, default `classic`); it adds `css/poth.css` or `css/nothi.css` and then `api/v1/public/appearance.css`, so a published look reaches the homepage too (X12.2 gap closed). Poth: charcoal hero, headline with a yellow second line (`hero.title2`, hidden in classic), the photo on a yellow block, a road-marking strip, "আপনি কী করতে চান?" as large rows with line circles. Nothi: paper hero with a sindoor line, ruled numbered services. Self-hosted fonts (Anek Bangla, Archivo, Tiro Bangla) in `homepage/assets/fonts/`. Same pages and content.
+- Tests: `features/citizen/citizenStyles.test.tsx` (next-action card and journey per state in both styles, the four tiles, tracker in all three), `e2e/homepage-style.spec.ts` (three styles: same cards and links, 360 px without sideways scroll, style kept across pages), `make homepage-check` (new key `hero.title2` in both languages).
+
+### Changed
+- `e2e/style/smoke.spec.ts`: the citizen heading accepts Path's greeting (it greets by the time of day) and checks the new home exists (the old assertion looked only for "স্বাগতম").
+
+### Docs
+- `docs/UI_GUIDE.md` §1a, ADR-X109, `MANUALS.md` §27, `DEPLOY.md` (`HOME_UI`), `.env.example`, `.env.prod.example`.
+
+### Gaps
+- The "citizen home under 1 MB on a phone profile" check is not automated: the dev server serves unbundled modules, so it needs the production build (measure `dist` with the phone profile in the X12.7 pass). The photo is lazy and 62 KB; the three fonts of a style load only when that style is on.
+- The homepage's first paint uses `HOME_UI` until the appearance API answers (a short flash when the administrator's default differs); the Appearance editor's colours for the homepage are the tokens `--bg --surface --ink --line --radius --signal --top`, not every homepage colour.
+
+### Manual tests
+- Open `…/citizen/?ui=poth` and `?ui=nothi` after signing in: the next-action card, the journey, the four tiles; the homepage at `/?ui=poth` and `/?ui=nothi` on a phone. Result: pending (human).
+
 ## [X12.5] — 2026-12-12 — Poth officer screens
 
 ### Added

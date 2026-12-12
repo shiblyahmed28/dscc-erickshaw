@@ -8,10 +8,20 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { useLang } from '@/shared/i18n/useLang'
+import { NothiCitizenHome } from '@/features/nothi/CitizenHome'
+import { PothCitizenHome } from '@/features/poth/CitizenHome'
+import { useUiStyle } from '@/shared/style/context'
 import { AddContactCard } from '../components/AddContactCard'
 
 /** Protected citizen home: profile prompt, the new-application button and recent applications. */
 export default function HomePage() {
+  const { style } = useUiStyle()
+  if (style === 'poth') return <PothCitizenHome />
+  if (style === 'nothi') return <NothiCitizenHome />
+  return <ClassicHome />
+}
+
+function ClassicHome() {
   const { t } = useTranslation(['auth', 'citizen'])
   const lang = useLang()
   const me = useMe()

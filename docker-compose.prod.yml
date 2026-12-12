@@ -495,6 +495,7 @@ services:
       HOME_SIGNUP_PATH: ${HOME_SIGNUP_PATH:-register}
       HOME_APPLY_URL_TEMPLATE: ${HOME_APPLY_URL_TEMPLATE:-{citizen}apply?kind={kind}}
       HOME_DEFAULT_LANG: ${HOME_DEFAULT_LANG:-bn}
+      HOME_UI: ${HOME_UI:-classic}
     depends_on:
       backend: {condition: service_healthy}
       keycloak: {condition: service_healthy}

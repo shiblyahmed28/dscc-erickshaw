@@ -1,0 +1,109 @@
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { AddContactCard } from '@/apps/citizen/components/AddContactCard'
+import { Journey } from '@/features/citizen/components/Journey'
+import { NextStepBox } from '@/features/citizen/components/NextStepBox'
+import { SERVICE_TILES, useCitizenHome } from '@/features/citizen/hooks/useCitizenHome'
+import { useCitizenMe } from '@/features/citizen/api/citizenApi'
+import { displayName, useMe } from '@/shared/auth/useMe'
+import { LoadingState } from '@/shared/components/LoadingState'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Button } from '@/shared/components/ui/button'
+import { formatMoney, formatNumber } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
+
+/** The citizen home in City File (X12.6): a ticket (the application and the next step the server
+ * names), the route line, a three-cell ledger (applications, vehicles, dues) and the services as
+ * a numbered list. Same data and links as the classic home. */
+export function NothiCitizenHome() {
+  const { t } = useTranslation(['citizen', 'licences', 'auth'])
+  const lang = useLang()
+  const me = useMe()
+  const mine = useCitizenMe()
+  const home = useCitizenHome()
+  if (me.isPending || mine.isPending) return <LoadingState />
+  const complete = Boolean(mine.data?.profile_complete)
+  const name = displayName(me.data, lang)
+  const money = home.dues.data?.summary.open_total
+  const more = home.todo.slice(1)
+  return (
+    <div className="grid gap-4" data-slot="citizen-home" data-ui-home="nothi">
+      <PageHeader title={t('auth:home.welcome', { name })} subtitle={t('auth:home.intro')} />
+      <AddContactCard />
+      <section aria-label={t('citizen:nothi.ticket')} data-testid="todo-card" data-slot="ticket">
+        <p className="m-0 text-xs font-bold tracking-wide uppercase">{t('citizen:nothi.ticket')}</p>
+        {!complete ? (
+          <div className="grid gap-2 pt-2">
+            <p className="m-0 font-semibold">{t('citizen:home.profileCard')}</p>
+            <p className="m-0 text-sm">{t('citizen:home.profileHelp')}</p>
+            <Button asChild className="min-h-11 justify-self-start">
+              <Link to="/profile">{t('citizen:home.completeProfile')}</Link>
+            </Button>
+          </div>
+        ) : home.first ? (
+          <>
+            <p className="m-0 pt-1 text-sm font-semibold" style={{ fontFamily: 'var(--font-num)' }}>
+              {home.first.application_no}
+            </p>
+            <NextStepBox step={home.first.next_step} tone="ticket" />
+          </>
+        ) : (
+          <p className="m-0 pt-2 text-sm">{t('citizen:poth.nothingNow')}</p>
+        )}
+        {more.length > 0 ? (
+          <ul className="m-0 mt-3 grid list-none gap-2 p-0">
+            {more.map((a) => (
+              <li key={a.id} className="grid gap-1">
+                <span className="text-sm font-semibold">{a.application_no}</span>
+                <NextStepBox step={a.next_step} compact />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+      <section aria-label={t('citizen:nothi.route')} data-slot="route" className="grid gap-2">
+        <h3 className="m-0 text-base font-semibold">{t('citizen:nothi.route')}</h3>
+        {home.app && home.tracker.data ? (
+          <Journey steps={home.tracker.data.steps} variant="nothi" />
+        ) : (
+          <p className="m-0 text-sm text-muted">{t('citizen:poth.journeyNone')}</p>
+        )}
+      </section>
+      <ul className="m-0 grid list-none grid-cols-3 p-0" data-slot="ledger-cells">
+        <li>
+          <Link to="/applications" className="no-underline">
+            <small>{t('citizen:nothi.applications')}</small>
+            <b>{formatNumber(home.apps.length, lang)}</b>
+          </Link>
+        </li>
+        <li>
+          <Link to="/vehicles" className="no-underline">
+            <small>{t('citizen:poth.vehicle')}</small>
+            <b>{formatNumber(home.vehicles.data?.length ?? 0, lang)}</b>
+          </Link>
+        </li>
+        <li>
+          <Link to="/dues" className="no-underline">
+            <small>{t('citizen:poth.dues')}</small>
+            <b>{money ? formatMoney(money, lang) : formatNumber(0, lang)}</b>
+          </Link>
+        </li>
+      </ul>
+      <section aria-label={t('citizen:home.newApplication')} className="grid gap-2">
+        <h3 className="m-0 text-base font-semibold">{t('citizen:home.newApplication')}</h3>
+        <ol className="m-0 grid list-none gap-0 p-0" data-slot="numbered-services">
+          {SERVICE_TILES.map((s, i) => (
+            <li key={s.kind}>
+              <Link to={`/apply?kind=${s.kind}`} data-kind={s.kind} className="no-underline">
+                <span aria-hidden data-slot="service-no">
+                  {formatNumber(i + 1, lang)}
+                </span>
+                <span>{t(`licences:apps.chooser.cards.${s.card}.title`)}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  )
+}
