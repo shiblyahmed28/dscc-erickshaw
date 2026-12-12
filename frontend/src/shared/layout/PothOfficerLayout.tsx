@@ -62,6 +62,7 @@ export function PothOfficerLayout() {
             <NavLink
               key={g.key ?? 'top'}
               to={g.key ? `/modules/${g.key}` : (g.items[0]?.path ?? '/')}
+              end
               data-slot="module-tab"
               data-current={g.key === current?.key}
               className={cn(

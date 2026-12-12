@@ -5,6 +5,7 @@ import { CallbackPage } from '@/shared/auth/CallbackPage'
 import { PreferenceSync } from '@/shared/auth/PreferenceSync'
 import { RequireAuth } from '@/shared/auth/RequireAuth'
 import { SignedOutPage } from '@/shared/auth/SignedOutPage'
+import { useUiStyle } from '@/shared/style/context'
 import { UiStyleSync } from '@/shared/style/UiStyleSync'
 import { CitizenNav } from '@/features/citizen/components/CitizenNav'
 import { CitizenLayout } from '@/shared/layout/CitizenLayout'
@@ -34,12 +35,27 @@ const LicenceApplicationPage = lazy(
   () => import('@/features/licenceApps/pages/LicenceApplicationPage'),
 )
 
+/** The five in-page tabs are the classic navigation. Poth has its own bar (pills, and tabs at the
+ * foot of a phone) and nothi its ruled line of links, which a phone hides: so nothi keeps these
+ * tabs on phones only, and poth not at all (X12 audit: three navigations on one page). */
+function CitizenPageNav() {
+  const { style } = useUiStyle()
+  if (style === 'poth') return null
+  if (style === 'nothi')
+    return (
+      <div className="min-[641px]:hidden">
+        <CitizenNav />
+      </div>
+    )
+  return <CitizenNav />
+}
+
 function ProtectedArea() {
   return (
     <RequireAuth>
       <PreferenceSync />
       <UiStyleSync />
-      <CitizenNav />
+      <CitizenPageNav />
       <ActAsGate kind="citizen">
         <Outlet />
       </ActAsGate>
