@@ -25,7 +25,7 @@ from apps.core.permissions import is_super_admin, user_has_permission
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 
 from .enums import PlateOrderStatus, WatchStatus
-from .models import ChipAllocationLine, PlateOrder, Reader, ReaderRead, TagEvent
+from .models import ChipAllocationLine, PlateOrder, Reader, ReaderRead, Tag, TagEvent
 
 ALARM_CODES = ("plate.mismatch", "chassis.chip_mismatch", "tag.clone_suspected", "tag.tamper_open")
 
@@ -130,6 +130,32 @@ def plates_by_zone(user: Any, f: Any) -> tuple[list[dict[str, Any]], dict[str, A
 # ------------------------------------------------------------------ 3. alarms over time
 
 
+def _zone_codes_of_tags(tags: Any) -> dict[str, str]:
+    """Zone code per tag UID: a plate tag's registration, a body tag's live registration and a
+    chassis chip's registration (audit X13: a cloned or tampered tag names only its UID, so the
+    zone is found through what the tag is bound to). A tag bound to nothing has no zone."""
+    from apps.fleet.models import Registration
+
+    plate_ids = {t.bound_id for t in tags if t.bound_type == "PLATE" and t.bound_id}
+    body_ids = {t.bound_id for t in tags if t.bound_type == "BODY" and t.bound_id}
+    chassis_ids = {t.bound_id for t in tags if t.bound_type == "CHASSIS" and t.bound_id}
+    by_plate = dict(
+        Registration.objects.filter(pk__in=plate_ids).values_list("pk", "op_zone__code")
+    )
+    by_body = dict(
+        Registration.objects.filter(
+            vehicle_id__in=body_ids, status__in=LIVE_REGISTRATION_STATUSES
+        ).values_list("vehicle_id", "op_zone__code")
+    )
+    by_chassis = dict(
+        Registration.objects.filter(vehicle__chassis_master_id__in=chassis_ids).values_list(
+            "vehicle__chassis_master_id", "op_zone__code"
+        )
+    )
+    table = {"PLATE": by_plate, "BODY": by_body, "CHASSIS": by_chassis}
+    return {t.uid: table.get(t.bound_type, {}).get(t.bound_id) or "" for t in tags if t.bound_id}
+
+
 def alarms_by_zone(user: Any, f: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """One row per (day, zone). A mismatch or an alarm is found in the event log (the same
     events that notify people); a blocked tag is a ``BLOCK`` tag event. The zone is the
@@ -159,6 +185,9 @@ def alarms_by_zone(user: Any, f: Any) -> tuple[list[dict[str, Any]], dict[str, A
         ).values("vehicle__chassis_master_id", "op_zone__code")
     }
 
+    uids = {str(p["payload"].get("uid")) for p in logs if p["payload"].get("uid")}
+    zone_of_uid = _zone_codes_of_tags(list(Tag.objects.filter(uid__in=uids)))
+
     cells: dict[tuple[date, str], dict[str, int]] = defaultdict(lambda: defaultdict(int))
     column = {
         "plate.mismatch": "plate_mismatches",
@@ -168,24 +197,21 @@ def alarms_by_zone(user: Any, f: Any) -> tuple[list[dict[str, Any]], dict[str, A
     }
     for log in logs:
         body = log["payload"]
-        zone = (
-            zone_of_reg.get(str(body.get("registration")), "")
-            if body.get("registration")
-            else zone_of_chassis.get(str(body.get("chassis")), "")
-        )
+        if body.get("registration"):
+            zone = zone_of_reg.get(str(body.get("registration")), "")
+        elif body.get("chassis"):
+            zone = zone_of_chassis.get(str(body.get("chassis")), "")
+        else:
+            zone = zone_of_uid.get(str(body.get("uid")), "")
         cells[(timezone.localtime(log["at"]).date(), zone)][column[log["code"]]] += 1
-    for ev in TagEvent.objects.filter(
-        type="BLOCK", at__gte=f.start_dt, at__lt=f.end_dt
-    ).select_related("tag"):
-        zone = ""
-        tag = ev.tag
-        if tag is not None and tag.bound_type == "PLATE" and tag.bound_id:
-            zone = (
-                Registration.objects.filter(pk=tag.bound_id)
-                .values_list("op_zone__code", flat=True)
-                .first()
-                or ""
-            )
+    blocks = list(
+        TagEvent.objects.filter(type="BLOCK", at__gte=f.start_dt, at__lt=f.end_dt).select_related(
+            "tag"
+        )
+    )
+    zone_of_blocked = _zone_codes_of_tags([ev.tag for ev in blocks if ev.tag is not None])
+    for ev in blocks:
+        zone = zone_of_blocked.get(ev.tag.uid, "") if ev.tag is not None else ""
         cells[(timezone.localtime(ev.at).date(), zone)]["tags_blocked"] += 1
     rows = []
     for (day, zone), n in sorted(cells.items(), key=lambda kv: (kv[0][0], kv[0][1])):

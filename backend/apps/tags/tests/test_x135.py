@@ -250,6 +250,31 @@ def test_the_alarms_report_of_a_scoped_officer_shows_their_zones_only(
         assert run("tag-alarms", theirs)["rows"] == []
 
 
+def test_a_clone_and_a_tamper_alarm_land_in_the_zone_of_the_tags_plate(
+    issued, desk, tags, admin, django_user_model, grant
+):
+    """Audit X13: these alarms name only the tag's UID; they were counted in a blank zone and a
+    scoped officer never saw them."""
+    from apps.core import events
+
+    order = arrive(desk, plates.create_order(actor=desk, registration=issued))
+    for code in ("tag.clone_suspected", "tag.tamper_open"):
+        events.emit(
+            code,
+            payload={"uid": order.nfc_tag.uid, "kind": "PLATE_NFC", "reason": "x"},
+            actor=desk,
+        )
+    out = run("tag-alarms", admin)
+    row = next(r for r in out["rows"] if r["zone"] == issued.op_zone.code)
+    assert row["clone_suspected"] == 1 and row["tamper_open"] == 1
+    mine = django_user_model.objects.create_user(
+        "rep-4@dscc.local", "pw-12345-test", user_type="STAFF"
+    )
+    grant(mine, "report.operations", scope_type=ScopeType.OP_ZONE, scope_ids=[issued.op_zone_id])
+    scoped = run("tag-alarms", mine)["totals"]
+    assert scoped["clone_suspected"] == 1 and scoped["tamper_open"] == 1
+
+
 def test_the_readers_report_counts_reads_and_what_they_raised(
     reader, plated, admin, django_capture_on_commit_callbacks
 ):
