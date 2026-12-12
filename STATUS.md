@@ -29,26 +29,24 @@ Two tracks take turns on `master`, never both at once.
 
 | | |
 | --- | --- |
-| Current phase | **X13 Smart plates and chassis chips** (3/5: X13.1, X13.2 and X13.3 built). Closed, audit owed: **X12** (tag `phase-X12`) and **X14** (tag `phase-X14`) — see "Audits and reviews due" in `TODO.md`. **X10** is 6/7: the X10.7 live SMS checks are deferred and the X10 close is owed. Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
-| Last completed sub-phase | **X13.3** (2026-12-13) — smart plates: plate orders with tags from stock, bind on arrival, the three-way fitting check that gates the handover, three check levels, duplicate plate, old plates list (ADR-X113). Before it **X13.2** — chassis chips: allocation within the model quota, hand-over and signature, install with a first tap and photo, the chip check at the fitness inspection (freeze and alert), roadside check, replacement (ADR-X112). Before it **X13.1** (tag security core, ADR-X111). |
-| Previous sub-phase | **X13.2** (2026-12-13) — chassis chips (ADR-X112). |
+| Current phase | **X13 Smart plates and chassis chips** (4/5: X13.1 to X13.4 built). Closed, audit owed: **X12** (tag `phase-X12`) and **X14** (tag `phase-X14`) — see "Audits and reviews due" in `TODO.md`. **X10** is 6/7: the X10.7 live SMS checks are deferred and the X10 close is owed. Revision X (X0–X9) is complete: 38/38, tag `revision-X` |
+| Last completed sub-phase | **X13.4** (2026-12-13) — UHF reader gateway: one HMAC credential per reader (shown once), signed ingest, eight read rules, the watch list for the police (ADR-X114). Before it **X13.3** (2026-12-13) — smart plates: plate orders with tags from stock, bind on arrival, the three-way fitting check that gates the handover, three check levels, duplicate plate, old plates list (ADR-X113). Before it **X13.2** — chassis chips: allocation within the model quota, hand-over and signature, install with a first tap and photo, the chip check at the fitness inspection (freeze and alert), roadside check, replacement (ADR-X112). Before it **X13.1** (tag security core, ADR-X111). |
+| Previous sub-phase | **X13.3** (2026-12-13) — smart plates (ADR-X113). |
 | In progress | **X10.7** (2026-12-11): tooling and fixes built and committed; **the 8 live checks are pending** (`docs/SMS_TEST_CHECKLIST.md`). Also open: **mobile app M2.1**, built, not closed (`/m-check M2.1`). A demonstration runs on the VM (`DEPLOY.md`) on commit `b38798a`. |
-| **Next sub-phase** | **Web (track A):** X13.4 — UHF reader gateway and checkpoints (`docs/prompts/X13-secure-plates-and-chassis-chips.md`, Sonnet); owed: `/audit-phase X12` and `/audit-phase X14` in fresh sessions. **Mobile (track M):** close M2.1, then M2.2. |
+| **Next sub-phase** | **Web (track A):** X13.5 — reports, alerts, manuals, end to end (`docs/prompts/X13-secure-plates-and-chassis-chips.md`, Sonnet); owed: `/audit-phase X12` and `/audit-phase X14` in fresh sessions. **Mobile (track M):** close M2.1, then M2.2. |
 | Git | **one branch, `master`** (2026-12-07: `puku` fast-forwarded into `master` and deleted, tag `pre-review`; ADR-X45 reversed; tag `pre-X`) · `stash@{0}` kept, local only (TODO.md, X0.1) |
-| `make ci` on last commit | **2026-12-13 (X13.3): every gate green** — backend 4185 passed / 4 skipped, coverage 93.86 %, frontend 988 passed, build, theme and homepage checks, hygiene, lint, migrations, docs. `make e2e` **90 passed, 1 skipped**. |
+| `make ci` on last commit | **2026-12-13 (X13.4): every gate green** — backend 4229 passed / 4 skipped, coverage 93.91 %, frontend 995 passed, build, theme and homepage checks, hygiene, lint, migrations, docs. `make e2e` **88 passed, 2 failed, 1 skipped**: the 2 failures are `homepage-style.spec.ts` (nothi, poth), not X13.4 code — see TODO.md "Follow-ups". |
 | Before Revision X | W0–W7 built and audited; W8 built and audited (manual tests pending); W9–W11 partly built (rebuilt by X4, X6, X7) |
 
 ## Next to-do (top 3, from TODO.md)
 
-- 1. **X13.4** (UHF reader gateway and checkpoints). Owed: `/audit-phase X12` in a fresh session with the ★ reviews of X12.2 and X12.5.
+- 1. **X13.5** (reports, alerts incl. `watch.hit`, manuals, end to end, then `/phase-done X13` and `/audit-phase X13`). Owed: `/audit-phase X12` in a fresh session with the ★ reviews of X12.2 and X12.5.
 - 2. **Later, when the SMS provider works:** the 8 X10.7 live checks, then close X10 (independent ★ review of X10.1, `/phase-done X10`, `/audit-phase X10`, deploy to the VM).
 - 3. **Audits and reviews due** (fresh session, `TODO.md` "Audits and reviews due"): `/audit-phase X12`, `/audit-phase X14`, the ★ reviews of X12.2, X12.5 and X14.
 
 **The human's pending manual tests** (not blocking): X10.1, X10.2, X10.4 (`make up-demo`), X10.5 and its follow-up (CHANGELOG), the X10.6 tests on the VM, the X10.3 workflows 1, 6, 8, 9, and the older H1 and X8.2 tests (TODO.md).
 
 ## In progress
-
-None. The X13.3 work is committed; see the table above for the open items (X10.7 live checks, M2.1).
 
 **X10.7** (2026-12-11): `make sms-preflight`, `SMS_ONLY_TO`, three fixes (CHANGELOG `[X10.7]`) and the checklist are done and committed. The 8 live checks are **deferred by the human (2026-12-11, the SMS provider has a problem)**; results go in `docs/reports/sms-live-test.md`, then tick X10.7. No red tests.
 
@@ -77,6 +75,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 
 | ID | Name | Date | Commit | Review | Notes |
 | --- | --- | --- | --- | --- | --- |
+| X13.4 | UHF reader gateway: reader registry, signed ingest, eight read rules, watch list, `reader_sim`, Readers tab and Watch page | 2026-12-13 | see `git log` (Refs: X13.4) | self-review | `make ci` green; ADR-X114 |
 | X13.3 | Smart plates: plate orders, bind on arrival, three-way fitting check that gates the handover, check levels, duplicate plate, old plates, the Plates tab | 2026-12-13 | see `git log` (Refs: X13.3) | self-review | `make ci` green (4185 / 988, 93.86 %); `make e2e` 90 passed, 1 skipped; ADR-X113 |
 | X13.2 | Chassis chips: allocation within the quota, install with first tap, inspection check with freeze and alert, roadside check, replacement | 2026-12-13 | see `git log` (Refs: X13.2) | in-session reviewer ★ (1 high, 5 medium fixed; independent at end of X13) | `make ci` green (4149 / 986, 93.88 %); `make e2e` 90 passed, 1 skipped; ADR-X112 |
 | X13.1 | Tag security core: keys, registry, verification, simulator, the Tags page | 2026-12-13 | see `git log` (Refs: X13.1) | in-session reviewer ★ (6 medium fixed; independent at end of X13) | `make ci` green (backend 4094 passed / 4 skipped, coverage 93.86 %, frontend 972 passed, build); tags tests 138 |
@@ -154,7 +153,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`, `[Decisions and papers]`, `[Manua
 | X10 Hardening, demo data, deployment | **in progress (6/7: X10.1–X10.6; tags `x10.3-audited`, `x10.6`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X_PLAYBOOK.md` Part D |
 | X14 Assistant limits (1) ★ | **done (1/1)** — closed 2026-12-13, tag `phase-X14`; independent ★ review and `/audit-phase X14` owed | `docs/prompts/X14-assistant-scope.md` |
 | X12 Three UI styles and the Appearance editor (7; X12.2 and X12.5 ★) | **7/7 done** — closed 2026-12-13, tag `phase-X12`; `/audit-phase X12` next | `docs/prompts/X12-ui-three-styles.md` |
-| X13 Smart plates and chassis chips (5; X13.1 and X13.2 ★) | **in progress (3/5: X13.1, X13.2, X13.3)** — built with the simulator | `docs/prompts/X13-secure-plates-and-chassis-chips.md` |
+| X13 Smart plates and chassis chips (5; X13.1 and X13.2 ★) | **in progress (4/5: X13.1 to X13.4)** — built with the simulator | `docs/prompts/X13-secure-plates-and-chassis-chips.md` |
 | X10.8 (optional) | **not started** — homepage management; now needs X12 | `docs/prompts/X10.8-homepage-redesign.md` |
 | X15 Local AI for officers (optional, 3; X15.2 ★) | **not started** — needs X14 | `docs/prompts/X15-local-ai-officer-assistant.md` |
 | X11 Final review (optional, F0–F6) | **not started** — last of all, after the mobile app | `docs/prompts/X11-final-review.md` |
@@ -199,6 +198,7 @@ Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`�
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
 | 2026-12-13 | **Phase X14 closed** (tag `phase-X14`) | Exit check: 131 assistant tests (red-team ≥ 60 asserted), `make ci` reused from X13.1 (it contains X14). Owed: ★ review and `/audit-phase X14`. |
+| 2026-12-13 | X13.4 (done) | UHF reader gateway: signed ingest per reader, eight read rules, watch list (only a person closes an event), Readers tab, Watch page; `make ci` green |
 | 2026-12-13 | X13.3 (done) | Smart plates: `PlateOrder`, bind, three-way fit check gating the handover, levels, duplicate plate, old plates, Plates tab; `make ci` and `make e2e` green |
 | 2026-12-13 | X13.2 (done) | Chassis chips: allocation (model quota), signed hand-over, install, inspection check (closed tamper loop needed; freeze, one alert), roadside, replacement; reviewer: untied chip on import paths fixed in `create_chassis`; disk was full once (build cache pruned) |
 | 2026-12-13 | X13.1 (done) | Tag security core: NXP vectors, keys, registry, verification, simulator, `tag_sim`, Tags page; reviewer's 6 medium findings fixed |

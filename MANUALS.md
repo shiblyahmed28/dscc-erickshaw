@@ -665,6 +665,14 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **The frames (X12.3).** *Path* and *City File* also change the frame of the pages, not only the colours. *Path*: a dark bar on top with the modules as tabs (the page you are in has a yellow line), a search box (press Ctrl+K, type a page name, a person, a chassis or an application number), the bell, language and your initial in a yellow circle (it opens your profile; the palette icon changes the look); the pages of the module are the tabs under the page title. *City File*: a dark list of pages on the left, today's Bangla and English date on top. On a phone or a narrow window the menu opens with the ☰ button. Citizens get links at the top (and, in *Path*, five buttons at the bottom of a phone). The same pages show for the same role in every look.
 
+## 32. UHF readers and the watch list (Revision X, X13.4)
+
+**For the administrator (register a reader).** Open *Tags and chips*, tab *UHF readers* (needs the right "manage readers"). Press *Register a reader*, give a short code (letters, digits and dashes, for example `gate-1`), a name and the type: *Handheld* (carried by an officer) or *Fixed* (at a garage gate or on a road; it needs its latitude and longitude). The page shows the reader's **credential once**. Copy it into the reader now: it is not shown again. If it is lost or the reader is stolen, press *New credential* (the old one stops working at once) or *Disable*.
+
+**For the police (the watch list).** Open *Watch list* in the enforcement menu (needs the right "watch list"). It shows what the readers flagged in your own area: a tag the registry does not know, a blocked tag, a tag that failed its proof, a registration not in force, an expired fitness certificate, unpaid fines above the set amount, a plate read without its body tag, and one tag seen too far apart in too little time. A line marked **Not proven** was read without the tag answering its challenge: treat it as a hint to check, never as proof. Press *Acknowledge* when you have seen it, *File a case* to open the usual filing page for the vehicle, or *Dismiss* (a reason is required). Nothing a reader sends later closes an event: only a person does.
+
+**Manual test.** `make` the stack, then in the backend container: `manage.py reader_sim make-reader --code gate-1 --kind FIXED --lat 23.71 --lon 90.40`, then `manage.py reader_sim send --reader gate-1 --plates` and with `--bad wrong_answer`. Open the watch list and check the new line and that its "Proof" column is right.
+
 ## 31. Smart plates: order, bind, fit and check (Revision X, X13.3)
 
 **Collection desk and CRO** (right `tags.plate_desk`; Tags page → "Smart plates").

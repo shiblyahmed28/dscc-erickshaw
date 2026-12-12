@@ -8,9 +8,11 @@ from .models import (
     ChipAllocationLine,
     ChipReplacement,
     PlateOrder,
+    Reader,
     Tag,
     TagBatch,
     TagEvent,
+    WatchEvent,
 )
 
 
@@ -423,3 +425,132 @@ class TagOldPlateSerializer(serializers.Serializer[None]):
     owner_name = serializers.CharField()
     zone = serializers.CharField()
     due = serializers.BooleanField()
+
+
+# ---------------------------------------------------------------- X13.4: readers and watch
+
+
+class TagReaderSerializer(serializers.ModelSerializer[Reader]):
+    """A reader. The credential is never part of it."""
+
+    organisation_name = serializers.SerializerMethodField()
+    police_division_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Reader
+        fields = [
+            "id",
+            "code",
+            "name",
+            "kind",
+            "adapter",
+            "organisation",
+            "organisation_name",
+            "police_division",
+            "police_division_name",
+            "ward",
+            "latitude",
+            "longitude",
+            "status",
+            "last_seen_at",
+            "credential_rotated_at",
+            "note",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_organisation_name(self, obj: Reader) -> dict[str, str]:
+        return {"bn": obj.organisation.name_bn, "en": obj.organisation.name_en}
+
+    def get_police_division_name(self, obj: Reader) -> dict[str, str] | None:
+        d = obj.police_division
+        return {"bn": d.name_bn, "en": d.name_en} if d else None
+
+
+class TagReaderInput(serializers.Serializer[None]):
+    code = serializers.CharField(max_length=40)
+    name = serializers.CharField(max_length=120)
+    kind = serializers.ChoiceField(choices=["HANDHELD", "FIXED"])
+    organisation = serializers.UUIDField(required=False, allow_null=True)
+    police_division = serializers.UUIDField(required=False, allow_null=True)
+    ward = serializers.UUIDField(required=False, allow_null=True)
+    latitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, required=False, allow_null=True
+    )
+    longitude = serializers.DecimalField(
+        max_digits=9, decimal_places=6, required=False, allow_null=True
+    )
+    note = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+
+class TagReaderCredentialSerializer(serializers.Serializer[None]):
+    """The one answer that carries a credential: sent once, with ``Cache-Control: no-store``."""
+
+    reader = TagReaderSerializer()
+    credential = serializers.CharField()
+
+
+class TagWatchEventSerializer(serializers.ModelSerializer[WatchEvent]):
+    registration_no = serializers.CharField(source="registration.registration_no", default="")
+    plate_no_bn = serializers.CharField(source="registration.plate_no_bn", default="")
+    vehicle_id = serializers.UUIDField(source="registration.vehicle_id", default=None)
+    tag_uid = serializers.CharField(source="tag.uid", default="")
+    reader_code = serializers.CharField(source="reader.code")
+    reader_name = serializers.CharField(source="reader.name")
+    zone_code = serializers.CharField(source="zone.code", default="")
+    acted_by_name = serializers.SerializerMethodField()
+    latitude = serializers.FloatField(allow_null=True)
+    longitude = serializers.FloatField(allow_null=True)
+
+    class Meta:
+        model = WatchEvent
+        fields = [
+            "id",
+            "rule",
+            "status",
+            "registration_no",
+            "plate_no_bn",
+            "vehicle_id",
+            "tag_uid",
+            "uid",
+            "reader_code",
+            "reader_name",
+            "zone_code",
+            "latitude",
+            "longitude",
+            "first_seen_at",
+            "last_seen_at",
+            "read_count",
+            "authentic",
+            "detail",
+            "acted_by_name",
+            "acted_at",
+            "note",
+        ]
+        read_only_fields = fields
+
+    def get_acted_by_name(self, obj: WatchEvent) -> str:
+        who = obj.acted_by
+        return (who.full_name_en or who.full_name_bn or who.email) if who else ""
+
+
+class TagWatchNoteInput(serializers.Serializer[None]):
+    note = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+
+class TagWatchCaseSerializer(serializers.Serializer[None]):
+    """What the case-filing page needs to open with this vehicle already chosen."""
+
+    subject_type = serializers.CharField()
+    subject_id = serializers.UUIDField()
+    place = serializers.CharField(allow_blank=True)
+    police_division = serializers.UUIDField(allow_null=True)
+
+
+class TagReadResultSerializer(serializers.Serializer[None]):
+    """What a reader gets back: counts only, never a reason."""
+
+    received = serializers.IntegerField()
+    stored = serializers.IntegerField()
+    duplicates = serializers.IntegerField()
+    hits = serializers.IntegerField()

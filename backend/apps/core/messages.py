@@ -2665,6 +2665,67 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই চেসিসে কোনো চিপ নিবন্ধিত নেই।",
         "No chip is registered for this chassis.",
     ),
+    # ---- X13.4: UHF readers and the watch list
+    "READER_CODE_INVALID": (
+        "রিডারের কোড অন্তত তিন ও সর্বোচ্চ চল্লিশ অক্ষরের হতে হবে (অক্ষর, সংখ্যা, - ও _)।",
+        "A reader code is 3 to 40 characters: letters, digits, hyphen and underscore.",
+    ),
+    "READER_CODE_TAKEN": (
+        "এই কোডের রিডার আগেই আছে।",
+        "A reader with this code already exists.",
+    ),
+    "READER_ORG_INVALID": (
+        "রিডারের মালিক প্রতিষ্ঠান সিটি কর্পোরেশন বা পুলিশ হতে হবে।",
+        "A reader belongs to the city corporation or the police.",
+    ),
+    "READER_PIN_REQUIRED": (
+        "স্থায়ী রিডারের অবস্থান (অক্ষাংশ ও দ্রাঘিমাংশ) দিতে হবে।",
+        "A fixed reader needs its position (latitude and longitude).",
+    ),
+    "READER_PIN_INVALID": (
+        "অবস্থান বৈধ নয়: অক্ষাংশ ও দ্রাঘিমাংশ একসঙ্গে ও সীমার মধ্যে দিতে হবে।",
+        "The position is not valid: give both latitude and longitude, within range.",
+    ),
+    "READER_NOT_FOUND": (
+        "রিডার পাওয়া যায়নি।",
+        "Reader not found.",
+    ),
+    "READER_AUTH_FAILED": (
+        "রিডারকে চেনা যায়নি।",
+        "The reader could not be identified.",
+    ),
+    "READER_TIMESTAMP_OLD": (
+        "অনুরোধের সময় গ্রহণযোগ্য সীমার বাইরে। রিডারের ঘড়ি ঠিক করুন।",
+        "The request time is outside the accepted age. Check the reader's clock.",
+    ),
+    "READER_RATE_LIMITED": (
+        "রিডার খুব দ্রুত অনুরোধ পাঠাচ্ছে। একটু পরে আবার পাঠান।",
+        "The reader is sending too fast. Send again in a moment.",
+    ),
+    "READER_REPLAYED": (
+        "এই অনুরোধ আগেই গৃহীত হয়েছে।",
+        "This request was already accepted.",
+    ),
+    "READER_PAYLOAD_BAD": (
+        "অনুরোধের বিষয়বস্তু বোঝা যায়নি।",
+        "The request body is not a list of reads.",
+    ),
+    "READER_BATCH_TOO_BIG": (
+        "এক অনুরোধে অনুমোদিত সংখ্যার বেশি রিড।",
+        "The request holds more reads than allowed.",
+    ),
+    "WATCH_NOT_OPEN": (
+        "এই ঘটনা আর খোলা নেই।",
+        "This watch event is already closed.",
+    ),
+    "WATCH_NOTE_REQUIRED": (
+        "বাদ দেওয়ার কারণ লিখুন।",
+        "Give a reason for dismissing it.",
+    ),
+    "WATCH_NO_VEHICLE": (
+        "এই ঘটনার সঙ্গে কোনো গাড়ি যুক্ত নেই, তাই মামলা খোলা যায় না।",
+        "This event names no vehicle, so no case can be opened from it.",
+    ),
 }
 
 

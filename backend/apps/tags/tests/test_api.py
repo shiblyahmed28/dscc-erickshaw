@@ -152,8 +152,11 @@ def test_tags_are_found_by_uid_epc_batch_and_what_they_are_bound_to(admin, actor
     def ids(**params):
         return {r["id"] for r in admin.get(BASE + "tags/", params).json()["results"]}
 
-    assert ids(q=chips[1].uid[:10]) == {str(chips[1].pk)} | {
-        str(t.pk) for t in chips if t.uid.startswith(chips[1].uid[:10])
+    # 11 characters: a search of 10, 13 or 17 digits is refused as a NID search (rule 2), and a
+    # random hex UID can by chance be all digits
+    prefix = chips[1].uid[:11]
+    assert ids(q=prefix) == {str(chips[1].pk)} | {
+        str(t.pk) for t in chips if t.uid.startswith(prefix)
     }
     assert ids(q=str(chassis)) == {str(chips[0].pk)}
     assert ids(q=plate.epc) == {str(plate.pk)}

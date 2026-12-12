@@ -1236,6 +1236,31 @@ PERMISSIONS = (
         "Receive the allocation, install a chip on a chassis and ask for a replacement (the "
         "manufacturer's own chips only)",
     ),
+    # X13.4: the UHF readers and the police watch list
+    _p(
+        "tags.manage_readers",
+        "administration",
+        ACTION,
+        "ইউএইচএফ রিডার ব্যবস্থাপনা",
+        "Manage UHF readers",
+        "Register a handheld or fixed UHF reader, rotate its credential, disable or enable it",
+    ),
+    _p(
+        "page.watch",
+        "enforcement",
+        PAGE,
+        "নজরদারির তালিকা",
+        "Watch list",
+        "See the vehicles and tags the readers flagged, with the map, inside your area",
+    ),
+    _p(
+        "watch.manage",
+        "enforcement",
+        ACTION,
+        "নজরদারির ঘটনা নিষ্পত্তি",
+        "Act on watch events",
+        "Acknowledge or dismiss a watch event, or take it to a case",
+    ),
 )
 
 # W1.2: one permission per settings group (settings.dscc.<group>, settings.police.<group>) and one
@@ -1530,6 +1555,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "slot.manage",
             "inspection.record",
             "tags.verify",
+            "page.watch",
+            "watch.manage",
             "scan.perform",
             "violation.record",
             "page.enforcement",
@@ -1556,6 +1583,8 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "page.map",
             "page.enforcement",
             "page.vehicles",
+            "page.watch",
+            "watch.manage",
             "case.manage",
             "violation.record",
             "scan.perform",
@@ -1686,6 +1715,7 @@ DEFAULT_ROLES: tuple[RoleDef, ...] = (
             "chassis.view",
             "page.owners",
             "page.vehicles",
+            "page.watch",
             "profile.view_via_qr",
         },
     ),
@@ -1788,7 +1818,12 @@ DEFAULT_ROLES = (
         70,
         "পুলিশের ব্যবহারকারী ও রোল ব্যবস্থাপনা",
         "Manages the police users and roles",
-        set(_POLICE_OPERATIONAL | _ORG_USER_ADMIN | POLICE_SETTINGS | {"division.manage"}),
+        set(
+            _POLICE_OPERATIONAL
+            | _ORG_USER_ADMIN
+            | POLICE_SETTINGS
+            | {"division.manage", "tags.manage_readers"}
+        ),
     ),
     _role(
         "manufacturer_admin",

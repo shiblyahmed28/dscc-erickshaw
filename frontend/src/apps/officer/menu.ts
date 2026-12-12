@@ -26,6 +26,7 @@ import {
   MapPinned,
   MessageSquare,
   PackagePlus,
+  Radar,
   Upload,
   Receipt,
   Scale,
@@ -307,6 +308,15 @@ const GROUPS: GroupDefinition[] = [
         icon: TriangleAlert,
         permission: ['accident.record', 'accident.manage', 'case.view'],
         phase: 'X4.2',
+        ready: true,
+      },
+      {
+        // X13.4: the vehicles and tags the UHF readers flagged
+        key: 'watch',
+        path: '/watch',
+        icon: Radar,
+        permission: 'page.watch',
+        phase: 'X13.4',
         ready: true,
       },
       {

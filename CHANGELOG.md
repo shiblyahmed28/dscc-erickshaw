@@ -13,6 +13,30 @@ Entry template:
 ### Known gaps
 ```
 
+## [X13.4] — 2026-12-13 — UHF reader gateway and watch list
+
+### Added
+- **Reader gateway** `POST /api/v1/tags/reads/` (no login: HMAC-SHA256 per reader, 60 s window, replay refused, rate limits, counts-only answer); vendor-neutral adapter `integrations/readers` (`GenericHttpAdapter`).
+- **Reader registry** (`tags/readers.py`, tables `tags_reader`, `tags_readerbatch`, `tags_readerread`; migration `tags/0004_readers_and_watch`): handheld and fixed readers, credential shown once (no-store) and kept encrypted, rotate, disable; API `/tags/readers/`.
+- **Watch list** (`tags/watch.py`, table `tags_watchevent`): rules unknown tag, blocked tag, fake tag, registration not in force, fitness expired, unpaid fines, moved plate, clone by distance and time; merged by window; acknowledge / dismiss (note required) / open a case; scoped by zone or police division; API `/tags/watch/`.
+- **Permissions** `tags.manage_readers`, `page.watch`, `watch.manage`; **17 Police settings** (rules on/off, alert amount, windows, rates, EPC prefix).
+- **Screens:** Tags page "UHF readers" tab; "Watch list" page with map, route `/watch`, menu item; bn and en.
+- `manage.py reader_sim` (development only): `make-reader`, `send --plates / --bad`.
+- Tests: backend `tags/tests/test_readers.py`; frontend `tags/readers.test.tsx`.
+- Docs: ADR-X114, `docs/SECURITY.md`, `docs/HARDWARE.md` §9, `MANUALS.md` §32.
+
+### Changed
+- Permission count 173 → 176 in its guard test (three new permissions; not loosened). The exact permission set of `police_viewer` in `test_qr_resolve.py` gains `page.watch` (a read-only page; the role still holds no write permission); the PUBLIC allowlist of the RBAC test names `/api/v1/tags/reads/` (signed per reader, ADR-X114); `test_api.py` searches a tag by an 11-character UID prefix, because a random all-digit prefix of 10 characters was refused as a NID search (a flaky test since X13.1).
+
+### Database (migrations: tags/0004_readers_and_watch)
+- New tables `tags_reader`, `tags_readerbatch` (unique reader + signature hash), `tags_readerread`, `tags_watchevent`.
+
+### Known gaps
+- **Gaps:** no browser test of readers or the watch list (the development simulator endpoint does not drive them; backend and component tests cover the flow); "moved plate" is judged for handheld readers only and only inside one request's reads (a partner read in a later request is not matched back); the verify engine still writes one tag event per read (volume and retention follow-up); batch signatures are never pruned; vendor adapters other than the generic one are not built; the `watch.hit` notification is X13.5; the officer-app tap (M7.1) is not built.
+- **Bugs:** none open. Found while testing and fixed: the "other vehicle seen" detail ignored body tags of another vehicle.
+- **Checks:** `make ci` green (backend 4229 passed / 4 skipped, 93.91 %; frontend 995). `make e2e`: 88 passed, 2 failed, 1 skipped; the failures are `homepage-style.spec.ts` for nothi and poth (the published appearance CSS overrides the homepage's own surface colour), unrelated to this sub-phase and left open (TODO.md Follow-ups).
+- **Manual tests (pending, the human):** `reader_sim make-reader --code gate-1 --kind FIXED --lat 23.71 --lon 90.40`, then `reader_sim send --reader gate-1 --plates` and `--bad wrong_answer`; open the watch list and check lines, proof column, acknowledge, dismiss and file a case.
+
 ## [X13.3] — 2026-12-13 — Smart plates: order, bind, fit, three-way check
 
 ### Added

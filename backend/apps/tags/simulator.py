@@ -13,8 +13,12 @@ refuses it at verification (``Reason.SIMULATED_REFUSED``).
 """
 
 import hashlib
+import json
 import os
+from datetime import datetime
 from typing import Any
+
+from django.utils import timezone
 
 from apps.core import settings_store
 from apps.core.exceptions import BusinessRuleError
@@ -152,3 +156,64 @@ def read(tag: Tag, *, bad: str | None = None) -> UhfRead:
     if bad == "no_tam":
         return UhfRead(tid=tag.uid, epc=tag.epc)
     return UhfRead(tid=tag.uid, epc=tag.epc, challenge=challenge, response=answer)
+
+
+# ------------------------------------------------------------------ a reader (X13.4)
+
+
+def read_item(
+    tag: Tag,
+    *,
+    bad: str | None = None,
+    at: datetime | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
+    rssi: int = -48,
+) -> dict[str, Any]:
+    """One read as a reader sends it (the generic HTTP adapter's JSON row)."""
+    got = read(tag, bad=bad)
+    item: dict[str, Any] = {"tid": got.tid, "epc": got.epc, "rssi": rssi, "antenna": 1}
+    if got.challenge and got.response:
+        item["challenge"] = got.challenge.hex()
+        item["response"] = got.response.hex()
+    if at is not None:
+        item["time"] = at.isoformat()
+    if latitude is not None and longitude is not None:
+        item["lat"], item["lon"] = latitude, longitude
+    return item
+
+
+def signed_request(
+    reader: Any, items: list[dict[str, Any]], *, now: datetime | None = None
+) -> tuple[bytes, dict[str, str]]:
+    """The body and the headers a reader would send, signed with its credential. Development
+    only: it reads the credential back from the database."""
+    from integrations.readers import sign
+
+    from . import readers
+
+    require_enabled()
+    body = json.dumps({"reads": items}, separators=(",", ":")).encode("utf-8")
+    stamp = int((now or timezone.now()).timestamp())
+    return body, {
+        "X-Reader-Id": reader.code,
+        "X-Reader-Timestamp": str(stamp),
+        "X-Reader-Signature": sign(readers.secret_of(reader), reader.code, stamp, body),
+    }
+
+
+def send(reader: Any, items: list[dict[str, Any]], *, now: datetime | None = None) -> Any:
+    """Send the reads through the real endpoint (signature check, rules and all) without a
+    network: the request goes to the view in this process."""
+    from rest_framework.test import APIRequestFactory
+
+    from .views import ReadIngestView
+
+    body, headers = signed_request(reader, items, now=now)
+    request = APIRequestFactory().post(
+        "/api/v1/tags/reads/",
+        data=body,
+        content_type="application/json",
+        **{"HTTP_" + k.upper().replace("-", "_"): v for k, v in headers.items()},
+    )
+    return ReadIngestView.as_view()(request)

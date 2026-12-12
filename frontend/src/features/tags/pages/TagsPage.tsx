@@ -8,6 +8,7 @@ import { BatchesTab } from '../components/BatchesTab'
 import { CheckTab } from '../components/CheckTab'
 import { EventsTab } from '../components/EventsTab'
 import { PlatesTab } from '../components/PlatesTab'
+import { ReadersTab } from '../components/ReadersTab'
 import { TagsTab } from '../components/TagsTab'
 
 /** The registry of smart plates and chassis chips (X13.1): batches, tags, history, and a check. */
@@ -28,6 +29,9 @@ export default function TagsPage() {
           </Can>
           <Can perm="tags.plate_desk">
             <TabsTrigger value="plates">{t('tabs.plates')}</TabsTrigger>
+          </Can>
+          <Can perm="tags.manage_readers">
+            <TabsTrigger value="readers">{t('tabs.readers')}</TabsTrigger>
           </Can>
           <Can perm="tags.verify">
             <TabsTrigger value="check">{t('tabs.check')}</TabsTrigger>
@@ -52,6 +56,9 @@ export default function TagsPage() {
         </TabsContent>
         <TabsContent value="plates">
           <PlatesTab />
+        </TabsContent>
+        <TabsContent value="readers">
+          <ReadersTab />
         </TabsContent>
         <TabsContent value="check">
           <CheckTab />

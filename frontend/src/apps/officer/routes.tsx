@@ -133,6 +133,7 @@ const AccidentsPage = lazy(() => import('@/features/enforcement/pages/AccidentsP
 const AccidentFormPage = lazy(() => import('@/features/enforcement/pages/AccidentFormPage'))
 const AccidentDetailPage = lazy(() => import('@/features/enforcement/pages/AccidentDetailPage'))
 const FileCasePage = lazy(() => import('@/features/enforcement/pages/FileCasePage'))
+const WatchPage = lazy(() => import('@/features/tags/pages/WatchPage'))
 const LicencesPage = lazy(() => import('@/features/licences/pages/LicencesPage'))
 const LicenceProfilePage = lazy(() => import('@/features/licences/pages/LicenceProfilePage'))
 const AppointmentsPage = lazy(() => import('@/features/appointments/pages/AppointmentsPage'))
@@ -529,6 +530,8 @@ export const routes: RouteObject[] = [
       guarded('speedometers', 'page.speedometers', <SpeedometersPage />, 'nav:item.speedometers'),
       // X13.1: the registry of smart plates and chassis chips
       guarded('tags', 'tags.view', <TagsPage />, 'nav:item.tags'),
+      // X13.4: what the UHF readers flagged, for the police
+      guarded('watch', 'page.watch', <WatchPage />, 'nav:item.watch'),
       // X3.3: appointments and scored checklists
       guarded('appointments', 'page.appointments', <AppointmentsPage />, 'nav:item.appointments'),
       guarded(

@@ -156,3 +156,40 @@ class CheckLevel(models.TextChoices):
         "QR_NFC_CHIP",
         _("QR, plate NFC and chassis chip: the plate belongs to this vehicle"),
     )
+
+
+class ReaderKind(models.TextChoices):
+    """A UHF reader (X13.4): a police handheld that moves, or a fixed one at a garage, depot or road
+    point."""
+
+    HANDHELD = "HANDHELD", _("Handheld")
+    FIXED = "FIXED", _("Fixed")
+
+
+class ReaderStatus(models.TextChoices):
+    ACTIVE = "ACTIVE", _("Active")
+    DISABLED = "DISABLED", _("Disabled")
+
+
+class WatchRule(models.TextChoices):
+    """Why a read raised a watch event (X13.4). Each rule has a setting that turns it off."""
+
+    TAG_UNKNOWN = "TAG_UNKNOWN", _("A tag of ours the registry does not know")
+    TAG_BLOCKED = "TAG_BLOCKED", _("A blocked or retired tag")
+    TAG_FAKE = "TAG_FAKE", _("A tag that failed its proof")
+    REG_NOT_LIVE = "REG_NOT_LIVE", _("Registration suspended, cancelled or expired")
+    FITNESS_EXPIRED = "FITNESS_EXPIRED", _("Fitness certificate missing or expired")
+    FINES_DUE = "FINES_DUE", _("Unpaid fines over the alert amount")
+    MOVED_PLATE = "MOVED_PLATE", _("Plate read without its body tag, or with another vehicle's")
+    CLONE_DISTANCE = "CLONE_DISTANCE", _("The same tag too far away for the time between reads")
+
+
+class WatchStatus(models.TextChoices):
+    NEW = "NEW", _("New")
+    ACKNOWLEDGED = "ACKNOWLEDGED", _("Acknowledged")
+    CASE_OPENED = "CASE_OPENED", _("A case was opened")
+    DISMISSED = "DISMISSED", _("Dismissed")
+
+
+# a watch event is open until a person closes it; no read ever closes one (X13.4)
+OPEN_WATCH_STATUSES = (WatchStatus.NEW, WatchStatus.ACKNOWLEDGED)

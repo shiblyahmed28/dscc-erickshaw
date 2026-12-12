@@ -111,6 +111,7 @@ def test_police_see_every_zone_with_the_full_nid_and_cannot_edit(issued, person)
         "page.vehicles",
         "profile.view_via_qr",
         "chassis.view",  # R3.1: the chassis master is readable, never writable
+        "page.watch",  # X13.4: the watch list is a read-only page (acting needs watch.manage)
     }  # exactly: view only, no write permission of any name (X2.1: no field permissions)
     other_zone = make_zone("Z8", "খ", "KHA")
     police = person("police_viewer", scope=ScopeType.ALL)

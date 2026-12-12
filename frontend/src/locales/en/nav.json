@@ -70,7 +70,8 @@
     "manufacturerProduction": "Manufacturer production and quota",
     "smsLog": "SMS log",
     "assistantLog": "Assistant questions",
-    "tags": "Tags and chips"
+    "tags": "Tags and chips",
+    "watch": "Watch list"
   },
   "count": {
     "applicationsOpen": "Applications on the way",

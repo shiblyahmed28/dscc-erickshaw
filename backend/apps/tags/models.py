@@ -22,11 +22,15 @@ from .enums import (
     EventType,
     PlateOrderKind,
     PlateOrderStatus,
+    ReaderKind,
+    ReaderStatus,
     ReplacementStatus,
     Source,
     TagKind,
     TagStatus,
     TamperState,
+    WatchRule,
+    WatchStatus,
 )
 
 
@@ -314,3 +318,131 @@ class PlateOrder(BaseModel):
 
     def __str__(self) -> str:
         return self.order_no
+
+
+# ------------------------------------------------------------------ X13.4: UHF readers
+
+
+class Reader(BaseModel):
+    """A UHF reader that sends its reads to the system (X13.4). One HMAC credential per reader:
+    the server keeps it **encrypted** (it must recompute the signature) and shows it once, when it
+    is made or rotated. ``adapter`` names the vendor adapter (``integrations.readers``)."""
+
+    code = models.CharField(max_length=40, unique=True)  # the reader id in the signed headers
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=10, choices=ReaderKind.choices)
+    adapter = models.CharField(max_length=20, default="GENERIC_HTTP")
+    organisation = models.ForeignKey("iam.Organisation", on_delete=models.PROTECT, related_name="+")
+    police_division = models.ForeignKey(
+        "police.PoliceDivision", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    ward = models.ForeignKey(
+        "geo.Ward", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    status = models.CharField(
+        max_length=10, choices=ReaderStatus.choices, default=ReaderStatus.ACTIVE
+    )
+    secret_enc = models.BinaryField()  # ``core.pii.encrypt`` of the credential; never shown again
+    credential_rotated_at = models.DateTimeField(default=timezone.now)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        db_table = "tags_reader"
+        ordering = ["code"]
+
+    def __str__(self) -> str:
+        return f"{self.code} ({self.kind})"
+
+
+class ReaderBatch(BaseModel):
+    """One signed request from a reader. The signature of an accepted request is kept, so the same
+    request sent again inside its minute is refused (a replay) and creates nothing twice."""
+
+    reader = models.ForeignKey(Reader, on_delete=models.PROTECT, related_name="batches")
+    signature_hash = models.CharField(max_length=64)
+    received_at = models.DateTimeField(default=timezone.now)
+    read_count = models.PositiveIntegerField(default=0)
+    duplicates = models.PositiveIntegerField(default=0)  # the same tag at the same reader, again
+
+    class Meta:
+        db_table = "tags_reader_batch"
+        ordering = ["-received_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reader", "signature_hash"], name="tags_reader_batch_one_per_signature"
+            )
+        ]
+
+
+class ReaderRead(BaseModel):
+    """One tag seen by a reader. ``authenticated`` is true only when the tag answered its TAM1
+    challenge correctly; a read without proof identifies a tag but proves nothing about it."""
+
+    batch = models.ForeignKey(ReaderBatch, on_delete=models.PROTECT, related_name="reads")
+    reader = models.ForeignKey(Reader, on_delete=models.PROTECT, related_name="reads")
+    tag = models.ForeignKey(Tag, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    tid = models.CharField(max_length=48, blank=True)
+    epc = models.CharField(max_length=48, blank=True)
+    read_at = models.DateTimeField()
+    rssi = models.SmallIntegerField(null=True, blank=True)
+    antenna = models.PositiveSmallIntegerField(null=True, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    authenticated = models.BooleanField(default=False)
+    outcome = models.CharField(max_length=10)
+    reason = models.CharField(max_length=40, blank=True)
+    registration = models.ForeignKey(
+        "fleet.Registration", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        db_table = "tags_reader_read"
+        ordering = ["-read_at"]
+        indexes = [
+            models.Index(fields=["reader", "epc", "read_at"], name="tags_read_reader_epc_idx"),
+            models.Index(fields=["tag", "read_at"], name="tags_read_tag_idx"),
+        ]
+
+
+class WatchEvent(BaseModel):
+    """A read that needs a person's attention (X13.4). Repeats of the same rule on the same vehicle
+    or tag inside the dedupe window add to one event. **Only a person closes an event**: no later
+    read, authenticated or not, acknowledges, dismisses or downgrades it."""
+
+    rule = models.CharField(max_length=16, choices=WatchRule.choices)
+    status = models.CharField(max_length=12, choices=WatchStatus.choices, default=WatchStatus.NEW)
+    registration = models.ForeignKey(
+        "fleet.Registration", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    tag = models.ForeignKey(Tag, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    uid = models.CharField(max_length=48, blank=True)  # the TID or EPC read, for an unknown tag
+    reader = models.ForeignKey(Reader, on_delete=models.PROTECT, related_name="+")
+    zone = models.ForeignKey(
+        "geo.OpZone", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    police_division = models.ForeignKey(
+        "police.PoliceDivision", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    first_seen_at = models.DateTimeField()
+    last_seen_at = models.DateTimeField()
+    read_count = models.PositiveIntegerField(default=1)
+    authentic = models.BooleanField(default=False)  # at least one read proved the tag
+    detail = models.JSONField(default=dict, blank=True)  # server-made: amounts, distance, speed
+    acted_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    acted_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        db_table = "tags_watch_event"
+        ordering = ["-last_seen_at"]
+        indexes = [
+            models.Index(fields=["status", "-last_seen_at"], name="tags_watch_status_idx"),
+            models.Index(fields=["rule", "registration"], name="tags_watch_rule_reg_idx"),
+        ]

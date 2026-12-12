@@ -289,7 +289,8 @@ def test_permission_catalogue(admin):
     # + tags.view, tags.manage_batches, tags.block, tags.verify of X13.1 and settings.dscc.tags
     # + tags.allocate and tags.install of X13.2 (the manufacturers' chassis chips)
     # + tags.plate_desk of X13.3 (the smart plate desk)
-    assert len(body) == 173 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # + tags.manage_readers, page.watch and watch.manage of X13.4 (UHF readers, watch list)
+    assert len(body) == 176 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

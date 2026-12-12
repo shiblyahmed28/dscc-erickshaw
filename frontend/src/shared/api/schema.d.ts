@@ -10062,6 +10062,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tags/readers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The reader registry (``tags.manage_readers``): make a reader (its credential is shown once),
+         *     rotate the credential, disable or enable it. A user sees the readers of their own
+         *     organisation; the super administrator sees all.
+         */
+        get: operations["tags_readers_list"];
+        put?: never;
+        /**
+         * @description The reader registry (``tags.manage_readers``): make a reader (its credential is shown once),
+         *     rotate the credential, disable or enable it. A user sees the readers of their own
+         *     organisation; the super administrator sees all.
+         */
+        post: operations["tags_readers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/readers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The reader registry (``tags.manage_readers``): make a reader (its credential is shown once),
+         *     rotate the credential, disable or enable it. A user sees the readers of their own
+         *     organisation; the super administrator sees all.
+         */
+        get: operations["tags_readers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/readers/{id}/disable/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The reader registry (``tags.manage_readers``): make a reader (its credential is shown once),
+         *     rotate the credential, disable or enable it. A user sees the readers of their own
+         *     organisation; the super administrator sees all.
+         */
+        post: operations["tags_readers_disable_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/readers/{id}/enable/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The reader registry (``tags.manage_readers``): make a reader (its credential is shown once),
+         *     rotate the credential, disable or enable it. A user sees the readers of their own
+         *     organisation; the super administrator sees all.
+         */
+        post: operations["tags_readers_enable_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/readers/{id}/rotate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The reader registry (``tags.manage_readers``): make a reader (its credential is shown once),
+         *     rotate the credential, disable or enable it. A user sees the readers of their own
+         *     organisation; the super administrator sees all.
+         */
+        post: operations["tags_readers_rotate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/reads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Signed with X-Reader-Id, X-Reader-Timestamp and X-Reader-Signature. */
+        post: operations["tags_reads_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tags/replacements/": {
         parameters: {
             query?: never;
@@ -10250,6 +10377,106 @@ export interface paths {
         put?: never;
         /** @description ``POST {tid?, epc?, challenge?, response?, reader?, ...}``: check one UHF read. */
         post: operations["tags_verify_uhf_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/watch/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The police watch list (``page.watch``), inside the user's own area. Acknowledging,
+         *     dismissing and opening a case need ``watch.manage``; nothing but a person closes an event.
+         */
+        get: operations["tags_watch_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/watch/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The police watch list (``page.watch``), inside the user's own area. Acknowledging,
+         *     dismissing and opening a case need ``watch.manage``; nothing but a person closes an event.
+         */
+        get: operations["tags_watch_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/watch/{id}/acknowledge/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The police watch list (``page.watch``), inside the user's own area. Acknowledging,
+         *     dismissing and opening a case need ``watch.manage``; nothing but a person closes an event.
+         */
+        post: operations["tags_watch_acknowledge_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/watch/{id}/dismiss/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The police watch list (``page.watch``), inside the user's own area. Acknowledging,
+         *     dismissing and opening a case need ``watch.manage``; nothing but a person closes an event.
+         */
+        post: operations["tags_watch_dismiss_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tags/watch/{id}/open-case/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The police watch list (``page.watch``), inside the user's own area. Acknowledging,
+         *     dismissing and opening a case need ``watch.manage``; nothing but a person closes an event.
+         */
+        post: operations["tags_watch_open_case_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15959,6 +16186,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["TagPlateOrder"][];
         };
+        PaginatedTagReaderList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TagReader"][];
+        };
         PaginatedTagRecordList: {
             /** @example 123 */
             count: number;
@@ -15988,6 +16230,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["TagReplacement"][];
+        };
+        PaginatedTagWatchEventList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["TagWatchEvent"][];
         };
         PaginatedUserAdminList: {
             /** @example 123 */
@@ -17978,6 +18235,18 @@ export interface components {
             gazette_ref: string;
             reason: string;
         };
+        /**
+         * @description * `TAG_UNKNOWN` - A tag of ours the registry does not know
+         *     * `TAG_BLOCKED` - A blocked or retired tag
+         *     * `TAG_FAKE` - A tag that failed its proof
+         *     * `REG_NOT_LIVE` - Registration suspended, cancelled or expired
+         *     * `FITNESS_EXPIRED` - Fitness certificate missing or expired
+         *     * `FINES_DUE` - Unpaid fines over the alert amount
+         *     * `MOVED_PLATE` - Plate read without its body tag, or with another vehicle's
+         *     * `CLONE_DISTANCE` - The same tag too far away for the time between reads
+         * @enum {string}
+         */
+        RuleEnum: "TAG_UNKNOWN" | "TAG_BLOCKED" | "TAG_FAKE" | "REG_NOT_LIVE" | "FITNESS_EXPIRED" | "FINES_DUE" | "MOVED_PLATE" | "CLONE_DISTANCE";
         RuleVersion: {
             /** Format: uuid */
             readonly id: string;
@@ -18836,6 +19105,86 @@ export interface components {
          * @enum {string}
          */
         TagPlateOrderStatusEnum: "ORDERED" | "BOUND" | "FITTED" | "CANCELLED";
+        /** @description What a reader gets back: counts only, never a reason. */
+        TagReadResult: {
+            received: number;
+            stored: number;
+            duplicates: number;
+            hits: number;
+        };
+        /** @description A reader. The credential is never part of it. */
+        TagReader: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly name: string;
+            readonly kind: components["schemas"]["TagReaderKindEnum"];
+            readonly adapter: string;
+            /** Format: uuid */
+            readonly organisation: string;
+            readonly organisation_name: {
+                [key: string]: string;
+            };
+            /** Format: uuid */
+            readonly police_division: string | null;
+            readonly police_division_name: {
+                [key: string]: string;
+            } | null;
+            /** Format: uuid */
+            readonly ward: string | null;
+            /** Format: decimal */
+            readonly latitude: string | null;
+            /** Format: decimal */
+            readonly longitude: string | null;
+            readonly status: components["schemas"]["TagReaderStatusEnum"];
+            /** Format: date-time */
+            readonly last_seen_at: string | null;
+            /** Format: date-time */
+            readonly credential_rotated_at: string;
+            readonly note: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description The one answer that carries a credential: sent once, with ``Cache-Control: no-store``. */
+        TagReaderCredential: {
+            reader: components["schemas"]["TagReader"];
+            credential: string;
+        };
+        TagReaderInput: {
+            code: string;
+            name: string;
+            kind: components["schemas"]["TagReaderInputKindEnum"];
+            /** Format: uuid */
+            organisation?: string | null;
+            /** Format: uuid */
+            police_division?: string | null;
+            /** Format: uuid */
+            ward?: string | null;
+            /** Format: decimal */
+            latitude?: string | null;
+            /** Format: decimal */
+            longitude?: string | null;
+            /** @default  */
+            note: string;
+        };
+        /**
+         * @description * `HANDHELD` - HANDHELD
+         *     * `FIXED` - FIXED
+         * @enum {string}
+         */
+        TagReaderInputKindEnum: "HANDHELD" | "FIXED";
+        /**
+         * @description * `HANDHELD` - Handheld
+         *     * `FIXED` - Fixed
+         * @enum {string}
+         */
+        TagReaderKindEnum: "HANDHELD" | "FIXED";
+        /**
+         * @description * `ACTIVE` - Active
+         *     * `DISABLED` - Disabled
+         * @enum {string}
+         */
+        TagReaderStatusEnum: "ACTIVE" | "DISABLED";
         TagReasonInput: {
             reason: string;
         };
@@ -18967,6 +19316,61 @@ export interface components {
             response?: string;
             /** @default  */
             reader: string;
+        };
+        /** @description What the case-filing page needs to open with this vehicle already chosen. */
+        TagWatchCase: {
+            subject_type: string;
+            /** Format: uuid */
+            subject_id: string;
+            place: string;
+            /** Format: uuid */
+            police_division: string | null;
+        };
+        TagWatchEvent: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly rule: components["schemas"]["RuleEnum"];
+            readonly status: components["schemas"]["TagWatchEventStatusEnum"];
+            /** @default  */
+            registration_no: string;
+            /** @default  */
+            plate_no_bn: string;
+            /** Format: uuid */
+            vehicle_id?: string;
+            /** @default  */
+            tag_uid: string;
+            readonly uid: string;
+            reader_code: string;
+            reader_name: string;
+            /** @default  */
+            zone_code: string;
+            /** Format: double */
+            latitude: number | null;
+            /** Format: double */
+            longitude: number | null;
+            /** Format: date-time */
+            readonly first_seen_at: string;
+            /** Format: date-time */
+            readonly last_seen_at: string;
+            readonly read_count: number;
+            readonly authentic: boolean;
+            readonly detail: unknown;
+            readonly acted_by_name: string;
+            /** Format: date-time */
+            readonly acted_at: string | null;
+            readonly note: string;
+        };
+        /**
+         * @description * `NEW` - New
+         *     * `ACKNOWLEDGED` - Acknowledged
+         *     * `CASE_OPENED` - A case was opened
+         *     * `DISMISSED` - Dismissed
+         * @enum {string}
+         */
+        TagWatchEventStatusEnum: "NEW" | "ACKNOWLEDGED" | "CASE_OPENED" | "DISMISSED";
+        TagWatchNoteInput: {
+            /** @default  */
+            note: string;
         };
         /**
          * @description * `CLOSED` - Closed
@@ -37018,6 +37422,172 @@ export interface operations {
             };
         };
     };
+    tags_readers_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTagReaderList"];
+                };
+            };
+        };
+    };
+    tags_readers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagReaderInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagReaderInput"];
+                "multipart/form-data": components["schemas"]["TagReaderInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReaderCredential"];
+                };
+            };
+        };
+    };
+    tags_readers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this reader. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReader"];
+                };
+            };
+        };
+    };
+    tags_readers_disable_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this reader. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReader"];
+                };
+            };
+        };
+    };
+    tags_readers_enable_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this reader. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReader"];
+                };
+            };
+        };
+    };
+    tags_readers_rotate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this reader. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReaderCredential"];
+                };
+            };
+        };
+    };
+    tags_reads_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagReadResult"];
+                };
+            };
+        };
+    };
     tags_replacements_list: {
         parameters: {
             query?: {
@@ -37302,6 +37872,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagCheck"];
+                };
+            };
+        };
+    };
+    tags_watch_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedTagWatchEventList"];
+                };
+            };
+        };
+    };
+    tags_watch_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this watch event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagWatchEvent"];
+                };
+            };
+        };
+    };
+    tags_watch_acknowledge_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this watch event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TagWatchNoteInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagWatchNoteInput"];
+                "multipart/form-data": components["schemas"]["TagWatchNoteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagWatchEvent"];
+                };
+            };
+        };
+    };
+    tags_watch_dismiss_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this watch event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TagWatchNoteInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagWatchNoteInput"];
+                "multipart/form-data": components["schemas"]["TagWatchNoteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagWatchEvent"];
+                };
+            };
+        };
+    };
+    tags_watch_open_case_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this watch event. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TagWatchNoteInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagWatchNoteInput"];
+                "multipart/form-data": components["schemas"]["TagWatchNoteInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagWatchCase"];
                 };
             };
         };

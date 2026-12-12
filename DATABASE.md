@@ -434,7 +434,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-146 managed tables in 18 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+150 managed tables in 18 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### assistant
 
@@ -652,7 +652,11 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `tags_chipreplacement` | ChipReplacement | line_id → tags_chipallocationline, old_tag_id → tags_tag, new_tag_id → tags_tag, reason, status, requested_by_id → iam_user, decided_by_id → iam_user, decided_at, decision_note | tags_replacement_one_open_per_tag |
 | `tags_event` | TagEvent | tag_id → tags_tag, uid, type, source, actor_id → iam_user, at, place, reason, authentic, counter, tamper, flags, context, data | — |
 | `tags_plateorder` | PlateOrder | order_no, registration_id → fleet_registration, kind, status, qr_token, nfc_tag_id → tags_tag, uhf_tag_id → tags_tag, body_tag_id → tags_tag, note, print_file_id → core_file, bound_at, bound_by_id → iam_user, fitted_at, fitted_by_id → iam_user, fit_photo_id → core_file, fit_check | tags_plate_order_one_open_per_registration, tags_plate_order_one_new_per_registration |
+| `tags_reader` | Reader | code, name, kind, adapter, organisation_id → iam_organisation, police_division_id → police_policedivision, ward_id → geo_ward, latitude, longitude, status, secret_enc, credential_rotated_at, last_seen_at, note | — |
+| `tags_reader_batch` | ReaderBatch | reader_id → tags_reader, signature_hash, received_at, read_count, duplicates | tags_reader_batch_one_per_signature |
+| `tags_reader_read` | ReaderRead | batch_id → tags_reader_batch, reader_id → tags_reader, tag_id → tags_tag, tid, epc, read_at, rssi, antenna, latitude, longitude, authenticated, outcome, reason, registration_id → fleet_registration | — |
 | `tags_tag` | Tag | batch_id → tags_batch, kind, uid, epc, status, status_before_block, last_counter, last_challenge, tamper_state, bound_type, bound_id, bound_at, last_seen_at, sim_counter | tags_tag_bound_both_or_none, tags_tag_one_live_per_object |
+| `tags_watch_event` | WatchEvent | rule, status, registration_id → fleet_registration, tag_id → tags_tag, uid, reader_id → tags_reader, zone_id → geo_opzone, police_division_id → police_policedivision, latitude, longitude, first_seen_at, last_seen_at, read_count, authentic, detail, acted_by_id → iam_user, acted_at, note | — |
 
 ### workflow
 
@@ -799,11 +803,15 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | tags | Outcome | PASS, FAIL, IDENTIFIED |
 | tags | PlateOrderKind | NEW, REPLACEMENT |
 | tags | PlateOrderStatus | ORDERED, BOUND, FITTED, CANCELLED |
+| tags | ReaderKind | HANDHELD, FIXED |
+| tags | ReaderStatus | ACTIVE, DISABLED |
 | tags | ReplacementStatus | REQUESTED, APPROVED, REJECTED |
 | tags | Source | NFC, UHF, ADMIN |
 | tags | TagKind | CHASSIS_CHIP, PLATE_NFC, PLATE_UHF, BODY_UHF |
 | tags | TagStatus | BLANK, PERSONALISED, ISSUED, INSTALLED, BOUND, BLOCKED, RETIRED |
 | tags | TamperState | CLOSED, OPEN, UNKNOWN |
+| tags | WatchRule | TAG_UNKNOWN, TAG_BLOCKED, TAG_FAKE, REG_NOT_LIVE, FITNESS_EXPIRED, FINES_DUE, MOVED_PLATE, CLONE_DISTANCE |
+| tags | WatchStatus | NEW, ACKNOWLEDGED, CASE_OPENED, DISMISSED |
 | workflow | AppealDecision | UPHELD, OVERTURNED |
 | workflow | AppealSubject | APPLICATION, CASE |
 | workflow | ApplicationKind | NEW_REGISTRATION, FITNESS_RENEWAL, RENEWAL_FEE, OWNER_CHANGE, VEHICLE_CHANGE, TRANSFER, DRIVER_CHANGE, DRIVER_LICENCE, DUPLICATE_PLATE, DUPLICATE_BLUE_BOOK, CANCEL, MANUFACTURER_LICENCE, MODEL_APPROVAL, DRIVING_LICENCE, GARAGE_LICENCE, LICENCE_RENEWAL |

@@ -9,6 +9,7 @@ is in ``services`` and audited.
 
 from typing import Any
 
+from django.db.models import Q
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -21,10 +22,11 @@ from rest_framework.views import APIView
 
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
+from apps.iam.throttles import _RateInSeconds
 
-from . import chips, keys, plates, selectors, services, supplier, verification
-from .enums import TagKind
-from .models import ChipAllocation, ChipReplacement, PlateOrder, Tag, TagBatch
+from . import chips, keys, plates, readers, selectors, services, supplier, verification, watch
+from .enums import OPEN_WATCH_STATUSES, TagKind
+from .models import ChipAllocation, ChipReplacement, PlateOrder, Reader, Tag, TagBatch, WatchEvent
 from .serializers import (
     TagAllocationInput,
     TagAllocationListSerializer,
@@ -44,6 +46,10 @@ from .serializers import (
     TagPlateFitInput,
     TagPlateOrderInput,
     TagPlateOrderSerializer,
+    TagReaderCredentialSerializer,
+    TagReaderInput,
+    TagReaderSerializer,
+    TagReadResultSerializer,
     TagReasonInput,
     TagRecordSerializer,
     TagReplacementDecisionInput,
@@ -53,6 +59,9 @@ from .serializers import (
     TagUrlInput,
     TagVerifyNfcInput,
     TagVerifyUhfInput,
+    TagWatchCaseSerializer,
+    TagWatchEventSerializer,
+    TagWatchNoteInput,
 )
 
 VIEW = "tags.view"
@@ -63,6 +72,17 @@ ALLOCATE = "tags.allocate"
 INSTALL = "tags.install"
 PLATE_DESK = "tags.plate_desk"
 MAX_MANIFEST_BYTES = 8 * 1024 * 1024
+
+
+class ReaderIPThrottle(_RateInSeconds):
+    """Requests with no valid reader behind them cost the server a signature check: 600 a minute
+    per address (a reader's own limit is the ``READER_RATE_PER_MINUTE`` setting)."""
+
+    scope = "reader_ip"
+    rate = "600/60"
+
+    def get_cache_key(self, request: Any, view: Any) -> str | None:
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
 
 
 class OptionsView(APIView):
@@ -707,3 +727,206 @@ class OldPlateView(APIView):
             for r in qs[:500]
         ]
         return Response(rows)
+
+
+# ---------------------------------------------------------------- X13.4: readers and watch
+
+MANAGE_READERS = "tags.manage_readers"
+WATCH_PAGE = "page.watch"
+WATCH_MANAGE = "watch.manage"
+
+
+class ReadIngestView(APIView):
+    """``POST /tags/reads/``: a reader sends what it saw. No user signs in: the request is signed
+    with the reader's own credential (HMAC, a timestamp no older than ``READER_MAX_AGE_SECONDS``).
+    The answer holds counts only, never a reason, so a reader learns nothing about a tag."""
+
+    authentication_classes: list[Any] = []
+    permission_classes: list[Any] = []
+    parser_classes = [JSONParser]
+    throttle_classes = [ReaderIPThrottle]
+
+    @extend_schema(
+        request=OpenApiTypes.OBJECT,
+        responses={202: TagReadResultSerializer},
+        description="Signed with X-Reader-Id, X-Reader-Timestamp and X-Reader-Signature.",
+    )
+    def post(self, request: Request) -> Response:
+        body = request.body
+        reader, adapter, signature = readers.authenticate(
+            code=request.headers.get("X-Reader-Id", ""), headers=request.headers, body=body
+        )
+        readers.enforce_rate(reader)
+        reads = readers.parse(adapter, body)
+        result = readers.ingest(reader=reader, reads=reads, signature=signature)
+        return Response(result, status=status.HTTP_202_ACCEPTED)
+
+
+class ReaderViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """The reader registry (``tags.manage_readers``): make a reader (its credential is shown once),
+    rotate the credential, disable or enable it. A user sees the readers of their own
+    organisation; the super administrator sees all."""
+
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": MANAGE_READERS,
+        "retrieve": MANAGE_READERS,
+        "create": MANAGE_READERS,
+        "rotate": MANAGE_READERS,
+        "disable": MANAGE_READERS,
+        "enable": MANAGE_READERS,
+    }
+    serializer_class = TagReaderSerializer
+
+    def get_queryset(self) -> Any:
+        from apps.iam import selectors as iam_selectors
+
+        if getattr(self, "swagger_fake_view", False):
+            return Reader.objects.none()
+        qs = Reader.objects.select_related("organisation", "police_division")
+        user: Any = self.request.user
+        if not iam_selectors.is_super_admin(user):
+            qs = (
+                qs.filter(organisation_id=user.organisation_id)
+                if user.organisation_id
+                else qs.none()
+            )
+        return qs
+
+    @extend_schema(request=TagReaderInput, responses={201: TagReaderCredentialSerializer})
+    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        from apps.geo.models import Ward
+        from apps.iam.models import Organisation
+        from apps.police.models import PoliceDivision
+
+        data = TagReaderInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        d = data.validated_data
+
+        def pick(model: Any, key: str) -> Any:
+            if not d.get(key):
+                return None
+            found = model.objects.filter(pk=d[key]).first()
+            if found is None:
+                raise BusinessRuleError("NOT_FOUND", "পাওয়া যায়নি।", "Not found.", status=404)
+            return found
+
+        organisation = pick(Organisation, "organisation") or getattr(
+            request.user, "organisation", None
+        )
+        if organisation is None:
+            raise BusinessRuleError.from_code("READER_ORG_INVALID")
+        reader, credential = readers.create_reader(
+            actor=request.user,
+            code=d["code"],
+            name=d["name"],
+            kind=d["kind"],
+            organisation=organisation,
+            police_division=pick(PoliceDivision, "police_division"),
+            ward=pick(Ward, "ward"),
+            latitude=d.get("latitude"),
+            longitude=d.get("longitude"),
+            note=d.get("note", ""),
+        )
+        return self._with_credential(reader, credential, status.HTTP_201_CREATED)
+
+    def _with_credential(self, reader: Reader, credential: str, code: int) -> Response:
+        reader = self.get_queryset().get(pk=reader.pk)
+        response = Response(
+            {"reader": TagReaderSerializer(reader).data, "credential": credential}, status=code
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+
+    @extend_schema(request=None, responses={200: TagReaderCredentialSerializer})
+    @action(detail=True, methods=["post"], url_path="rotate")
+    def rotate(self, request: Request, pk: Any = None) -> Response:
+        reader, credential = readers.rotate_credential(actor=request.user, reader=self.get_object())
+        return self._with_credential(reader, credential, status.HTTP_200_OK)
+
+    @extend_schema(request=None, responses={200: TagReaderSerializer})
+    @action(detail=True, methods=["post"], url_path="disable")
+    def disable(self, request: Request, pk: Any = None) -> Response:
+        done = readers.set_status(actor=request.user, reader=self.get_object(), status="DISABLED")
+        return Response(TagReaderSerializer(self.get_queryset().get(pk=done.pk)).data)
+
+    @extend_schema(request=None, responses={200: TagReaderSerializer})
+    @action(detail=True, methods=["post"], url_path="enable")
+    def enable(self, request: Request, pk: Any = None) -> Response:
+        done = readers.set_status(actor=request.user, reader=self.get_object(), status="ACTIVE")
+        return Response(TagReaderSerializer(self.get_queryset().get(pk=done.pk)).data)
+
+
+class WatchEventViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    """The police watch list (``page.watch``), inside the user's own area. Acknowledging,
+    dismissing and opening a case need ``watch.manage``; nothing but a person closes an event."""
+
+    permission_classes = [HasPermission]
+    permission_map = {
+        "list": WATCH_PAGE,
+        "retrieve": WATCH_PAGE,
+        "acknowledge": WATCH_MANAGE,
+        "dismiss": WATCH_MANAGE,
+        "open_case": WATCH_MANAGE,
+    }
+    serializer_class = TagWatchEventSerializer
+
+    def get_queryset(self) -> Any:
+        if getattr(self, "swagger_fake_view", False):
+            return WatchEvent.objects.none()
+        qs = watch.scoped_events(self.request.user).select_related("acted_by")
+        p = self.request.query_params
+        if p.get("status") == "open":
+            qs = qs.filter(status__in=OPEN_WATCH_STATUSES)
+        elif p.get("status"):
+            qs = qs.filter(status=p["status"])
+        if p.get("rule"):
+            qs = qs.filter(rule=p["rule"])
+        if p.get("q"):
+            q = p["q"][:40]
+            qs = qs.filter(
+                Q(registration__registration_no__icontains=q)
+                | Q(uid__icontains=q)
+                | Q(tag__uid__icontains=q)
+            )
+        return qs.order_by("-last_seen_at")
+
+    @extend_schema(request=TagWatchNoteInput, responses={200: TagWatchEventSerializer})
+    @action(detail=True, methods=["post"], url_path="acknowledge")
+    def acknowledge(self, request: Request, pk: Any = None) -> Response:
+        note = TagWatchNoteInput(data=request.data)
+        note.is_valid(raise_exception=True)
+        done = watch.acknowledge(
+            actor=request.user, event=self.get_object(), note=note.validated_data["note"]
+        )
+        return Response(TagWatchEventSerializer(self.get_queryset().get(pk=done.pk)).data)
+
+    @extend_schema(request=TagWatchNoteInput, responses={200: TagWatchEventSerializer})
+    @action(detail=True, methods=["post"], url_path="dismiss")
+    def dismiss(self, request: Request, pk: Any = None) -> Response:
+        note = TagWatchNoteInput(data=request.data)
+        note.is_valid(raise_exception=True)
+        done = watch.dismiss(
+            actor=request.user, event=self.get_object(), note=note.validated_data["note"]
+        )
+        return Response(TagWatchEventSerializer(self.get_queryset().get(pk=done.pk)).data)
+
+    @extend_schema(request=TagWatchNoteInput, responses={200: TagWatchCaseSerializer})
+    @action(detail=True, methods=["post"], url_path="open-case")
+    def open_case(self, request: Request, pk: Any = None) -> Response:
+        note = TagWatchNoteInput(data=request.data)
+        note.is_valid(raise_exception=True)
+        return Response(
+            watch.open_case(
+                actor=request.user, event=self.get_object(), note=note.validated_data["note"]
+            )
+        )

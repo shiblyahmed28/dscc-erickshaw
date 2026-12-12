@@ -70,7 +70,8 @@
     "manufacturerProduction": "প্রস্তুতকারকের উৎপাদন ও কোটা",
     "smsLog": "এসএমএস লগ",
     "assistantLog": "সহকারীর প্রশ্ন",
-    "tags": "ট্যাগ ও চিপ"
+    "tags": "ট্যাগ ও চিপ",
+    "watch": "নজরদারির তালিকা"
   },
   "count": {
     "applicationsOpen": "চলমান আবেদন",

@@ -122,6 +122,9 @@ TRANSACTIONAL_MODELS = (
     notify.Message,
     notify.SmsMessage,  # X8.2: the SMS outbox points at the event log and at the people
     tags.PlateOrder,  # X13.3: points at registrations and files; its tags are retired below
+    tags.WatchEvent,  # X13.4: what the readers flagged (points at registrations and tags)
+    tags.ReaderRead,  # X13.4: every read (the readers themselves are configuration and stay)
+    tags.ReaderBatch,
     ops.RegistrationLastSeen,
     ops.FieldScan,
     core.File,

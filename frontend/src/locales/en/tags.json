@@ -7,7 +7,8 @@
     "events": "History",
     "check": "Check a tap",
     "allocations": "Chip allocations",
-    "plates": "Smart plates"
+    "plates": "Smart plates",
+    "readers": "UHF readers"
   },
   "kind": {
     "CHASSIS_CHIP": "Chassis chip (NFC)",
@@ -345,6 +346,73 @@
       "zone": "Zone",
       "since": "Registered",
       "due": "Deadline"
+    }
+  },
+  "readers": {
+    "add": "Register a reader",
+    "addHelp": "One credential per reader. It is shown once, when the reader is made or its credential is rotated. A fixed reader needs its position.",
+    "code": "Reader code",
+    "name": "Name",
+    "kind": "Type",
+    "lat": "Latitude",
+    "lon": "Longitude",
+    "create": "Register",
+    "status": "Status",
+    "lastSeen": "Last read",
+    "rotate": "New credential",
+    "disable": "Disable",
+    "enable": "Enable",
+    "none": "No readers yet",
+    "credentialTitle": "Credential of reader {{code}}",
+    "credentialHelp": "Copy it into the reader now. It cannot be shown again; if it is lost, make a new one (the old one stops working).",
+    "credentialDone": "I have copied it",
+    "kinds": {
+      "HANDHELD": "Handheld",
+      "FIXED": "Fixed"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "DISABLED": "Disabled"
+    }
+  },
+  "watch": {
+    "title": "Watch list",
+    "subtitle": "What the UHF readers flagged in your area. Only a person closes an event.",
+    "map": "Map of flagged reads",
+    "none": "Nothing flagged",
+    "search": "Search by number or tag",
+    "acknowledge": "Acknowledge",
+    "dismiss": "Dismiss",
+    "dismissReason": "Why it is dismissed",
+    "fileCase": "File a case",
+    "proven": "Proven",
+    "unproven": "Not proven (read only)",
+    "cols": {
+      "rule": "Reason",
+      "vehicle": "Vehicle or tag",
+      "where": "Reader",
+      "when": "Last seen",
+      "reads": "Reads",
+      "proof": "Proof",
+      "status": "Status"
+    },
+    "statuses": {
+      "open": "Open",
+      "any": "Any",
+      "NEW": "New",
+      "ACKNOWLEDGED": "Acknowledged",
+      "CASE_OPENED": "Case opened",
+      "DISMISSED": "Dismissed"
+    },
+    "rules": {
+      "TAG_UNKNOWN": "Tag unknown to the registry",
+      "TAG_BLOCKED": "Blocked tag",
+      "TAG_FAKE": "Tag failed its proof",
+      "REG_NOT_LIVE": "Registration not in force",
+      "FITNESS_EXPIRED": "Fitness expired",
+      "FINES_DUE": "Unpaid fines",
+      "MOVED_PLATE": "Plate without its body tag",
+      "CLONE_DISTANCE": "Same tag too far apart"
     }
   }
 }

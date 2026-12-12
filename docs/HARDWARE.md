@@ -68,3 +68,14 @@ Housing of the plate chip, the plate material, the reader model and the exact UH
 3. **Fitting.** Fit the plate, then "Fit and check": QR, NFC tap, the chassis chip tap if the chassis has a chip, and a photo of the fitted plate. All must agree; otherwise the plate stays "Bound" and the CRO is alerted. The handover of the vehicle waits for this check.
 4. **Old plates.** The list of registrations without a chipped plate (oldest first), with the deadline flag from "Smart plate deadline". A lost or damaged plate: the duplicate plate flow blocks the old tags and orders new ones.
 5. **A QR alone** proves nothing about the plate: the check always says "RFID was not checked" at that level.
+
+## 9. UHF readers (X13.4)
+
+The system is vendor-neutral: any reader that can send an HTTPS request, or sits behind a small gateway that does, can be used. Nothing here names a make.
+
+1. **Reader class.** EPC Gen2 v2 (ISO/IEC 18000-63) readers that can run the **TAM1 authentication** command and read the TID, because the plate and body tags are UCODE DNA (the X13.1 proof needs the reader or its gateway to send the challenge and carry back the tag's answer). A reader that can only read EPC and TID still works, but every read is "not proven" on the watch list.
+2. **Two kinds.** *Handheld* (an officer's patrol, a mobile phone or rugged terminal with a GPS fix sent with each read) and *Fixed* (a garage gate or a road checkpoint; its latitude and longitude are entered when it is registered, because a fixed reader has no GPS of its own).
+3. **Network.** HTTPS to the API (`POST /api/v1/tags/reads/`), with the three signing headers. The reader's clock must be right to within a minute (use NTP); a request older than the allowed age is refused. A reader that is offline may keep its reads and send them later (each batch is signed when it is sent, and every read carries its own time).
+4. **Power and housing.** A fixed reader needs mains or a protected battery, a weatherproof housing and an antenna that covers one lane; mount it where the plate passes at no more than the speed of the setting for that site.
+5. **Installation and calibration.** Register the reader, copy its credential into it once, then walk a test tag past it at the real distance and angle and set the read power so one plate is read once per pass and the next lane's plates are not. Check the watch list: a test tag must show as "proven".
+6. **Replacement.** A broken or stolen reader is disabled in the registry; its replacement gets a new credential.

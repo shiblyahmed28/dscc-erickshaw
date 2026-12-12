@@ -711,7 +711,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-749 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+761 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -1511,6 +1511,13 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/tags/portal/allocations/{pk}/` | GET | `tags.install` |
 | `/api/v1/tags/portal/allocations/{pk}/pdf/` | GET | `tags.install` |
 | `/api/v1/tags/portal/allocations/{pk}/receive/` | POST | `tags.install` |
+| `/api/v1/tags/readers/` | GET | `tags.manage_readers` |
+| `/api/v1/tags/readers/` | POST | `tags.manage_readers` |
+| `/api/v1/tags/readers/{pk}/` | GET | `tags.manage_readers` |
+| `/api/v1/tags/readers/{pk}/disable/` | POST | `tags.manage_readers` |
+| `/api/v1/tags/readers/{pk}/enable/` | POST | `tags.manage_readers` |
+| `/api/v1/tags/readers/{pk}/rotate/` | POST | `tags.manage_readers` |
+| `/api/v1/tags/reads/` | POST | public |
 | `/api/v1/tags/replacements/` | GET | `tags.allocate` |
 | `/api/v1/tags/replacements/{pk}/` | GET | `tags.allocate` |
 | `/api/v1/tags/replacements/{pk}/decide/` | POST | `tags.allocate` |
@@ -1522,6 +1529,11 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/tags/vehicles/{pk}/chip-check/` | POST | `tags.verify` |
 | `/api/v1/tags/verify/nfc/` | POST | `tags.verify` |
 | `/api/v1/tags/verify/uhf/` | POST | `tags.verify` |
+| `/api/v1/tags/watch/` | GET | `page.watch` |
+| `/api/v1/tags/watch/{pk}/` | GET | `page.watch` |
+| `/api/v1/tags/watch/{pk}/acknowledge/` | POST | `watch.manage` |
+| `/api/v1/tags/watch/{pk}/dismiss/` | POST | `watch.manage` |
+| `/api/v1/tags/watch/{pk}/open-case/` | POST | `watch.manage` |
 
 ### workflow
 

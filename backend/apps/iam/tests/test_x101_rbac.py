@@ -54,6 +54,7 @@ PUBLIC = {
     "/api/v1/public/zones/",
     "/api/v1/assistant/citizen/message/",  # the citizen help chat: a visitor gets public answers
     # only, a signed-in citizen their own records, staff are refused (X10.5, X14)
+    "/api/v1/tags/reads/",  # UHF readers: no login, one HMAC credential per reader (ADR-X114)
     "/api/v1/mobile/health/",  # "Test connection" of the app: says only that it is up (M0.3)
 }
 SIGNED_IN = {

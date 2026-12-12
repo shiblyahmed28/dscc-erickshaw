@@ -24,6 +24,12 @@ export type PlateCheck = S['TagPlateCheck']
 export type PlateCheckInput = S['TagPlateCheckInput']
 export type OldPlate = S['TagOldPlate']
 export type PlateBindInput = S['TagPlateBindInput']
+// X13.4: UHF readers and the watch list
+export type Reader = S['TagReader']
+export type ReaderCredential = S['TagReaderCredential']
+export type ReaderInput = S['TagReaderInput']
+export type WatchEvent = S['TagWatchEvent']
+export type WatchCase = S['TagWatchCase']
 
 export interface Paged<T> {
   count: number
@@ -250,6 +256,79 @@ export function usePlateActions() {
     check: useMutation({
       mutationFn: (body: PlateCheckInput) =>
         apiFetch<PlateCheck>(`${ROOT}/plates/check/`, { method: 'POST', body }),
+    }),
+  }
+}
+
+// ---------------------------------------------------------------- X13.4: readers and the watch list
+
+export function useReaders() {
+  return useQuery({
+    queryKey: ['tags', 'readers'],
+    queryFn: () => apiFetch<Paged<Reader>>(`${ROOT}/readers/?page_size=100`),
+  })
+}
+
+export function useReaderActions() {
+  const qc = useQueryClient()
+  const done = () => qc.invalidateQueries({ queryKey: ['tags', 'readers'] })
+  return {
+    create: useMutation({
+      mutationFn: (body: ReaderInput) =>
+        apiFetch<ReaderCredential>(`${ROOT}/readers/`, { method: 'POST', body }),
+      onSuccess: done,
+    }),
+    rotate: useMutation({
+      mutationFn: (id: string) =>
+        apiFetch<ReaderCredential>(`${ROOT}/readers/${id}/rotate/`, { method: 'POST' }),
+      onSuccess: done,
+    }),
+    setStatus: useMutation({
+      mutationFn: ({ id, enable }: { id: string; enable: boolean }) =>
+        apiFetch<Reader>(`${ROOT}/readers/${id}/${enable ? 'enable' : 'disable'}/`, {
+          method: 'POST',
+        }),
+      onSuccess: done,
+    }),
+  }
+}
+
+export function useWatchEvents(
+  filters: { status?: string; rule?: string; q?: string },
+  page: number,
+) {
+  const qs = query({ ...filters, page, page_size: PAGE_SIZE })
+  return useQuery({
+    queryKey: ['tags', 'watch', qs],
+    queryFn: () => apiFetch<Paged<WatchEvent>>(`${ROOT}/watch/?${qs}`),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useWatchActions() {
+  const qc = useQueryClient()
+  const done = () => qc.invalidateQueries({ queryKey: ['tags', 'watch'] })
+  return {
+    acknowledge: useMutation({
+      mutationFn: ({ id, note }: { id: string; note?: string }) =>
+        apiFetch<WatchEvent>(`${ROOT}/watch/${id}/acknowledge/`, {
+          method: 'POST',
+          body: { note: note ?? '' },
+        }),
+      onSuccess: done,
+    }),
+    dismiss: useMutation({
+      mutationFn: ({ id, note }: { id: string; note: string }) =>
+        apiFetch<WatchEvent>(`${ROOT}/watch/${id}/dismiss/`, { method: 'POST', body: { note } }),
+      onSuccess: done,
+    }),
+    openCase: useMutation({
+      mutationFn: ({ id, note }: { id: string; note?: string }) =>
+        apiFetch<WatchCase>(`${ROOT}/watch/${id}/open-case/`, {
+          method: 'POST',
+          body: { note: note ?? '' },
+        }),
+      onSuccess: done,
     }),
   }
 }
