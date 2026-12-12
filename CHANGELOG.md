@@ -13,6 +13,26 @@ Entry template:
 ### Known gaps
 ```
 
+## [Audit X13] — 2026-12-13 — Phase X13 audit (also the independent ★ review of X13.1 and X13.2)
+### Fixed
+- **X13.5/X13.1 (medium):** `TAG_ALERT_ROLES` did nothing (copied into the payload, read by nobody). New notification audience `TAG_ALERT` (the holders of the roles in the setting); `tag.clone_suspected`, `tag.tamper_open` and `plate.mismatch` use it. Default value unchanged (CRO and police administrator). The test that pinned the old fixed audiences moved to the new rule (ADR-X116).
+- **X13.3 (medium):** a duplicate plate before the handover cancelled the new order and the replacement order did not gate the handover, so the registration could be handed over with no three-way check. A replacement order gates it too.
+- **X13.3:** a check of a blocked or retired plate raised no `plate.mismatch`; the cancellation of an open order by a duplicate plate had no audit row; a plate on order was listed as an "old plate".
+- **X13.4 (medium):** an administrator could name another organisation when registering a reader: the reader was created, then the response failed with a 500 and the credential was lost. Refused now (`READER_ORG_OTHER`).
+- **X13.1 (medium):** a UHF EPC or TID of 49 to 60 characters overflowed the event's 48-character column (a 500 on an unknown tag). The API caps at 48.
+- **X13.1:** `tag.tamper_open` had no `reason`, so its message body was empty.
+- **X13.2 (medium):** the CRO, the collection desk and the police administrator held the right of their Tags tab (`tags.allocate`, `tags.plate_desk`, `tags.manage_readers`) but not `tags.view`, which the page needs: they could not open it. They hold `tags.view` now (run `seed_roles --add-missing` on an installed system).
+- **X13.2:** a chip counted against one model's quota could be installed on a chassis of another model (`CHIP_MODEL_MISMATCH`); two row locks in `chips.py` locked the joined rows too (`of=("self",)`).
+- **X13.5:** the alarms report counted a clone or tamper alarm (which names only the UID) and a blocked chassis chip in a blank zone, so a scoped officer never saw them; the zone is found through the tag's bound object.
+### Tests added
+- Plates: gate after a duplicate, cancellation audited, blocked plate alerts, plate on order not old. Readers: foreign organisation refused. Verification: long EPC, tamper reason, no key in the log, `TAG_ALERT_ROLES` drives recipients. Chips: model mismatch. Reports: clone and tamper alarms in the plate's zone, for a scoped officer. Roles: every role with a Tags-tab right holds `tags.view`.
+### Docs
+- `docs/DECISIONS.md` ADR-X116; `docs/BUSINESS_RULES.md` §6g (smart plates and chips); `docs/API.md` (the four X13.5 reports, seventeen in the catalogue); `DEPLOY.md` and `README.md` (`TAG_KEYS_FILE`, `TAG_SIMULATOR_ENABLED`, `TAG_ALLOW_SIMULATOR`); `CONTEXT_CLAUDE.md` (permission and setting counts); `docs/reports/audit-phase-X13.md`.
+### Known gaps
+- See the audit report "Deferred": alarm e-mail and SMS beyond `chassis.chip_mismatch` and `watch.hit`, the install tap before the line check, no plate-desk e2e, no tag specs under nothi and poth, UHF TAM1 is the test scheme until hardware, a loose key-file mode only warns.
+### Manual tests (the human)
+- Open the Tags page as the CRO (Allocations), as the collection desk (Plates) and as the police administrator (Readers); change "Roles that receive tag alerts" and cause a tamper-open tap with `tag_sim`; register a reader as a police administrator and try another organisation's id.
+
 ## [Audit X12] — 2026-12-13 — Phase X12 audit
 ### Fixed
 - **X12.6 (high):** the nothi homepage had cream text on a paper bar once a nothi look was published (the published `--top` is paper); the bars, links, language switch, footer and poth hero now use `--top-ink`. Poth headings kept their font only before a look was published (the published stack names `Anek Bangla Variable` and `Archivo Variable`): the same files are declared under those names. `ui.js` no longer re-applies the style already shown. `e2e/homepage-style.spec.ts` (failing since X13.4) now expects the token as it resolves, checks contrast of the bars, a stubbed published look, and no longer depends on test order.

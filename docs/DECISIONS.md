@@ -2575,6 +2575,24 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A style removed from the list disappears from the switch and users who had it fall back to the default without any data change. Adding a fourth style means: its id in `UI_STYLES` (backend and `styles.ts`), a token block, a font module, a locale name and a preview picture.
 
+## ADR-X116 — The X13 audit: alarms go to the roles of a setting, a replacement plate gates the handover, and what stays out (2026-12-13)
+
+**Context.** `/audit-phase X13` (five fresh auditors, one per sub-phase; it also stands as the independent ★ review of X13.1 and X13.2) found a setting that did nothing, a way round the handover gate and a few smaller faults.
+
+**Decision.**
+- `TAG_ALERT_ROLES` decides who is told of a cloned, tampered or foreign tag: a new notification audience `TAG_ALERT` (the holders of those roles, in any zone) replaces the fixed `ROLE:cro` and `ROLE:police_admin` in the defaults of `tag.clone_suspected`, `tag.tamper_open` and `plate.mismatch`. The default value of the setting is the same two roles, so nothing changes until an administrator edits it.
+- A **replacement** plate order gates the handover like a new one: a duplicate plate cancels an unfitted new order and orders a replacement, and the registration must still pass the three-way check before it is handed over. (A duplicate after the handover is never asked again: the handover has already happened.)
+- A check of a **blocked or retired** plate alerts (`plate.mismatch`): a lost or replaced plate back on the road is exactly what the alarm is for. A plate on order is no longer listed as an "old plate".
+- A reader is registered **for the administrator's own organisation** only (the super admin may name another); a foreign id was creating the reader and then failing with a 500, the credential lost.
+- The Tags page opens on `tags.view`, so the CRO (allocations), the collection desk (plates) and the police administrator (readers) now hold it too; they could not reach their own tab before.
+- A chip counted against one model's quota is not fixed to a chassis of another model (`CHIP_MODEL_MISMATCH`).
+- The alarms report finds the zone of a clone or tamper alarm, and of a blocked chassis chip, through the tag's bound object (the alarm names only the UID).
+- A UHF EPC or TID is capped at 48 characters (the event column); a longer one is refused by the API and cut on the ingest path, never a server error.
+
+**Not done, and why.** (1) Only `chassis.chip_mismatch` has an e-mail text and only `watch.hit` can be texted to duty officers: the other alarms are in-app (the prompt's "e-mail, SMS per setting" is met for the two events that reach people away from a desk; the rest is a follow-up). (2) A manufacturer's install taps the chip **before** the line is matched to the maker, so a genuine foreign chip's counter advances; closing it needs the chip's UID before the check (a design change). (3) The first install tap accepts any pass under `TAG_TAMPER_POLICY=WARN`; the inspection is fail-closed anyway. (4) The e2e is a reader spec and a chip spec; there is no plate-desk spec and no run of the tag specs under nothi and poth. (5) A key file readable by group or other only logs a warning.
+
+**Consequences.** A role added to `TAG_ALERT_ROLES` is told of every alarm; an event added later with this audience follows the setting for free.
+
 ## ADR-X115 — Smart plates and chips: four reports in the existing catalogue, one `watch.hit` message, and no hardware result without hardware (2026-12-13)
 
 **Context.** X13.5 closes the phase: the people who run the plates, the chips and the readers need numbers, the police need to be told when a reader flags something, and the manuals must say how each role does its part.

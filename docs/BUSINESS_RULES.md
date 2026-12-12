@@ -558,6 +558,16 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Committee retired | not while it has open rounds; all its seats end; using it again seats nobody |
 | Minutes | PDF with every member, vote and remark, the quorum, the decision, the papers and the chair's signature block, as stored at the decision |
 
+## 6g. Smart plates and chassis chips (X13, ADR-X111 to ADR-X116)
+
+- **A chip proves a thing, a plate binds a thing.** A chassis chip (NTAG 424 DNA) is issued to a manufacturer within the **model licence quota** (`quota_total`, never more), with DSCC-given chassis numbers when `CHASSIS_NUMBER_ASSIGNED_BY_DSCC` is on (pattern `CHASSIS_NUMBER_PATTERN`). The allocation is handed over by DSCC and received by the manufacturer (both signed) before any chip can be installed. A model approved on or after `CHASSIS_CHIP_REQUIRED_FROM` cannot enter a chassis without an installed chip.
+- **The fitness inspection passes the chip only when** the tap is authentic, the counter is fresh, the tamper loop is **closed** (whatever `TAG_TAMPER_POLICY` says for other tags) and the chip is bound to **this** application's chassis. Any other result fails the inspection, freezes the chassis and raises `chassis.chip_mismatch`. A tap that proves nothing (a replay, a garbled address, the wrong kind of chip) is a retry, never a pass and never a freeze.
+- **A cloned tag is blocked** (`TAG_CLONE_ACTION`): a wrong MAC or a counter that goes backwards. A counter that jumps by more than `TAG_COUNTER_MAX_JUMP` is flagged only. A UHF answer needs no secret to garble, so it alerts and never blocks.
+- **A smart plate** (QR + NFC + UHF, optionally a body tag, `BODY_TAG_REQUIRED`) is ordered at issuance or at handover (`PLATE_BIND_AT`) once smart plates are on (`SMART_PLATE_FROM`). It is bound to its registration when it arrives, and the **handover waits** for the three-way check (plate QR, plate NFC, chassis chip when the chassis has one) of a new **or a replacement** order. A registration with no order is an **old plate**; those past `SMART_PLATE_DEADLINE` are called in.
+- **Levels of a check:** QR only ("RFID not checked"), QR + plate NFC (genuine, unmoved), QR + plate NFC + chassis chip (this plate belongs to this vehicle). A duplicate plate blocks the old tags. A mismatch, a clone, an open loop and a blocked or retired plate on the road alert (`plate.mismatch`, `tag.clone_suspected`, `tag.tamper_open`) to the roles in `TAG_ALERT_ROLES`.
+- **A reader read** is judged by the rules in the Police settings (`READ_RULE_*`): unknown or blocked tag, registration not in force, fitness expired, fines due at or over `ENF_READ_ALERT_MIN_DUE`, a moved plate, a clone by distance and time. A read never closes or lowers an event; only a person does. An unproven read never clears a mismatch.
+- **A citizen** is told one neutral line about a problem at inspection and never why; no tag or reader endpoint is open to a citizen.
+
 ## Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026)
 
 The rules above describe what is wanted. This section says what the system does today.
