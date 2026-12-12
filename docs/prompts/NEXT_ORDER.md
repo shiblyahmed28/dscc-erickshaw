@@ -1,43 +1,39 @@
-# What to run next, in order (from 10 Dec 2026)
+# Order of the remaining work (12 December, after X12.6)
 
-**Done:** X0.1 to X10.6 (Revision X tag `revision-X`; X10.1 to X10.6) · H1 · mobile M0.1 to M2.1 (the M2.1 full gate is still open).
+★ means: after the sub-phase, `/clear`, then an independent check in a new session.
 
-Two tracks take turns on `master`: **A** (web system) and **M** (mobile app). Never run both at the same time in the same folder.
+## Track A — web system (`master`)
 
-## Track A — web system
+### First: finish the earlier pack
 
-| # | Step | Prompt | Model | Notes |
-| --- | --- | --- | --- | --- |
-| A1 | **X10.7** real SMS and OTP test | `X10.7-real-sms-otp-test.md` | Sonnet | You type the sendmysms.net key into `.env` yourself. |
-| A2 | **Close X10:** independent review of X10.1 (`phase-reviewer`, `Refs: X10.1`), then `/phase-done X10` and `/audit-phase X10`; deploy the current master to the VM (`DEPLOY.md`) | — | Sonnet | The VM still runs `b38798a`. |
-| A3 | **X14** assistant limits | `X14-assistant-scope.md` | **Opus** + ★ review | Security first: do it before any public demo of the chat. |
-| A4 | **X12.1 → X12.7** three UI styles and the Appearance editor | `X12-ui-three-styles.md` | X12.5 **Opus**; X12.2 and X12.5 ★ review; rest Sonnet | DSCC's priority. |
-| A5 | **X13.1 → X13.5** smart plates and chassis chips | `X13-secure-plates-and-chassis-chips.md` | X13.1 and X13.2 **Opus** + ★; rest Sonnet | Built with the simulator; order chips and sample plates in parallel. |
-| A6 | *optional* **X10.8** Homepage management | `X10.8-homepage-redesign.md` | Sonnet | Now after X12 (the look comes from X12.6). |
-| A7 | *optional* **X15.1 → X15.3** local AI for officers | `X15-local-ai-officer-assistant.md` | X15.2 **Opus** + ★; rest Sonnet | Needs X14. |
-| A8 | *optional, last* **X11** final review | `X11-final-review.md` | Sonnet; **Opus for F2** | After everything else, including the mobile app. |
+| # | Prompt | Model |
+| --- | --- | --- |
+| 1 | X12.7 (last X12 sub-phase), then `/phase-done X12` and `/audit-phase X12` | Sonnet; Opus for the audit |
+| 2 | X13.1 – X13.5 smart plates and chassis chips ★, then `/audit-phase X13` | Opus |
+| 3 | X14 assistant limits ★ | Opus |
 
-## Track M — mobile app (`mobileapp/`)
+If X10 is not closed yet (X10.7, X10.1 ★ review, `/phase-done X10`, `/audit-phase X10`), do that before X13.
 
-| # | Step | Prompt (`mobileapp/docs/prompts/`) | Model |
+### Then: the new pack (12 December)
+
+| # | Prompt | Model | Notes |
 | --- | --- | --- | --- |
-| M-a | **M2.1 gate:** finish its full `make ci` and `make e2e`, then `/m-check M2.1` and `/m-audit M2` after M2.2 | — | Sonnet |
-| M-b | **M2.2** officer home, search, cases, tasks | `M2.2-…` | Sonnet |
-| M-c | **M3.1 → M3.3** citizen sign-up, applications, payments | `M3.*` | Sonnet; `/m-audit M3` |
-| M-d | **M4.1 → M4.3** citizen applications, vehicles, licences | `M4.*` | M4.1 **Opus**; `/m-audit M4` with **Opus** |
-| M-e | **M5.1** release and local test | `M5.1-…` | Sonnet |
-| M-f | **M6.1** live test against the VM | `M6.1-…` | Sonnet; needs A2 (VM up to date) |
-| M-g | **M7.1** NFC tap for plates and chassis chips | `M7.1-…` | Sonnet; needs **X13.1–X13.3** (A5) |
+| 4 | **X17** owner photo on the card (bug fix) ★ | Sonnet | small; do it first so the next demo shows photos |
+| 5 | **X16** chassis protection switches ★ | Opus | X13 is built by now, so the chip check becomes one of the switches (`CHASSIS_PROTECT_CHIP`); the prompt covers this |
+| 6 | Deploy to the VM and run the manual tests of X12 – X17 | — | DSCC sees the current system |
+| 7 | **RD1.1 – RD1.5** ride server and officer web pages (★ on 1.1 – 1.3), then `/audit-phase RD1` | Opus 1.1 – 1.3, Sonnet 1.4 – 1.5 | the pages must work in all three UI styles from X12 |
+| 8 | X10.8 homepage redesign (optional) | Sonnet | may add the ride fare box to the new homepage |
+| 9 | X15 local AI for officers (optional) ★ | Opus | |
+| 10 | X11 final review, **last**; add F3 workflows 19 – 21 (chassis switches, card photo, ride trip end to end) | Opus | |
 
-## How the tracks fit together
+## Track M — citizen and officer app (`mobileapp/`)
 
-1. **Now:** A1 → A2 → A3, with M-a and M-b between sessions.
-2. **Then:** A4 (X12). Once DSCC chooses the default style, the mobile citizen screens (M3 onward) should match it. Ask for a mobile mockup in that style before M3.1, or accept the current mobile look for now and restyle it later; Flutter colours live in one theme file.
-3. **Then:** A5 (X13) while M3 and M4 run; M7.1 right after X13.3.
-4. **Last:** optional A6 and A7, then M5.1 and M6.1, then optional X11.
+Unchanged: M2.1 gate → M2.2 → M3.1 – M3.3 → M4.1 – M4.3 → M5.1 → M6.1 → M7.1. M7.1 (NFC plate and chip) can start once X13 is done. The hire feature is not in this app.
 
-**Rule for everything built after X12:** new pages and widgets (X13, X14, X15, X10.8) use only the shared tokens and components, so they work in all three styles. Their tests run under `classic` and `poth` at least.
+## Track R — DSCC Ride app (`rideapp/`, can be the second account)
 
-## Installed (2026-12-10)
+Starts after step 7 has reached RD1.2: RD2.1 needs RD1.2, RD2.2 needs RD1.3, and RD2.5 needs RD1.4.
 
-The prompt pack is in the repository, and the playbook, slash commands and trackers know the new IDs. `X10.8` now comes after X12 and `X11` is last. The pack added X12 (three styles), X13, X14, X15, M7.1 and the two new mockups.
+Order: RD2.1 → RD2.2 → RD2.3 → RD2.4 ★ (Opus) → RD2.5 → RD2.6 → `/r-audit RD2`.
+
+If two accounts work at the same time, give Track R its own worktree branch `rideapp` and merge as in `MB-mobileapp-branch.md`.

@@ -4,6 +4,8 @@ The human has two Claude accounts, both their own, and uses either one for every
 
 **Read order:** this file → `STATUS.md` → current part of `TODO.md` → `docs/REVISION_X.md` (wins over `REVISION_W.md`, older docs and prompts) → the sub-phase prompt. `AGENTS.md` holds the rules.
 
+DSCC Ride (hire app) is specified in `rideapp/docs/RIDE_SPEC.md`.
+
 ## System map (keep it ≤ 150 lines; update it when a fact here changes)
 
 ### Stack

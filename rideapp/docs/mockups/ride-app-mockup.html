@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;font-family:'Hind Siliguri','Noto Sans Bengali',Inter,system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:28px;padding:64px 24px 24px}
+.ph{width:390px;height:820px;border-radius:38px;border:10px solid #1d1f1e;overflow:hidden;position:relative;background:#f6f5f1;display:flex;flex-direction:column}
+.sb{height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:14px;font-weight:600;color:#1d1f1e;background:inherit}
+.top{background:#145c48;color:#fff;padding:14px 18px;font-weight:700;font-size:19px;display:flex;align-items:center;gap:14px}
+.top small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.map{flex:1;position:relative;background:#e9eee6;overflow:hidden}
+.map svg{position:absolute;inset:0}
+.sheet{background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:16px 18px 18px}
+.lbl{font-size:12px;color:#6b726e}
+.pl{display:flex;gap:10px;align-items:center;border:1px solid #e3e2dc;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#1f6feb;flex:none}.pin{width:10px;height:10px;background:#b3261e;flex:none;border-radius:2px}
+.fare{display:flex;justify-content:space-between;align-items:flex-end;margin:12px 0 4px}
+.fare b{font-size:34px;color:#145c48;letter-spacing:-.02em}
+.row{display:flex;justify-content:space-between;font-size:13px;color:#3c4240;padding:3px 0}
+.btn{background:#145c48;color:#fff;text-align:center;border-radius:14px;padding:14px;font-weight:700;font-size:16px;margin-top:12px}
+.btn2{border:1.5px solid #145c48;color:#145c48;text-align:center;border-radius:14px;padding:13px;font-weight:700;font-size:16px}
+.btnr{background:#b3261e}
+.chip{display:inline-block;background:#dfeee6;color:#145c48;font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px}
+.card{background:#fff;border-radius:14px;border:1px solid #e3e2dc;padding:14px;margin-bottom:10px}
+.drv{display:flex;gap:12px;align-items:center}
+.av{width:52px;height:52px;border-radius:50%;background:#c9d8cf;display:flex;align-items:center;justify-content:center;font-weight:700;color:#145c48;font-size:20px}
+.cap{font-size:15px;font-weight:700;text-align:center;margin-top:10px;color:#1d1f1e}
+.wrap{display:flex;flex-direction:column;align-items:center}
+.big{font-size:44px;font-weight:700;color:#145c48;text-align:center}
+.bar{height:6px;border-radius:9px;background:#e3e2dc;overflow:hidden}.bar i{display:block;height:100%;width:70%;background:#c98a1b}
+</style></head><body><div style="position:fixed;top:0;left:0;right:0;background:#1d1f1e;color:#fff;padding:10px 24px;display:flex;gap:16px;align-items:center;font-size:14px;z-index:9"><b>DSCC Ride — screen mockup</b><a style="color:#9cc55f" href="?l=bn">বাংলা</a><a style="color:#9cc55f" href="?l=en">English</a><span style="opacity:.7">Screens 1–4: rider and trip · 5–6: driver</span></div>
+<script>
+const L=(new URLSearchParams(location.search).get('l')||'en');
+const T={
+en:{w:'Hire an e-rickshaw',ws:'Fares set by DSCC',from:'Pickup: your location',fromv:'Lalbagh Fort gate',to:'Destination',tov:'Sadarghat Launch Terminal',est:'Fare (DSCC tariff)',km:'2.4 km · about 14 min',base:'Base fare (first 1 km)',perkm:'Per km after that',wait:'Waiting, per minute',hire:'Hire e-rickshaw',check:'Only check the fare',
+d:'Your e-rickshaw',ds:'Arriving in 3 min',dname:'Md. Rahim Uddin',dl:'Driving licence DL-2026-01842 · verified',plate:'Dhaka South-KHA-01-00005',fixed:'Fare fixed',call:'Call',share:'Share trip',sos:'Emergency',
+r:'Driver app',rs:'Online · Green zone',req:'New hire request',dist:'Pickup 350 m away',acc:'Accept',dec:'Decline',time:'Respond in 20 s',
+c:'Trip finished',cs:'Pay the driver',paid:'Pay',cash:'Cash',mfs:"Mobile wallet",rate:'Rate the trip',comp:'Report a problem',
+on:'Online',off:'Go offline',today:'Today',trips:'trips',earn:'Fares collected',ann:'DSCC notice: Eid schedule, fares unchanged.',dh:'Driver home',ob:'Join as a driver',s1:'Driving licence',s2:'E-rickshaw',s3:'Approval',reg:'E-rickshaw registration number',ocode:'We sent a code to the owner (Abdul K•••) by SMS. Get the code from the owner and type it here.',why:'No one may drive a vehicle without the owner\'s permission.',resend:'Send again in 0:45',next:'Continue',c5:'5. Driver joins with licence and owner\'s code',c6:'6. Driver goes online',c1:'1. Rider sees the fare',c2:'2. Driver is assigned',c3:'3. Driver accepts the request',c4:'4. Trip ends at the fixed fare',tk:'Tk'},
+bn:{w:'ই-রিকশা ভাড়া করুন',ws:'ভাড়া নির্ধারণ করে ডিএসসিসি',from:'যাত্রা শুরু: আপনার অবস্থান',fromv:'লালবাগ কেল্লা গেট',to:'গন্তব্য',tov:'সদরঘাট লঞ্চ টার্মিনাল',est:'ভাড়া (ডিএসসিসি হার)',km:'২.৪ কিমি · প্রায় ১৪ মিনিট',base:'মূল ভাড়া (প্রথম ১ কিমি)',perkm:'পরের প্রতি কিমি',wait:'অপেক্ষা, প্রতি মিনিট',hire:'ই-রিকশা ডাকুন',check:'শুধু ভাড়া দেখুন',
+d:'আপনার ই-রিকশা',ds:'৩ মিনিটে পৌঁছাবে',dname:'মো. রহিম উদ্দিন',dl:'ড্রাইভিং লাইসেন্স DL-2026-01842 · যাচাইকৃত',plate:'ঢাকা দক্ষিণ-খ-০১-০০০০৫',fixed:'নির্ধারিত ভাড়া',call:'কল',share:'যাত্রা শেয়ার',sos:'জরুরি',
+r:'চালকের অ্যাপ',rs:'অনলাইন · সবুজ অঞ্চল',req:'নতুন ভাড়ার অনুরোধ',dist:'যাত্রী ৩৫০ মিটার দূরে',acc:'গ্রহণ',dec:'বাতিল',time:'২০ সেকেন্ডের মধ্যে উত্তর দিন',
+c:'যাত্রা শেষ',cs:'চালককে ভাড়া দিন',paid:'পরিশোধ',cash:'নগদ',mfs:"মোবাইল ওয়ালেট",rate:'যাত্রার মূল্যায়ন',comp:'অভিযোগ জানান',
+on:'অনলাইন',off:'অফলাইন হোন',today:'আজ',trips:'টি যাত্রা',earn:'ভাড়া পেয়েছেন',ann:'ডিএসসিসি নোটিশ: ঈদের সময়সূচি, ভাড়া অপরিবর্তিত।',dh:'চালকের হোম',ob:'চালক হিসেবে যোগ দিন',s1:'ড্রাইভিং লাইসেন্স',s2:'ই-রিকশা',s3:'অনুমোদন',reg:'ই-রিকশার নিবন্ধন নম্বর',ocode:'মালিক (আব্দুল ক•••)-এর মোবাইলে এসএমএসে একটি কোড পাঠানো হয়েছে। মালিকের কাছ থেকে কোডটি নিয়ে এখানে লিখুন।',why:'মালিকের অনুমতি ছাড়া কেউ তাঁর গাড়ি চালাতে পারবে না।',resend:'০:৪৫ পরে আবার পাঠান',next:'এগিয়ে যান',c5:'৫. লাইসেন্স ও মালিকের কোড দিয়ে চালকের যোগদান',c6:'৬. চালক অনলাইনে',c1:'১. যাত্রী ভাড়া দেখেন',c2:'২. চালক নির্ধারিত হন',c3:'৩. চালক অনুরোধ গ্রহণ করেন',c4:'৪. নির্ধারিত ভাড়ায় যাত্রা শেষ',tk:'৳'}}[L];
+const bn=L=='bn';const n=s=>bn?String(s).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]):s;
+const map=(rk)=>`<svg viewBox="0 0 370 400" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
+<rect width="370" height="400" fill="#e8ece4"/>
+<path d="M-10 120 L380 90" stroke="#fff" stroke-width="16"/><path d="M-10 260 L380 300" stroke="#fff" stroke-width="18"/>
+<path d="M90 -10 L120 410" stroke="#fff" stroke-width="14"/><path d="M250 -10 L230 410" stroke="#fff" stroke-width="12"/>
+<path d="M-10 190 C120 200 200 170 380 200" stroke="#fff" stroke-width="9" fill="none"/><path d="M170 -10 L180 410" stroke="#fff" stroke-width="7"/>
+<path d="M0 360 C100 340 250 380 370 350 L370 400 L0 400Z" fill="#bcd6e6"/>
+<rect x="20" y="20" width="55" height="80" rx="4" fill="#d5e3cf"/><rect x="270" y="130" width="80" height="50" rx="4" fill="#d5e3cf"/>
+<path d="M112 140 L115 190 L175 186 L178 250 L232 248 L236 330" fill="none" stroke="#145c48" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${rk?'0':'0'}"/>
+<circle cx="112" cy="140" r="10" fill="#1f6feb" stroke="#fff" stroke-width="4"/>
+<path d="M236 318 a12 12 0 1 1 0.1 0 Z" fill="#b3261e"/><circle cx="236" cy="306" r="5" fill="#fff"/>
+${rk?`<g transform="translate(150,170)"><circle r="16" fill="#c98a1b" stroke="#fff" stroke-width="3"/><path d="M-7 3 h14 v-6 h-10 z M-5 5 a2 2 0 1 0 .1 0 M5 5 a2 2 0 1 0 .1 0" fill="#fff"/></g>`:''}
+</svg>`;
+const sb='<div class="sb"><span>10:00</span><span>▮▮ ▰</span></div>';
+document.body.insertAdjacentHTML('beforeend',`
+<div class="wrap"><div class="ph">${sb}<div class="top"><div>${T.w}<small>${T.ws}</small></div></div><div class="map">${map(0)}</div>
+<div class="sheet"><div class="pl"><span class="dot"></span><div><div class="lbl">${T.from}</div>${T.fromv}</div></div><div class="pl"><span class="pin"></span><div><div class="lbl">${T.to}</div>${T.tov}</div></div>
+<div class="fare"><div><div class="lbl">${T.est}</div><b>${T.tk} ${n(60)}</b></div><span class="chip">${T.km}</span></div>
+<div class="row"><span>${T.base}</span><span>${T.tk} ${n(30)}</span></div><div class="row"><span>${T.perkm}</span><span>${T.tk} ${n('12.5')}</span></div><div class="row"><span>${T.wait}</span><span>${T.tk} ${n(1)}</span></div>
+<div class="btn">${T.hire}</div></div></div><div class="cap">${T.c1}</div></div>
+
+<div class="wrap"><div class="ph">${sb}<div class="top"><div>${T.d}<small>${T.ds}</small></div></div><div class="map">${map(1)}</div>
+<div class="sheet"><div class="card drv"><div class="av">${bn?'র':'R'}</div><div style="flex:1"><b style="font-size:16px">${T.dname}</b><div class="lbl">${T.dl}</div><div style="font-weight:700;color:#145c48;margin-top:4px">${T.plate}</div></div></div>
+<div class="row" style="font-size:15px"><span>${T.fixed}</span><b>${T.tk} ${n(60)}</b></div>
+<div style="display:flex;gap:8px;margin-top:10px"><div class="btn2" style="flex:1">${T.call}</div><div class="btn2" style="flex:1">${T.share}</div><div class="btn2 " style="flex:1;border-color:#b3261e;color:#b3261e">${T.sos}</div></div></div></div><div class="cap">${T.c2}</div></div>
+
+<div class="wrap"><div class="ph">${sb}<div class="top"><div>${T.r}<small>${T.rs}</small></div></div><div class="map">${map(0)}</div>
+<div class="sheet"><div class="lbl" style="color:#c98a1b;font-weight:700">${T.req}</div><div class="big">${T.tk} ${n(60)}</div><div style="text-align:center" class="lbl">${T.km} · ${T.dist}</div>
+<div class="pl" style="margin-top:12px"><span class="dot"></span>${T.fromv}</div><div class="pl"><span class="pin"></span>${T.tov}</div>
+<div class="bar"><i></i></div><div class="lbl" style="margin-top:4px">${T.time}</div>
+<div style="display:flex;gap:10px;margin-top:6px"><div class="btn2" style="flex:1">${T.dec}</div><div class="btn" style="flex:2;margin-top:0">${T.acc}</div></div></div></div><div class="cap">${T.c3}</div></div>
+
+<div class="wrap"><div class="ph">${sb}<div class="top"><div>${T.c}<small>${T.km}</small></div></div>
+<div style="padding:18px;flex:1"><div class="card" style="text-align:center"><div class="lbl">${T.fixed}</div><div class="big">${T.tk} ${n(60)}</div><span class="chip">${T.plate}</span></div>
+<div class="card"><div class="row"><span>${T.base}</span><span>${T.tk} ${n(30)}</span></div><div class="row"><span>${T.perkm} × ${n('1.4')}</span><span>${T.tk} ${n('17.5')}</span></div><div class="row"><span>${T.wait} × ${n(12)}</span><span>${T.tk} ${n(12)}</span></div></div>
+<div class="lbl" style="margin:6px 0">${T.cs}</div><div style="display:flex;gap:8px"><div class="btn2" style="flex:1">${T.cash}</div><div class="btn2" style="flex:1">${T.mfs}</div></div>
+<div class="card" style="margin-top:14px;text-align:center"><div class="lbl">${T.rate}</div><div style="font-size:30px;color:#c98a1b;letter-spacing:6px">★★★★★</div></div>
+<div class="btn2" style="border-color:#b3261e;color:#b3261e">${T.comp}</div></div></div><div class="cap">${T.c4}</div></div>
+<div class="wrap"><div class="ph">${sb}<div class="top"><div>${T.ob}</div></div>
+<div style="padding:18px;flex:1">
+<div style="display:flex;gap:6px;margin-bottom:8px"><div style="flex:1;height:6px;border-radius:9px;background:#145c48"></div><div style="flex:1;height:6px;border-radius:9px;background:#145c48"></div><div style="flex:1;height:6px;border-radius:9px;background:#e3e2dc"></div></div>
+<div class="lbl" style="display:flex;justify-content:space-between"><span>✓ ${T.s1}</span><b style="color:#145c48">${T.s2}</b><span>${T.s3}</span></div>
+<div class="card" style="margin-top:14px"><div class="lbl">${T.reg}</div><div style="font-size:20px;font-weight:700;margin-top:4px">${T.plate}</div></div>
+<div class="card" style="background:#fbf4e4;border-color:#ecd9ad"><div style="font-size:14px;line-height:1.5">${T.ocode}</div></div>
+<div style="display:flex;gap:8px;justify-content:center;margin:14px 0">${[4,8,1,'',' ',' '].map((d,i)=>`<div style="width:42px;height:52px;border:2px solid ${i<3?'#145c48':'#d6d4cc'};border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700">${d===''||d===' '?'':n(d)}</div>`).join('')}</div>
+<div class="lbl" style="text-align:center">${T.resend}</div>
+<div class="lbl" style="margin-top:14px;text-align:center">${T.why}</div>
+<div class="btn">${T.next}</div></div></div><div class="cap">${T.c5}</div></div>
+
+<div class="wrap"><div class="ph">${sb}<div class="top"><div>${T.dh}<small>${T.plate}</small></div></div><div class="map">${map(0)}</div>
+<div class="sheet"><div style="background:#fbf4e4;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px">${T.ann}</div>
+<div style="display:flex;align-items:center;justify-content:space-between;background:#145c48;color:#fff;border-radius:16px;padding:14px 16px"><b style="font-size:20px">● ${T.on}</b><span style="background:#fff;color:#145c48;border-radius:99px;padding:6px 12px;font-weight:700;font-size:13px">${T.off}</span></div>
+<div style="display:flex;gap:10px;margin-top:10px"><div class="card" style="flex:1;margin:0;text-align:center"><div class="lbl">${T.today}</div><b style="font-size:24px">${n(7)}</b> <span class="lbl">${T.trips}</span></div><div class="card" style="flex:1;margin:0;text-align:center"><div class="lbl">${T.earn}</div><b style="font-size:24px;color:#145c48">${T.tk} ${n(445)}</b></div></div></div></div><div class="cap">${T.c6}</div></div>`);
+</script></body></html>
