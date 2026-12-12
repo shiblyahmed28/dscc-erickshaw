@@ -25,6 +25,7 @@ from apps.fleet.enums import RegistrationStatus, VehicleStatus
 from apps.notify import catalogue
 from apps.notify.defaults import DEFAULTS
 from apps.person import services as person_services
+from apps.person.tests.factories import fake_nid
 from apps.workflow import approvals, effects, issuance, requests
 from apps.workflow.models import Application, ApprovalPolicy
 from apps.workflow.tests.test_engine import masters, open_task, person, world  # noqa: F401
@@ -134,7 +135,7 @@ def test_a_transfer_moves_the_coming_years_bill_to_the_new_owner(issued):
         actor=issued["world"].actor,
         name_bn="নতুন মালিক",
         name_en="New Owner",
-        nid="9990000555",
+        nid=fake_nid(),
         date_of_birth=timezone.localdate().replace(year=1990, day=1),
     )
     fleet_services.transfer_ownership(
@@ -403,7 +404,7 @@ def test_the_renewal_notice_goes_to_whoever_was_billed(issued):
     cycle, _ = open_second_year(reg)
     billed = cycle.invoice.payer_person
     buyer = person_services.create_person(
-        actor=actor, name_bn="ক্রেতা", name_en="Buyer", nid="9990000556",
+        actor=actor, name_bn="ক্রেতা", name_en="Buyer", nid=fake_nid(),
         date_of_birth=timezone.localdate().replace(year=1990, day=1),
     )  # fmt: skip
     fleet_services.transfer_ownership(
