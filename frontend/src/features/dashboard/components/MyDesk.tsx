@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useTasks } from '@/features/approvals/api/approvalApi'
+import { EMPTY_TASK_FILTERS, useTasks } from '@/features/approvals/api/approvalApi'
 import { todayDhaka } from '@/features/settings/lib/dates'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { formatNumber, pickLang } from '@/shared/i18n/format'
@@ -18,14 +18,24 @@ export function MyDesk() {
   const { t: ta } = useTranslation('applications')
   const lang = useLang()
   const [tab, setTab] = useState<Tab>('all')
-  const q = useTasks('mine', { sla: '', type: '', q: '' }, 1)
   const today = todayDhaka()
-  const all = q.data?.results ?? []
-  const rows = all.filter((r) =>
-    tab === 'overdue' ? r.sla_state === 'RED' : tab === 'today' ? r.due_on === today : true,
+  // the tabs ask the server, so a task beyond the first page still shows under its tab
+  const q = useTasks(
+    'mine',
+    {
+      ...EMPTY_TASK_FILTERS,
+      sla: tab === 'overdue' ? 'RED' : '',
+      due_on: tab === 'today' ? today : '',
+    },
+    1,
   )
+  const rows = q.data?.results ?? []
+  // the age counts Dhaka days (created_at is an instant, its UTC date can be the day before)
   const days = (iso: string) =>
-    Math.max(0, Math.round((Date.parse(today) - Date.parse(iso.slice(0, 10))) / 86_400_000))
+    Math.max(
+      0,
+      Math.round((Date.parse(today) - Date.parse(todayDhaka(new Date(iso)))) / 86_400_000),
+    )
   return (
     <section aria-label={t('nothi.desk.title')} data-slot="my-desk" className="grid content-start">
       <div className="flex flex-wrap items-baseline gap-3 border-b border-ink pb-1.5">

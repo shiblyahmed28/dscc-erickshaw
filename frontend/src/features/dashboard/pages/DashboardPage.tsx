@@ -25,7 +25,8 @@ import { PothDashboard } from '@/features/poth/PothDashboard'
 import { lede } from '../lib/lede'
 import { ZoneCards } from '../components/ZoneCards'
 import { ZoneMapCard } from '../components/ZoneMapCard'
-import { filtersToParams, useDashboardFilters } from '../hooks/useDashboardFilters'
+import { addDays, todayDhaka } from '@/features/settings/lib/dates'
+import { apiQuery, filtersToParams, useDashboardFilters } from '../hooks/useDashboardFilters'
 import type { DrilldownKpi } from '../types'
 
 /** `/`: the admin dashboard. Every number comes from the reports API with the filters of the URL. */
@@ -45,6 +46,10 @@ export default function DashboardPage() {
   const showRevenue = !!kpis.data?.revenue
   const revenueTrend = useTrend('revenue', query, showRevenue)
   const registrations = useTrend('registrations', query)
+  // the nothi bars are always the last 14 days, whatever period the filter holds
+  const today = todayDhaka()
+  const inkQuery = apiQuery({ ...filters, period: 'custom', from: addDays(today, -13), to: today })
+  const inkTrend = useTrend('registrations', inkQuery, style === 'nothi')
   const fetching = useIsFetching({ queryKey: ['dashboard'] }) > 0
   const k = kpis.data
   const pct = k && k.registered ? Math.round((k.eligible / k.registered) * 100) : 0
@@ -93,7 +98,7 @@ export default function DashboardPage() {
           </div>
           <div className="grid content-start gap-6">
             <ZoneBars zones={map.data?.zones ?? []} />
-            <InkBars trend={registrations.data} title={t('nothi.bars.registrations')} />
+            <InkBars trend={inkTrend.data} title={t('nothi.bars.registrations')} />
           </div>
         </div>
         <DrilldownDrawer

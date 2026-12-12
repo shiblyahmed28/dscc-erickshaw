@@ -173,6 +173,13 @@ export default function LicencesPage() {
                 <td className="p-2">
                   {l.valid_until ? formatDate(l.valid_until, lang) : t('field.followsCompany')}
                   {poth && l.valid_until ? <RemainingBar days={daysLeft(l.valid_until)} /> : null}
+                  {style === 'nothi' && l.valid_until ? (
+                    <small className="block text-muted">
+                      {t('remaining', {
+                        n: formatNumber(Math.max(0, daysLeft(l.valid_until)), lang),
+                      })}
+                    </small>
+                  ) : null}
                 </td>
               </tr>
             ))}
