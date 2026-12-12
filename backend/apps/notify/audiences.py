@@ -153,6 +153,16 @@ def _watch_duty(ctx: EventContext) -> list[User]:
     return list(out.values())
 
 
+def _tag_alert(ctx: EventContext) -> list[User]:
+    """Who is told of a cloned, tampered or foreign tag: the holders (in any zone) of the roles
+    in the setting ``TAG_ALERT_ROLES`` (an administrator changes it, rule 21)."""
+    out: dict[Any, User] = {}
+    for code in settings_store.get_value("TAG_ALERT_ROLES") or []:
+        for user in users_holding_role(str(code)):
+            out.setdefault(user.pk, user)
+    return list(out.values())
+
+
 def _division_staff(ctx: EventContext) -> list[User]:
     """The booking's assignee when it has one, else everyone who handles that division."""
     from apps.police import selectors as police_selectors
@@ -211,6 +221,8 @@ def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
     elif audience == "WATCH_DUTY":  # X13.5: the duty officers of a reader's watch hit
         # a staff member has no person record: their own phone (set on their account) is used
         out = [replace(for_user(u), mobile=u.phone or "") for u in _watch_duty(ctx)]
+    elif audience == "TAG_ALERT":  # X13 audit: the roles of the setting TAG_ALERT_ROLES
+        out = [for_user(u) for u in _tag_alert(ctx)]
     elif audience.startswith("ZONE_ROLE:"):
         out = [
             for_user(u)

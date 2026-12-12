@@ -34,6 +34,7 @@ COLUMN_NAMES = {
     "COMMITTEE_MEMBERS": ("কমিটির সদস্য", "Committee members"),
     "ACCOUNT_HOLDER": ("অ্যাকাউন্টের মালিক", "Account holder"),
     "WATCH_DUTY": ("ডিউটি অফিসার (নজরদারি)", "Duty officers (watch list)"),
+    "TAG_ALERT": ("চিপ সতর্কতার প্রাপক রোল", "Roles that receive tag alerts"),
 }
 
 

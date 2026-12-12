@@ -127,8 +127,8 @@ class TagVerifyNfcInput(TagContextInput):
 
 
 class TagVerifyUhfInput(TagContextInput):
-    tid = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
-    epc = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
+    tid = serializers.CharField(max_length=48, required=False, allow_blank=True, default="")
+    epc = serializers.CharField(max_length=48, required=False, allow_blank=True, default="")
     challenge = serializers.RegexField(r"^[0-9a-fA-F]{20}$", required=False)
     response = serializers.RegexField(r"^[0-9a-fA-F]{32}$", required=False)
     reader = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
@@ -369,8 +369,8 @@ class TagPlateOrderInput(serializers.Serializer[None]):
 
 
 class TagUhfReadInput(serializers.Serializer[None]):
-    tid = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
-    epc = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
+    tid = serializers.CharField(max_length=48, required=False, allow_blank=True, default="")
+    epc = serializers.CharField(max_length=48, required=False, allow_blank=True, default="")
     challenge = serializers.RegexField(r"^[0-9a-fA-F]{20}$", required=False)
     response = serializers.RegexField(r"^[0-9a-fA-F]{32}$", required=False)
 

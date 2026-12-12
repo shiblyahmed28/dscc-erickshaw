@@ -2621,6 +2621,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই চিপ অন্য চেসিস নম্বরের জন্য দেওয়া হয়েছে।",
         "This chip was issued for another chassis number.",
     ),
+    "CHIP_MODEL_MISMATCH": (
+        "এই চিপ অন্য মডেলের কোটায় দেওয়া হয়েছে; এই চেসিসের মডেল ভিন্ন।",
+        "This chip was issued against another model's quota; this chassis is of a different model.",
+    ),
     "CHIP_CHASSIS_NO_TAKEN": (
         "এই চেসিস নম্বরে আগেই একটি চিপ আছে বা নম্বরটি ব্যবহৃত।",
         "This chassis number already has a chip or is in use.",
@@ -2673,6 +2677,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "READER_CODE_TAKEN": (
         "এই কোডের রিডার আগেই আছে।",
         "A reader with this code already exists.",
+    ),
+    "READER_ORG_OTHER": (
+        "আপনি শুধু নিজের প্রতিষ্ঠানের রিডার নিবন্ধন করতে পারবেন।",
+        "You can register readers of your own organisation only.",
     ),
     "READER_ORG_INVALID": (
         "রিডারের মালিক প্রতিষ্ঠান সিটি কর্পোরেশন বা পুলিশ হতে হবে।",

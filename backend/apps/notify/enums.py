@@ -47,6 +47,7 @@ AUDIENCES = (
     "COMMITTEE_MEMBERS",  # the sitting members of the committee of the round (X3.4)
     "ACCOUNT_HOLDER",  # the citizen account an officer changed (X9.3)
     "WATCH_DUTY",  # the duty officers of the area of a reader's watch hit (X13.5)
+    "TAG_ALERT",  # the holders of the roles in TAG_ALERT_ROLES (a cloned, tampered or foreign tag)
 )
 AUDIENCE_PREFIXES = ("ZONE_ROLE:", "ROLE:", "ORGANISATION:", "USER:", "PERMISSION:")
 

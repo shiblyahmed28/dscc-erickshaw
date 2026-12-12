@@ -1,6 +1,7 @@
 """X13.1: the verification engine, with the simulator's good and bad taps."""
 
 import uuid
+from typing import Any
 
 import pytest
 
@@ -342,6 +343,32 @@ def test_a_wrong_uhf_answer_raises_the_alarm_but_never_blocks(plates):
     assert verification.verify_uhf(simulator.read(plates[0])).ok  # the next honest read passes
 
 
+def test_a_very_long_epc_of_an_unknown_tag_is_recorded_not_a_server_error(plates):
+    """Audit X13: the event's uid column holds 48 characters; a longer EPC used to overflow it
+    (a database error and a 500) instead of an UNKNOWN_TAG record."""
+    check = verification.verify_uhf(verification.UhfRead(epc="AB" * 30))
+    assert check.reason == Reason.UNKNOWN_TAG
+    assert TagEvent.objects.filter(uid="AB" * 24).exists()
+
+
+def test_a_tamper_alarm_names_its_reason_and_a_verification_logs_no_key(chips, actor, caplog):
+    """Audit X13: the tamper alarm's message has a reason; and what a check writes to the log is
+    the UID and the outcome only, never a key, the PICC plaintext or a full MAC."""
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    check = nfc(chips[0], bad="tamper_open")
+    assert check.reason == Reason.TAMPER_OPEN
+    alarm = EventLog.objects.get(code="tag.tamper_open")
+    assert alarm.payload["reason"] == Reason.TAMPER_OPEN
+    nfc(chips[1], bad="wrong_cmac")
+    text = caplog.text.lower()
+    keyset = keys.get_store().keyset(chips[0].batch.key_id)
+    for secret in (keyset.meta, keyset.file, keyset.uhf):
+        assert secret is not None and secret.hex() not in text
+    assert chips[0].uid.lower() in text  # the UID is what is logged
+
+
 def test_an_epc_copied_onto_another_chip_is_caught(plates):
     """The EPC can be rewritten: a known EPC read together with a different TID is a copy."""
     other = plates[1]
@@ -394,7 +421,8 @@ def test_the_alarm_is_in_the_notification_catalogue_and_reaches_the_staff_by_def
     for code in ("tag.clone_suspected", "tag.tamper_open"):
         assert code in catalogue.VARIABLES
         audiences = {a for a, _channels in defaults.DEFAULTS[code][0]}
-        assert audiences == {"ROLE:cro", "ROLE:police_admin"}
+        # audit X13: the roles come from the setting TAG_ALERT_ROLES (default CRO and police admin)
+        assert audiences == {"TAG_ALERT"}
     context = catalogue.build(
         "tag.clone_suspected",
         {
@@ -405,3 +433,27 @@ def test_the_alarm_is_in_the_notification_catalogue_and_reaches_the_staff_by_def
         },
     )
     assert context is not None and context.values["tag_uid"] == "04AABBCCDD0001"
+
+
+def test_the_roles_of_the_setting_tag_alert_roles_are_the_ones_told(django_user_model):
+    """Audit X13: the setting used to be copied into the payload and read by nobody."""
+    from django.core.management import call_command
+
+    from apps.core import settings_registry, settings_store
+    from apps.enforcement.tests.test_enforcement import officer
+    from apps.notify import audiences
+    from apps.notify.catalogue import EventContext
+
+    call_command("seed_permissions")
+    call_command("seed_roles", "--add-missing")
+    cro = officer(django_user_model, "cro")
+    police = officer(django_user_model, "police_admin")
+
+    def told() -> set[Any]:
+        return {r.user.pk for r in audiences.resolve("TAG_ALERT", EventContext()) if r.user}
+
+    assert {cro.pk, police.pk} <= told()  # the default roles
+    definition = settings_registry.get_def("TAG_ALERT_ROLES")
+    assert definition is not None
+    settings_store.save_current("TAG_ALERT_ROLES", ["police_admin"], group=definition.group)
+    assert police.pk in told() and cro.pk not in told()

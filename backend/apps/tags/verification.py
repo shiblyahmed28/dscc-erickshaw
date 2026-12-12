@@ -367,6 +367,7 @@ def _check_known_nfc(
             payload={
                 "uid": tag.uid,
                 "kind": tag.kind,
+                "reason": Reason.TAMPER_OPEN,
                 "alert_roles": settings_store.get_value("TAG_ALERT_ROLES"),
             },
             actor=actor,
@@ -425,7 +426,7 @@ def verify_uhf(
         by_tid = lookup.filter(uid=tid).first() if tid else None
         # the EPC can be rewritten: it names a tag but never proves one
         tag = by_tid or (lookup.filter(epc=read.epc.upper()).first() if read.epc else None)
-        check = TagCheck(Outcome.FAIL, uid=tid or read.epc.upper(), tag=tag)
+        check = TagCheck(Outcome.FAIL, uid=(tid or read.epc.upper())[:48], tag=tag)  # TagEvent.uid
         if tag is None:
             check.reason = Reason.UNKNOWN_TAG
             return _record(check, **kwargs)

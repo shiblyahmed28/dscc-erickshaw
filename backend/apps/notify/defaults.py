@@ -1958,10 +1958,10 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     ),
     # ---- X8.2: the real SMS gateway refused our messages (the administrators are told; the
     # email to SMS_LOW_CREDIT_ALERT_EMAIL goes out with the event, not through a rule)
-    # ---- X13.1: a cloned, fake or tampered chip (the CRO and the police administrator are told;
-    # an administrator changes who in the notification rules)
+    # ---- X13.1: a cloned, fake or tampered chip (the roles of TAG_ALERT_ROLES are told, by default
+    # the CRO and the police administrator; an administrator changes who in the setting)
     "tag.clone_suspected": (
-        [("ROLE:cro", ["IN_APP"]), ("ROLE:police_admin", ["IN_APP"])],
+        [("TAG_ALERT", ["IN_APP"])],
         {
             "IN_APP": Text(
                 "নকল বা ভুয়া চিপের সন্দেহ: {{ tag_uid }}",
@@ -1973,7 +1973,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
     ),
     # ---- X13.3: a plate that is not its registration's own (the CRO and police are told in-app)
     "plate.mismatch": (
-        [("ROLE:cro", ["IN_APP"]), ("ROLE:police_admin", ["IN_APP"])],
+        [("TAG_ALERT", ["IN_APP"])],
         {
             "IN_APP": Text(
                 "প্লেট নিবন্ধনের সাথে মেলেনি: {{ registration_no }}",
@@ -2009,7 +2009,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
         },
     ),
     "tag.tamper_open": (
-        [("ROLE:cro", ["IN_APP"]), ("ROLE:police_admin", ["IN_APP"])],
+        [("TAG_ALERT", ["IN_APP"])],
         {
             "IN_APP": Text(
                 "চিপের টেম্পার লুপ খোলা: {{ tag_uid }}",
