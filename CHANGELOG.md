@@ -27,6 +27,8 @@ Entry template:
 ### Database (migrations: fleet/0027_vehicle_model_name_text)
 ### Docs
 - ADR-X118, BUSINESS_RULES §6d-4a, API, DATABASE, RBAC, MANUALS §35.
+### Audit fixes (Phase X16 audit)
+- The inspection page is given no `serial_checks` while the serials switch is off (it kept asking and previewing a FAIL); the plate fitting no longer demands the chassis chip tap while the chip switch is off; the manufacturer entry form stops asking for the parts when waived (`components_required` on `portal/me/`); the list chip of `CHASSIS_NOT_IN_MASTER` is red; a typed-chassis rejection test; the X17 card-photo e2e looks for a card that has the photo.
 ### Known gaps
 - With the quota switch off the count never passes the licence total (a database constraint); "used quota" reports are then a lower bound. The independent ★ review in a fresh session is owed.
 ### Bugs

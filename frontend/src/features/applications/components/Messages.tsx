@@ -41,7 +41,10 @@ export function FlagChips({ flags }: { flags: FlagCode[] }) {
   return (
     <span className="flex flex-wrap gap-1">
       {flags.map((f) => (
-        <StatusChip key={f} variant={f === 'AGE_CHECK' ? 'critical' : 'warning'}>
+        <StatusChip
+          key={f}
+          variant={f === 'AGE_CHECK' || f === 'CHASSIS_NOT_IN_MASTER' ? 'critical' : 'warning'}
+        >
           {t(`flag.${f}`)}
         </StatusChip>
       ))}

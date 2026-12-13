@@ -21,6 +21,8 @@ export interface PortalMe {
   licence_valid: boolean
   licence_days_left: number | null
   seats: number[]
+  /** X16: false while DSCC waives the part numbers and the plate photo (absent: required). */
+  components_required?: boolean
 }
 
 export interface PortalModel {

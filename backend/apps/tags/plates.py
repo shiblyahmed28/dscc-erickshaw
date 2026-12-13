@@ -30,6 +30,7 @@ from apps.core import audit, events, numbering, pdf, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.i18n import bn_digits
+from apps.fleet import chassis_policy
 from apps.fleet import qr as fleet_qr
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES, QrTargetType
 from apps.fleet.models import QrToken, Registration
@@ -424,7 +425,9 @@ def _run_legs(
     only when the vehicle's chassis has one (older chassis have none)."""
     out = _result(reg, CheckLevel.QR_ONLY)
     chassis_id = reg.vehicle.chassis_master_id
-    needs_chip = chassis_id is not None and chips.has_chip(chassis_id)
+    needs_chip = (
+        chassis_id is not None and chassis_policy.active().chip and chips.has_chip(chassis_id)
+    )
     out["smart"] = is_smart(reg)
     out["chip_required"] = needs_chip
     nfc_ok = chip_ok = False
@@ -508,7 +511,12 @@ def fit(
     if found is None or found.pk != reg.pk or token_of(qr) != order.qr_token:
         raise _err("PLATE_QR_INVALID")
     chassis_id = reg.vehicle.chassis_master_id
-    if chassis_id is not None and chips.has_chip(chassis_id) and not chassis_url:
+    if (
+        chassis_id is not None
+        and chassis_policy.active().chip
+        and chips.has_chip(chassis_id)
+        and not chassis_url
+    ):
         raise _err("PLATE_CHIP_TAP_REQUIRED")
     result = _run_legs(
         reg,

@@ -291,6 +291,21 @@ def test_the_handover_waits_for_the_three_way_check_of_a_smart_plate(
     assert done.status == "DELIVERED"
 
 
+def test_with_the_chip_switch_off_the_fitting_needs_no_chassis_chip_tap(issued, desk, tags):
+    """X16 (audit): the three-way check is one of the chip checks the switch turns off."""
+    from apps.core import settings_store
+
+    chassis_chip_of(issued, desk)
+    settings_store.save_current(
+        "CHASSIS_PROTECT_CHIP", False, group="chassis", actor=None, reason="test"
+    )
+    order = arrive(desk, plates.create_order(actor=desk, registration=issued))
+    result = plates.fit(actor=desk, order=order, **fit_args(desk, order))
+    assert result["ok"] and not result["chip_required"]
+    assert result["level"] == CheckLevel.QR_NFC
+    assert not plates.gate_blocks(issued)
+
+
 def test_a_chassis_without_a_chip_passes_the_check_at_the_plate_level(issued, desk, tags):
     order = arrive(desk, plates.create_order(actor=desk, registration=issued))
     result = plates.fit(actor=desk, order=order, **fit_args(desk, order))

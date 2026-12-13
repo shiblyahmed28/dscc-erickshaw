@@ -5,6 +5,7 @@ import { BatteryFields } from '@/features/chassis/components/BatteryFields'
 import { type Battery, batteryForm } from '@/features/chassis/types'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
+import { usePortalMe } from '../api/portalApi'
 import { uploadFile } from '@/shared/files/upload'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -59,6 +60,7 @@ export function ChassisDialog({
   const [plate, setPlate] = useState<File | null>(null)
   const [battery, setBattery] = useState(batteryForm((chassis?.battery as Battery | null) ?? null))
   const [message, setMessage] = useState<string | null>(null)
+  const componentsRequired = usePortalMe().data?.components_required !== false
   const set = (patch: Partial<ChassisInput>) => setF({ ...f, ...patch })
 
   const submit = async () => {
@@ -205,10 +207,11 @@ export function ChassisDialog({
               !f.chassis_no.trim() ||
               !f.motor_no.trim() ||
               !f.model ||
-              !f.controller_no.trim() ||
-              !f.speedometer_no.trim() ||
-              !battery.serial_no.trim() ||
-              (!chassis && !plate) ||
+              (componentsRequired &&
+                (!f.controller_no.trim() ||
+                  !f.speedometer_no.trim() ||
+                  !battery.serial_no.trim() ||
+                  (!chassis && !plate))) ||
               save.isPending
             }
             onClick={() => void submit()}

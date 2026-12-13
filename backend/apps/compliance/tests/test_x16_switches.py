@@ -25,6 +25,19 @@ def switch(key: str, on: bool) -> None:
     settings_store.save_current(key, on, group="chassis", actor=None, reason="test")
 
 
+def test_with_the_serials_switch_off_the_inspection_page_is_given_no_parts_to_answer(case, chassis):
+    """X16 (audit): the page decides what to ask from `serial_checks`; off, it asks for none."""
+    from rest_framework.test import APIClient
+
+    insp = ticked(case)
+    client = APIClient()
+    client.force_authenticate(case["police_inspector"])
+    url = f"/api/v1/compliance/inspections/{insp.pk}/"
+    assert client.get(url).json()["serial_checks"] != []
+    switch("CHASSIS_PROTECT_INSPECTION_SERIALS", False)
+    assert client.get(url).json()["serial_checks"] == []
+
+
 def finish(case, insp):
     return services.complete_inspection(actor=case["police_inspector"], inspection=insp)
 

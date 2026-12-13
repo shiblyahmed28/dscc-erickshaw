@@ -25,7 +25,7 @@ from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
 
-from . import chassis_selectors, manufacturers, sales, submissions
+from . import chassis_policy, chassis_selectors, manufacturers, sales, submissions
 from . import chassis_serializers as cs
 from .enums import SaleMethod
 from .models import ApprovedModel, ChassisBatch, ChassisMaster, Manufacturer
@@ -92,6 +92,9 @@ def _licence(maker: Manufacturer) -> dict[str, Any]:
             (maker.licence_valid_to - timezone.localdate()).days if maker.licence_valid_to else None
         ),
         "seats": manufacturers.allowed_seats(maker),
+        # X16: the entry form stops asking for the part numbers and the plate photo when DSCC
+        # waives them; this is the only thing of the policy a manufacturer's page can read
+        "components_required": chassis_policy.active().components,
     }
 
 

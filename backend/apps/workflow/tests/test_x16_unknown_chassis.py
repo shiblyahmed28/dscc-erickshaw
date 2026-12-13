@@ -220,6 +220,29 @@ def test_the_approver_may_keep_it_out_of_the_master_with_a_reason(
     assert not ChassisMaster.objects.filter(chassis_no="NEW2001").exists()
 
 
+def test_the_approver_may_reject_an_application_with_a_typed_chassis(
+    world, person, django_capture_on_commit_callbacks
+):
+    """The prompt's "reject" answer is the ordinary rejection (ADR-X118): it needs a reason in both
+    languages, ends the application and adds nothing to the master."""
+    allow_unknown()
+    app, approver = walk(
+        world,
+        person,
+        django_capture_on_commit_callbacks,
+        typed(chassis_no="NEW-2002", motor_no="NEW-M2002"),
+        last=False,
+    )
+    rejected = approvals.reject(
+        actor=approver,
+        task=open_task(app, "cro"),
+        reason_bn="চেসিস নম্বর যানবাহনের সঙ্গে মেলেনি",
+        reason_en="The chassis number does not match the vehicle",
+    )
+    assert rejected.state == "REJECTED"
+    assert not ChassisMaster.objects.filter(chassis_no="NEW2002").exists()
+
+
 def test_switching_the_setting_off_later_does_not_touch_an_application_already_submitted(
     world, person, django_capture_on_commit_callbacks
 ):

@@ -397,6 +397,19 @@ describe('Sale and parts (X5.4)', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('a new chassis is saved without part numbers or plate photo while DSCC waives them (X16)', async () => {
+    route({
+      '/fleet/portal/me/': { ...ME, components_required: false },
+      '/fleet/portal/models/': [{ id: 'x', model_name: 'Rider', seats: 4 }],
+    })
+    renderWithProviders(<ChassisDialog onClose={() => {}} />)
+    await userEvent.type(screen.getByLabelText(manufacturer.chassis.chassisNo), 'CH8')
+    await userEvent.type(screen.getByLabelText(manufacturer.chassis.motorNo), 'MT8')
+    await screen.findByRole('option', { name: /Rider/ })
+    await userEvent.selectOptions(screen.getByLabelText(manufacturer.chassis.model), 'Rider')
+    expect(screen.getByRole('button', { name: manufacturer.save })).toBeEnabled()
+  })
+
   it('a new chassis cannot be saved without its part numbers and the plate photo', async () => {
     route({ '/fleet/portal/models/': [{ id: 'x', model_name: 'Rider', seats: 4 }] })
     renderWithProviders(<ChassisDialog onClose={() => {}} />)
