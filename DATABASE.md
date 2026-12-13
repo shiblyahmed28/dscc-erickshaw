@@ -434,7 +434,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-150 managed tables in 18 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+156 managed tables in 19 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### assistant
 
@@ -548,6 +548,17 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `geo_slowarea` | SlowArea | is_active, name_bn, name_en, kind, geom, speed_limit_kmh, boundary_source | — |
 | `geo_unlistedarea` | UnlistedArea | ward_id → geo_ward, text, source_ref, status, area_id → geo_area, resolved_at | — |
 | `geo_ward` | Ward | is_active, number, name_bn, name_en, admin_zone_id → geo_adminzone, op_zone_id → geo_opzone, assignment_source, boundary, boundary_source | geo_ward_number_range |
+
+### homepage
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `homepage_block` | HomeBlock | page_id → homepage_page, type, data, position, is_visible | — |
+| `homepage_media` | HomeMedia | file_id → core_file, kind, title, alt_bn, alt_en, is_active | — |
+| `homepage_notice` | HomeNotice | on_date, title_bn, title_en, media_id → homepage_media, publish_from, publish_until, is_visible, is_new | homepage_notice_window_valid |
+| `homepage_page` | HomePage | slug, kind, title_bn, title_en, summary_bn, summary_en, colour, icon, menu, position, is_visible, apply_path | homepage_one_home_page |
+| `homepage_site` | HomeSite | logo_id → homepage_media, hero_id → homepage_media | — |
+| `homepage_version` | HomeVersion | version, snapshot, note, published_by_id → iam_user, published_at, restored_from | — |
 
 ### iam
 
@@ -741,6 +752,10 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | geo | SlowAreaKind | SCHOOL, HOSPITAL, WORSHIP, CROWDED |
 | geo | UnlistedStatus | PENDING, ADDED, DISMISSED |
 | geo | WardAssignmentSource | MAP_JUDGEMENT, CONFIRMED, MANUAL |
+| homepage | BlockType | TEXT, STEPS, CHECKLIST, FEE_TABLE, PICTURE_GUIDE, FAQ, NOTICES, CONTACT, CTA, HERO, SERVICE_CARDS, STATUS_CHECK, HELP_BAND |
+| homepage | MediaKind | IMAGE, DOCUMENT |
+| homepage | MenuPlace | TOP, FOOTER, BOTH, NONE |
+| homepage | PageKind | HOME, SERVICE, PAGE |
 | iam | Language | BN, EN |
 | iam | LoginResult | SUCCESS, FAILURE, LOCKED, MFA_FAILED |
 | iam | LoginSource | KEYCLOAK_EVENT, API |

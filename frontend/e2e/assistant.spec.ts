@@ -123,7 +123,7 @@ test('a visitor on the homepage asks the assistant, and an unanswered question l
     const contact = dialog.getByRole('link', { name: 'যোগাযোগ' })
     await expect(contact).toBeVisible({ timeout: 20_000 })
     await contact.click()
-    await expect(page).toHaveURL(/\/pages\/contact\.html$/)
+    await expect(page).toHaveURL(/#\/p\/contact$/)
 
     // Escape closes the window
     await page.getByRole('button', { name: 'সহায়তা সহকারী খুলুন' }).click()

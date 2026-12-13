@@ -274,35 +274,50 @@ A text message is a **short English sentence** (at most 60 characters, the `DSCC
 
 ---
 
-## 15. The public homepage (H1)
+## 15. The public homepage (H1, redesigned in X10.8)
 
-The homepage is the **public front page** — no sign-in, Bangla by default, English on one click.
-It is **static files** in `homepage/`, served by the same nginx container as the portals, and it
-has **no admin screen**: its content is edited in the **JSON files**, and it needs a deploy.
+The homepage is the **public front page**: no sign-in, Bangla by default, English on one click,
+big text (17 px and up), big buttons (48 px) and no sideways scrolling on a 360 px phone. Its
+shell is a few static files in `homepage/` (served by the same nginx container as the portals),
+but **what it says is edited in the Officer portal**, under **Master settings → Homepage
+management** (হোমপেজ ব্যবস্থাপনা). No deploy is needed to change a word.
 
 ### 15A. What the administrator changes, and where
 
-| What | File | What is in it |
-| --- | --- | --- |
-| The **words** of every page | `homepage/content/bn.json` and `homepage/content/en.json` | the key → text pairs, e.g. `"nav.home": "হোম"`. Both files must keep the **same keys** — a key that is only in one of them shows the Bangla text on the English page |
-| The **notices** | `homepage/content/notices.json` | one entry per notice: the date, the Bangla and the English title, and an optional file under `homepage/assets/notices/`. Newest first — put the newest at the top |
-| The **fees** | `homepage/content/fees.json` | the fee rows (the label in both languages, the amount). **The fees are the law's business**: `docs/REVISION_X.md` §5 and the Gazette are the sources; change them only when the Gazette changes, and change them here **and** in the registry, so the homepage and the portal do not disagree |
-| The **FAQ** | `homepage/content/faq.json` | the questions and the answers, in both languages |
-| The **services** | `homepage/content/services.json` | the four services: who can apply, the papers, the steps, the fee line |
-| The **contact and the address** | `homepage/content/contact.json` | the address, the hotline, the office hours, the e-mail |
-| The **logos** | `homepage/assets/` | the DSCC logo and the emblem. The files in the repository are **placeholders** — the official files are added by the human |
+Everything is in **Master settings → Homepage management** (permission `homepage.manage` to
+edit, `homepage.publish` to publish; the super administrator and the DSCC administrator have both):
+
+| Tab | What you do |
+| --- | --- |
+| **Pages and blocks** | The list of pages: drag a page, or use the arrow buttons, to change the order; the switch shows or hides it. For each page choose its colour, icon and where it appears (top menu, footer, both or neither). A page is made of **blocks**: Text, Steps, Checklist, Fee table, Picture guide, FAQ, Notices, Contact, Call-to-action (plus the home page's Hero, Service cards, Status check and Help band). Add, edit, reorder and hide blocks |
+| **Media library** | Upload a picture (PNG, JPG, WebP) or a notice PDF. A picture **must have alt text in Bangla and in English**; a PDF needs a title. Choose the logo and the hero photo here. A file that a page uses cannot be removed |
+| **Notices** | A date, a title in both languages, an optional PDF, an optional "show from / until" window and a "new" mark |
+| **Versions** | Every publish is kept. Restore an old one into the draft (it goes live only when you publish it) |
+
+**Fees are never typed.** A Steps or Fee-table block names the fee by its **code**
+(for example `FITNESS`); the public page reads the amount from the fee table when it is shown. To
+change a fee, change it in **Master settings → Fees**, not here.
 
 ### 15B. How to change something
 
-1. Open the file in an editor. The JSON is plain and indented with two spaces; the keys are in
-   the same order as the page they appear on.
-2. Keep the **same keys in both language files**. The link checker (`python3
-   scripts/check_homepage_links.py`) fails if one file has a key the other does not, and the
-   Playwright spec checks the same thing.
-3. Run the checker: `python3 scripts/check_homepage_links.py`. It says how many pages and keys it
-   read and that everything is in order.
-4. Deploy. In development the files are served straight from the folder, so a change is visible
-   at once; in production the image carries them, so a **rebuild** is needed.
+1. Open **Master settings → Homepage management**. The banner says which version is live and
+   whether the draft has changes that are not live yet.
+2. Edit. Nothing is public yet: edits stay in the **draft**.
+3. Press **Preview the draft**. It opens the public site with a signed link (valid 15 minutes) that
+   shows the draft; the public still sees the live version. Check it on a phone.
+4. Write a note (what changed) and press **Publish** (needs `homepage.publish`). The public site
+   shows the new version within a minute. Everything you did is in the audit log.
+5. A mistake? **Versions → Restore** brings an older version back into the draft; publish it to
+   make it live.
+
+The words of the page's frame (the menu labels, the status form, the sign-in page) are not content:
+they are in `homepage/content/bn.json` and `en.json` (same keys in both; `python3
+scripts/check_homepage_links.py` checks it, also the keys the scripts use, the images and the links).
+
+**The status check.** On the home page a visitor can type an **application number and the
+mobile number** and see the steps so far and the next step. It answers only when both match;
+otherwise it says one neutral sentence ("these numbers do not match"). It shows no name, NID or
+address, and is limited to 10 tries a minute per address (setting `HOMEPAGE_STATUS_RATE`).
 
 ### 15C. The configuration (never edited by hand)
 

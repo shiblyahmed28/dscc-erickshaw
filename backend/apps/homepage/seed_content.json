@@ -1,0 +1,1463 @@
+{
+ "pages": [
+  {
+   "slug": "home",
+   "kind": "HOME",
+   "title_bn": "হোম",
+   "title_en": "Home",
+   "summary_bn": "",
+   "summary_en": "",
+   "colour": "green",
+   "icon": "info",
+   "menu": "TOP",
+   "apply_path": "",
+   "blocks": [
+    {
+     "type": "HERO",
+     "data": {
+      "heading_bn": "আপনি কী করতে চান?",
+      "heading_en": "What do you want to do?",
+      "lead_bn": "নিচের যেকোনো একটি বেছে নিন। প্রতিটি সেবায় ধাপে ধাপে কী করতে হবে, কী কাগজ লাগবে আর কত টাকা লাগবে সব লেখা আছে।",
+      "lead_en": "Pick one below. Each service shows what to do step by step, which papers you need and how much it costs.",
+      "caption_bn": "নিবন্ধিত ই-রিকশায় নম্বর প্লেট ও QR কোড থাকে",
+      "caption_en": "A registered e-rickshaw carries a number plate and a QR code",
+      "quick": [
+       {
+        "label_bn": "আবেদনের অবস্থা দেখুন",
+        "label_en": "Check application status",
+        "href": "#/p/status",
+        "style": "line"
+       },
+       {
+        "label_bn": "নতুন অ্যাকাউন্ট খুলুন",
+        "label_en": "Open a new account",
+        "href": "citizen/",
+        "style": "line"
+       },
+       {
+        "label_bn": "ছবিসহ নির্দেশিকা দেখুন",
+        "label_en": "See the picture guide",
+        "href": "#/p/guide",
+        "style": "line"
+       }
+      ]
+     }
+    },
+    {
+     "type": "SERVICE_CARDS",
+     "data": {}
+    },
+    {
+     "type": "STEPS",
+     "data": {
+      "title_bn": "শুরু করতে মাত্র ৩টি কাজ",
+      "title_en": "Only 3 things to start",
+      "layout": "three",
+      "items": [
+       {
+        "actor": "you",
+        "title_bn": "মোবাইল নম্বর দিয়ে অ্যাকাউন্ট খুলুন",
+        "title_en": "Open an account with your mobile",
+        "text_bn": "কোড আসবে SMS-এ",
+        "text_en": "A code comes by SMS",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "সেবা বেছে নিন",
+        "title_en": "Choose a service",
+        "text_bn": "নিবন্ধন বা লাইসেন্স",
+        "text_en": "Registration or licence",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "ফি দিন ও ফর্ম পূরণ করুন",
+        "title_en": "Pay and fill in the form",
+        "text_bn": "বিকাশ, নগদ, রকেট বা কার্ড",
+        "text_en": "bKash, Nagad, Rocket or card",
+        "fee_code": "",
+        "fee_codes": []
+       }
+      ]
+     }
+    },
+    {
+     "type": "STATUS_CHECK",
+     "data": {}
+    },
+    {
+     "type": "NOTICES",
+     "data": {
+      "title_bn": "নোটিশ",
+      "title_en": "Notices",
+      "limit": 3
+     }
+    },
+    {
+     "type": "HELP_BAND",
+     "data": {
+      "title_bn": "বুঝতে সমস্যা হচ্ছে?",
+      "title_en": "Having trouble?",
+      "text_bn": "ফোন করুন, আমরা ধাপে ধাপে সাহায্য করব। অথবা নিকটস্থ অঞ্চল অফিসে আসুন।",
+      "text_en": "Call us and we will help step by step. Or come to your nearest zone office."
+     }
+    }
+   ]
+  },
+  {
+   "slug": "services",
+   "kind": "PAGE",
+   "title_bn": "সেবাসমূহ",
+   "title_en": "Services",
+   "summary_bn": "আপনি কোন সেবা চান?",
+   "summary_en": "Which service do you want?",
+   "colour": "green",
+   "icon": "info",
+   "menu": "TOP",
+   "apply_path": "",
+   "blocks": [
+    {
+     "type": "SERVICE_CARDS",
+     "data": {}
+    }
+   ]
+  },
+  {
+   "slug": "erickshaw",
+   "kind": "SERVICE",
+   "title_bn": "ই-রিকশা নিবন্ধন",
+   "title_en": "E-rickshaw registration",
+   "summary_bn": "নতুন ই-রিকশার নম্বর প্লেট ও নিবন্ধন কার্ড পেতে",
+   "summary_en": "Get a number plate and registration card for a new e-rickshaw",
+   "colour": "green",
+   "icon": "erickshaw",
+   "menu": "FOOTER",
+   "apply_path": "citizen/apply?kind=erickshaw",
+   "blocks": [
+    {
+     "type": "TEXT",
+     "data": {
+      "title_bn": "কারা আবেদন করবেন",
+      "title_en": "Who should apply",
+      "body_bn": "<p>যিনি ই-রিকশার মালিক। একজন সর্বোচ্চ ৫টি ই-রিকশা নিবন্ধন করতে পারবেন।</p>",
+      "body_en": "<p>The owner of the e-rickshaw. One person can register up to 5 e-rickshaws.</p>"
+     }
+    },
+    {
+     "type": "STEPS",
+     "data": {
+      "title_bn": "কী কী করতে হবে",
+      "title_en": "What you have to do",
+      "layout": "list",
+      "items": [
+       {
+        "actor": "you",
+        "title_bn": "মোবাইল নম্বর দিয়ে অ্যাকাউন্ট খুলুন",
+        "title_en": "Open an account with your mobile number",
+        "text_bn": "মোবাইলে আসা ৬ সংখ্যার কোড দিন।",
+        "text_en": "Enter the 6-digit code sent to your mobile.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "আবেদন ফি দিন",
+        "title_en": "Pay the application fee",
+        "text_bn": "বিকাশ, নগদ, রকেট বা ব্যাংক কার্ড দিয়ে।",
+        "text_en": "By bKash, Nagad, Rocket or bank card.",
+        "fee_code": "FORM",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "ফর্ম পূরণ করুন",
+        "title_en": "Fill in the form",
+        "text_bn": "এনআইডি, ছবি, চেসিস নম্বর ও বিক্রয় কোড, গ্যারেজ। চালক না থাকলে ঘর খালি রাখুন।",
+        "text_en": "NID, photo, chassis number and sale code, garage. Leave the driver empty if you have none.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "ফিটনেস ফি দিয়ে জমা দিন",
+        "title_en": "Pay the fitness fee and submit",
+        "text_bn": "জমা দিলে মোবাইলে আবেদন নম্বর আসবে।",
+        "text_en": "You get an application number by SMS.",
+        "fee_code": "FITNESS",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "ডিএসসিসি কাগজপত্র যাচাই করবে",
+        "title_en": "DSCC checks your papers",
+        "text_bn": "কিছু ভুল থাকলে SMS-এ জানানো হবে, ঠিক করে আবার জমা দিন।",
+        "text_en": "If something is wrong you get an SMS; fix it and send again.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "police",
+        "title_bn": "ট্রাফিক অফিসে গাড়ি দেখাবেন",
+        "title_en": "Show the vehicle at the traffic office",
+        "text_bn": "তারিখ ও সময় আপনি বেছে নেবেন। গাড়ি ও আসল কাগজ নিয়ে যান।",
+        "text_en": "You choose the date and time. Bring the vehicle and original papers.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "সিদ্ধান্ত SMS-এ জানানো হবে",
+        "title_en": "You get the decision by SMS",
+        "text_bn": "অনুমোদন হলে পরের ধাপে যান।",
+        "text_en": "If approved, go to the next step.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "নিবন্ধন ফি দিন",
+        "title_en": "Pay the registration fee",
+        "text_bn": "নম্বর প্লেটের আসন অনুযায়ী ফি।",
+        "text_en": "The fee depends on the seats of the e-rickshaw.",
+        "fee_code": "",
+        "fee_codes": [
+         "REG_2P",
+         "REG_4P"
+        ]
+       },
+       {
+        "actor": "you",
+        "title_bn": "নম্বর প্লেট ও কার্ড নিন",
+        "title_en": "Collect the plate and card",
+        "text_bn": "নিবন্ধন কার্ড ও ব্লু-বুক ডাউনলোড করুন; প্লেট অফিস থেকে নিন।",
+        "text_en": "Download the card and Blue Book; collect the plate at the office.",
+        "fee_code": "",
+        "fee_codes": []
+       }
+      ]
+     }
+    },
+    {
+     "type": "CHECKLIST",
+     "data": {
+      "title_bn": "কী কী লাগবে",
+      "title_en": "What you need",
+      "items": [
+       {
+        "text_bn": "জাতীয় পরিচয়পত্র (এনআইডি)",
+        "text_en": "National ID card",
+        "optional": false
+       },
+       {
+        "text_bn": "মালিকের ছবি",
+        "text_en": "Owner photo",
+        "optional": false
+       },
+       {
+        "text_bn": "চেসিস নম্বর ও বিক্রয় কোড (বিক্রয় রসিদে লেখা)",
+        "text_en": "Chassis number and sale code (on the sale invoice)",
+        "optional": false
+       },
+       {
+        "text_bn": "গ্যারেজের নাম",
+        "text_en": "Garage name",
+        "optional": false
+       },
+       {
+        "text_bn": "চালকের তথ্য",
+        "text_en": "Driver details",
+        "optional": true
+       }
+      ]
+     }
+    },
+    {
+     "type": "FEE_TABLE",
+     "data": {
+      "title_bn": "কত টাকা লাগবে",
+      "title_en": "How much it costs",
+      "note_bn": "ফি পরিবর্তন হতে পারে। আবেদনের সময় পর্দায় দেখানো ফি-ই চূড়ান্ত।",
+      "note_en": "Fees can change. The fee shown on screen when you apply is final.",
+      "items": [
+       {
+        "fee_codes": [
+         "FORM"
+        ],
+        "label_bn": "আবেদন ফি",
+        "label_en": "Application fee",
+        "when_bn": "শুরুতেই",
+        "when_en": "At the start",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "FITNESS"
+        ],
+        "label_bn": "ফিটনেস ফি",
+        "label_en": "Fitness fee",
+        "when_bn": "জমা দেওয়ার আগে",
+        "when_en": "Before submitting",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "REG_2P",
+         "REG_4P"
+        ],
+        "label_bn": "নিবন্ধন ফি",
+        "label_en": "Registration fee",
+        "when_bn": "অনুমোদনের পর",
+        "when_en": "After approval",
+        "note_bn": "",
+        "note_en": ""
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "slug": "driving",
+   "kind": "SERVICE",
+   "title_bn": "ই-রিকশা চালক লাইসেন্স",
+   "title_en": "E-rickshaw driving licence",
+   "summary_bn": "ই-রিকশা চালানোর জন্য ডিএসসিসির লাইসেন্স",
+   "summary_en": "DSCC licence to drive an e-rickshaw",
+   "colour": "blue",
+   "icon": "driving",
+   "menu": "FOOTER",
+   "apply_path": "citizen/apply?kind=driving",
+   "blocks": [
+    {
+     "type": "TEXT",
+     "data": {
+      "title_bn": "কারা আবেদন করবেন",
+      "title_en": "Who should apply",
+      "body_bn": "<p>যিনি ই-রিকশা চালাবেন, বয়স কমপক্ষে ১৮ বছর। এটি বিআরটিএ লাইসেন্স নয়।</p>",
+      "body_en": "<p>Anyone who will drive an e-rickshaw, aged 18 or more. This is not a BRTA licence.</p>"
+     }
+    },
+    {
+     "type": "STEPS",
+     "data": {
+      "title_bn": "কী কী করতে হবে",
+      "title_en": "What you have to do",
+      "layout": "list",
+      "items": [
+       {
+        "actor": "you",
+        "title_bn": "অ্যাকাউন্ট খুলুন বা অফিসে আসুন",
+        "title_en": "Open an account or come to the office",
+        "text_bn": "নিজে না পারলে ডিএসসিসি কাউন্টারে আবেদন করা যায়।",
+        "text_en": "If you cannot, apply at the DSCC counter.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "ফর্ম পূরণ করে জমা দিন",
+        "title_en": "Fill in and submit the form",
+        "text_bn": "ছবি, এনআইডি, ডাক্তারি সনদ লাগবে।",
+        "text_en": "Photo, NID and a medical certificate are needed.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "লার্নার ফি দিন",
+        "title_en": "Pay the learner fee",
+        "text_bn": "",
+        "text_en": "",
+        "fee_code": "DL_LEARNER",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "ডিএসসিসি যাচাই করবে, লার্নার পারমিট দেবে",
+        "title_en": "DSCC checks and gives a learner permit",
+        "text_bn": "লার্নার পারমিট শুধু শেখার জন্য, ৯০ দিন।",
+        "text_en": "The learner permit is for learning only, 90 days.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "পরীক্ষার তারিখ SMS-এ আসবে",
+        "title_en": "Exam date comes by SMS",
+        "text_bn": "লিখিত, মৌখিক ও ব্যবহারিক — প্রতিটিতে ৬০% লাগবে।",
+        "text_en": "Written, oral and practical — 60% needed in each.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "পরীক্ষা দিন",
+        "title_en": "Take the exam",
+        "text_bn": "ফেল করলে ৭ দিন পর আবার দেওয়া যাবে, মোট ৩ বার।",
+        "text_en": "If you fail, try again after 7 days, 3 times in all.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "লাইসেন্স ফি দিন",
+        "title_en": "Pay the licence fee",
+        "text_bn": "",
+        "text_en": "",
+        "fee_code": "DL_LIC",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "লাইসেন্স কার্ড নিন",
+        "title_en": "Get the licence card",
+        "text_bn": "মেয়াদ ৫ বছর। কার্ডে QR কোড থাকবে।",
+        "text_en": "Valid 5 years. The card has a QR code.",
+        "fee_code": "",
+        "fee_codes": []
+       }
+      ]
+     }
+    },
+    {
+     "type": "CHECKLIST",
+     "data": {
+      "title_bn": "কী কী লাগবে",
+      "title_en": "What you need",
+      "items": [
+       {
+        "text_bn": "জাতীয় পরিচয়পত্র (এনআইডি)",
+        "text_en": "National ID card",
+        "optional": false
+       },
+       {
+        "text_bn": "সাম্প্রতিক ছবি",
+        "text_en": "Recent photo",
+        "optional": false
+       },
+       {
+        "text_bn": "ডাক্তারি সনদ",
+        "text_en": "Medical certificate",
+        "optional": false
+       },
+       {
+        "text_bn": "শিক্ষাগত সনদ",
+        "text_en": "Education certificate",
+        "optional": true
+       }
+      ]
+     }
+    },
+    {
+     "type": "FEE_TABLE",
+     "data": {
+      "title_bn": "কত টাকা লাগবে",
+      "title_en": "How much it costs",
+      "note_bn": "ফি পরিবর্তন হতে পারে। আবেদনের সময় পর্দায় দেখানো ফি-ই চূড়ান্ত।",
+      "note_en": "Fees can change. The fee shown on screen when you apply is final.",
+      "items": [
+       {
+        "fee_codes": [
+         "DL_LEARNER"
+        ],
+        "label_bn": "লার্নার ফি",
+        "label_en": "Learner fee",
+        "when_bn": "জমা দেওয়ার পর",
+        "when_en": "After submitting",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "DL_LIC"
+        ],
+        "label_bn": "লাইসেন্স ফি",
+        "label_en": "Licence fee",
+        "when_bn": "পরীক্ষায় পাসের পর",
+        "when_en": "After passing",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "DL_RENEW"
+        ],
+        "label_bn": "নবায়ন ফি",
+        "label_en": "Renewal fee",
+        "when_bn": "৫ বছর পর",
+        "when_en": "After 5 years",
+        "note_bn": "",
+        "note_en": ""
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "slug": "manufacturer",
+   "kind": "SERVICE",
+   "title_bn": "প্রস্তুতকারক লাইসেন্স",
+   "title_en": "Manufacturer licence",
+   "summary_bn": "ই-রিকশা তৈরি ও বিক্রির অনুমতি",
+   "summary_en": "Permission to make and sell e-rickshaws",
+   "colour": "brown",
+   "icon": "manufacturer",
+   "menu": "FOOTER",
+   "apply_path": "citizen/apply?kind=manufacturer",
+   "blocks": [
+    {
+     "type": "TEXT",
+     "data": {
+      "title_bn": "কারা আবেদন করবেন",
+      "title_en": "Who should apply",
+      "body_bn": "<p>ই-রিকশা তৈরির কারখানা আছে এমন প্রতিষ্ঠান। আবেদন শুধু অনলাইনে।</p>",
+      "body_en": "<p>Companies with an e-rickshaw factory. Online only.</p>"
+     }
+    },
+    {
+     "type": "STEPS",
+     "data": {
+      "title_bn": "কী কী করতে হবে",
+      "title_en": "What you have to do",
+      "layout": "list",
+      "items": [
+       {
+        "actor": "you",
+        "title_bn": "আবেদন ফি দিন",
+        "title_en": "Pay the application fee",
+        "text_bn": "ফি দিলে ফর্ম খুলবে।",
+        "text_en": "The form opens after payment.",
+        "fee_code": "MFR_APP",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "প্রতিষ্ঠান, কাগজপত্র ও একটি মডেলের তথ্য দিন",
+        "title_en": "Give company details, papers and one model",
+        "text_bn": "স্পিডোমিটার বুয়েট-অনুমোদিত তালিকা থেকে বাছুন।",
+        "text_en": "Choose the speedometer from the BUET-approved list.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "committee",
+        "title_bn": "কমিটি কাগজপত্র দেখবে",
+        "title_en": "The committee checks the papers",
+        "text_bn": "প্রশ্ন থাকলে ফেরত পাঠাবে।",
+        "text_en": "They may send it back with questions.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "committee",
+        "title_bn": "কারখানা পরিদর্শন ও মডেল পরীক্ষা",
+        "title_en": "Factory visit and model test",
+        "text_bn": "তারিখ SMS-এ জানানো হবে।",
+        "text_en": "Date sent by SMS.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "committee",
+        "title_bn": "সভাপতির সিদ্ধান্ত ও কোটা",
+        "title_en": "Chair’s decision and quota",
+        "text_bn": "কতটি ই-রিকশা বানানো যাবে তা ঠিক হবে।",
+        "text_en": "How many e-rickshaws you may make is set.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "লাইসেন্স ফি দিন",
+        "title_en": "Pay the licence fee",
+        "text_bn": "",
+        "text_en": "",
+        "fee_code": "MFR_LIC",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "লাইসেন্স ও প্রস্তুতকারক লগইন",
+        "title_en": "Licence and manufacturer login",
+        "text_bn": "এরপর চেসিস যোগ করা ও বিক্রি রেকর্ড করা যাবে।",
+        "text_en": "Then you can add chassis and record sales.",
+        "fee_code": "",
+        "fee_codes": []
+       }
+      ]
+     }
+    },
+    {
+     "type": "CHECKLIST",
+     "data": {
+      "title_bn": "কী কী লাগবে",
+      "title_en": "What you need",
+      "items": [
+       {
+        "text_bn": "ট্রেড লাইসেন্স",
+        "text_en": "Trade licence",
+        "optional": false
+       },
+       {
+        "text_bn": "টিআইএন ও বিআইএন",
+        "text_en": "TIN and BIN",
+        "optional": false
+       },
+       {
+        "text_bn": "আরজেএসসি নিবন্ধন",
+        "text_en": "RJSC registration",
+        "optional": false
+       },
+       {
+        "text_bn": "কারখানার দলিল বা ভাড়ার চুক্তি",
+        "text_en": "Factory deed or rent agreement",
+        "optional": false
+       },
+       {
+        "text_bn": "ফায়ার ও পরিবেশ ছাড়পত্র",
+        "text_en": "Fire and environment clearance",
+        "optional": false
+       },
+       {
+        "text_bn": "মডেলের ছবি ও বিবরণ",
+        "text_en": "Model photos and specification",
+        "optional": false
+       }
+      ]
+     }
+    },
+    {
+     "type": "FEE_TABLE",
+     "data": {
+      "title_bn": "কত টাকা লাগবে",
+      "title_en": "How much it costs",
+      "note_bn": "ফি পরিবর্তন হতে পারে। আবেদনের সময় পর্দায় দেখানো ফি-ই চূড়ান্ত।",
+      "note_en": "Fees can change. The fee shown on screen when you apply is final.",
+      "items": [
+       {
+        "fee_codes": [
+         "MFR_APP"
+        ],
+        "label_bn": "আবেদন ফি",
+        "label_en": "Application fee",
+        "when_bn": "শুরুতেই",
+        "when_en": "At the start",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "MFR_LIC"
+        ],
+        "label_bn": "লাইসেন্স ফি",
+        "label_en": "Licence fee",
+        "when_bn": "অনুমোদনের পর",
+        "when_en": "After approval",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "MFR_RENEW"
+        ],
+        "label_bn": "বার্ষিক নবায়ন",
+        "label_en": "Yearly renewal",
+        "when_bn": "প্রতি বছর",
+        "when_en": "Every year",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "MODEL_APP"
+        ],
+        "label_bn": "নতুন মডেল",
+        "label_en": "Extra model",
+        "when_bn": "প্রতি মডেল",
+        "when_en": "Per model",
+        "note_bn": "",
+        "note_en": ""
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "slug": "garage",
+   "kind": "SERVICE",
+   "title_bn": "গ্যারেজ ও চার্জিং লাইসেন্স",
+   "title_en": "Garage and charging licence",
+   "summary_bn": "ই-রিকশা রাখা ও চার্জ দেওয়ার জায়গার লাইসেন্স",
+   "summary_en": "Licence for a place to keep and charge e-rickshaws",
+   "colour": "plum",
+   "icon": "garage",
+   "menu": "FOOTER",
+   "apply_path": "citizen/apply?kind=garage",
+   "blocks": [
+    {
+     "type": "TEXT",
+     "data": {
+      "title_bn": "কারা আবেদন করবেন",
+      "title_en": "Who should apply",
+      "body_bn": "<p>যাঁর গ্যারেজ বা চার্জিং স্টেশন আছে। একটি আবেদনে দুটিই চাওয়া যায়।</p>",
+      "body_en": "<p>Owners of a garage or charging station. One application can ask for both.</p>"
+     }
+    },
+    {
+     "type": "STEPS",
+     "data": {
+      "title_bn": "কী কী করতে হবে",
+      "title_en": "What you have to do",
+      "layout": "list",
+      "items": [
+       {
+        "actor": "you",
+        "title_bn": "আবেদন ফি দিন",
+        "title_en": "Pay the application fee",
+        "text_bn": "",
+        "text_en": "",
+        "fee_code": "GAR_APP",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "জায়গার তথ্য ও কাগজ দিন",
+        "title_en": "Give the place details and papers",
+        "text_bn": "ম্যাপে জায়গা দেখান, কতটি গাড়ি রাখা যাবে, চার্জার, বিদ্যুৎ মিটার, অগ্নি নিরাপত্তা।",
+        "text_en": "Mark the place on the map, capacity, chargers, electricity meter, fire safety.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "ডিএসসিসি কাগজ যাচাই করবে",
+        "title_en": "DSCC checks the papers",
+        "text_bn": "",
+        "text_en": "",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "পরিদর্শক জায়গা দেখতে আসবেন",
+        "title_en": "An inspector visits the place",
+        "text_bn": "তারিখ SMS-এ জানানো হবে।",
+        "text_en": "Date sent by SMS.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "সিদ্ধান্ত",
+        "title_en": "Decision",
+        "text_bn": "",
+        "text_en": "",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "you",
+        "title_bn": "লাইসেন্স ফি দিন",
+        "title_en": "Pay the licence fee",
+        "text_bn": "গ্যারেজ ও চার্জিং — যেটির জন্য আবেদন করেছেন তার ফি।",
+        "text_en": "Garage and/or charging: the fee of what you applied for.",
+        "fee_code": "",
+        "fee_codes": [
+         "GAR_LIC",
+         "CHG_LIC"
+        ]
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "লাইসেন্স নিন",
+        "title_en": "Get the licence",
+        "text_bn": "মেয়াদ ১ বছর। এরপর আপনার গ্যারেজ নিবন্ধন ফর্মে দেখা যাবে।",
+        "text_en": "Valid 1 year. Your garage then appears in the registration form.",
+        "fee_code": "",
+        "fee_codes": []
+       }
+      ]
+     }
+    },
+    {
+     "type": "CHECKLIST",
+     "data": {
+      "title_bn": "কী কী লাগবে",
+      "title_en": "What you need",
+      "items": [
+       {
+        "text_bn": "জমির দলিল বা ভাড়ার চুক্তি",
+        "text_en": "Land deed or rent agreement",
+        "optional": false
+       },
+       {
+        "text_bn": "ট্রেড লাইসেন্স",
+        "text_en": "Trade licence",
+        "optional": false
+       },
+       {
+        "text_bn": "বৈধ বিদ্যুৎ সংযোগের কাগজ",
+        "text_en": "Legal electricity connection papers",
+        "optional": false
+       },
+       {
+        "text_bn": "অগ্নি নিরাপত্তার ব্যবস্থা",
+        "text_en": "Fire safety arrangement",
+        "optional": false
+       },
+       {
+        "text_bn": "জায়গার ছবি",
+        "text_en": "Photos of the place",
+        "optional": false
+       },
+       {
+        "text_bn": "সোলার/নেট মিটারিং",
+        "text_en": "Solar / net metering",
+        "optional": true
+       }
+      ]
+     }
+    },
+    {
+     "type": "FEE_TABLE",
+     "data": {
+      "title_bn": "কত টাকা লাগবে",
+      "title_en": "How much it costs",
+      "note_bn": "ফি পরিবর্তন হতে পারে। আবেদনের সময় পর্দায় দেখানো ফি-ই চূড়ান্ত।",
+      "note_en": "Fees can change. The fee shown on screen when you apply is final.",
+      "items": [
+       {
+        "fee_codes": [
+         "GAR_APP"
+        ],
+        "label_bn": "আবেদন ফি",
+        "label_en": "Application fee",
+        "when_bn": "শুরুতেই",
+        "when_en": "At the start",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "GAR_LIC"
+        ],
+        "label_bn": "গ্যারেজ লাইসেন্স",
+        "label_en": "Garage licence",
+        "when_bn": "অনুমোদনের পর",
+        "when_en": "After approval",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "CHG_LIC"
+        ],
+        "label_bn": "চার্জিং লাইসেন্স",
+        "label_en": "Charging licence",
+        "when_bn": "অনুমোদনের পর",
+        "when_en": "After approval",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "GAR_RENEW",
+         "CHG_RENEW"
+        ],
+        "label_bn": "বার্ষিক নবায়ন",
+        "label_en": "Yearly renewal",
+        "when_bn": "প্রতি বছর",
+        "when_en": "Every year",
+        "note_bn": "",
+        "note_en": ""
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "slug": "guide",
+   "kind": "PAGE",
+   "title_bn": "ব্যবহার নির্দেশিকা",
+   "title_en": "User guide",
+   "summary_bn": "প্রতিটি ধাপে পর্দায় কী দেখবেন আর কোথায় চাপবেন, ছবিতে দেখানো হলো। হলুদ দাগ দেওয়া জায়গায় চাপুন।",
+   "summary_en": "What you see on the screen at each step and where to press. Press the place marked in yellow.",
+   "colour": "green",
+   "icon": "info",
+   "menu": "TOP",
+   "apply_path": "citizen/",
+   "blocks": [
+    {
+     "type": "PICTURE_GUIDE",
+     "data": {
+      "title_bn": "ই-রিকশা নিবন্ধন: ছবিসহ নির্দেশিকা",
+      "title_en": "E-rickshaw registration: the picture guide",
+      "steps": [
+       {
+        "screen": "signup",
+        "media_id": "",
+        "title_bn": "মোবাইল নম্বর দিয়ে অ্যাকাউন্ট খুলুন",
+        "title_en": "Open an account with your mobile",
+        "points_bn": [
+         "হোমপেজে “লগইন” চাপুন, তারপর “নতুন অ্যাকাউন্ট”।",
+         "নিজের মোবাইল নম্বর লিখুন।",
+         "কোড SMS-এ নাকি ইমেইলে চান, বেছে নিন।"
+        ],
+        "points_en": [
+         "Press “Log in” on the home page, then “New account”.",
+         "Type your own mobile number.",
+         "Choose to get the code by SMS or email."
+        ],
+        "tip_bn": "অন্যের মোবাইল নম্বর দেবেন না। সব খবর এই নম্বরে আসবে।",
+        "tip_en": "Do not use someone else’s number. All messages come to this number."
+       },
+       {
+        "screen": "otp",
+        "media_id": "",
+        "title_bn": "মোবাইলে আসা কোড দিন",
+        "title_en": "Enter the code from your mobile",
+        "points_bn": [
+         "SMS-এ আসা ৬ সংখ্যার কোড বাক্সে লিখুন।",
+         "“নিশ্চিত করুন” চাপুন।"
+        ],
+        "points_en": [
+         "Type the 6-digit code from the SMS.",
+         "Press “Confirm”."
+        ],
+        "tip_bn": "কোড কাউকে বলবেন না। ডিএসসিসি কখনো ফোনে কোড চায় না।",
+        "tip_en": "Never tell anyone the code. DSCC never asks for it by phone."
+       },
+       {
+        "screen": "choose",
+        "media_id": "",
+        "title_bn": "কোন সেবা চান বেছে নিন",
+        "title_en": "Choose the service",
+        "points_bn": [
+         "“নতুন আবেদন” চাপুন।",
+         "যে কার্ডটি আপনার কাজ, সেটিতে চাপুন।"
+        ],
+        "points_en": [
+         "Press “New application”.",
+         "Press the card for your work."
+        ],
+        "tip_bn": "",
+        "tip_en": ""
+       },
+       {
+        "screen": "pay",
+        "media_id": "",
+        "title_bn": "আবেদন ফি দিন",
+        "title_en": "Pay the application fee",
+        "points_bn": [
+         "মোট টাকা দেখে নিন।",
+         "বিকাশ, নগদ, রকেট বা কার্ড বেছে নিন।",
+         "নিজের মোবাইলে টাকা পাঠানো নিশ্চিত করুন।"
+        ],
+        "points_en": [
+         "Check the total.",
+         "Choose bKash, Nagad, Rocket or card.",
+         "Confirm the payment on your phone."
+        ],
+        "tip_bn": "টাকা কাটা গেলে কিন্তু পর্দায় না দেখালে ১০ মিনিট অপেক্ষা করুন, তারপর আবার দেখুন।",
+        "tip_en": "If money was taken but the screen did not change, wait 10 minutes and check again."
+       },
+       {
+        "screen": "form",
+        "media_id": "",
+        "title_bn": "ফর্ম পূরণ করুন",
+        "title_en": "Fill in the form",
+        "points_bn": [
+         "এনআইডি নম্বর লিখুন।",
+         "বিক্রয় রসিদ থেকে চেসিস নম্বর ও বিক্রয় কোড লিখুন।",
+         "তালিকা থেকে গ্যারেজ বাছুন।"
+        ],
+        "points_en": [
+         "Type your NID number.",
+         "Type the chassis number and sale code from the sale invoice.",
+         "Pick your garage from the list."
+        ],
+        "tip_bn": "চেসিস নম্বর বা কোড না মিললে বিক্রেতার সাথে যোগাযোগ করুন।",
+        "tip_en": "If the chassis number or code does not match, contact the seller."
+       },
+       {
+        "screen": "docs",
+        "media_id": "",
+        "title_bn": "কাগজের ছবি দিন ও জমা দিন",
+        "title_en": "Add photos of papers and submit",
+        "points_bn": [
+         "প্রতিটি ঘরে চাপুন, ক্যামেরায় ছবি তুলুন।",
+         "সব ঘরে সবুজ টিক হলে “জমা দিন” চাপুন।"
+        ],
+        "points_en": [
+         "Press each box and take a photo.",
+         "When every box has a green tick, press “Submit”."
+        ],
+        "tip_bn": "ছবি যেন ঝাপসা না হয় এবং সব লেখা পড়া যায়।",
+        "tip_en": "Make sure the photo is clear and every word can be read."
+       },
+       {
+        "screen": "done",
+        "media_id": "",
+        "title_bn": "আবেদন নম্বর লিখে রাখুন",
+        "title_en": "Keep your application number",
+        "points_bn": [
+         "জমা হলে আবেদন নম্বর দেখাবে।",
+         "নম্বরটি SMS-এও আসবে।"
+        ],
+        "points_en": [
+         "You see your application number.",
+         "It also comes by SMS."
+        ],
+        "tip_bn": "",
+        "tip_en": ""
+       },
+       {
+        "screen": "track",
+        "media_id": "",
+        "title_bn": "প্রতিটি ধাপে কী করতে হবে দেখুন",
+        "title_en": "See what to do at each step",
+        "points_bn": [
+         "“আমার আবেদন” খুলুন।",
+         "হলুদ বাক্সে লেখা থাকবে এখন আপনার কী করণীয়।",
+         "বোতাম চেপে কাজটি করুন।"
+        ],
+        "points_en": [
+         "Open “My application”.",
+         "The yellow box says what you must do now.",
+         "Press the button to do it."
+        ],
+        "tip_bn": "",
+        "tip_en": ""
+       },
+       {
+        "screen": "collect",
+        "media_id": "",
+        "title_bn": "কার্ড ও কাগজ ডাউনলোড করুন",
+        "title_en": "Download the card and papers",
+        "points_bn": [
+         "অনুমোদন ও নিবন্ধন ফি দেওয়ার পর কার্ড, ব্লু-বুক ও রসিদ ডাউনলোড করুন।",
+         "নম্বর প্লেট অঞ্চল অফিস থেকে নিন।"
+        ],
+        "points_en": [
+         "After approval and the registration fee, download the card, Blue Book and receipt.",
+         "Collect the number plate at the zone office."
+        ],
+        "tip_bn": "",
+        "tip_en": ""
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "slug": "fees",
+   "kind": "PAGE",
+   "title_bn": "সব ফি এক জায়গায়",
+   "title_en": "All fees in one place",
+   "summary_bn": "ফি পরিবর্তন হতে পারে। আবেদনের সময় পর্দায় দেখানো ফি-ই চূড়ান্ত।",
+   "summary_en": "Fees can change. The fee shown on screen when you apply is final.",
+   "colour": "gold",
+   "icon": "info",
+   "menu": "TOP",
+   "apply_path": "",
+   "blocks": [
+    {
+     "type": "FEE_TABLE",
+     "data": {
+      "title_bn": "ই-রিকশা নিবন্ধন",
+      "title_en": "E-rickshaw registration",
+      "note_bn": "",
+      "note_en": "",
+      "items": [
+       {
+        "fee_codes": [
+         "FORM"
+        ],
+        "label_bn": "আবেদন ফি",
+        "label_en": "Application fee",
+        "when_bn": "শুরুতেই",
+        "when_en": "At the start",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "FITNESS"
+        ],
+        "label_bn": "ফিটনেস ফি",
+        "label_en": "Fitness fee",
+        "when_bn": "জমা দেওয়ার আগে",
+        "when_en": "Before submitting",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "REG_2P",
+         "REG_4P"
+        ],
+        "label_bn": "নিবন্ধন ফি",
+        "label_en": "Registration fee",
+        "when_bn": "অনুমোদনের পর",
+        "when_en": "After approval",
+        "note_bn": "",
+        "note_en": ""
+       }
+      ]
+     }
+    },
+    {
+     "type": "FEE_TABLE",
+     "data": {
+      "title_bn": "ই-রিকশা চালক লাইসেন্স",
+      "title_en": "E-rickshaw driving licence",
+      "note_bn": "",
+      "note_en": "",
+      "items": [
+       {
+        "fee_codes": [
+         "DL_LEARNER"
+        ],
+        "label_bn": "লার্নার ফি",
+        "label_en": "Learner fee",
+        "when_bn": "জমা দেওয়ার পর",
+        "when_en": "After submitting",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "DL_LIC"
+        ],
+        "label_bn": "লাইসেন্স ফি",
+        "label_en": "Licence fee",
+        "when_bn": "পরীক্ষায় পাসের পর",
+        "when_en": "After passing",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "DL_RENEW"
+        ],
+        "label_bn": "নবায়ন ফি",
+        "label_en": "Renewal fee",
+        "when_bn": "৫ বছর পর",
+        "when_en": "After 5 years",
+        "note_bn": "",
+        "note_en": ""
+       }
+      ]
+     }
+    },
+    {
+     "type": "FEE_TABLE",
+     "data": {
+      "title_bn": "প্রস্তুতকারক লাইসেন্স",
+      "title_en": "Manufacturer licence",
+      "note_bn": "",
+      "note_en": "",
+      "items": [
+       {
+        "fee_codes": [
+         "MFR_APP"
+        ],
+        "label_bn": "আবেদন ফি",
+        "label_en": "Application fee",
+        "when_bn": "শুরুতেই",
+        "when_en": "At the start",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "MFR_LIC"
+        ],
+        "label_bn": "লাইসেন্স ফি",
+        "label_en": "Licence fee",
+        "when_bn": "অনুমোদনের পর",
+        "when_en": "After approval",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "MFR_RENEW"
+        ],
+        "label_bn": "বার্ষিক নবায়ন",
+        "label_en": "Yearly renewal",
+        "when_bn": "প্রতি বছর",
+        "when_en": "Every year",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "MODEL_APP"
+        ],
+        "label_bn": "নতুন মডেল",
+        "label_en": "Extra model",
+        "when_bn": "প্রতি মডেল",
+        "when_en": "Per model",
+        "note_bn": "",
+        "note_en": ""
+       }
+      ]
+     }
+    },
+    {
+     "type": "FEE_TABLE",
+     "data": {
+      "title_bn": "গ্যারেজ ও চার্জিং লাইসেন্স",
+      "title_en": "Garage and charging licence",
+      "note_bn": "",
+      "note_en": "",
+      "items": [
+       {
+        "fee_codes": [
+         "GAR_APP"
+        ],
+        "label_bn": "আবেদন ফি",
+        "label_en": "Application fee",
+        "when_bn": "শুরুতেই",
+        "when_en": "At the start",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "GAR_LIC"
+        ],
+        "label_bn": "গ্যারেজ লাইসেন্স",
+        "label_en": "Garage licence",
+        "when_bn": "অনুমোদনের পর",
+        "when_en": "After approval",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "CHG_LIC"
+        ],
+        "label_bn": "চার্জিং লাইসেন্স",
+        "label_en": "Charging licence",
+        "when_bn": "অনুমোদনের পর",
+        "when_en": "After approval",
+        "note_bn": "",
+        "note_en": ""
+       },
+       {
+        "fee_codes": [
+         "GAR_RENEW",
+         "CHG_RENEW"
+        ],
+        "label_bn": "বার্ষিক নবায়ন",
+        "label_en": "Yearly renewal",
+        "when_bn": "প্রতি বছর",
+        "when_en": "Every year",
+        "note_bn": "",
+        "note_en": ""
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "slug": "faq",
+   "kind": "PAGE",
+   "title_bn": "প্রশ্ন ও উত্তর",
+   "title_en": "Questions and answers",
+   "summary_bn": "",
+   "summary_en": "",
+   "colour": "green",
+   "icon": "info",
+   "menu": "TOP",
+   "apply_path": "",
+   "blocks": [
+    {
+     "type": "FAQ",
+     "data": {
+      "title_bn": "",
+      "title_en": "",
+      "items": [
+       {
+        "q_bn": "আমার কম্পিউটার নেই, মোবাইল দিয়ে আবেদন করা যাবে?",
+        "q_en": "I have no computer. Can I apply with a mobile phone?",
+        "a_bn": "<p>হ্যাঁ। স্মার্টফোনে এই ওয়েবসাইট খুলে সব কাজ করা যায়। না পারলে নিকটস্থ ডিএসসিসি অঞ্চল অফিসের কাউন্টারে যান।</p>",
+        "a_en": "<p>Yes. Everything works on a smartphone. If you cannot, go to the counter at your DSCC zone office.</p>"
+       },
+       {
+        "q_bn": "বিক্রয় কোড কোথায় পাব?",
+        "q_en": "Where do I find the sale code?",
+        "a_bn": "<p>ই-রিকশা কেনার সময় প্রস্তুতকারক যে বিক্রয় রসিদ দেয়, তাতে লেখা থাকে। কোড না পেলে বিক্রেতার কাছে চান।</p>",
+        "a_en": "<p>It is printed on the sale invoice from the manufacturer. Ask the seller if you did not get it.</p>"
+       },
+       {
+        "q_bn": "একজন কয়টি ই-রিকশা নিবন্ধন করতে পারবেন?",
+        "q_en": "How many e-rickshaws can one person register?",
+        "a_bn": "<p>একটি এনআইডি দিয়ে সর্বোচ্চ ৫টি।</p>",
+        "a_en": "<p>Up to 5 per NID.</p>"
+       },
+       {
+        "q_bn": "চালক না থাকলে কি আবেদন করা যাবে?",
+        "q_en": "Can I apply without a driver?",
+        "a_bn": "<p>হ্যাঁ। চালকের ঘর খালি রাখুন, পরে যোগ করা যাবে।</p>",
+        "a_en": "<p>Yes. Leave the driver empty; you can add one later.</p>"
+       },
+       {
+        "q_bn": "এই চালক লাইসেন্স কি বিআরটিএ লাইসেন্স?",
+        "q_en": "Is this driving licence a BRTA licence?",
+        "a_bn": "<p>না। এটি শুধু ডিএসসিসি এলাকায় ই-রিকশা চালানোর লাইসেন্স।</p>",
+        "a_en": "<p>No. It is only for driving an e-rickshaw in the DSCC area.</p>"
+       },
+       {
+        "q_bn": "ফি কীভাবে দেব?",
+        "q_en": "How do I pay?",
+        "a_bn": "<p>বিকাশ, নগদ, রকেট, ব্যাংক কার্ড বা অফিসের কাউন্টারে।</p>",
+        "a_en": "<p>By bKash, Nagad, Rocket, bank card or at the office counter.</p>"
+       },
+       {
+        "q_bn": "আবেদন কোন পর্যায়ে আছে কীভাবে দেখব?",
+        "q_en": "How do I see where my application is?",
+        "a_bn": "<p>হোমপেজে “আবেদনের অবস্থা দেখুন” এ আবেদন নম্বর ও মোবাইল নম্বর দিন। প্রতিটি ধাপে SMS-ও পাবেন।</p>",
+        "a_en": "<p>Use “Check application status” on the home page with your application number and mobile. You also get an SMS at each step.</p>"
+       },
+       {
+        "q_bn": "পাসওয়ার্ড ভুলে গেছি",
+        "q_en": "I forgot my password",
+        "a_bn": "<p>লগইন পাতায় “পাসওয়ার্ড ভুলে গেছেন?” চাপুন, মোবাইলে কোড আসবে।</p>",
+        "a_en": "<p>Press “Forgot password?” on the login page; a code comes to your mobile.</p>"
+       }
+      ]
+     }
+    },
+    {
+     "type": "HELP_BAND",
+     "data": {
+      "title_bn": "বুঝতে সমস্যা হচ্ছে?",
+      "title_en": "Having trouble?",
+      "text_bn": "ফোন করুন, আমরা ধাপে ধাপে সাহায্য করব। অথবা নিকটস্থ অঞ্চল অফিসে আসুন।",
+      "text_en": "Call us and we will help step by step. Or come to your nearest zone office."
+     }
+    }
+   ]
+  },
+  {
+   "slug": "contact",
+   "kind": "PAGE",
+   "title_bn": "যোগাযোগ",
+   "title_en": "Contact",
+   "summary_bn": "",
+   "summary_en": "",
+   "colour": "green",
+   "icon": "phone",
+   "menu": "TOP",
+   "apply_path": "",
+   "blocks": [
+    {
+     "type": "CONTACT",
+     "data": {
+      "title_bn": "",
+      "title_en": "",
+      "lines": [
+       {
+        "label_bn": "অঞ্চল-১",
+        "label_en": "Zone 1",
+        "value_bn": "ধানমন্ডি অঞ্চল অফিস — কাউন্টারে আবেদন ও ফি জমা দেওয়া যায়",
+        "value_en": "Dhanmondi zone office — apply and pay at the counter"
+       },
+       {
+        "label_bn": "অঞ্চল-৩",
+        "label_en": "Zone 3",
+        "value_bn": "লালবাগ অঞ্চল অফিস — কাউন্টারে আবেদন ও ফি জমা দেওয়া যায়",
+        "value_en": "Lalbagh zone office — apply and pay at the counter"
+       },
+       {
+        "label_bn": "অঞ্চল-৫",
+        "label_en": "Zone 5",
+        "value_bn": "যাত্রাবাড়ী অঞ্চল অফিস — কাউন্টারে আবেদন ও ফি জমা দেওয়া যায়",
+        "value_en": "Jatrabari zone office — apply and pay at the counter"
+       },
+       {
+        "label_bn": "ইমেইল",
+        "label_en": "Email",
+        "value_bn": "erickshaw@example.gov.bd — উত্তর পেতে ২ কর্মদিবস লাগতে পারে",
+        "value_en": "erickshaw@example.gov.bd — replies may take 2 working days"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "slug": "notices",
+   "kind": "PAGE",
+   "title_bn": "নোটিশ",
+   "title_en": "Notices",
+   "summary_bn": "",
+   "summary_en": "",
+   "colour": "gold",
+   "icon": "info",
+   "menu": "FOOTER",
+   "apply_path": "",
+   "blocks": [
+    {
+     "type": "NOTICES",
+     "data": {
+      "title_bn": "",
+      "title_en": "",
+      "limit": 50
+     }
+    }
+   ]
+  },
+  {
+   "slug": "status",
+   "kind": "PAGE",
+   "title_bn": "আবেদনের অবস্থা দেখুন",
+   "title_en": "Check application status",
+   "summary_bn": "",
+   "summary_en": "",
+   "colour": "green",
+   "icon": "search",
+   "menu": "NONE",
+   "apply_path": "",
+   "blocks": [
+    {
+     "type": "STATUS_CHECK",
+     "data": {}
+    }
+   ]
+  }
+ ],
+ "notices": [
+  {
+   "on_date": "2026-12-05",
+   "title_bn": "নিবন্ধন না করা ই-রিকশার বিরুদ্ধে অভিযান ১ জানুয়ারি থেকে",
+   "title_en": "Drive against unregistered e-rickshaws from 1 January",
+   "is_new": true
+  },
+  {
+   "on_date": "2026-11-28",
+   "title_bn": "চালক লাইসেন্স পরীক্ষার নতুন কেন্দ্র: নগর ভবন, ৩য় তলা",
+   "title_en": "New driving exam centre: Nagar Bhaban, 3rd floor",
+   "is_new": false
+  },
+  {
+   "on_date": "2026-11-20",
+   "title_bn": "বুয়েট-অনুমোদিত স্পিডোমিটারের হালনাগাদ তালিকা",
+   "title_en": "Updated list of BUET-approved speedometers",
+   "is_new": false
+  }
+ ]
+}

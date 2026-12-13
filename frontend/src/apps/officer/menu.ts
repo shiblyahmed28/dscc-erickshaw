@@ -89,6 +89,8 @@ export const SETTINGS_ANY = [
   'finance.tax_manage',
   'appearance.manage',
   'appearance.publish',
+  'homepage.manage',
+  'homepage.publish',
 ]
 
 /** Is this a right that changes a master setting? Every `settings.*` code is one, even one this

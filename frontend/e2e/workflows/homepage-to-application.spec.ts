@@ -34,10 +34,8 @@ test('a homepage card leads through the sign-in to the right application', async
 
     // ---- signed out, on the homepage: the garage card
     await page.goto(`${CITIZEN_URL}/`)
-    const garage = page.locator('#service-cards .card', {
-      hasText: 'গ্যারেজ ও চার্জিং স্টেশন লাইসেন্স',
-    })
-    await garage.getByRole('link', { name: 'নতুন আবেদন' }).click()
+    await page.goto(`${CITIZEN_URL}/#/p/garage`)
+    await page.locator('.pagehead').getByRole('link', { name: 'আবেদন শুরু করুন' }).click()
 
     // ---- the portal asks the citizen to sign in
     await page.waitForURL(KEYCLOAK_PAGE, { timeout: 30_000 })
@@ -52,8 +50,8 @@ test('a homepage card leads through the sign-in to the right application', async
 
     // ---- signed in now: the e-rickshaw card opens the registration form itself
     await page.goto(`${CITIZEN_URL}/`)
-    const erickshaw = page.locator('#service-cards .card', { hasText: 'ই-রিকশা নিবন্ধন' })
-    await erickshaw.getByRole('link', { name: 'নতুন আবেদন' }).click()
+    await page.goto(`${CITIZEN_URL}/#/p/erickshaw`)
+    await page.locator('.pagehead').getByRole('link', { name: 'আবেদন শুরু করুন' }).click()
     await page.waitForURL(/\/citizen\/apply\/erickshaw/, { timeout: 30_000 })
   } finally {
     await context.close()

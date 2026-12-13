@@ -29,6 +29,9 @@ html[data-ui="nothi"] {
   --signal-ink: #1b2130;
   --accent: #b8321f;
   --green: var(--top);
+  --green-ink: var(--top);
+  --green-soft: var(--bg);
+  --gold-soft: var(--bg);
   --green-dark: var(--top);
   --gold: var(--signal);
   --font-head: "Tiro Bangla", "Noto Sans Bengali", serif;
@@ -39,82 +42,45 @@ html[data-ui="nothi"] {
 [data-ui="nothi"] h3 {
   font-family: var(--font-head);
   font-weight: 400;
+  color: var(--ink);
 }
 [data-ui="nothi"] :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-
-[data-ui="nothi"] .topbar,
-[data-ui="nothi"] .menu,
-[data-ui="nothi"] .footer {
+[data-ui="nothi"] .strip,
+[data-ui="nothi"] footer.site {
   background: var(--top);
   color: var(--top-ink);
 }
-[data-ui="nothi"] .topbar a,
-[data-ui="nothi"] .menu a,
-[data-ui="nothi"] .footer a,
-[data-ui="nothi"] .lang-switch {
+[data-ui="nothi"] .strip a,
+[data-ui="nothi"] footer.site a,
+[data-ui="nothi"] footer.site h2 {
   color: var(--top-ink);
 }
-[data-ui="nothi"] .lang-switch {
-  border-color: currentColor;
+[data-ui="nothi"] header.site {
+  background: var(--top);
+  border-bottom: 3px double var(--top-ink);
 }
-[data-ui="nothi"] .footer-demo {
+[data-ui="nothi"] header.site .brand,
+[data-ui="nothi"] header.site .brand b,
+[data-ui="nothi"] header.site .brand span,
+[data-ui="nothi"] nav.main a {
   color: var(--top-ink);
-  opacity: 0.8;
 }
-[data-ui="nothi"] .brand {
-  border-bottom: 3px double var(--ink);
-}
-[data-ui="nothi"] .brand-text h1 {
-  color: var(--ink);
-}
-[data-ui="nothi"] .menu a {
-  border-inline-end: 0;
-  border-inline-start: 4px solid transparent;
-  min-height: 44px;
-}
-[data-ui="nothi"] .menu a:hover,
-[data-ui="nothi"] .menu a[aria-current="page"] {
+[data-ui="nothi"] nav.main a:hover {
   background: transparent;
-  border-inline-start-color: var(--signal);
 }
-[data-ui="nothi"] .menu .menu-signin a {
-  background: var(--accent);
-  color: #fff;
+[data-ui="nothi"] nav.main a[aria-current="page"] {
+  box-shadow: inset 0 -3px 0 var(--signal);
 }
-[data-ui="nothi"] .lang-switch,
+@media (max-width: 980px) {
+  [data-ui="nothi"] nav.main {
+    background: var(--top);
+  }
+}
 [data-ui="nothi"] .btn {
   border-radius: 2px;
-  min-height: 44px;
-}
-
-/* the hero is a sheet of paper with a sindoor stamp, not a coloured banner */
-[data-ui="nothi"] .hero {
-  background: var(--surface);
-  color: var(--ink);
-  border-bottom: 3px double var(--ink);
-  padding-block: 2.6rem;
-}
-[data-ui="nothi"] .hero .wrap {
-  max-width: var(--wrap);
-}
-[data-ui="nothi"] .hero h2,
-[data-ui="nothi"] .hero p,
-[data-ui="nothi"] .hero-actions {
-  max-width: 44rem;
-}
-[data-ui="nothi"] .hero h2 {
-  color: var(--ink);
-}
-[data-ui="nothi"] .hero-line2 {
-  display: block;
-  color: var(--accent);
-  font-size: 0.7em;
-}
-[data-ui="nothi"] .hero p {
-  color: var(--ink-soft);
 }
 [data-ui="nothi"] .btn-primary {
   background: var(--accent);
@@ -122,79 +88,60 @@ html[data-ui="nothi"] {
 }
 [data-ui="nothi"] .btn-primary:hover {
   background: #99281a;
-  color: #fff;
 }
-[data-ui="nothi"] .btn-outline {
+[data-ui="nothi"] .btn-line {
   border-color: var(--ink);
   color: var(--ink);
 }
-[data-ui="nothi"] .btn-outline:hover {
-  background: var(--soft, #ece5d3);
-  color: var(--ink);
+/* the opening is a sheet of paper with a double rule, not a coloured banner */
+[data-ui="nothi"] .ask {
+  background: var(--surface);
+  border-bottom: 3px double var(--ink);
+  padding-block: 2.2rem;
 }
-[data-ui="nothi"] .btn-green {
-  background: var(--ink);
-  color: #fff;
-}
-[data-ui="nothi"] .btn-quiet {
-  color: var(--ink);
-  border-color: var(--ink);
-}
-
 /* the services are a numbered, ruled list */
-[data-ui="nothi"] .section-head h2 {
-  border-inline-start: 0;
-  padding-inline-start: 0;
-  color: var(--ink);
-  border-bottom: 2px solid var(--ink);
-  padding-bottom: 0.3rem;
-}
-[data-ui="nothi"] .cards {
+[data-ui="nothi"] .svc-grid {
   grid-template-columns: 1fr;
   gap: 0;
   counter-reset: row;
 }
-[data-ui="nothi"] .card {
+[data-ui="nothi"] .svc {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1rem;
   border: 0;
+  border-top: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
+  box-shadow: none;
   background: transparent;
-  padding: 1rem 0;
   counter-increment: row;
 }
-[data-ui="nothi"] .card::before {
+[data-ui="nothi"] .svc::before {
   content: counter(row);
   min-width: 1.75rem;
   font-weight: 700;
   color: var(--accent);
 }
-[data-ui="nothi"] .card-icon {
+[data-ui="nothi"] .svc .ic {
   display: none;
 }
-[data-ui="nothi"] .card h3 {
-  color: var(--ink);
-}
-[data-ui="nothi"] .card p {
+[data-ui="nothi"] .svc small {
   flex: 1 1 14rem;
 }
-[data-ui="nothi"] .steps li {
+[data-ui="nothi"] .svc .go {
+  border: 0;
+  margin-top: 0;
+}
+[data-ui="nothi"] .box,
+[data-ui="nothi"] .step,
+[data-ui="nothi"] .three {
   border-radius: 0;
+  box-shadow: none;
   border-color: var(--ink);
   background: var(--surface);
 }
-[data-ui="nothi"] .steps li::before {
+[data-ui="nothi"] .num {
   border-radius: 0;
   background: var(--accent);
-  color: #fff;
-}
-[data-ui="nothi"] .steps h3 {
-  color: var(--ink);
-}
-[data-ui="nothi"] .footer a,
-[data-ui="nothi"] .footer h2 {
-  color: #fff;
 }

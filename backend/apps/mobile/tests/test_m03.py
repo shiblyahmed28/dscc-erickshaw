@@ -142,6 +142,7 @@ def test_production_settings_refuse_extra_issuers():
         env={
             **os.environ,
             "KEYCLOAK_EXTRA_ISSUERS": OTHER_ISSUER,
+            "TAG_ALLOW_SIMULATOR": "true",  # the simulator guard (X13.1) comes first in prod.py
             "PII_ENCRYPTION_KEY": "test-only",
             "PII_HASH_PEPPER": "test-only",
         },

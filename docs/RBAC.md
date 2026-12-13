@@ -317,7 +317,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 170 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 172 |
 | `cro` | CRO | DSCC | 50 | 44 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 14 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
@@ -338,9 +338,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 26 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 9 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 177 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 179 |
 
-### Permissions (177) and the default roles that hold them
+### Permissions (179) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -363,6 +363,8 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `geo.area_add_unlisted` | administration | ACTION | Add unlisted areas | cro, dscc_admin, officer |
 | `geo.area_manage` | administration | ACTION | Manage areas (mahallas) | dscc_admin |
 | `gps.manage_devices` | administration | ACTION | Manage GPS devices | dscc_admin |
+| `homepage.manage` | administration | ACTION | Homepage management | dscc_admin |
+| `homepage.publish` | administration | ACTION | Publish the homepage | dscc_admin |
 | `intercc.manage` | administration | ACTION | Manage inter-CC exchange | dscc_admin |
 | `notification.log_view` | administration | ACTION | View notification log | dscc_admin |
 | `notification.manage` | administration | ACTION | Manage the notification matrix | dscc_admin |
@@ -530,7 +532,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 <!-- BEGIN GENERATED: rbac_endpoints -->
 
-143 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.dscc.tags`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
+145 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.dscc.tags`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
 
 | Permission | API operations |
 | --- | --- |
@@ -589,6 +591,8 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `garage.manage` | POST `/api/v1/geo/charging-points/`<br>PATCH `/api/v1/geo/charging-points/{pk}/`<br>POST `/api/v1/geo/charging-points/{pk}/status/`<br>POST `/api/v1/geo/garages/`<br>PATCH `/api/v1/geo/garages/{pk}/`<br>POST `/api/v1/geo/garages/{pk}/status/`<br>POST `/api/v1/geo/parking-areas/`<br>PATCH `/api/v1/geo/parking-areas/{pk}/`<br>POST `/api/v1/geo/parking-areas/{pk}/status/` |
 | `geo.area_add_unlisted` | GET `/api/v1/geo/areas/unlisted/`<br>POST `/api/v1/geo/areas/unlisted/{pk}/add/`<br>POST `/api/v1/geo/areas/unlisted/{pk}/dismiss/` |
 | `geo.area_manage` | POST `/api/v1/geo/areas/`<br>GET `/api/v1/geo/areas/batches/`<br>POST `/api/v1/geo/areas/batches/{batch_id}/rollback/`<br>POST `/api/v1/geo/areas/import/`<br>GET `/api/v1/geo/areas/unlisted/`<br>POST `/api/v1/geo/areas/unlisted/{pk}/add/`<br>POST `/api/v1/geo/areas/unlisted/{pk}/dismiss/`<br>PUT `/api/v1/geo/areas/{pk}/`<br>PATCH `/api/v1/geo/areas/{pk}/`<br>POST `/api/v1/geo/wards/{pk}/areas/bulk-text/`<br>GET `/api/v1/geo/wards/{pk}/areas/text/` |
+| `homepage.manage` | PATCH `/api/v1/homepage/blocks/{block_id}/`<br>DELETE `/api/v1/homepage/blocks/{block_id}/`<br>POST `/api/v1/homepage/media/`<br>PATCH `/api/v1/homepage/media/{media_id}/`<br>DELETE `/api/v1/homepage/media/{media_id}/`<br>POST `/api/v1/homepage/notices/`<br>PATCH `/api/v1/homepage/notices/{notice_id}/`<br>DELETE `/api/v1/homepage/notices/{notice_id}/`<br>GET `/api/v1/homepage/overview/`<br>POST `/api/v1/homepage/pages/`<br>POST `/api/v1/homepage/pages/reorder/`<br>PATCH `/api/v1/homepage/pages/{page_id}/`<br>DELETE `/api/v1/homepage/pages/{page_id}/`<br>POST `/api/v1/homepage/pages/{page_id}/blocks/`<br>POST `/api/v1/homepage/pages/{page_id}/blocks/reorder/`<br>POST `/api/v1/homepage/preview/`<br>PUT `/api/v1/homepage/site/`<br>GET `/api/v1/homepage/versions/` |
+| `homepage.publish` | POST `/api/v1/homepage/restore/`<br>POST `/api/v1/homepage/versions/` |
 | `inspection.record` | GET `/api/v1/compliance/checklists/`<br>GET `/api/v1/compliance/checklists/centres/`<br>GET `/api/v1/compliance/checklists/{pk}/`<br>POST `/api/v1/compliance/inspections/`<br>POST `/api/v1/compliance/inspections/{pk}/chip-check/`<br>POST `/api/v1/compliance/inspections/{pk}/complete/`<br>POST `/api/v1/compliance/inspections/{pk}/reinspect/`<br>PUT `/api/v1/compliance/inspections/{pk}/results/`<br>PUT `/api/v1/compliance/inspections/{pk}/verification/`<br>POST `/api/v1/finance/invoices/{pk}/mock-pay/` |
 | `invoice.cancel` | POST `/api/v1/finance/invoices/{pk}/cancel/` |
 | `invoice.create` | POST `/api/v1/finance/invoices/`<br>POST `/api/v1/finance/quote/` |

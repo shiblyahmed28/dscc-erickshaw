@@ -46,14 +46,13 @@ server {
     add_header Cache-Control "no-cache" always;
   }
 
-  # the pages of the homepage
-  location /pages/ {
-    root /usr/share/nginx/homepage;
-    include /etc/nginx/homepage_headers.conf;
-    add_header Cache-Control "no-cache" always;
-    try_files $uri $uri/ =404;
-    # an unknown page shows the homepage's own 404 page (the status stays 404)
-    error_page 404 /pages/404.html;
+  # X10.8: the old multi-page site is one page now (hash routes). An old link such as
+  # /pages/faq.html goes to #/p/faq; the target is relative, so the prefix (/erickshaw/) is kept.
+  location = /pages/signin.html {
+    return 301 ../#/signin;
+  }
+  location ~ ^/pages/([a-z0-9-]+)\.html$ {
+    return 301 ../#/p/$1;
   }
 
   # the stylesheet, the script and the fonts

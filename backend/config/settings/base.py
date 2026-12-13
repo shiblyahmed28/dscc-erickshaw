@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.mobile",
     "apps.assistant",
     "apps.tags",
+    "apps.homepage",
 ]
 
 MIDDLEWARE = [
@@ -403,6 +404,9 @@ globals().update(email_settings(env))
 # API throttles (X1.1, ADR-X16): technical limits, not regulated values
 API_RATE_USER = env.str("API_RATE_USER", default="600/min")
 API_RATE_ANON = env.str("API_RATE_ANON", default="60/min")
+# X10.8: the public homepage and its pictures are cached reads that one page view hits ~15 times,
+# and a mobile carrier puts many visitors behind one address: they get a larger allowance.
+API_RATE_HOMEPAGE = env.str("API_RATE_HOMEPAGE", default="600/min")
 CITIZEN_STEP_RATE = env.str("CITIZEN_STEP_RATE", default="60/min")
 # steps that send a driver's NID (the neutral refusal still answers yes or no)
 CITIZEN_NID_TRY_RATE = env.str("CITIZEN_NID_TRY_RATE", default="20/hour")
@@ -427,6 +431,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "user": API_RATE_USER,
         "anon": API_RATE_ANON,
+        "homepage_read": API_RATE_HOMEPAGE,
         "payment_callback": "120/min",
         "public_receipt": "60/min",
     },  # P4.2 public payment endpoints

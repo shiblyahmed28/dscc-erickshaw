@@ -73,7 +73,7 @@ export const SHOTS: Shot[] = [
       'The visitor chooses whether to sign in as a citizen or as an officer.',
       'নাগরিক না কর্মকর্তা হিসেবে লগইন করবেন তা এখানে বেছে নেওয়া হয়।',
     ],
-    { url: '/pages/signin.html' },
+    { url: '/#/signin' },
   ),
   shot(
     'S-03b',

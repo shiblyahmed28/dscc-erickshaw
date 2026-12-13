@@ -132,6 +132,14 @@ def check(problems: list[str]) -> None:
         for source in parser.images_without_alt:
             problems.append(f"{page.relative_to(ROOT)}: the image '{source}' has no alt attribute")
 
+    # ---- the keys the scripts ask for with t("...") (X10.8: the shell is drawn by js/app.js)
+    for script in sorted((HOMEPAGE / "js").glob("*.js")):
+        text = script.read_text(encoding="utf-8")
+        for key in sorted(set(re.findall(r"\bt\(\"([a-z][A-Za-z0-9_.]*)\"\)", text))):
+            used_keys.add(key)
+            if key not in bn_keys or key not in en_keys:
+                problems.append(f"{script.relative_to(ROOT)}: the key '{key}' is not in both bn.json and en.json")
+
     # ---- the links and the assets resolve
     for page, parser in parsed.items():
         base = page.parent

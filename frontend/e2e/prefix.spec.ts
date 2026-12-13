@@ -36,7 +36,7 @@ test('the homepage and its links stay under the prefix', async ({ page }) => {
   await expect(page.locator('a[href*="/erickshaw/citizen/"]').first()).toBeAttached()
   await expect(doubled).toHaveCount(0)
   // the officer portal is offered on the sign-in page
-  await page.goto(under('/pages/signin.html'))
+  await page.goto(under('/#/signin'))
   await expect(page.locator(`a[href="${under('/officer/')}"]`)).toBeVisible()
   await expect(page.locator(`a[href="${under('/citizen/')}"]`).first()).toBeVisible()
   await expect(doubled).toHaveCount(0)

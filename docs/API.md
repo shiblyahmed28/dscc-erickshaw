@@ -432,6 +432,18 @@ The planned `/ops/` endpoints (scans, violations, complaints) were never built; 
 | `/notify/templates/`, `/notify/event-rules/`, `/notify/messages/` | R C U | | P3.6 |
 | `/assistant/citizen/message/` | POST | body `{message ≤ 300 chars, lang?: bn\|en}` → `{text, quick_replies[], links[{label, path}], intent, confidence, lang}` and nothing else; a link path is a route of the citizen app, or `/pages/…` for a page of the public homepage (the fallback's contact link is `/pages/contact.html`). A visitor: public answers only (a question about their own records gets a sign-in hint). A citizen: also their own next steps, status, dues, cases, vehicles, licences, expiry and appointments. A staff token: 403. Anything that points at a record which is not the caller's own is answered with `intent: "refused"` and one fixed sentence. | X10.5, X14 |
 | `/assistant/officer/message/` | POST | same body and reply. Staff with `assistant.use` only (401 without a token, 403 for a citizen or without the permission). Looks up a person (NID, mobile, owner or driver number, name), a vehicle (registration, plate, chassis), an application or a licence, plus open tasks and today's counts, each with the matching page's permission and scope; every lookup is audited (`assistant.lookup`). | X14 |
+| `/public/homepage/` | GET | **public, no token.** `?lang=bn\|en&preview=<token>` → `{version, lang, preview, site{name, short, hotline, address, hours, logo, hero}, menu{top[], footer[]}, pages[{slug, kind, title, summary, colour, icon, apply_path, blocks[]}], notices[]}`. The latest published version in one language (`x_bn`/`x_en` pairs become `x`); fee amounts are read from the fee table at request time (cached 60 s, dropped on publish); 404 `{empty:true}` before the first publish. With a valid preview token it serves the draft, uncached. | X10.8 |
+| `/public/homepage/media/{id}/` | GET | **public.** A picture or PDF, only if it is in the published version (or with `?preview=`); anything else 404. | X10.8 |
+| `/public/application-status/` | POST | **public**, throttled per IP (`HOMEPAGE_STATUS_RATE`). Body `{application_no, mobile, lang?}`. Matches only when both agree; answers `{found, timeline[{title, date}], next{title, text, party}}`. Every failure is `{found:false}` with 200 (nothing reveals whether a number exists). | X10.8 |
+| `/homepage/overview/` | GET | `homepage.manage`: the draft (pages with blocks, media, notices, site), `live_version`, `has_changes` and the `options` the editor offers (block types, colours, icons, actors, screens, menus, fee codes with the current amount). | X10.8 |
+| `/homepage/pages/`, `/homepage/pages/{id}/`, `/homepage/pages/reorder/` | C R U D, POST | `homepage.manage`: pages. The home page cannot be deleted, hidden or re-slugged; a slug is `a-z0-9-` and not `api citizen officer field assets media`. Reorder takes `{ids:[…]}` (all pages). | X10.8 |
+| `/homepage/pages/{id}/blocks/`, `/homepage/blocks/{id}/`, `…/blocks/reorder/` | C R U D, POST | `homepage.manage`: blocks (TEXT, STEPS, CHECKLIST, FEE_TABLE, PICTURE_GUIDE, FAQ, NOTICES, CONTACT, CTA, HERO, SERVICE_CARDS, STATUS_CHECK, HELP_BAND). Data is validated per type; `amount`/`price` keys, unknown fee codes and unsafe links are 422. | X10.8 |
+| `/homepage/media/`, `/homepage/media/{id}/` | GET, POST (multipart), PATCH, DELETE | `homepage.manage`: the library. A picture needs `alt_bn` and `alt_en`, a PDF a `title`; images are re-encoded; delete switches it off and is refused while a block, notice or the site uses it. | X10.8 |
+| `/homepage/site/` | PUT | `homepage.manage`: `{logo_id, hero_id}`. | X10.8 |
+| `/homepage/notices/`, `/homepage/notices/{id}/` | C R U D | `homepage.manage`: notices with a date, a publish window, an optional PDF and a "new" mark. | X10.8 |
+| `/homepage/versions/` | GET, POST | GET (`homepage.manage`): the history. POST (`homepage.publish`): `{note}` freezes the draft as the next version; 409 when nothing changed. | X10.8 |
+| `/homepage/restore/` | POST | `homepage.publish`: `{version}` copies that version back into the draft (publishes nothing). | X10.8 |
+| `/homepage/preview/` | POST | `homepage.manage`: `{token, url}`, a signed link to the draft, valid 15 minutes. | X10.8 |
 | `/assistant/unanswered/` | GET | `assistant.view_log`: totals, share answered, by intent, the questions that were not answered (with a count; a message holding a long number, a plate, chassis or application number or an e-mail address is never kept) | X10.5, X14 |
 
 Both message endpoints are throttled per user, per address for a visitor, by the setting `ASSISTANT_RATE` (default `30/min`, then 429). No AI model: two rule engines (ADR-X102, ADR-X103).
@@ -720,7 +732,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-766 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+789 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -1172,6 +1184,31 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/health/` | GET | public |
 | `/api/v1/health/live/` | GET | public |
 
+### homepage
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/homepage/blocks/{block_id}/` | PATCH | `homepage.manage` |
+| `/api/v1/homepage/blocks/{block_id}/` | DELETE | `homepage.manage` |
+| `/api/v1/homepage/media/` | POST | `homepage.manage` |
+| `/api/v1/homepage/media/{media_id}/` | PATCH | `homepage.manage` |
+| `/api/v1/homepage/media/{media_id}/` | DELETE | `homepage.manage` |
+| `/api/v1/homepage/notices/` | POST | `homepage.manage` |
+| `/api/v1/homepage/notices/{notice_id}/` | PATCH | `homepage.manage` |
+| `/api/v1/homepage/notices/{notice_id}/` | DELETE | `homepage.manage` |
+| `/api/v1/homepage/overview/` | GET | `homepage.manage` |
+| `/api/v1/homepage/pages/` | POST | `homepage.manage` |
+| `/api/v1/homepage/pages/reorder/` | POST | `homepage.manage` |
+| `/api/v1/homepage/pages/{page_id}/` | PATCH | `homepage.manage` |
+| `/api/v1/homepage/pages/{page_id}/` | DELETE | `homepage.manage` |
+| `/api/v1/homepage/pages/{page_id}/blocks/` | POST | `homepage.manage` |
+| `/api/v1/homepage/pages/{page_id}/blocks/reorder/` | POST | `homepage.manage` |
+| `/api/v1/homepage/preview/` | POST | `homepage.manage` |
+| `/api/v1/homepage/restore/` | POST | `homepage.publish` |
+| `/api/v1/homepage/site/` | PUT | `homepage.manage` |
+| `/api/v1/homepage/versions/` | GET | `homepage.manage` |
+| `/api/v1/homepage/versions/` | POST | `homepage.publish` |
+
 ### iam
 
 | Path | Method | Access |
@@ -1430,10 +1467,13 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | Path | Method | Access |
 | --- | --- | --- |
 | `/api/v1/public/appearance.css` | GET | public |
+| `/api/v1/public/application-status/` | POST | public |
 | `/api/v1/public/citizen/code/` | POST | public |
 | `/api/v1/public/citizen/password-reset/` | POST | public |
 | `/api/v1/public/citizen/set-password/` | POST | public |
 | `/api/v1/public/citizen/signup/` | POST | public |
+| `/api/v1/public/homepage/` | GET | public |
+| `/api/v1/public/homepage/media/{media_id}/` | GET | public |
 | `/api/v1/public/qr-public-key/` | GET | public |
 | `/api/v1/public/receipts/{token}/` | GET | public |
 | `/api/v1/public/verify/{token}/` | GET | public |

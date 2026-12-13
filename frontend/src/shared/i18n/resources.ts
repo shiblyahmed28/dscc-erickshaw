@@ -21,6 +21,7 @@ import bnDashboard from '@/locales/bn/dashboard.json'
 import bnFinance from '@/locales/bn/finance.json'
 import bnManufacturer from '@/locales/bn/manufacturer.json'
 import bnTags from '@/locales/bn/tags.json'
+import bnHomepage from '@/locales/bn/homepage.json'
 import bnMap from '@/locales/bn/map.json'
 import bnLicences from '@/locales/bn/licences.json'
 import bnAppointments from '@/locales/bn/appointments.json'
@@ -53,6 +54,7 @@ import enDashboard from '@/locales/en/dashboard.json'
 import enFinance from '@/locales/en/finance.json'
 import enManufacturer from '@/locales/en/manufacturer.json'
 import enTags from '@/locales/en/tags.json'
+import enHomepage from '@/locales/en/homepage.json'
 import enMap from '@/locales/en/map.json'
 import enLicences from '@/locales/en/licences.json'
 import enAppointments from '@/locales/en/appointments.json'
@@ -88,6 +90,7 @@ export const resources = {
     finance: bnFinance,
     manufacturer: bnManufacturer,
     tags: bnTags,
+    homepage: bnHomepage,
     dashboard: bnDashboard,
     map: bnMap,
     licences: bnLicences,
@@ -122,6 +125,7 @@ export const resources = {
     finance: enFinance,
     manufacturer: enManufacturer,
     tags: enTags,
+    homepage: enHomepage,
     dashboard: enDashboard,
     map: enMap,
     licences: enLicences,

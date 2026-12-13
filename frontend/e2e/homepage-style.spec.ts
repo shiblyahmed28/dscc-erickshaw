@@ -47,8 +47,8 @@ async function menuContrast(page: import('@playwright/test').Page) {
       })
       return 0.2126 * (r ?? 0) + 0.7152 * (gr ?? 0) + 0.0722 * (b ?? 0)
     }
-    const bar = g.getComputedStyle(g.document.querySelector('.menu'))
-    const link = g.getComputedStyle(g.document.querySelector('.menu li:not(.menu-signin) a'))
+    const bar = g.getComputedStyle(g.document.querySelector('header.site'))
+    const link = g.getComputedStyle(g.document.querySelector('nav.main a'))
     const [hi, lo] = [lum(bar.backgroundColor), lum(link.color)].sort((a, b) => b - a)
     return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05)
   })
@@ -60,22 +60,22 @@ for (const ui of STYLES) {
   }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto(`${CITIZEN_URL}/?ui=classic`)
-    await expect(page.locator('#service-cards .card')).toHaveCount(5)
+    await expect(page.locator('.svc-grid .svc')).toHaveCount(4)
     const classicLinks = await page
-      .locator('#service-cards a')
+      .locator('.svc-grid a')
       .evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''))
     await page.goto(`${CITIZEN_URL}/?ui=${ui}`)
     await expect(page.locator('html')).toHaveAttribute('data-ui', ui)
-    await expect(page.locator('#service-cards .card')).toHaveCount(5)
+    await expect(page.locator('.svc-grid .svc')).toHaveCount(4)
     if (ui === 'classic') {
       await expect(page.locator('link[data-ui-css]')).toHaveCount(0)
     } else {
       await expect(page.locator(`link[data-ui-css][href$="css/${ui}.css"]`)).toHaveCount(1)
     }
     const hrefs = await page
-      .locator('#service-cards a')
+      .locator('.svc-grid a')
       .evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''))
-    expect(hrefs.length).toBeGreaterThan(4)
+    expect(hrefs.length).toBeGreaterThan(3)
     expect(hrefs).toEqual(classicLinks)
 
     const overflow = await page.evaluate(() => {
@@ -85,9 +85,9 @@ for (const ui of STYLES) {
     expect(overflow).toBeLessThanOrEqual(1)
     // the style is really applied. The look the administrator published (appearance.css) wins
     // over the homepage's own palette, so the expectation is the token as it resolves on this
-    // page, not a fixed colour: the hero is paper (nothi, --surface) or charcoal (poth, --top)
+    // page, not a fixed colour: the opening is paper (nothi, --surface) or charcoal (poth, --top)
     await page.waitForLoadState('networkidle')
-    const hero = await page.locator('.hero').evaluate(
+    const hero = await page.locator('.ask').evaluate(
       (e) =>
         (
           globalThis as unknown as {
@@ -116,7 +116,7 @@ test('a published look wins over the homepage palette, and the bars stay readabl
   await expect(page.locator('html')).toHaveAttribute('data-ui', 'poth')
   await page.waitForLoadState('networkidle')
   const hero = await page
-    .locator('.hero')
+    .locator('.ask')
     .evaluate(
       (e) =>
         (
@@ -132,6 +132,6 @@ test('the style chosen with ?ui= is kept while moving between pages of the tab',
 }) => {
   await page.goto(`${CITIZEN_URL}/?ui=poth`)
   await expect(page.locator('html')).toHaveAttribute('data-ui', 'poth')
-  await page.getByRole('link', { name: 'সেবাসমূহ' }).first().click()
+  await page.locator('nav.main a').nth(1).click()
   await expect(page.locator('html')).toHaveAttribute('data-ui', 'poth')
 })

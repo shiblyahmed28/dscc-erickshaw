@@ -929,6 +929,22 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Make a drafted look the one every user of that style sees",
     ),
     _p(
+        "homepage.manage",
+        "administration",
+        ACTION,  # writes the draft, so the read-only auditor must not get it (as appearance.manage)
+        "হোমপেজ ব্যবস্থাপনা",
+        "Homepage management",
+        "Edit the public homepage's pages, blocks, media and notices as a draft, and preview it",
+    ),
+    _p(
+        "homepage.publish",
+        "administration",
+        ACTION,
+        "হোমপেজ প্রকাশ",
+        "Publish the homepage",
+        "Make the drafted homepage live, and restore an earlier version into the draft",
+    ),
+    _p(
         "settings.signatory_manage",
         "administration",
         ACTION,

@@ -6,8 +6,8 @@ import { CITIZEN_URL, NIDMOCK_URL, OFFICER_URL } from './helpers'
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test('the homepage links to the configured portals', async ({ page }) => {
-  await page.goto(`${CITIZEN_URL}/pages/signin.html`)
-  const choices = page.locator('#signin-choices')
+  await page.goto(`${CITIZEN_URL}/#/signin`)
+  const choices = page.locator('main')
   await expect(choices.locator(`a[href="${CITIZEN_URL}/citizen/"]`)).toBeVisible()
   await expect(choices.locator(`a[href="${OFFICER_URL}/officer/"]`)).toBeVisible()
 })

@@ -1,148 +1,101 @@
 {
-  "meta": {
-    "lang": "en",
-    "title": "E-Rickshaw Services Portal — Dhaka South City Corporation",
-    "description": "Online e-rickshaw registration, driving licence, manufacturer and garage licensing."
+  "skip": "Skip to content",
+  "hotline": "Hotline",
+  "today": "Today",
+  "login": "Log in",
+  "menu": "Menu",
+  "nav_label": "Main menu",
+  "lang_label": "Language",
+  "home": "Home",
+  "loading": "Loading the page…",
+  "unavailable": {
+    "title": "The page cannot be shown right now",
+    "text": "Please try again later.",
+    "call": "If it is urgent, call:",
+    "retry": "Try again"
   },
-  "topbar": {
-    "date": "Today's date",
-    "help": "Help",
-    "language": "বাংলা",
-    "skip": "Skip to main content"
+  "empty": {
+    "title": "Nothing has been published yet",
+    "text": "The homepage content has not been published yet. Please look again later."
   },
-  "brand": {
-    "title": "Dhaka South City Corporation",
-    "subtitle": "E-Rickshaw Services Portal",
-    "logo_alt": "Dhaka South City Corporation emblem"
+  "preview": {
+    "banner": "This is a preview of the draft — the public does not see it yet."
   },
-  "menu": {
-    "home": "Home",
-    "services": "Services",
-    "fees": "Fees and rules",
-    "notices": "Notices",
-    "faq": "FAQ",
-    "contact": "Contact",
+  "crumb": {
+    "home": "Home"
+  },
+  "page": {
+    "notfound": "Page not found",
+    "backhome": "Back to home"
+  },
+  "svc": {
+    "seeSteps": "See the steps",
+    "apply": "Start application",
+    "listen": "Listen",
+    "stop": "Stop",
+    "optional": "optional",
+    "vat": "+ VAT",
+    "taka": "taka",
+    "feeUnknown": "The fee is not set yet"
+  },
+  "actor": {
+    "you": "You",
+    "dscc": "City corporation",
+    "police": "Traffic police",
+    "committee": "Committee"
+  },
+  "guide": {
+    "tip": "Tip",
+    "screen": "Screen picture"
+  },
+  "notice": {
+    "new": "New",
+    "all": "All notices",
+    "none": "There are no notices now.",
+    "open": "Open the PDF",
+    "title": "Notices"
+  },
+  "status": {
+    "title": "Check application status",
+    "appNo": "Application number",
+    "appNoHint": "The number you got by SMS",
+    "mobile": "Mobile number",
+    "show": "Show",
+    "notFound": "These numbers do not match. Check both and try again.",
+    "error": "It cannot be shown now. Please try again in a while.",
+    "busy": "Too many tries. Please wait a minute and try again.",
+    "next": "Your next step",
+    "waiting": "Please wait",
+    "steps": "So far",
+    "login": "Log in to continue"
+  },
+  "help": {
+    "title": "Having trouble?",
+    "text": "Call us and we will help step by step. Or come to your nearest zone office."
+  },
+  "contact": {
+    "phone": "Phone",
     "address": "Address",
-    "signin": "Sign in"
-  },
-  "hero": {
-    "title": "E-rickshaw services in one place",
-    "title2": "From registration to licence",
-    "text": "Registration, licences, fitness certificates and fee payments — all online, at the government rates.",
-    "primary": "New registration",
-    "secondary": "Sign in"
-  },
-  "services": {
-    "section_title": "New registration and licences",
-    "section_text": "Choose the service you need. Check the required documents and fees before you apply.",
-    "erickshaw_title": "E-Rickshaw registration",
-    "erickshaw_text": "Register a new e-rickshaw or apply to change its route.",
-    "driving_title": "E-Rickshaw driving licence",
-    "driving_text": "Learner permit, driving licence and renewal.",
-    "manufacturer_title": "Manufacturer licence",
-    "manufacturer_text": "Licence for e-rickshaw manufacturers and model approvals.",
-    "garage_title": "Garage and charging station licence",
-    "garage_text": "Apply for a garage or charging point licence.",
-    "track_title": "Track your application",
-    "track_text": "See how far your submitted application has progressed.",
-    "track_open": "Track an application",
-    "apply": "New application",
-    "details": "Details"
-  },
-  "steps": {
-    "section_title": "How to apply",
-    "step1_title": "Open an account",
-    "step1_text": "Register with your mobile number or e-mail and verify it.",
-    "step2_title": "Choose a service",
-    "step2_text": "Pick the service you need and prepare the required documents.",
-    "step3_title": "Submit the application",
-    "step3_text": "Upload your documents, submit the application and pay the government fee.",
-    "step4_title": "Follow the result",
-    "step4_text": "See the officer's verification and the next steps online."
-  },
-  "notices": {
-    "section_title": "Notices and announcements",
-    "more": "See all notices",
-    "none": "There are no notices at the moment.",
-    "download": "Download"
-  },
-  "about": {
-    "section_title": "About the portal",
-    "text": "The E-Rickshaw Services Portal of Dhaka South City Corporation is a single service portal for e-rickshaw registration, driver and business licensing, fitness certificates and the fee payments these need. Citizens can submit applications online and follow their progress."
-  },
-  "numbers": {
-    "section_title": "Quick facts",
-    "helpline_title": "Helpline",
-    "office_title": "Office hours",
-    "office_value": "9:00 am – 5:00 pm (Sun–Thu)",
-    "delivery_title": "Service time",
-    "delivery_value": "Usually 7 working days"
-  },
-  "signin": {
-    "section_title": "Sign in",
-    "citizen_title": "Citizen login",
-    "citizen_text": "For e-rickshaw owners, drivers, licence applicants, and manufacturer and garage applicants.",
-    "officer_title": "Officer login",
-    "officer_text": "For Dhaka South City Corporation, police and committee staff, and manufacturer company officers.",
-    "sign_up": "Open a new account",
-    "go": "Go to the portal"
+    "hours": "Office hours",
+    "map": "See on map"
   },
   "footer": {
-    "quick_links": "Quick links",
-    "services_title": "Services",
-    "legal": "Government rules",
-    "copyright": "Dhaka South City Corporation — E-Rickshaw Services Portal",
-    "demo": "Demonstration version",
-    "demo_text": "This is a demonstration version; the information here is not the final form of the rules."
+    "services": "Services",
+    "help": "Help",
+    "signin": "Log in",
+    "rights": "All rights reserved",
+    "demo": "Demo version — sample data"
   },
-  "services_page": {
-    "title": "Services",
-    "intro": "For each service: who may apply, which documents are needed, how to apply, and the fee.",
-    "who": "Who can apply",
-    "documents": "Documents needed",
-    "steps_title": "How to apply",
-    "fee": "Fee",
-    "fee_note": "Fees may change; check the portal for the latest figures.",
-    "apply_now": "New application"
+  "signin": {
+    "title": "Log in",
+    "lead": "Who are you?",
+    "citizen": "Citizen / applicant",
+    "citizenSub": "Owners, drivers, garage or factory applicants",
+    "officer": "Officer",
+    "officerSub": "City corporation, police, committee and manufacturer accounts",
+    "go": "Log in",
+    "new": "Open a new account"
   },
-  "fees_page": {
-    "title": "Fees and rules",
-    "intro": "The fee list as set by government decision. Fees may change; check the portal for the latest figures.",
-    "note": "Fees may change; check the portal for the latest figures.",
-    "service": "Service",
-    "amount": "Payable fee",
-    "renewal": "Annual renewal fee"
-  },
-  "notices_page": {
-    "title": "Notices and announcements",
-    "intro": "Recent notices and announcements of the portal."
-  },
-  "faq_page": {
-    "title": "Frequently asked questions",
-    "intro": "Answers to common questions. If your answer is not here, see the contact page."
-  },
-  "contact_page": {
-    "title": "Contact",
-    "intro": "Get in touch about the portal or report a problem.",
-    "hotline": "Helpline",
-    "email": "E-mail",
-    "office": "Office hours",
-    "form_note": "To ask about an application or for information, sign in to the citizen portal."
-  },
-  "address_page": {
-    "title": "Address",
-    "intro": "The head office of Dhaka South City Corporation.",
-    "head_office": "Head office",
-    "map_link": "View on OpenStreetMap",
-    "hours": "Office hours",
-    "hours_value": "9:00 am – 5:00 pm (Sun–Thu)"
-  },
-  "notfound": {
-    "title": "Page not found",
-    "text": "The page you asked for has been moved or the address is wrong.",
-    "go_home": "Back to the home page"
-  },
-  "lang_note": "Language",
   "assistant": {
     "title": "Help assistant",
     "open": "Open the help assistant",

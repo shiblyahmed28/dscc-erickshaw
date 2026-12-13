@@ -2593,6 +2593,22 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A role added to `TAG_ALERT_ROLES` is told of every alarm; an event added later with this audience follows the setting for free.
 
+## ADR-X119 — The public homepage is server-driven: a shared draft, immutable published versions, fees by code only (2026-12-13)
+
+**Context.** X10.8 turns the H1 homepage (static pages and JSON files edited in git) into a site DSCC staff edit themselves: pages, blocks, pictures and notices, with a draft, a preview, a publish and a way back. Nothing in the public site may become a way to put a wrong fee, a script or a stranger's data in front of the public.
+
+**Decision.**
+- **Draft = the working tables, publish = a snapshot.** `HomePage`, `HomeBlock`, `HomeNotice`, `HomeMedia` and `HomeSite` are the one shared draft. Publishing freezes them as a JSON snapshot in `HomeVersion` (never edited, never deleted). The public site reads only the latest snapshot. `has_unpublished_changes` compares the working copy with the latest snapshot, ignoring row ids, so there is no dirty flag to get out of step. Restore copies a snapshot back into the working tables (it publishes nothing). Same pattern as the X12.2 appearance editor.
+- **Fees by code, never by amount.** A block stores fee **codes** (`finance_fee_type`); the amount is read through `finance.fees.get_fee` when the page is served (60 s cache, dropped on publish). The validator refuses `amount`, `price` and `amount_text` keys, unknown codes and fine codes. This keeps rules 1 and 21: the editor cannot type a number.
+- **Rich text is an allowlist** (`sanitise.py`, stdlib `html.parser`): paragraphs, bold, italics, lists, headings 3-4 and links to `http(s)`, `mailto`, `tel`, a path or an anchor. `javascript:`, `//host` and backslash links are dropped. The shell cleans it again in the browser. No dependency was added.
+- **Media is checked on the way in** (`core.files.upload`, Pillow re-encode, EXIF stripped, 24M pixel cap, size from the setting `HOMEPAGE_IMAGE_MAX_MB`). A picture needs alt text in both languages, a PDF a title. A file is public only if it is in the latest snapshot, or the caller holds a preview token for the draft.
+- **Preview** is a Django-signed token (salt `homepage.preview`, 15 minutes) passed as `?preview=`; it shows the draft and is never cached.
+- **Public status check** `POST /public/application-status/`: throttled per IP (`HOMEPAGE_STATUS_RATE`); it answers only when application number **and** mobile both match, with at most a timeline of titles and dates and the next step. Every failure is the same `{found:false}` with status 200, so it cannot be used to learn whether a number exists (rule 19).
+- **Two permissions** in module Administration: `homepage.manage` (edit the draft, preview) and `homepage.publish` (publish, restore). Every write is audited (`homepage.*`) and takes one advisory lock so two editors cannot interleave a publish.
+- **The shell** (`homepage/`) stays static: one `index.html`, hash routes (`#/`, `#/p/<slug>`, `#/signin`) so the same files work at `/` and `/erickshaw/` with no server rewrite, bundled fonts, no third-party request, `config.js` and the prefix as before. The old `pages/*.html` URLs redirect (301, relative target) to the hash routes.
+
+**Consequences.** Numbers in running text (age, five per NID, pass mark, validity) are still words an editor owns; making them placeholders from the rules tables is a follow-up (TODO). A new block type means: an enum value, a validator in `blocks.py`, a renderer in `selectors._render_block`, a drawing in `homepage/js/app.js`, a form in the editor. The old `content/*.json` (faq, fees, notices, services, contact) are gone; the shell's own words stay in `content/bn.json` and `en.json`.
+
 ## ADR-X118 — Chassis protections are nine settings behind one module; an unknown chassis is allowed only by a switch and always flagged (2026-12-13)
 
 **Context.** X16: DSCC wants to run the chassis check with some or all protections off (sale code, freezes, quota, parts, licence validity, inspection serials, chip) and, optionally, to accept a chassis number the master does not have. A switch scattered over twelve call sites would be read twelve ways inside one transaction.

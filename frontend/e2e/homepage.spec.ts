@@ -1,19 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { CITIZEN_URL } from './helpers'
 
-// H1: the public homepage. It is served on the citizen origin (the port 8080), at the root.
-//
-// The homepage is a **public** site: it has no sign-in and no storage state, so every spec here
-// starts from a clean browser.
+// X10.8: the public homepage. It is served on the citizen origin (port 8080), at the root, and is
+// drawn from the published content (GET /api/v1/public/homepage/). It is a **public** site: no
+// sign-in, so every spec starts from a clean browser. (The editor's own flow is in
+// homepage-editor.spec.ts.)
 
-/** The homepage's own origin (the citizen port), because the homepage replaces the old "/" redirect. */
 const HOME_URL = CITIZEN_URL
 
-/**
- * The parts of the DOM this spec touches. The file is compiled with the **Node** library (no
- * `dom`), like every other Playwright spec, so the DOM types are not in scope — the shapes below
- * say exactly what is used instead of pulling in the whole DOM library.
- */
+/** The DOM shapes this spec touches (the file is compiled with the Node library, no `dom`). */
 interface BrowserDocument {
   documentElement: { scrollWidth: number; clientWidth: number }
   activeElement: { className?: string; closest(selector: string): unknown } | null
@@ -22,58 +17,59 @@ interface BrowserDocument {
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test.describe('the public homepage', () => {
-  test('opens in Bangla with the five service cards', async ({ page }) => {
+  test('opens in Bangla with the four service cards', async ({ page }) => {
     await page.goto(`${HOME_URL}/`)
-
-    await expect(page).toHaveTitle(/ই-রিকশা সেবা পোর্টাল/)
     await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
+    await expect(page.locator('body')).toHaveAttribute('data-ready', 'true')
 
-    // the city emblem in the header, loaded and named
-    const logo = page.locator('img.brand-logo')
-    await expect(logo).toHaveAttribute('alt', 'ঢাকা দক্ষিণ সিটি কর্পোরেশনের প্রতীক')
-    await expect(logo).toHaveJSProperty('naturalWidth', 447)
+    const cards = page.locator('.svc-grid .svc')
+    await expect(cards).toHaveCount(4)
+    await expect(page.locator('.svc-grid')).toContainText('ই-রিকশা নিবন্ধন')
+    await expect(page.locator('.svc-grid')).toContainText('চালক লাইসেন্স')
+    await expect(page.locator('.svc-grid')).toContainText('প্রস্তুতকারক লাইসেন্স')
+    await expect(page.locator('.svc-grid')).toContainText('গ্যারেজ')
 
-    // four registration cards and the track card
-    await expect(page.locator('#service-cards .card')).toHaveCount(5)
-    await expect(page.locator('#service-cards')).toContainText('ই-রিকশা নিবন্ধন')
-    await expect(page.locator('#service-cards')).toContainText('ই-রিকশা চালক লাইসেন্স')
-    await expect(page.locator('#service-cards')).toContainText('প্রস্তুতকারক লাইসেন্স')
-    await expect(page.locator('#service-cards')).toContainText('গ্যারেজ ও চার্জিং স্টেশন লাইসেন্স')
-    await expect(page.locator('#service-cards')).toContainText('আবেদনের অবস্থা দেখুন')
+    // the logo comes from the media library, with its alt text
+    const logo = page.locator('#brand-logo')
+    await expect(logo).toHaveAttribute('src', /public\/homepage\/media\//)
+    await expect(logo).not.toHaveAttribute('alt', '')
 
-    // the menu and the footer are there
     await expect(page.getByRole('navigation').first()).toBeVisible()
-    await expect(page.locator('.footer')).toBeVisible()
+    await expect(page.locator('footer.site')).toBeVisible()
+  })
+
+  test('body text is at least 17px and touch targets 48px', async ({ page }) => {
+    await page.goto(`${HOME_URL}/`)
+    await expect(page.locator('body')).toHaveAttribute('data-ready', 'true')
+    const size = await page.evaluate(() => {
+      const g = globalThis as unknown as {
+        document: { body: unknown }
+        getComputedStyle(el: unknown): { fontSize: string }
+      }
+      return parseFloat(g.getComputedStyle(g.document.body).fontSize)
+    })
+    expect(size).toBeGreaterThanOrEqual(17)
+    const box = await page.locator('.quick .btn').first().boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(48)
   })
 
   test('the English switch changes the page and is remembered', async ({ page }) => {
     await page.goto(`${HOME_URL}/`)
+    const cards = page.locator('.svc-grid .svc')
+    await expect(cards).toHaveCount(4)
 
-    const title = page.locator('html')
-    await expect(title).toHaveAttribute('lang', 'bn')
+    await page.locator('#lang-switch button[data-lang="en"]').click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('.svc-grid')).toContainText('E-rickshaw registration')
+    // the switch redraws the cards, it does not add a second set
+    await expect(cards).toHaveCount(4)
 
-    const cards = page.locator('#service-cards > li')
-    const before = await cards.count()
-    expect(before).toBeGreaterThan(0)
-
-    await page.locator('#lang-switch').click()
-
-    await expect(title).toHaveAttribute('lang', 'en')
-    await expect(page).toHaveTitle(/E-Rickshaw Services Portal/)
-    await expect(page.locator('#service-cards')).toContainText('E-Rickshaw registration')
-    // X10.3 audit (block A5): the switch rebuilds the cards, it does not add a second set
-    await expect(cards).toHaveCount(before)
-
-    // the choice survives a reload
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   })
 
   test('the page still works when the storage is blocked', async ({ page }) => {
-    // a private window: localStorage throws, and the page must not break
     await page.addInitScript(() => {
-      // `globalThis` instead of `window`: this file is compiled with the Node library (no DOM), so
-      // the DOM names are not in scope here. Inside the browser they are the same object.
       const browser = globalThis as unknown as { localStorage: unknown }
       Object.defineProperty(browser, 'localStorage', {
         get() {
@@ -82,110 +78,115 @@ test.describe('the public homepage', () => {
       })
     })
     await page.goto(`${HOME_URL}/`)
-
-    await expect(page.locator('#service-cards .card')).toHaveCount(5)
-    await page.locator('#lang-switch').click()
+    await expect(page.locator('.svc-grid .svc')).toHaveCount(4)
+    await page.locator('#lang-switch button[data-lang="en"]').click()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   })
 
-  test('every registration card links to the citizen portal with its kind', async ({ page }) => {
-    await page.goto(`${HOME_URL}/`)
-
-    const kinds: Array<[string, string]> = [
-      ['ই-রিকশা নিবন্ধন', 'erickshaw'],
-      ['ই-রিকশা চালক লাইসেন্স', 'driving'],
-      ['প্রস্তুতকারক লাইসেন্স', 'manufacturer'],
-      ['গ্যারেজ ও চার্জিং স্টেশন লাইসেন্স', 'garage'],
-    ]
-    for (const [title, kind] of kinds) {
-      const card = page.locator('#service-cards .card', { hasText: title })
-      const link = card.getByRole('link', { name: 'নতুন আবেদন' })
-      await expect(link).toHaveAttribute('href', new RegExp(`kind=${kind}`))
-      await expect(link).toHaveAttribute('href', /\/citizen\//)
-    }
-    // the track card opens the citizen's applications, not a new application
-    const track = page.locator('#service-cards .card', { hasText: 'আবেদনের অবস্থা দেখুন' })
-    await expect(track.getByRole('link').first()).toHaveAttribute(
-      'href',
-      /\/citizen\/applications$/,
-    )
+  test('a service page shows its steps, its fees from the fee table, and the apply link', async ({
+    page,
+  }) => {
+    await page.goto(`${HOME_URL}/#/p/erickshaw`)
+    await expect(page.locator('h1')).toContainText('ই-রিকশা নিবন্ধন')
+    await expect(page.locator('.timeline li').first()).toBeVisible()
+    // a fee shown beside a step comes from the fee table (taka, never typed text)
+    await expect(page.locator('.step .pay').first()).toContainText('টাকা')
+    const apply = page.locator('.pagehead').getByRole('link', { name: 'আবেদন শুরু করুন' })
+    await expect(apply).toHaveAttribute('href', /citizen\/apply\?kind=erickshaw/)
   })
 
-  test('the sign-in page offers the citizen and the officer portal', async ({ page }) => {
-    await page.goto(`${HOME_URL}/pages/signin.html`)
-
-    await expect(page.locator('#signin-choices')).toContainText('নাগরিক লগইন')
-    await expect(page.locator('#signin-choices')).toContainText('কর্মকর্তা লগইন')
-
-    // the officer link is the configured one
-    const officer = page.locator('#signin-choices a', { hasText: 'পোর্টালে যান' }).nth(1)
-    await expect(officer).toHaveAttribute('href', /officer/)
+  test('the picture guide draws the phone screens', async ({ page }) => {
+    await page.goto(`${HOME_URL}/#/p/guide`)
+    await expect(page.locator('.mstep .phone')).toHaveCount(9)
+    await expect(page.locator('.mstep .phone').first()).toBeVisible()
   })
 
-  test('the FAQ opens, and the contact and address pages show the values', async ({ page }) => {
-    await page.goto(`${HOME_URL}/pages/faq.html`)
+  test('the fees, FAQ, contact and notices pages show their content', async ({ page }) => {
+    await page.goto(`${HOME_URL}/#/p/fees`)
+    await expect(page.locator('table.fee tbody tr').first()).toBeVisible()
+    await expect(page.locator('table.fee').first()).toContainText('টাকা')
 
+    await page.goto(`${HOME_URL}/#/p/faq`)
     const first = page.locator('.faq details').first()
     await expect(first).not.toHaveAttribute('open', '')
     await first.locator('summary').click()
     await expect(first).toHaveAttribute('open', '')
-    await expect(page.locator('.faq details')).toHaveCount(12)
 
-    await page.goto(`${HOME_URL}/pages/contact.html`)
-    await expect(page.locator('#contact-details')).not.toBeEmpty()
-    // the hotline and the office hours come from the content JSON, not from the markup
-    await expect(page.locator('#contact-details')).toContainText('হটলাইন')
-    await expect(page.locator('#contact-details')).toContainText('অফিসের সময়')
+    await page.goto(`${HOME_URL}/#/p/contact`)
+    await expect(page.locator('main')).toContainText('নগর ভবন')
 
-    await page.goto(`${HOME_URL}/pages/address.html`)
-    // the address itself is in the content JSON
-    await expect(page.locator('#address-details')).toContainText('নগর ভবন')
-    await expect(page.locator('#address-details a')).toHaveAttribute('href', /openstreetmap\.org/)
+    await page.goto(`${HOME_URL}/#/p/notices`)
+    await expect(page.locator('ul.notice li').first()).toBeVisible()
   })
 
-  test('the fees page shows the table', async ({ page }) => {
-    await page.goto(`${HOME_URL}/pages/fees.html`)
-    await expect(page.locator('table tbody tr')).toHaveCount(11)
+  test('the status check answers with one neutral message when nothing matches', async ({
+    page,
+  }) => {
+    await page.goto(`${HOME_URL}/#/p/status`)
+    await page.locator('#an').fill('AP-0000-000000')
+    await page.locator('#mn').fill('01700000000')
+    await page.getByRole('button', { name: 'দেখুন' }).click()
+    await expect(page.locator('#status-result')).toContainText('মিলছে না')
+    // nothing about a person or a record in the answer
+    await expect(page.locator('#status-result .trk')).toHaveCount(0)
   })
 
-  test('an unknown path gives the 404 page', async ({ page }) => {
-    const response = await page.goto(`${HOME_URL}/pages/does-not-exist.html`)
-    expect(response?.status()).toBe(404)
-    // the homepage's own page (not nginx's bare one), with the site header
-    await expect(page.locator('body[data-page="notfound"]')).toBeVisible()
-    await expect(page.locator('#site-header a').first()).toBeVisible()
+  test('an old /pages/ link goes to the new page', async ({ page }) => {
+    await page.goto(`${HOME_URL}/pages/faq.html`)
+    await expect(page).toHaveURL(/\/#\/p\/faq$/)
+    await expect(page.locator('.faq details').first()).toBeVisible()
   })
 
-  test('a phone of 360 px has no sideways scroll', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 })
+  test('the sign-in page offers the citizen and the officer portal', async ({ page }) => {
+    await page.goto(`${HOME_URL}/#/signin`)
+    await expect(page.locator('main')).toContainText('নাগরিক')
+    await expect(page.locator('main a[href*="officer"]')).toBeVisible()
+    await expect(page.locator('main a[href*="citizen"]').first()).toBeVisible()
+  })
+
+  test('an unknown page says so and offers the way home', async ({ page }) => {
+    await page.goto(`${HOME_URL}/#/p/does-not-exist`)
+    await expect(page.locator('main h1')).toContainText('পাতাটি পাওয়া যায়নি')
+    await expect(page.getByRole('link', { name: 'হোমে ফিরুন' })).toBeVisible()
+  })
+
+  test('the page shows a calm message and the hotline when the API is down', async ({ page }) => {
+    await page.route('**/api/v1/public/homepage/**', (route) => route.abort())
     await page.goto(`${HOME_URL}/`)
-
-    const overflow = await page.evaluate(() => {
-      const el = (globalThis as unknown as { document: BrowserDocument }).document.documentElement
-      return el.scrollWidth - el.clientWidth
-    })
-    expect(overflow).toBeLessThanOrEqual(1)
+    await expect(page.locator('main h1')).toContainText('দেখানো যাচ্ছে না')
+    await expect(page.getByRole('button', { name: 'আবার চেষ্টা করুন' })).toBeVisible()
   })
+
+  for (const hash of ['#/', '#/p/erickshaw', '#/p/fees', '#/p/status']) {
+    test(`a phone of 360 px has no sideways scroll on ${hash}`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await page.goto(`${HOME_URL}/${hash}`)
+      await expect(page.locator('body')).toHaveAttribute('data-ready', 'true')
+      await page.waitForLoadState('networkidle')
+      const overflow = await page.evaluate(() => {
+        const el = (globalThis as unknown as { document: BrowserDocument }).document.documentElement
+        return el.scrollWidth - el.clientWidth
+      })
+      expect(overflow).toBeLessThanOrEqual(1)
+    })
+  }
 
   test('the keyboard reaches the skip link and the menu', async ({ page }) => {
     await page.goto(`${HOME_URL}/`)
-
-    // the first tab stop is the skip link, so a keyboard user can jump to the content
+    await expect(page.locator('body')).toHaveAttribute('data-ready', 'true')
     await page.keyboard.press('Tab')
     const focused = await page.evaluate(() => {
       const doc = (globalThis as unknown as { document: BrowserDocument }).document
       return doc.activeElement?.className ?? ''
     })
-    expect(focused).toContain('skip-link')
+    expect(focused).toContain('skip')
 
-    // the menu is reachable by tabbing on: the skip link, the help link, the language button and
-    // then the menu's own links
     let inMenu = false
     for (let step = 0; step < 12 && !inMenu; step += 1) {
       await page.keyboard.press('Tab')
       inMenu = await page.evaluate(() => {
         const doc = (globalThis as unknown as { document: BrowserDocument }).document
-        return Boolean(doc.activeElement?.closest('.menu'))
+        return Boolean(doc.activeElement?.closest('nav.main'))
       })
     }
     expect(inMenu).toBe(true)
@@ -196,13 +197,12 @@ test.describe('the public homepage', () => {
     page.on('request', (request) => {
       const url = new URL(request.url())
       const home = new URL(HOME_URL)
-      if (url.host !== home.host) outside.push(request.url())
+      if (url.protocol.startsWith('http') && url.host !== home.host) outside.push(request.url())
     })
-
     await page.goto(`${HOME_URL}/`)
-    await page.locator('#lang-switch').click()
+    await page.locator('#lang-switch button[data-lang="en"]').click()
+    await page.goto(`${HOME_URL}/#/p/erickshaw`)
     await page.waitForLoadState('networkidle')
-
     expect(outside).toEqual([])
   })
 })

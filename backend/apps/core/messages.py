@@ -83,6 +83,34 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "সেটিংয়ের মান সঠিক নয় ({key})।",
         "The value of the setting {key} is not valid: expected {why}.",
     ),
+    "HOMEPAGE_INVALID": (
+        "হোমপেজের মান সঠিক নয় ({name}): {why}",
+        "The homepage value {name} is not valid: {why}",
+    ),
+    "HOMEPAGE_SLUG_TAKEN": (
+        "এই ঠিকানা ({slug}) অন্য পাতা ব্যবহার করছে।",
+        "The address {slug} is already used by another page.",
+    ),
+    "HOMEPAGE_NOTHING_TO_PUBLISH": (
+        "প্রকাশ করার মতো কোনো পরিবর্তন নেই।",
+        "There are no changes to publish.",
+    ),
+    "HOMEPAGE_VERSION_UNKNOWN": (
+        "সংস্করণ {version} পাওয়া যায়নি।",
+        "Version {version} was not found.",
+    ),
+    "HOMEPAGE_MEDIA_INVALID": (
+        "ফাইলটি নেওয়া যাবে না: {why}",
+        "The file cannot be used: {why}",
+    ),
+    "HOMEPAGE_MEDIA_IN_USE": (
+        "এই ছবি বা ফাইল এখনও ব্যবহার হচ্ছে, তাই সরানো যাবে না।",
+        "This image or file is still in use, so it cannot be removed.",
+    ),
+    "HOMEPAGE_PREVIEW_EXPIRED": (
+        "প্রিভিউ লিংকের মেয়াদ শেষ; আবার প্রিভিউ খুলুন।",
+        "The preview link has expired; open the preview again.",
+    ),
     "THEME_INVALID": (
         "চেহারার মান সঠিক নয় ({name}): {why} হতে হবে।",
         "The look setting {name} is not valid: expected {why}.",

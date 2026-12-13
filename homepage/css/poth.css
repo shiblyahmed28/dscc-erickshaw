@@ -61,6 +61,9 @@ html[data-ui="poth"] {
   --signal: #ffc629;
   --signal-ink: #16181c;
   --green: var(--top);
+  --green-ink: var(--top);
+  --green-soft: var(--bg);
+  --gold-soft: var(--bg);
   --green-dark: var(--top);
   --gold: var(--signal);
   --font-head: "Anek Bangla", "Noto Sans Bengali", system-ui, sans-serif;
@@ -72,111 +75,70 @@ html[data-ui="poth"] {
 [data-ui="poth"] h3 {
   font-family: var(--font-head);
   font-weight: 650;
+  color: var(--ink);
 }
-
 [data-ui="poth"] :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--signal);
 }
-
-/* the bars are charcoal; the page you are on is underlined in yellow */
-[data-ui="poth"] .topbar,
-[data-ui="poth"] .menu,
-[data-ui="poth"] .footer {
+[data-ui="poth"] .strip,
+[data-ui="poth"] footer.site {
   background: var(--top);
   color: var(--top-ink);
 }
-[data-ui="poth"] .topbar a,
-[data-ui="poth"] .menu a,
-[data-ui="poth"] .footer a,
-[data-ui="poth"] .lang-switch {
+[data-ui="poth"] .strip a,
+[data-ui="poth"] footer.site a,
+[data-ui="poth"] footer.site h2 {
   color: var(--top-ink);
 }
-[data-ui="poth"] .lang-switch {
-  border-color: currentColor;
-}
-[data-ui="poth"] .menu .menu-signin a {
-  color: var(--signal-ink);
-}
-[data-ui="poth"] .menu a {
-  border-inline-end: 0;
-  border-bottom: 3px solid transparent;
-  min-height: 44px;
-}
-[data-ui="poth"] .menu a:hover,
-[data-ui="poth"] .menu a[aria-current="page"] {
-  background: transparent;
-  border-bottom-color: var(--signal);
-}
-[data-ui="poth"] .menu .menu-signin a {
-  background: var(--signal);
-  color: var(--signal-ink);
-}
-[data-ui="poth"] .brand {
+[data-ui="poth"] header.site {
+  background: var(--top);
   border-bottom: 0;
 }
-[data-ui="poth"] .brand-text h1 {
-  color: var(--ink);
-}
-
-/* the hero: charcoal, the headline with a yellow second line, the photo on a yellow block, and
-   a road-marking strip along its foot */
-[data-ui="poth"] .hero {
-  position: relative;
-  overflow: hidden;
-  background: var(--top);
+[data-ui="poth"] header.site .brand,
+[data-ui="poth"] header.site .brand b,
+[data-ui="poth"] header.site .brand span,
+[data-ui="poth"] nav.main a {
   color: var(--top-ink);
-  padding-block: 3rem 3.4rem;
 }
-[data-ui="poth"] .hero .wrap {
-  position: relative;
-  z-index: 1;
-  max-width: var(--wrap);
+[data-ui="poth"] nav.main a:hover {
+  background: transparent;
 }
-[data-ui="poth"] .hero h2,
-[data-ui="poth"] .hero p,
-[data-ui="poth"] .hero-actions {
-  max-width: 34rem;
+[data-ui="poth"] nav.main a[aria-current="page"] {
+  box-shadow: inset 0 -3px 0 var(--signal);
 }
-[data-ui="poth"] .hero h2 {
-  font-size: clamp(1.8rem, 5vw, 2.8rem);
-  line-height: 1.2;
-}
-[data-ui="poth"] .hero-line2 {
-  display: block;
-  color: var(--signal);
-}
-[data-ui="poth"] .hero p {
-  color: var(--top-ink);
-  opacity: 0.88;
+@media (max-width: 980px) {
+  [data-ui="poth"] nav.main {
+    background: var(--top);
+  }
 }
 [data-ui="poth"] .btn {
   border-radius: var(--radius);
-  min-height: 44px;
 }
 [data-ui="poth"] .btn-primary {
   background: var(--signal);
   color: var(--signal-ink);
 }
 [data-ui="poth"] .btn-primary:hover {
-  background: var(--signal);
   filter: brightness(0.95);
-  color: var(--signal-ink);
 }
-[data-ui="poth"] .btn-green {
+[data-ui="poth"] .btn-line {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+/* the opening is charcoal with a road-marking strip along its foot */
+[data-ui="poth"] .ask {
+  position: relative;
   background: var(--top);
   color: var(--top-ink);
+  padding-block: 2.4rem 2.8rem;
 }
-[data-ui="poth"] .btn-green:hover {
-  background: #2a2d33;
-  color: #fff;
+[data-ui="poth"] .ask h1,
+[data-ui="poth"] .ask .lead {
+  color: var(--top-ink);
 }
-[data-ui="poth"] .btn-quiet {
-  color: var(--ink);
-  border-color: var(--ink);
-}
-[data-ui="poth"] .hero::before {
+[data-ui="poth"] .ask::after {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -187,98 +149,30 @@ html[data-ui="poth"] {
     var(--signal) 0 38px,
     transparent 38px 70px
   );
-  z-index: 2;
 }
-[data-ui="poth"] .hero::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: max(1rem, calc((100vw - var(--wrap)) / 2 + 1rem));
-  bottom: 10px;
-  width: 300px;
-  height: 340px;
-  background:
-    url("../assets/erickshaw.webp") center bottom / contain no-repeat,
-    linear-gradient(var(--signal), var(--signal)) center bottom / 100% 70px
-      no-repeat;
-  z-index: 1;
+[data-ui="poth"] .ask .btn-line {
+  background: transparent;
+  border-color: var(--top-ink);
+  color: var(--top-ink);
 }
-@media (max-width: 860px) {
-  [data-ui="poth"] .hero::after {
-    display: none;
-  }
-}
-
-/* "what do you want to do?": the services as large rows with a line circle */
-[data-ui="poth"] .section-head h2 {
-  border-inline-start: 0;
-  padding-inline-start: 0;
-  color: var(--ink);
-}
-[data-ui="poth"] .cards {
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
-  counter-reset: row;
-}
-[data-ui="poth"] .card {
-  flex-direction: row;
-  align-items: center;
-  gap: 1rem;
-  min-height: 5rem;
-  border: 1px solid var(--line);
+[data-ui="poth"] .svc {
+  border-top-width: 1px;
   border-radius: var(--radius);
-  padding: 1rem 1.25rem;
-  counter-increment: row;
+  box-shadow: none;
 }
-[data-ui="poth"] .card-icon {
-  flex: 0 0 auto;
-  width: 3rem;
-  height: 3rem;
+[data-ui="poth"] .svc .ic {
   border-radius: 50%;
-  border: 4px solid var(--ink);
+  border: 4px solid var(--c);
   background: var(--surface);
-  color: var(--ink);
 }
-[data-ui="poth"] .card:nth-child(4n + 1) .card-icon {
-  border-color: var(--z1, #d62839);
-}
-[data-ui="poth"] .card:nth-child(4n + 2) .card-icon {
-  border-color: var(--z2, #1f6feb);
-}
-[data-ui="poth"] .card:nth-child(4n + 3) .card-icon {
-  border-color: var(--z3, #2e7d32);
-}
-[data-ui="poth"] .card:nth-child(4n + 4) .card-icon {
-  border-color: var(--z4, #8f5a00);
-}
-[data-ui="poth"] .card h3 {
-  color: var(--ink);
-}
-[data-ui="poth"] .card p {
-  flex: 1 1 14rem;
-}
-@media (max-width: 640px) {
-  [data-ui="poth"] .card {
-    flex-wrap: wrap;
-  }
-}
-
-/* the steps are stations on a line */
-[data-ui="poth"] .steps li {
-  border-radius: var(--radius);
-}
-[data-ui="poth"] .steps li::before {
+[data-ui="poth"] .num {
   background: var(--signal);
   color: var(--signal-ink);
   border: 3px solid var(--ink);
   font-family: var(--font-num);
 }
-[data-ui="poth"] .steps h3 {
-  color: var(--ink);
-}
-[data-ui="poth"] .footer a,
-[data-ui="poth"] .footer h2 {
-  color: #fff;
-}
-[data-ui="poth"] .footer {
-  color: #cfd0d3;
+[data-ui="poth"] .box,
+[data-ui="poth"] .step {
+  box-shadow: none;
+  border-radius: var(--radius);
 }

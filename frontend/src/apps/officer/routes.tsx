@@ -55,6 +55,9 @@ const CardSettingsPage = lazy(() => import('@/features/settings/pages/CardSettin
 const PlateSettingsPage = lazy(() => import('@/features/settings/pages/PlateSettingsPage'))
 const CalendarPage = lazy(() => import('@/features/settings/pages/CalendarPage'))
 const AppearancePage = lazy(() => import('@/features/appearance/pages/AppearancePage'))
+const HomepageManagementPage = lazy(
+  () => import('@/features/homepage/pages/HomepageManagementPage'),
+)
 const GeographyPage = lazy(() => import('@/features/geo/pages/GeographyPage'))
 const OfficesPage = lazy(() => import('@/features/offices/pages/OfficesPage'))
 const OwnersPage = lazy(() => import('@/features/owners/pages/OwnersPage'))
@@ -349,6 +352,7 @@ export const routes: RouteObject[] = [
         <AppearancePage />,
         'settings:appearance.title',
       ),
+      guarded('settings/homepage', 'homepage.manage', <HomepageManagementPage />, 'homepage:title'),
       guarded('settings/geography', 'page.settings', <GeographyPage />, 'nav:item.geography'),
       guarded('settings/offices', 'page.settings', <OfficesPage />, 'nav:item.offices'),
       guarded('appeals', 'appeal.decide', <AppealsPage />, 'nav:item.appeals'),

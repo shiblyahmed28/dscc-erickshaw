@@ -8,6 +8,7 @@ import {
   Gavel,
   Hash,
   MapPinned,
+  Globe,
   Palette,
   Percent,
   Scale,
@@ -73,6 +74,7 @@ function DsccCards({ module }: { module: ModuleCode }) {
   const { t: tf } = useTranslation('fleet')
   const { t: tn } = useTranslation('notify')
   const { t: ti } = useTranslation('iam')
+  const { t: th } = useTranslation('homepage')
   const makers = useManufacturers()
   const models = useModels()
   const nid = rules.data?.find((r) => r.code === 'MAX_REG_PER_NID')?.current?.value as
@@ -209,6 +211,14 @@ function DsccCards({ module }: { module: ModuleCode }) {
     },
     {
       module: 'administration',
+      to: '/settings/homepage',
+      icon: Globe,
+      title: th('title'),
+      summary: th('hubSummary'),
+      show: access.has('homepage.manage'),
+    },
+    {
+      module: 'administration',
       to: '/settings/policies',
       icon: Workflow,
       title: t('hub.policies.title'),
@@ -242,7 +252,7 @@ export default function SettingsHubPage() {
   const access = useAccess()
   const overview = useSettingsOverview()
   const offences = access.has('settings.police.enforcement')
-  const appearance = access.has('appearance.manage')
+  const appearance = access.hasAny('appearance.manage', 'homepage.manage')
   const pages = access.has('page.settings')
   const changeable = new Set(
     (overview.data?.settings ?? []).filter((e) => !e.managed).map((e) => e.module),

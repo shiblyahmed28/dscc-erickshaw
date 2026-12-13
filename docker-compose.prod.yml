@@ -87,6 +87,7 @@ x-backend-env: &backend-env
   # API throttles (X1.1, ADR-X16/X17): per user, per address, per citizen step and NID try
   API_RATE_USER: ${API_RATE_USER:-600/min}
   API_RATE_ANON: ${API_RATE_ANON:-60/min}
+  API_RATE_HOMEPAGE: ${API_RATE_HOMEPAGE:-600/min}
   CITIZEN_STEP_RATE: ${CITIZEN_STEP_RATE:-60/min}
   CITIZEN_NID_TRY_RATE: ${CITIZEN_NID_TRY_RATE:-20/hour}
   CHASSIS_LOOKUP_RATE: ${CHASSIS_LOOKUP_RATE:-10/min}

@@ -13,6 +13,31 @@ Entry template:
 ### Known gaps
 ```
 
+## [X10.8] — 2026-12-13 — Homepage redesign and Homepage management
+**What changed (one line):** the public homepage is drawn from content that DSCC staff edit in Master settings → Homepage management (draft, preview, publish, history), in the mockup's design, with fees read from the fee table by code.
+### Added
+- App `apps/homepage` (ADR-X119): `HomePage`, `HomeBlock`, `HomeNotice`, `HomeMedia`, `HomeSite` (the shared draft) and `HomeVersion` (immutable published snapshots); blocks Text, Steps, Checklist, Fee table, Picture guide, FAQ, Notices, Contact, CTA (+ Hero, Service cards, Status check, Help band); an HTML allowlist for rich text; images re-encoded (EXIF dropped), alt text in both languages required; signed 15-minute preview; restore; one advisory lock; every write audited (`homepage.*`).
+- Public API: `GET /public/homepage/?lang=` (cached 60 s, dropped on publish), `GET /public/homepage/media/{id}/`, `POST /public/application-status/` (number and mobile must both match; one neutral answer otherwise; throttled by `HOMEPAGE_STATUS_RATE`). Officer API `/homepage/…` (overview with the editor's options, pages, blocks, media, site, notices, versions, restore, preview).
+- Permissions `homepage.manage` and `homepage.publish` (module Administration; super admin and DSCC admin). Settings `CITY_OFFICE_HOURS_BN/EN`, `HOMEPAGE_IMAGE_MAX_MB`, `HOMEPAGE_STATUS_RATE`; environment `API_RATE_HOMEPAGE` (600/min for the public reads). Seed `seed_homepage` (in `seed_all`): 12 pages, 33 blocks, 3 notices, version 1 from the mockup.
+- Officer screens (`features/homepage`): pages with drag or arrow reordering, block forms, media library, notices, history; hub card in Master settings; bn + en strings (194 keys).
+- Public shell: one `index.html` with hash routes, `js/app.js`, `js/icons.js`, `js/screens.js` (nine drawn phone screens), the mockup's stylesheet in `site.css`, `nothi.css` and `poth.css` adapted; bundled fonts, no third-party request; "শুনুন" uses the browser's speech only; 17 px text, 48 px targets, no sideways scroll at 360 px; an error page with the hotline when the API is down.
+- Tests: backend 61 (content, services, API, permissions, fees, media, status check, throttle), vitest 8, Playwright `homepage.spec.ts` (rewritten), `homepage-editor.spec.ts` (new), the style, assistant, ports and workflow specs moved to the new pages.
+### Changed
+- `pages/*.html`, `js/site.js` and `content/{faq,fees,notices,services,contact}.json` are removed; nginx redirects `/pages/x.html` to `#/p/x` (301, relative, so the prefix is kept). `check_homepage_links.py` also checks the keys the scripts use. The permission-count test (177 → 179) and the public-route allowlist moved with the new permissions and routes; the city-name scan test is satisfied by a neutral logo text.
+### Database (migrations: homepage/0001_x108_homepage_content)
+### Docs
+- ADR-X119, API, RBAC, DATABASE (generated), MANUALS §15, README and SECURITY (the new rate), CONTEXT_CLAUDE.
+### Known gaps
+- Numbers in running text are editor-owned words, not placeholders from the rules tables. `/pages/unknown.html` shows the in-page "not found" with status 200. The notice list in the editor shows the English title. The human's look on a phone is still to do.
+### Bugs
+- Found and fixed: protocol-relative links accepted; the slug check lowercased first; restore lost notice PDFs, logo and hero; the public reads shared the 60/min anonymous limit; the browser cached the content for 30 s; `screens.js` not loaded. Open: none.
+### Manual tests (the human)
+1. Open the home page on a phone in Bangla and English; check the text size, the buttons, and that nothing scrolls sideways.
+2. Open a service page; press "শুনুন" (speech needs a Bangla voice on the phone).
+3. Settings → Homepage management: change a notice, Preview, Publish, reload the public page; restore version 1.
+4. Status check with a real application number and its mobile; then with a wrong mobile (one neutral sentence).
+Result: pending.
+
 ## [X16] — 2026-12-13 — Chassis protection switches in Master Settings
 **What changed (one line):** the chassis protections are nine tick boxes in Master Settings → Chassis, read through one module; with one more switch a chassis number the master does not have can be typed, and it carries a red flag to the approver.
 ### Added

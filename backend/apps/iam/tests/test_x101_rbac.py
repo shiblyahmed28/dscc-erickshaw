@@ -37,6 +37,9 @@ PUBLIC = {
     "/api/schema/",
     "/api/v1/health/",
     "/api/v1/health/live/",
+    "/api/v1/public/homepage/",  # the published homepage content (X10.8)
+    "/api/v1/public/homepage/media/{media_id}/",  # a published picture or PDF (X10.8)
+    "/api/v1/public/application-status/",  # number + mobile, neutral failure, throttled (X10.8)
     "/api/v1/public/appearance.css",  # the published looks, colours and fonts only (X12.2)
     "/api/v1/core/appearance/",  # the default UI style, for the sign-in pages (X12.1)
     "/api/v1/core/city/",  # the city's name and logo for the sign-in pages (X2.5)
