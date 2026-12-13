@@ -680,7 +680,13 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **For the counter operator and the citizen.** With the sale code off, the citizen step asks only for the chassis number. With the unknown-chassis box on, when the number is not found a button **"চেসিসের তথ্য নিজে লিখব"** opens a form (chassis, motor, manufacturer, model, colour, year, seats). The citizen is never told whether a number exists: a number that does exist but is not free gets the same "not found" answer.
 
+**For the manufacturer.** The company login sees no policy. While DSCC waives the part numbers and the chassis plate photo, the entry form simply stops asking for them (Save works with the chassis, motor and model only); while they are required the form insists as before.
+
+**For the inspector.** While the part-number check is switched off the inspection page lists no parts and never previews a failure for a mismatch; the three ticks (documents, NID, chassis) are still asked. While the chip check is off, neither the inspection nor the plate fitting asks for the chassis chip tap.
+
 **For the verifier, inspector and approver.** An application with a typed chassis shows a red **"চেসিস সিস্টেমে নেই"** flag in the list, the detail, the verification, the inspection and the approval screen, and a line on Form-1. The inspector compares the number with the stamped plate and ticks "chassis". The final approver must choose **add to master** (the chassis joins the master as used by this vehicle) or give a reason to keep it manual; the approval is refused without an answer. The report **Chassis not in the system** lists every such application with its decision.
+
+**How this was checked (13 December 2026).** The browser tests (`frontend/e2e/chassis-switches.spec.ts`, 3 specs, and the whole suite: 96 passed, 1 skipped) walk: the number-only claim with the sale code off and the sale code asked again once it is back on; a chassis typed at the counter with the flag on the application, the inspection and the approval, the approver's add-to-master answer and the issued registration; the settings page "Turn all protection off", the yellow banner on the settings page and the dashboard. **Still for a person to try on a real screen:** the three manual tests in `CHANGELOG.md` `[X16]` (the visual look of the banner and of the red flag, the Bangla wording, and the typed-chassis form on a phone).
 
 ## 34. The owner's photo on the registration card (Revision X, X17)
 
