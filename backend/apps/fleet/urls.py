@@ -7,6 +7,7 @@ from rest_framework.routers import SimpleRouter
 
 from . import (
     card_settings_views,
+    chassis_policy_views,
     chassis_views,
     number_format_views,
     plate_settings_views,
@@ -27,6 +28,14 @@ router.register("portal/batches", portal_views.PortalBatchViewSet, basename="por
 router.register("portal", portal_views.PortalViewSet, basename="portal")
 
 urlpatterns = [
+    path(
+        "chassis-policy/", chassis_policy_views.ChassisPolicyView.as_view(), name="chassis-policy"
+    ),
+    path(
+        "chassis-policy/turn-all-off/",
+        chassis_policy_views.TurnAllOffView.as_view(),
+        name="chassis-policy-turn-all-off",
+    ),
     path("card-settings/", card_settings_views.CardSettingsView.as_view(), name="card-settings"),
     path(
         "card-settings/preview/",

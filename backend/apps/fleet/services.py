@@ -60,6 +60,7 @@ MODEL_FIELDS = ("model_name", "buet_ref", "approved_on", "is_sample")
 VEHICLE_FIELDS = (
     "controller_no",
     "manufacturer_name_text",
+    "model_name_text",
     "body_colour",
     "manufacture_year",
     "insurance_policy_no",

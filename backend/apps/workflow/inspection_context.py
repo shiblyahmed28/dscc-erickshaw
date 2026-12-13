@@ -207,6 +207,12 @@ def build(inspection: Inspection) -> dict[str, Any]:
             k: bool(inspection.verification.get(k)) for k in ("documents", "nid", "chassis")
         },
         "notes": inspection.notes,
+        # X16: the applicant typed this chassis number; the inspector checks it on the vehicle
+        "chassis_not_in_master": bool(
+            vehicle is not None
+            and vehicle.chassis_source == "MANUAL"
+            and vehicle.chassis_master_id is None
+        ),
     }
     if vehicle is not None and vehicle.chassis_master is not None:
         out["plate_photo"] = serials.plate_photo_id(vehicle.chassis_master)

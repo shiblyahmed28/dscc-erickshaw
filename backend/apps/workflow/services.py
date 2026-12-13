@@ -17,11 +17,11 @@ from django.utils import timezone
 
 from apps.core import audit, calendar, events, numbering, rules
 from apps.core.enums import AuditAction
-from apps.core.exceptions import BusinessRuleError
+from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import File
 from apps.finance.enums import InvoiceStatus
 from apps.finance.models import Invoice
-from apps.fleet import chassis_services, protection
+from apps.fleet import chassis_policy, chassis_services, protection
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import AcquiredBy, ChassisSource
@@ -355,12 +355,56 @@ def _check_vehicle_belongs(app: Application, vehicle: Any, owner: Any) -> None:
         raise BusinessRuleError.from_code("VEHICLE_NOT_OWNERS")
 
 
+def _create_manual_vehicle(
+    *,
+    actor: Any,
+    app: Application,
+    owner: Any,
+    zone: Any,
+    vehicle_data: dict[str, Any],
+    request: Any,
+) -> Any:
+    """X16: a vehicle whose chassis the master does not have. No chassis is reserved; the vehicle
+    carries ``chassis_source = MANUAL`` and the approver decides at the end whether it joins the
+    master. A number that was taken in the meantime is refused as ever (nothing is told to a
+    citizen)."""
+    v = vehicle_data["vehicle"]
+    extras = {k: v[k] for k in fleet_services.VEHICLE_FIELDS if k in v}
+    try:
+        vehicle = fleet_services.create_vehicle(
+            actor=actor,
+            owner_person_id=owner.pk,
+            chassis_no=v["chassis_no"],
+            motor_no=v["motor_no"],
+            passenger_capacity=v.get("passenger_capacity"),
+            op_zone_id=zone.pk if zone else None,
+            acquired_by=(
+                AcquiredBy.MIGRATION if app.type == ApplicationType.REGULARISE else AcquiredBy.NEW
+            ),
+            request=request,
+            **extras,
+        )
+    except ConflictError:
+        if app.channel != Channel.ONLINE:
+            raise
+        err = steps.neutral_issue("manual.chassis_no")
+        raise BusinessRuleError(err["code"], err["message_bn"], err["message_en"]) from None
+    for view, file_id in vehicle_data.get("photos", {}).items():
+        fleet_services.set_vehicle_photo(
+            actor=actor, vehicle=vehicle, view=view, file_id=file_id, request=request
+        )
+    return chassis_services.link_vehicle(
+        actor=actor, vehicle=vehicle, source=ChassisSource.MANUAL, chassis=None, request=request
+    )
+
+
 def submit_application(*, actor: Any, application: Application, request: Any = None) -> Application:
     """Submit a counter draft. One transaction: every step is re-validated, the owner, vehicle,
     garage, drivers and assignments are created or reused, the documents attached, the SLA date set
     and the workflow starts (the state is the one of the first stage that waits, W5.1). Any
-    failure rolls everything back."""
-    with transaction.atomic():
+    failure rolls everything back. The chassis policy is read once, here (X16): a switch changed
+    during the submit cannot mix two policies."""
+    with chassis_policy.pinned(), transaction.atomic():
         app = _lock_draft(application)
         previous_state = app.state
         steps.normalise_pictures(
@@ -402,6 +446,15 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
             if vehicle_data["mode"] == "existing":
                 vehicle = fleet_selectors.get_vehicle(vehicle_data["vehicle_id"])
                 _check_vehicle_belongs(app, vehicle, owner)
+            elif vehicle_data.get("chassis_source") == "MANUAL":
+                vehicle = _create_manual_vehicle(
+                    actor=actor,
+                    app=app,
+                    owner=owner,
+                    zone=zone,
+                    vehicle_data=vehicle_data,
+                    request=request,
+                )
             elif vehicle_data.get("duplicate_vehicle_ids"):
                 # X5.4: another vehicle carries these numbers: the chassis is frozen and DSCC
                 # and Police are told; the application goes on, flagged, with no vehicle

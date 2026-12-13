@@ -813,6 +813,26 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             ),
         },
     ),
+    "chassis.protection_changed": (
+        [
+            ("PERMISSION:settings.dscc.chassis", ["EMAIL", "IN_APP"]),
+            ("PERMISSION:chassis.manage", ["EMAIL", "IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "চেসিস সুরক্ষা বদলেছে: {{ setting }}",
+                "Chassis protection changed: {{ setting }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ setting }}: {{ change }}। এখন বন্ধ আছে: {{ off }}।",
+                "Dear {{ recipient_name }},\n\n{{ setting }}: {{ change }}. Now off: {{ off }}.",
+            ),
+            "IN_APP": Text(
+                "চেসিস সুরক্ষা বদলেছে: {{ setting }}",
+                "Chassis protection changed: {{ setting }}",
+                "{{ change }} · বন্ধ: {{ off }}",
+                "{{ change }} · off: {{ off }}",
+            ),
+        },
+    ),
     "chassis.mismatch": (
         [
             ("PERMISSION:chassis.unfreeze", ["EMAIL", "IN_APP"]),

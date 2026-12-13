@@ -13,6 +13,29 @@ Entry template:
 ### Known gaps
 ```
 
+## [X16] — 2026-12-13 — Chassis protection switches in Master Settings
+**What changed (one line):** the chassis protections are nine tick boxes in Master Settings → Chassis, read through one module; with one more switch a chassis number the master does not have can be typed, and it carries a red flag to the approver.
+### Added
+- `fleet/chassis_policy.py`: the only reader of the nine settings (`CHASSIS_PROTECT_SALE_CODE`, `…_FREEZE_ON_FAILED_ATTEMPTS`, `…_FREEZE_ON_DUPLICATE`, `…_QUOTA`, `…_COMPONENTS`, `…_MANUFACTURER_LICENCE`, `…_INSPECTION_SERIALS`, `…_CHIP`, and `CHASSIS_ALLOW_UNKNOWN`, off by default); one snapshot per transaction (`pinned()`); `turn_all_off` (one transaction, one audit row, one announcement; no "turn all on").
+- Endpoints `GET fleet/chassis-policy/`, `POST fleet/chassis-policy/turn-all-off/`, `GET citizen/chassis-policy/` (two booleans only); setting versions carry `changed_by_name_bn/en`.
+- Unknown-chassis path: the `manual` block of the vehicle step (applicant or counter), `Vehicle.model_name_text`, flag `CHASSIS_NOT_IN_MASTER` in the list, detail, verification, inspection, approval, Form-1 line and the new report 18 "Chassis not in the system"; the approver must answer add-to-master.
+- Event `chassis.protection_changed` (e-mail and in-app, bn + en, SMS text); yellow banner on the settings page and the officer dashboard.
+- UI: `ChassisProtectionPanel` (tick boxes, dependants greyed, confirm with reason, "Turn all protection off" with the list, the always-on list), `ManualChassisForm`, the citizen step hides the sale code when it is off.
+- Tests: backend (policy 22, unknown chassis 38, switches 4, citizen step 4, report), vitest (picker 7, settings 8), Playwright `chassis-switches.spec.ts` (3).
+### Changed
+- Freeze creation, the sale-code requirement, the quota, the parts at entry, the licence validity, the inspection serials and the chip requirement are each behind their switch; uniqueness, USED, old freezes, rejected and reserved chassis and the audit stay always on.
+### Database (migrations: fleet/0027_vehicle_model_name_text)
+### Docs
+- ADR-X118, BUSINESS_RULES §6d-4a, API, DATABASE, RBAC, MANUALS §35.
+### Known gaps
+- With the quota switch off the count never passes the licence total (a database constraint); "used quota" reports are then a lower bound. The independent ★ review in a fresh session is owed.
+### Bugs
+- None open. Found and fixed during the build: the claim response gained a key that broke the neutral shape (removed); an SMS text carried `{{ }}` placeholders (plain text).
+### Manual tests (the human)
+1. Settings → Manufacturer → Chassis protection: untick the sale code (give a reason); the banner appears on the page and on the dashboard; a citizen then finds a chassis by its number alone.
+2. Tick "Allow chassis numbers that are not in the system"; at the counter type a chassis not in the master; check the red flag in the list, the inspection and the approval, answer "add to master", and see it in the chassis list.
+3. "Turn all protection off", read the list in the dialog, confirm; tick the boxes back one by one.
+
 ## [X17] — 2026-12-13 — Owner photo on the registration card (bug fix)
 **Root cause (one line):** the card read at most 3 MB of the stored photo and embedded what it got (a larger phone photo was cut off, and WeasyPrint's process-wide `LOAD_TRUNCATED_IMAGES` made the cut picture "decode" and print grey with no error), never applied the EXIF rotation, and looked the photo up by the application's applicant (a vehicle after a transfer had none).
 ### Added

@@ -593,5 +593,24 @@
       "citizen": "Citizen portal",
       "citizenHint": "The same colours reach the citizen's pages."
     }
+  },
+  "chassisProtection": {
+    "title": "Chassis protection",
+    "banner": "Some chassis protection is off",
+    "openSettings": "Open settings",
+    "turnAllOff": "Turn all protection off",
+    "turnAllOffHelp": "Every check listed below stops. Only whether the chassis number exists in the master is checked. It is saved as one version and written to the audit log; there is no \"turn all on\" — tick again what you want.",
+    "offTitle": "Turn off: {{name}}?",
+    "offHelp": "This check will stop. Give a reason; the change is versioned and audited.",
+    "lastChanged": "Last changed by {{who}} on {{date}}",
+    "alwaysOn": "These are always on",
+    "always": {
+      "unique": "A chassis or motor number is unique across every vehicle ever recorded; a second vehicle with the same number is never created.",
+      "used": "A registered (used) chassis is never picked, claimed or released again.",
+      "frozen": "A frozen chassis stays frozen until an officer unfreezes it (turning a switch off stops new freezes; it lifts no old one).",
+      "rejected": "A rejected or disapproved chassis is never selectable.",
+      "reserved": "A chassis reserved by another open application cannot be picked by a second one.",
+      "audit": "Every chassis action is written to the audit log."
+    }
   }
 }

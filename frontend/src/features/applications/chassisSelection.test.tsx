@@ -44,7 +44,9 @@ describe('ChassisPicker', () => {
   it('searches only from four characters and lets an available chassis be picked', async () => {
     mocks.apiFetch.mockResolvedValue({ results: [match()], fields_editable: false })
     const onPick = vi.fn()
-    renderWithProviders(<ChassisPicker applicationId="a1" saving={false} onPick={onPick} />)
+    renderWithProviders(
+      <ChassisPicker applicationId="a1" saving={false} onPick={onPick} onManual={vi.fn()} />,
+    )
     const box = screen.getByLabelText(bn.vehicle.chassis.search)
     await userEvent.type(box, 'ch1')
     expect(mocks.apiFetch).not.toHaveBeenCalled()
@@ -70,7 +72,9 @@ describe('ChassisPicker', () => {
       ],
       fields_editable: false,
     })
-    renderWithProviders(<ChassisPicker applicationId="a1" saving={false} onPick={() => {}} />)
+    renderWithProviders(
+      <ChassisPicker applicationId="a1" saving={false} onPick={() => {}} onManual={() => {}} />,
+    )
     await userEvent.type(screen.getByLabelText(bn.vehicle.chassis.search), 'ch10')
     expect(await screen.findByText(bn.vehicle.chassis.reason.CHASSIS_USED)).toBeInTheDocument()
     expect(screen.getByText(bn.vehicle.chassis.reason.CHASSIS_RESERVED)).toBeInTheDocument()
@@ -79,7 +83,9 @@ describe('ChassisPicker', () => {
 
   it('says nothing was found and offers no manual entry (X2.2)', async () => {
     mocks.apiFetch.mockResolvedValue({ results: [], fields_editable: false })
-    renderWithProviders(<ChassisPicker applicationId="a1" saving={false} onPick={() => {}} />)
+    renderWithProviders(
+      <ChassisPicker applicationId="a1" saving={false} onPick={() => {}} onManual={() => {}} />,
+    )
     await userEvent.type(screen.getByLabelText(bn.vehicle.chassis.search), 'zzzz')
     expect(await screen.findByText(bn.vehicle.chassis.none)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /নিজে লিখব|manually/i })).toBeNull()
@@ -100,7 +106,9 @@ describe('ChassisPicker', () => {
       ],
       fields_editable: false,
     })
-    renderWithProviders(<ChassisPicker applicationId="a1" saving={false} onPick={() => {}} />)
+    renderWithProviders(
+      <ChassisPicker applicationId="a1" saving={false} onPick={() => {}} onManual={() => {}} />,
+    )
     await userEvent.type(screen.getByLabelText(bn.vehicle.chassis.search), 'ch10')
     const line = await screen.findByTestId('chassis-status-z')
     expect(line).toHaveTextContent('ক্রেতা এক')

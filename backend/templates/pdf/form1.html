@@ -44,7 +44,7 @@ ol.items .v { flex: 1; font-weight: 700; min-height: 5mm }
   <li><span class="n">১০.</span><span class="q">জাতীয় পরিচয়পত্র নম্বর</span><span class="v">{{ nid }}</span></li>
   <li><span class="n">১১.</span><span class="q">যানের ধরন ও যাত্রী ধারণক্ষমতা</span><span class="v">তিন চাকার নিম্নগতির ব্যাটারিচালিত রিকশা (ই-রিকশা), যাত্রী {{ capacity_bn }} জন</span></li>
   <li><span class="n">১২.</span><span class="q">প্রস্তুতকারকের নাম ও মডেল</span><span class="v">{{ maker }}{% if model_name %} · {{ model_name }}{% endif %}</span></li>
-  <li><span class="n">১৩.</span><span class="q">চেসিস নম্বর</span><span class="v">{{ chassis_no }}</span></li>
+  <li><span class="n">১৩.</span><span class="q">চেসিস নম্বর</span><span class="v">{{ chassis_no }}{% if chassis_typed %}<br><small>চেসিস নম্বর সিস্টেমে নেই — আবেদনকারী নিজে লিখেছেন</small>{% endif %}</span></li>
   <li><span class="n">১৪.</span><span class="q">মোটর নম্বর</span><span class="v">{{ motor_no }}</span></li>
   <li><span class="n">১৫.</span><span class="q">ই-রিকশা মালিকের বিমা পলিসি নম্বর (যদি থাকে)</span><span class="v">{{ insurance_policy_no }}</span></li>
   <li><span class="n">১৬.</span><span class="q">ফি পরিশোধের রসিদের মূল কপি</span><span class="v">{% if form_legacy %}ফরম কাগজে বিক্রি (সিস্টেমের বাইরে){% elif form_receipt_no %}ফরম ফির রসিদ {{ form_receipt_no }}{% else %}ফরম ফি পরিশোধিত{% endif %}<br><span class="hint">নিবন্ধন ফি ফিটনেস সনদের পর পরিশোধ করা হবে।</span></span></li>

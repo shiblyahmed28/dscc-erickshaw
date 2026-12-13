@@ -193,6 +193,7 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
     { chassis_no: string; motor_no: string; capacity: number } | undefined
   const duplicates = (value.duplicate_vehicle_ids as string[] | undefined) ?? []
   const fromMaster = !!value.chassis_master_id
+  const typedChassis = value.chassis_source === 'MANUAL' // X16: not in the master
   const editable = value.fields_editable === true
   const edits = (value.edits as { field: string }[] | undefined) ?? []
 
@@ -210,7 +211,9 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
           <span className="text-xs text-muted">
             {value.mode === 'existing'
               ? t('vehicle.existingBadge')
-              : t('vehicle.chassis.fromMaster')}
+              : typedChassis
+                ? t('vehicle.manual.badge')
+                : t('vehicle.chassis.fromMaster')}
           </span>
           <Button
             variant="ghost"
@@ -231,10 +234,18 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
             onChange={onChange}
           />
         ) : null}
-        {fromMaster ? (
+        {fromMaster || typedChassis ? (
           <div className="grid gap-2 rounded-xl border border-line bg-surface p-3">
-            <ChassisDetails info={value.chassis_info as ChassisInfo | undefined} />
-            <p className="m-0 text-sm text-muted">{t('vehicle.chassis.lockedNote')}</p>
+            {typedChassis ? (
+              <p role="alert" className="m-0 text-sm text-bad" data-testid="manual-chassis-note">
+                {t('vehicle.manual.flagNote')}
+              </p>
+            ) : (
+              <>
+                <ChassisDetails info={value.chassis_info as ChassisInfo | undefined} />
+                <p className="m-0 text-sm text-muted">{t('vehicle.chassis.lockedNote')}</p>
+              </>
+            )}
             {edits.length > 0 ? (
               <p role="status" className="m-0 text-sm text-warn">
                 {t('vehicle.chassis.edited', { fields: edits.map((e) => e.field).join(', ') })}
@@ -357,6 +368,18 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
       <ChassisPicker
         applicationId={draft.id}
         saving={saving}
+        onManual={(manual) =>
+          onChange(
+            {
+              mode: 'new',
+              manual,
+              vehicle: {},
+              photos: {},
+              condition_notes: regularise ? notes : '',
+            },
+            { save: true },
+          )
+        }
         onPick={(pick) => {
           onChange(
             {

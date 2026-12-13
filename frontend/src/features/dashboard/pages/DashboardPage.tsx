@@ -25,6 +25,7 @@ import { PothDashboard } from '@/features/poth/PothDashboard'
 import { lede } from '../lib/lede'
 import { ZoneCards } from '../components/ZoneCards'
 import { ZoneMapCard } from '../components/ZoneMapCard'
+import { ChassisProtectionBanner } from '@/features/settings/components/ChassisProtectionBanner'
 import { addDays, todayDhaka } from '@/features/settings/lib/dates'
 import { apiQuery, filtersToParams, useDashboardFilters } from '../hooks/useDashboardFilters'
 import type { DrilldownKpi } from '../types'
@@ -116,6 +117,7 @@ export default function DashboardPage() {
         title={k ? t('headline', { pct: formatNumber(pct, lang) }) : t('title')}
         subtitle={k ? t('asof', { time: formatDateTime(k.asof, lang) }) : t('subtitle')}
       />
+      <ChassisProtectionBanner />
       <FilterBar
         filters={filters}
         onChange={set}

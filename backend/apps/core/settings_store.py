@@ -32,6 +32,7 @@ def row(code: str, on: date | None = None) -> Setting | None:
     return (
         Setting.objects.filter(code=code, effective_from__lte=day)
         .filter(Q(effective_to__isnull=True) | Q(effective_to__gt=day))
+        .select_related("updated_by")
         .order_by("-effective_from")
         .first()
     )

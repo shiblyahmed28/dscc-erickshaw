@@ -152,6 +152,8 @@ class Vehicle(BaseModel):
         ApprovedModel, null=True, blank=True, on_delete=models.PROTECT, related_name="vehicles"
     )
     manufacturer_name_text = models.CharField(max_length=150, blank=True)
+    # X16: the model name an applicant typed for a chassis that is not in the master (no FK then)
+    model_name_text = models.CharField(max_length=100, blank=True)
     passenger_capacity = models.PositiveSmallIntegerField()
     body_colour = models.CharField(max_length=50, blank=True)
     manufacture_year = models.PositiveSmallIntegerField(null=True, blank=True)

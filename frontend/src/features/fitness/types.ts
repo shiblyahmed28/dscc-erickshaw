@@ -159,6 +159,8 @@ export type VerificationKey = 'documents' | 'nid' | 'chassis'
 export interface InspectionContext {
   /** X5.4: the manufacturer's picture of the stamped chassis plate. */
   plate_photo?: string | null
+  /** X16: the chassis was typed by the applicant, it is not in the master. */
+  chassis_not_in_master?: boolean
   application: {
     id: string
     application_no: string

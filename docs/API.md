@@ -151,6 +151,12 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 | `/fleet/portal/batches/import/` | POST | multipart `{file (.xlsx/.csv ≤ 5 MB, ≤ 5000 rows), images (.zip ≤ 200 MB, names `<chassis_no>_<view>.jpg`), dry_run=true (default)}`. Returns `{rows, create, images, errors[{row, problems[]}], unmatched_images[], batch_id}`; applying with errors answers 422 `CHASSIS_IMPORT_ERRORS` (`data.report`) and saves nothing | W4.1 |
 | `/fleet/chassis-review/?stage=verify\|approve&batch=` | GET | rows waiting at the step (`chassis.verify` for verify, `chassis.approve` for approve; page `page.chassis_review`), up to 300, with photos | W4.2 |
 | `/fleet/portal/chassis/` (X5.4 additions) | POST PATCH | POST needs `model`, `motor_no`, `controller_no`, `speedometer_no`, `battery.serial_no` and `plate_photo` (own `VEHICLE_PHOTO` file); 422 `CHASSIS_MODEL_REQUIRED`, `CHASSIS_COMPONENTS_REQUIRED` (`data.missing`), `CHASSIS_NO_MODEL_LICENCE`, `CHASSIS_QUOTA_FULL`. PATCH cannot blank a part number. Rows carry `speedometer_no`, `frozen`, `sales[]`. The import needs the `speedometer_serial` column and `<chassis_no>_plate.jpg` | X5.4 |
+| `/fleet/chassis-policy/` | GET | X16: `{protections:{KEY:bool}, allow_unknown, off:[{key,bn,en}]}`; needs `chassis.view`, `chassis.manage`, `page.manufacturer` or `settings.dscc.chassis` | X16 |
+| `/fleet/chassis-policy/turn-all-off/` | POST | X16: `{reason}` (required); every protection off in one transaction (a version and an audit row per switch, one summary row); answers the state plus `changed[]`; `settings.dscc.chassis` | X16 |
+| `/citizen/chassis-policy/` | GET | X16: `{sale_code_required, manual_allowed}` only; nothing else of the policy reaches a citizen | X16 |
+| `/core/settings/{key}/versions/` (chassis keys) | POST | X16: the nine `CHASSIS_PROTECT_*` / `CHASSIS_ALLOW_UNKNOWN` booleans; each version row also carries `changed_by_name_bn/en`; registry entries carry `protection` and `depends_on` | X16 |
+| `/workflow/drafts/{id}/steps/vehicle/` (X16) | PUT | `{mode:'new', manual:{chassis_no, motor_no, manufacturer_name_text, model_name_text, body_colour, manufacture_year, passenger_capacity}}` only while `CHASSIS_ALLOW_UNKNOWN`; warning flag `CHASSIS_NOT_IN_MASTER`; 422 `CHASSIS_MASTER_REQUIRED` while off, `CHASSIS_EXISTS_PICK` (staff) or `CITIZEN_NEUTRAL_REFUSAL` (citizen) for an existing number. `GET /workflow/wizard/chassis/` answers `manual_allowed` | X16 |
+| `/reports/chassis-not-in-system/` (report 18) | GET | X16: applications flagged `CHASSIS_NOT_IN_MASTER`: chassis, motor, typed maker and model, decision; `report.operations` or `page.applications` | X16 |
 | `/fleet/portal/chassis/{id}/sale/` | POST | `manufacturer.sales`. `{method: CODE\|NID, dealer_name, sold_on, invoice_no, buyer_nid?}` → `{chassis, sale_code, file_name, invoice_pdf (base64)}`, `Cache-Control: no-store`; the code is never returned again. 422 `CHASSIS_SALE_NOT_ALLOWED`, `CHASSIS_SALE_FIELDS`, `CHASSIS_FROZEN` | X5.4 |
 | `/fleet/portal/chassis/{id}/sale-code/` | POST | `manufacturer.sales`: a new code and invoice for the current sale; the old code stops. 422 `CHASSIS_NO_SALE`, `CHASSIS_SALE_NO_CODE` (a sale by NID) | X5.4 |
 | `/fleet/portal/chassis/{id}/sale-invoice/` | GET | the current sale invoice PDF without the code | X5.4 |
@@ -714,7 +720,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-763 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+766 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -753,6 +759,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/citizen/applications/{pk}/tracker/` | GET | IsCitizenUser |
 | `/api/v1/citizen/applications/{pk}/withdraw/` | POST | IsCitizenUser |
 | `/api/v1/citizen/cases/` | GET | IsCitizenUser |
+| `/api/v1/citizen/chassis-policy/` | GET | IsCitizenUser |
 | `/api/v1/citizen/chassis/` | POST | IsCitizenUser |
 | `/api/v1/citizen/dues/` | GET | IsCitizenUser |
 | `/api/v1/citizen/files/` | POST | IsCitizenUser |
@@ -978,6 +985,8 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/card-settings/` | GET | `page.settings` or `settings.card_manage` |
 | `/api/v1/fleet/card-settings/` | PUT | `settings.card_manage` |
 | `/api/v1/fleet/card-settings/preview/` | POST | `page.settings` or `settings.card_manage` |
+| `/api/v1/fleet/chassis-policy/` | GET | `chassis.view` or `chassis.manage` or `settings.dscc.chassis` |
+| `/api/v1/fleet/chassis-policy/turn-all-off/` | POST | `settings.dscc.chassis` |
 | `/api/v1/fleet/chassis-review/` | GET | `page.chassis_review` |
 | `/api/v1/fleet/chassis-review/batches/` | GET | `page.chassis_review` |
 | `/api/v1/fleet/chassis-review/decide/` | POST | `chassis.approve` |

@@ -373,6 +373,9 @@ export interface SettingVersion {
   effective_to: string | null
   reason: string
   changed_by: string | null
+  /** X16: who changed it, for the chassis switches' "last changed by" line. */
+  changed_by_name_bn?: string
+  changed_by_name_en?: string
   changed_at: string
 }
 
@@ -395,6 +398,9 @@ export interface SettingEntry {
   managed: boolean
   editor: string
   item: string
+  /** X16: a chassis protection switch, and the switch that must be on for this one to apply. */
+  protection?: boolean
+  depends_on?: string
   value: unknown
   current: SettingVersion | null
   next: SettingVersion | null

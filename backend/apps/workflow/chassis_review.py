@@ -28,7 +28,7 @@ def build(app: Application, *, final_step: bool = False) -> dict[str, Any] | Non
         "chassis_no": vehicle.chassis_no_raw or vehicle.chassis_no,
         "motor_no": vehicle.motor_no_raw or vehicle.motor_no,
         "manufacturer_name_text": vehicle.manufacturer_name_text,
-        "model_name": vehicle.model.model_name if vehicle.model else "",
+        "model_name": vehicle.model.model_name if vehicle.model else vehicle.model_name_text,
         "body_colour": vehicle.body_colour,
         "manufacture_year": vehicle.manufacture_year,
         "passenger_capacity": vehicle.passenger_capacity,

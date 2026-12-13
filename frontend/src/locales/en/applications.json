@@ -130,7 +130,7 @@
     "MISSING_FITNESS": "No fitness certificate",
     "CITIZEN_LINK_UNVERIFIED": "Citizen link not verified",
     "NID_MISSING": "NID not recorded",
-    "CHASSIS_NOT_IN_MASTER": "Chassis not in master",
+    "CHASSIS_NOT_IN_MASTER": "Chassis not in the system",
     "CHASSIS_UNAVAILABLE": "Chassis taken after appeal",
     "FORM_FEE_OUTSIDE_SYSTEM": "Form fee paid outside the system",
     "DOCUMENT_BLURRY": "A document photo may be blurred",
@@ -260,6 +260,22 @@
       "serial": "Battery serial number",
       "capacity": "Battery capacity (Ah)",
       "save": "Save battery"
+    },
+    "manual": {
+      "offer": "Chassis not in the system? Enter it yourself.",
+      "open": "I will enter the chassis details",
+      "title": "A chassis that is not in the system",
+      "hint": "The application will carry a red flag and the approver decides at the end. Type the numbers exactly as stamped on the vehicle.",
+      "chassisNo": "Chassis number",
+      "motorNo": "Motor number",
+      "maker": "Manufacturer name",
+      "model": "Model name",
+      "colour": "Colour",
+      "year": "Year of manufacture",
+      "seats": "Passenger seats (2 or 4)",
+      "use": "Use these details",
+      "badge": "Chassis not in the system — typed",
+      "flagNote": "This chassis number is not in the system. You typed it; it is checked against the vehicle at verification and inspection."
     }
   },
   "zone": {
@@ -419,7 +435,7 @@
     "MODEL_SPEC": "Model specification"
   },
   "chassisReview": {
-    "notInMaster": "Chassis not in the {{cityShort}} chassis master",
+    "notInMaster": "Chassis number not in the system — typed by the applicant",
     "edited": "Edited after selection",
     "decision": {
       "ADD_TO_MASTER": "Added to the chassis master by the approver",

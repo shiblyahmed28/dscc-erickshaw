@@ -1092,6 +1092,43 @@ def _chassis_alert_context(payload: dict[str, Any]) -> EventContext | None:
     )
 
 
+CHASSIS_POLICY_VARS = {
+    "setting": ("Setting changed", "যা বদলানো হয়েছে"),
+    "change": ("Before and after", "আগে ও পরে"),
+    "off": ("Protections now off", "এখন বন্ধ সুরক্ষা"),
+}
+
+
+def _chassis_protection_context(payload: dict[str, Any]) -> EventContext | None:
+    """X16: a chassis protection switch (or "allow chassis numbers not in the system") changed.
+    Names the setting and lists what is off now; no record, no person."""
+    from apps.fleet import chassis_policy
+
+    key = str(payload.get("key", ""))
+    known = {k: (bn, en) for k, bn, en in chassis_policy.SWITCHES.values()}
+    known[chassis_policy.ALLOW_UNKNOWN_KEY] = (
+        "তালিকায় নেই এমন চেসিস অনুমোদন",
+        "Allow chassis numbers not in the system",
+    )
+    known["ALL"] = ("সব চেসিস সুরক্ষা", "All chassis protections")
+    name = known.get(key, (key, key))
+    word = {True: ("চালু", "on"), False: ("বন্ধ", "off")}
+    before, after = word[bool(payload.get("before"))], word[bool(payload.get("after"))]
+    off = chassis_policy.labels([str(k) for k in payload.get("off", [])])
+    return EventContext(
+        values={
+            "setting": {"bn": name[0], "en": name[1]},
+            "change": {"bn": f"{before[0]} → {after[0]}", "en": f"{before[1]} → {after[1]}"},
+            "off": {
+                "bn": ", ".join(o["bn"] for o in off) or "কোনোটি নয়",
+                "en": ", ".join(o["en"] for o in off) or "none",
+            },
+        },
+        officer_path="/settings/chassis",
+    )
+
+
+event("chassis.protection_changed", CHASSIS_POLICY_VARS)(_chassis_protection_context)
 event("chassis.suspicious_attempt", CHASSIS_ALERT_VARS)(_chassis_alert_context)
 event("chassis.mismatch", CHASSIS_ALERT_VARS)(_chassis_alert_context)
 

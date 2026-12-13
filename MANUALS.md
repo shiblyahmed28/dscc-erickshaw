@@ -665,6 +665,23 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **The frames (X12.3).** *Path* and *City File* also change the frame of the pages, not only the colours. *Path*: a dark bar on top with the modules as tabs (the page you are in has a yellow line), a search box (press Ctrl+K, type a page name, a person, a chassis or an application number), the bell, language and your initial in a yellow circle (it opens your profile; the palette icon changes the look); the pages of the module are the tabs under the page title. *City File*: a dark list of pages on the left, today's Bangla and English date on top. On a phone or a narrow window the menu opens with the ☰ button. Citizens get links at the top (and, in *Path*, five buttons at the bottom of a phone). The same pages show for the same role in every look.
 
+## 35. Chassis protection switches and chassis numbers not in the system (Revision X, X16)
+
+**Who:** administrators with `settings.dscc.chassis` (DSCC admin, super admin) change the switches; chassis officers, counter operators, verifiers, inspectors and approvers meet the flag.
+
+**For the administrator**
+
+1. Open **Settings → Manufacturer → Chassis protection**. Each protection is a tick box. Unticking asks for a reason and saves at once as a dated, audited version; ticking back needs no reason. The line under each box says who changed it last and when.
+2. A box that depends on another (the freeze on failed attempts needs the sale code) is greyed while the other is off. The sale-code length, the failed-attempt count and window and the chip settings are the ordinary settings under it.
+3. **Turn all protection off** lists what will stop being checked, asks for a reason and unticks every protection in one step (each switch keeps its own history line). There is no "turn all on": tick back what you want.
+4. While anything is off a yellow banner **"কিছু চেসিস সুরক্ষা বন্ধ আছে"** shows on this page and on the officer dashboard, and an e-mail and an in-app message go to the chassis administrators.
+5. **Allow chassis numbers that are not in the system** is a separate box, off by default. Leave it off unless DSCC has decided to accept vehicles the manufacturer never entered.
+6. The list **"এগুলো সবসময় চালু থাকে"** is always true, whatever you tick: unique numbers, a used chassis, existing freezes, rejected and reserved chassis, the audit log.
+
+**For the counter operator and the citizen.** With the sale code off, the citizen step asks only for the chassis number. With the unknown-chassis box on, when the number is not found a button **"চেসিসের তথ্য নিজে লিখব"** opens a form (chassis, motor, manufacturer, model, colour, year, seats). The citizen is never told whether a number exists: a number that does exist but is not free gets the same "not found" answer.
+
+**For the verifier, inspector and approver.** An application with a typed chassis shows a red **"চেসিস সিস্টেমে নেই"** flag in the list, the detail, the verification, the inspection and the approval screen, and a line on Form-1. The inspector compares the number with the stamped plate and ticks "chassis". The final approver must choose **add to master** (the chassis joins the master as used by this vehicle) or give a reason to keep it manual; the approval is refused without an answer. The report **Chassis not in the system** lists every such application with its decision.
+
 ## 34. The owner's photo on the registration card (Revision X, X17)
 
 **Who:** the collection desk and officers who print cards (`registration.print_card`); a super administrator for the defect re-print.

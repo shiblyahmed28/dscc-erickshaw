@@ -23,7 +23,7 @@ from apps.core.messages import message_pair
 from apps.core.models import File
 from apps.person.models import Person
 
-from . import manufacturers, protection, quota
+from . import chassis_policy, manufacturers, protection, quota
 from .enums import (
     BatteryType,
     ChassisApproval,
@@ -539,8 +539,10 @@ def _not_pickable(chassis: ChassisMaster) -> str:
         return "CHASSIS_FROZEN"
     if chassis.approval_status != ChassisApproval.APPROVED:
         return "CHASSIS_NOT_APPROVED"
-    if chassis.status == ChassisStatus.AVAILABLE and not manufacturers.licence_valid(
-        chassis.manufacturer
+    if (
+        chassis.status == ChassisStatus.AVAILABLE
+        and chassis_policy.active().manufacturer_licence
+        and not manufacturers.licence_valid(chassis.manufacturer)
     ):
         return "CHASSIS_LICENCE_INVALID"
     return ""
@@ -559,6 +561,12 @@ def unselectable_reason(chassis: ChassisMaster, application_id: Any = None) -> s
 
 
 def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 10) -> list[dict]:
+    """One policy reading for the whole search (X16): see ``_lookup_for_application``."""
+    with chassis_policy.pinned():
+        return _lookup_for_application(q, application_id=application_id, limit=limit)
+
+
+def _lookup_for_application(q: str, *, application_id: Any = None, limit: int = 10) -> list[dict]:
     """The officer's search for the vehicle step: needs four characters of a chassis or motor
     number; every match is returned with whether it can be picked and the full status (approval,
     sale, buyer, registered, frozen), so the form can say why not. A citizen never uses this: they
@@ -566,12 +574,13 @@ def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 1
     norm = normalise_serial(q)
     if len(norm) < 4:
         return []
-    rows = (
-        ChassisMaster.objects.filter(Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm))
-        # W4.1/W4.2: only what DSCC approved; an available one also needs a maker with a valid
-        # licence (reserved and used ones stay listed so the form can say why they cannot be picked)
-        .filter(approval_status=ChassisApproval.APPROVED)
-        .filter(
+    found = ChassisMaster.objects.filter(
+        Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm)
+    ).filter(approval_status=ChassisApproval.APPROVED)  # W4.1/W4.2: only what DSCC approved
+    if chassis_policy.active().manufacturer_licence:
+        # an available one also needs a maker with a valid licence (reserved and used ones stay
+        # listed so the form can say why they cannot be picked); X16: a switch
+        found = found.filter(
             ~Q(status=ChassisStatus.AVAILABLE)
             | (
                 Q(
@@ -582,9 +591,7 @@ def lookup_for_application(q: str, *, application_id: Any = None, limit: int = 1
                 & ~Q(manufacturer__licence_no="")
             )
         )
-        .select_related("manufacturer", "used_by_vehicle")
-        .order_by("chassis_no")[:limit]
-    )
+    rows = found.select_related("manufacturer", "used_by_vehicle").order_by("chassis_no")[:limit]
     out = []
     for c in rows:
         reason = unselectable_reason(c, application_id)
@@ -709,16 +716,25 @@ def claim(
         if norm
         else None
     )
+    policy = chassis_policy.active()
     code_ok = _same(row.claim_code_hash if row else None, pii.code_hash(sale_code or ""))
+    if not policy.sale_code:
+        # X16: no sale code is asked, the number alone finds the chassis; the same hashing above
+        # still runs, so the answer and its time do not tell a stranger which case it was
+        code_ok = row is not None
     buyer_match = _same(row.sold_to_nid_hash if row else None, citizen_nid_hash or "")
     buyer_ok = buyer_match and buyer_link_verified
     if row is None or not (code_ok or buyer_ok) or unselectable_reason(row):
         # only a free, approved chassis can be attacked. Officers never see a draft to unfreeze
         # it, and freezing a reserved one would let a stranger stall someone's application.
-        guessed = not (code_ok or buyer_match) and (
-            row is not None
-            and row.approval_status == ChassisApproval.APPROVED
-            and row.status == ChassisStatus.AVAILABLE
+        guessed = (
+            policy.sale_code
+            and not (code_ok or buyer_match)
+            and (
+                row is not None
+                and row.approval_status == ChassisApproval.APPROVED
+                and row.status == ChassisStatus.AVAILABLE
+            )
         )
         protection.record_failed_check(chassis=row, user=user, counted=guessed)
         return None
@@ -933,7 +949,7 @@ def add_manual_to_master(
             seat_capacity=vehicle.passenger_capacity,
             colour=vehicle.body_colour,
             manufacture_year=vehicle.manufacture_year,
-            model=vehicle.model.model_name if vehicle.model else "",
+            model=vehicle.model.model_name if vehicle.model else vehicle.model_name_text,
             remarks="Added from an application (manual entry)",
             battery=battery,
             for_vehicle=vehicle,

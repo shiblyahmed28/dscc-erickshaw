@@ -114,6 +114,7 @@ NAMES: dict[str, tuple[str, str]] = {
     "chassis.batch_verified": ("চেসিস যাচাই সম্পন্ন", "Chassis verified, awaiting approval"),
     "chassis.batch_reviewed": ("চেসিসের সিদ্ধান্ত", "Chassis decision"),
     "chassis.suspicious_attempt": ("সন্দেহজনক চেসিস: স্থগিত", "Suspicious chassis: frozen"),
+    "chassis.protection_changed": ("চেসিস সুরক্ষা বদলেছে", "Chassis protection changed"),
     "chassis.mismatch": ("পরিদর্শনে যন্ত্রাংশ মেলেনি", "Parts did not match at inspection"),
     "chassis.chip_mismatch": ("চেসিস চিপ মেলেনি", "Chassis chip did not match"),
     "notify.daily_cap_near": ("দৈনিক ইমেইল সীমার কাছাকাছি", "Daily email cap near"),

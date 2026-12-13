@@ -567,6 +567,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "তালিকা থেকে নেওয়া তথ্য এখন বদলানো যায় না।",
         "Details taken from the chassis master cannot be changed now.",
     ),
+    "CHASSIS_EXISTS_PICK": (
+        "এই চেসিস নম্বরটি তালিকায় আছে; তালিকা থেকে বেছে নিন, নিজে লিখবেন না।",
+        "This chassis number is in the master: pick it from there instead of typing it.",
+    ),
     "CHASSIS_DECISION_REQUIRED": (
         "এই চেসিসটি তালিকায় নেই; তালিকায় যোগ করবেন কিনা জানান।",
         "This chassis is not in the master: say whether to add it.",

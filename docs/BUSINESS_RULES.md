@@ -401,6 +401,26 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Never reused | a registered (USED) chassis is never released, blocked, deleted or claimed again |
 | Inspection | the first-registration inspection of an application asks match / differs for each recorded part number; a pass needs all answered (`INSPECTION_SERIALS_REQUIRED`), a failure none; a mismatch fails it and emits `chassis.mismatch` |
 
+### 6d-4a. The switches (X16, ADR-X118)
+
+Master Settings → Chassis. Each row is one setting, read only through `fleet/chassis_policy.py`.
+
+| Switch (`CHASSIS_PROTECT_…`) | When off |
+| --- | --- |
+| `SALE_CODE` | a citizen finds a chassis by its number alone; every lookup is audited; the sale-code length and the freeze on failed attempts do not apply |
+| `FREEZE_ON_FAILED_ATTEMPTS` | wrong checks are counted and refused but never freeze (shown under the sale-code switch) |
+| `FREEZE_ON_DUPLICATE` | a duplicate number is flagged on the application but the chassis is not frozen |
+| `QUOTA` | no place is taken on the model licence beyond what remains (see ADR-X118) |
+| `COMPONENTS` | motor, controller, battery, speedometer serial and the plate photo are optional at entry |
+| `MANUFACTURER_LICENCE` | a chassis can be picked while the manufacturer's licence is not valid |
+| `INSPECTION_SERIALS` | the inspection does not ask the match / differs question per part |
+| `CHIP` | no chassis chip is required for the inspection, whatever `CHASSIS_CHIP_REQUIRED` says |
+| `CHASSIS_ALLOW_UNKNOWN` (default **off**) | a number the master does not have may be typed in, with the red flag `CHASSIS_NOT_IN_MASTER` |
+
+**Always on:** unique chassis and motor numbers; a USED chassis is never picked or claimed again; a freeze already set stays until an officer lifts it; a rejected or disapproved chassis is not selectable; a chassis reserved by another open application is not selectable; every action is audited.
+
+**Unknown chassis path.** Entered with all of chassis number, motor number, manufacturer name, model name, colour, year (1990 to next year) and seats (2 or 4). A number that exists in the master (and is free) is refused with "pick it from the list" for staff and with the neutral refusal for a citizen. The application carries the flag to the verifier, the inspector (who ticks "chassis" after checking the plate), the countersigner and the final approver, who must answer add-to-master or give a reason. Report 18 "Chassis not in the system" lists them.
+
 ## 6d-5. Manufacturer reports (X5.5, ADR-X46)
 
 | Rule | Detail |

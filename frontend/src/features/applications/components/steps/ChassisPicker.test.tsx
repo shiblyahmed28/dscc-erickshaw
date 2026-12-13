@@ -16,7 +16,7 @@ function show(mode: WizardMode, onPick = vi.fn()) {
   mocks.apiFetch.mockResolvedValue({ results: [], fields_editable: false })
   renderWithProviders(
     <WizardModeProvider value={mode}>
-      <ChassisPicker applicationId="a1" saving={false} onPick={onPick} />
+      <ChassisPicker applicationId="a1" saving={false} onPick={onPick} onManual={vi.fn()} />
     </WizardModeProvider>,
   )
 }

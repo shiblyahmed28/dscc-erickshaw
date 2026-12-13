@@ -22,7 +22,7 @@ from rest_framework.views import APIView
 from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import HasPermission
-from apps.fleet import chassis_services
+from apps.fleet import chassis_policy, chassis_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.models import ApprovedModel
@@ -713,6 +713,8 @@ class WizardChassisView(_WizardView):
                     application_id=mine.pk if mine else None,
                 ),
                 "fields_editable": chassis_services.fields_editable(),
+                # X16: the form for a chassis the master lacks may be offered
+                "manual_allowed": chassis_policy.read().allow_unknown,
             }
         )
 

@@ -2593,6 +2593,24 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A role added to `TAG_ALERT_ROLES` is told of every alarm; an event added later with this audience follows the setting for free.
 
+## ADR-X118 — Chassis protections are nine settings behind one module; an unknown chassis is allowed only by a switch and always flagged (2026-12-13)
+
+**Context.** X16: DSCC wants to run the chassis check with some or all protections off (sale code, freezes, quota, parts, licence validity, inspection serials, chip) and, optionally, to accept a chassis number the master does not have. A switch scattered over twelve call sites would be read twelve ways inside one transaction.
+
+**Decision.**
+- Nine BOOL settings in the registry, group `chassis`: eight `CHASSIS_PROTECT_*` (default on) and `CHASSIS_ALLOW_UNKNOWN` (default off). They are changed with the ordinary dated, audited setting API; the permission is the existing `settings.dscc.chassis` (the prompt's `settings.chassis.edit` is this permission, no new one is added).
+- `fleet/chassis_policy.py` is the only reader. `read()` takes one snapshot; `pinned()` holds it for a whole transaction (submit, claim) so one request never mixes two policies. A grep test fails if another module reads these keys.
+- Never switchable: uniqueness of chassis and motor numbers, a USED chassis, an existing freeze, a rejected or reserved chassis, the audit trail. A freeze already set stays; a switch only stops new ones.
+- "Turn all protection off" is one transaction: each switch gets its own setting version and audit row, plus one summary audit row (`CHASSIS_PROTECT_ALL`), and one announcement; there is deliberately no "turn all on".
+- A change of any watched key emits `chassis.protection_changed` (e-mail and in-app to the holders of `settings.dscc.chassis` and `chassis.manage`) and shows a banner on the settings page and the officer dashboard while anything is off.
+- An unknown chassis is entered by the applicant or the counter operator (`manual` block of the vehicle step), creates a vehicle with `chassis_source=MANUAL`, no reservation, flag `CHASSIS_NOT_IN_MASTER` (list, detail, verification, inspection, approval, Form-1 line, report 18). The inspector's "chassis" tick is the physical check; the final approver must answer add-to-master (existing X-R3.2 decision) or give a reason to keep it manual. `Vehicle.model_name_text` stores the typed model name.
+- Citizens always get the neutral refusal (rule 19): a chassis that exists but is not free, or a number held by a vehicle, never differs from "not found" **in the claim**. With the unknown-chassis switch on, the step cannot be neutral by design: a number nobody holds is accepted with the flag, a held one is refused neutrally, so the step is a bounded existence check (the step throttle, and every typed number is audited as `fleet.chassis_lookup` without the number). With the sale code off, every claim is audited too.
+- With the quota off the count never goes past the licence's total (`licensing_quota_not_over` is a database constraint): `quota.count_without_limit` counts the places that remain and leaves `quota_licence` empty for the rest.
+
+- The "components" switch waives the part numbers and the plate photo at entry **and** at submit (`missing_for_submit`). The policy view is closed to manufacturer users (`page.manufacturer` was removed from it).
+
+**Consequences.** A new protection is a `SWITCHES` entry, a registry line and a place in the module. Gaps (recorded in TODO): a vehicle created for a typed chassis stays after a rejection or withdrawal and holds its numbers (a later manufacturer entry of the same number then meets a duplicate); an off duplicate switch emits no `chassis.suspicious_attempt`; a future-dated switch change is not announced when it starts. The quota counter under-counts when the switch is off and the licence is full; reports of "used quota" are then a lower bound.
+
 ## ADR-X117 — Photos are normalised when attached, in place; documents embed only decodable, cropped images (2026-12-13)
 
 **Context.** X17: the owner's photo was missing or wrong on the printed card. Reproduced and found: (1) `card_print` read at most 3 MB and embedded what it got; the upload limit is 5 MB and phone photos are 3–8 MB, so a larger photo was cut off, and WeasyPrint switches Pillow's `LOAD_TRUNCATED_IMAGES` on for the whole process when it is imported, so the cut picture "decoded" and printed with a grey lower part and no error; (2) EXIF rotation was never applied (the card's `object-fit` box was also unreliable); (3) the photo was looked up by the application's applicant, so after a transfer the current owner had none, and the first match was not tied to this registration's own application; (4) the photo size was never normalised. The demo seed's photos were 2.6 KB placeholder PNGs, so no demo ever showed the fault.

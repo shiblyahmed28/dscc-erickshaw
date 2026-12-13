@@ -94,6 +94,21 @@ def _chassis_free(app: Application) -> Result:
     return (CheckStatus.PASS if ok else CheckStatus.FAIL), {"chassis_status": chassis.status}
 
 
+@check("CHASSIS_NOT_IN_MASTER")
+def _chassis_not_in_master(app: Application) -> Result:
+    """X16: the chassis number was typed by the applicant and the master does not have it (the
+    setting CHASSIS_ALLOW_UNKNOWN). It never blocks; it flags, and the approver decides."""
+    from apps.fleet.enums import ChassisSource
+
+    vehicle = app.vehicle
+    if vehicle is None:
+        return CheckStatus.SKIPPED, {}
+    typed = vehicle.chassis_source == ChassisSource.MANUAL and vehicle.chassis_master_id is None
+    if typed:
+        return CheckStatus.WARN, {"reason": "typed by the applicant"}
+    return CheckStatus.PASS, {}
+
+
 @check("DUPLICATE")
 def _duplicate(app: Application) -> Result:
     found = [f for f in (Flag.DUPLICATE_CHASSIS, Flag.DUPLICATE_MOTOR) if f in (app.flags or [])]

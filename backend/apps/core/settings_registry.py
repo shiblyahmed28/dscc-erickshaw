@@ -97,6 +97,8 @@ class SettingDef:
             "managed": self.managed,
             "editor": self.editor,
             "item": self.item,
+            "protection": bool(self.extra.get("protection")),  # X16: a chassis protection switch
+            "depends_on": str(self.extra.get("depends_on", "")),  # greyed out while that is off
         }
 
 
@@ -538,6 +540,130 @@ _DEFS: list[SettingDef] = [
         "Length of a chassis sale code",
         minimum=8,
         maximum=20,
+    ),
+    _d(
+        "CHASSIS_PROTECT_SALE_CODE",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "বিক্রয় কোড বাধ্যতামূলক",
+        "Sale code is required",
+        "চালু থাকলে আবেদনকারীকে বিক্রয় কোড দিতে হয় (বা NID-তে নথিভুক্ত ক্রেতা হতে "
+        "হয়)। বন্ধ থাকলে শুধু চেসিস নম্বরে চেসিস পাওয়া যায়।",
+        "When on, the applicant must give the one-time sale code (or be the buyer "
+        "recorded by NID). When off, a chassis is found by its number only.",
+        extra={"protection": True},
+    ),
+    _d(
+        "CHASSIS_PROTECT_FREEZE_ON_FAILED_ATTEMPTS",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "ভুল কোডে চেসিস স্থগিত",
+        "Freeze a chassis after wrong sale codes",
+        "চালু থাকলে বারবার ভুল বিক্রয় কোড দিলে চেসিস স্থগিত হয়। বিক্রয় কোড চালু থাকলেই কাজ করে।",
+        "When on, repeated wrong sale codes freeze the chassis. Works only while the "
+        "sale code is on.",
+        extra={"protection": True, "depends_on": "CHASSIS_PROTECT_SALE_CODE"},
+    ),
+    _d(
+        "CHASSIS_PROTECT_FREEZE_ON_DUPLICATE",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "সদৃশ নম্বরে চেসিস স্থগিত",
+        "Freeze a chassis on a duplicate number",
+        "চালু থাকলে অন্য যানবাহনের চেসিস বা মোটর নম্বর মিললে চেসিস স্থগিত হয়। বন্ধ "
+        "থাকলেও সদৃশ নম্বর চিহ্নিত হয় এবং দ্বিতীয় যানবাহন কখনো তৈরি হয় না।",
+        "When on, an application whose chassis or motor number already belongs to "
+        "another vehicle freezes the chassis. When off, the duplicate is still flagged "
+        "and never creates a second vehicle.",
+        extra={"protection": True},
+    ),
+    _d(
+        "CHASSIS_PROTECT_QUOTA",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "মডেল লাইসেন্সের কোটা",
+        "Model licence quota",
+        "চালু থাকলে প্রস্তুতকারকের প্রতিটি চেসিস মডেল লাইসেন্সের কোটার একটি স্থান নেয় "
+        "এবং কোটা শেষ হলে আর তোলা যায় না। বন্ধ থাকলে কোটা গণনা ও দেখানো হয়, কিন্তু "
+        "সীমা মানা হয় না।",
+        "When on, each chassis a manufacturer enters takes one place of the model "
+        "licence quota and entry stops when it is full. When off, the quota is still "
+        "counted and shown but not enforced.",
+        extra={"protection": True},
+    ),
+    _d(
+        "CHASSIS_PROTECT_COMPONENTS",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "যন্ত্রাংশের নম্বর ও প্লেটের ছবি",
+        "Component serials and plate photo",
+        "চালু থাকলে চেসিস তোলার সময় মোটর, কন্ট্রোলার, ব্যাটারি ও স্পিডোমিটারের নম্বর এবং চেসিস প্লেটের ছবি লাগে।",
+        "When on, motor, controller, battery and speedometer serials and the chassis "
+        "plate photo are required at entry.",
+        extra={"protection": True},
+    ),
+    _d(
+        "CHASSIS_PROTECT_MANUFACTURER_LICENCE",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "প্রস্তুতকারকের লাইসেন্স বৈধ",
+        "Manufacturer's licence must be valid",
+        "চালু থাকলে প্রস্তুতকারকের লাইসেন্স বৈধ না হলে তার চেসিস বাছাই করা যায় না।",
+        "When on, a chassis can be picked only if its manufacturer's licence is valid.",
+        extra={"protection": True},
+    ),
+    _d(
+        "CHASSIS_PROTECT_INSPECTION_SERIALS",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "পরিদর্শনে যন্ত্রাংশের নম্বর মেলানো",
+        "Part numbers matched at inspection",
+        "চালু থাকলে পরিদর্শক প্রতিটি নথিভুক্ত নম্বরের জন্য মিলেছে/মেলেনি জানাবেন; না মিললে পরিদর্শন ব্যর্থ হয়।",
+        "When on, the inspector answers match / differs for each recorded part number "
+        "and a mismatch fails the inspection.",
+        extra={"protection": True},
+    ),
+    _d(
+        "CHASSIS_PROTECT_CHIP",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        True,
+        "চেসিস চিপ পরীক্ষা",
+        "Chassis chip check",
+        "চালু থাকলে চেসিস তোলার সময় চিপ লাগে এবং পরিদর্শনে চিপ পড়ে মিলাতে হয়। বন্ধ "
+        "থাকলে চিপ থাকলে দেখানো হয়, কিন্তু না থাকলে বা না পড়লে আটকায় না।",
+        "When on, the chip is required at chassis entry and must be read and match at "
+        "inspection. When off, a chip that is present is still shown but a missing or "
+        "unread chip does not block.",
+        extra={"protection": True},
+    ),
+    _d(
+        "CHASSIS_ALLOW_UNKNOWN",
+        "DSCC",
+        _DSCC_CHASSIS,
+        BOOL,
+        False,
+        "চেসিস তালিকায় নেই এমন নম্বর অনুমোদন",
+        "Allow chassis numbers that are not in the system",
+        "চালু থাকলে আবেদনকারী তালিকায় নেই এমন চেসিস নম্বর নিজে লিখে আবেদন করতে পারেন; "
+        "আবেদনে লাল চিহ্ন থাকে এবং অনুমোদনকারী শেষে সিদ্ধান্ত নেন।",
+        "When on, an applicant may type a chassis number that is not in the master; the "
+        "application carries a red flag and the approver decides at the end.",
     ),
     # ---- X9.1 H.4 (4): the refund switches are read by finance/refunds.py, so they belong to the
     # Finance module — the same move as the chassis limits above.

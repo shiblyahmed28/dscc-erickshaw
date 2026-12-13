@@ -17,14 +17,15 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID
 
+from django.db.models import Q
 from django.utils import timezone
 
-from apps.core import photos, pii, rules
-from apps.core.enums import FilePurpose
+from apps.core import audit, photos, pii, rules
+from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
 from apps.core.models import File
-from apps.fleet import chassis_services
+from apps.fleet import chassis_policy, chassis_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
 from apps.fleet.enums import PhotoView
@@ -453,8 +454,11 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
         return StepResult({}, [issue("VEHICLE_REQUIRED", "mode")])
     if raw.get("chassis_master_id"):
         return _validate_vehicle_from_master(app, raw, notes)
+    if raw.get("manual") and chassis_policy.active().allow_unknown:
+        return _validate_vehicle_manual(app, raw, notes)  # X16: a chassis the master lacks
     # X2.2: the chassis always comes from the approved chassis master; a typed-in number is never
-    # accepted (a citizen finds it by number and sale code, an officer by search)
+    # accepted (a citizen finds it by number and sale code, an officer by search); X16: unless
+    # DSCC allows numbers that are not in the system (CHASSIS_ALLOW_UNKNOWN)
     refused = (
         neutral_issue("chassis_master_id")
         if app.channel == Channel.ONLINE
@@ -591,6 +595,131 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
         },
     }
     return StepResult(block, errors, warnings)
+
+
+MANUAL_TEXT = (
+    ("manufacturer_name_text", 150),
+    ("model_name_text", 100),
+    ("body_colour", 50),
+)
+
+
+def _manual_refusal(app: Application, code: str = "CHASSIS_VEHICLE_EXISTS", **fmt: Any) -> Any:
+    """A citizen is told nothing about the record that stops a typed number (rule 19); staff see
+    why."""
+    if app.channel == Channel.ONLINE:
+        return neutral_issue("manual.chassis_no")
+    if code == "CHASSIS_VEHICLE_EXISTS":
+        fmt = {"field_bn": "চেসিস বা মোটর", "field_en": "chassis or motor", **fmt}
+    return issue(code, "manual.chassis_no", **fmt)
+
+
+def _validate_vehicle_manual(app: Application, raw: dict[str, Any], notes: str) -> StepResult:
+    """X16 (CHASSIS_ALLOW_UNKNOWN): the applicant types a chassis the master does not know. Numbers
+    that belong to a vehicle, or to a master chassis that is not free, are refused as ever (§3.3);
+    a free master chassis is not "manual": the applicant is told to pick it. The application goes on
+    with the flag ``CHASSIS_NOT_IN_MASTER`` and the approver decides at the end."""
+    given = raw.get("manual") or {}
+    errors: list[dict[str, Any]] = []
+    chassis_no = chassis_services.normalise_serial(str(given.get("chassis_no", "")))
+    motor_no = chassis_services.normalise_serial(str(given.get("motor_no", "")))
+    for name, value in (("chassis_no", chassis_no), ("motor_no", motor_no)):
+        if not value:
+            errors.append(issue("FIELD_REQUIRED", f"manual.{name}"))
+        elif len(value) > 50:
+            errors.append(issue("FIELD_INVALID", f"manual.{name}"))
+    text: dict[str, str] = {}
+    for name, size in MANUAL_TEXT:
+        value = str(given.get(name, "")).strip()
+        if not value or len(value) > size:
+            errors.append(
+                issue("FIELD_REQUIRED" if not value else "FIELD_INVALID", f"manual.{name}")
+            )
+        text[name] = value
+    year = _int_or_none(given.get("manufacture_year"))
+    if year is None or not 1990 <= year <= timezone.localdate().year + 1:
+        errors.append(issue("FIELD_INVALID", "manual.manufacture_year"))
+    seats = _int_or_none(given.get("passenger_capacity"))
+    if seats not in (2, 4):
+        errors.append(issue("CAPACITY_INVALID", "manual.passenger_capacity"))
+    if chassis_no and motor_no:
+        held = (
+            ChassisMaster.objects.filter(Q(chassis_no=chassis_no) | Q(motor_no=motor_no))
+            .order_by("created_at")
+            .first()
+        )
+        if held is not None:
+            reason = chassis_services.unselectable_reason(held)
+            free = not reason
+            sale_code_on = chassis_policy.active().sale_code
+            if free and (app.channel != Channel.ONLINE or not sale_code_on):
+                errors.append(issue("CHASSIS_EXISTS_PICK", "manual.chassis_no"))
+            else:
+                errors.append(_manual_refusal(app, "CHASSIS_NOT_AVAILABLE"))
+            exists = True
+        elif fleet_services.find_duplicates(chassis_no=chassis_no, motor_no=motor_no):
+            errors.append(_manual_refusal(app))
+            exists = True
+        else:
+            exists = False
+        if app.channel == Channel.ONLINE:
+            # a citizen's typed number is a lookup too (the review of X16): written down, with
+            # whether anything was found and never the number itself
+            audit.record(
+                actor=app.created_by,
+                action=AuditAction.VIEW_SENSITIVE,
+                entity="fleet.chassis_lookup",
+                entity_id=app.pk,
+                after={"found": exists, "manual": True},
+            )
+    data: dict[str, Any] = {
+        # as typed (dashes and all): the register keeps the normalised form and the raw one
+        "chassis_no": str(given.get("chassis_no", "")).strip(),
+        "motor_no": str(given.get("motor_no", "")).strip(),
+        **text,
+        "manufacture_year": year,
+        "passenger_capacity": seats,
+    }
+    extras = VehicleUpdateSerializer(
+        data={
+            k: v
+            for k, v in ((raw.get("vehicle") or {}).items())
+            if k in ("controller_no", "insurance_policy_no") and isinstance(v, str) and v
+        },
+        partial=True,
+    )
+    if extras.is_valid():
+        data.update(extras.validated_data)
+    else:
+        errors += _flatten(extras.errors, "vehicle.")
+    photos = _vehicle_photos(app, raw, errors)
+    block = {
+        "mode": "new",
+        "applicant_battery": _applicant_battery(raw, errors),
+        "chassis_source": "MANUAL",
+        "manual": {k: data.get(k) for k in ("chassis_no", "motor_no", *dict(MANUAL_TEXT))}
+        | {"manufacture_year": year, "passenger_capacity": seats},
+        "vehicle": data,
+        "photos": photos,
+        "condition_notes": notes,
+        "duplicate_vehicle_ids": [],
+        "edits": [],
+        "fields_editable": False,
+        "summary": {
+            "chassis_no": chassis_no,
+            "motor_no": motor_no,
+            "capacity": seats,
+            "from_master": False,
+        },
+    }
+    return StepResult(block, errors, [] if errors else [warning(Flag.CHASSIS_NOT_IN_MASTER)])
+
+
+def _int_or_none(value: Any) -> int | None:
+    try:
+        return int(str(value).strip())
+    except ValueError:
+        return None
 
 
 def _zone_usage(app: Application, zone: Any) -> int:

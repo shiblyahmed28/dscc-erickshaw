@@ -26,6 +26,7 @@ from apps.core.models import File
 from apps.core.permissions import is_super_admin
 from apps.finance import invoices
 from apps.finance.enums import InvoiceKind, InvoiceStatus
+from apps.fleet import chassis_policy
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration, Vehicle
@@ -425,7 +426,8 @@ def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
                 res.save(update_fields=["passed", "limit_value", "updated_by", "updated_at"])
             if (res is not None and not passed) or (not passed and item.is_mandatory):
                 failed.append(item.name_en)
-        parts = serials.checks(insp)  # X5.4: a part that does not match fails the inspection
+        # X5.4: a part that does not match fails the inspection (X16: while the switch is on)
+        parts = serials.checks(insp) if chassis_policy.active().inspection_serials else []
         mismatched = [row for row in parts if row["matches"] is False]
         failed += [f"{row['label_en']} does not match the record" for row in mismatched]
         # X13.2: a chassis that has a chip needs the chip check; a failed one fails the inspection

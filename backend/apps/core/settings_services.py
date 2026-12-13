@@ -38,6 +38,7 @@ def change_setting(
     effective_from: date | None = None,
     reason: str = "",
     dry_run: bool = False,
+    announce: bool = True,
 ) -> Outcome:
     """Set ``key`` to ``value`` from ``effective_from`` (today by default; never in the past)."""
     definition = _definition(key)
@@ -102,12 +103,25 @@ def change_setting(
             before=before,
             after={**audit.snapshot(result, SETTING_FIELDS), "plan": plan.as_dict()},
         )
+        if announce and key.startswith("CHASSIS_") and start == today:
+            _announce_chassis_change(actor, key, before, result)
     return Outcome(plan, result)
+
+
+def _announce_chassis_change(actor: Any, key: str, before: dict[str, Any], after: Setting) -> None:
+    """X16: a chassis protection switch (or the unknown-chassis setting) changed today."""
+    from apps.fleet import chassis_policy
+
+    if key in chassis_policy.WATCHED_KEYS and bool(before.get("value")) != bool(after.value):
+        chassis_policy.announce_change(
+            actor=actor, key=key, before=before.get("value"), after=after.value
+        )
 
 
 def version_dict(row: Setting | None) -> dict[str, Any] | None:
     if row is None:
         return None
+    who = row.updated_by
     return {
         "id": str(row.pk),
         "value": row.value,
@@ -115,6 +129,9 @@ def version_dict(row: Setting | None) -> dict[str, Any] | None:
         "effective_to": row.effective_to.isoformat() if row.effective_to else None,
         "reason": row.reason,
         "changed_by": str(row.updated_by_id) if row.updated_by_id else None,
+        # X16: the settings page names who changed a chassis switch last, and when
+        "changed_by_name_bn": who.full_name_bn if who else "",
+        "changed_by_name_en": who.full_name_en if who else "",
         "changed_at": row.updated_at.isoformat(),
     }
 

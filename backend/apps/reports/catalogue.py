@@ -698,6 +698,62 @@ def report_pipeline_and_breaches(user: Any, f: Filters) -> dict[str, Any]:
     )
 
 
+# ------------------------------------------------------------------ 18: chassis not in the system
+
+
+def report_chassis_not_in_system(user: Any, f: Filters) -> dict[str, Any]:
+    """**18 — Applications with a chassis not in the system** (X16). The applications whose chassis
+    number the applicant typed because the master did not have it (``CHASSIS_ALLOW_UNKNOWN``), with
+    what they typed, in the zones the caller may see. The flag stays after DSCC adds the chassis to
+    the master, so the list is also the record of how each one was decided."""
+    from .selectors import application_qs
+
+    qs = (
+        application_qs(user, f)
+        .filter(flags__contains=["CHASSIS_NOT_IN_MASTER"])
+        .filter(created_at__date__gte=f.start, created_at__date__lte=f.end)
+        .select_related("vehicle", "vehicle__chassis_master")
+        .order_by("-created_at")
+    )
+    if f.status:
+        qs = qs.filter(state=f.status)
+    out = []
+    for application in qs:
+        vehicle = application.vehicle
+        out.append(
+            {
+                "application_no": application.application_no,
+                "state": application.state,
+                "zone": application.op_zone.code if application.op_zone else "",
+                "applicant_name_bn": application.applicant_person.name_bn
+                if application.applicant_person
+                else "",
+                "applicant_name_en": application.applicant_person.name_en
+                if application.applicant_person
+                else "",
+                "chassis_no": (vehicle.chassis_no_raw or vehicle.chassis_no) if vehicle else "",
+                "motor_no": (vehicle.motor_no_raw or vehicle.motor_no) if vehicle else "",
+                "manufacturer_text": vehicle.manufacturer_name_text if vehicle else "",
+                "model_name": (
+                    (vehicle.model.model_name if vehicle.model else vehicle.model_name_text)
+                    if vehicle
+                    else ""
+                ),
+                "decision": application.chassis_decision,
+                "in_master_now": bool(vehicle and vehicle.chassis_master_id),
+                "submitted_at": application.submitted_at.isoformat()
+                if application.submitted_at
+                else "",
+            }
+        )
+    return _rows(
+        out,
+        row_count=_count(out),
+        undecided=sum(1 for row in out if not row["decision"]),
+        added_to_master=sum(1 for row in out if row["in_master_now"]),
+    )
+
+
 # ------------------------------------------------------------------ 8: fitness inspections
 
 
@@ -1432,6 +1488,36 @@ REPORTS = (
             "watch_open",
             "watch_cases",
             "watch_dismissed",
+        ),
+    ),
+    ReportSpec(
+        key="chassis-not-in-system",
+        number=18,
+        title_bn="চেসিস সিস্টেমে নেই এমন আবেদন",
+        title_en="Applications with a chassis not in the system",
+        description_bn=(
+            "আবেদনকারী নিজে চেসিস নম্বর লিখেছেন এবং তালিকায় ছিল না: তাঁর লেখা তথ্য ও অনুমোদনকারীর সিদ্ধান্ত।"
+        ),
+        description_en=(
+            "Applications whose chassis the applicant typed because the master lacked it: "
+            "what they typed and the approver's decision."
+        ),
+        permissions=("report.operations", "page.applications"),
+        filters=COMMON_FILTERS,
+        builder=report_chassis_not_in_system,
+        status_options=APPLICATION_STATES,
+        columns=(
+            "application_no",
+            "state",
+            "zone",
+            "applicant_name_bn",
+            "applicant_name_en",
+            "chassis_no",
+            "motor_no",
+            "manufacturer_text",
+            "model_name",
+            "decision",
+            "submitted_at",
         ),
     ),
 )

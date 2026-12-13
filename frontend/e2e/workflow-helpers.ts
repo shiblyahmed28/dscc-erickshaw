@@ -54,6 +54,8 @@ export async function submitCounterApplication(
   tag: string,
   ownerEmail?: string,
   ownerExtra: Record<string, unknown> = {},
+  /** X16: a vehicle step of its own (a chassis typed by hand); the master chassis is then not made */
+  vehicleStep?: Record<string, unknown>,
 ): Promise<{ id: string; no: string; chassis_id: string }> {
   // a mobile nobody else has: the owner then gets a counter account (W2.1) to book with
   const mobile = randomMobile()
@@ -72,7 +74,7 @@ export async function submitCounterApplication(
   const zones = (await apiJson(page, 'GET', '/workflow/wizard/zones/')).data as Array<{
     id: string
   }>
-  const chassis = await makeChassis(page, tag)
+  const chassis = vehicleStep ? { id: '' } : await makeChassis(page, tag)
   const garageId = await makeGarage(page)
   const items = [
     { key: 'nid_copy', file_id: await upload(page, 'APPLICATION_DOC') },
@@ -95,7 +97,7 @@ export async function submitCounterApplication(
         ...ownerExtra,
       },
     },
-    vehicle: { mode: 'new', chassis_master_id: chassis.id, vehicle: {} },
+    vehicle: vehicleStep ?? { mode: 'new', chassis_master_id: chassis.id, vehicle: {} },
     zone_garage: {
       op_zone_id: zones[0]?.id,
       garage: { mode: 'existing', garage_id: garageId },

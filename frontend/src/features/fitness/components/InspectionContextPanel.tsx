@@ -61,6 +61,15 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
     >
       <h3 className="m-0 text-base font-semibold">{t('context.title')}</h3>
 
+      {ctx.chassis_not_in_master ? (
+        <p
+          role="alert"
+          data-testid="chassis-not-in-master"
+          className="m-0 rounded-md border border-bad bg-bad/10 p-2 text-sm text-bad"
+        >
+          {ta('chassisReview.notInMaster')}
+        </p>
+      ) : null}
       {ctx.application ? (
         <p className="m-0 text-sm">
           <span className="font-semibold">{ctx.application.application_no}</span> ·{' '}

@@ -119,6 +119,14 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+### 2026-12-13 — account unknown — X16 done: chassis protection switches (Refs: X16)
+- State: done; `make ci` green (backend 4372 passed, frontend 1016, coverage 93.93 %), the 3 new e2e specs passed; the full `make e2e` was started after (see STATUS). The independent ★ review is owed; `/audit-phase X16` is next.
+- Last commit: see `git log` (`feat(fleet): switchable chassis protections and unknown-chassis applications`).
+- Changed: `fleet/chassis_policy.py` (the only reader of the nine `CHASSIS_PROTECT_*` / `CHASSIS_ALLOW_UNKNOWN` settings, `pinned()` per transaction, `turn_all_off`), `chassis_policy_views.py`, `workflow/steps.py` (`manual` vehicle block), `workflow/services.py` (`_create_manual_vehicle`), `quota.count_without_limit`, report 18, event `chassis.protection_changed`, migration `fleet/0027`, frontend settings panel, banner, `ManualChassisForm`, ADR-X118, MANUALS §35.
+- Next: `/audit-phase X16`, then manual tests and e2e of the whole workflow, then the VM deploy and RD1.1.
+- Open questions: should a vehicle made for a typed chassis be voided when its application is rejected or withdrawn (it holds its numbers now)?
+- Traps: read a chassis switch only through `chassis_policy.active()` (a test fails otherwise); the permission is `settings.dscc.chassis`; a typed chassis gives a vehicle with `chassis_source=MANUAL` and no reservation; `make docs-gen` after a permission change on a view (RBAC.md is generated).
+
 ### 2026-12-13 — account unknown — Phase X13 audited (tag `phase-X13-audited`)
 - State: done. The audit (5 auditors, also the ★ review of X13.1 and X13.2) found no secret, NID or masking breach and the NXP vectors reproduce. Fixed: `TAG_ALERT_ROLES` was inert (new audience `TAG_ALERT`), a replacement plate opened the handover gate, a foreign-organisation reader create was a 500 with a lost credential, a long UHF EPC was a 500, CRO, collection desk and police administrator could not open the Tags page (`tags.view` granted; run `seed_roles --add-missing` on an installed system), clone and tamper alarms counted in a blank zone, a chip could go on another model's chassis. `make ci` 4256 backend / 998 frontend, `make e2e` 92 passed.
 - Last commit: see `git log` (`docs: Phase X13 audit report`).

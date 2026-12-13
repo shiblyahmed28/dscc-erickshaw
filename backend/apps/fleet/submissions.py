@@ -24,7 +24,7 @@ from apps.core import audit, events, files, numbering, settings_store
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
 
-from . import chassis_import, chassis_services, manufacturers, quota
+from . import chassis_import, chassis_policy, chassis_services, manufacturers, quota
 from .enums import (
     ChassisApproval,
     ChassisPhotoView,
@@ -180,7 +180,8 @@ def new_batch(actor: Any, maker: Manufacturer, file_name: str) -> ChassisBatch:
 
 
 def _require_components(missing: list[str]) -> None:
-    if missing:
+    # X16: with CHASSIS_PROTECT_COMPONENTS off the serials and the plate photo are optional
+    if missing and chassis_policy.active().components:
         raise BusinessRuleError.from_code(
             "CHASSIS_COMPONENTS_REQUIRED",
             missing_bn=", ".join(COMPONENT_LABELS[k][0] for k in missing),
@@ -197,8 +198,16 @@ def _count_against_quota(
     actor: Any, maker: Manufacturer, rows: list[ChassisMaster], model: ApprovedModel
 ) -> None:
     """Take one place of the model's quota for each of ``rows`` and remember which licence."""
-    licence = quota.take(actor=actor, maker=maker, model=model, count=len(rows))
-    for row in rows:
+    placed = len(rows)
+    if chassis_policy.active().quota:
+        licence: Any = quota.take(actor=actor, maker=maker, model=model, count=len(rows))
+    else:  # X16: nothing is refused; the places that are left are counted
+        licence, placed = quota.count_without_limit(
+            actor=actor, maker=maker, model=model, count=len(rows)
+        )
+    if licence is None:
+        return
+    for row in rows[:placed]:
         row.quota_licence_id = licence.pk
         row.save(update_fields=["quota_licence_id", "updated_at"])
 
@@ -241,13 +250,14 @@ def add_chassis(
             **values,
         )
         _count_against_quota(actor, maker, [chassis], model)
-        set_photo(
-            actor=actor,
-            chassis=chassis,
-            view=ChassisPhotoView.CHASSIS_PLATE,
-            file_id=plate_photo,
-            request=request,
-        )
+        if plate_photo is not None:  # X16: with the components switch off it may be missing
+            set_photo(
+                actor=actor,
+                chassis=chassis,
+                view=ChassisPhotoView.CHASSIS_PLATE,
+                file_id=plate_photo,
+                request=request,
+            )
     return chassis
 
 
@@ -335,14 +345,30 @@ def set_photo(
 # ------------------------------------------------------------------ submit
 
 
+# X16: the part numbers and the chassis plate photo are the "components" the switch can waive
+_COMPONENT_FIELDS = {"controller_no", "speedometer_no"}
+_COMPONENT_BATTERY = {"serial_no"}
+
+
 def missing_for_submit(chassis: ChassisMaster) -> list[str]:
-    missing = [label for key, label in _REQUIRED_FIELDS if getattr(chassis, key) in (None, "")]
+    components = chassis_policy.active().components
+    missing = [
+        label
+        for key, label in _REQUIRED_FIELDS
+        if getattr(chassis, key) in (None, "") and (components or key not in _COMPONENT_FIELDS)
+    ]
     battery = Battery.objects.filter(chassis=chassis).first()
     for key, label in _REQUIRED_BATTERY:
+        if not components and key in _COMPONENT_BATTERY:
+            continue
         if battery is None or getattr(battery, key) in (None, ""):
             missing.append(label)
     have = {p.view for p in chassis.photos.all() if p.is_current}
-    missing += [f"photo {v.value.lower()}" for v in REQUIRED_VIEWS if v not in have]
+    missing += [
+        f"photo {v.value.lower()}"
+        for v in REQUIRED_VIEWS
+        if v not in have and (components or v != ChassisPhotoView.CHASSIS_PLATE)
+    ]
     return missing
 
 

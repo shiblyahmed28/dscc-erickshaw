@@ -511,6 +511,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/chassis-policy/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/chassis-policy/`` (X16): only what the chassis step needs to draw itself: does
+         *     it ask for the sale code, and may a number that is not in the system be typed.
+         */
+        get: operations["citizen_chassis_policy_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/dues/": {
         parameters: {
             query?: never;
@@ -3589,6 +3609,46 @@ export interface paths {
         get: operations["fleet_chassis_list"];
         put?: never;
         post: operations["fleet_chassis_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis-policy/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /fleet/chassis-policy/``: which protections are on. Staff who work with chassis, and
+         *     the administrators of the setting.
+         */
+        get: operations["fleet_chassis_policy_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/chassis-policy/turn-all-off/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST /fleet/chassis-policy/turn-all-off/``: untick every protection in one change. There
+         *     is no "turn all on": the administrator ticks what they want.
+         */
+        post: operations["fleet_chassis_policy_turn_all_off_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19663,6 +19723,10 @@ export interface components {
             /** Format: uuid */
             file_id?: string | null;
         };
+        TurnAllOff: {
+            /** @default  */
+            reason: string;
+        };
         /**
          * @description * `NEW` - New registration
          *     * `REGULARISE` - Regularise an existing vehicle
@@ -21153,6 +21217,27 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["ChassisClaim"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    citizen_chassis_policy_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -25844,6 +25929,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Chassis"];
+                };
+            };
+        };
+    };
+    fleet_chassis_policy_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_chassis_policy_turn_all_off_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TurnAllOff"];
+                "application/x-www-form-urlencoded": components["schemas"]["TurnAllOff"];
+                "multipart/form-data": components["schemas"]["TurnAllOff"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

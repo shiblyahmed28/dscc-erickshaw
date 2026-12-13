@@ -97,7 +97,8 @@ def test_every_event_that_sends_an_email_has_a_text_too():
     # + the three licence status notices (suspended, reinstated, cancelled; ADR-X92)
     # + the chassis chip mismatch alert (X13.2)
     # + the reader's watch hit, whose duty officers are texted by setting (X13.5)
-    assert len(email_events) == 95
+    # + the chassis protection change notice (X16)
+    assert len(email_events) == 96
     missing = email_events - set(SMS_TEXTS)
     assert not missing, f"these e-mail events have no short text: {sorted(missing)}"
 

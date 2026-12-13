@@ -41,6 +41,26 @@ def usable(licence: Licence) -> bool:
     return bool(full and parent is not None and selectors.is_valid(parent))
 
 
+def count_without_limit(
+    *, actor: Any, maker: Manufacturer, model: ApprovedModel, count: int = 1
+) -> tuple[Licence | None, int]:
+    """X16 (``CHASSIS_PROTECT_QUOTA`` off): nothing is refused, but the places that are left are
+    still counted and shown. Returns the licence and how many of the ``count`` it took (the rest
+    are entered with no place, so giving a chassis back never frees a place it did not take). A
+    model without a valid licence takes none. The licence's own limit (a database constraint)
+    stays: the count never passes the total."""
+    licence = model_licence(maker, model)
+    if licence is None or not usable(licence):
+        return None, 0
+    placed = min(count, max((licence.quota_total or 0) - licence.quota_used, 0))
+    if placed == 0:
+        return licence, 0
+    try:
+        return licensing.use_quota(actor=actor, licence=licence, count=placed), placed
+    except BusinessRuleError:  # a licence that is not valid now counts nothing
+        return None, 0
+
+
 def take(*, actor: Any, maker: Manufacturer, model: ApprovedModel, count: int = 1) -> Licence:
     """Take ``count`` places of the model's quota; refuses a model without a licence, a licence
     (or company licence) that is not valid, and a quota that is too small."""

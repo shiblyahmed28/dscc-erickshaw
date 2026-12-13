@@ -999,24 +999,15 @@ class ChassisLookupView(_CitizenView):
 
     @extend_schema(request=serializers.ChassisClaimSerializer, responses={200: dict})
     def post(self, request: Request) -> Response:
-        from apps.fleet import chassis_services
+        from apps.fleet import chassis_policy, chassis_services
         from apps.workflow import steps
 
         body = serializers.ChassisClaimSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         user = _user(request)
         person = Person.objects.filter(pk=user.person_id).first() if user.person_id else None
-        chassis = chassis_services.claim(
-            chassis_no=body.validated_data["chassis_no"],
-            sale_code=body.validated_data.get("sale_code", ""),
-            # X10.3 audit: only a link an officer has verified stands for "I am the buyer"; anyone
-            # can link an account by typing a NID and a date of birth. Without it the sale code
-            # printed on the invoice is needed — but the recorded buyer's own tries are never
-            # counted as wrong guesses (block A3, ADR-X44 point 6).
-            citizen_nid_hash=person.nid_hash if person is not None else None,
-            buyer_link_verified=bool(user.person_link_verified),
-            user=user,
-        )
+        with chassis_policy.pinned() as policy:
+            chassis = self._claim(request, user, person, body.validated_data, policy)
         if chassis is None:
             refusal = steps.neutral_issue()
             return Response(
@@ -1035,6 +1026,46 @@ class ChassisLookupView(_CitizenView):
                 "manufacturer_name_en": chassis.manufacturer.name_en,
                 "model": chassis.model,
             }
+        )
+
+    def _claim(self, request: Request, user: Any, person: Any, data: Any, policy: Any) -> Any:
+        from apps.fleet import chassis_services
+
+        chassis = chassis_services.claim(
+            chassis_no=data["chassis_no"],
+            sale_code=data.get("sale_code", ""),
+            # X10.3 audit: only a link an officer has verified stands for "I am the buyer"; anyone
+            # can link an account by typing a NID and a date of birth. Without it the sale code
+            # printed on the invoice is needed — but the recorded buyer's own tries are never
+            # counted as wrong guesses (block A3, ADR-X44 point 6).
+            citizen_nid_hash=person.nid_hash if person is not None else None,
+            buyer_link_verified=bool(user.person_link_verified),
+            user=user,
+        )
+        if not policy.sale_code:
+            # X16: the number is the only key now, so every lookup is written down (no NID, no code)
+            audit.record(
+                actor=user,
+                action=AuditAction.VIEW_SENSITIVE,
+                entity="fleet.chassis_lookup",
+                entity_id=chassis.pk if chassis is not None else user.pk,
+                after={"found": chassis is not None},
+                request=request,
+            )
+        return chassis
+
+
+class ChassisPolicyView(_CitizenView):
+    """``GET /citizen/chassis-policy/`` (X16): only what the chassis step needs to draw itself: does
+    it ask for the sale code, and may a number that is not in the system be typed."""
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        from apps.fleet import chassis_policy
+
+        policy = chassis_policy.read()
+        return Response(
+            {"sale_code_required": policy.sale_code, "manual_allowed": policy.allow_unknown}
         )
 
 

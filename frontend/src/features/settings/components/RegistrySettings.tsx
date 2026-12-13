@@ -25,6 +25,8 @@ import {
 import { todayDhaka } from '../lib/dates'
 import { fromDraft, toDraft, useDisplayValue, valueValid } from '../lib/registryValue'
 import { ChangeVersionDialog } from './ChangeVersionDialog'
+import { greyedOut } from '../lib/chassisSwitches'
+import { ChassisProtectionPanel } from './ChassisProtectionPanel'
 import { CityLogoInput } from './CityLogoInput'
 
 /** The typed input of one setting; ``draft`` is the form state, ``onChange`` returns the stored form. */
@@ -185,13 +187,18 @@ export function RegistrySettings({ module }: { module: ModuleCode }) {
           <h3 className="mb-2 mt-0 text-base font-semibold">
             {t(`registry.group.${group}`, { defaultValue: group })}
           </h3>
+          {group === 'chassis' ? <ChassisProtectionPanel entries={entries} /> : null}
           <ul className="m-0 grid list-none gap-2 p-0">
             {entries
-              .filter((e) => e.group === group)
+              .filter(
+                (e) => e.group === group && !e.protection && e.key !== 'CHASSIS_ALLOW_UNKNOWN',
+              )
               .map((e) => (
                 <li
                   key={e.key}
-                  className="grid items-center gap-2 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[1fr_auto]"
+                  className={`grid items-center gap-2 rounded-lg border border-line bg-surface p-3 sm:grid-cols-[1fr_auto] ${
+                    group === 'chassis' && greyedOut(e.key, entries) ? 'opacity-60' : ''
+                  }`}
                 >
                   <div className="grid gap-0.5">
                     <span className="font-medium">{lang === 'bn' ? e.label_bn : e.label_en}</span>

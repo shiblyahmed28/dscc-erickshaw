@@ -138,6 +138,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("models/", views.ModelsView.as_view(), name="citizen-models"),
     path("wards/", views.WardsView.as_view(), name="citizen-wards"),
     path("chassis/", views.ChassisLookupView.as_view(), name="citizen-chassis"),
+    path("chassis-policy/", views.ChassisPolicyView.as_view(), name="citizen-chassis-policy"),
     path("files/", views.FileUploadView.as_view(), name="citizen-files"),
     # X3.2: licence applications (own only; fee first)
     path(

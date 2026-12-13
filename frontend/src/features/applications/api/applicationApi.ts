@@ -256,13 +256,37 @@ export function useClaimChassis() {
   })
 }
 
+/** X16: what the citizen's chassis step needs to draw itself (the sale code field, the typed
+ * chassis form). Nothing else of the policy is ever sent to a citizen. */
+export function useCitizenChassisPolicy() {
+  return useQuery({
+    queryKey: ['applications', 'wizard', 'citizen', 'chassis-policy'],
+    queryFn: () =>
+      apiFetch<{ sale_code_required: boolean; manual_allowed: boolean }>(
+        '/citizen/chassis-policy/',
+      ),
+    staleTime: 30_000,
+  })
+}
+
+/** The chassis a person typed because the master does not have it (X16). */
+export interface ManualChassis {
+  chassis_no: string
+  motor_no: string
+  manufacturer_name_text: string
+  model_name_text: string
+  body_colour: string
+  manufacture_year: string
+  passenger_capacity: string
+}
+
 /** The officer's chassis search: four or more characters of a chassis or motor number. */
 export function useWizardChassis(term: string, applicationId: string) {
   const q = term.trim()
   return useQuery({
     queryKey: ['applications', 'wizard', 'chassis', q, applicationId],
     queryFn: () =>
-      apiFetch<{ results: ChassisMatch[]; fields_editable: boolean }>(
+      apiFetch<{ results: ChassisMatch[]; fields_editable: boolean; manual_allowed: boolean }>(
         `${WIZARD_PATHS.counter.chassis}?${qs({ q, application: applicationId })}`,
       ),
     enabled: q.length >= 4,

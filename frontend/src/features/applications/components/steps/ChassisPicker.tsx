@@ -5,12 +5,15 @@ import { Button } from '@/shared/components/ui/button'
 import { formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
+  useCitizenChassisPolicy,
   useClaimChassis,
   useWizardChassis,
   type ChassisClaim,
   type ChassisMatch,
+  type ManualChassis,
 } from '../../api/applicationApi'
 import { useWizardMode } from '../WizardMode'
+import { ManualChassisForm } from './ManualChassisForm'
 
 /** What a pick sends back: the chassis record, and for a citizen the proof of the check. */
 export interface ChassisPick {
@@ -26,31 +29,44 @@ export function ChassisPicker({
   applicationId,
   saving,
   onPick,
+  onManual,
 }: {
   applicationId: string
   saving: boolean
   onPick: (pick: ChassisPick) => void
+  /** X16: a chassis the master does not have, typed by the applicant (only when DSCC allows it) */
+  onManual: (value: ManualChassis) => void
 }) {
   const citizen = useWizardMode() === 'citizen'
   return citizen ? (
-    <CitizenCheck saving={saving} onPick={onPick} />
+    <CitizenCheck saving={saving} onPick={onPick} onManual={onManual} />
   ) : (
-    <OfficerSearch applicationId={applicationId} saving={saving} onPick={onPick} />
+    <OfficerSearch
+      applicationId={applicationId}
+      saving={saving}
+      onPick={onPick}
+      onManual={onManual}
+    />
   )
 }
 
 function CitizenCheck({
   saving,
   onPick,
+  onManual,
 }: {
   saving: boolean
   onPick: (pick: ChassisPick) => void
+  onManual: (value: ManualChassis) => void
 }) {
   const { t } = useTranslation('applications')
   const lang = useLang()
   const [number, setNumber] = useState('')
   const [code, setCode] = useState('')
   const check = useClaimChassis()
+  const policy = useCitizenChassisPolicy()
+  // X16: while the sale code is not asked, the field is not drawn; the citizen sees a simpler step
+  const askCode = policy.data?.sale_code_required !== false
   const result: ChassisClaim | undefined = check.data
   return (
     <section
@@ -66,14 +82,16 @@ function CitizenCheck({
         dir="ltr"
         onChange={(e) => setNumber(e.target.value)}
       />
-      <TextField
-        label={t('vehicle.chassis.claimCode')}
-        hint={t('vehicle.chassis.claimCodeHint')}
-        value={code}
-        autoComplete="off"
-        dir="ltr"
-        onChange={(e) => setCode(e.target.value)}
-      />
+      {askCode ? (
+        <TextField
+          label={t('vehicle.chassis.claimCode')}
+          hint={t('vehicle.chassis.claimCodeHint')}
+          value={code}
+          autoComplete="off"
+          dir="ltr"
+          onChange={(e) => setCode(e.target.value)}
+        />
+      ) : null}
       <div>
         <Button
           size="sm"
@@ -87,6 +105,14 @@ function CitizenCheck({
         <p role="status" className="m-0 text-sm text-bad" data-testid="chassis-refused">
           {lang === 'bn' ? result.message_bn : result.message_en}
         </p>
+      ) : null}
+      {result && !result.found && policy.data?.manual_allowed ? (
+        <ManualChassisForm
+          key={number.trim()}
+          initialNumber={number.trim()}
+          saving={saving}
+          onSubmit={onManual}
+        />
       ) : null}
       {result?.found ? (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2">
@@ -117,10 +143,12 @@ function OfficerSearch({
   applicationId,
   saving,
   onPick,
+  onManual,
 }: {
   applicationId: string
   saving: boolean
   onPick: (pick: ChassisPick) => void
+  onManual: (value: ManualChassis) => void
 }) {
   const { t } = useTranslation('applications')
   const lang = useLang()
@@ -201,6 +229,9 @@ function OfficerSearch({
       ) : null}
       {long && rows.length === 0 && !found.isFetching && found.isSuccess ? (
         <p className="m-0 text-sm text-muted">{t('vehicle.chassis.none')}</p>
+      ) : null}
+      {long && rows.length === 0 && !found.isFetching && found.data?.manual_allowed ? (
+        <ManualChassisForm initialNumber={term.trim()} saving={saving} onSubmit={onManual} />
       ) : null}
     </section>
   )

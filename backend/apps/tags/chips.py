@@ -534,6 +534,10 @@ def has_chip(chassis_id: Any) -> bool:
 def chip_required_for(model: ApprovedModel) -> bool:
     """Is a chip needed to enter a chassis of this model? On, with a cut-over date, and the model
     approved on or after it (a model approved before it is not affected)."""
+    from apps.fleet import chassis_policy
+
+    if not chassis_policy.active().chip:  # X16: the chip protection switch
+        return False
     if not settings_store.get_value("CHASSIS_CHIP_REQUIRED"):
         return False
     raw = str(settings_store.get_value("CHASSIS_CHIP_REQUIRED_FROM") or "").strip()
@@ -725,8 +729,11 @@ def inspection_state(insp: Any) -> dict[str, Any]:
     stored = (insp.verification or {}).get(VERIFICATION_KEY)
     if stored:  # a recorded result stays visible after the inspection is complete
         return {"required": True, "result": stored}
+    from apps.fleet import chassis_policy
+
     chassis = serials.chassis_of(insp)
-    return {"required": chassis is not None and has_chip(chassis.pk), "result": None}
+    required = chassis is not None and has_chip(chassis.pk) and chassis_policy.active().chip
+    return {"required": required, "result": None}
 
 
 def failed_in(insp: Any) -> bool:

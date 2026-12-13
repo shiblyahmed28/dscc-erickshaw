@@ -15,6 +15,7 @@ from apps.core import audit, events, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
+from . import chassis_policy
 from .enums import FreezeReason, VehicleStatus
 from .models import ChassisClaimAttempt, ChassisMaster, Vehicle
 
@@ -103,7 +104,13 @@ def record_failed_check(*, chassis: ChassisMaster | None, user: Any, counted: bo
         failures = ChassisClaimAttempt.objects.filter(chassis_id=pk, counted=True, at__gt=since)
         limit = int(settings_store.get_value("CHASSIS_FAILED_ATTEMPTS_FREEZE"))
         reached = failures.count() >= limit
-        if reached and counted and locked is not None and locked.frozen_at is None:
+        if (
+            reached
+            and counted
+            and locked is not None
+            and locked.frozen_at is None
+            and chassis_policy.active().freezes_failed_attempts  # X16: a switch stops new freezes
+        ):
             freeze(chassis_id=locked.pk, reason=FreezeReason.FAILED_ATTEMPTS)
 
 
@@ -116,5 +123,9 @@ def freeze_for_duplicate(
         status=VehicleStatus.DRAFT, chassis_master_id=chassis.pk
     )
     if not others.exists():
+        return False
+    if not chassis_policy.active().freeze_on_duplicate:
+        # X16: the duplicate stays flagged on the application and never creates a second vehicle;
+        # only the new freeze is not made (a freeze that exists stays until an officer lifts it)
         return False
     return freeze(chassis_id=chassis.pk, reason=FreezeReason.DUPLICATE_SERIAL, actor=actor)

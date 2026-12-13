@@ -26,6 +26,12 @@ from __future__ import annotations
 LABELS: dict[str, tuple[str, str]] = {
     # ---- the identity of a thing
     "application_no": ("আবেদন নম্বর", "Application no."),
+    # ---- X16: the report of chassis numbers typed by hand
+    "motor_no": ("মোটর নম্বর", "Motor no."),
+    "manufacturer_text": ("লেখা প্রস্তুতকারক", "Manufacturer (typed)"),
+    "decision": ("অনুমোদনকারীর সিদ্ধান্ত", "Approver's decision"),
+    "undecided": ("সিদ্ধান্ত বাকি", "Undecided"),
+    "added_to_master": ("তালিকায় যোগ হয়েছে", "Added to master"),
     "invoice_no": ("চালান নম্বর", "Invoice no."),
     "invoice_kind": ("চালানের ধরন", "Invoice kind"),
     "registration_no": ("নিবন্ধন নম্বর", "Registration no."),

@@ -107,6 +107,15 @@ def _registration_no(app: Application) -> str:
     return reg.registration_no if reg else ""
 
 
+def _chassis_typed(app: Application, block: dict[str, Any]) -> bool:
+    """X16: the applicant typed a chassis number that the system does not have (still true after
+    DSCC added it to the master later: the line says how the application arrived)."""
+    vehicle = app.vehicle
+    if vehicle is not None:
+        return vehicle.chassis_source == "MANUAL"
+    return block.get("chassis_source") == "MANUAL"
+
+
 def build_context(app: Application) -> dict[str, Any]:
     """Everything the template prints (testable without rendering)."""
     from .forms import purchase_summary
@@ -124,7 +133,7 @@ def build_context(app: Application) -> dict[str, Any]:
     summary = block.get("summary") or {}
     if vehicle is not None:
         maker = vehicle.manufacturer_name_text or ""
-        model_name = vehicle.model.model_name if vehicle.model else ""
+        model_name = vehicle.model.model_name if vehicle.model else vehicle.model_name_text
         chassis_no, motor_no = vehicle.chassis_no, vehicle.motor_no
         insurance = vehicle.insurance_policy_no
     else:
@@ -153,6 +162,7 @@ def build_context(app: Application) -> dict[str, Any]:
         "model_name": model_name,
         "chassis_no": chassis_no,
         "motor_no": motor_no,
+        "chassis_typed": _chassis_typed(app, block),  # X16: not in the chassis master
         "insurance_policy_no": insurance,
         **_certificate(app),
         "battery_serial": battery.get("serial_no", ""),

@@ -279,7 +279,9 @@ def test_the_checks_are_stored_at_submit(world):
         "DUPLICATE",
         "NID_MOCK",
         "DOC_QUALITY",
+        "CHASSIS_NOT_IN_MASTER",  # X16: PASS for a chassis picked from the master
     }
+    assert results["CHASSIS_NOT_IN_MASTER"] == "PASS"
     assert results["AGE"] == "PASS" and results["DUPLICATE"] == "PASS"
     # the chassis this submit has just reserved is free for it (found by the manual walk)
     assert results["CHASSIS_FREE"] == "PASS"
