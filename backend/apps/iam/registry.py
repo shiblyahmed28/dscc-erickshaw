@@ -244,6 +244,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Print or reprint the owner's registration card",
     ),
     _p(
+        "card.reprint_defect",
+        "registration",
+        ACTION,
+        "ত্রুটিপূর্ণ কার্ড পুনর্মুদ্রণ",
+        "Re-print a defective card",
+        "Re-print the current cycle's card without a new fee invoice (a reason is required)",
+    ),
+    _p(
         "settings.card_manage",
         "registration",
         ACTION,
@@ -1304,6 +1312,7 @@ POLICE_SETTINGS: frozenset[str] = frozenset(
 DSCC_EXCLUDED: frozenset[str] = POLICE_SETTINGS | {
     "settings.system",
     "citizen_account.set_password",  # X9.3: a temporary password is the super administrator's
+    "card.reprint_defect",  # X17: a defective card is re-printed by the super administrator
 }
 _BY_CODE = {p.code: p for p in PERMISSIONS}
 

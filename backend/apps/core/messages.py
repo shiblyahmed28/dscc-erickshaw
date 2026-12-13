@@ -535,6 +535,18 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "আবেদনে মালিকের ছবি নেই, তাই কার্ড ছাপা যাবে না। আগে ছবি যুক্ত করুন।",
         "The application has no owner photo, so the card cannot be printed. Add the photo first.",
     ),
+    "CARD_PHOTO_UNREADABLE": (
+        "মালিকের ছবি পড়া যাচ্ছে না — নতুন ছবি আপলোড করুন।",
+        "The owner's photo cannot be read. Upload a new photo.",
+    ),
+    "CARD_REPRINT_NOTHING": (
+        "এই বছরের জন্য কোনো কার্ড ছাপা হয়নি, তাই ত্রুটিপূর্ণ কার্ডের পুনর্মুদ্রণ চলবে না।",
+        "No card was printed in the current cycle, so there is no defective card to re-print.",
+    ),
+    "CARD_REPRINT_REASON": (
+        "ত্রুটিপূর্ণ কার্ড পুনর্মুদ্রণের কারণ লিখুন।",
+        "Write the reason for re-printing the defective card.",
+    ),
     "CARD_NO_OWNER": (
         "এই যানের বর্তমান মালিক পাওয়া যায়নি, তাই কার্ড ছাপা যাবে না।",
         "The vehicle has no current owner, so the card cannot be printed.",

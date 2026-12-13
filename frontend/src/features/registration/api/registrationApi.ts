@@ -101,6 +101,8 @@ export interface PlatePrintStatus {
   fee_paid: boolean
   open_fee_invoice: { id: string; invoice_no: string } | null
   can_create_fee_invoice: boolean
+  /** Card only (X17): False when the owner has no photo, so the officer may upload one. */
+  has_photo?: boolean
   last_print: { id: string; cycle_no: number; printed_at: string; invoice_no: string } | null
 }
 
@@ -133,4 +135,30 @@ export function usePrintActions(id: string, kind: PrintKind) {
     onSuccess: done,
   })
   return { invoice, print }
+}
+
+/** X17: the officer's "Upload owner photo" (a PERSON_DOC file, then this call) for the card. */
+export function useCardOwnerPhoto(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (fileId: string) =>
+      apiFetch<{ id: string }>(`${ROOT}/${id}/card-owner-photo/`, {
+        method: 'POST',
+        body: { file_id: fileId },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['registrations'] }),
+  })
+}
+
+/** X17: a super admin re-prints a defective card of the current cycle (reason required). */
+export function useCardReprintDefect(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (reason: string) =>
+      apiFetch<{ url: string }>(`${ROOT}/${id}/card-reprint-defect/`, {
+        method: 'POST',
+        body: { reason },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['registrations'] }),
+  })
 }

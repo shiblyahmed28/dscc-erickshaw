@@ -421,6 +421,11 @@ class DocumentPrint(BaseModel):
     file = models.ForeignKey("core.File", on_delete=models.PROTECT, related_name="+")
     settings_snapshot = models.JSONField(default=dict)
     printed_at = models.DateTimeField(default=timezone.now)
+    # X17: a defective card re-printed by a super admin points at the print it replaces
+    reprint_of = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="reprints"
+    )
+    reprint_reason = models.CharField(max_length=500, blank=True)
 
     class Meta:
         db_table = "fleet_document_print"

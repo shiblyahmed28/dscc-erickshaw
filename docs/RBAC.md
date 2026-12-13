@@ -338,9 +338,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 26 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 9 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 176 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 177 |
 
-### Permissions (176) and the default roles that hold them
+### Permissions (177) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -485,6 +485,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `approval.escalate` | registration | ACTION | Escalate task | cro, dscc_admin |
 | `approval.reassign` | registration | ACTION | Reassign task | dscc_admin |
 | `approval.view_all` | registration | ACTION | View all approval tasks | cro, dscc_admin |
+| `card.reprint_defect` | registration | ACTION | Re-print a defective card | (super_admin only) |
 | `document.view` | registration | ACTION | View documents and photos | auditor, case_officer, collection_desk, cro, data_entry_operator, dl_examiner, dl_issuing_officer, dscc_admin, finance_officer, garage_inspector, licence_issuer, licence_verification_officer, officer, police_admin, police_countersigner, police_inspector, police_operator, police_viewer, report_viewer |
 | `form.mark_legacy_paid` | registration | ACTION | Mark a legacy paper form as paid | dscc_admin |
 | `page.applications` | registration | PAGE | Applications | auditor, collection_desk, cro, data_entry_operator, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, licence_issuer, licence_verification_officer, officer |
@@ -529,7 +530,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 <!-- BEGIN GENERATED: rbac_endpoints -->
 
-141 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.chassis`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.dscc.tags`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
+142 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.chassis`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.dscc.tags`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
 
 | Permission | API operations |
 | --- | --- |
@@ -551,6 +552,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `assistant.view_log` | GET `/api/v1/assistant/unanswered/` |
 | `audit.view` | GET `/api/v1/core/audit-logs/`<br>GET `/api/v1/core/audit-logs/{pk}/`<br>GET `/api/v1/iam/login-events/` |
 | `booking.manage` | POST `/api/v1/police/bookings/{pk}/cancel/`<br>POST `/api/v1/police/bookings/{pk}/claim/`<br>POST `/api/v1/police/bookings/{pk}/confirm/`<br>POST `/api/v1/police/bookings/{pk}/no-show/`<br>POST `/api/v1/police/bookings/{pk}/reschedule/` |
+| `card.reprint_defect` | POST `/api/v1/fleet/registrations/{pk}/card-reprint-defect/` |
 | `case.manage` | GET `/api/v1/enforcement/cases/`<br>GET `/api/v1/enforcement/cases/{pk}/`<br>POST `/api/v1/enforcement/cases/{pk}/forward-to-court/`<br>POST `/api/v1/enforcement/cases/{pk}/settle/`<br>POST `/api/v1/enforcement/cases/{pk}/withdraw/`<br>GET `/api/v1/enforcement/evidence/`<br>GET `/api/v1/enforcement/evidence/{pk}/`<br>GET `/api/v1/enforcement/history/` |
 | `case.view` | GET `/api/v1/enforcement/accidents/`<br>GET `/api/v1/enforcement/accidents/{pk}/`<br>GET `/api/v1/enforcement/cases/`<br>GET `/api/v1/enforcement/cases/{pk}/`<br>GET `/api/v1/enforcement/evidence/`<br>GET `/api/v1/enforcement/evidence/{pk}/`<br>GET `/api/v1/enforcement/history/` |
 | `chassis.approve` | POST `/api/v1/fleet/chassis-review/decide/` |
@@ -639,7 +641,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `reconciliation.manage` | POST `/api/v1/finance/counter-days/{pk}/verify/`<br>POST `/api/v1/finance/payments/{pk}/requery/`<br>POST `/api/v1/finance/payments/{pk}/verify/`<br>GET `/api/v1/finance/reconciliations/`<br>POST `/api/v1/finance/reconciliations/`<br>POST `/api/v1/finance/reconciliations/lines/{pk}/resolve/`<br>GET `/api/v1/finance/reconciliations/{pk}/`<br>POST `/api/v1/finance/refunds/{pk}/payout/` |
 | `registration.handover` | GET `/api/v1/fleet/registrations/{pk}/handover/`<br>POST `/api/v1/fleet/registrations/{pk}/handover/cancel/`<br>POST `/api/v1/fleet/registrations/{pk}/handover/resend/`<br>POST `/api/v1/fleet/registrations/{pk}/handover/start/`<br>POST `/api/v1/fleet/registrations/{pk}/handover/verify/` |
 | `registration.issue_documents` | GET `/api/v1/fleet/registrations/{pk}/blue-book-pdf/`<br>POST `/api/v1/fleet/registrations/{pk}/regenerate/`<br>POST `/api/v1/fleet/registrations/{pk}/reissue-qr/`<br>POST `/api/v1/workflow/applications/{pk}/retry-issuance/` |
-| `registration.print_card` | POST `/api/v1/fleet/registrations/{pk}/card-fee-invoice/`<br>GET `/api/v1/fleet/registrations/{pk}/card-pdf/`<br>GET `/api/v1/fleet/registrations/{pk}/card-status/`<br>POST `/api/v1/fleet/registrations/{pk}/print-card/` |
+| `registration.print_card` | POST `/api/v1/fleet/registrations/{pk}/card-fee-invoice/`<br>POST `/api/v1/fleet/registrations/{pk}/card-owner-photo/`<br>GET `/api/v1/fleet/registrations/{pk}/card-pdf/`<br>GET `/api/v1/fleet/registrations/{pk}/card-status/`<br>POST `/api/v1/fleet/registrations/{pk}/print-card/` |
 | `registration.print_plate` | GET `/api/v1/fleet/registrations/{pk}/plate-pdf/`<br>POST `/api/v1/fleet/registrations/{pk}/print-fee-invoice/`<br>POST `/api/v1/fleet/registrations/{pk}/print-plate/`<br>GET `/api/v1/fleet/registrations/{pk}/print-status/` |
 | `registration.reject` | POST `/api/v1/workflow/applications/{pk}/regenerate-rejection-letter/` |
 | `registration.suspend` | POST `/api/v1/fleet/registrations/{pk}/reinstate/`<br>POST `/api/v1/fleet/registrations/{pk}/suspend/` |

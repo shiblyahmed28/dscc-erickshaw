@@ -2593,6 +2593,24 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 
 **Consequences.** A role added to `TAG_ALERT_ROLES` is told of every alarm; an event added later with this audience follows the setting for free.
 
+## ADR-X117 — Photos are normalised when attached, in place; documents embed only decodable, cropped images (2026-12-13)
+
+**Context.** X17: the owner's photo was missing or wrong on the printed card. Reproduced and found: (1) `card_print` read at most 3 MB and embedded what it got; the upload limit is 5 MB and phone photos are 3–8 MB, so a larger photo was cut off, and WeasyPrint switches Pillow's `LOAD_TRUNCATED_IMAGES` on for the whole process when it is imported, so the cut picture "decoded" and printed with a grey lower part and no error; (2) EXIF rotation was never applied (the card's `object-fit` box was also unreliable); (3) the photo was looked up by the application's applicant, so after a transfer the current owner had none, and the first match was not tied to this registration's own application; (4) the photo size was never normalised. The demo seed's photos were 2.6 KB placeholder PNGs, so no demo ever showed the fault.
+
+**Decision.**
+- `apps/core/photos.py` is the one helper. `normalise_stored` replaces the bytes of a PHOTO or SIGNATURE file **in the same `core_file` row** (new object key, mime `image/jpeg`, new size and hash; audited with the old key) at each point where the document type becomes known: the Form-1 documents step (every save), `approvals.add_document`, `licence_apps.attach_documents`, `person.add_document` (PHOTO) and the officer's owner-photo upload. The row keeps its id, so no reference changes. Normalising at the upload endpoint was not possible: a file is uploaded before it is given a document type. The original object is deleted unless `KEEP_ORIGINAL_UPLOADS`.
+- Normalising happens on **write** only (a step saved, the draft submitted, a document attached), never in the validators, which also run on a GET (they only check, read-only, that the picture decodes). The row is locked while it is rewritten and the original object is deleted **after the commit**, so a submission that rolls back keeps the applicant's original. A PDF is refused as a photo (`DOCUMENT_NOT_IMAGE`).
+- The card takes the first **readable** candidate photo (`selectors.card_photo_candidates`), so an unreadable application photo never hides a good one the officer uploaded; `card-status` reports `has_photo` only for a readable one. The officer's upload must be their own, unused `PERSON_DOC` file (a file id is never enough to re-encode somebody else's papers).
+- HEIC stays refused by the upload type check (no `pillow-heif`: no new dependency). Both bytes of the picture rule (blur, size) run on the normalised file.
+- Printing reads with a hard limit, checks that the bytes decode with truncated-image loading **switched off** for the check (a lock guards the process-wide flag), crops from the centre to the printed box and embeds a JPEG with explicit mm size. Failure is `CARD_PHOTO_UNREADABLE`, never a PDF with an empty box. The driver ID card and the licence PDFs use the same helper.
+- The box is cropped to its own proportion (24:30 in A6, 13:16 in CR80), not a fixed 3:4: the prompt forbids changing the card layout.
+- No `subject` (OWNER / DRIVER) column and no migration for it: a registration application carries owner photos only (the drivers step has no photo document), checked in `required_documents`. Rejected documents, the NID copy and other types are excluded in the selector.
+- "Upload owner photo" creates the owner's verified person photo document (choice 3), not a document on the closed application, because only a returned application accepts documents.
+- `card.reprint_defect` is held by the super administrator only (added to `DSCC_EXCLUDED`); `fleet_document_print` gets `reprint_of` and `reprint_reason` (migration `fleet/0026`).
+- Not in the code and not decided here: the Blue Book PDF prints no photo, so it needed no change.
+
+**Consequences.** A new document that prints a photo calls `photos.embed_jpeg_uri`. A new place that attaches a PHOTO calls `photos.prepare`. A storage error while normalising is "not judged" (as the quality check), so a missing object is found at print time instead.
+
 ## ADR-X115 — Smart plates and chips: four reports in the existing catalogue, one `watch.hit` message, and no hardware result without hardware (2026-12-13)
 
 **Context.** X13.5 closes the phase: the people who run the plates, the chips and the readers need numbers, the police need to be told when a reader flags something, and the manuals must say how each role does its part.

@@ -177,7 +177,7 @@ def context(licence: Licence) -> dict[str, Any]:
         "valid_until": _date(licence.valid_until),
         "quota": quota,
         "place": _place(licence),
-        "photo": photo_data_uri(person) if person else "",
+        "photo": photo_data_uri(person, box=(28, 34)) if person else "",
         "qr": qr_data_uri(licence),
         "signatory": _signatory(licence),
         "kind_block": KIND_BLOCKS.get(kind, ""),

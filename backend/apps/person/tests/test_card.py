@@ -207,11 +207,17 @@ def test_card_needs_a_driver_profile_and_an_eligible_age(actor):
 
 
 def test_a_photo_document_is_printed_on_the_card(actor, driver, object_store):
+    # X17: the picture must decode (the earlier hand-made PNG had a broken data stream, which only
+    # printing tolerated), so the fixture is a real, small image
+    import io as _io
+
+    from PIL import Image
+
     from apps.person.models import PersonDocument
 
-    png = bytes.fromhex(
-        "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082"
-    )
+    buffer = _io.BytesIO()
+    Image.new("RGB", (200, 250), (120, 80, 60)).save(buffer, "PNG")
+    png = buffer.getvalue()
     f = File.objects.create(
         bucket="b",
         object_key="person/photo.png",
@@ -223,7 +229,8 @@ def test_a_photo_document_is_printed_on_the_card(actor, driver, object_store):
     )
     object_store[f.object_key] = png
     PersonDocument.objects.create(person=driver, doc_type="PHOTO", file=f)
-    assert services._photo_data_uri(driver).startswith("data:image/png;base64,")
+    # X17 (ADR-X117): the card embeds the picture cropped to its box, as a JPEG
+    assert services._photo_data_uri(driver).startswith("data:image/jpeg;base64,")
     card = services.issue_driver_card(actor=actor, person=driver)
     assert (
         PdfReader(io.BytesIO(object_store[card.file.object_key])).pages[0].images

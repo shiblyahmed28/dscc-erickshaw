@@ -126,6 +126,20 @@ def attach_photo(actor, app, file_row: File, *, verify: bool = True):
     return row
 
 
+def _real_png() -> bytes:
+    """A small, valid picture: X17 (ADR-X117) refuses to attach or print bytes that do not decode
+    (the earlier fixture was only the 8-byte PNG signature)."""
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (200, 250), (90, 120, 150)).save(out, "PNG")
+    return out.getvalue()
+
+
+REAL_PNG = _real_png()
+
 # ------------------------------------------------------------------ 1. the photo
 
 
@@ -139,7 +153,7 @@ def test_the_permit_carries_the_photo_the_applicant_sent(officer, applicant, obj
 
     app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=applicant)
     file_row = photo_file(officer)
-    object_store[file_row.object_key] = b"\x89PNG\r\n\x1a\n"
+    object_store[file_row.object_key] = REAL_PNG
     attach_photo(officer, app, file_row)
     app = start(app, officer)
     app = pay_learner_fee(app, officer)
@@ -155,7 +169,7 @@ def test_the_permit_carries_the_photo_the_applicant_sent(officer, applicant, obj
 
     licence = Licence.objects.get(source_application=app)
     context = licensing_documents.context(licence)
-    assert context["photo"].startswith("data:image/png;base64,"), context["photo"][:40]
+    assert context["photo"].startswith("data:image/jpeg;base64,"), context["photo"][:40]
 
 
 def test_the_driving_licence_carries_the_photo_the_applicant_sent(
@@ -166,7 +180,7 @@ def test_the_driving_licence_carries_the_photo_the_applicant_sent(
 
     app = licence_apps.create(actor=examiner, type=T.DRIVING_LICENCE, applicant=applicant)
     file_row = photo_file(examiner)
-    object_store[file_row.object_key] = b"\x89PNG\r\n\x1a\n"
+    object_store[file_row.object_key] = REAL_PNG
     attach_photo(examiner, app, file_row)
     app = start(app, examiner)
     app = pay_learner_fee(app, examiner)
@@ -183,7 +197,7 @@ def test_the_driving_licence_carries_the_photo_the_applicant_sent(
 
     licence = Licence.objects.get(source_application=app, kind="DRIVING")
     context = licensing_documents.context(licence)
-    assert context["photo"].startswith("data:image/png;base64,"), context["photo"][:40]
+    assert context["photo"].startswith("data:image/jpeg;base64,"), context["photo"][:40]
 
 
 def test_a_person_who_already_has_a_photo_keeps_it(officer, applicant, object_store):
@@ -191,13 +205,13 @@ def test_a_person_who_already_has_a_photo_keeps_it(officer, applicant, object_st
     from apps.person import services as person_services
 
     own = photo_file(officer, purpose="PERSON_DOC")
-    object_store[own.object_key] = b"\x89PNG\r\n\x1a\n"
+    object_store[own.object_key] = REAL_PNG
     person_services.add_document(
         actor=officer, person=applicant, doc_type=DocumentType.PHOTO, file_id=own.pk
     )
     app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=applicant)
     other = photo_file(officer)
-    object_store[other.object_key] = b"\x89PNG\r\n\x1a\n"
+    object_store[other.object_key] = REAL_PNG
     attach_photo(officer, app, other)
     app = start(app, officer)
     app = pay_learner_fee(app, officer)
@@ -214,7 +228,7 @@ def test_a_person_who_already_has_a_photo_keeps_it(officer, applicant, object_st
 def test_the_photo_copy_is_audited(officer, applicant, object_store):
     """Every write is audited (AGENTS.md §6) — the copy included."""
     file_row = photo_file(officer)
-    object_store[file_row.object_key] = b"\x89PNG\r\n\x1a\n"
+    object_store[file_row.object_key] = REAL_PNG
     app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=applicant)
     attach_photo(officer, app, file_row)
     app = start(app, officer)

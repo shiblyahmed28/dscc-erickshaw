@@ -25,7 +25,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit
+from apps.core import audit, photos
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
@@ -597,6 +597,8 @@ def attach_documents(
                 file = files.first()
                 if file is None:
                     raise _err("FILE_NOT_FOUND")
+                if photos.is_photo_slot(wanted.doc_type, wanted.subtype):
+                    photos.prepare(actor=actor, file=file)  # X17
                 row = ApplicationDocument(
                     application=app,
                     doc_type=wanted.doc_type,

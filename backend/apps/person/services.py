@@ -12,7 +12,7 @@ from typing import Any
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.core import audit, numbering, pdf, pii, rules, storage
+from apps.core import audit, numbering, pdf, photos, pii, rules
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
@@ -379,6 +379,8 @@ def add_document(
     *, actor: Any, person: Person, doc_type: str, file_id: Any, request: Any = None
 ) -> PersonDocument:
     file = _person_file(file_id)
+    if doc_type == DocumentType.PHOTO:
+        photos.prepare(actor=actor, file=file, request=request)  # X17
     return _link_document(actor=actor, person=person, doc_type=doc_type, file=file, request=request)
 
 
@@ -624,7 +626,6 @@ def check_nid(
 
 # ------------------------------------------------------------------ driver ID card
 
-CARD_PHOTO_MAX_BYTES = 3 * 1024 * 1024
 BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 MONTHS_BN = [
     "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
@@ -638,15 +639,16 @@ def card_number(profile: DriverProfile) -> str:
     return profile.driver_no
 
 
-def photo_data_uri(person: Person) -> str:
-    """The person's newest photo as a data URI ('' when none): printed on cards and licences."""
-    return _photo_data_uri(person)
+def photo_data_uri(person: Person, *, box: tuple[float, float] = (20, 25)) -> str:
+    """The person's newest photo as a data URI ('' when none): printed on cards and licences.
+    ``box`` is the width and height in mm it is printed in (the picture is cropped to it)."""
+    return _photo_data_uri(person, box)
 
 
-def _photo_data_uri(person: Person) -> str:
-    """The person's newest PHOTO document as a data URI for the card, or '' when there is none."""
-    import base64
-
+def _photo_data_uri(person: Person, box: tuple[float, float] = (20, 25)) -> str:
+    """The person's newest PHOTO document, read safely and cropped to ``box`` (X17), or '' when
+    there is none. A photo that is there but cannot be read raises ``CARD_PHOTO_UNREADABLE``:
+    a card with an empty box is no card."""
     doc = (
         PersonDocument.objects.filter(person=person, doc_type=DocumentType.PHOTO)
         .exclude(status=DocumentStatus.REJECTED)
@@ -656,11 +658,9 @@ def _photo_data_uri(person: Person) -> str:
     )
     if doc is None or not doc.file.mime_type.startswith("image/"):
         return ""
-    try:
-        data = storage.read_object(doc.file.object_key, max_bytes=CARD_PHOTO_MAX_BYTES)
-    except Exception:  # a missing photo must not stop the card
-        return ""
-    return f"data:{doc.file.mime_type};base64,{base64.b64encode(data).decode()}"
+    # an object that cannot be fetched keeps the old rule (the card shows its "photo" placeholder
+    # box and is still issued); a cut-off or undecodable picture is an error
+    return photos.embed_jpeg_uri(doc.file, box_w=box[0], box_h=box[1], missing_ok=True)
 
 
 def issue_driver_card(

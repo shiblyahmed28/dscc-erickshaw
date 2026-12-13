@@ -455,6 +455,18 @@ _DEFS: list[SettingDef] = [
         minimum=0,
         maximum=1000,
     ),
+    _d(  # X17
+        "KEEP_ORIGINAL_UPLOADS",
+        "DSCC",
+        _DSCC_REG,
+        BOOL,
+        False,
+        "ছবির মূল ফাইল রাখা",
+        "Keep the original of an uploaded photo",
+        "ছবি ও স্বাক্ষর জমার সময় ছোট করে JPEG করা হয়। চালু থাকলে মূল ফাইলও থাকে (বন্ধ ভালো)।",
+        "A photo or signature is fitted and saved as a JPEG when it is attached. When on, the "
+        "original file is kept too (off is better: it saves space).",
+    ),
     _d(
         "NID_OCR_HINT",
         "DSCC",

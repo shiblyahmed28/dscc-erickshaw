@@ -137,6 +137,65 @@ describe('Registration card', () => {
   })
 })
 
+describe('Registration card: the owner photo (X17)', () => {
+  const status = (over: Record<string, unknown> = {}) => ({
+    can_print: true,
+    reasons: [],
+    cycle_no: 1,
+    unpaid_invoices: [],
+    fee_required: false,
+    fee_paid: false,
+    open_fee_invoice: null,
+    can_create_fee_invoice: false,
+    has_photo: true,
+    last_print: null,
+    ...over,
+  })
+
+  it('tells the officer the photo is missing and offers to upload it', async () => {
+    as(['page.vehicles', 'registration.print_card'])
+    mocks.apiFetch.mockResolvedValue(status({ has_photo: false }))
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('মালিকের ছবি নেই')
+    expect(screen.getByRole('button', { name: 'মালিকের ছবি আপলোড করুন' })).toBeEnabled()
+  })
+
+  it('shows no photo warning when the card has its photo', async () => {
+    as(['page.vehicles', 'registration.print_card'])
+    mocks.apiFetch.mockResolvedValue(status())
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    expect(await screen.findByRole('button', { name: 'কার্ড ছাপুন' })).toBeEnabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'মালিকের ছবি আপলোড করুন' })).not.toBeInTheDocument()
+  })
+
+  it('re-printing a defective card is for the permitted, needs a reason and sends it', async () => {
+    const last = { id: 'p1', cycle_no: 1, printed_at: '2026-12-01T10:00:00+06:00', invoice_no: '' }
+    as(['page.vehicles', 'registration.print_card'])
+    mocks.apiFetch.mockResolvedValue(status({ last_print: last }))
+    const first = renderWithProviders(<RegistrationCard reg={reg()} />)
+    await screen.findByRole('button', { name: 'কার্ডের পিডিএফ' })
+    expect(screen.queryByRole('button', { name: /পুনর্মুদ্রণ/ })).not.toBeInTheDocument()
+    first.unmount()
+
+    as(['page.vehicles', 'registration.print_card', 'card.reprint_defect'])
+    const user = userEvent.setup()
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    await user.click(await screen.findByRole('button', { name: 'পুনর্মুদ্রণ (ত্রুটিপূর্ণ কার্ড)' }))
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: 'পুনর্মুদ্রণ (ত্রুটিপূর্ণ কার্ড)' })
+    expect(confirm).toBeDisabled()
+    await user.type(within(dialog).getByRole('textbox'), 'ছবির ঘর ফাঁকা ছিল')
+    await user.click(confirm)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/card-reprint-defect/', {
+        method: 'POST',
+        body: { reason: 'ছবির ঘর ফাঁকা ছিল' },
+      }),
+    )
+  })
+})
+
 describe('Registration panel on the application', () => {
   it('an approved application whose issuance has not happened offers Retry', async () => {
     as(['page.applications', 'registration.issue_documents'])

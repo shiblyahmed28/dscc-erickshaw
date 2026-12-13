@@ -16,20 +16,21 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import bangla_calendar, city, pii, storage
+from apps.core import audit, bangla_calendar, city, photos, pii
 from apps.core import pdf as core_pdf
+from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
 from apps.core.models import File
-from apps.fleet import card_settings, documents, profiles, qr, qr_services
+from apps.fleet import card_settings, documents, qr, qr_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import DocumentPrint, Registration
 from apps.iam import signatory
 
 from . import plate_print
+from . import selectors as workflow_selectors
 from .plate_print import CARD, current_cycle
 
-MAX_PHOTO_BYTES = 3_000_000
 VEHICLE_TYPE_BN = "ই-রিকশা"
 _TAGS = re.compile(r"<[^>]+>")
 
@@ -81,11 +82,6 @@ def fit_rules(rules_html: str, size: str) -> tuple[float, bool]:
         if need <= box_h or pt <= MIN_RULES_PT[size]:
             return pt, need <= box_h
         pt = round(pt - 0.1, 2)
-
-
-def _data_uri(file: File, max_bytes: int) -> str:
-    data = storage.read_object(file.object_key, max_bytes=max_bytes)
-    return f"data:{file.mime_type};base64,{base64.b64encode(data).decode()}"
 
 
 def _qr_uri(url: str) -> str:
@@ -193,6 +189,39 @@ def _context(
     }
 
 
+def _owner_photo_uri(registration: Registration, person: Any, box_w: float, box_h: float) -> str:
+    """The first candidate photo that can be read, cropped to the printed box and embedded as a
+    JPEG (X17). No candidate: ``CARD_NO_PHOTO``; candidates but none readable (cut off, damaged,
+    missing): ``CARD_PHOTO_UNREADABLE``, never a card with an empty box."""
+    candidates = workflow_selectors.card_photo_candidates(registration, person)
+    if not candidates:
+        raise BusinessRuleError.from_code("CARD_NO_PHOTO")
+    for file_id, _source in candidates:
+        file = File.objects.filter(pk=file_id).first()
+        if file is None:
+            continue
+        try:
+            return photos.embed_jpeg_uri(file, box_w=box_w, box_h=box_h)
+        except BusinessRuleError as exc:
+            if exc.code != "CARD_PHOTO_UNREADABLE":
+                raise
+    raise BusinessRuleError.from_code("CARD_PHOTO_UNREADABLE")
+
+
+def has_readable_photo(registration: Registration, person: Any) -> bool:
+    """True when the card has a photo it can print; False shows the officer "Upload owner photo"."""
+    for file_id, _source in workflow_selectors.card_photo_candidates(registration, person):
+        file = File.objects.filter(pk=file_id).first()
+        if file is None:
+            continue
+        try:
+            photos.read_image(file)
+        except photos.PhotoUnreadable:
+            continue
+        return True
+    return False
+
+
 def render_context(
     registration: Registration,
     layout: card_settings.CardLayout,
@@ -202,15 +231,13 @@ def render_context(
 ) -> dict[str, Any]:
     day = today or timezone.localdate()
     person, rows = _owner_rows(registration, layout.compact, layout.size)
-    found = profiles.photo_of(person)
-    file = File.objects.filter(pk=found[0]).first() if found else None
-    if file is None:
-        raise BusinessRuleError.from_code("CARD_NO_PHOTO")
+    box = DIMENSIONS[layout.size]
+    photo = _owner_photo_uri(registration, person, box["photo_w"], box["photo_h"])
     token = qr_services.owner_token(actor=actor, person_id=person.pk)
     return _context(
         layout,
         rows=rows,
-        photo=_data_uri(file, MAX_PHOTO_BYTES),
+        photo=photo,
         qr_uri=_qr_uri(qr.qr_url(token.token)),
         dates=_dates(registration, layout, day),
         rules_html=card_settings.sanitise_rules(card_settings.get_rules()),
@@ -218,13 +245,118 @@ def render_context(
 
 
 def status(registration: Registration) -> dict[str, Any]:
-    return plate_print.status(registration, kind=CARD)
+    state = plate_print.status(registration, kind=CARD)
+    owner = fleet_selectors.current_owner(registration.vehicle)
+    # the officer sees "Upload owner photo" when False: no photo, or none that can be read
+    state["has_photo"] = has_readable_photo(registration, owner.person) if owner else False
+    return state
 
 
 def create_fee_invoice(*, actor: Any, registration: Registration, request: Any = None) -> Any:
     return plate_print.create_fee_invoice(
         actor=actor, registration=registration, request=request, kind=CARD
     )
+
+
+def reprint_defective(
+    *, actor: Any, registration: Registration, reason: str, request: Any = None
+) -> DocumentPrint:
+    """X17: a super admin re-prints a card of the **current cycle** that came out defective (no
+    photo, a wrong one). No fee invoice is used or needed; a reason is required; the new print
+    record points at the old one and is the card the citizen downloads from then on."""
+    reason = reason.strip()
+    if not reason:
+        raise BusinessRuleError.from_code("CARD_REPRINT_REASON")
+    with transaction.atomic():
+        reg = Registration.objects.select_for_update().get(pk=registration.pk)
+        today = timezone.localdate()
+        state = plate_print.status(reg, today, CARD)
+        if reg.status != "ACTIVE":
+            raise BusinessRuleError.from_code("CARD_NOT_ACTIVE")
+        previous = reg.document_prints.filter(doc_type=CARD.doc_type, cycle_no=state["cycle_no"])
+        old = previous.select_related("file").first()
+        if old is None:
+            raise BusinessRuleError.from_code("CARD_REPRINT_NOTHING")
+        layout = card_settings.get_layout()
+        context = render_context(reg, layout, actor=actor, today=today)
+        if context["signatory"] is None:
+            raise BusinessRuleError.from_code("CARD_NO_SIGNATORY")
+        file = core_pdf.render(
+            "pdf/card.html",
+            context,
+            actor=actor,
+            name=f"card-{reg.registration_no}-c{state['cycle_no']}-reprint.pdf",
+            app="fleet",
+        )
+        row = DocumentPrint(
+            registration=reg,
+            doc_type=CARD.doc_type,
+            cycle_no=state["cycle_no"],
+            invoice=None,
+            file=file,
+            reprint_of=old,
+            reprint_reason=reason[:500],
+            settings_snapshot={"size": layout.size, "defective_reprint": True},
+        )
+        row.stamp(actor)
+        row.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.EXPORT,
+            entity="fleet.document_print",
+            entity_id=row.pk,
+            after={
+                "document": "card",
+                "registration_no": reg.registration_no,
+                "cycle_no": row.cycle_no,
+                "defective_reprint_of": str(old.pk),
+                "reason": reason[:500],
+            },
+            request=request,
+        )
+        return row
+
+
+def upload_owner_photo(
+    *, actor: Any, registration: Registration, file_id: Any, request: Any = None
+) -> Any:
+    """X17: the officer's "Upload owner photo" when the card has none. The picture becomes the
+    owner's verified PHOTO document (normalised like any photo); the card then finds it."""
+    from apps.core.enums import FilePurpose
+    from apps.person import services as person_services
+    from apps.person.enums import DocumentStatus, DocumentType
+    from apps.person.models import PersonDocument
+
+    owner = fleet_selectors.current_owner(registration.vehicle)
+    if owner is None:
+        raise BusinessRuleError.from_code("CARD_NO_OWNER")
+    with transaction.atomic():
+        # only the officer's own, unused upload: another person's papers are never re-encoded
+        # and attached by guessing a file id
+        file = File.objects.filter(
+            pk=file_id, purpose=FilePurpose.PERSON_DOC, uploaded_by=actor
+        ).first()
+        if file is None or PersonDocument.objects.filter(file=file).exists():
+            raise BusinessRuleError.from_code("DOCUMENT_NOT_FOUND")
+        doc = person_services.add_document(
+            actor=actor,
+            person=owner.person,
+            doc_type=DocumentType.PHOTO,
+            file_id=file.pk,
+            request=request,
+        )
+        doc = person_services.verify_document(
+            actor=actor, document=doc, status=DocumentStatus.VERIFIED, request=request
+        )
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="fleet.registration",
+            entity_id=registration.pk,
+            after={"card_owner_photo_uploaded": str(doc.pk)},
+            request=request,
+        )
+    return doc
 
 
 def print_card(*, actor: Any, registration: Registration, request: Any = None) -> DocumentPrint:

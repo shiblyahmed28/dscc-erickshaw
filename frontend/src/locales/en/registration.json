@@ -114,7 +114,13 @@
       "CARD_UNPAID_INVOICES": "Unpaid invoices of this year: {{invoices}}.",
       "CARD_FEE_REQUIRED": "The card print fee is not paid yet.",
       "CARD_UNPAID_FINE": "A traffic fine of the vehicle is unpaid, so it cannot be printed."
-    }
+    },
+    "noPhoto": "The owner's photo is missing or cannot be read, so the card cannot be printed. Upload a new photo.",
+    "uploadPhoto": "Upload owner photo",
+    "photoAdded": "Owner photo added.",
+    "reprintDefect": "Re-print (defective card)",
+    "reprintTitle": "Re-print the defective card",
+    "reprintHelp": "The current card is printed again without a new fee invoice. Write what was wrong with it; this is recorded."
   },
   "standing": {
     "because": "Suspended because: {{reason}}",

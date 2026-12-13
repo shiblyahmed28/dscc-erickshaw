@@ -290,7 +290,8 @@ def test_permission_catalogue(admin):
     # + tags.allocate and tags.install of X13.2 (the manufacturers' chassis chips)
     # + tags.plate_desk of X13.3 (the smart plate desk)
     # + tags.manage_readers, page.watch and watch.manage of X13.4 (UHF readers, watch list)
-    assert len(body) == 176 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # + card.reprint_defect of X17 (the super administrator re-prints a defective card)
+    assert len(body) == 177 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

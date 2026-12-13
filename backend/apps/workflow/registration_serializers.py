@@ -179,3 +179,15 @@ class ServiceRequestSerializer(s.Serializer[None]):
     type = s.ChoiceField(choices=["OWNER_CHANGE", "VEHICLE_CHANGE", "DRIVER_CHANGE"])
     payload = s.DictField(required=False)
     files = s.DictField(child=s.UUIDField(), required=False, default=dict)
+
+
+class CardReprintSerializer(s.Serializer[None]):
+    """A super admin's re-print of a defective card (X17): the reason is required."""
+
+    reason = s.CharField(max_length=500)
+
+
+class CardOwnerPhotoSerializer(s.Serializer[None]):
+    """The officer's "Upload owner photo" (X17): a file uploaded with purpose ``PERSON_DOC``."""
+
+    file_id = s.UUIDField()

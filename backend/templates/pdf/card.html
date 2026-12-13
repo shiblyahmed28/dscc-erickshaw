@@ -16,7 +16,8 @@ body { font-family: "Noto Sans Bengali", sans-serif; color: #111 }
 .rule { left: {{ d.pad }}mm; right: {{ d.photo_w_pad }}mm; top: {{ d.rule_top }}mm; border-top: 0.3mm solid #111 }
 .title { left: {{ d.pad }}mm; top: {{ d.title_top }}mm; font-size: {{ d.f_title }}pt; font-weight: 700 }
 .photo { right: {{ d.pad }}mm; top: {{ d.pad }}mm; width: {{ d.photo_w }}mm; height: {{ d.photo_h }}mm; border: 0.25mm solid #444; background: #fff }
-.photo img { width: 100%; height: 100%; object-fit: cover }
+.photo { overflow: hidden }
+.photo img { display: block; width: calc({{ d.photo_w }}mm - 0.5mm); height: calc({{ d.photo_h }}mm - 0.5mm) }
 .rows { left: {{ d.pad }}mm; right: {{ d.pad }}mm; top: {{ d.rows_top }}mm; font-size: {{ d.f_row }}pt; line-height: 1.25 }
 .row { display: flex; margin-bottom: {{ d.row_gap }}mm }
 .row .k { width: {{ d.k_w }}mm; flex: none }

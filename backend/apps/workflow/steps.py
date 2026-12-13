@@ -19,7 +19,7 @@ from uuid import UUID
 
 from django.utils import timezone
 
-from apps.core import pii, rules
+from apps.core import photos, pii, rules
 from apps.core.enums import FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
@@ -752,6 +752,9 @@ def _check_picture(
     if file is None:
         return False
     where = f"items.{index}.file_id"
+    if key in ("photo", "signature") and photos.is_decodable(file) is False:
+        errors.append(issue("DOCUMENT_NOT_IMAGE", where))  # X17: read-only, a GET never rewrites
+        return False
     found = upload_quality.assess(key, file)
     if found.not_image:
         errors.append(issue("DOCUMENT_NOT_IMAGE", where))
@@ -772,6 +775,24 @@ def _check_picture(
         )
         return False
     return found.blurred
+
+
+def normalise_pictures(items: Any, *, actor: Any, request: Any = None) -> None:
+    """X17: make the photos and signatures among the saved document items upright, EXIF-free JPEGs
+    within 1200 x 1500 (``core.photos``). Called where the draft is written (a step saved, the
+    draft submitted), never by the validators, which also run on a GET. A picture that does not
+    decode is left for ``validate_documents`` to report."""
+    for item in items or []:
+        if not isinstance(item, dict) or str(item.get("key", "")) not in ("photo", "signature"):
+            continue
+        file_id = item.get("file_id")
+        file = File.objects.filter(pk=file_id).first() if file_id else None
+        if file is None:
+            continue
+        try:
+            photos.normalise_stored(actor=actor, file=file, request=request)
+        except photos.PhotoUnreadable:
+            continue
 
 
 def validate_documents(app: Application, raw: dict[str, Any]) -> StepResult:

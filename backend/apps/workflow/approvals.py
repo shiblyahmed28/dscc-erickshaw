@@ -11,7 +11,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, events
+from apps.core import audit, events, photos
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
@@ -812,6 +812,8 @@ def add_document(
     if app.state != ApplicationState.RETURNED:
         raise BusinessRuleError.from_code("APPLICATION_NOT_RETURNED")
     file = File.objects.get(pk=file_id)
+    if photos.is_photo_slot(doc_type, subtype):
+        photos.prepare(actor=actor, file=file)  # X17
     key = upload_quality.key_of(doc_type, subtype)
     found = upload_quality.assess(key, file) if key else upload_quality.Findings()
     if found.not_image:  # the same picture rules as Form-1 (W5.3)

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/shared/auth/Can'
@@ -6,11 +6,15 @@ import { useApiError } from '@/shared/api/useApiError'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { Button } from '@/shared/components/ui/button'
 import { openPdf } from '@/features/fitness/api/fitnessApi'
+import { acceptFor } from '@/shared/files/validation'
+import { uploadFile } from '@/shared/files/upload'
 import { formatDate } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   registrationFile,
   type PrintKind,
+  useCardOwnerPhoto,
+  useCardReprintDefect,
   usePrintActions,
   usePrintStatus,
   useRegenerate,
@@ -215,8 +219,20 @@ function DocPrint({ regId, kind }: { regId: string; kind: PrintKind }) {
   const apiError = useApiError()
   const status = usePrintStatus(regId, kind)
   const { invoice, print } = usePrintActions(regId, kind)
+  const photoPicker = useRef<HTMLInputElement>(null)
+  const addPhoto = useCardOwnerPhoto(regId)
+  const reprint = useCardReprintDefect(regId)
+  const [reprinting, setReprinting] = useState(false)
   const s = status.data
   if (!s) return null
+  const noPhoto = kind === 'card' && s.has_photo === false
+  const pickPhoto = (file: File | undefined) => {
+    if (!file) return
+    void uploadFile({ file, purpose: 'PERSON_DOC' })
+      .then((uploaded) => addPhoto.mutateAsync(uploaded.id))
+      .then(() => toast.success(t('card.photoAdded')))
+      .catch((e: unknown) => toast.error(apiError(e)))
+  }
   const run = (m: typeof print | typeof invoice) =>
     m
       .mutateAsync()
@@ -245,7 +261,35 @@ function DocPrint({ regId, kind }: { regId: string; kind: PrintKind }) {
       ) : (
         <p className="m-0 text-sm text-muted">{t(`${kind}.ready`)}</p>
       )}
+      {noPhoto ? (
+        <p className="m-0 text-sm text-warn" role="alert">
+          {t('card.noPhoto')}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
+        {noPhoto ? (
+          <>
+            <input
+              ref={photoPicker}
+              type="file"
+              className="hidden"
+              accept={acceptFor('PERSON_DOC')}
+              data-testid="card-photo-input"
+              onChange={(e) => {
+                pickPhoto(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={addPhoto.isPending}
+              onClick={() => photoPicker.current?.click()}
+            >
+              {t('card.uploadPhoto')}
+            </Button>
+          </>
+        ) : null}
         {s.can_create_fee_invoice ? (
           <Button
             variant="outline"
@@ -268,7 +312,36 @@ function DocPrint({ regId, kind }: { regId: string; kind: PrintKind }) {
             {t(`${kind}.download`)}
           </Button>
         ) : null}
+        {kind === 'card' && s.last_print ? (
+          <Can perm="card.reprint_defect">
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={reprint.isPending}
+              onClick={() => setReprinting(true)}
+            >
+              {t('card.reprintDefect')}
+            </Button>
+          </Can>
+        ) : null}
       </div>
+      {reprinting ? (
+        <ConfirmDialog
+          open
+          requireReason
+          title={t('card.reprintTitle')}
+          description={t('card.reprintHelp')}
+          confirmLabel={t('card.reprintDefect')}
+          onCancel={() => setReprinting(false)}
+          onConfirm={(reason) => {
+            setReprinting(false)
+            reprint
+              .mutateAsync(reason)
+              .then((r) => window.open(r.url, '_blank', 'noopener'))
+              .catch((e: unknown) => toast.error(apiError(e)))
+          }}
+        />
+      ) : null}
     </section>
   )
 }

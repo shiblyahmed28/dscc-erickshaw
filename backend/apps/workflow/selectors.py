@@ -17,6 +17,7 @@ from .enums import (
     LIMIT_COUNTING_STATES,
     ApplicationState,
     ApplicationType,
+    DocStatus,
     DocType,
 )
 from .models import Application, ApplicationDocument
@@ -214,7 +215,69 @@ def photo_for_profile(person: Any) -> tuple[str, str] | None:
             doc_type=DocType.PHOTO,
             file__isnull=False,
         )
+        .exclude(status=DocStatus.REJECTED)
         .order_by("-application__created_at", "-created_at")
         .first()
     )
     return (str(doc.file_id), "APPLICATION") if doc else None
+
+
+def card_photo_candidates(registration: Any, person: Any) -> list[tuple[str, str]]:
+    """(file id, source) of every photo the card may show, best first (X17):
+
+    1. the owner's PHOTO of **this registration's application**, whatever state the application is
+       in at print time, while the owner is still its applicant (after a transfer the new owner
+       is not, and the old owner's face is never printed for them);
+    2. the PHOTOs of the same owner's issued applications, newest first;
+    3. the owner's verified person photo documents, newest first, then the person's own photo.
+
+    A registration application carries owner photos only (a driver has no photo document in it).
+    A rejected document, the NID copy and any other document type are never listed. The card
+    takes the first one it can read, so an unreadable photo never hides a good one.
+    """
+    from apps.person.enums import DocumentStatus, DocumentType
+    from apps.person.models import PersonDocument
+
+    found: list[tuple[str, str]] = []
+
+    def add(file_id: Any, source: str) -> None:
+        if file_id and all(f != str(file_id) for f, _ in found):
+            found.append((str(file_id), source))
+
+    app = (
+        Application.objects.filter(pk=registration.application_id).first()
+        if registration.application_id
+        else None
+    )
+    if app is not None and app.applicant_person_id == person.pk:
+        docs = list(
+            ApplicationDocument.objects.filter(
+                application=app, doc_type=DocType.PHOTO, file__isnull=False
+            ).exclude(status=DocStatus.REJECTED)
+        )
+        docs.sort(key=lambda d: (d.status == DocStatus.VERIFIED, d.created_at), reverse=True)
+        for doc in docs:
+            add(doc.file_id, "REGISTRATION_APPLICATION")
+    for doc in (
+        ApplicationDocument.objects.filter(
+            application__applicant_person=person,
+            application__state__in=ISSUED_STATES,
+            doc_type=DocType.PHOTO,
+            file__isnull=False,
+        )
+        .exclude(status=DocStatus.REJECTED)
+        .order_by("-application__created_at", "-created_at")
+    ):
+        add(doc.file_id, "ISSUED_APPLICATION")
+    for own in PersonDocument.objects.filter(
+        person=person, doc_type=DocumentType.PHOTO, status=DocumentStatus.VERIFIED
+    ).order_by("-created_at"):
+        add(own.file_id, "PERSON_DOCUMENT")
+    add(person.photo_file_id, "PERSON")
+    return found
+
+
+def card_photo(registration: Any, person: Any) -> tuple[str, str] | None:
+    """The first of ``card_photo_candidates`` (the photo the card prefers), or None."""
+    candidates = card_photo_candidates(registration, person)
+    return candidates[0] if candidates else None

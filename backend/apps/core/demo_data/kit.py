@@ -143,6 +143,52 @@ def placeholder(actor: Any, purpose: str, label: str, *, pdf: bool = False) -> A
     )
 
 
+_SKIN = ((241, 194, 160), (224, 172, 128), (198, 134, 92), (161, 102, 66), (121, 78, 52))
+_HAIR = ((20, 16, 14), (48, 33, 24), (86, 60, 40), (120, 120, 124), (12, 12, 20))
+_BACKDROP = ((196, 214, 232), (214, 226, 204), (232, 218, 196), (208, 200, 226), (226, 206, 206))
+_SHIRT = ((52, 96, 140), (96, 130, 78), (150, 92, 70), (88, 78, 130), (60, 60, 70))
+
+
+def face_jpeg(index: int) -> bytes:
+    """A small, invented cartoon face (3:4, about 25 KB), different for every ``index`` and never
+    the picture of a real person: so the demo cards and licences show a photo in the box."""
+    from PIL import Image, ImageDraw
+
+    skin = _SKIN[index % 5]
+    hair = _HAIR[(index // 5) % 5]
+    image = Image.new("RGB", (600, 800), _BACKDROP[(index // 3) % 5])
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((90, 560, 510, 1000), fill=_SHIRT[(index // 2) % 5])  # shoulders
+    draw.rectangle((255, 470, 345, 600), fill=tuple(c - 18 for c in skin))  # neck
+    draw.ellipse((150, 120 + (index % 3) * 6, 450, 530), fill=skin)  # head
+    if index % 4 == 3:  # a cap
+        draw.pieslice((140, 90, 460, 400), 180, 360, fill=hair)
+        draw.rectangle((140, 244, 460, 262), fill=hair)
+    else:
+        draw.pieslice((140, 90, 460, 420), 180, 360, fill=hair)
+    eye_y = 290 + (index % 2) * 6
+    for x in (232, 368):
+        draw.ellipse((x - 20, eye_y - 12, x + 20, eye_y + 12), fill=(250, 250, 250))
+        draw.ellipse((x - 8, eye_y - 8, x + 8, eye_y + 8), fill=(30, 24, 20))
+    draw.line((300, 310, 290, 372, 312, 376), fill=tuple(c - 40 for c in skin), width=5)  # nose
+    mouth = 420 + (index % 3) * 4
+    draw.arc((250, mouth - 24, 350, mouth + 24), 20, 160, fill=(120, 50, 50), width=6)
+    if index % 3 == 1:  # a moustache
+        draw.rectangle((256, 392, 344, 404), fill=hair)
+    buffer = io.BytesIO()
+    image.save(buffer, "JPEG", quality=85)
+    return buffer.getvalue()
+
+
+def face(actor: Any, purpose: str, index: int) -> Any:
+    """The invented face of demo person ``index`` stored like an upload."""
+    return files.upload(
+        actor=actor,
+        uploaded_file=SimpleUploadedFile(f"demo-face-{index}.jpg", face_jpeg(index)),
+        purpose=purpose,
+    )
+
+
 def sale_code(chassis_no: str) -> str:
     """The same code for the same chassis on every run, so the demo sheet can list it again."""
     digest = hmac.new(
@@ -206,7 +252,14 @@ def attach_required(actor: Any, app: Any) -> None:
             actor=actor,
             application=app,
             documents={
-                key: [placeholder(actor, "APPLICATION_DOC", key, pdf=True).pk] for key in wanted
+                key: [
+                    (
+                        face(actor, "APPLICATION_DOC", sum(map(ord, str(app.pk)))).pk
+                        if key == "photo"
+                        else placeholder(actor, "APPLICATION_DOC", key, pdf=True).pk
+                    )
+                ]
+                for key in wanted
             },
         )
 

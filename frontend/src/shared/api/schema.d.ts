@@ -4249,6 +4249,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/registrations/{id}/card-owner-photo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The officer adds the owner's photo when the card has none (audited). */
+        post: operations["fleet_registrations_card_owner_photo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet/registrations/{id}/card-pdf/": {
         parameters: {
             query?: never;
@@ -4260,6 +4277,23 @@ export interface paths {
         get: operations["fleet_registrations_card_pdf_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/registrations/{id}/card-reprint-defect/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Super admin: re-print the current cycle's card without a new fee invoice. */
+        post: operations["fleet_registrations_card_reprint_defect_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12511,6 +12545,15 @@ export interface components {
             issued_on: string;
             status: string;
             status_reason: string;
+        };
+        /** @description The officer's "Upload owner photo" (X17): a file uploaded with purpose ``PERSON_DOC``. */
+        CardOwnerPhoto: {
+            /** Format: uuid */
+            file_id: string;
+        };
+        /** @description A super admin's re-print of a defective card (X17): the reason is required. */
+        CardReprint: {
+            reason: string;
         };
         CardSettings: {
             background?: string;
@@ -27097,6 +27140,36 @@ export interface operations {
             };
         };
     };
+    fleet_registrations_card_owner_photo_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardOwnerPhoto"];
+                "application/x-www-form-urlencoded": components["schemas"]["CardOwnerPhoto"];
+                "multipart/form-data": components["schemas"]["CardOwnerPhoto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     fleet_registrations_card_pdf_retrieve: {
         parameters: {
             query?: never;
@@ -27110,6 +27183,36 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    fleet_registrations_card_reprint_defect_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this registration. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardReprint"];
+                "application/x-www-form-urlencoded": components["schemas"]["CardReprint"];
+                "multipart/form-data": components["schemas"]["CardReprint"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

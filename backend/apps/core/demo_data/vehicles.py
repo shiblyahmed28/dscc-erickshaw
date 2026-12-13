@@ -28,8 +28,13 @@ def licensed_garages() -> list[Garage]:
 
 
 def _documents(actor: Any, number: int) -> dict[str, Any]:
+    faces = iter((number * 2, number * 2 + 1))  # two different invented faces per owner (X17)
+
     def item(key: str, pdf: bool) -> dict[str, str]:
-        made = kit.placeholder(actor, "APPLICATION_DOC", key, pdf=pdf)
+        if key == "photo":
+            made = kit.face(actor, "APPLICATION_DOC", next(faces))
+        else:
+            made = kit.placeholder(actor, "APPLICATION_DOC", key, pdf=pdf)
         return {"key": key, "file_id": str(made.pk)}
 
     return {

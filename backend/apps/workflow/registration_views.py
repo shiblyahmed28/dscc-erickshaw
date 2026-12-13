@@ -32,6 +32,7 @@ READ = "page.vehicles"
 SUSPEND_FOR_CASE = "registration.suspend_for_case"
 PRINT = "registration.print_plate"
 PRINT_CARD = "registration.print_card"
+REPRINT_DEFECT = "card.reprint_defect"
 ISSUE = "registration.issue_documents"
 HANDOVER = "registration.handover"
 
@@ -55,6 +56,8 @@ class RegistrationViewSet(
         "card_status": PRINT_CARD,
         "card_fee_invoice": PRINT_CARD,
         "print_card": PRINT_CARD,
+        "card_owner_photo": PRINT_CARD,
+        "card_reprint_defect": REPRINT_DEFECT,
         "blue_book_pdf": ISSUE,
         "regenerate": ISSUE,
         "reissue_qr": ISSUE,
@@ -77,6 +80,10 @@ class RegistrationViewSet(
         """The permission of a write whose own check is made inside the action."""
         if action_name in ("reissue_qr", "regenerate"):
             return ISSUE
+        if action_name == "card_owner_photo":
+            return PRINT_CARD
+        if action_name == "card_reprint_defect":
+            return REPRINT_DEFECT
         if action_name == "requests":  # a transfer, a duplicate or a cancellation
             data = self.request.data
             kind = data.get("type") if isinstance(data, dict) else None
@@ -213,6 +220,37 @@ class RegistrationViewSet(
         """Print the card (two pages): only after the checks; uses one paid fee invoice."""
         reg = self.get_object()
         row = card_print.print_card(actor=_user(request), registration=reg, request=request)
+        response = self._link(request, reg, row.file, "card")
+        response.status_code = 201
+        return response
+
+    @extend_schema(request=ser.CardOwnerPhotoSerializer, responses={201: dict})
+    @action(detail=True, methods=["post"], url_path="card-owner-photo")
+    def card_owner_photo(self, request: Request, pk: str) -> Response:
+        """The officer adds the owner's photo when the card has none (audited)."""
+        body = ser.CardOwnerPhotoSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        doc = card_print.upload_owner_photo(
+            actor=_user(request),
+            registration=self.get_object(),
+            file_id=body.validated_data["file_id"],
+            request=request,
+        )
+        return Response({"id": str(doc.pk)}, status=201)
+
+    @extend_schema(request=ser.CardReprintSerializer, responses={201: dict})
+    @action(detail=True, methods=["post"], url_path="card-reprint-defect")
+    def card_reprint_defect(self, request: Request, pk: str) -> Response:
+        """Super admin: re-print the current cycle's card without a new fee invoice."""
+        body = ser.CardReprintSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        reg = self.get_object()
+        row = card_print.reprint_defective(
+            actor=_user(request),
+            registration=reg,
+            reason=body.validated_data["reason"],
+            request=request,
+        )
         response = self._link(request, reg, row.file, "card")
         response.status_code = 201
         return response

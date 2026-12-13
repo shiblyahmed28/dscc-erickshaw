@@ -13,6 +13,37 @@ Entry template:
 ### Known gaps
 ```
 
+## [X17] — 2026-12-13 — Owner photo on the registration card (bug fix)
+**Root cause (one line):** the card read at most 3 MB of the stored photo and embedded what it got (a larger phone photo was cut off, and WeasyPrint's process-wide `LOAD_TRUNCATED_IMAGES` made the cut picture "decode" and print grey with no error), never applied the EXIF rotation, and looked the photo up by the application's applicant (a vehicle after a transfer had none).
+### Added
+- `apps/core/photos.py`: one helper to normalise (upright, RGB, no EXIF, within 1200 × 1500, JPEG q85), to read with a hard limit that raises, to check that bytes decode and to crop from the centre to the printed box.
+- Photos and signatures are normalised **in place** (same `core_file` row) where they are attached: the Form-1 documents step, a document added after a return, licence applications, a person's photo document, the officer's owner-photo upload. Setting `KEEP_ORIGINAL_UPLOADS` (default off).
+- The card's photo choice (`workflow.selectors.card_photo`): this registration's application first, whatever its state, then the owner's latest issued application, then a verified person photo; never a rejected document or the NID copy.
+- `CARD_PHOTO_UNREADABLE` (bn + en); the card, the driver ID card and the licences print no empty box. `card-status/` returns `has_photo`; officers upload the owner photo (`POST card-owner-photo/`, audited).
+- **Defective re-print** by the super administrator (`card.reprint_defect`, `POST card-reprint-defect/`): current cycle only, reason required, no fee invoice, linked to the old print (`fleet_document_print.reprint_of`, `reprint_reason`).
+- `manage.py normalise_photos --dry-run | --apply` (idempotent, one line per file).
+- Demo seed: invented, different cartoon faces for demo owners and licence applicants (no real people).
+- UI: "Upload owner photo" and "Re-print (defective card)" in the card panel, bn + en.
+### Changed
+- `photo_for_profile` skips rejected documents. The card template sizes the photo in mm and no longer relies on `object-fit`.
+### Database (migrations: fleet/0026_document_print_defect_reprint)
+### Docs
+- ADR-X117; `docs/BUSINESS_RULES.md` (photos and signatures); `docs/API.md`; `docs/RBAC.md`; `DATABASE.md`; `MANUALS.md` §34.
+### Review (phase-reviewer, in session; PASS WITH FIXES, all high and medium fixed)
+- High: the original object was deleted before the caller's transaction committed (now after commit); an unreadable application photo hid a good uploaded one and the upload button never appeared (candidates list, readable-only `has_photo`).
+- Medium: the officer's photo upload took any `PERSON_DOC` file id (own, unused files only now); a PDF could be attached as a photo; the validators rewrote files on a GET (normalising is on write only, the row is locked); the two write endpoints were scoped by the read permission; tests added for each, for `_strict`, the rollback and the second re-print.
+- Low, open (TODO.md): plate and signature readers of `plate_print`, `mushak` and `checklist_documents` still read with a silent limit (staff signatures and inspection photos, not person photos); a picture above 40 megapixels is refused as "not an image"; a 16-bit PNG converts without a warning; `CARD_PHOTO_UNREADABLE` wording says "owner's" on the driver card and licences too.
+### Known gaps
+- No `subject` (OWNER / DRIVER) column: a registration application has owner photos only (ADR-X117). The Blue Book prints no photo, so it has no photo test.
+- The photo box is cropped to the box's own proportion (24:30, 13:16), not 3:4: the card layout is out of scope.
+- `e2e/card-photo.spec.ts` is a smoke check on a demo registration (a portrait-proportioned image is on the printed card, skipped when no printable card exists); the full path (a phone-size photo uploaded by a citizen, card printed) is proved by the backend tests (the wizard save, the print and the PDF image). HEIC is refused (no `pillow-heif`).
+### Bugs
+- Found and fixed: the 3 MB cut, the missing EXIF rotation, the owner lookup after a transfer, and `LOAD_TRUNCATED_IMAGES` hiding truncation. Open: none known.
+### Manual tests (the human)
+1. Upload a 3–6 MB phone photo as the owner photo, take the application to registration, print the card: the face is in the box, upright.
+2. On the VM, `normalise_photos --dry-run`, read the list, then `--apply`.
+3. Re-print one old card with "Re-print (defective card)" as the super administrator: the new PDF has the photo.
+
 ## [Audit X13] — 2026-12-13 — Phase X13 audit (also the independent ★ review of X13.1 and X13.2)
 ### Fixed
 - **X13.5/X13.1 (medium):** `TAG_ALERT_ROLES` did nothing (copied into the payload, read by nobody). New notification audience `TAG_ALERT` (the holders of the roles in the setting); `tag.clone_suspected`, `tag.tamper_open` and `plate.mismatch` use it. Default value unchanged (CRO and police administrator). The test that pinned the old fixed audiences moved to the new rule (ADR-X116).
