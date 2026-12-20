@@ -2,6 +2,10 @@
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
+## [M2.1 check] 2026-12-21
+- **Fixed:** a refused or failed camera on the file-case screen now shows a message; before, nothing happened.
+- **Not yet verified:** `make test-be` in this check.
+
 ## [M2.1] 2026-12-09
 - **Added:** file a case from a profile (offences, police division, place, note, up to three photos), the confirmation sheet and the case numbers; `/mobile/offences/`, `/mobile/cases/preview/`, `/mobile/cases/`; cases and unpaid fines on every profile.
 - **Fixed (M1 audit):** the vehicle profile names the driver's licence number.

@@ -210,6 +210,15 @@ class _FormState extends ConsumerState<_Form> {
                 ),
             ],
           ),
+          if (state.cameraFailure != null) ...[
+            const SizedBox(height: Space.m),
+            AlertBanner(
+              message: state.cameraFailure == 'camera_access_denied'
+                  ? l.caseCameraDenied
+                  : l.cameraError,
+              tone: AlertTone.danger,
+            ),
+          ],
           if (state.error != null) ...[
             const SizedBox(height: Space.m),
             AlertBanner(

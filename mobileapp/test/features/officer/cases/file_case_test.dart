@@ -1,8 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:dscc_erickshaw/features/officer/cases/cases_repository.dart';
 import 'package:dscc_erickshaw/features/officer/cases/file_case_controller.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -167,6 +166,27 @@ void main() {
     await _tap(tester, find.widgetWithText(FilledButton, 'নিশ্চিত করুন'));
 
     expect(find.text('আপনার এলাকার বাইরে'), findsOneWidget);
+    expect(find.text('পরবর্তী'), findsOneWidget);
+  });
+
+  testWidgets('a refused camera is explained and the form stays', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      location: '/o/profile/vehicle/v-1/case',
+      overrides: [
+        serverOverride(_server()),
+        photoTakerProvider.overrideWithValue(
+          () async => throw PlatformException(code: 'camera_access_denied'),
+        ),
+      ],
+    );
+
+    await _tap(tester, find.text('ছবি তুলুন'));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('ছবি তুলতে ক্যামেরার অনুমতি দিন।'), findsOneWidget);
     expect(find.text('পরবর্তী'), findsOneWidget);
   });
 

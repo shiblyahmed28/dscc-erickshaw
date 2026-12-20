@@ -144,6 +144,8 @@ Prompt: `docs/prompts/M2.1-officer-file-case.md`
 - **Left to do (stopped 2026-12-09 at the human's request):** code and targeted tests are done (`pytest apps/mobile` 56 passed, `make mobile-check` 107, `make lint` clean). `make ci` was stopped half way (2111 passed, 1 error) and `make e2e` was not run.
 - **2026-12-10:** `make ci` (backend 3851 passed) and `make e2e` (79 passed) were green on `aece7cb`, which contains M2.1 (`306b7a6`); `make mobile-check` green (107). `/m-check M2.1` closes it.
 - **Open, not from M2.1:** `apps/person/tests/test_services.py::test_permanent_address_may_be_outside_but_present_may_not` failed once in the parallel run with "a plain NID reached the logs or the audit trail"; the file passed alone (27). Cause not established: watch the next full run.
+- **Check, 2026-12-21 (Claude Sonnet 5.5):** code read against the prompt: M2.1-1 to M2.1-5 hold; M2.1-6 code ok, waiting for the phone. Fixed: camera refusal or failure was not caught (test added). `dart format`, `flutter analyze` (no issues) and `flutter test` (108) passed. **Left before closing:** `make test-be` and `make lint` were not run (another session was using the machine).
+- **Open from the check (low):** editing the form after a send timed out but was saved gives a conflict, and filing again from a reopened form would make a second case; no app test for the disabled button, the profile reload or the three-photo limit; amounts sit under each offence and there is one add-photo button (mockup 15 differs).
 - **Manual test:** waiting: M2.1-6 and the prompt's §10 on a phone (the profile warning after filing is covered by a server test).
 
 ### [ ] M2.2 — Officer: home, search, my cases, tasks (Sonnet 5.5)

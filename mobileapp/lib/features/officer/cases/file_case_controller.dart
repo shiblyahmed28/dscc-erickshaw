@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -41,6 +42,7 @@ class FileCaseState {
     this.busy = false,
     this.missing = const {},
     this.error,
+    this.cameraFailure,
   });
 
   final String key;
@@ -53,6 +55,9 @@ class FileCaseState {
   final Set<String> missing;
   final ApiError? error;
 
+  /// The camera plugin's code when the last photo could not be taken.
+  final String? cameraFailure;
+
   FileCaseState copyWith({
     Set<String>? codes,
     String? divisionId,
@@ -60,6 +65,7 @@ class FileCaseState {
     bool? busy,
     Set<String>? missing,
     ApiError? error,
+    String? cameraFailure,
   }) => FileCaseState(
     key: key,
     codes: codes ?? this.codes,
@@ -69,6 +75,7 @@ class FileCaseState {
     missing: missing ?? this.missing,
     // an error lasts until the next change
     error: error,
+    cameraFailure: cameraFailure,
   );
 }
 
@@ -95,7 +102,13 @@ class FileCaseController extends Notifier<FileCaseState> {
 
   Future<void> addPhoto() async {
     if (state.photos.length >= maxCasePhotos) return;
-    final photo = await ref.read(photoTakerProvider)();
+    final CasePhoto? photo;
+    try {
+      photo = await ref.read(photoTakerProvider)();
+    } on PlatformException catch (e) {
+      if (ref.mounted) state = state.copyWith(cameraFailure: e.code);
+      return;
+    }
     if (photo == null || !ref.mounted) return;
     state = state.copyWith(photos: [...state.photos, photo]);
   }

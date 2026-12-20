@@ -82,6 +82,7 @@
   "notOurQr": "This is not a QR code of this system.",
   "looking": "Looking it up…",
   "cameraDenied": "Allow the camera to scan QR codes.",
+  "caseCameraDenied": "Allow the camera to take photos.",
   "cameraError": "The camera did not start.",
   "openAppSettings": "Open app settings",
   "profileVehicle": "Vehicle",

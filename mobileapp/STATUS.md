@@ -9,7 +9,7 @@
 | Progress | **7 of 17 built** — 6 done and audited (M0.1–M1.3), M2.1 built, not closed; 10 not started (M2.2, M3.1–M4.3, M5.1, M6.1, M7.1) |
 | Last commit | `feat(mobile): officer files a case (gate not finished)` (M2.1) |
 | Starts after | Revision X Phase 9 (tag `revision-X`) |
-| In progress | M2.1: `make ci` and `make e2e` were green on `aece7cb`, which contains it; the check that closes it is left |
+| In progress | M2.1: `make ci` and `make e2e` were green on `aece7cb`, which contains it; `/m-check M2.1` on 2026-12-21 fixed one app bug (Flutter checks green); `make test-be` and `make lint` are left |
 
 ## What works today (checked 2026-12-10: `make mobile-check` green, 107 tests; run on the emulator only)
 
