@@ -1,0 +1,10 @@
+# GAPS — X18
+
+Missing features, unclear rules and decisions for DSCC. Nothing here was changed in the code.
+
+| ID | Found in | What | Options | Recommendation |
+| --- | --- | --- | --- | --- |
+| G-001 | T0 | The X18 brief lists X10.8 (homepage) as not built and out of scope, but it was built on 2026-12-13, and W26 covers the homepage. | (a) test the homepage as built · (b) leave it out | (a), as `TEST_PLAN.md` says |
+| G-002 | T0 | Keycloak refuses brackets and similar signs in a person's name (found as B-002). Officers and citizens type names freely, so a name such as "Karim (Rahim)" may give a general error. **Not tested yet.** | check in T1 (W01, W02) what the user sees, then decide: clear field message, or clean the name sent to Keycloak | decide after T1 |
+| G-003 | T0 | The brief asks for officers in "Zone 1 and Zone 5"; the system has four operating zones (Z1 to Z4). | (a) use Z1 and Z4 · (b) DSCC confirms a fifth zone and its boundary | (a); the QA seed does this |
+| G-004 | T0 | A registration can reach COLLECTED with only the Blue Book: the plate and card are printed on request, and the handover lists only what exists (the demo data has 40 such vehicles). | (a) keep · (b) require the plate and card before handover | ask DSCC; kept as is |

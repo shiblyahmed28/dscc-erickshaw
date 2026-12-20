@@ -1,0 +1,105 @@
+"""X18 §4.7: each integrity check finds its own kind of damage and is quiet otherwise."""
+
+import pytest
+from django.core.management import CommandError, call_command
+
+from apps.core import integrity
+from apps.core.models import File
+from apps.finance import invoices
+from apps.finance.enums import InvoiceKind, InvoiceStatus
+from apps.finance.models import Invoice
+from apps.fleet import services as fleet_services
+from apps.fleet.models import Vehicle, VehicleOwnership
+from apps.fleet.tests.factories import make_person
+
+pytestmark = pytest.mark.django_db
+
+DATA_CHECKS = [name for name in integrity.CHECKS if name != "files"]
+
+
+@pytest.fixture
+def actor(django_user_model):
+    return django_user_model.objects.create_user(
+        "integrity@dscc.local", "pw-12345-test", user_type="STAFF"
+    )
+
+
+def _vehicle(actor, chassis_no, motor_no):
+    call_command("seed_rules", verbosity=0)
+    return fleet_services.create_vehicle(
+        actor=actor,
+        owner_person_id=make_person(actor).pk,
+        chassis_no=chassis_no,
+        motor_no=motor_no,
+        passenger_capacity=4,
+    )
+
+
+def test_an_empty_database_is_clean():
+    assert integrity.run(DATA_CHECKS) == {name: [] for name in DATA_CHECKS}
+
+
+def test_a_registered_vehicle_with_no_owner_is_found(actor):
+    vehicle = _vehicle(actor, "INTA001", "INTM001")
+    Vehicle.objects.filter(pk=vehicle.pk).update(status="REGISTERED")
+    assert integrity.run(["vehicle-owner"])["vehicle-owner"] == []
+    VehicleOwnership.objects.filter(vehicle=vehicle).delete()
+    assert integrity.run(["vehicle-owner"])["vehicle-owner"] == [
+        f"vehicle {vehicle.pk} has no current owner"
+    ]
+
+
+def test_a_paid_invoice_nobody_paid_is_found(actor, settings):
+    call_command("seed_fees", verbosity=0)
+    invoice = invoices.create_invoice(actor=actor, kind=InvoiceKind.MANUAL, lines=[("FITNESS", 1)])
+    assert integrity.run(["invoice-paid"])["invoice-paid"] == []
+    Invoice.objects.filter(pk=invoice.pk).update(
+        status=InvoiceStatus.PAID, paid_total=invoice.total
+    )
+    (finding,) = integrity.run(["invoice-paid"])["invoice-paid"]
+    assert invoice.invoice_no in finding
+
+
+def test_a_handover_of_an_unprinted_plate_is_found(monkeypatch):
+    rows = [("r1", "DSCC-ER-1", ["PLATE", "BLUE_BOOK"])]
+
+    class Query:
+        def __init__(self, data):
+            self.data = data
+
+        def filter(self, **kwargs):
+            return self
+
+        def values_list(self, *fields, **kwargs):
+            return self.data
+
+    monkeypatch.setattr(integrity.DocumentPrint, "objects", Query([]))
+    monkeypatch.setattr(integrity.BlueBook, "objects", Query(["r1"]))
+    monkeypatch.setattr(integrity.DocumentHandover, "objects", Query(rows))
+    assert integrity.run(["print-record"])["print-record"] == [
+        "registration DSCC-ER-1: PLATE was handed over with no record of it"
+    ]
+
+
+def test_files_and_objects_must_match(monkeypatch, settings):
+    File.objects.create(
+        bucket=settings.S3_BUCKET,
+        object_key="t/kept.pdf",
+        original_name="a.pdf",
+        mime_type="application/pdf",
+        size_bytes=1,
+        sha256="0" * 64,
+        purpose="VEHICLE_PHOTO",
+    )
+    monkeypatch.setattr(integrity, "_stored_keys", lambda: {"t/stray.pdf"})
+    assert integrity.run(["files"])["files"] == [
+        "file row without an object: t/kept.pdf",
+        "object without a file row: t/stray.pdf",
+    ]
+
+
+def test_the_command_fails_when_something_is_broken(actor, monkeypatch, capsys):
+    monkeypatch.setitem(integrity.CHECKS, "quota", lambda: ["model licence X is wrong"])
+    with pytest.raises(CommandError, match="1 finding"):
+        call_command("check_integrity", only=["quota"])
+    assert "model licence X is wrong" in capsys.readouterr().out

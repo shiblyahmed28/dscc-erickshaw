@@ -1,0 +1,20 @@
+# X18: the QA stack (`make qa-up`). Used on top of docker-compose.yml with the project `dscc-qa`
+# and `.env.qa`, never on its own. The base file names its network outright, so without this the
+# QA services would join the development network and answer to the same names (db, backend).
+x-qa-env: &qa-env
+  # seed_qa runs only where this is set
+  QA_STACK: "1"
+  QA_TOTP_SECRET: ${QA_TOTP_SECRET:-}
+  DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:-}
+
+services:
+  backend:
+    environment: *qa-env
+  demo-seed:
+    environment:
+      # not ./backups: a QA run must not overwrite the development demo sheet
+      DEMO_SHEET_DIR: /tmp
+
+networks:
+  dscc_net:
+    name: dscc-qa_net

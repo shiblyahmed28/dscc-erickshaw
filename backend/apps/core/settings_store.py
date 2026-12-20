@@ -15,7 +15,7 @@ from datetime import date
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from . import settings_registry, versioning
@@ -27,19 +27,23 @@ def _day(on: date | None) -> date:
     return on or timezone.localdate()
 
 
-def row(code: str, on: date | None = None) -> Setting | None:
+def _in_force(code: str, on: date | None) -> QuerySet[Setting]:
     day = _day(on)
     return (
         Setting.objects.filter(code=code, effective_from__lte=day)
         .filter(Q(effective_to__isnull=True) | Q(effective_to__gt=day))
-        .select_related("updated_by")
         .order_by("-effective_from")
-        .first()
     )
 
 
+def row(code: str, on: date | None = None) -> Setting | None:
+    return _in_force(code, on).select_related("updated_by").first()
+
+
 def get_value(code: str, on: date | None = None, default: Any = None) -> Any:
-    found = row(code, on)
+    # no join to the user table: data migrations read settings while that table is still being
+    # built, and a from-zero migrate failed on its newer columns (X18 B-001)
+    found = _in_force(code, on).first()
     if found is not None:
         return found.value
     definition = settings_registry.get_def(code)

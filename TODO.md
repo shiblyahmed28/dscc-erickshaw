@@ -516,6 +516,14 @@ Track A (web): X10.7 → close X10 → **X14 → X12 → X13** → optional X10.
 
 ---
 
+### X18 Full system test (`docs/prompts/X18-full-system-test.md`; progress `docs/test/PROGRESS.md`)
+
+- [~] **T0** QA stack, QA seed, `check_integrity`, test documents. Left: browser suite on QA (not run), `make ci` as one command (not run).
+- [ ] T1–T9
+- Bugs: B-001 (from-zero `migrate` failed) fixed · B-002 (dev user name refused by Keycloak) fixed · B-003 (test depended on env) fixed.
+- Gaps for the human: G-002 to G-004 (`docs/test/GAPS.md`).
+- Manual tests: none yet.
+
 ## ⚑ HANDOVER — 2026-12-06, second session (the human may resume later)
 
 The human asked for a TODO.md update and a commit **before postponing the work**. This is the

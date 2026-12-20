@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# X18: the isolated QA stack. Everything here runs in the Compose project `dscc-qa`, with its own
+# `.env.qa`, ports (+200), network and volumes. It never reads `.env` and never touches `dscc`.
+#
+#   qa.sh env              write .env.qa if it is missing (fresh secrets, never printed)
+#   qa.sh up               start the stack, wait until healthy, create the e2e logins
+#   qa.sh seed             the demo set, then the QA seed (both safe to run again)
+#   qa.sh run <target...>  run Makefile targets against the QA stack (qa.sh run ci)
+#   qa.sh compose <args>   docker compose against the QA stack
+#   qa.sh down             stop it (the data stays)
+#   qa.sh reset            delete the QA volumes and start again (asks; QA_YES=1 skips the question)
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+readonly PROJECT=dscc-qa
+readonly ENV_FILE=.env.qa
+
+# Docker Compose reads these, so every `docker compose` below (Makefile targets too) is the QA one.
+export COMPOSE_PROJECT_NAME="$PROJECT"
+export COMPOSE_ENV_FILES="$ENV_FILE"
+export COMPOSE_FILE="docker-compose.yml:docker-compose.qa.yml"
+export COMPOSE_PROFILES="backend,frontend"
+# a port or address already exported in this shell would win over .env.qa
+unset CITIZEN_PORT OFFICER_PORT KEYCLOAK_HOST_PORT NIDMOCK_PORT MAILPIT_UI_PORT \
+  MINIO_CONSOLE_PORT MINIO_API_PORT DB_HOST_PORT PUBLIC_BASE_URL CITIZEN_BASE_URL \
+  OFFICER_BASE_URL KEYCLOAK_PUBLIC_URL NIDMOCK_PUBLIC_URL S3_PUBLIC_ENDPOINT
+
+secret() { openssl rand -hex "${1:-24}"; }
+# meets the password policy: upper, lower, digit, 12+ characters
+password() { printf 'Qa1-%s' "$(openssl rand -hex 10)"; }
+
+set_var() { # key value
+  local tmp
+  tmp="$(mktemp)"
+  awk -v k="$1" -v v="$2" -F= '
+    $1 == k || $1 == "# " k { if (!done) { print k "=" v; done = 1 }; next }
+    { print }
+    END { if (!done) print k "=" v }' "$ENV_FILE" >"$tmp"
+  cat "$tmp" >"$ENV_FILE"
+  rm -f "$tmp"
+}
+
+make_env() {
+  [ -f "$ENV_FILE" ] && return 0
+  (umask 077 && cp .env.example "$ENV_FILE" && chmod 600 "$ENV_FILE")
+  set_var COMPOSE_PROJECT_NAME "$PROJECT"
+  set_var BIND_HOST 127.0.0.1
+  set_var CITIZEN_PORT 8280
+  set_var OFFICER_PORT 8290
+  set_var KEYCLOAK_HOST_PORT 8281
+  set_var NIDMOCK_PORT 8230
+  set_var MAILPIT_UI_PORT 8225
+  set_var MINIO_CONSOLE_PORT 9201
+  set_var MINIO_API_PORT 9202
+  set_var DB_HOST_PORT 5633
+  local key
+  for key in POSTGRES_PASSWORD KC_DB_PASSWORD KC_BOOTSTRAP_ADMIN_PASSWORD MINIO_ROOT_PASSWORD \
+    S3_SECRET_KEY KEYCLOAK_ADMIN_CLIENT_SECRET DJANGO_SECRET_KEY PII_HASH_PEPPER \
+    NIDMOCK_DB_PASSWORD NATIONAL_NID_PEPPER; do
+    set_var "$key" "$(secret)"
+  done
+  set_var PII_ENCRYPTION_KEY "$(openssl rand -base64 32)"
+  for key in DEV_SEED_PASSWORD DEMO_STAFF_PASSWORD SUPER_ADMIN_PASSWORD; do
+    set_var "$key" "$(password)"
+  done
+  set_var DEMO_KEEP_PASSWORDS true
+  set_var SEED_ADMIN_EMAILS ""
+  # test-only TOTP secret of the QA officers (Keycloak stores these characters as the key)
+  set_var QA_TOTP_SECRET "$(secret 10)"
+  # nothing leaves the machine: SMS to the log, mail to Mailpit, payments to the mock
+  set_var SMS_PROVIDER mock
+  set_var SMS_API_KEY ""
+  set_var EMAIL_MODE mailpit
+  set_var PAYMENT_MODE mock
+  # the browser suites sign up many citizens from one address
+  set_var OTP_MAX_PER_IP_PER_HOUR 500
+  set_var SIGNUP_MAX_PER_IP_PER_HOUR 500
+  echo "qa: wrote $ENV_FILE (git-ignored)"
+}
+
+# refuse to go on if anything resolves to another project (the one guard that matters)
+guard() {
+  local name
+  name="$(docker compose config --format json | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["name"])')"
+  [ "$name" = "$PROJECT" ] || { echo "qa: refused, compose project is '$name', not '$PROJECT'" >&2; exit 1; }
+}
+
+up() {
+  docker compose up -d
+  WAIT_TIMEOUT="${WAIT_TIMEOUT:-900}" bash infra/scripts/wait-healthy.sh
+  # the masters and the administrators are still being written when the services turn healthy
+  docker compose wait seed-admins >/dev/null || {
+    echo "qa: migrate or the masters failed; see: infra/scripts/qa.sh compose logs seed-admins" >&2
+    exit 1
+  }
+  # the node_modules volume starts from whatever image is here, which may predate package.json
+  docker compose exec -T frontend sh -c \
+    'npm ls --depth=0 >/dev/null 2>&1 || npm ci --no-audit --no-fund' >/dev/null
+  docker compose exec -T backend python manage.py seed_dev_users >/dev/null
+  echo "qa: up (citizen http://localhost:8280, officer http://localhost:8290, mail http://localhost:8225)"
+}
+
+cmd="${1:-}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  env) make_env ;;
+  up) make_env; guard; up ;;
+  seed)
+    make_env; guard
+    # --no-deps: the stack is up; Compose would otherwise repeat every one-shot first
+    docker compose --profile demo run --rm --no-deps demo-seed
+    docker compose exec -T backend python manage.py seed_qa
+    ;;
+  run)
+    make_env; guard
+    [ $# -gt 0 ] || { echo "usage: qa.sh run <make target...>" >&2; exit 2; }
+    make --no-print-directory "$@"
+    ;;
+  compose) make_env; guard; docker compose "$@" ;;
+  down) make_env; guard; docker compose --profile demo --profile e2e down ;;
+  reset)
+    make_env; guard
+    if [ "${QA_YES:-}" != 1 ]; then
+      read -r -p "This DELETES every volume of the project $PROJECT (never of 'dscc'). Type 'yes': " answer
+      [ "$answer" = yes ] || { echo "qa: aborted"; exit 1; }
+    fi
+    docker compose --profile demo --profile e2e down -v
+    up
+    ;;
+  *) sed -n '2,13p' "$0"; exit 2 ;;
+esac

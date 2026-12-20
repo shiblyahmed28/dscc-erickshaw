@@ -1,0 +1,87 @@
+# TRACE_MATRIX — X18
+
+One row per workflow and per business-rule section. (a) API test · (b) browser E2E · (c) exploratory session.
+A cell is ✅ only when a named test or note proves it in X18 (§0 rule 7). `—` = not yet checked. The "Existing tests to start from" column lists files by name only; **nobody has verified in X18 what they cover**.
+
+## Workflows
+
+| ID | Workflow | (a) | (b) | (c) | Stage | Existing tests to start from |
+| --- | --- | --- | --- | --- | --- | --- |
+| W01 | Super admin creates officers, assigns roles and zones, resets a password, disables a user; officer first sign-in with TOTP enrolment | — | — | — | T1 | apps/iam/tests; e2e auth-staff, auth-totp |
+| W02 | Citizen sign-up by SMS code and by e-mail code; sign-in; forgot password; profile edit; super admin changes a citizen's mobile, e-mail or password (X9.3) | — | — | — | T1 | apps/citizen/tests; e2e auth-citizen, citizen-accounts |
+| W03 | RBAC: every built-in role | — | — | — | T2 | apps/iam/tests; e2e rbac |
+| W04 | Custom roles: create, edit, narrow and widen permissions, zone limits, delete; a user with two roles | — | — | — | T2 | e2e rbac-custom-role |
+| W05 | Notifications: every event in the notification catalogue | — | — | — | T5 | apps/notify/tests; e2e notifications |
+| W06 | Committee set-up, membership, voting, chair decision, minutes PDF | — | — | — | T3 | apps/licensing/tests; e2e licensing |
+| W07 | Manufacturer licence: apply → document vote → factory visit → decision → fee → licence | — | — | — | T3 | apps/manufacturing/tests; e2e manufacturer |
+| W08 | Model licence and quota: model approval, quota, quota increase request | — | — | — | T3 | apps/manufacturing/tests |
+| W09 | Chassis: entry one by one and by CSV import, components, chip writing (X13), sale record, sale code to the buyer | — | — | — | T3 | apps/fleet/tests, apps/tags/tests; e2e chassis-chip |
+| W10 | Chassis protection (X16): every switch on and off, "turn all off", unknown chassis allowed and not allowed, the flag through verification, inspection and approval, the add-to-master decision | — | — | — | T3 | apps/fleet/tests; e2e chassis-protection, chassis-switches |
+| W11 | E-rickshaw registration online, from sign-up to collection: form, NID check, documents, application fee, verification (pass and return), fitness fee, inspection booking, police inspection with chip and plate check (X13), countersign by a second officer, approval, registration fee, card, Blue Book and plate printed (owner photo present, X17), collection | — | — | — | T4 | apps/workflow/tests; e2e workflows/, citizen-apply, fitness |
+| W12 | Counter registration: NID lookup (known and new person), scan, desk payment, receipt, day close, then the same queue as online | — | — | — | T4 | apps/workflow/tests, apps/finance/tests; e2e counter-payments, channels |
+| W13 | NID: verified, not found, data mismatch, per-NID limit in "refuse" and "flag" modes | — | — | — | T4 | apps/person/tests; e2e person |
+| W14 | Payments: online mock success, failure, cancel, duplicate callback, late callback, amount tampering; counter payment; refund with a second approver; reconciliation; Mushak 6.3; receipts and their public QR check | — | — | — | T4 | apps/finance/tests; e2e payments, billing, receipt-page |
+| W15 | Police fitness: slot set-up, booking and re-booking, checklist templates, inspection pass and fail, re-inspection, countersign, the same officer cannot countersign | — | — | — | T4 | apps/compliance/tests, apps/police/tests; e2e fitness |
+| W16 | Approvals and appeals: approve, reject with letter, appeal, appeal decision | — | — | — | T4 | apps/workflow/tests; e2e approvals, appeals |
+| W17 | After registration: renewal, ownership transfer, duplicate plate (old tag revoked, X13), cancellation | — | — | — | T5 | apps/workflow/tests; e2e fitness-renewal |
+| W18 | Driving licence: learner fee, permit, written, oral and practical marks, fail and retake, licence with QR | — | — | — | T5 | apps/driving/tests; e2e driving-exam |
+| W19 | Garage and charging licence: apply, verify, site visit checklist, decision, fee, licence, shown on the map | — | — | — | T5 | apps/garage/tests; e2e garage |
+| W20 | Enforcement: case from a QR scan and from a plate search, accident record, fine invoice, SMS to the owner, payment settles the case, speedometer records | — | — | — | T5 | apps/enforcement/tests; e2e enforcement-qr, accident |
+| W21 | Smart plates and chips (X13) with the tag simulator: SUN message verified, replay refused, counter rollback refused, tamper status, three-way check mismatch raises a case, UHF checkpoint read | — | — | — | T5 | apps/tags/tests; e2e tag-readers |
+| W22 | Assistant (X14): citizen own-data answers, the red-team set, officer lookups with permission and zone | — | — | — | T5 | apps/assistant/tests; e2e assistant |
+| W23 | Dashboards, zone dashboard, map, reports: figures match the seeded data exactly; every report exports to Excel and PDF | — | — | — | T5 | apps/reports/tests, apps/geo/tests; e2e dashboard, map, reports |
+| W24 | Audit log, login events, SMS log | — | — | — | T1 | apps/core/tests, apps/notify/tests; e2e files-audit |
+| W25 | Master settings: every setting saves, versions, audits and takes effect; the appearance editor and the three UI styles (X12), with contrast validation | — | — | — | T1 | apps/core/tests; e2e settings, appearance-editor, ui-style |
+| W26 | Homepage and public pages: services, fees, notices, FAQ, contact, sign-in choice, public QR and receipt verification | — | — | — | T1 | apps/homepage/tests; e2e homepage, homepage-editor |
+| W27 | Every generated PDF: Form-1, card, Blue Book, plate form, receipts, licences, permits, certificates, letters, minutes | — | — | — | T5 | PDF tests in several apps; e2e print-style, card-photo |
+| W28 | Bangla and English on every page | — | — | — | T1 | frontend locale tests; e2e shell |
+
+## Business rules (`docs/BUSINESS_RULES.md`)
+
+| Section | Workflows | Tests that fail if the rule is removed | Status |
+| --- | --- | --- | --- |
+| 1. Gazette → system map | all | — | not checked |
+| 2. Regulatory rule seed (`core_regulatory_rule`) | W14, W25 | — | not checked |
+| 3. Fee seed (`finance_fee_type`, Schedule II) | W14 | — | not checked |
+| 4. State machines | — | — | not checked |
+| 4.1 Application (old flow; **superseded by W §11 from W5.1**) | superseded | — | not checked |
+| 4.2 Registration | W11, W17 | — | not checked |
+| 4.3 Annual cycle | W17 | — | not checked |
+| 4.4 Invoice / payment | W14 | — | not checked |
+| 4.5 Fitness certificate | W15 | — | not checked |
+| 5. Legal eligibility to operate (single definition) | W11, W20 | — | not checked |
+| 6a. Registering without a NID | W12, W13 | — | not checked |
+| 6. Per-NID limit (Rule 4(8)) | W13 | — | not checked |
+| 6b. Per-NID limits of the licences (X2.6) | W13 | — | not checked |
+| 7. Number plate (Schedule III) | W11, W17 | — | not checked |
+| 8. Questions the system must answer (KPI definitions) | W23 | — | not checked |
+| 9. Other rules | all | — | not checked |
+| 10. Revision R rules (design; each applies from the sub-phase that builds it) | history | — | not checked |
+| Licence plate print (R5.2, R-D15, R-D27b, ADR-R-022) | W17, W27 | — | not checked |
+| Registration card print (R5.3, R-D15, R-D19, R-D24, R-D27b) | W27 | — | not checked |
+| Photos and signatures: normalised when attached, read safely when printed (X17, ADR-X117) | W27 | — | not checked |
+| 11. Revision W rules (current; each applies from the sub-phase that builds it) | W11–W17 | — | not checked |
+| 6c. Licences (X3.1, ADR-X31) | W07, W18, W19 | — | not checked |
+| 6d. Licence applications (X3.2, ADR-X32) | W07 | — | not checked |
+| 6d-1. Manufacturer licence application (X5.1, ADR-X41) | W07 | — | not checked |
+| 6d-2. Manufacturer: committee, visit and issue (X5.2, ADR-X42) | W06, W07 | — | not checked |
+| 6d-3. Company renewal, further models, larger quota (X5.3, ADR-X43) | W08 | — | not checked |
+| 6d-4. Chassis protection (X5.4, ADR-X44) | W10 | — | not checked |
+| 6d-4a. The switches (X16, ADR-X118) | W10 | — | not checked |
+| 6d-5. Manufacturer reports (X5.5, ADR-X46) | W23 | — | not checked |
+| 6d-6. Driving licence: the learner permit (X6.1, ADR-X51, ADR-X52) | W18 | — | not checked |
+| 6d-7. Driving licence: the exam (X6.2, ADR-X53) | W18 | — | not checked |
+| 6d-8. Driving licence: the issue and the lifecycle (X6.3, ADR-X54) | W18 | — | not checked |
+| 6d-9. Garage and charging point licence: the application and the verification (X7.1, ADR-X56) | W19 | — | not checked |
+| 6d-10. Garage and charging point licence: the visit, the decision and the licences (X7.2, ADR-X58) | W19 | — | not checked |
+| 6d-11. The garage licences in the registration and on the map (X7.3, ADR-X59) | W11, W19 | — | not checked |
+| 6d-12. Text messages and the one-time code (X8.2, ADR-X64, ADR-X65, ADR-X66) | W02, W05 | — | not checked |
+| 6e. Appointments and scored checklists (X3.3, ADR-X33) | W15, W18, W19 | — | not checked |
+| 6f. Licence committees (X3.4, ADR-X34) | W06 | — | not checked |
+| 6g. Smart plates and chassis chips (X13, ADR-X111 to ADR-X116) | W09, W21 | — | not checked |
+| Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026) | W07, W19 | — | not checked |
+| Manufacturers and chassis (W4.1, W4.2: built, audited) | W09 | — | not checked |
+| Garages and charging stations (W9.1: partly built) | W19 | — | not checked |
+| Driver licence (W9.2: server only) — **RETIRED for new work in X6.3 (ADR-X54)** | W18 (retired path) | — | not checked |
+| Citizen account management (X9.3) | W02 | — | not checked |
+| What the citizen does next (X9.4, ADR-X79) | W11 | — | not checked |

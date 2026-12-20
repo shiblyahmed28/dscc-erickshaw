@@ -5,6 +5,12 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18-T0] 2026-12-21
+
+- Added: isolated QA stack (`make qa-*`), `seed_qa`, `manage.py check_integrity`, `docs/test/`.
+- Bugs fixed: from-zero `migrate` failed at `licensing.0008` (B-001); `seed-dev-users` stopped on a bracketed name (B-002); one env-dependent test (B-003).
+- Gaps: browser suite not run on QA; G-002 to G-004.
+
 ## [P<n.m>] — YYYY-MM-DD — <sub-phase name>
 ### Added
 ### Changed

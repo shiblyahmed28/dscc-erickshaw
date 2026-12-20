@@ -585,7 +585,10 @@ def test_every_admin_write_leaves_an_audit_row(world, django_user_model, kc):
 # ------------------------------------------------------------------ super admin from .env
 
 
-def test_seed_super_admin_creates_and_updates_without_printing_the_password(monkeypatch, kc, rbac):
+def test_seed_super_admin_creates_and_updates_without_printing_the_password(
+    monkeypatch, kc, rbac, settings
+):
+    settings.DEMO_KEEP_PASSWORDS = False  # an install may set it in .env (X18 B-003)
     secret = "Sup3r-Secret-Pass!"
     monkeypatch.setenv("SUPER_ADMIN_EMAIL", "Boss@Example.com")
     monkeypatch.setenv("SUPER_ADMIN_PASSWORD", secret)
