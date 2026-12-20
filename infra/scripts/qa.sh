@@ -85,6 +85,17 @@ guard() {
   [ "$name" = "$PROJECT" ] || { echo "qa: refused, compose project is '$name', not '$PROJECT'" >&2; exit 1; }
 }
 
+# the browser suites use one officer who inspects and countersigns (frontend/e2e/README.md). Turn
+# the setting off again (value=False) before the tests of W15, which check the two-officer rule.
+e2e_setting() {
+  docker compose exec -T backend python manage.py shell -c '
+from django.conf import settings
+assert settings.DEBUG
+from apps.core import settings_services
+settings_services.change_setting(actor=None, key="COUNTERSIGN_SAME_OFFICER_ALLOWED", value=True,
+    effective_from=None, reason="QA e2e: one test officer inspects and countersigns", dry_run=False)' >/dev/null
+}
+
 up() {
   docker compose up -d
   WAIT_TIMEOUT="${WAIT_TIMEOUT:-900}" bash infra/scripts/wait-healthy.sh
@@ -97,6 +108,7 @@ up() {
   docker compose exec -T frontend sh -c \
     'npm ls --depth=0 >/dev/null 2>&1 || npm ci --no-audit --no-fund' >/dev/null
   docker compose exec -T backend python manage.py seed_dev_users >/dev/null
+  e2e_setting
   echo "qa: up (citizen http://localhost:8280, officer http://localhost:8290, mail http://localhost:8225)"
 }
 
@@ -116,6 +128,7 @@ case "$cmd" in
     [ $# -gt 0 ] || { echo "usage: qa.sh run <make target...>" >&2; exit 2; }
     make --no-print-directory "$@"
     ;;
+  e2e-setting) make_env; guard; e2e_setting ;;
   compose) make_env; guard; docker compose "$@" ;;
   down) make_env; guard; docker compose --profile demo --profile e2e down ;;
   reset)

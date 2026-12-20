@@ -9,7 +9,7 @@ Entry template:
 
 - Added: isolated QA stack (`make qa-*`), `seed_qa`, `manage.py check_integrity`, `docs/test/`.
 - Bugs fixed: from-zero `migrate` failed at `licensing.0008` (B-001); `seed-dev-users` stopped on a bracketed name (B-002); one env-dependent test (B-003).
-- Gaps: browser suite not run on QA; G-002 to G-004.
+- Browser suite on QA: 90 passed first run; the 13 that did not pass were rerun, 16 passed, 1 left (B-006). Open: B-004, B-006. Gaps G-002 to G-004.
 
 ## [P<n.m>] — YYYY-MM-DD — <sub-phase name>
 ### Added

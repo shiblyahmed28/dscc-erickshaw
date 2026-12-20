@@ -518,9 +518,9 @@ Track A (web): X10.7 → close X10 → **X14 → X12 → X13** → optional X10.
 
 ### X18 Full system test (`docs/prompts/X18-full-system-test.md`; progress `docs/test/PROGRESS.md`)
 
-- [~] **T0** QA stack, QA seed, `check_integrity`, test documents. Left: browser suite on QA (not run), `make ci` as one command (not run).
+- [x] **T0** QA stack, QA seed, `check_integrity`, test documents, suites run (2026-12-21). Open: B-004, B-006 (both S4). Next: T1 (Sonnet).
 - [ ] T1–T9
-- Bugs: B-001 (from-zero `migrate` failed) fixed · B-002 (dev user name refused by Keycloak) fixed · B-003 (test depended on env) fixed.
+- Bugs: B-001 (from-zero `migrate` failed) fixed · B-002 (dev user name refused by Keycloak) fixed · B-003 (test depended on env) fixed · B-004 (backend tests leave files in the bucket) open · B-005 (e2e setting) fixed · B-006 (licensing spec vs demo data) open.
 - Gaps for the human: G-002 to G-004 (`docs/test/GAPS.md`).
 - Manual tests: none yet.
 
