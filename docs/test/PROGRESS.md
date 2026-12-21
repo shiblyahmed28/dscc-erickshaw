@@ -4,7 +4,8 @@
 | --- | --- | --- | --- | --- |
 | T0 | [x] | 2026-12-21 | Sonnet 5.5, Opus 5.5 | `Refs: X18-T0` |
 | T1 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T1` |
-| T2–T9 | [ ] | | | |
+| T2 | [x] | 2026-12-21 | Sonnet 5.5 (listed Opus) | `Refs: X18-T2` |
+| T3–T9 | [ ] | | | |
 
 ## T0 done
 QA stack (`make qa-*`), `seed_qa`, `check_integrity` (clean on the seeded QA data), `TEST_PLAN.md`, `TRACE_MATRIX.md` skeleton, `BUGS.md`, `GAPS.md`.
@@ -18,3 +19,6 @@ Open bugs at the end of T0: B-004 (S4), B-006 (S4). No S1 or S2 open.
 
 ## T1 done
 New tests: `core/tests/test_x18_settings_sweep.py` (331 cases: 304 passed, 27 skipped for settings with no second valid value), `iam/tests/test_x18_w01_w24.py` (3), `frontend/src/locales/localeParity.test.ts` (68). Browser: auth-staff, auth-totp, auth-citizen, citizen-accounts, files-audit, settings, appearance-editor, ui-style, homepage, homepage-editor, shell: 40 passed. No new bug found. Not run: exploratory sessions (need a person at a browser), SMS log check, public QR and receipt check, the full audit-row sweep of W03–W23.
+
+## T2 done
+`RBAC_MATRIX.md` and `rbac_matrix.csv` (9,646 rows): 371 GET routes, 302 behind a permission, 24 built-in roles, a citizen and nobody: 0 leaks, 0 server errors, 0 unexplained refusals. B-007 (S3) found and fixed. New tests: custom roles (4), refund two-person rules (2), matrix (1). Suites rerun: citizen, iam, finance, w63: 922 passed, 4 skipped. Not run: the UI menu per role, writes (POST/PUT/DELETE) per role, the object-level checks, the two seeded custom roles in the generator (only the built-in ones; the custom-role behaviour is in `test_x18_custom_roles.py`).

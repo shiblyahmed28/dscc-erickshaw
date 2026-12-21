@@ -1,6 +1,7 @@
 """Citizen-facing API (``/api/v1/citizen/``): citizen tokens only, and every object lookup goes
 through ``selectors`` so another citizen's data is a 404 (docs/SECURITY.md §3)."""
 
+import uuid
 from typing import Any, cast
 
 from django.conf import settings
@@ -871,6 +872,10 @@ class VehicleFitnessRenewalView(_CitizenView):
     def _registration(self, request: Request, pk: str) -> Any:
         from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 
+        try:
+            uuid.UUID(pk)
+        except ValueError:  # X18 B-007: not an id at all: the same 404 as a vehicle not theirs
+            raise NotFound() from None
         vehicle = selectors.my_vehicles(_user(request)).filter(pk=pk).first()
         reg = (
             vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()

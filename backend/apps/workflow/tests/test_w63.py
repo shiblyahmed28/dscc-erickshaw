@@ -418,3 +418,11 @@ def test_the_officer_screens_open_for_a_renewal(issued, person):
         )
         tracker = c.get(f"/api/v1/workflow/applications/{app.pk}/")
         assert tracker.status_code in (200, 403)
+
+
+def test_a_malformed_vehicle_id_is_a_neutral_404_not_a_server_error(owner_client):
+    """X18 B-007: ``vehicles/not-an-id/fitness-renewal/`` used to answer 500 (a bad UUID reached
+    the database lookup); a citizen gets the same 404 as for any vehicle that is not theirs."""
+    url = "/api/v1/citizen/vehicles/not-an-id/fitness-renewal/"
+    assert owner_client.get(url).status_code == 404
+    assert owner_client.post(url).status_code == 404
