@@ -58,6 +58,7 @@ MIDDLEWARE = [
     "apps.core.middleware.RequestIdMiddleware",
     "apps.core.audit.AuditContextMiddleware",
     "apps.core.nid_guard.NidInQueryMiddleware",
+    "apps.core.input_guard.NulByteGuardMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

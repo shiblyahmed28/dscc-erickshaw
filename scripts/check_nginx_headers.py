@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""X18-T6: the production nginx config keeps its security headers and stays closed.
+
+Reads ``infra/nginx/nginx.prod.conf.template`` and ``infra/nginx/nginx.conf`` (standard library
+only). Exits 1 with a list of what is missing: the three headers on both servers, a policy for the
+homepage, no wildcard CORS and no version banner."""
+
+import re
+import sys
+from pathlib import Path
+
+NGINX = Path(__file__).resolve().parent.parent / "infra" / "nginx"
+
+
+def main() -> int:
+    prod = (NGINX / "nginx.prod.conf.template").read_text(encoding="utf-8")
+    base = (NGINX / "nginx.conf").read_text(encoding="utf-8")
+    home = (NGINX / "homepage_headers.conf").read_text(encoding="utf-8")
+    problems: list[str] = []
+    for header in (
+        "X-Content-Type-Options nosniff",
+        "X-Frame-Options SAMEORIGIN",
+        "Referrer-Policy strict-origin-when-cross-origin",
+    ):
+        if prod.count(header) < 2:
+            problems.append(f"production config: '{header}' is not on both servers")
+    if "Content-Security-Policy" not in home or "default-src 'self'" not in home:
+        problems.append("the homepage lost its Content-Security-Policy")
+    if re.search(r"Access-Control-Allow-Origin\s+\*", prod + base + home):
+        problems.append("a wildcard Access-Control-Allow-Origin is set")
+    if "server_tokens off" not in base:
+        problems.append("server_tokens is not off")
+    for p in problems:
+        print(f"check-nginx-headers: {p}", file=sys.stderr)
+    if not problems:
+        print("check-nginx-headers: ok")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -4,6 +4,7 @@ Raises KeycloakAdminError with a safe message (no tokens, secrets or response bo
 """
 
 import logging
+import re
 from typing import Any
 
 import requests
@@ -14,6 +15,17 @@ logger = logging.getLogger(__name__)
 
 TIMEOUT = 5
 TOKEN_CACHE_KEY = "keycloak:admin-token"  # noqa: S105 (cache key name, not a secret)
+
+
+# Keycloak 26 refuses a first or last name with these signs (400, found by X18 G-002 against the
+# real server: brackets, slash, ampersand, angle brackets) or over 255 characters.
+_NAME_FORBIDDEN = re.compile(r"[<>&\"$%!#?§;*~/\\|^=\[\]{}()\x00-\x1f\x7f]")
+
+
+def clean_name(value: str) -> str:
+    """The name as Keycloak accepts it. Only the copy sent to Keycloak is cleaned; the person's
+    own record keeps the name as typed."""
+    return re.sub(r"\s+", " ", _NAME_FORBIDDEN.sub(" ", value)).strip()[:255]
 
 
 class KeycloakAdminError(Exception):
@@ -129,8 +141,8 @@ def create_user(
         raise KeycloakAdminError("A user needs a username or an email.")
     body: dict[str, Any] = {
         "username": username or email,
-        "firstName": first_name,
-        "lastName": last_name,
+        "firstName": clean_name(first_name),
+        "lastName": clean_name(last_name),
         "enabled": enabled,
         "emailVerified": email_verified,
         "requiredActions": required_actions or [],
@@ -162,9 +174,9 @@ def update_user(
     """Partial update (only the given fields change)."""
     body: dict[str, Any] = {}
     if first_name is not None:
-        body["firstName"] = first_name
+        body["firstName"] = clean_name(first_name)
     if last_name is not None:
-        body["lastName"] = last_name
+        body["lastName"] = clean_name(last_name)
     if enabled is not None:
         body["enabled"] = enabled
     _request("PUT", f"/users/{user_id}", json=body)
@@ -201,7 +213,7 @@ def update_login(
     if email_verified is not None:
         body["emailVerified"] = email_verified
     if first_name is not None:
-        body["firstName"] = first_name
+        body["firstName"] = clean_name(first_name)
     if body:
         _request("PUT", f"/users/{user_id}", json=body)
 

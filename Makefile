@@ -30,7 +30,7 @@ FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: qa-up qa-reset qa-down qa-seed qa-run demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates check-theme check-realm simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
+.PHONY: qa-up qa-reset qa-down qa-seed qa-run demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates check-theme check-realm check-nginx-headers simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e e2e-style lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check \
 	mobile-get mobile-check mobile-run mobile-apk-debug mobile-devices mobile-reverse mobile-logs docs-shots
@@ -241,6 +241,8 @@ check-theme: ## The built-in looks held by the server equal the palettes in toke
 	@$(DC) exec -T backend python manage.py shell -c "import json; from apps.core.theme_tokens import DEFAULTS; print(json.dumps(DEFAULTS))" 2>/dev/null | tail -1 | python3 scripts/check_theme_defaults.py
 check-realm: ## The Keycloak realm file keeps the password policy (X18 G-005)
 	@python3 scripts/check_realm_policy.py
+check-nginx-headers: ## The production nginx config keeps its security headers (X18-T6)
+	@python3 scripts/check_nginx_headers.py
 homepage-check: ## Check the public homepage's links, translation keys and images (H1)
 	@python3 scripts/check_homepage_links.py
 hygiene: compose-check ## pre-commit on all files (whitespace, JSON/YAML, private keys, gitleaks, ruff, prettier, eslint)
@@ -264,6 +266,7 @@ ci-gates: # the gate itself, run through "make ci"
 	@$(MAKE) --no-print-directory check-docs
 	@$(MAKE) --no-print-directory check-theme
 	@$(MAKE) --no-print-directory check-realm
+	@$(MAKE) --no-print-directory check-nginx-headers
 	@$(MAKE) --no-print-directory homepage-check
 	@$(MAKE) --no-print-directory test-be-ci
 	@$(MAKE) --no-print-directory test-fe-ci

@@ -5,6 +5,12 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18-T6] 2026-12-22
+
+- Fixed: Django 5.2.20 (7 CVEs); hostile filter values and ids now give 400 instead of 500 (`core/exceptions.py`, `core/input_guard.py`); names with brackets and similar signs are cleaned before they go to Keycloak (`iam/keycloak_admin.py`).
+- Added: API fuzz loop, OpenAPI coverage test, upload and settings security tests, `make check-nginx-headers`.
+- Gaps: no CSP on the app pages (G-009); ZAP, semgrep, trivy not run (G-010).
+
 ## [X18-T5] 2026-12-21
 
 - Ran W05, W17–W23, W27: 43 browser tests, 1,561 backend tests; added PDF font tests (22 templates). No bug found.

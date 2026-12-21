@@ -1,5 +1,5 @@
 # Pinned exact versions, verified to have Python 3.14 wheels on 2026-11-20 (ADR-018).
-Django==5.2.19
+Django==5.2.20
 djangorestframework==3.18.3
 drf-spectacular==0.30.0
 django-filter==26.2

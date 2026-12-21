@@ -5,6 +5,8 @@ from typing import Any
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import DataError
 from django.http import Http404
 from rest_framework import exceptions as drf
 from rest_framework.response import Response
@@ -94,6 +96,12 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
         exc = drf.NotFound()
     elif isinstance(exc, DjangoPermissionDenied):
         exc = drf.PermissionDenied()
+    elif isinstance(exc, DjangoValidationError | DataError):
+        # X18-T6 (B-011): a value the database cannot take (a bad id or date in a filter, a number
+        # out of range, a NUL byte) is the caller's mistake, not a server fault. The value is not
+        # echoed.
+        logger.warning("Rejected a value the database cannot take: %s", type(exc).__name__)
+        exc = drf.ValidationError({"non_field_errors": ["invalid_value"]})
 
     response = drf_exception_handler(exc, context)
     if response is None:

@@ -8,7 +8,8 @@
 | T3 | [x] | 2026-12-21 | Sonnet 5.5 (listed Opus) | `Refs: X18-T3` |
 | T4 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T4` |
 | T5 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T5` |
-| T6–T9 | [ ] | | | |
+| T6 | [x] | 2026-12-22 | Sonnet 5.5 (Opus listed) | `Refs: X18-T6` |
+| T7–T9 | [ ] | | | |
 
 ## T0 done
 QA stack (`make qa-*`), `seed_qa`, `check_integrity` (clean on the seeded QA data), `TEST_PLAN.md`, `TRACE_MATRIX.md` skeleton, `BUGS.md`, `GAPS.md`.
@@ -37,3 +38,7 @@ Browser: 15 passed (appeals, approvals, billing, citizen-apply, counter-payments
 
 ## T5 done
 Browser: 43 passed (assistant, card-photo, channels, dashboard, driving-exam, garage, geo, map, notifications, person, applications, fleet, profiles, rbac, rbac-custom-role, reports, tag-readers, print-style, auth-guard, auth-lockout, homepage-style, ports, prefix, two-ports). Backend (assistant, driving, enforcement, garage, tags, notify, reports, ops, mobile, geo, manufacturing, homepage): 1,561 passed. New: 3 PDF font tests. **No bug found.** Not done: look at every generated PDF by eye (QR, photo, page size), the dashboard figures against the seed by hand, Excel/PDF export of every report, the SMS log and e-mail wording, exploratory sessions.
+
+## T6 done
+Dependencies: `pip-audit` 7 Django CVEs (B-010, fixed: 5.2.20), `npm audit --omit=dev` 0, `bandit` no real finding (4 medium: table names from models, one-block AES in the tag handshake as the chip spec says, every outbound call has a timeout). Fuzz loop over every `/api/v1/` route and method as super admin and citizen with hostile query strings and bodies: first run 29 server errors (B-011, fixed), now 0 and every error answer has the standard shape (the QR resolve page keeps its documented `{result}` answer). OpenAPI: every route and method is in the schema. Uploads: SVG with script, HTML as a picture, traversal names refused or neutralised. Headers: API and homepage checked on the live stack; CORS gives no `Access-Control-Allow-Origin` to a foreign origin; `make check-nginx-headers` added. Built frontend: no key-like string, no source maps. Keycloak names: probed on the real server (B-012, fixed). Full backend suite: 5,071 passed, 31 skipped.
+Not run: ZAP, semgrep, trivy, schemathesis (not installed, G-010); OTP brute force and session fixation beyond the existing auth-lockout and auth-totp specs; the QA nginx is the dev config, so its headers are thinner than production (the production template is checked by file).

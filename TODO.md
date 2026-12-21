@@ -524,7 +524,8 @@ Track A (web): X10.7 → close X10 → **X14 → X12 → X13** → optional X10.
 - [x] **T3** W06–W10: 256-combination chassis protection sweep, B-006, B-008, B-009 fixed; `manufacturer.spec.ts` still skips on a seeded DB (G-008).
 - [x] **T4** W11–W16: 15 browser tests and 1,348 backend tests passed; NID not in the database, audit log or logs. No new bug.
 - [x] **T5** W05, W17–W23, W27: 43 browser tests and 1,561 backend tests passed; 3 new PDF font tests; no bug. PDFs not inspected by eye (HUMAN_CHECKLIST).
-- [ ] T6–T9 (next: T6, Opus: security and API fuzz)
+- [x] **T6** security and API fuzz: 3 bugs fixed (B-010 Django CVEs, B-011 500s on hostile input, B-012 names with brackets in Keycloak); 5,071 backend tests passed. G-009 (no CSP on the app pages), G-010 (ZAP, semgrep, trivy not run).
+- [ ] T7–T9 (next: T7, Sonnet: concurrency, integrity, accessibility)
 - **Bugs (X18, `docs/test/BUGS.md`):** B-001 to B-009 all fixed. None open.
 - **Decisions waiting for the human / DSCC (nothing in the code was changed for them):**
   - **G-004** — a registration can be COLLECTED with only the Blue Book (plate and card are printed on request; 40 demo vehicles are like this). Keep, or require plate and card before the handover?
