@@ -6,7 +6,8 @@
 | T1 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T1` |
 | T2 | [x] | 2026-12-21 | Sonnet 5.5 (listed Opus) | `Refs: X18-T2` |
 | T3 | [x] | 2026-12-21 | Sonnet 5.5 (listed Opus) | `Refs: X18-T3` |
-| T4–T9 | [ ] | | | |
+| T4 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T4` |
+| T5–T9 | [ ] | | | |
 
 ## T0 done
 QA stack (`make qa-*`), `seed_qa`, `check_integrity` (clean on the seeded QA data), `TEST_PLAN.md`, `TRACE_MATRIX.md` skeleton, `BUGS.md`, `GAPS.md`.
@@ -29,3 +30,6 @@ B-004 fixed (tests use `S3_TEST_BUCKET`; 347 file-writing tests passed and the s
 
 ## T3 done
 New: 256-combination chassis protection sweep (262 tests, all passed), Bangla-digit import test. Fixed: B-006, B-008 (spec hygiene), B-009 (S4, Bangla date in the import). Browser: licensing, chassis-chip, chassis-protection, chassis-switches passed; manufacturer.spec skipped by its own guard (G-008). Suites rerun: fleet, licensing, unknown chassis: 738 passed; integrity clean. Not run: quota increase request, manufacturer licence expiry blocking selection, citizen message timing.
+
+## T4 done
+Browser: 15 passed (appeals, approvals, billing, citizen-apply, counter-payments, fitness-renewal, fitness, forms, payments, receipt-page, accident, enforcement-qr, workflows/*). Backend (finance, person, compliance, workflow, police): 1,348 passed, 4 skipped. NID evidence on the QA stack: columns encrypted, nothing in the audit log or in the backend, worker and nginx logs (details in `TRACE_MATRIX.md` W13). **No new bug found and no new test written**: the registration, payment, fitness and approval rules already have dedicated tests; T4 added the browser evidence, the NID and log check, and the matrix rows. Not done: exploratory sessions, the tamper/duplicate/late-callback cases re-derived by me, a look at the printed documents, payment-gateway failure modes beyond the mock.

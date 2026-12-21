@@ -522,10 +522,20 @@ Track A (web): X10.7 → close X10 → **X14 → X12 → X13** → optional X10.
 - [x] **T1** W01, W02, W24 (users only), W25, W26, W28: new API and locale tests, 40 browser tests green, no new bug. Exploratory sessions not run.
 - [x] **T2** W03, W04: RBAC matrix generated (0 leaks), custom-role and refund two-person tests, B-007 fixed. UI menu per role and writes not run.
 - [x] **T3** W06–W10: 256-combination chassis protection sweep, B-006, B-008, B-009 fixed; `manufacturer.spec.ts` still skips on a seeded DB (G-008).
-- [ ] T4–T9 (next: T4, Sonnet)
-- Bugs: B-001 (from-zero `migrate` failed) fixed · B-002 (dev user name refused by Keycloak) fixed · B-003 (test depended on env) fixed · B-004 (backend tests leave files in the bucket) open · B-005 (e2e setting) fixed · B-006 (licensing spec vs demo data) fixed · B-008, B-009 fixed · B-007 (malformed vehicle id gave 500) fixed.
-- Gaps for the human: G-002 to G-004 (`docs/test/GAPS.md`).
-- Manual tests: none yet.
+- [x] **T4** W11–W16: 15 browser tests and 1,348 backend tests passed; NID not in the database, audit log or logs. No new bug.
+- [ ] T5–T9 (next: T5, Sonnet)
+- **Bugs (X18, `docs/test/BUGS.md`):** B-001 to B-009 all fixed. None open.
+- **Decisions waiting for the human / DSCC (nothing in the code was changed for them):**
+  - **G-004** — a registration can be COLLECTED with only the Blue Book (plate and card are printed on request; 40 demo vehicles are like this). Keep, or require plate and card before the handover?
+  - **G-006** — the X18 brief mentions a second approver for fee/tariff changes; no such step exists. Not wanted, or build one (a business rule)?
+  - **G-001** — X10.8 (homepage) is built although the brief calls it out of scope: tested as built (decided in `TEST_PLAN.md`; tell me if you disagree).
+- **Settled:** **G-003** — there is no Zone 5; the zones are Z1 to Z4 (the human, 2026-12-21). **G-005** — `make check-realm` guards the Keycloak password policy.
+- **Gaps still open:**
+  - **G-002** — what a user sees when Keycloak refuses a name with brackets (not tested; needs a real Keycloak call, T6).
+  - **G-007** — the permission matrix is GET only; manufacturer portals are guarded inside the views, not by a permission code (T6 reviews).
+  - **G-008** — `manufacturer.spec.ts` skips itself on a seeded database (an active manufacturer or model committee); the manufacturer licence flow has no browser run yet.
+- **Not run so far (listed in `docs/test/PROGRESS.md`):** exploratory sessions (a person at a browser), UI menu per role, write routes in the RBAC matrix, object-level checks (citizen A/B, zone, maker), SMS log, public QR and receipt check, quota-increase request, citizen message timing, TOTP sign-in with the QA authenticator, `make ci` as one command.
+- **Manual tests (HUMAN_CHECKLIST, T9):** none yet.
 
 ## ⚑ HANDOVER — 2026-12-06, second session (the human may resume later)
 
