@@ -7,7 +7,8 @@
 | T2 | [x] | 2026-12-21 | Sonnet 5.5 (listed Opus) | `Refs: X18-T2` |
 | T3 | [x] | 2026-12-21 | Sonnet 5.5 (listed Opus) | `Refs: X18-T3` |
 | T4 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T4` |
-| T5–T9 | [ ] | | | |
+| T5 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T5` |
+| T6–T9 | [ ] | | | |
 
 ## T0 done
 QA stack (`make qa-*`), `seed_qa`, `check_integrity` (clean on the seeded QA data), `TEST_PLAN.md`, `TRACE_MATRIX.md` skeleton, `BUGS.md`, `GAPS.md`.
@@ -33,3 +34,6 @@ New: 256-combination chassis protection sweep (262 tests, all passed), Bangla-di
 
 ## T4 done
 Browser: 15 passed (appeals, approvals, billing, citizen-apply, counter-payments, fitness-renewal, fitness, forms, payments, receipt-page, accident, enforcement-qr, workflows/*). Backend (finance, person, compliance, workflow, police): 1,348 passed, 4 skipped. NID evidence on the QA stack: columns encrypted, nothing in the audit log or in the backend, worker and nginx logs (details in `TRACE_MATRIX.md` W13). **No new bug found and no new test written**: the registration, payment, fitness and approval rules already have dedicated tests; T4 added the browser evidence, the NID and log check, and the matrix rows. Not done: exploratory sessions, the tamper/duplicate/late-callback cases re-derived by me, a look at the printed documents, payment-gateway failure modes beyond the mock.
+
+## T5 done
+Browser: 43 passed (assistant, card-photo, channels, dashboard, driving-exam, garage, geo, map, notifications, person, applications, fleet, profiles, rbac, rbac-custom-role, reports, tag-readers, print-style, auth-guard, auth-lockout, homepage-style, ports, prefix, two-ports). Backend (assistant, driving, enforcement, garage, tags, notify, reports, ops, mobile, geo, manufacturing, homepage): 1,561 passed. New: 3 PDF font tests. **No bug found.** Not done: look at every generated PDF by eye (QR, photo, page size), the dashboard figures against the seed by hand, Excel/PDF export of every report, the SMS log and e-mail wording, exploratory sessions.

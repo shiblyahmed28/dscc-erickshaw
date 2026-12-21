@@ -5,6 +5,11 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18-T5] 2026-12-21
+
+- Ran W05, W17–W23, W27: 43 browser tests, 1,561 backend tests; added PDF font tests (22 templates). No bug found.
+- Gaps: PDFs not inspected by eye; report exports and dashboard figures not checked by hand.
+
 ## [X18-T4] 2026-12-21
 
 - Ran W11–W16: 15 browser tests, 1,348 backend tests, NID storage and log check. No bug found; no code changed.
