@@ -7,8 +7,8 @@ A cell is ✅ only when a named test or note proves it in X18 (§0 rule 7). `—
 
 | ID | Workflow | (a) | (b) | (c) | Stage | Existing tests to start from |
 | --- | --- | --- | --- | --- | --- | --- |
-| W01 | Super admin creates officers, assigns roles and zones, resets a password, disables a user; officer first sign-in with TOTP enrolment | — | — | — | T1 | apps/iam/tests; e2e auth-staff, auth-totp |
-| W02 | Citizen sign-up by SMS code and by e-mail code; sign-in; forgot password; profile edit; super admin changes a citizen's mobile, e-mail or password (X9.3) | — | — | — | T1 | apps/citizen/tests; e2e auth-citizen, citizen-accounts |
+| W01 | Super admin creates officers, assigns roles and zones, resets a password, disables a user; officer first sign-in with TOTP enrolment | — | — | — | T1 | apps/iam/tests; e2e auth-staff, auth-totp | API ✅ `test_x18_w01_w24.py` (a token in use refused at once; audit rows; no password in the log) · E2E ✅ auth-staff, auth-totp · exploratory: not run |
+| W02 | Citizen sign-up by SMS code and by e-mail code; sign-in; forgot password; profile edit; super admin changes a citizen's mobile, e-mail or password (X9.3) | — | — | — | T1 | apps/citizen/tests; e2e auth-citizen, citizen-accounts | API ✅ existing `test_citizen_accounts.py`, `test_x82_otp.py` (expiry, attempts, resend, neutral answers) · E2E ✅ auth-citizen, citizen-accounts · exploratory: not run |
 | W03 | RBAC: every built-in role | — | — | — | T2 | apps/iam/tests; e2e rbac |
 | W04 | Custom roles: create, edit, narrow and widen permissions, zone limits, delete; a user with two roles | — | — | — | T2 | e2e rbac-custom-role |
 | W05 | Notifications: every event in the notification catalogue | — | — | — | T5 | apps/notify/tests; e2e notifications |
@@ -30,11 +30,11 @@ A cell is ✅ only when a named test or note proves it in X18 (§0 rule 7). `—
 | W21 | Smart plates and chips (X13) with the tag simulator: SUN message verified, replay refused, counter rollback refused, tamper status, three-way check mismatch raises a case, UHF checkpoint read | — | — | — | T5 | apps/tags/tests; e2e tag-readers |
 | W22 | Assistant (X14): citizen own-data answers, the red-team set, officer lookups with permission and zone | — | — | — | T5 | apps/assistant/tests; e2e assistant |
 | W23 | Dashboards, zone dashboard, map, reports: figures match the seeded data exactly; every report exports to Excel and PDF | — | — | — | T5 | apps/reports/tests, apps/geo/tests; e2e dashboard, map, reports |
-| W24 | Audit log, login events, SMS log | — | — | — | T1 | apps/core/tests, apps/notify/tests; e2e files-audit |
-| W25 | Master settings: every setting saves, versions, audits and takes effect; the appearance editor and the three UI styles (X12), with contrast validation | — | — | — | T1 | apps/core/tests; e2e settings, appearance-editor, ui-style |
-| W26 | Homepage and public pages: services, fees, notices, FAQ, contact, sign-in choice, public QR and receipt verification | — | — | — | T1 | apps/homepage/tests; e2e homepage, homepage-editor |
+| W24 | Audit log, login events, SMS log | — | — | — | T1 | apps/core/tests, apps/notify/tests; e2e files-audit | API ◐ audit rows of W01 (users) only; W03–W23 in their stages · E2E ✅ files-audit · SMS log: not checked |
+| W25 | Master settings: every setting saves, versions, audits and takes effect; the appearance editor and the three UI styles (X12), with contrast validation | — | — | — | T1 | apps/core/tests; e2e settings, appearance-editor, ui-style | API ✅ `test_x18_settings_sweep.py` (each of 331 cases: saves, takes effect, versioned, audited, wrong kind refused, clerk refused) · E2E ✅ settings, appearance-editor, ui-style · exploratory: not run |
+| W26 | Homepage and public pages: services, fees, notices, FAQ, contact, sign-in choice, public QR and receipt verification | — | — | — | T1 | apps/homepage/tests; e2e homepage, homepage-editor | API ✅ existing `test_x108_api.py` · E2E ✅ homepage, homepage-editor · public QR and receipt check: not run here (T5) · exploratory: not run |
 | W27 | Every generated PDF: Form-1, card, Blue Book, plate form, receipts, licences, permits, certificates, letters, minutes | — | — | — | T5 | PDF tests in several apps; e2e print-style, card-photo |
-| W28 | Bangla and English on every page | — | — | — | T1 | frontend locale tests; e2e shell |
+| W28 | Bangla and English on every page | — | — | — | T1 | frontend locale tests; e2e shell | FE ✅ `localeParity.test.ts` (same keys in bn and en, none empty, 500+ literal keys exist) · E2E ✅ shell · Bangla digits and layout: T7 (§4.8) · exploratory: not run |
 
 ## Business rules (`docs/BUSINESS_RULES.md`)
 

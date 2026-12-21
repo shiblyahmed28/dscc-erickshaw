@@ -3,7 +3,8 @@
 | Stage | State | Date | Model | Commit |
 | --- | --- | --- | --- | --- |
 | T0 | [x] | 2026-12-21 | Sonnet 5.5, Opus 5.5 | `Refs: X18-T0` |
-| T1–T9 | [ ] | | | |
+| T1 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T1` |
+| T2–T9 | [ ] | | | |
 
 ## T0 done
 QA stack (`make qa-*`), `seed_qa`, `check_integrity` (clean on the seeded QA data), `TEST_PLAN.md`, `TRACE_MATRIX.md` skeleton, `BUGS.md`, `GAPS.md`.
@@ -14,3 +15,6 @@ Runs on the QA stack: backend 4455 passed, 1 failed (B-003, fixed and rerun alon
 `make e2e` on the QA stack: first run 90 passed, 12 failed, 1 flaky, 2 skipped (8 failed for a missing setup step, B-005); rerun of those 13 specs after the fix: 16 passed, 1 failed (`licensing.spec.ts`, B-006). Not run: `make ci` as one command (every gate except `hygiene` ran separately, all green), a TOTP sign-in with the QA authenticator, applications in RETURNED, REJECTED and APPEALED states (T4 makes them as it needs them).
 
 Open bugs at the end of T0: B-004 (S4), B-006 (S4). No S1 or S2 open.
+
+## T1 done
+New tests: `core/tests/test_x18_settings_sweep.py` (331 cases: 304 passed, 27 skipped for settings with no second valid value), `iam/tests/test_x18_w01_w24.py` (3), `frontend/src/locales/localeParity.test.ts` (68). Browser: auth-staff, auth-totp, auth-citizen, citizen-accounts, files-audit, settings, appearance-editor, ui-style, homepage, homepage-editor, shell: 40 passed. No new bug found. Not run: exploratory sessions (need a person at a browser), SMS log check, public QR and receipt check, the full audit-row sweep of W03–W23.

@@ -5,6 +5,11 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18-T1] 2026-12-21
+
+- Added tests: every master setting through the API; W01 disable at once and audit rows; Bangla/English key parity and existence. 40 browser tests green. No bug found.
+- Gaps: exploratory sessions, SMS log, G-005.
+
 ## [X18-T0] 2026-12-21
 
 - Added: isolated QA stack (`make qa-*`), `seed_qa`, `manage.py check_integrity`, `docs/test/`.
