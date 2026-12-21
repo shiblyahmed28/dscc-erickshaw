@@ -83,6 +83,8 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
   let citizenEmailMade = ''
   let appMade = ''
   const retiredBefore: string[] = []
+  // retiring a committee ends its seats and reactivating it seats nobody (X18 B-008): remember them
+  const seatsBefore = new Map<string, { user_id: string; role: string }[]>()
   try {
     // ---- the committee: one of the MANUFACTURER purpose, with a chair and a member
     const committees = (await apiJson(page, 'GET', '/licensing/committees/')).data as {
@@ -101,6 +103,13 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
         `cannot retire the active committee: ${JSON.stringify(off.data)}`,
       ).toBeLessThan(300)
       retiredBefore.push(String(c.id))
+      seatsBefore.set(
+        String(c.id),
+        ((c.members ?? []) as { user_id: string; role: string }[]).map((m) => ({
+          user_id: m.user_id,
+          role: m.role,
+        })),
+      )
     }
     committeeId = (
       await call<Row>(page, 'POST', '/licensing/committees/', {
@@ -405,6 +414,15 @@ test('the shared engine: an appointment, a scored checklist, a committee decides
       expect(on.status, `cannot reactivate the committee: ${JSON.stringify(on.data)}`).toBeLessThan(
         300,
       )
+      for (const seat of seatsBefore.get(id) ?? []) {
+        const back = await apiJson(page, 'POST', `/licensing/committees/${id}/members/`, {
+          user: seat.user_id,
+          role: seat.role,
+        })
+        expect(back.status, `cannot seat them again: ${JSON.stringify(back.data)}`).toBeLessThan(
+          300,
+        )
+      }
     }
     await revokeRoles(page, me, grants)
     if (citizenEmailMade) await deleteKeycloakUser(await findKeycloakUserId(citizenEmailMade))

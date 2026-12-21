@@ -5,6 +5,12 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18-T3] 2026-12-21
+
+- Added: 256-combination chassis protection sweep; Bangla-digit import test; `qa_close_rounds.py` for the QA stack.
+- Fixed: Bangla digits in the import's date (B-009); licensing spec restores the committee seats (B-008); B-006.
+- Gaps: G-008 (manufacturer.spec skips on a seeded DB).
+
 ## [X18 gap fixes] 2026-12-21
 
 - Fixed B-004: the automated tests use their own bucket when `S3_TEST_BUCKET` is set (QA stack sets it); `minio-init` creates it.

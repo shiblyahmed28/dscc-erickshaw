@@ -108,6 +108,9 @@ def read_rows(file_name: str, content: bytes) -> list[dict[str, Any]]:
     return rows
 
 
+_LATIN_DIGITS = str.maketrans("".join(chr(0x09E6 + n) for n in range(10)), "0123456789")
+
+
 def _decimal(value: Any, problems: list[str], label: str) -> Decimal | None:
     text = _text(value)
     if not text:
@@ -132,7 +135,8 @@ def _date(value: Any, problems: list[str], label: str) -> date | None:
     if not text:
         return None
     try:
-        return date.fromisoformat(text[:10])
+        # X18 B-009: a date typed in Bangla digits is the same date (numbers already read so)
+        return date.fromisoformat(text[:10].translate(_LATIN_DIGITS))
     except ValueError:
         problems.append(f"{label}: use YYYY-MM-DD")
         return None

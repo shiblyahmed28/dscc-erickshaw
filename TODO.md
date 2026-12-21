@@ -521,8 +521,9 @@ Track A (web): X10.7 → close X10 → **X14 → X12 → X13** → optional X10.
 - [x] **T0** QA stack, QA seed, `check_integrity`, test documents, suites run (2026-12-21). Open: B-004, B-006 (both S4). Next: T1 (Sonnet).
 - [x] **T1** W01, W02, W24 (users only), W25, W26, W28: new API and locale tests, 40 browser tests green, no new bug. Exploratory sessions not run.
 - [x] **T2** W03, W04: RBAC matrix generated (0 leaks), custom-role and refund two-person tests, B-007 fixed. UI menu per role and writes not run.
-- [ ] T3–T9 (next: T3, Opus)
-- Bugs: B-001 (from-zero `migrate` failed) fixed · B-002 (dev user name refused by Keycloak) fixed · B-003 (test depended on env) fixed · B-004 (backend tests leave files in the bucket) open · B-005 (e2e setting) fixed · B-006 (licensing spec vs demo data) open · B-007 (malformed vehicle id gave 500) fixed.
+- [x] **T3** W06–W10: 256-combination chassis protection sweep, B-006, B-008, B-009 fixed; `manufacturer.spec.ts` still skips on a seeded DB (G-008).
+- [ ] T4–T9 (next: T4, Sonnet)
+- Bugs: B-001 (from-zero `migrate` failed) fixed · B-002 (dev user name refused by Keycloak) fixed · B-003 (test depended on env) fixed · B-004 (backend tests leave files in the bucket) open · B-005 (e2e setting) fixed · B-006 (licensing spec vs demo data) fixed · B-008, B-009 fixed · B-007 (malformed vehicle id gave 500) fixed.
 - Gaps for the human: G-002 to G-004 (`docs/test/GAPS.md`).
 - Manual tests: none yet.
 

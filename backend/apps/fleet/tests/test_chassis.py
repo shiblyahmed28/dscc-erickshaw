@@ -750,3 +750,30 @@ def test_a_migrated_vehicle_keeps_typed_numbers_and_has_no_chassis_record(actor,
         format="json",
     )
     assert both.status_code == 400
+
+
+def test_bangla_digits_in_a_sheet_read_as_the_same_numbers_and_the_same_chassis(actor, maker):
+    """X18 W09: a sheet typed in Bangla digits means the same numbers: the year, the seats, the
+    battery figures and the date are read, and a chassis number in Bangla digits is the same
+    chassis as the one in Latin digits (a duplicate inside the file)."""
+
+    def bn(text: str) -> str:  # Latin digits written as Bangla digits (U+09E6 to U+09EF)
+        return "".join(chr(0x09E6 + int(c)) if c.isdigit() else c for c in text)
+
+    rows = [
+        row(
+            chassis=bn("BD-1001"),
+            motor=bn("BDM-1001"),
+            year=bn("2026"),
+            seat_capacity=bn("4"),
+            battery_capacity_ah=bn("100"),
+            battery_voltage_v=bn("48"),
+            battery_purchase_date=bn("2026-09-01"),
+            battery_count=bn("1"),
+        ),
+        row(chassis="BD-1001", motor="BDM-1002"),
+    ]
+    report = do_import(actor, rows)
+    by_row = {e["row"]: " ".join(e["problems"]) for e in report.errors}
+    assert 2 not in by_row, f"Bangla digits were refused: {by_row.get(2)}"
+    assert 3 in by_row and "repeated" in by_row[3]

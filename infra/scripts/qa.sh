@@ -99,6 +99,9 @@ assert settings.DEBUG
 from apps.core import settings_services
 settings_services.change_setting(actor=None, key="COUNTERSIGN_SAME_OFFICER_ALLOWED", value=True,
     effective_from=None, reason="QA e2e: one test officer inspects and countersigns", dry_run=False)' >/dev/null
+  # B-006: the demo data leaves a committee round open; the specs that make their own committee
+  # need none (infra/scripts/qa_close_rounds.py decides it through the services)
+  docker compose exec -T backend python manage.py shell <infra/scripts/qa_close_rounds.py
 }
 
 up() {

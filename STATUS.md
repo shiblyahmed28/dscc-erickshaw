@@ -42,7 +42,7 @@ Two tracks take turns on `master`, never both at once.
 
 ## Next to-do (top 3, from TODO.md)
 
-- **X18 (2026-12-21):** stages T0 to T2 done (`docs/test/PROGRESS.md`); next is T3 (W06–W10, chassis protection).
+- **X18 (2026-12-21):** stages T0 to T3 done (`docs/test/PROGRESS.md`); next is T4 (W11–W16: registration, payments, fitness, approvals).
 
 - 1. **Optional:** X15.1…X15.3 (local AI officer assistant), or the mobile app (`/m-where`); X10.8 (homepage) is done. (`/audit-phase X12`, `X13` and `X14` done 2026-12-13.)
 - 2. **Later, when the SMS provider works:** the 8 X10.7 live checks, then close X10 (independent ★ review of X10.1, `/phase-done X10`, `/audit-phase X10`, deploy to the VM).
