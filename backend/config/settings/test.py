@@ -13,6 +13,10 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 
+# X18 B-004: the tests keep their files in a bucket of their own, so they never mix with (or leave
+# objects without a row in) the bucket the running stack uses; conftest.py creates it.
+S3_BUCKET = f"{S3_BUCKET}-test"
+
 # WhiteNoise serves static files in prod only; runserver/staticfiles handle them here.
 MIDDLEWARE = [m for m in MIDDLEWARE if "whitenoise" not in m]
 

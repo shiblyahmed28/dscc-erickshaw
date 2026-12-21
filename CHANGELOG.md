@@ -5,6 +5,12 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18 gap fixes] 2026-12-21
+
+- Fixed B-004: the automated tests use their own bucket when `S3_TEST_BUCKET` is set (QA stack sets it); `minio-init` creates it.
+- Added `make check-realm` (Keycloak password policy), part of `make ci`.
+- Open: B-006 (cause recorded for T3); gaps G-002, G-003, G-004, G-006 need a decision or T6.
+
 ## [X18-T2] 2026-12-21
 
 - Added: generated RBAC matrix test (371 routes, 24 roles), custom-role and refund two-person tests.

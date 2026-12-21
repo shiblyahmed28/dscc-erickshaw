@@ -103,3 +103,13 @@ def test_the_command_fails_when_something_is_broken(actor, monkeypatch, capsys):
     with pytest.raises(CommandError, match="1 finding"):
         call_command("check_integrity", only=["quota"])
     assert "model licence X is wrong" in capsys.readouterr().out
+
+
+def test_the_tests_use_their_own_bucket_when_the_stack_names_one(settings):
+    """X18 B-004: with ``S3_TEST_BUCKET`` set, the suite never writes to the stack's bucket."""
+    import os
+
+    wanted = os.environ.get("S3_TEST_BUCKET")
+    if not wanted:
+        pytest.skip("no S3_TEST_BUCKET: the tests share the bucket (development default)")
+    assert wanted == settings.S3_BUCKET

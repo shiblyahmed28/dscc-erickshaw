@@ -41,7 +41,11 @@ set_var() { # key value
 }
 
 make_env() {
-  [ -f "$ENV_FILE" ] && return 0
+  if [ -f "$ENV_FILE" ]; then
+    # X18 B-004: the automated tests keep their files in a bucket of their own
+    grep -q '^S3_TEST_BUCKET=' "$ENV_FILE" || set_var S3_TEST_BUCKET dscc-er-test
+    return 0
+  fi
   (umask 077 && cp .env.example "$ENV_FILE" && chmod 600 "$ENV_FILE")
   set_var COMPOSE_PROJECT_NAME "$PROJECT"
   set_var BIND_HOST 127.0.0.1
@@ -53,6 +57,7 @@ make_env() {
   set_var MINIO_CONSOLE_PORT 9201
   set_var MINIO_API_PORT 9202
   set_var DB_HOST_PORT 5633
+  set_var S3_TEST_BUCKET dscc-er-test
   local key
   for key in POSTGRES_PASSWORD KC_DB_PASSWORD KC_BOOTSTRAP_ADMIN_PASSWORD MINIO_ROOT_PASSWORD \
     S3_SECRET_KEY KEYCLOAK_ADMIN_CLIENT_SECRET DJANGO_SECRET_KEY PII_HASH_PEPPER \

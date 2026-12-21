@@ -22,3 +22,6 @@ New tests: `core/tests/test_x18_settings_sweep.py` (331 cases: 304 passed, 27 sk
 
 ## T2 done
 `RBAC_MATRIX.md` and `rbac_matrix.csv` (9,646 rows): 371 GET routes, 302 behind a permission, 24 built-in roles, a citizen and nobody: 0 leaks, 0 server errors, 0 unexplained refusals. B-007 (S3) found and fixed. New tests: custom roles (4), refund two-person rules (2), matrix (1). Suites rerun: citizen, iam, finance, w63: 922 passed, 4 skipped. Not run: the UI menu per role, writes (POST/PUT/DELETE) per role, the object-level checks, the two seeded custom roles in the generator (only the built-in ones; the custom-role behaviour is in `test_x18_custom_roles.py`).
+
+## Gap fixes after T2
+B-004 fixed (tests use `S3_TEST_BUCKET`; 347 file-writing tests passed and the stack's bucket stayed clean). G-005 closed (`make check-realm`). B-006 stays open with its cause written down, for T3. Still for you: G-003 (zones), G-004 (collection without plate/card), G-006 (fee second approver). G-002 (Keycloak refuses brackets in names) needs a real Keycloak call: T6.

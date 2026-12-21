@@ -10,12 +10,24 @@ mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >
 mc mb --ignore-existing "local/${S3_BUCKET}"
 mc anonymous set none "local/${S3_BUCKET}"
 
+# Development and QA only: S3_TEST_BUCKET names a second bucket for the automated tests (X18 B-004).
+# Unset (production), nothing extra is created or allowed.
+TEST_BUCKET="${S3_TEST_BUCKET:-}"
+TEST_ARNS=""
+if [ -n "$TEST_BUCKET" ]; then
+  mc mb --ignore-existing "local/${TEST_BUCKET}"
+  mc anonymous set none "local/${TEST_BUCKET}"
+  TEST_ARNS=", \"arn:aws:s3:::${TEST_BUCKET}\""
+  TEST_OBJ=", \"arn:aws:s3:::${TEST_BUCKET}/*\""
+fi
+TEST_OBJ="${TEST_OBJ:-}"
+
 cat > /tmp/policy.json <<POLICY
 {
   "Version": "2012-10-17",
   "Statement": [
-    {"Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetBucketLocation"], "Resource": ["arn:aws:s3:::${S3_BUCKET}"]},
-    {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": ["arn:aws:s3:::${S3_BUCKET}/*"]}
+    {"Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetBucketLocation"], "Resource": ["arn:aws:s3:::${S3_BUCKET}"${TEST_ARNS}]},
+    {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": ["arn:aws:s3:::${S3_BUCKET}/*"${TEST_OBJ}]}
   ]
 }
 POLICY
