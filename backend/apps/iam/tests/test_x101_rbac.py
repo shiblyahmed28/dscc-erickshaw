@@ -37,6 +37,8 @@ PUBLIC = {
     "/api/schema/",
     "/api/v1/health/",
     "/api/v1/health/live/",
+    "/api/v1/core/csp-headers/",  # X18: the public policy, asked for by nginx
+    "/api/v1/core/csp-report/",  # X18: a browser reports a violation
     "/api/v1/public/homepage/",  # the published homepage content (X10.8)
     "/api/v1/public/homepage/media/{media_id}/",  # a published picture or PDF (X10.8)
     "/api/v1/public/application-status/",  # number + mobile, neutral failure, throttled (X10.8)

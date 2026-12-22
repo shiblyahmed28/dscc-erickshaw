@@ -64,6 +64,8 @@ HTTP: 400 validation, 401 unauthenticated, 403 no permission, 404 not found or o
 ### core / iam
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |
+| `/core/csp-headers/` | GET | 204 with `X-CSP-Enforce` / `X-CSP-Report` for nginx `auth_request` (mode: setting `SECURITY_CSP_MODE`), no data | X18 |
+| `/core/csp-report/` | POST | a browser's policy violation, logged (origins only), 204 | X18 |
 | `/health/live/` | GET | process liveness, no dependency checks (`{"status":"ok"}`) | P0.2 |
 | `/health/` | GET | db, redis, s3, keycloak, celery; `ok`/`degraded` → 200, `down` → 503 | P0.2 |
 | `/core/files/` | C | multipart `file` + `purpose` → file metadata (staff only); type by magic bytes, size ≤ `FILE_MAX_MB`; writes an audit row | P1.1 |

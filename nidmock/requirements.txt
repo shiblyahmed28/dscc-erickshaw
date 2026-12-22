@@ -1,5 +1,5 @@
 # The mock NID portal is dev/demo only. Versions match the main backend (ADR-018).
-Django==5.2.19
+Django==5.2.20
 psycopg[binary]==3.3.9
 openpyxl==3.1.5
 et-xmlfile==2.0.0

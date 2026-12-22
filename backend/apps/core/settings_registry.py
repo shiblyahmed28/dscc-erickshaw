@@ -1619,6 +1619,37 @@ _DEFS: list[SettingDef] = [
         help_en="When off, no text message is sent at all (e-mail keeps working).",
     ),
     _d(
+        "SECURITY_CSP_MODE",
+        "SYSTEM",
+        "system",
+        CHOICE,
+        "REPORT_ONLY",
+        "কনটেন্ট সিকিউরিটি পলিসি",
+        "Content Security Policy",
+        help_bn="OFF: কিছুই পাঠানো হয় না। REPORT_ONLY: ব্রাউজার কী আটকাত তা শুধু জানায়, কিছু আটকায় না "
+        "(ডিফল্ট)। ENFORCE: ব্রাউজার নিয়ম ভাঙা কিছু আটকায়। ENFORCE করার আগে কিছুদিন REPORT_ONLY "
+        "চালিয়ে লগে অভিযোগ দেখুন।",
+        help_en="OFF: nothing is sent. REPORT_ONLY: the browser only reports what it would block "
+        "(default). ENFORCE: the browser blocks what breaks the policy. Run REPORT_ONLY "
+        "for a while and read the log before you enforce.",
+        choices=("OFF", "REPORT_ONLY", "ENFORCE"),
+    ),
+    _d(
+        "SMS_SEND_BANGLA",
+        "SYSTEM",
+        "system",
+        BOOL,
+        False,
+        "টেক্সট বার্তা বাংলায়",
+        "Text messages in Bangla",
+        help_bn="চালু করলে, যে প্রাপক বাংলা ভাষা বেছেছেন তাঁকে ঘটনার বাংলা টেক্সট (সেটিংস → বিজ্ঞপ্তি, "
+        "এসএমএস চ্যানেলের বাংলা বার্তা) পাঠানো হয়; বাংলা বার্তা খালি থাকলে ইংরেজি যায়। "
+        "চালুর আগে প্রদানকারীর ইউনিকোড সমর্থন যাচাই করুন; ইউনিকোড বার্তার খরচ বেশি।",
+        help_en="When on, a recipient who chose Bangla gets the event's Bangla text (Settings → "
+        "Notifications, the SMS channel's Bangla message); an empty Bangla message sends English. "
+        "Check the provider's Unicode support first; Unicode messages cost more.",
+    ),
+    _d(
         "SMS_SENDER_NAME",
         "SYSTEM",
         "system",

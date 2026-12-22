@@ -382,3 +382,40 @@ def test_a_text_without_a_reason_is_not_shortened():
         "App {{ application_no }} approved.", {"application_no": "GLA-2026-000001"}, "en", "x"
     )
     assert body == "App GLA-2026-000001 approved."
+
+
+def test_the_bangla_text_goes_only_when_the_administrator_allows_it(world, app, settings):
+    """The human, 2026-12-22: a master setting (``SMS_SEND_BANGLA``, default off) lets the
+    administrator send the Bangla words written for the SMS channel to a recipient who chose
+    Bangla. Off, or with no Bangla words written, the English text goes."""
+    from apps.core import settings_store
+    from apps.notify import services
+    from apps.notify.models import SmsMessage
+
+    call_command("seed_templates", verbosity=0)
+    settings.SMS_PROVIDER = "mock"
+    template = Template.objects.get(event_code="application.approved", channel="SMS")
+    template.body_bn = "আবেদন {{ application_no }} অনুমোদিত"
+    template.save()
+    owner = app.applicant_person
+    owner.email = "owner@example.com"
+    owner.mobile = "+8801712345678"
+    owner.save()
+
+    def _text() -> str:
+        SmsMessage.objects.all().delete()
+        from apps.notify.models import Message
+
+        Message.objects.all().delete()
+        services.handle_event(emit("application.approved", application_id=app.pk).pk)
+        sent = SmsMessage.objects.filter(event_code="application.approved").first()
+        assert sent is not None
+        return sent.text
+
+    assert settings_store.get_value("SMS_SEND_BANGLA") is False
+    assert _text().isascii()  # off: English, as before
+    settings_store.save_current("SMS_SEND_BANGLA", True, group="system")
+    assert not _text().isascii()  # on: the Bangla words
+    template.body_bn = ""
+    template.save()
+    assert _text().isascii()  # no Bangla words written: English again

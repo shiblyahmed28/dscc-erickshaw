@@ -15,7 +15,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import linebreaks
 
-from apps.core import audit, city
+from apps.core import audit, city, settings_store
 from apps.core.enums import AuditAction
 from apps.core.models import EventLog
 from integrations.sms import text as sms_text
@@ -125,6 +125,12 @@ def queue_message(
         # message costs more, so the short text of every event is written in English and the
         # values it uses are read in English too (``licence_kind``, ``recipient_name``).
         lang = "en"
+        if (
+            rec.lang == "bn"
+            and (template.body_bn or "").strip()
+            and settings_store.get_value("SMS_SEND_BANGLA", default=False)
+        ):
+            lang = "bn"  # an administrator allowed Bangla texts (master setting, default off)
     subject_src = template.subject_bn if lang == "bn" else template.subject_en
     body_src = template.body_bn if lang == "bn" else template.body_en
     subject = rendering.render_subject(subject_src or template.subject_bn, values, lang)

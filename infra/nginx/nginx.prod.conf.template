@@ -134,6 +134,7 @@ server {
   }
 
   location ~ ^/(officer|citizen|field)(/|$) {
+    include /etc/nginx/csp_spa.conf;
     root /usr/share/nginx/html;
     add_header Cache-Control "no-cache" always;
     try_files $uri $uri/ /$1/index.html;
@@ -190,6 +191,7 @@ server {
   }
 
   location ~ ^/(officer|field)(/|$) {
+    include /etc/nginx/csp_spa.conf;
     root /usr/share/nginx/html;
     add_header Cache-Control "no-cache" always;
     try_files $uri $uri/ /$1/index.html;

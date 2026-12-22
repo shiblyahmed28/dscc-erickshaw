@@ -2784,3 +2784,7 @@ X14. **Decision:** the citizen assistant and the officer assistant are two engin
 - The defaults live in two places (server `DEFAULTS`, `tokens.css`); `make check-theme` keeps them equal.
 
 **Consequences.** A new token means: a `TokenDef`, a default per style, a CSS variable the components use, and the preview. A new font means: bundled package, loader, entry in `FONTS`.
+
+## ADR-X100 — Partial collection, clock restart, CSP and Bangla SMS (2026-12-22, X18-T7)
+
+The human decided, during X18: (1) a registration may be collected with only the Blue Book and is then partly collected; the plate and card follow in a later handover (`handover.collection()`; one delivered handover per registration is no longer unique). (2) The 30-working-day decision clock stops when a registration-fee payment is reversed and starts again with the next payment, and restarts from the decision day when an appeal is overturned. (3) The Content-Security-Policy of the React apps is written but not enforced by default: the System setting `SECURITY_CSP_MODE` (OFF, REPORT_ONLY, ENFORCE) is read by nginx through `auth_request`; a down backend means no policy. (4) Text messages stay English unless an administrator turns on `SMS_SEND_BANGLA`; the Bangla words are the SMS channel's `body_bn` in Settings → Notifications. (5) No second approver for fee changes. Consequences: `test_w72.py` moved to the new rule on this decision (hard rule 14 is kept: the old test encoded the rule that changed).

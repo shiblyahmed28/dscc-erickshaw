@@ -133,8 +133,10 @@ def open_applications_qs(user: Any, f: Filters) -> QuerySet[Any]:
     """The applications on their way — for **both** chains — each with its **effective deadline**.
 
     X8.1 (ADR-X61): the deadline the report shows is the one the chain really keeps:
-    ``Application.sla_due_on`` for the registration chain and the open task's ``due_on`` for the
-    licence chain, which sets no such column. The task's cached ``sla_state`` is not read: it is
+    ``Application.legal_due_on`` (the 30-working-day decision clock, Rule 4(3)) for the registration
+    chain, ``Application.sla_due_on`` while that clock has not started, and the open task's
+    ``due_on`` for the licence chain, which sets neither column. The task's cached ``sla_state`` is
+    not read: it is
     refreshed by the nightly job, so it can be a day behind the day the report shows.
 
     The registration's own deadline wins when it has one — it is the whole application's clock,
@@ -148,6 +150,7 @@ def open_applications_qs(user: Any, f: Filters) -> QuerySet[Any]:
     )
     return apps.annotate(
         effective_due=Coalesce(
+            "legal_due_on",
             "sla_due_on",
             Subquery(task_due),
             output_field=DateField(),

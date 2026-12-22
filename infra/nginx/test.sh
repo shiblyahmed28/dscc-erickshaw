@@ -21,6 +21,7 @@ docker run --rm -e NGINX_ENVSUBST_FILTER='^WEB_' -e WEB_S3_BUCKET=dscc-er -e WEB
   -v "$PWD/nginx.prod.common.inc.template:/etc/nginx/templates/common.inc.template:ro" \
   -v "$PWD/proxy_params.conf:/etc/nginx/proxy_params.conf:ro" \
   -v "$PWD/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro" \
+  -v "$PWD/csp_spa.conf:/etc/nginx/csp_spa.conf:ro" \
   --entrypoint sh "$IMG" -c '
     apk add -q openssl >/dev/null 2>&1; mkdir -p /etc/nginx/certs
     openssl req -x509 -newkey rsa:2048 -nodes -keyout /etc/nginx/certs/tls.key \
@@ -36,6 +37,7 @@ docker run --rm -e NGINX_ENVSUBST_FILTER='^WEB_' -e WEB_S3_BUCKET=dscc-er -e WEB
   -v "$PWD/nginx.prod.common.inc.template:/etc/nginx/templates/common.inc.template:ro" \
   -v "$PWD/proxy_params.conf:/etc/nginx/proxy_params.conf:ro" \
   -v "$PWD/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro" \
+  -v "$PWD/csp_spa.conf:/etc/nginx/csp_spa.conf:ro" \
   --entrypoint sh "$IMG" -c '
     apk add -q openssl >/dev/null 2>&1; mkdir -p /etc/nginx/certs
     openssl req -x509 -newkey rsa:2048 -nodes -keyout /etc/nginx/certs/tls.key \

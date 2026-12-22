@@ -5,6 +5,17 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18-T7] 2026-12-22
+Races, time, accessibility, browsers, and the human's decisions of 2026-12-22.
+- **Partial collection (G-004):** a registration may be collected with only the Blue Book; `handover.collection()` is NONE, PARTIAL or COMPLETE, a second handover brings the plate and card, a banner in the handover panel says what is still to collect. Migration `fleet.0028` removes the one-delivered-handover-per-registration constraint. `test_w72.py` and `handover.test.tsx` moved to this rule on the human's decision (it was: one handover ends the collection).
+- **30-working-day clock:** stopped when a registration-fee payment is reversed (paying again starts it from that day), restarted from the decision day when an appeal is overturned (`engine.reset_clock`, `engine.restart_clock`). Reports (SLA breaches, pipeline) now read `legal_due_on` first.
+- **CSP (G-009):** System setting `SECURITY_CSP_MODE` (OFF, REPORT_ONLY default, ENFORCE); `core/csp.py`; `/api/v1/core/csp-headers/` for nginx `auth_request`, `/api/v1/core/csp-report/` logs violations; production nginx `csp_spa.conf` with a 204 fallback; `check-nginx-headers` guards it.
+- **Bangla SMS:** System setting `SMS_SEND_BANGLA` (default off): a recipient who chose Bangla gets the SMS channel's Bangla message when it is written; empty falls back to English.
+- **Accessibility (B-013):** menu and chip contrast, tab ARIA, a stray `div` in a `dl`, keyboard focus on scroll boxes, the tags tab list at 360 px.
+- **B-014:** `check_integrity` no longer flags a licence-change application or an expired export file.
+- **Tests:** race tests (3), midnight tests (4), CSP (6), Bangla SMS (1), clock (3), reports (1), integrity (2), handover (3 + 1 frontend); `e2e/a11y.spec.ts`, `e2e/browsers.spec.ts` (Firefox 3 passed, WebKit 1 passed, 2 skipped: G-011); `manufacturer.spec.ts` runs on a seeded database (G-008). semgrep and trivy run (G-010); `nidmock` Django 5.2.20.
+- **Gaps:** G-011, G-012, ZAP and schemathesis not run, manufacturer admin password and e-mail not built. **Manual tests:** read the CSP report log before ENFORCE; check a Bangla SMS on the real gateway before turning `SMS_SEND_BANGLA` on.
+
 ## [X18-T6] 2026-12-22
 
 - Fixed: Django 5.2.20 (7 CVEs); hostile filter values and ids now give 400 instead of 500 (`core/exceptions.py`, `core/input_guard.py`); names with brackets and similar signs are cleaned before they go to Keycloak (`iam/keycloak_admin.py`).

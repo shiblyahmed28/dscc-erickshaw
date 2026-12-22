@@ -9,7 +9,8 @@
 | T4 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T4` |
 | T5 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T5` |
 | T6 | [x] | 2026-12-22 | Sonnet 5.5 (Opus listed) | `Refs: X18-T6` |
-| T7–T9 | [ ] | | | |
+| T7 | [x] | 2026-12-22 | Sonnet 5.5 | `Refs: X18-T7` |
+| T8–T9 | [ ] | | | |
 
 ## T0 done
 QA stack (`make qa-*`), `seed_qa`, `check_integrity` (clean on the seeded QA data), `TEST_PLAN.md`, `TRACE_MATRIX.md` skeleton, `BUGS.md`, `GAPS.md`.
@@ -42,3 +43,6 @@ Browser: 43 passed (assistant, card-photo, channels, dashboard, driving-exam, ga
 ## T6 done
 Dependencies: `pip-audit` 7 Django CVEs (B-010, fixed: 5.2.20), `npm audit --omit=dev` 0, `bandit` no real finding (4 medium: table names from models, one-block AES in the tag handshake as the chip spec says, every outbound call has a timeout). Fuzz loop over every `/api/v1/` route and method as super admin and citizen with hostile query strings and bodies: first run 29 server errors (B-011, fixed), now 0 and every error answer has the standard shape (the QR resolve page keeps its documented `{result}` answer). OpenAPI: every route and method is in the schema. Uploads: SVG with script, HTML as a picture, traversal names refused or neutralised. Headers: API and homepage checked on the live stack; CORS gives no `Access-Control-Allow-Origin` to a foreign origin; `make check-nginx-headers` added. Built frontend: no key-like string, no source maps. Keycloak names: probed on the real server (B-012, fixed). Full backend suite: 5,071 passed, 31 skipped.
 Not run: ZAP, semgrep, trivy, schemathesis (not installed, G-010); OTP brute force and session fixation beyond the existing auth-lockout and auth-totp specs; the QA nginx is the dev config, so its headers are thinner than production (the production template is checked by file).
+
+## T7 done
+Concurrency: 3 new race tests (double submit, two officers on one task, double day-close); the lock-order concern (mock pay against the gateway callback) was already fixed in the code (comment in `citizen/services.mock_pay_form_fee`). Time: 4 midnight tests (`workflow/tests/test_x18_midnight.py`: payment at 23:55, 00:05 and 00:00 Dhaka over a year end; weekend skip). All 22 beat jobs run once on QA: 22 OK. Accessibility: axe over every officer menu page and the public pages in 3 UI styles and the layout at 360, 768, 1280, 1920 px (`e2e/a11y.spec.ts`): B-013 fixed, all passed. Cross-browser (`e2e/browsers.spec.ts`, `E2E_BROWSER=firefox|webkit`): Firefox 3 passed, WebKit 1 passed and 2 skipped (G-011). Keyboard: Tab reaches a control (Firefox first stops on the scrolling side menu). Decisions built: G-004 partial collection, 30-day clock restart (reset after a reversed registration fee, restart after an overturned appeal), reports use `legal_due_on`, G-009 CSP setting and endpoints, Bangla SMS setting (`SMS_SEND_BANGLA`). G-008 and G-010 run. B-014 found and fixed. **Not run:** ZAP, schemathesis, a screen reader, a full keyboard-only walk of every form (only the Tab check), touch devices.

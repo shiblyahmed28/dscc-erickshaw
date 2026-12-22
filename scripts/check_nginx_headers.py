@@ -26,6 +26,11 @@ def main() -> int:
             problems.append(f"production config: '{header}' is not on both servers")
     if "Content-Security-Policy" not in home or "default-src 'self'" not in home:
         problems.append("the homepage lost its Content-Security-Policy")
+    csp = (NGINX / "csp_spa.conf").read_text(encoding="utf-8")
+    if prod.count("include /etc/nginx/csp_spa.conf;") < 2 or "auth_request /_csp;" not in csp:
+        problems.append("the React apps lost their Content-Security-Policy wiring (csp_spa.conf)")
+    if "error_page" not in (NGINX / "nginx.prod.common.inc.template").read_text(encoding="utf-8"):
+        problems.append("the /_csp location has no fallback: a down backend would block the pages")
     if re.search(r"Access-Control-Allow-Origin\s+\*", prod + base + home):
         problems.append("a wildcard Access-Control-Allow-Origin is set")
     if "server_tokens off" not in base:

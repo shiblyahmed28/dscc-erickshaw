@@ -98,6 +98,43 @@ def test_files_and_objects_must_match(monkeypatch, settings):
     ]
 
 
+def test_an_expired_export_file_is_history_not_an_orphan(monkeypatch, settings):
+    """An export's object is removed when its time is over and its file row stays (X18)."""
+    File.objects.create(
+        bucket=settings.S3_BUCKET,
+        object_key="reports/2026/12/gone.bin",
+        original_name="r.xlsx",
+        mime_type="application/octet-stream",
+        size_bytes=1,
+        sha256="1" * 64,
+        purpose="REPORT_EXPORT",
+    )
+    monkeypatch.setattr(integrity, "_stored_keys", lambda: set())
+    assert integrity.run(["files"])["files"] == []
+
+
+def test_a_change_of_an_existing_licence_needs_no_new_licence():
+    """A quota increase for a model is an ISSUED application that changes the licence it names."""
+    from apps.workflow.models import Application
+
+    changed = Application.objects.create(
+        application_no="MDA-T-1",
+        type="MODEL_APPROVAL",
+        state="ISSUED",
+        form_data={"licence": {"kind": "MODEL", "change": "QUOTA_INCREASE"}},
+    )
+    plain = Application.objects.create(
+        application_no="MDA-T-2",
+        type="MODEL_APPROVAL",
+        state="ISSUED",
+        form_data={"licence": {"kind": "MODEL"}},
+    )
+    found = integrity.run(["application-state"])["application-state"]
+    assert any(changed.application_no not in line for line in found) or not found
+    assert not any(changed.application_no in line for line in found)
+    assert any(plain.application_no in line for line in found)
+
+
 def test_the_command_fails_when_something_is_broken(actor, monkeypatch, capsys):
     monkeypatch.setitem(integrity.CHECKS, "quota", lambda: ["model licence X is wrong"])
     with pytest.raises(CommandError, match="1 finding"):

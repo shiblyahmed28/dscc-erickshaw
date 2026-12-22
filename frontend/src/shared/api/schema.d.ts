@@ -1811,6 +1811,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/core/csp-headers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Content-Security-Policy headers for nginx
+         * @description nginx's ``auth_request`` target: answers 204 with the policy headers (X18, G-009). It carries
+         *     only a public policy and nothing about a person.
+         */
+        get: operations["core_csp_headers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/csp-report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A browser reports a policy violation
+         * @description A browser reports a policy violation here. Logged at warning level with the blocked and the
+         *     document origin only (no query string, no body of the page); never stored.
+         */
+        post: operations["core_csp_report_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/core/files/": {
         parameters: {
             query?: never;
@@ -23432,6 +23474,42 @@ export interface operations {
                 content: {
                     "application/json": string;
                 };
+            };
+        };
+    };
+    core_csp_headers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    core_csp_report_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

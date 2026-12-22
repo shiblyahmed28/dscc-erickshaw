@@ -85,3 +85,5 @@ A cell is ✅ only when a named test or note proves it in X18 (§0 rule 7). `—
 | Driver licence (W9.2: server only) — **RETIRED for new work in X6.3 (ADR-X54)** | W18 (retired path) | — | not checked |
 | Citizen account management (X9.3) | W02 | — | not checked |
 | What the citizen does next (X9.4, ADR-X79) | W11 | — | not checked |
+
+T7 additions: W06 partial collection → `workflow/tests/test_w72.py`; W22 clock restart → `test_appeals.py`, `test_w7_audit.py`; W11 reports on `legal_due_on` → `reports/tests/test_x81_licence_applications.py`; W28 CSP → `core/tests/test_x18_csp.py`; W24 Bangla SMS → `notify/tests/test_x82_event_sms.py`; accessibility and browsers → `e2e/a11y.spec.ts`, `e2e/browsers.spec.ts`; midnight → `workflow/tests/test_x18_midnight.py`; races → `workflow/tests/test_x18_concurrency.py`.

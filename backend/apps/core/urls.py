@@ -35,6 +35,8 @@ urlpatterns = [
     ),
     path("core/city/", views.CityView.as_view(), name="core-city"),
     path("core/city/logo/", views.CityLogoView.as_view(), name="core-city-logo"),
+    path("core/csp-headers/", views.CspHeadersView.as_view(), name="core-csp-headers"),
+    path("core/csp-report/", views.CspReportView.as_view(), name="core-csp-report"),
     path("health/live/", views.LiveView.as_view(), name="health-live"),
     path("health/", views.HealthView.as_view(), name="health"),
     path("core/files/", views.FileUploadView.as_view(), name="core-file-upload"),

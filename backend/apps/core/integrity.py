@@ -112,9 +112,14 @@ def finished_applications_incomplete() -> Iterator[str]:
         "application__application_no", "invoice_no"
     ):
         yield f"application {application_no} is finished but invoice {invoice_no} is unpaid"
-    issued = Application.objects.filter(state=ApplicationState.ISSUED).exclude(
-        pk__in=Licence.objects.filter(source_application__isnull=False).values(
-            "source_application_id"
+    # a change of an existing licence (more quota for a model, a renewal) issues no new licence
+    issued = (
+        Application.objects.filter(state=ApplicationState.ISSUED)
+        .exclude(form_data__licence__has_key="change")
+        .exclude(
+            pk__in=Licence.objects.filter(source_application__isnull=False).values(
+                "source_application_id"
+            )
         )
     )
     for number in issued.exclude(type="LICENCE_RENEWAL").values_list("application_no", flat=True):
@@ -164,7 +169,18 @@ def _stored_keys() -> set[str]:
 def orphan_files() -> Iterator[str]:
     """A file row without its object, or an object no file row names."""
     stored = _stored_keys()
-    rows = set(File.objects.filter(bucket=settings.S3_BUCKET).values_list("object_key", flat=True))
+    from apps.reports.models import ReportExport
+
+    # an export file is removed when its time is over; the file row stays as history, with no export
+    # pointing at it any more (``reports.services.purge_expired_exports``): not an orphan
+    purged = File.objects.filter(purpose="REPORT_EXPORT").exclude(
+        pk__in=ReportExport.objects.filter(file__isnull=False).values("file_id")
+    )
+    rows = set(
+        File.objects.filter(bucket=settings.S3_BUCKET)
+        .exclude(pk__in=purged.values("pk"))
+        .values_list("object_key", flat=True)
+    )
     for key in sorted(rows - stored):
         yield f"file row without an object: {key}"
     for key in sorted(stored - rows):

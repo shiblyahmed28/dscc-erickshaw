@@ -1,6 +1,9 @@
 """Core API views: health and the /api/v1/ catch-all 404."""
 
+import json
+import logging
 from typing import Any
+from urllib.parse import urlsplit
 
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -12,7 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import appearance, city, files, health, storage
+from . import appearance, city, csp, files, health, storage
 from .filters import AuditLogFilter
 from .models import AuditLog, File
 from .permissions import HasPermission
@@ -22,6 +25,8 @@ from .serializers import (
     FileSerializer,
     FileUploadSerializer,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class LiveView(APIView):
@@ -33,6 +38,55 @@ class LiveView(APIView):
 
     def get(self, request: Request) -> Response:
         return Response({"status": "ok"})
+
+
+class CspHeadersView(APIView):
+    """nginx's ``auth_request`` target: answers 204 with the policy headers (X18, G-009). It carries
+    only a public policy and nothing about a person."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[Any] = []
+    throttle_classes: list[Any] = []  # nginx asks for every page
+
+    @extend_schema(responses={204: None}, summary="The Content-Security-Policy headers for nginx")
+    def get(self, request: Request) -> Response:
+        response = Response(status=204)
+        for name, value in csp.headers().items():
+            response[name] = value
+        return response
+
+
+class CspReportView(APIView):
+    """A browser reports a policy violation here. Logged at warning level with the blocked and the
+    document origin only (no query string, no body of the page); never stored."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[Any] = []
+    throttle_classes: list[Any] = []
+
+    @extend_schema(
+        request=None, responses={204: None}, summary="A browser reports a policy violation"
+    )
+    def post(self, request: Request) -> Response:
+        raw = request.body[:8192]
+        try:
+            data = json.loads(raw or b"{}")
+        except ValueError:
+            data = {}
+        report = data.get("csp-report") if isinstance(data, dict) else None
+        if isinstance(report, dict):
+
+            def _origin(value: Any) -> str:
+                parts = urlsplit(str(value or ""))
+                return f"{parts.scheme}://{parts.netloc}"[:200] if parts.netloc else str(value)[:40]
+
+            logger.warning(
+                "csp violation: directive=%s blocked=%s document=%s",
+                str(report.get("effective-directive") or report.get("violated-directive"))[:60],
+                _origin(report.get("blocked-uri")),
+                _origin(report.get("document-uri")),
+            )
+        return Response(status=204)
 
 
 class HealthView(APIView):

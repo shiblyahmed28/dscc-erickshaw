@@ -212,3 +212,35 @@ def test_a_registration_applications_own_deadline_wins(admin, citizen, fleet):
     q = selectors.open_applications_qs(admin, f())
     row = q.get(pk=app.pk)
     assert row.effective_due == app.sla_due_on
+
+
+def test_the_legal_decision_clock_wins_over_the_older_sla_date(admin, citizen, fleet):
+    """X18: the breach report keeps the 30-working-day clock of Rule 4(3) (``legal_due_on``); the
+    older ``sla_due_on`` (submit + 30) is only the fallback while that clock has not started."""
+    from apps.workflow.models import Application
+
+    today = timezone.localdate()
+    started = Application.objects.create(
+        application_no="APP-R-LEGAL",
+        type="NEW",
+        state=S.UNDER_DSCC_VERIFICATION,
+        op_zone=fleet.a,
+        submitted_at=timezone.now(),
+        sla_due_on=today + timedelta(days=20),
+        legal_due_on=today - timedelta(days=1),
+        applicant_person=fleet.o1,
+    )
+    not_started = Application.objects.create(
+        application_no="APP-R-NOCLOCK",
+        type="NEW",
+        state=S.UNDER_DSCC_VERIFICATION,
+        op_zone=fleet.a,
+        submitted_at=timezone.now(),
+        sla_due_on=today - timedelta(days=2),
+        applicant_person=fleet.o1,
+    )
+    q = selectors.open_applications_qs(admin, f())
+    assert q.get(pk=started.pk).effective_due == started.legal_due_on
+    assert q.get(pk=not_started.pk).effective_due == not_started.sla_due_on
+    breached = set(selectors.clock_breached_qs(admin, f()).values_list("pk", flat=True))
+    assert started.pk in breached and not_started.pk in breached
