@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { E2E_OFFICER, E2E_PASSWORD } from './helpers'
+import { CITIZEN_URL, E2E_OFFICER, E2E_PASSWORD, OFFICER_URL } from './helpers'
 
 // X18-T7: the cross-browser smoke. Run with E2E_BROWSER=firefox or webkit (never part of the
 // Chromium run). The pages must load, the menu must show and nothing may throw in the page.
-const OFFICER = process.env.E2E_BASE_URL ?? 'http://localhost:8090'
-const CITIZEN = process.env.E2E_CITIZEN_URL ?? 'http://localhost:80'
+const OFFICER = OFFICER_URL
+const CITIZEN = CITIZEN_URL
 
 /** The saved session was made in Chromium; another engine may land on the sign-in page. Sign in
  *  there (the real form), so the smoke does not depend on a cookie format. */
