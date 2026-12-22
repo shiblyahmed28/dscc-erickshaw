@@ -819,6 +819,20 @@ _DEFS: list[SettingDef] = [
         "When on, the CRO and the administrators hear of an application past its decision "
         "deadline (rule DECISION_SLA_WD).",
     ),
+    _d(  # X18 (decided 2026-12-22): which statuses a citizen does not see
+        "CITIZEN_HIDDEN_STATES",
+        "DSCC",
+        _DSCC_CIT,
+        JSON,
+        [],
+        "নাগরিকের কাছে লুকানো আবেদনের অবস্থা",
+        "Application statuses hidden from citizens",
+        "প্রতি লাইনে একটি অবস্থার কোড (যেমন AWAITING_COUNTERSIGN)। লুকানো অবস্থায় নাগরিক সর্বশেষ "
+        "দৃশ্যমান অবস্থা দেখেন। যেসব অবস্থায় নাগরিকের কিছু করার থাকে (ফি, ফেরত, খসড়া) তা লুকানো যায় না।",
+        "One status code per line (for example AWAITING_COUNTERSIGN). While an application is in a "
+        "hidden status the citizen sees the last visible one. A status where the citizen has "
+        "something to do (a fee, a return, a draft) can never be hidden.",
+    ),
     _d(
         "CITIZEN_NEUTRAL_REFUSAL_TEXT_BN",
         "DSCC",

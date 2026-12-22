@@ -72,6 +72,8 @@ class ManufacturerWriteSerializer(s.Serializer[None]):
     )
     is_active = s.BooleanField(required=False)
     seats = s.ListField(child=s.IntegerField(), required=False, allow_empty=False)
+    # X18: also create the company's first administrator (set-password link to `email`)
+    create_admin = s.BooleanField(required=False, default=False)
 
 
 class ApprovedModelSerializer(s.ModelSerializer[ApprovedModel]):
@@ -203,8 +205,11 @@ class VehicleListSerializer(s.ModelSerializer[Vehicle]):
     def _owner(self, obj: Vehicle) -> VehicleOwnership | None:
         cache: dict[Any, Any] = self.__dict__.setdefault("_owner_cache", {})
         if obj.pk not in cache:
+            held = getattr(obj, "current_ownerships", None)
             cache[obj.pk] = (
-                obj.ownerships.select_related("person").filter(period__upper_inf=True).first()
+                (held[0] if held else None)
+                if held is not None
+                else obj.ownerships.select_related("person").filter(period__upper_inf=True).first()
             )
         owner: VehicleOwnership | None = cache[obj.pk]
         return owner

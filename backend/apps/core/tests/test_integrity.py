@@ -113,6 +113,22 @@ def test_an_expired_export_file_is_history_not_an_orphan(monkeypatch, settings):
     assert integrity.run(["files"])["files"] == []
 
 
+def test_the_object_of_an_export_row_without_an_export_has_a_row(monkeypatch, settings):
+    """X18 B-015: a tag encoding file is a REPORT_EXPORT row no ReportExport names; its object is
+    kept and must not be reported as an object without a file row."""
+    File.objects.create(
+        bucket=settings.S3_BUCKET,
+        object_key="tags/2026/12/encoding.bin",
+        original_name="TB-1-encoding.json",
+        mime_type="application/json",
+        size_bytes=1,
+        sha256="2" * 64,
+        purpose="REPORT_EXPORT",
+    )
+    monkeypatch.setattr(integrity, "_stored_keys", lambda: {"tags/2026/12/encoding.bin"})
+    assert integrity.run(["files"])["files"] == []
+
+
 def test_a_change_of_an_existing_licence_needs_no_new_licence():
     """A quota increase for a model is an ISSUED application that changes the licence it names."""
     from apps.workflow.models import Application

@@ -71,8 +71,9 @@ class ManufacturerViewSet(
         ser.is_valid(raise_exception=True)
         data = {k: v for k, v in ser.validated_data.items() if k not in ("status", "is_active")}
         seats = data.pop("seats", (2, 4))
+        create_admin = data.pop("create_admin", False)
         obj = services.create_manufacturer(
-            actor=_user(request), request=request, seats=seats, **data
+            actor=_user(request), request=request, seats=seats, create_admin=create_admin, **data
         )
         return Response(
             serializers.ManufacturerSerializer(obj).data, status=status.HTTP_201_CREATED
@@ -87,6 +88,7 @@ class ManufacturerViewSet(
         ser.is_valid(raise_exception=True)
         data = dict(ser.validated_data)
         seats = data.pop("seats", None)
+        data.pop("create_admin", None)  # only when a manufacturer is created
         current = self.get_object()
         with transaction.atomic():  # the seats and the rest change together or not at all
             if seats is not None:

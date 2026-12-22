@@ -123,6 +123,20 @@ def store_generated(
     )
 
 
+def _audit_created(record: File, actor: Any, request: Any) -> None:
+    audit.record(
+        actor=actor,
+        action=AuditAction.CREATE,
+        entity="core.file",
+        entity_id=record.pk,
+        # the display name is left out on purpose: file names often contain names or ID numbers
+        after=audit.snapshot(
+            record, ["object_key", "mime_type", "size_bytes", "sha256", "purpose", "uploaded_by"]
+        ),
+        request=request,
+    )
+
+
 def _store(
     *,
     actor: Any,
@@ -149,24 +163,24 @@ def _store(
         )
         record.stamp(actor)
         record.save()
+        _audit_created(record, actor, request)
     except Exception:
         try:
             storage.delete_object(key)  # do not leave an orphan object behind
         except Exception:
             logger.exception("could not remove orphan object %s", key)
         raise
-    audit.record(
-        actor=actor,
-        action=AuditAction.CREATE,
-        entity="core.file",
-        entity_id=record.pk,
-        # the display name is left out on purpose: file names often contain names or ID numbers
-        after=audit.snapshot(
-            record, ["object_key", "mime_type", "size_bytes", "sha256", "purpose", "uploaded_by"]
-        ),
-        request=request,
-    )
     return record
+
+
+def discard_objects(stored: list[File]) -> None:
+    """Remove the objects of files whose transaction rolled back (X18 G-012). The ``core_file``
+    rows went with the rollback; without this the objects stay in the bucket with no row."""
+    for record in stored:
+        try:
+            storage.delete_object(record.object_key)
+        except Exception:
+            logger.exception("could not remove orphan object %s", record.object_key)
 
 
 AccessRule = Callable[[Any, File], bool]

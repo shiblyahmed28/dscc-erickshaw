@@ -244,3 +244,56 @@ def test_a_manifest_signature_with_non_ascii_text_is_refused_not_a_crash(actor):
     with pytest.raises(BusinessRuleError) as exc:
         supplier.read_manifest(batch, json.dumps(signed).encode())
     assert exc.value.code == "TAG_MANIFEST_INVALID"
+
+
+# --- X18 G-012: an object of a rolled-back transaction is deleted ---
+
+
+def _track_objects(monkeypatch):
+    from apps.core import storage
+
+    put: list[str] = []
+    gone: list[str] = []
+    real_put = storage.put_object
+
+    def tracked_put(key, *args, **kwargs):
+        put.append(key)
+        real_put(key, *args, **kwargs)
+
+    def tracked_delete(key):
+        gone.append(key)
+
+    monkeypatch.setattr(storage, "put_object", tracked_put)
+    monkeypatch.setattr(storage, "delete_object", tracked_delete)
+    return put, gone
+
+
+def test_a_failed_import_leaves_no_object_behind(actor, monkeypatch):
+    batch = order(actor)
+    services.export_batch(actor=actor, batch=batch, host=HOST)
+    put, gone = _track_objects(monkeypatch)
+
+    def boom(**kwargs):
+        raise RuntimeError("the chip event could not be written")
+
+    monkeypatch.setattr(services, "record_event", boom)
+    with pytest.raises(RuntimeError):
+        services.import_manifest(actor=actor, batch=batch, data=manifest(batch, UIDS))
+    assert len(put) == 1
+    assert gone == put  # the object of the rolled-back file row was removed
+    batch.refresh_from_db()
+    assert batch.status == BatchStatus.ENCODED
+
+
+def test_a_failed_export_leaves_no_object_behind(actor, monkeypatch):
+    batch = order(actor)
+    put, gone = _track_objects(monkeypatch)
+
+    def boom(**kwargs):
+        raise RuntimeError("the audit row could not be written")
+
+    monkeypatch.setattr(services.audit, "record", boom)
+    with pytest.raises(RuntimeError):
+        services.export_batch(actor=actor, batch=batch, host=HOST)
+    assert len(put) == 1
+    assert gone == put

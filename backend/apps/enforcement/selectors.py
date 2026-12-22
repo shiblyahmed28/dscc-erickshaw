@@ -16,13 +16,18 @@ def case_queryset() -> Any:
         "offence_fine",
         "police_division",
         "fine_invoice",
+        "fine_invoice__payee",
+        "fine_invoice__payer_person",
+        "fine_invoice__registration",
+        "fine_invoice__application",
+        "fine_invoice__mushak",
         "filed_by",
         "owner_person",
         "vehicle_owner_person",
         "driver_profile__person",
         "registration",
         "ward",
-    ).prefetch_related("evidence__file")
+    ).prefetch_related("evidence__file", "fine_invoice__lines")
 
 
 # a vehicle case is in a zone through its registration, or (no registration yet) its application

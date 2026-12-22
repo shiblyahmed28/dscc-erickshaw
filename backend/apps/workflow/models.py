@@ -138,6 +138,9 @@ class Application(BaseModel):
             )
         ]
         indexes = [
+            models.Index(
+                fields=["-created_at"], name="workflow_app_created_desc"
+            ),  # X18 T8: the list
             models.Index(fields=["state", "op_zone"], name="workflow_app_state_zone"),
             models.Index(fields=["applicant_person"], name="workflow_app_applicant"),
             models.Index(

@@ -284,6 +284,7 @@ class Registration(BaseModel):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [models.Index(fields=["-created_at"], name="fleet_reg_created_desc")]
         constraints = [
             models.UniqueConstraint(
                 fields=["area_code_bn", "plate_serial"], name="fleet_registration_plate_unique"

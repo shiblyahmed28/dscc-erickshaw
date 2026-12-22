@@ -30,9 +30,14 @@ def live_token(registration: Registration) -> QrToken | None:
     return registration.qr_tokens.filter(revoked_at__isnull=True).first()
 
 
-def qr_data_uri(registration: Registration) -> str:
-    """SVG data URI of the registration's current QR ("" when it has no live token)."""
-    token = live_token(registration)
+_UNSET: Any = object()
+
+
+def qr_data_uri(registration: Registration, *, token: Any = _UNSET) -> str:
+    """SVG data URI of the registration's current QR ("" when it has no live token). A list passes
+    the token it has already read."""
+    if token is _UNSET:
+        token = live_token(registration)
     if token is None:
         return ""
     code = segno.make(qr.qr_url(token.token), error="m")

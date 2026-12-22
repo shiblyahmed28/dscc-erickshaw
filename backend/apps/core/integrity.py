@@ -171,19 +171,22 @@ def orphan_files() -> Iterator[str]:
     stored = _stored_keys()
     from apps.reports.models import ReportExport
 
-    # an export file is removed when its time is over; the file row stays as history, with no export
-    # pointing at it any more (``reports.services.purge_expired_exports``): not an orphan
+    # an export file is removed when its time is over; the file row stays as history, with no
+    # export pointing at it (``reports.services.purge_expired_exports``): its object is meant to be
+    # gone, so a missing object is not a finding. The object of such a row, if it exists, still
+    # has a row (X18 B-015: the tag encoding files are REPORT_EXPORT rows no ReportExport names).
     purged = File.objects.filter(purpose="REPORT_EXPORT").exclude(
         pk__in=ReportExport.objects.filter(file__isnull=False).values("file_id")
     )
-    rows = set(
+    every = set(File.objects.filter(bucket=settings.S3_BUCKET).values_list("object_key", flat=True))
+    expected = set(
         File.objects.filter(bucket=settings.S3_BUCKET)
         .exclude(pk__in=purged.values("pk"))
         .values_list("object_key", flat=True)
     )
-    for key in sorted(rows - stored):
+    for key in sorted(expected - stored):
         yield f"file row without an object: {key}"
-    for key in sorted(stored - rows):
+    for key in sorted(stored - every):
         yield f"object without a file row: {key}"
 
 

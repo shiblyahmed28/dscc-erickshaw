@@ -31,6 +31,7 @@ from apps.workflow import (
     services,
     simulation,
     tracker,
+    transitions,
 )
 from apps.workflow.enums import ApplicationState as S
 from apps.workflow.models import Application
@@ -577,3 +578,32 @@ def test_the_other_review_endpoints_need_the_permission_and_the_recheck_names_wh
     assert AuditLog.objects.filter(
         entity="workflow.check_result", entity_id=str(app.pk), actor_user=officer
     ).exists()
+
+
+# --- X18: statuses hidden from citizens ---
+
+
+def test_a_hidden_status_shows_the_citizen_the_last_visible_one(
+    world, person, django_capture_on_commit_callbacks
+):
+    app, _ = final_stage(world, person, django_capture_on_commit_callbacks)
+    app.refresh_from_db()
+    assert app.state == S.AWAITING_FINAL_APPROVAL
+    plain = tracker.build(app, for_citizen=True)
+    assert plain["state"] == S.AWAITING_FINAL_APPROVAL
+    set_setting("CITIZEN_HIDDEN_STATES", [S.AWAITING_FINAL_APPROVAL])
+    hidden = tracker.build(app, for_citizen=True)
+    assert hidden["state"] != S.AWAITING_FINAL_APPROVAL
+    assert hidden["label"] != plain["label"]
+    assert S.AWAITING_FINAL_APPROVAL not in [h["state"] for h in hidden["history"]]
+    # the officer still sees the real status
+    assert tracker.build(app, for_citizen=False)["state"] == S.AWAITING_FINAL_APPROVAL
+
+
+def test_a_status_where_the_citizen_must_act_cannot_be_hidden():
+    set_setting("CITIZEN_HIDDEN_STATES", [S.REGISTRATION_FEE_DUE, S.RETURNED, S.DRAFT, S.ISSUED])
+    for state in (S.REGISTRATION_FEE_DUE, S.RETURNED, S.DRAFT, S.ISSUED):
+        assert transitions.citizen_visible(state)
+    set_setting("CITIZEN_HIDDEN_STATES", [S.AWAITING_COUNTERSIGN])
+    assert not transitions.citizen_visible(S.AWAITING_COUNTERSIGN)
+    assert transitions.citizen_visible(S.AWAITING_FINAL_APPROVAL)

@@ -267,6 +267,7 @@
     "contactPerson": "Contact person",
     "allowedSeats": "Seats allowed",
     "seatsOption": "{{n}} seats",
+    "createAdmin": "Create the company's first administrator (a set-password link goes to the e-mail above)",
     "reactivate": "Re-activate (the licence is valid again)",
     "edit": "Edit",
     "noLicence": "No licence recorded",

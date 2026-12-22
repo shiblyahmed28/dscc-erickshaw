@@ -11,8 +11,12 @@ from .enums import StageKind, StepStatus
 from .models import Application
 
 
-def _state_text(app: Any) -> dict[str, dict[str, str]]:
-    """The state's words. A submitted request in DRAFT is waiting for its fee, not being typed."""
+def _state_text(app: Any, *, for_citizen: bool = False) -> dict[str, dict[str, str]]:
+    """The state's words. A submitted request in DRAFT is waiting for its fee, not being typed.
+    A citizen never reads the words of a hidden status (X18): the last visible one stands in."""
+    if for_citizen and not transitions.citizen_visible(app.state):
+        shown = transitions.citizen_state(app)
+        return {"label": transitions.label(shown), "next_action": transitions.next_action(shown)}
     if app.state == "DRAFT" and app.submitted_at is not None:
         return {
             "label": {"bn": "ফি বাকি", "en": "Fee due"},
@@ -88,8 +92,8 @@ def build(app: Application, *, for_citizen: bool) -> dict[str, Any]:
         "root_application_no": app.root_application.application_no
         if app.root_application
         else None,
-        "state": app.state,
-        **_state_text(app),
+        "state": transitions.citizen_state(app) if for_citizen else app.state,
+        **_state_text(app, for_citizen=for_citizen),
         # X9.4: the same next-step answer as the list, the dashboard and the notifications, and who
         # is being waited for since when (never a name)
         "next_step": step,

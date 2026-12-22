@@ -242,6 +242,7 @@ class Invoice(BaseModel):
             ),
         ]
         indexes = [
+            models.Index(fields=["-issue_date", "-invoice_no"], name="finance_invoice_list_order"),
             models.Index(fields=["status", "due_date"], name="finance_invoice_status_due"),
             models.Index(fields=["payer_person", "status"], name="finance_invoice_payer"),
             models.Index(fields=["registration", "status"], name="finance_invoice_registration"),

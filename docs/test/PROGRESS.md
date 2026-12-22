@@ -10,7 +10,8 @@
 | T5 | [x] | 2026-12-21 | Sonnet 5.5 | `Refs: X18-T5` |
 | T6 | [x] | 2026-12-22 | Sonnet 5.5 (Opus listed) | `Refs: X18-T6` |
 | T7 | [x] | 2026-12-22 | Sonnet 5.5 | `Refs: X18-T7` |
-| T8–T9 | [ ] | | | |
+| T8 | [x] | 2026-12-22 | Sonnet 5.5 | `Refs: X18-T8` |
+| T9 | [ ] | | | |
 
 ## T0 done
 QA stack (`make qa-*`), `seed_qa`, `check_integrity` (clean on the seeded QA data), `TEST_PLAN.md`, `TRACE_MATRIX.md` skeleton, `BUGS.md`, `GAPS.md`.
@@ -46,3 +47,6 @@ Not run: ZAP, semgrep, trivy, schemathesis (not installed, G-010); OTP brute for
 
 ## T7 done
 Concurrency: 3 new race tests (double submit, two officers on one task, double day-close); the lock-order concern (mock pay against the gateway callback) was already fixed in the code (comment in `citizen/services.mock_pay_form_fee`). Time: 4 midnight tests (`workflow/tests/test_x18_midnight.py`: payment at 23:55, 00:05 and 00:00 Dhaka over a year end; weekend skip). All 22 beat jobs run once on QA: 22 OK. Accessibility: axe over every officer menu page and the public pages in 3 UI styles and the layout at 360, 768, 1280, 1920 px (`e2e/a11y.spec.ts`): B-013 fixed, all passed. Cross-browser (`e2e/browsers.spec.ts`, `E2E_BROWSER=firefox|webkit`): Firefox 3 passed, WebKit 1 passed and 2 skipped (G-011). Keyboard: Tab reaches a control (Firefox first stops on the scrolling side menu). Decisions built: G-004 partial collection, 30-day clock restart (reset after a reversed registration fee, restart after an overturned appeal), reports use `legal_due_on`, G-009 CSP setting and endpoints, Bangla SMS setting (`SMS_SEND_BANGLA`). G-008 and G-010 run. B-014 found and fixed. **Not run:** ZAP, schemathesis, a screen reader, a full keyboard-only walk of every form (only the Tab check), touch devices.
+
+## T8 done
+Performance and operations; details in `PERF.md`. Large data set on the QA stack only (`seed_qa_load`: 40,000 owners, 50,000 vehicles, 40,000 registrations, 80,000 applications, 200,000 invoices, removed again with `--remove`). 28 endpoints measured, now all under 200 ms at p95 (they were up to 1.5 s); 50 users for 5 minutes, no error. B-015 and B-016 fixed. Operations: migrate from zero (2 m 38 s, no change pending), `check --deploy` plus a production settings check (`dscc.P001` to `P007`), and a backup and restore drill on the QA stack (backup 31 s, the QA volumes deleted, restore 2 m 10 s, identical row counts, the stored files checked by hash, `check_integrity` clean). Also built from the decisions of 2026-12-22: the first manufacturer administrator (set-password link by e-mail), the citizen status filter (`CITIZEN_HIDDEN_STATES`) and delete-on-rollback for tag files. Not run: a load run with a real client tool against nginx (G-013), the drill on the VM or the HTTPS rehearsal stack, a drill with the prod compose scripts (`scripts/vm/backup.sh`, `restore.sh`: their service names differ from the QA stack's).

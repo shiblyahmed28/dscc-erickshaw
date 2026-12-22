@@ -52,7 +52,7 @@ class SettingsListView(APIView):
 
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
-        entries = [settings_services.entry(d) for d in _visible(request)]
+        entries = settings_services.entries(list(_visible(request)))
         owners = sorted({e["owner"] for e in entries})
         return Response({"owners": owners, "settings": entries})
 

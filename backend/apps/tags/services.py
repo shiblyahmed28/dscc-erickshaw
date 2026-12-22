@@ -16,7 +16,7 @@ from django.utils import timezone
 from apps.core import audit, numbering
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError, ConflictError
-from apps.core.files import store_generated
+from apps.core.files import discard_objects, store_generated
 
 from . import keys
 from . import supplier as supplier_files
@@ -151,6 +151,16 @@ def create_batch(
 def export_batch(*, actor: Any, batch: TagBatch, host: str) -> bytes:
     """The encrypted encoding file for the supplier. The batch becomes ENCODED; a second export
     gives a new file (a new nonce) for the same batch."""
+    stored: list[Any] = []
+    try:
+        data = _export_batch(actor=actor, batch=batch, host=host, stored=stored)
+    except Exception:
+        discard_objects(stored)  # the rollback took the row, so the object goes too (G-012)
+        raise
+    return data
+
+
+def _export_batch(*, actor: Any, batch: TagBatch, host: str, stored: list[Any]) -> bytes:
     with transaction.atomic():
         locked = TagBatch.objects.select_for_update().get(pk=batch.pk)
         if locked.status not in (BatchStatus.ORDERED, BatchStatus.ENCODED):
@@ -164,6 +174,7 @@ def export_batch(*, actor: Any, batch: TagBatch, host: str) -> bytes:
             purpose=FilePurpose.REPORT_EXPORT,
             app="tags",
         )
+        stored.append(file)
         before = locked.status
         locked.status = BatchStatus.ENCODED
         locked.export_file = file
@@ -192,6 +203,17 @@ class ImportResult:
 def import_manifest(*, actor: Any, batch: TagBatch, data: bytes) -> ImportResult:
     """Take the supplier's manifest: check its signature and that it is this batch's, then register
     the chips PERSONALISED. Importing the same manifest again changes nothing."""
+    stored: list[Any] = []
+    try:
+        return _import_manifest(actor=actor, batch=batch, data=data, stored=stored)
+    except Exception:
+        discard_objects(stored)  # the rollback took the row, so the object goes too (G-012)
+        raise
+
+
+def _import_manifest(
+    *, actor: Any, batch: TagBatch, data: bytes, stored: list[Any]
+) -> ImportResult:
     digest = hashlib.sha256(data).hexdigest()
     with transaction.atomic():
         locked = TagBatch.objects.select_for_update().get(pk=batch.pk)
@@ -215,6 +237,7 @@ def import_manifest(*, actor: Any, batch: TagBatch, data: bytes) -> ImportResult
             purpose=FilePurpose.IMPORT,
             app="tags",
         )
+        stored.append(file)
         for entry in entries:
             tag = existing.get(entry["uid"])
             if tag is None:

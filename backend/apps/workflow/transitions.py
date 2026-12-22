@@ -203,5 +203,34 @@ def next_action(state: str) -> dict[str, str]:
     return {"bn": city.fill(bn), "en": city.fill(en)}
 
 
+# a status where the citizen has something to do is never hidden (X18, CITIZEN_HIDDEN_STATES)
+NEVER_HIDDEN = frozenset(
+    {
+        "DRAFT", "FORM_BOUGHT", "FORM_OPEN", "APP_FEE_DUE", "FITNESS_FEE_DUE",
+        "REGISTRATION_FEE_DUE", "LICENCE_FEE_DUE", "RETURNED", "REJECTED", "CANCELLED",
+        "WITHDRAWN", "READY_FOR_COLLECTION", "COLLECTED", "REGISTERED", "ISSUED", "APPEALED",
+    }
+)  # fmt: skip
+
+
+def hidden_from_citizens() -> frozenset[str]:
+    from apps.core import settings_store
+
+    raw = settings_store.get_value("CITIZEN_HIDDEN_STATES") or []
+    return frozenset(str(x).strip() for x in raw if str(x).strip()) - NEVER_HIDDEN
+
+
 def citizen_visible(state: str) -> bool:
+    if state in hidden_from_citizens():
+        return False
     return bool(STATE_INFO.get(state, ("", "", True, "", ""))[2])
+
+
+def citizen_state(app: Any) -> str:
+    """The status a citizen is shown: the real one, or the last visible one while it is hidden."""
+    if citizen_visible(app.state):
+        return str(app.state)
+    for row in app.status_history.order_by("-at", "-id"):
+        if citizen_visible(row.state):
+            return str(row.state)
+    return "SUBMITTED"

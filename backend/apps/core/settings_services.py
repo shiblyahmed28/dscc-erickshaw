@@ -136,6 +136,43 @@ def version_dict(row: Setting | None) -> dict[str, Any] | None:
     }
 
 
+def entries(
+    definitions: list[settings_registry.SettingDef], on: date | None = None
+) -> list[dict[str, Any]]:
+    """``entry`` for many settings with one query (the list page had two per setting: 374 queries,
+    1.4 s; X18 T8)."""
+    day = on or timezone.localdate()
+    by_code: dict[str, list[Any]] = {}
+    rows = (
+        Setting.objects.filter(code__in=[d.key for d in definitions])
+        .select_related("updated_by")
+        .order_by("effective_from")
+    )
+    for r in rows:
+        by_code.setdefault(r.code, []).append(r)
+    out = []
+    for d in definitions:
+        versions = by_code.get(d.key, [])
+        current = next(
+            (
+                r
+                for r in reversed(versions)
+                if r.effective_from <= day and (r.effective_to is None or r.effective_to > day)
+            ),
+            None,
+        )
+        upcoming = next((r for r in versions if r.effective_from > day), None)
+        out.append(
+            {
+                **d.as_dict(),
+                "value": current.value if current is not None else d.default,
+                "current": version_dict(current),
+                "next": version_dict(upcoming),
+            }
+        )
+    return out
+
+
 def entry(definition: settings_registry.SettingDef, on: date | None = None) -> dict[str, Any]:
     """One registry setting with the version in effect and the next scheduled one."""
     current = settings_store.row(definition.key, on)

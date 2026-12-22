@@ -259,7 +259,9 @@ class ApplicationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
                 date_from=p.get("date_from", ""),
                 date_to=p.get("date_to", ""),
             )
-        return qs.distinct()
+        # no DISTINCT: every join is to one row (a person, a vehicle, a zone), so a row cannot
+        # repeat; DISTINCT over the whole wide row sorted 80,000 rows on disk (X18 T8)
+        return qs
 
     @extend_schema(responses={200: dict})
     @action(detail=True, methods=["get"], url_path="form1", pagination_class=None)

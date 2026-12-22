@@ -156,10 +156,13 @@ def create_manufacturer(
     request: Any = None,
     seats: Any = (2, 4),
     require_licence: bool = True,
+    create_admin: bool = False,
     **fields: Any,
 ) -> Manufacturer:
     """W4.1: a manufacturer has a licence number and an expiry date, the seat counts it may
-    build (2 and/or 4), and its own organisation (for its portal users)."""
+    build (2 and/or 4), and its own organisation (for its portal users). ``create_admin`` (X18,
+    decided 2026-12-22) also creates the company's first administrator: a Keycloak account with no
+    password, whose set-password and authenticator link goes to the company e-mail."""
     from apps.iam.services import organisations
 
     from . import manufacturers
@@ -199,6 +202,19 @@ def create_manufacturer(
             after=audit.snapshot(obj, (*MANUFACTURER_FIELDS, "status", "is_active")),
             request=request,
         )
+        if create_admin:
+            if not obj.organisation_id or not str(obj.email).strip():
+                raise _err("MANUFACTURER_ADMIN_EMAIL_REQUIRED")
+            from apps.iam.services import users as user_services
+
+            # last in the transaction: nothing after it may fail (see ``create_company_admin``)
+            user_services.create_company_admin(
+                actor=actor,
+                organisation=obj.organisation,
+                email=obj.email,
+                full_name=obj.contact_person.strip() or obj.name_en,
+                phone=obj.phone,
+            )
     return obj
 
 

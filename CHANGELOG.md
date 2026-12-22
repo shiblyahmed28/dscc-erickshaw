@@ -5,6 +5,18 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18-T8] 2026-12-22
+Performance and operations, and the human's decisions of 2026-12-22.
+- **Performance:** large QA data set (`seed_qa_load`, QA only) and `perf_smoke`; 28 endpoints now under 200 ms at p95. A query per row removed from the registrations, vehicles, cases and settings lists, the city read once (`core/city.get_city` cached), `DISTINCT` removed from the applications list, three indexes (`workflow.0021`, `finance.0020`, `fleet.0029`). Details in `docs/test/PERF.md`.
+- **Production settings check:** `manage.py check --deploy` with `ENV=production` fails on DEBUG, a default secret key, hosts not set, the demo inspection date, the inspector countersigning, the mock payment and the mock NID (`dscc.P001` to `P007`).
+- **Backup and restore drill** on the QA stack (`infra/scripts/qa-drill.sh`): identical row counts and file hashes after the QA volumes were deleted and restored.
+- **First manufacturer administrator:** `create_admin` on creating a manufacturer; a set-password link goes to the company e-mail; checkbox in Settings → Manufacturers.
+- **Citizen status filter:** DSCC setting `CITIZEN_HIDDEN_STATES`; the citizen sees the last visible status; a status where the citizen must act is never hidden.
+- **Files of a failed transaction:** a tag export or import that rolls back deletes its object (`core/files.discard_objects`); `_store` also covers a failing audit write.
+- **Bugs:** B-015 (my integrity rule showed six real objects as stray; I deleted them and restored them from the drill backup), B-016 (the slow lists).
+- **Tests:** `core/tests/test_x18_prod_check.py` (12), `iam/tests/test_x18_company_admin.py` (4), `reports/tests/test_x18_queries.py` (5), two in `tags/tests/test_supplier.py`, two in `workflow/tests/test_w71.py`, one in `core/tests/test_integrity.py`.
+- **Gaps:** G-013 (a load run with a real tool on the HTTPS rehearsal stack), G-014 (production check on the VM); G-012 closed.
+
 ## [X18-T7] 2026-12-22
 Races, time, accessibility, browsers, and the human's decisions of 2026-12-22.
 - **Partial collection (G-004):** a registration may be collected with only the Blue Book; `handover.collection()` is NONE, PARTIAL or COMPLETE, a second handover brings the plate and card, a banner in the handover panel says what is still to collect. Migration `fleet.0028` removes the one-delivered-handover-per-registration constraint. `test_w72.py` and `handover.test.tsx` moved to this rule on the human's decision (it was: one handover ends the collection).

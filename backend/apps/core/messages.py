@@ -455,6 +455,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই কোডে আরেকটি প্রস্তুতকারক আছে।",
         "Another manufacturer already uses this code.",
     ),
+    "MANUFACTURER_ADMIN_EMAIL_REQUIRED": (
+        "প্রথম প্রশাসক তৈরির জন্য কোম্পানির ই-মেইল ঠিকানা দিন।",
+        "Enter the company e-mail address to create its first administrator.",
+    ),
     "NID_SERVICE_UNAVAILABLE": (
         "এনআইডি সেবা এখন পাওয়া যাচ্ছে না; আবার চেষ্টা করুন।",
         "The NID service is not available right now. Try again.",

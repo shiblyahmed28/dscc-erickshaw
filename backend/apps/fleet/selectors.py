@@ -6,7 +6,7 @@ from datetime import date
 from typing import Any
 
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Exists, OuterRef, Q, QuerySet, Subquery
+from django.db.models import Exists, OuterRef, Prefetch, Q, QuerySet, Subquery
 from django.utils import timezone
 
 from apps.core import city
@@ -65,6 +65,15 @@ def vehicle_queryset() -> QuerySet[Vehicle]:
         Vehicle.objects.select_related("model__manufacturer", "op_zone")
         .annotate(garage_licence_valid_to=garage_valid_to, linked_garage_id=linked_garage)
         .annotate(garage_licence_live=Exists(live))
+        .prefetch_related(  # the owner of a list row, in one query for the page (X18 T8)
+            Prefetch(
+                "ownerships",
+                queryset=VehicleOwnership.objects.filter(period__upper_inf=True).select_related(
+                    "person"
+                ),
+                to_attr="current_ownerships",
+            )
+        )
         .order_by("-created_at")
     )
 

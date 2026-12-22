@@ -12,15 +12,20 @@ the operating corporation and stay as they are (multi-tenancy is out of scope)."
 
 import base64
 import logging
+import time
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from django.conf import settings as django_settings
+from django.core.cache import cache
+from django.db.models.signals import post_delete, post_save
+from django.dispatch import receiver
+from django.utils import timezone
 
 from . import settings_store
-from .models import File
+from .models import File, Setting
 
 logger = logging.getLogger(__name__)
 IMAGE_DIR = django_settings.BASE_DIR / "static" / "images"
@@ -56,7 +61,35 @@ def _text(key: str) -> str:
     return str(settings_store.get_value(key, default="") or "").strip()
 
 
+_VERSION_KEY = "city:version"
+_TTL = 600  # a safety net; a saved setting bumps the version at once
+
+
+def _version() -> int:
+    version = cache.get(_VERSION_KEY)
+    if version is None:
+        version = time.time_ns()
+        cache.set(_VERSION_KEY, version, None)
+    return int(version)
+
+
+@receiver([post_save, post_delete], sender=Setting)
+def _setting_changed(sender: Any, **kwargs: Any) -> None:
+    cache.set(_VERSION_KEY, time.time_ns(), None)
+
+
 def get_city() -> City:
+    """The city's settings. Every status word of a list calls this, so it is cached (X18 T8: a
+    citizen's list cost 28 queries); any saved setting, and a new day, start it afresh."""
+    key = f"city:{_version()}:{timezone.localdate().isoformat()}"
+    city = cache.get(key)
+    if city is None:
+        city = _read_city()
+        cache.set(key, city, _TTL)
+    return city
+
+
+def _read_city() -> City:
     return City(
         code=_text("CITY_CODE"),
         name_bn=_text("CITY_NAME_BN"),

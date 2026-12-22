@@ -17,7 +17,7 @@ from apps.fleet.enums import RegistrationStatus
 from apps.fleet.models import Registration
 
 from . import selectors
-from .enums import CycleStatus
+from .enums import CertStatus, CycleStatus
 from .models import AnnualCycle, FitnessCertificate
 
 # reason codes, also the machine-readable part of the verify answer
@@ -34,7 +34,32 @@ class Eligibility:
     reasons: list[str] = field(default_factory=list)
 
 
-def eligibility(registration: Registration, on: date | None = None) -> Eligibility:
+@dataclass(frozen=True)
+class BulkFacts:
+    """What ``eligibility`` reads from the database, for many registrations at once (two queries
+    for a page of a list instead of two per row; X18 T8)."""
+
+    fit_vehicles: frozenset[Any]
+    overdue_registrations: frozenset[Any]
+
+
+def bulk_facts(registrations: list[Registration], on: date | None = None) -> BulkFacts:
+    day = on or timezone.localdate()
+    fit = FitnessCertificate.objects.filter(
+        vehicle_id__in={r.vehicle_id for r in registrations},
+        status=CertStatus.VALID,
+        valid_until__gte=day,
+        issued_on__lte=day,
+    ).values_list("vehicle_id", flat=True)
+    overdue = AnnualCycle.objects.filter(
+        registration__in=registrations, status=CycleStatus.OVERDUE
+    ).values_list("registration_id", flat=True)
+    return BulkFacts(frozenset(fit), frozenset(overdue))
+
+
+def eligibility(
+    registration: Registration, on: date | None = None, *, facts: BulkFacts | None = None
+) -> Eligibility:
     day = on or timezone.localdate()
     reasons: list[str] = []
     if registration.status != RegistrationStatus.ACTIVE:
@@ -43,9 +68,17 @@ def eligibility(registration: Registration, on: date | None = None) -> Eligibili
         reasons.append(OUT_OF_DATES)
     if day > registration.economic_life_end:
         reasons.append(ECONOMIC_LIFE_OVER)
-    if selectors.valid_certificate(registration.vehicle_id, day) is None:
+    if facts is not None:
+        fit = registration.vehicle_id in facts.fit_vehicles
+        overdue = registration.pk in facts.overdue_registrations
+    else:
+        fit = selectors.valid_certificate(registration.vehicle_id, day) is not None
+        overdue = AnnualCycle.objects.filter(
+            registration=registration, status=CycleStatus.OVERDUE
+        ).exists()
+    if not fit:
         reasons.append(NO_FITNESS)
-    if AnnualCycle.objects.filter(registration=registration, status=CycleStatus.OVERDUE).exists():
+    if overdue:
         reasons.append(CYCLE_OVERDUE)
     return Eligibility(not reasons, reasons)
 
@@ -69,13 +102,15 @@ def eligible_queryset(qs: QuerySet[Registration], on: date | None = None) -> Que
     )
 
 
-def public_status(registration: Registration, on: date | None = None) -> str:
+def public_status(
+    registration: Registration, on: date | None = None, *, facts: BulkFacts | None = None
+) -> str:
     """The word the public verify answer and the profile chip use."""
     if registration.status == RegistrationStatus.CANCELLED:
         return "CANCELLED"
     if registration.status == RegistrationStatus.SUSPENDED:
         return "SUSPENDED"
-    return "VALID" if eligibility(registration, on).eligible else "NOT_ELIGIBLE"
+    return "VALID" if eligibility(registration, on, facts=facts).eligible else "NOT_ELIGIBLE"
 
 
 def vehicle_blocks(vehicle: Any, user: Any = None) -> dict[str, Any]:

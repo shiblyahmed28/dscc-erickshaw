@@ -58,6 +58,7 @@ function MakerDialog({
   })
   const [seats, setSeats] = useState<number[]>(maker?.seats?.length ? maker.seats : [2, 4])
   const [reactivate, setReactivate] = useState(false)
+  const [createAdmin, setCreateAdmin] = useState(true)
   const [message, setMessage] = useState<string | null>(null)
   const toggle = (n: number) =>
     setSeats((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n].sort()))
@@ -70,7 +71,11 @@ function MakerDialog({
           body: { ...f, seats, ...(reactivate ? { status: 'ACTIVE' } : {}) },
         })
       } else {
-        await actions.createManufacturer.mutateAsync({ ...f, seats })
+        await actions.createManufacturer.mutateAsync({
+          ...f,
+          seats,
+          create_admin: createAdmin && f.email.trim() !== '',
+        })
       }
       toast.success(t('masters.saved'))
       onClose()
@@ -147,6 +152,16 @@ function MakerDialog({
                 </label>
               ))}
             </fieldset>
+            {!maker ? (
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={createAdmin}
+                  onChange={(e) => setCreateAdmin(e.target.checked)}
+                />
+                {t('masters.createAdmin')}
+              </label>
+            ) : null}
             {maker && maker.status === 'SUSPENDED' ? (
               <label className="flex min-h-11 items-center gap-2">
                 <input

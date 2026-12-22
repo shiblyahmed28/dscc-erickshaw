@@ -15620,6 +15620,8 @@ export interface components {
             status?: components["schemas"]["Status2ecEnum"];
             is_active?: boolean;
             seats?: number[];
+            /** @default false */
+            create_admin: boolean;
         };
         /**
          * @description * `SINGLE` - Single
@@ -16941,6 +16943,8 @@ export interface components {
             status?: components["schemas"]["Status2ecEnum"];
             is_active?: boolean;
             seats?: number[];
+            /** @default false */
+            create_admin: boolean;
         };
         PatchedOffenceUpdateInput: {
             title_bn?: string;
