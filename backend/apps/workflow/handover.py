@@ -39,6 +39,32 @@ def application_of(registration: Registration) -> Application | None:
     return Application.objects.filter(pk=registration.application_id).first()
 
 
+#: What a new registration's owner is to receive (X18, the human 2026-12-22: a collection with only
+#: the Blue Book is allowed and is marked partly collected until the rest is handed over too).
+REQUIRED_ITEMS = (HandoverItem.PLATE, HandoverItem.CARD, HandoverItem.BLUE_BOOK)
+
+
+def delivered_items(registration: Registration) -> set[str]:
+    """Every item of every delivered handover of this registration."""
+    out: set[str] = set()
+    for items in registration.handovers.filter(status=HandoverStatus.DELIVERED).values_list(
+        "items", flat=True
+    ):
+        out |= set(items)
+    return out
+
+
+def collection(registration: Registration) -> dict[str, Any]:
+    """``NONE`` (nothing handed over), ``PARTIAL`` (something is still to be collected) or
+    ``COMPLETE``, with the items still to collect."""
+    done = delivered_items(registration)
+    missing = [i for i in REQUIRED_ITEMS if i not in done]
+    state = "NONE"
+    if registration.handovers.filter(status=HandoverStatus.DELIVERED).exists():
+        state = "PARTIAL" if missing else "COMPLETE"
+    return {"state": state, "missing": missing, "delivered_items": sorted(done)}
+
+
 def available_items(registration: Registration) -> list[str]:
     """What exists to hand over: a printed plate, a printed card, the Blue Book."""
     out: list[str] = []
@@ -106,26 +132,43 @@ def status(registration: Registration) -> dict[str, Any]:
         and app.state == ApplicationState.READY_FOR_COLLECTION
         and registration.status == RegistrationStatus.ACTIVE
     )
+    coll = collection(registration)
+    remaining = [i for i in available_items(registration) if i not in coll["delivered_items"]]
+    more = (
+        coll["state"] == "PARTIAL"
+        and app is not None
+        and app.state == ApplicationState.COLLECTED
+        and registration.status == RegistrationStatus.ACTIVE
+        and bool(remaining)
+    )
     return {
-        "ready": ready,
-        "can_start": ready and current is None and delivered is None,
+        "ready": ready or more,
+        "can_start": (ready and current is None and delivered is None)
+        or (more and current is None),
         "delivered": delivered is not None,
+        "collection": coll,
         "contacts": _hints(registration),
-        "items_available": available_items(registration),
+        "items_available": remaining
+        if coll["state"] == "PARTIAL"
+        else available_items(registration),
         "current": _describe(current),
         "log": [_describe(r) for r in rows],
     }
 
 
 def _ready(registration: Registration) -> Application:
+    """Ready for the first handover, or (state COLLECTED) for a later one while the collection is
+    only partial."""
     app = application_of(registration)
-    if (
-        app is None
-        or app.state != ApplicationState.READY_FOR_COLLECTION
-        or registration.status != RegistrationStatus.ACTIVE
-    ):
+    if app is None or registration.status != RegistrationStatus.ACTIVE:
         raise BusinessRuleError.from_code("HANDOVER_NOT_READY")
-    return app
+    if app.state == ApplicationState.READY_FOR_COLLECTION:
+        return app
+    if app.state == ApplicationState.COLLECTED and collection(registration)["state"] == "PARTIAL":
+        done = delivered_items(registration)
+        if any(i not in done for i in available_items(registration)):
+            return app  # something printed is still to be collected
+    raise BusinessRuleError.from_code("HANDOVER_NOT_READY")
 
 
 def start(
@@ -141,9 +184,9 @@ def start(
             .select_related("owner_person")
             .get(pk=registration.pk)
         )
-        app = _ready(reg)
-        if reg.handovers.filter(status=HandoverStatus.DELIVERED).exists():
+        if collection(reg)["state"] == "COMPLETE":
             raise BusinessRuleError.from_code("HANDOVER_DONE")
+        app = _ready(reg)
         if reg.handovers.filter(status=HandoverStatus.STARTED).exists():
             raise BusinessRuleError.from_code("HANDOVER_STARTED")
         target = contact_for(reg, channel)
@@ -205,7 +248,8 @@ def verify(
     row = DocumentHandover.objects.select_related("registration__owner_person").get(pk=handover.pk)
     if row.status != HandoverStatus.STARTED:
         raise BusinessRuleError.from_code("HANDOVER_NOT_OPEN")
-    allowed = available_items(row.registration)
+    done = delivered_items(row.registration)
+    allowed = [i for i in available_items(row.registration) if i not in done]
     if (not chosen and not other_items.strip()) or any(i not in allowed for i in chosen):
         raise BusinessRuleError.from_code("HANDOVER_ITEMS_INVALID")
     if row.wrong_tries >= settings.OTP_MAX_ATTEMPTS:
@@ -244,7 +288,8 @@ def verify(
         locked.stamp(actor)
         locked.save()
         app = Application.objects.select_for_update().get(pk=str(locked.application_id))
-        engine.complete_collection(app=app, actor=actor)
+        if app.state == ApplicationState.READY_FOR_COLLECTION:  # a later handover finds it done
+            engine.complete_collection(app=app, actor=actor)
         _audit(
             actor,
             locked,

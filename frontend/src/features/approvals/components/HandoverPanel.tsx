@@ -73,7 +73,15 @@ export function HandoverPanel({ registrationId }: { registrationId: string }) {
     )
   return (
     <div className="grid gap-3" data-testid="handover-panel">
-      {h.delivered ? <p className="m-0 text-sm font-semibold">{t('handover.delivered')}</p> : null}
+      {h.delivered && h.collection.state === 'PARTIAL' ? (
+        <p className="m-0 text-sm font-semibold text-warn" role="status">
+          {t('handover.partial', {
+            items: h.collection.missing.map((i) => t(`handover.item.${i}`)).join(', '),
+          })}
+        </p>
+      ) : h.delivered ? (
+        <p className="m-0 text-sm font-semibold">{t('handover.delivered')}</p>
+      ) : null}
       {h.can_start ? (
         <div className="grid gap-2">
           <p className="m-0 text-sm text-muted">{t('handover.startHelp')}</p>

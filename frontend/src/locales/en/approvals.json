@@ -260,6 +260,7 @@
     "resend": "Send a new code",
     "cancel": "Cancel the handover",
     "cancelReason": "Cancelled at the desk",
+    "partial": "Partly collected. Still to collect: {{items}}. Start another handover once they are printed.",
     "delivered": "The documents were handed over.",
     "log": "Handover log",
     "counts": "{{resent}} new codes · {{wrong}} wrong codes",

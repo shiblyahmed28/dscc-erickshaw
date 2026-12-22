@@ -217,6 +217,8 @@ def decide_appeal(
             row.decision_note, reopened_state = _reopen_rejected_step(app, row, actor)
             transitions.set_state(app, reopened_state, actor=actor, note="appeal overturned")
             app.decision = ""  # undecided again; the earlier reasons stay in the history
+            if app.legal_due_on is not None:  # a registration: a full new period (2026-12-22)
+                engine.restart_clock(app, actor, reason="APPEAL_OVERTURNED")
             from apps.finance import refunds
 
             refunds.deny_open_for_application(

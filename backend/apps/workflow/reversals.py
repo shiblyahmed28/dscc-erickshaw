@@ -3,8 +3,8 @@
 * **Registration fee** reversed while the application waits for DSCC (verification or final
   approval): the fee stage opens again and the later steps wait; the application is "Registration
   fee due" and its open tasks are closed, so nobody decides on a fee that was taken back. Paying
-  again continues the chain; the 30-working-day clock keeps its first start (a DSCC decision to
-  restart it is still open).
+  again continues the chain; the 30-working-day clock is stopped and starts again from the day of
+  the new payment (the human, 2026-12-22).
 * **Licence application, renewal or licence fee** reversed (X10.3 audit, X3.2): the
   application is flagged ``APP_FEE_REVERSED`` for the officers and the licence is not issued or
   renewed until the fee is paid again (``licence_apps.assert_fees_stand``). The steps are not
@@ -98,6 +98,7 @@ def _registration_fee(app: Application, invoice: Invoice) -> None:
         step=step,
         note="registration fee payment reversed",
     )
+    engine.reset_clock(app, None, reason="REG_FEE_REVERSED")  # paying again starts a new period
     audit.record(
         actor=None,
         action=AuditAction.UPDATE,

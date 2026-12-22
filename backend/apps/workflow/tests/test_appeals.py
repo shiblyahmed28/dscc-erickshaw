@@ -6,6 +6,7 @@ from datetime import timedelta
 
 import pytest
 import time_machine
+from django.utils import timezone
 from pypdf import PdfReader
 from rest_framework.test import APIClient
 
@@ -290,3 +291,40 @@ def test_the_citizen_sees_the_deadline_files_the_appeal_and_reads_the_outcome(
     assert (
         api(owner_user).get(f"{C}applications/{case['app'].pk}/letters/other/").status_code == 404
     )
+
+
+def test_an_overturned_appeal_gives_a_full_new_decision_period(case, django_user_model, person):
+    """The human, 2026-12-22: the 30-working-day clock restarts when an appeal is overturned."""
+    import time_machine
+
+    from apps.core import calendar, rules
+
+    app = case["app"]
+    app.refresh_from_db()
+    first_due = app.legal_due_on
+    assert first_due is not None
+    appeal, _ = file(case, django_user_model)
+    with time_machine.travel("2027-02-01 10:00 +06:00", tick=False):
+        appeals.decide_appeal(
+            actor=person("dscc_admin"), appeal=appeal, decision="OVERTURNED", note="complete"
+        )
+        app.refresh_from_db()
+        today = timezone.localdate()
+        assert app.formally_received_on == today
+        assert app.legal_due_on == calendar.add_working_days(
+            today, rules.int_("DECISION_SLA_WD", today)
+        )
+    assert app.legal_due_on != first_due
+    assert app.decision_warned_days is None and app.decision_overdue_notified is False
+
+
+def test_an_upheld_appeal_leaves_the_clock_alone(case, django_user_model, person):
+    app = case["app"]
+    app.refresh_from_db()
+    before = (app.formally_received_on, app.legal_due_on)
+    appeal, _ = file(case, django_user_model)
+    appeals.decide_appeal(
+        actor=person("dscc_admin"), appeal=appeal, decision="UPHELD", note="rightly rejected"
+    )
+    app.refresh_from_db()
+    assert (app.formally_received_on, app.legal_due_on) == before

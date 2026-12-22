@@ -11,6 +11,7 @@ const base = {
   ready: true,
   can_start: true,
   delivered: false,
+  collection: { state: 'NONE', missing: ['PLATE', 'CARD', 'BLUE_BOOK'], delivered_items: [] },
   contacts: { EMAIL: 'owner@example.com', SMS: '+8801712345672' },
   items_available: ['PLATE', 'BLUE_BOOK'],
   current: null,
@@ -112,6 +113,7 @@ describe('Handover panel', () => {
       ...base,
       can_start: false,
       delivered: true,
+      collection: { state: 'COMPLETE', missing: [], delivered_items: ['PLATE', 'BLUE_BOOK'] },
       log: [
         {
           ...started.current,
@@ -131,5 +133,20 @@ describe('Handover panel', () => {
       'নম্বর প্লেট, ব্লু-বুক, চাবি',
     )
     expect(within(panel).queryByRole('button', { name: 'কোড পাঠান' })).toBeNull()
+  })
+
+  it('says so when only part of the documents was collected and offers the next handover', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      ...base,
+      can_start: true,
+      delivered: true,
+      collection: { state: 'PARTIAL', missing: ['PLATE', 'CARD'], delivered_items: ['BLUE_BOOK'] },
+      items_available: ['PLATE'],
+    })
+    renderWithProviders(<HandoverPanel registrationId="r1" />)
+    const panel = await screen.findByTestId('handover-panel')
+    expect(within(panel).getByRole('status')).toHaveTextContent('আংশিক সংগ্রহ')
+    expect(within(panel).getByRole('status')).toHaveTextContent('নম্বর প্লেট')
+    expect(within(panel).getByRole('button', { name: 'কোড পাঠান' })).toBeEnabled()
   })
 })

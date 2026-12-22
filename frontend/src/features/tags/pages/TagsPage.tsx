@@ -20,7 +20,7 @@ export default function TagsPage() {
     <div className="grid gap-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="batches">{t('tabs.batches')}</TabsTrigger>
           <TabsTrigger value="tags">{t('tabs.tags')}</TabsTrigger>
           <TabsTrigger value="events">{t('tabs.events')}</TabsTrigger>

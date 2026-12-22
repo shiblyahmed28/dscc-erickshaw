@@ -59,7 +59,13 @@ export function DataTable<T extends RowData>({
 
   return (
     <div data-slot="data-table" className={cn('grid gap-3', className)}>
-      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+      {/* X18 B-013 (WCAG 2.1.1): a table wider than its box scrolls sideways, and a keyboard user
+          can only scroll it when the box takes focus. The lint rule cannot know the box scrolls. */}
+      <div
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className="overflow-x-auto rounded-xl border border-line bg-surface focus-visible:outline-2 focus-visible:outline-brand"
+      >
         <table className="w-full border-collapse text-[13.5px]">
           <caption className="sr-only">{caption}</caption>
           <thead>

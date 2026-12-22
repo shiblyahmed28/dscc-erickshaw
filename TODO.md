@@ -525,18 +525,19 @@ Track A (web): X10.7 → close X10 → **X14 → X12 → X13** → optional X10.
 - [x] **T4** W11–W16: 15 browser tests and 1,348 backend tests passed; NID not in the database, audit log or logs. No new bug.
 - [x] **T5** W05, W17–W23, W27: 43 browser tests and 1,561 backend tests passed; 3 new PDF font tests; no bug. PDFs not inspected by eye (HUMAN_CHECKLIST).
 - [x] **T6** security and API fuzz: 3 bugs fixed (B-010 Django CVEs, B-011 500s on hostile input, B-012 names with brackets in Keycloak); 5,071 backend tests passed. G-009 (no CSP on the app pages), G-010 (ZAP, semgrep, trivy not run).
-- [ ] T7–T9 (next: T7, Sonnet: concurrency, integrity, accessibility)
-- **Bugs (X18, `docs/test/BUGS.md`):** B-001 to B-009 all fixed. None open.
+- [~] **T7** (in progress, 2026-12-22): done: three new race tests (double submit, two officers on one task, double day-close; the other races from §4.6 already had tests), all 22 beat jobs run once on QA with no failure, `check_integrity` clean; accessibility: axe and layout spec `frontend/e2e/a11y.spec.ts` written (all officer menu pages and the public pages, 3 UI styles, 4 widths), found 5 defects (B-013), fixes applied, last rerun pending. Not done: Firefox and WebKit smoke run, keyboard-only form walk, time tests across midnight.
+- [ ] T8–T9 (next after T7: T8 performance and operations, Sonnet; T9 full regression and report)
+- **Bugs (X18, `docs/test/BUGS.md`):** B-001 to B-012 fixed, B-013 (accessibility: menu contrast, tab `aria-controls`, `dl`, scroll boxes, chip colours, tags tab list) fixed, last browser rerun pending. None open.
 - **Decisions waiting for the human / DSCC (nothing in the code was changed for them):**
   - **G-004** — a registration can be COLLECTED with only the Blue Book (plate and card are printed on request; 40 demo vehicles are like this). Keep, or require plate and card before the handover?
   - **G-006** — the X18 brief mentions a second approver for fee/tariff changes; no such step exists. Not wanted, or build one (a business rule)?
   - **G-001** — X10.8 (homepage) is built although the brief calls it out of scope: tested as built (decided in `TEST_PLAN.md`; tell me if you disagree).
-- **Settled:** **G-003** — there is no Zone 5; the zones are Z1 to Z4 (the human, 2026-12-21). **G-005** — `make check-realm` guards the Keycloak password policy.
-- **Gaps still open:**
-  - **G-002** — what a user sees when Keycloak refuses a name with brackets (not tested; needs a real Keycloak call, T6).
-  - **G-007** — the permission matrix is GET only; manufacturer portals are guarded inside the views, not by a permission code (T6 reviews).
-  - **G-008** — `manufacturer.spec.ts` skips itself on a seeded database (an active manufacturer or model committee); the manufacturer licence flow has no browser run yet.
-- **Not run so far (listed in `docs/test/PROGRESS.md`):** exploratory sessions (a person at a browser), UI menu per role, write routes in the RBAC matrix, object-level checks (citizen A/B, zone, maker), SMS log, public QR and receipt check, quota-increase request, citizen message timing, TOTP sign-in with the QA authenticator, `make ci` as one command.
+  - **G-007** — manufacturer portals are guarded inside the views, not by a permission code. Accept, or add a code to the registry?
+  - **G-009** — the officer and citizen pages have no Content-Security-Policy (the homepage has one). Add one (needs a script hash or nonce)?
+- **Settled:** **G-003** (no Zone 5), **G-005** (`make check-realm`), **G-002** (names with brackets: B-012, fixed).
+- **Gaps still open (technical, can be done):** **G-008** (`manufacturer.spec.ts` skips on a seeded DB), **G-010** (ZAP, semgrep, trivy, schemathesis not run; install or run through Docker images).
+- **Audit of this file (2026-12-22, X18):** checked against the code and the browser specs. **Done and still shown open (can be ticked):** the Playwright specs for fee, verification, garage change, appeal, refund and handover (W12.2, FX5-1 e2e part): `appeals`, `billing`, `payments`, `forms`, `approvals`, `garage`, `citizen-apply` exist and passed in X18-T4/T5; "`make e2e` has not been run since W2.1" is out of date (90 passed in X18-T0, 43 in T5); the plate font part of FX4-8 (`test_x14_form3_font.py`). **Still open, verified in the code:** reports use `sla_due_on`, not `legal_due_on` (line "Reports: SLA breaches…"); no Content-Security-Policy on the app pages (G-009); the suite has no random-order plugin, so "order-independent with `-p randomly`" cannot be checked yet (the full backend run passed 3 times in X18 under xdist). **Not verified (old manual-test follow-ups of 2026-12-08, the UI wording and state-label items under "New from manual testing" and "Fresh-database walk"):** they need a person at a browser, or the X18 exploratory sessions; they stay open. **Only the human can do:** the manual tests, the SMS live checks (X10.7), deploy to the VM, DSCC data and decisions (zones and colours, quotas, fees, refund policy, merchant accounts, retention, hostnames).
+- **Not run so far (listed in `docs/test/PROGRESS.md`):** exploratory sessions (a person at a browser), UI menu per role, write routes in the RBAC matrix (the T6 fuzz calls every write route as a super admin and a citizen, not as each role), object-level checks (citizen A/B, zone, maker), SMS log, public QR and receipt check, quota-increase request, citizen message timing, TOTP sign-in with the QA authenticator, `make ci` as one command, the printed-document inspection, Firefox and WebKit.
 - **Manual tests (HUMAN_CHECKLIST, T9):** none yet.
 
 ## ⚑ HANDOVER — 2026-12-06, second session (the human may resume later)
@@ -1386,7 +1387,7 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - Needs a decision: a manufacturer admin user created together with the manufacturer (W4.1 gap 1: who sets the password, which e-mail); SLA, reminder or escalation for chassis waiting at a review step (W4.2 gap 1); approving re-checks the licence (W4.2 gap 4); a wrongly disapproved chassis (W4.2 gap 3); an import that can update drafts (W4.1 gap 5); signing in by a second mobile number needs Keycloak changes (W2.1 gap 1); credit note and undoing what a refunded payment unlocked (W3.2 gap 8); a channel master page in Settings (W3.1 gap 8); pagination for the capped lists (W3.2 gap 7, W4.2 gap 6); the statement "missing" check beyond the statement day (W3.2 gap 5).
 - Needs a server: production with two origins, Keycloak issuer and MinIO CORS (W1.3 gap 1).
 - Your own clean-up (outside the repo or destructive, so not done by me): move `admin_credentials.md`, `dist-release/`, `claude-code-autopilot/` out of the project folder; remove the old `QR_SIGNING_PRIVATE_KEY` from `.env`; the dev database still holds the retired `approver.senior` user and the junk roles `zone_clerk_*`, `senior_approver`; clean the imported areas in Settings → Geography → Areas; production keeps `bootstrap_admin` besides `SUPER_ADMIN_*`; check production phone numbers for duplicates before `iam 0011`; set a licence on every manufacturer made by the staff Excel import (their chassis cannot be picked without one).
-- e2e: `make e2e` has not been run since W2.1 (you declined); specs missing for W2.1 (second sign-in, counter link), W2.2, W3.2, W4.1, W4.2.
+- e2e: (out of date: `make e2e` was run in full in X18-T0, 90 passed, and the specs again in T1 to T5); specs missing for W2.1 (second sign-in, counter link), W2.2, W3.2, W4.1, W4.2.
 
 ---
 
@@ -1737,9 +1738,9 @@ Each is also in the sub-phase record above; this list is the one to work from.
 - [ ] Reports: SLA breaches and the KPI view still use `sla_due_on` (submit + 30), not `legal_due_on` (Rule 4(3)); move them to the clock [W11.1]
 - [ ] Concurrency: citizen mock-pay locks application then invoice, a gateway callback locks invoice then application (possible deadlock, retried); add a concurrency test of `on_invoice_paid` and align the lock order [any]
 - [ ] Every status is citizen-visible (`STATE_INFO` flag filters nothing today); decide with DSCC which statuses a citizen should not see [W5.2 → needs DSCC, still open]
-- [ ] e2e: none written or run for W5.1; add specs for the tracker (online application, pay fitness fee) and `make simulate-application`, then run `make e2e` (also pending since W2.1) [W12.2]
+- [x] e2e: none written or run for W5.1; add specs for the tracker (online application, pay fitness fee) and `make simulate-application`, then run `make e2e` (also pending since W2.1) [W12.2]
 - [ ] The 30-working-day clock does not restart after a reversed registration-fee payment or an overturned appeal: DSCC to decide
-- [ ] Playwright specs for the fee, verification, garage change, appeal, refund and handover paths [W12.2]
+- [x] Playwright specs for the fee, verification, garage change, appeal, refund and handover paths [W12.2] (done: `billing`, `payments`, `forms`, `approvals`, `garage`, `appeals`; run green in X18-T4 and T5)
 - [ ] Scope the inspection actions (verification, complete, countersign) by `inspection.record` / `fitness.countersign` instead of `page.fitness` (low; the division rule is enforced separately)
 - [ ] e2e specs for booking, inspection, renewal, dashboard and map
 - [ ] (open) driver card QR to the driver's current vehicle (see gaps)

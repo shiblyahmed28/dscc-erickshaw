@@ -723,6 +723,50 @@ def start_clock(app: Application, actor: Any, *, paid_on: date | None = None) ->
     )
 
 
+def reset_clock(app: Application, actor: Any, *, reason: str) -> None:
+    """Stop the 30-working-day clock and forget what it warned about. The next payment of the
+    registration fee starts it again from that day (the human, 2026-12-22: the clock restarts after
+    a reversed registration-fee payment)."""
+    if app.formally_received_on is None and app.legal_due_on is None:
+        return
+    before = {
+        "formally_received_on": app.formally_received_on.isoformat()
+        if app.formally_received_on
+        else None,
+        "legal_due_on": app.legal_due_on.isoformat() if app.legal_due_on else None,
+    }
+    app.formally_received_on = None
+    app.legal_due_on = None
+    app.decision_warned_days = None
+    app.decision_overdue_notified = False
+    app.save(
+        update_fields=[
+            "formally_received_on",
+            "legal_due_on",
+            "decision_warned_days",
+            "decision_overdue_notified",
+            "updated_at",
+        ]
+    )
+    audit.record(
+        actor=actor if getattr(actor, "pk", None) else None,
+        action=AuditAction.UPDATE,
+        entity="workflow.application",
+        entity_id=app.pk,
+        before=before,
+        after={"formally_received_on": None, "legal_due_on": None, "reason": reason},
+    )
+
+
+def restart_clock(
+    app: Application, actor: Any, *, reason: str, from_day: date | None = None
+) -> None:
+    """Start the 30-working-day clock again from ``from_day`` (today by default): after an appeal
+    is overturned the application is decided afresh, with a full period (the human, 2026-12-22)."""
+    reset_clock(app, actor, reason=reason)
+    start_clock(app, actor, paid_on=from_day)
+
+
 def finish_step(
     app: Application,
     step: ApplicationStep,

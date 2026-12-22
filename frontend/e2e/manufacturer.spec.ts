@@ -192,12 +192,6 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
   const committees = rows(
     await call<Row[] | { results: Row[] }>(page, 'GET', '/licensing/committees/'),
   )
-  // TODO(X10.1): one committee of a purpose may be active; one made by hand on the dev database
-  // is not touched, so the spec steps aside
-  test.skip(
-    committees.some((c) => ['MANUFACTURER', 'MODEL'].includes(String(c.purpose)) && c.is_active),
-    'a manufacturer or model committee is already active on this database',
-  )
   const { me, grants } = await grantRoles(page, [
     'licence_verification_officer',
     'committee_chair',
@@ -206,8 +200,33 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
   ])
   let committeeId = ''
   let modelCommitteeId = ''
+  // X18 G-008: only one committee of a purpose may be active, and a seeded database has them. The
+  // spec retires them for its run and puts them back (with their seats: retiring ends the seats
+  // and reactivating seats nobody, B-008) in `finally`, as licensing.spec does. A committee that
+  // cannot be retired (an open round) fails the spec loudly.
+  const retiredBefore: string[] = []
+  const seatsBefore = new Map<string, { user_id: string; role: string }[]>()
   const citizenContext = await browser.newContext({ storageState: EMPTY })
   try {
+    for (const c of committees.filter(
+      (x) => ['MANUFACTURER', 'MODEL'].includes(String(x.purpose)) && x.is_active,
+    )) {
+      const off = await apiJson(page, 'PATCH', `/licensing/committees/${c.id}/`, {
+        is_active: false,
+      })
+      expect(
+        off.status,
+        `cannot retire the active ${c.purpose} committee: ${JSON.stringify(off.data)}`,
+      ).toBeLessThan(300)
+      retiredBefore.push(String(c.id))
+      seatsBefore.set(
+        String(c.id),
+        ((c.members ?? []) as { user_id: string; role: string }[]).map((m) => ({
+          user_id: m.user_id,
+          role: m.role,
+        })),
+      )
+    }
     committeeId = (
       await call(page, 'POST', '/licensing/committees/', {
         name_bn: `প্রস্তুতকারক কমিটি ${banglaTag(tag)}`,
@@ -532,6 +551,21 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
     for (const id of [committeeId, modelCommitteeId].filter(Boolean))
       await apiJson(page, 'PATCH', `/licensing/committees/${id}/`, { is_active: false })
+    for (const id of retiredBefore) {
+      const on = await apiJson(page, 'PATCH', `/licensing/committees/${id}/`, { is_active: true })
+      expect(on.status, `cannot reactivate a committee: ${JSON.stringify(on.data)}`).toBeLessThan(
+        300,
+      )
+      for (const seat of seatsBefore.get(id) ?? []) {
+        const back = await apiJson(page, 'POST', `/licensing/committees/${id}/members/`, {
+          user: seat.user_id,
+          role: seat.role,
+        })
+        expect(back.status, `cannot seat them again: ${JSON.stringify(back.data)}`).toBeLessThan(
+          300,
+        )
+      }
+    }
     await revokeRoles(page, me, grants)
     await deleteKeycloakUser(await findKeycloakUserId(companyEmail))
   }

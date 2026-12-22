@@ -293,6 +293,11 @@ export interface HandoverState {
   ready: boolean
   can_start: boolean
   delivered: boolean
+  collection: {
+    state: 'NONE' | 'PARTIAL' | 'COMPLETE'
+    missing: ('PLATE' | 'CARD' | 'BLUE_BOOK')[]
+    delivered_items: ('PLATE' | 'CARD' | 'BLUE_BOOK')[]
+  }
   contacts: { EMAIL: string | null; SMS: string | null }
   items_available: ('PLATE' | 'CARD' | 'BLUE_BOOK')[]
   current: HandoverRow | null

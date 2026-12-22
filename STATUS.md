@@ -42,7 +42,7 @@ Two tracks take turns on `master`, never both at once.
 
 ## Next to-do (top 3, from TODO.md)
 
-- **X18 (2026-12-21):** stages T0 to T6 done (`docs/test/PROGRESS.md`); next is T7 (concurrency, integrity, accessibility).
+- **X18 (2026-12-22):** stages T0 to T6 done and pushed (last commit `1ca7219`); **T7 in progress, uncommitted**: new race tests, 22 beat jobs run, integrity clean, accessibility spec (`frontend/e2e/a11y.spec.ts`) with fixes to menu contrast, tab ARIA, a `dl`, scroll boxes, chip colours and the tags tab list (B-013). 13 bugs found so far (B-001 to B-013), all fixed. Open decisions: G-004, G-006, G-001, G-007, G-009. Open technical gaps: G-008, G-010. The disk was full once on 2026-12-22 (MinIO refused writes) and was cleared by the human. Next: finish T7 (Firefox and WebKit smoke, keyboard walk), then T8, T9. `TODO.md` X18 block holds the audit of the whole file.
 
 - 1. **Optional:** X15.1…X15.3 (local AI officer assistant), or the mobile app (`/m-where`); X10.8 (homepage) is done. (`/audit-phase X12`, `X13` and `X14` done 2026-12-13.)
 - 2. **Later, when the SMS provider works:** the 8 X10.7 live checks, then close X10 (independent ★ review of X10.1, `/phase-done X10`, `/audit-phase X10`, deploy to the VM).

@@ -737,9 +737,8 @@ class DocumentHandover(BaseModel):
                 condition=Q(status="STARTED"),
                 name="fleet_handover_one_started",
             ),
-            models.UniqueConstraint(
-                fields=["registration"],
-                condition=Q(status="DELIVERED"),
-                name="fleet_handover_one_delivered",
-            ),
+            # X18 (the human, 2026-12-22): a collection may be partial, so a registration can have
+            # more than one DELIVERED handover (the plate and card follow the Blue Book). The old
+            # ``fleet_handover_one_delivered`` constraint is gone; ``workflow.handover`` keeps each
+            # item handed over once.
         ]

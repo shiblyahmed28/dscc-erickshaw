@@ -361,3 +361,75 @@ def test_the_citizen_downloads_the_blue_book_only_when_the_setting_allows(
     set_setting("CITIZEN_CAN_DOWNLOAD_BLUEBOOK", True)
     assert api(me).get("/api/v1/citizen/vehicles/").json()[0]["registration"]["has_blue_book"]
     assert api(me).get(f"{base}/blue-book/").status_code == 200
+
+
+# ------------------------------------------------------------------ a partial collection (X18)
+
+
+def test_a_collection_with_only_the_blue_book_is_partial_and_the_rest_can_follow(
+    issued, world, person, signatory_set, object_store
+):
+    """The human, 2026-12-22 (G-004): the Blue Book alone may be collected; the registration is
+    marked partly collected and the plate and card are handed over later."""
+    reg, desk = issued, person("collection_desk")
+    first = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    handover.verify(actor=desk, handover=first, code=last_code(), items=["BLUE_BOOK"])
+    status = handover.status(reg)
+    assert status["collection"]["state"] == "PARTIAL"
+    assert status["collection"]["missing"] == ["PLATE", "CARD"]
+    assert Application.objects.get(pk=reg.application_id).state == S.COLLECTED
+    assert not status["can_start"]  # nothing else is printed yet
+    with pytest.raises(BusinessRuleError) as nothing:
+        handover.start(actor=desk, registration=reg, channel="EMAIL")
+    assert nothing.value.code == "HANDOVER_NOT_READY"
+
+    plate_print.print_plate(actor=world.actor, registration=reg)  # the plate is printed later
+    status = handover.status(reg)
+    assert status["can_start"] and status["items_available"] == ["PLATE"]  # the Blue Book is done
+    Otp.objects.filter(purpose="HANDOVER").update(
+        created_at=timezone.now() - timezone.timedelta(minutes=5)
+    )
+    second = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    with pytest.raises(BusinessRuleError) as again:  # the Blue Book was already handed over
+        handover.verify(actor=desk, handover=second, code=last_code(), items=["BLUE_BOOK"])
+    assert again.value.code == "HANDOVER_ITEMS_INVALID"
+    handover.verify(actor=desk, handover=second, code=last_code(), items=["PLATE"])
+    status = handover.status(reg)
+    assert status["collection"]["state"] == "PARTIAL"
+    assert status["collection"]["missing"] == ["CARD"]
+    assert Application.objects.get(pk=reg.application_id).state == S.COLLECTED
+    assert len(status["log"]) == 2
+
+
+def test_a_collection_of_all_three_is_complete_and_cannot_start_again(
+    issued, person, signatory_set, object_store
+):
+    from apps.fleet.models import DocumentHandover
+
+    reg, desk = issued, person("collection_desk")
+    row = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    handover.verify(actor=desk, handover=row, code=last_code(), items=["BLUE_BOOK"])
+    assert handover.collection(reg)["state"] == "PARTIAL"
+    # the plate and the card were handed over at a second visit (written as the log row directly:
+    # printing a card needs a photo this fixture does not have)
+    DocumentHandover.objects.create(
+        registration=reg,
+        application_id=reg.application_id,
+        status="DELIVERED",
+        channel="EMAIL",
+        target_hint="x",
+        started_by=desk,
+        items=["PLATE", "CARD"],
+        delivered_by=desk,
+        delivered_at=timezone.now(),
+    )
+    status = handover.status(reg)
+    assert status["collection"] == {
+        "state": "COMPLETE",
+        "missing": [],
+        "delivered_items": ["BLUE_BOOK", "CARD", "PLATE"],
+    }
+    assert not status["can_start"]
+    with pytest.raises(BusinessRuleError) as done:
+        handover.start(actor=desk, registration=reg, channel="EMAIL")
+    assert done.value.code == "HANDOVER_DONE"

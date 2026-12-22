@@ -24,7 +24,7 @@ html[data-skin='dscc'] {
   --brand2: #00553e;
   --side: #00553e;
   --side-ink: #e3f2ea;
-  --side-active: #0b8a64;
+  --side-active: #0a7a58;
   --top: #006a4e;
   --top-ink: #fff;
   --accent: #d62839;
@@ -67,7 +67,7 @@ html[data-skin='dark'] {
 }
 /* Status colours: same in every skin. critical = --accent. */
 :root {
-  --good: #1a8f5a;
+  --good: #178050;
   --warn: #c98a00;
   --bad: var(--accent);
   --radius: 0.5rem;

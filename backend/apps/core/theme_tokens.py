@@ -111,9 +111,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "bg": "#EEF3F0", "surface": "#FFFFFF", "ink": "#10231B", "muted": "#5A6B63",
         "line": "#DBE4DF", "soft": "#E4EFE9",
         "top": "#006A4E", "top-ink": "#FFFFFF", "side": "#00553E", "side-ink": "#E3F2EA",
-        "side-active": "#0B8A64", "brand": "#006A4E", "primary-ink": "#FFFFFF",
+        "side-active": "#0A7A58", "brand": "#006A4E", "primary-ink": "#FFFFFF",
         "signal": "#C98A00", "signal-ink": "#10231B", "accent": "#D62839",
-        "good": "#1A8F5A", "warn": "#C98A00", "bad": "#D62839",
+        "good": "#178050", "warn": "#C98A00", "bad": "#D62839",
         "radius": 8, "font-head": "hind", "font-sans": "hind", "font-num": "hind", **_COMMON,
     },
     "nothi": {

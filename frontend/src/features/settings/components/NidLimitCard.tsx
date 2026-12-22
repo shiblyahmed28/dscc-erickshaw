@@ -44,19 +44,21 @@ export function NidLimitCard() {
           {t(`nid.${value.mode}`)}
         </StatusChip>
       </div>
-      <dl className="m-0 grid gap-x-6 gap-y-1 sm:grid-cols-3">
-        <div>
-          <dt className="text-[12.5px] text-muted">{t('nid.limit')}</dt>
-          <dd className="m-0 text-xl font-semibold">{formatNumber(value.limit, lang)}</dd>
-        </div>
-        <div>
-          <dt className="text-[12.5px] text-muted">{t('nid.mode')}</dt>
-          <dd className="m-0">{t(`nid.${value.mode}`)}</dd>
-        </div>
+      <div className="grid gap-x-6 gap-y-1 sm:grid-cols-3">
+        <dl className="contents m-0">
+          <div>
+            <dt className="text-[12.5px] text-muted">{t('nid.limit')}</dt>
+            <dd className="m-0 text-xl font-semibold">{formatNumber(value.limit, lang)}</dd>
+          </div>
+          <div>
+            <dt className="text-[12.5px] text-muted">{t('nid.mode')}</dt>
+            <dd className="m-0">{t(`nid.${value.mode}`)}</dd>
+          </div>
+        </dl>
         <div className="text-[12.5px] text-muted">
           {t('nid.since', { date: formatDate(current.effective_from, lang) })}
         </div>
-      </dl>
+      </div>
       <p className="m-0 text-sm">
         {t(value.mode === 'WARN' ? 'nid.warnExplain' : 'nid.blockExplain')}
       </p>

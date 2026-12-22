@@ -80,6 +80,8 @@ def test_a_reversed_registration_fee_payment_sends_the_application_back_to_the_f
     task.refresh_from_db()
     assert app.state == S.REGISTRATION_FEE_DUE
     assert task.status == "CANCELLED"
+    # the 30-working-day clock stops with the money (the human, 2026-12-22) ...
+    assert app.formally_received_on is None and app.legal_due_on is None
     with pytest.raises(BusinessRuleError):  # a closed task cannot be approved
         approvals.approve(actor=person("cro"), task=task)
     with django_capture_on_commit_callbacks(execute=True):
@@ -88,6 +90,8 @@ def test_a_reversed_registration_fee_payment_sends_the_application_back_to_the_f
         )
     app.refresh_from_db()
     assert app.state == S.AWAITING_FINAL_APPROVAL
+    assert app.formally_received_on == timezone.localdate()  # ... and starts again with the payment
+    assert app.legal_due_on is not None
     assert open_task(app, "cro").pk != task.pk  # a new task for the CRO
 
 
