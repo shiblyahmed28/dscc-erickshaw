@@ -24,9 +24,12 @@ function ClassicCitizenLayout() {
   useDocumentTitle(t('portal.citizen'))
   return (
     <div className="flex min-h-screen flex-col pb-20 print:pb-0">
-      <header className="flex items-center gap-3 bg-top px-4 py-3 text-top-ink">
+      <header className="flex flex-wrap items-center gap-3 bg-top px-4 py-3 text-top-ink max-sm:justify-end">
         <Logo className="size-10" />
-        <h1 className="m-0 flex-1 text-lg font-semibold">{t('portal.citizen')}</h1>
+        {/* on a phone the title fills the first row, so the buttons cannot cover it */}
+        <h1 className="m-0 flex-1 text-lg font-semibold max-sm:basis-[calc(100%-3.25rem)]">
+          {t('portal.citizen')}
+        </h1>
         <NotificationBell portal="citizen" />
         <LanguageSwitch />
         <UserMenu />

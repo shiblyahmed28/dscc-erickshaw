@@ -16,7 +16,7 @@ import { useApplication } from '@/features/applications/api/applicationApi'
 import { ChassisReviewBanner } from '@/features/applications/components/ChassisReviewBanner'
 import { ServiceRequestPanel } from '@/features/applications/components/ServiceRequestPanel'
 import { ApplicationSections, Section } from '@/features/applications/pages/ApplicationDetailPage'
-import { pickLang } from '@/shared/i18n/format'
+import { pickLang, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useStaffTracker, useTask, useWorkflowProgress } from '../api/approvalApi'
 import { DecisionBox, FileFolder, FileHead, NoteSheet, type Note } from '@/features/nothi/FileView'
@@ -90,7 +90,7 @@ export default function TaskReviewPage() {
             : pickLang(s as unknown as Record<string, unknown>, 'role_name', lang),
           when: formatDate(x.decided_at ?? '', lang),
           text: [
-            `${s.step_no}. ${pickLang(s as unknown as Record<string, unknown>, 'name', lang)}: ${t(`progress.task.${x.status}`)}`,
+            `${formatNumber(s.step_no, lang)}. ${pickLang(s as unknown as Record<string, unknown>, 'name', lang)}: ${t(`progress.task.${x.status}`)}`,
             x.comment,
           ]
             .filter(Boolean)
@@ -101,7 +101,7 @@ export default function TaskReviewPage() {
       id: 'open',
       who: pickLang(d.step as unknown as Record<string, unknown>, 'role_name', lang),
       when: d.due_on ? formatDate(d.due_on, lang) : '',
-      text: `${d.step.step_no}. ${pickLang(d.step as unknown as Record<string, unknown>, 'name', lang)}`,
+      text: `${formatNumber(d.step.step_no, lang)}. ${pickLang(d.step as unknown as Record<string, unknown>, 'name', lang)}`,
       current: true,
     })
     for (const s of steps.filter((x) => x.status === 'PENDING' && x.step_no > d.step.step_no))
@@ -109,7 +109,7 @@ export default function TaskReviewPage() {
         id: `next-${s.step_no}`,
         who: pickLang(s as unknown as Record<string, unknown>, 'role_name', lang),
         when: '',
-        text: `${s.step_no}. ${pickLang(s as unknown as Record<string, unknown>, 'name', lang)}`,
+        text: `${formatNumber(s.step_no, lang)}. ${pickLang(s as unknown as Record<string, unknown>, 'name', lang)}`,
         upcoming: true,
       })
     const a = app.data
@@ -271,7 +271,7 @@ export default function TaskReviewPage() {
     <div className="grid gap-4">
       <PageHeader
         title={d.application.application_no}
-        subtitle={`${ta(`type.${d.application.type}`)} · ${d.step.step_no}. ${pickLang(d.step as unknown as Record<string, unknown>, 'name', lang)}`}
+        subtitle={`${ta(`type.${d.application.type}`)} · ${formatNumber(d.step.step_no, lang)}. ${pickLang(d.step as unknown as Record<string, unknown>, 'name', lang)}`}
         actions={
           <>
             <Button asChild variant="outline">

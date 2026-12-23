@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
+import { Input } from '@/shared/components/ui/input'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
@@ -186,7 +187,7 @@ function Row({ p }: { p: StaffPayment }) {
         >
           <label className="grid gap-1.5 text-sm">
             {t('refunds.amountLabel', { total: p.amount })}
-            <input
+            <Input
               inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}

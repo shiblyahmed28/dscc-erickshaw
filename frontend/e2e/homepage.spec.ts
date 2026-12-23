@@ -206,3 +206,19 @@ test.describe('the public homepage', () => {
     expect(outside).toEqual([])
   })
 })
+
+// X18-T9 (B-025, B-026): the rebuilt shell lost the footer heading colour and the widget's styles
+test.describe('the public homepage styles', () => {
+  test('footer headings are light on the dark footer and the help button floats', async ({
+    page,
+  }) => {
+    await page.goto(`${HOME_URL}/`)
+    await expect(page.locator('body')).toHaveAttribute('data-ready', 'true')
+    const headings = page.locator('footer.site h2')
+    await expect(headings.first()).toHaveCSS('color', 'rgb(255, 255, 255)')
+    const button = page.locator('.assistant-button')
+    await expect(button).toHaveCSS('position', 'fixed')
+    await button.click()
+    await expect(page.locator('.assistant-panel')).toHaveCSS('position', 'fixed')
+  })
+})

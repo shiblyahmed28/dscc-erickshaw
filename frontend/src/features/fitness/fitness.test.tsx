@@ -230,6 +230,20 @@ describe('Inspection form', () => {
     expect(complete).toBeEnabled()
   })
 
+  it('takes a reading typed in Bangla digits (B-032)', async () => {
+    const user = userEvent.setup()
+    openForm(inspection())
+    const horn = await screen.findByTestId('item-HORN')
+    await user.click(
+      within(screen.getByTestId('item-BRAKES')).getByRole('button', { name: 'উত্তীর্ণ' }),
+    )
+    await user.click(within(horn).getByRole('button', { name: 'উত্তীর্ণ' }))
+    const box = within(horn).getByRole('textbox', { name: /পরিমাপকৃত মান/ })
+    await user.type(box, '৩৮')
+    expect(box).toHaveValue('38')
+    expect(screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).toBeEnabled()
+  })
+
   it('completing saves every entry first and then completes', async () => {
     const user = userEvent.setup()
     openForm(inspection({ items: [BRAKES] }))

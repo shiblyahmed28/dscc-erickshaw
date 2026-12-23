@@ -47,7 +47,7 @@
     "documents": "Papers",
     "submit": "Submit the application",
     "submitted": "The application is submitted; the learner fee is due",
-    "payAtCounter": "Take the payment from the payment panel",
+    "payAtCounter": "Submit the application first, then take the money from the payment panel. Do not leave this page before submitting.",
     "tooYoung": "The applicant is below the minimum age; the application cannot be submitted"
   },
   "verification": {

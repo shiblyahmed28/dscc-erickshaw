@@ -214,6 +214,7 @@ class FixedReportSerializer(s.Serializer[Any]):
     rows = s.ListField(child=s.DictField())
     totals = s.DictField()
     filters = s.DictField()
+    value_labels = s.DictField(help_text="{code: [bn, en]} of the codes in the rows")
 
 
 class FixedExportInputSerializer(s.Serializer[Any]):

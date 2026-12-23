@@ -111,7 +111,21 @@
   "channel": {
     "COUNTER": "Counter",
     "MOCK": "Test payment",
-    "UNKNOWN": "Unknown"
+    "UNKNOWN": "Unknown",
+    "BKASH": "bKash",
+    "NAGAD": "Nagad",
+    "ROCKET": "Rocket",
+    "SSLCOMMERZ": "Cards and other wallets (SSLCommerz)",
+    "BANK": "Bank deposit",
+    "EKPAY": "EkPay",
+    "JANATA": "Janata Bank",
+    "DHAKA_BANK": "Dhaka Bank",
+    "BRAC": "BRAC Bank",
+    "MTB": "Mutual Trust Bank",
+    "COMMUNITY": "Community Bank",
+    "SHIMANTO": "Shimanto Bank",
+    "DBBL_NEXUS": "DBBL Nexus and Card",
+    "PAY_ORDER": "Pay order"
   },
   "stage": {
     "submitted": "Submitted",

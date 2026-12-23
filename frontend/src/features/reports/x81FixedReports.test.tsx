@@ -124,6 +124,22 @@ describe('FixedReportPage', () => {
     expect(screen.getAllByText(/১,০০০/).length).toBeGreaterThan(0)
   })
 
+  it('prints the words the report sends for its codes (B-042)', async () => {
+    mocks.apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.startsWith('/reports/fixed/reports/revenue-summary/')
+          ? {
+              ...RUN,
+              value_labels: { BKASH: ['বিকাশ', 'bKash'], channel: ['মাধ্যম', 'Channel'] },
+            }
+          : CATALOG,
+      ),
+    )
+    renderReport()
+    expect(await screen.findByText(/^(বিকাশ|bKash)$/)).toBeInTheDocument()
+    expect(screen.queryByText('BKASH')).toBeNull()
+  })
+
   it("labels the columns with the report's own labels", async () => {
     renderReport()
     expect(await screen.findByText(common.reports.columnLabels.breakdown)).toBeInTheDocument()

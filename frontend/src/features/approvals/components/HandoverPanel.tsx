@@ -9,6 +9,7 @@ import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useHandover, useHandoverAction, type HandoverRow } from '../api/approvalApi'
+import { toAsciiDigits } from '@/shared/i18n/format'
 
 function LogRow({ row }: { row: HandoverRow }) {
   const { t } = useTranslation('approvals')
@@ -145,7 +146,7 @@ export function HandoverPanel({ registrationId }: { registrationId: string }) {
             autoComplete="one-time-code"
             dir="ltr"
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+            onChange={(e) => setCode(toAsciiDigits(e.target.value).replace(/\D/g, '').slice(0, 8))}
           />
           <div className="flex flex-wrap gap-2">
             <Button

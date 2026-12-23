@@ -322,6 +322,16 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Issue driver card",
         "Issue the driver ID card",
     ),
+    # B-045: the examiner's list; the garage inspector sets appointments too and must not see it
+    _p(
+        "page.driving_exam",
+        "driving",
+        PAGE,
+        "ড্রাইভিং পরীক্ষা",
+        "Driving exam",
+        "Open the driving examiner's list and score sheets",
+        "ড্রাইভিং পরীক্ষকের তালিকা ও নম্বরপত্র খোলা",
+    ),
     # Garage
     _p("page.garages", "garage", PAGE, "গ্যারেজ ও চার্জিং", "Garages & charging", "List garages"),
     _p(
@@ -1427,6 +1437,9 @@ def _role(
         # R2.2: whoever opens owner, vehicle or licence profiles may also scan a QR to them (a
         # test pins the list of roles that hold it)
         permissions = permissions | {"profile.view_via_qr"}
+    if "appointment.schedule" in permissions and code != "garage_inspector":
+        # B-045: whoever set driving exams keeps the page, the garage inspector does not
+        permissions = permissions | {"page.driving_exam"}
     return RoleDef(
         code,
         bn,

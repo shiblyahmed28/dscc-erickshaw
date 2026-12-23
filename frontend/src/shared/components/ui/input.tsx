@@ -1,7 +1,21 @@
 import * as React from 'react'
+import { toAsciiDigits } from '@/shared/i18n/format'
 import { cn } from '@/shared/utils/cn'
 
-function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
+const NUMBER_MODES = new Set(['numeric', 'decimal', 'tel'])
+
+function Input({ className, type, onChange, ...props }: React.ComponentProps<'input'>) {
+  // A Bangla keyboard types Bangla digits, which Number() and the server do not read (B-032)
+  const change = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const field = e.target
+    const ascii = toAsciiDigits(field.value)
+    if (NUMBER_MODES.has(props.inputMode ?? '') && ascii !== field.value) {
+      const at = field.selectionStart
+      field.value = ascii
+      field.setSelectionRange(at, at)
+    }
+    onChange?.(e)
+  }
   return (
     <input
       type={type}
@@ -13,6 +27,7 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
         className,
       )}
       {...props}
+      onChange={change}
     />
   )
 }

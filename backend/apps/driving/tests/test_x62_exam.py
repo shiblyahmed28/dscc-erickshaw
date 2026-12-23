@@ -535,6 +535,16 @@ def test_the_summary_carries_the_rules_in_force(examiner, applicant):
     assert data["can_attempt"] is True
 
 
+def test_the_summary_names_the_score_sheet_of_each_attempt(examiner, applicant):
+    """The screen must not offer to record the same sheet twice."""
+    from apps.driving import exam
+
+    app = with_permit(examiner, applicant)
+    run = passing_run(examiner, app)
+    exam.record_attempt(actor=examiner, app=app, run=run)
+    assert [a["run_id"] for a in exam.summary(app)["attempts"]] == [str(run.pk)]
+
+
 def test_the_exam_list_holds_only_applications_at_the_exam_stage(examiner, applicant):
     """Manual testing: the list also showed applications that had not reached the exam."""
     from rest_framework.test import APIClient

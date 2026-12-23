@@ -552,3 +552,23 @@ describe('a task that is no longer open to the user', () => {
     )
   })
 })
+
+describe('the inbox opens where the work is', () => {
+  it.each([
+    [{ mine: 0, unclaimed: 2, overdue: 0 }, 'unclaimed'],
+    [{ mine: 1, unclaimed: 2, overdue: 0 }, 'mine'],
+    [{ mine: 0, unclaimed: 0, overdue: 0 }, 'mine'],
+  ] as const)('%o selects the %s tab', async (counts, tab) => {
+    as(['approval.view'])
+    routeApi({
+      'GET /workflow/approval-tasks/': { count: 0, next: null, previous: null, results: [] },
+      'GET /workflow/approval-tasks/counts/': counts,
+    })
+    renderWithProviders(<InboxPage />)
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(
+        bnApprovals.inbox.tab[tab],
+      ),
+    )
+  })
+})

@@ -152,7 +152,7 @@ export default function PayInvoicePage() {
           <h3 className="m-0 text-base font-semibold">{t('pay.bank.title')}</h3>
           <p className="m-0 text-sm text-muted">{t('pay.bank.hint')}</p>
           {sent ? (
-            <p role="status" className="m-0 text-sm text-ok">
+            <p role="status" className="m-0 text-sm text-good">
               {t('pay.bank.sent')}
             </p>
           ) : (

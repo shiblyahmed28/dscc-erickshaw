@@ -39,7 +39,8 @@ function summary(hits: Hit[]): string {
   return [...byRule.entries()]
     .map(([rule, list]) => {
       const pages = new Set(list.map((h) => `${h.style}:${h.page}`)).size
-      return `${rule} (${list[0].impact}) on ${pages} page/style pairs, e.g. ${list[0].page} [${list[0].style}] ${list[0].target}`
+      const first = list[0]
+      return `${rule} (${first?.impact}) on ${pages} page/style pairs, e.g. ${first?.page} [${first?.style}] ${first?.target}`
     })
     .join('\n')
 }

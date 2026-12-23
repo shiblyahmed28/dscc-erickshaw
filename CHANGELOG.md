@@ -5,6 +5,19 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18-T9] 2026-12-23
+
+Bugs B-017 to B-045 fixed (B-041: the apps were served without security headers); results and open items in `docs/test/REPORT.md`.
+New permission `page.driving_exam` (B-045): an existing server runs `seed_permissions` and `seed_roles --add-missing`.
+Full regression and the fixes it needed. Results: `docs/test/REPORT.md`.
+- **Numbers typed in Bangla digits** are read: the shared `Input` turns them into ASCII in numeric, decimal and tel fields (inspection readings, B-032), and in the sign-up, contact and handover codes (B-025).
+- **Bangla pages:** system history notes, the chassis-master check, dashboard payment methods, step numbers and the sign-in code label are translated (B-033, B-034, B-036); page titles fixed (B-029).
+- **My approvals** opens on Unclaimed when Mine is empty (B-035). **Driving exam:** no booking or recording that the server would refuse (B-037); the summary carries each attempt's `run_id`.
+- **Contrast:** `text-good`, `text-warn` and `text-bad` mix the colour with the theme's ink (B-030); `ok` colour classes renamed to `good` (B-031).
+- **Homepage:** the assistant widget and footer headings have their styles again. **Registration card:** no "ready" line without a photo.
+- **Server and tools:** B-017 to B-028 (`docs/test/BUGS.md`).
+- **Manual tests:** two Chrome sessions on QA (`docs/test/EXPLORATORY.md`); what only a person can check is in `docs/test/HUMAN_CHECKLIST.md`.
+
 ## [X18-T8] 2026-12-22
 Performance and operations, and the human's decisions of 2026-12-22.
 - **Performance:** large QA data set (`seed_qa_load`, QA only) and `perf_smoke`; 28 endpoints now under 200 ms at p95. A query per row removed from the registrations, vehicles, cases and settings lists, the city read once (`core/city.get_city` cached), `DISTINCT` removed from the applications list, three indexes (`workflow.0021`, `finance.0020`, `fleet.0029`). Details in `docs/test/PERF.md`.

@@ -338,6 +338,7 @@ services:
       - ./infra/nginx/proxy_params.conf:/etc/nginx/proxy_params.conf:ro
       - ./infra/nginx/proxy_params_ws.conf:/etc/nginx/proxy_params_ws.conf:ro
       - ./infra/nginx/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro
+      - ./infra/nginx/security_headers.conf:/etc/nginx/security_headers.conf:ro
       - ./infra/nginx/placeholder:/usr/share/nginx/placeholder:ro
       # H1: the public homepage (read-only) and the template of its runtime configuration
       - ./homepage:/usr/share/nginx/homepage:ro

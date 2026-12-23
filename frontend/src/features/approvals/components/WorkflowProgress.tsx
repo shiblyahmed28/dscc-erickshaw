@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
-import { formatDate, pickLang } from '@/shared/i18n/format'
+import { formatDate, pickLang, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useWorkflowProgress } from '../api/approvalApi'
 
@@ -29,7 +29,8 @@ export function WorkflowProgress({ applicationId }: { applicationId: string }) {
         >
           <div className="flex flex-wrap items-center gap-2">
             <strong>
-              {s.step_no}. {pickLang(s as unknown as Record<string, unknown>, 'name', lang)}
+              {formatNumber(s.step_no, lang)}.{' '}
+              {pickLang(s as unknown as Record<string, unknown>, 'name', lang)}
             </strong>
             <StatusChip variant={STEP_VARIANT[s.status] ?? 'neutral'}>
               {t(`progress.status.${s.status}`)}

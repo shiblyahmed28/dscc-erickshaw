@@ -65,7 +65,9 @@ describe('the public receipt page', () => {
     await waitFor(() => expect(screen.getByText('RCP-2026-000001')).toBeInTheDocument())
     expect(mocks.apiFetch).toHaveBeenCalledWith('/public/receipts/tok-123/')
     expect(screen.getByText('INV-2026-000001')).toBeInTheDocument()
-    expect(screen.getByText('BKASH')).toBeInTheDocument()
+    // B-039: the method's name, not its stored code
+    expect(screen.getByText(/^(বিকাশ|bKash)$/)).toBeInTheDocument()
+    expect(screen.queryByText('BKASH')).toBeNull()
   })
 
   it('shows a reversed receipt as reversed', async () => {

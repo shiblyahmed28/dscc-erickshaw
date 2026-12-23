@@ -66,6 +66,26 @@ describe('StaffProfileForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({ phone: '01822222222' })
   })
 
+  it('only the admin form reads the offices (B-019: staff editing their own profile got a 403)', async () => {
+    const calls = () => mocks.apiFetch.mock.calls.map((c) => String(c[0]))
+    const { unmount } = renderWithProviders(
+      <StaffProfileForm
+        profile={PROFILE}
+        admin={false}
+        busy={false}
+        error={null}
+        onSubmit={vi.fn()}
+      />,
+    )
+    await screen.findByLabelText('ফোন')
+    expect(calls().filter((u) => u.includes('/iam/offices/'))).toEqual([])
+    unmount()
+    renderWithProviders(
+      <StaffProfileForm profile={PROFILE} admin busy={false} error={null} onSubmit={vi.fn()} />,
+    )
+    await waitFor(() => expect(calls().some((u) => u.includes('/iam/offices/'))).toBe(true))
+  })
+
   it('the admin form also edits the employee ID and designation', async () => {
     const onSubmit = vi.fn()
     renderWithProviders(

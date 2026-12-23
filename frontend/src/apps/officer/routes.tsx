@@ -473,7 +473,7 @@ export const routes: RouteObject[] = [
         'applications/:id',
         ['page.applications', 'application.view'],
         <ApplicationDetailPage />,
-        'applications:detail.back',
+        'applications:detail.title',
       ),
       guarded(
         'applications/:id/submitted',
@@ -579,7 +579,7 @@ export const routes: RouteObject[] = [
         'nav:item.drivingCounter',
       ),
       // X6.2: the driving exam — the examiner gives a time and records the result
-      guarded('driving/exam', 'appointment.schedule', <DrivingExamPage />, 'nav:item.drivingExam'),
+      guarded('driving/exam', 'page.driving_exam', <DrivingExamPage />, 'nav:item.drivingExam'),
       // X7.1: the counter entry of a garage and charging point licence
       guarded(
         'garage/counter',
@@ -590,7 +590,7 @@ export const routes: RouteObject[] = [
       // X7.2: the garage inspector's list — the site visits to the premises
       guarded(
         'garage/site-visit',
-        'page.applications',
+        'page.garages',
         <GarageSiteVisitPage />,
         'nav:item.garageSiteVisit',
       ),

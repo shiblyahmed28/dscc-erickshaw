@@ -158,6 +158,8 @@ describe('Registration card: the owner photo (X17)', () => {
     renderWithProviders(<RegistrationCard reg={reg()} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('মালিকের ছবি নেই')
     expect(screen.getByRole('button', { name: 'মালিকের ছবি আপলোড করুন' })).toBeEnabled()
+    // X18-T9 (B-028): the panel also said all conditions were met and the card could be printed
+    expect(screen.queryByText(/কার্ড ছাপা যাবে।/)).not.toBeInTheDocument()
   })
 
   it('shows no photo warning when the card has its photo', async () => {

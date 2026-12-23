@@ -22,7 +22,7 @@ from apps.core.i18n import bn_digits
 from apps.core.models import File
 from apps.iam.models import User
 
-from . import datasets
+from . import datasets, values
 from . import filters as report_filters
 from . import labels as report_labels
 from .enums import ExportFormat, ExportStatus
@@ -234,6 +234,7 @@ def _write_export(
 ) -> File:
     """Write the rows as XLSX, CSV or PDF and store the file."""
     name_base = title_en or title_bn or "report"
+    rows = values.localise(rows)
     if fmt == ExportFormat.XLSX:
         data = _build_xlsx(columns, rows, headings)
         name = f"{name_base}.xlsx"

@@ -89,8 +89,11 @@ test('fee and rule changes from a future date, a holiday, and locked past dates'
     for (let i = 10; [0, 5, 6].includes(new Date(`${holiday}T00:00:00Z`).getUTCDay()); i++)
       holiday = dhaka(i + 1)
     await page.goto('/officer/settings/calendar')
-    await page.getByLabel('সাল').selectOption(holiday.slice(0, 4))
+    // yesterday is in its own year, which is not the holiday's year in the last days of December
+    // (B-022: the spec looked for 21 December in the 2027 calendar)
+    await page.getByLabel('সাল').selectOption(dhaka(-1).slice(0, 4))
     await expect(page.locator(`button[data-date="${dhaka(-1)}"]`)).toBeDisabled()
+    await page.getByLabel('সাল').selectOption(holiday.slice(0, 4))
     await page.locator(`button[data-date="${holiday}"]`).click()
     const dayDialog = page.getByRole('dialog')
     await dayDialog.getByLabel('এটি কর্মদিবস').uncheck()

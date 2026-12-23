@@ -25,7 +25,7 @@ from apps.geo.models import OpZone
 from apps.iam.models import User, organisation_kind_of
 from apps.iam.selectors import is_super_admin
 
-from . import cache, catalogue, dashboard, datasets, filters, revenue, selectors, services
+from . import cache, catalogue, dashboard, datasets, filters, revenue, selectors, services, values
 from . import map as map_reads
 from .enums import ExportStatus
 from .models import ReportDefinition, ReportExport
@@ -438,6 +438,7 @@ class FixedReportView(APIView):
         result["title_bn"] = spec.title_bn
         result["title_en"] = spec.title_en
         result["filters"] = f.as_dict()
+        result["value_labels"] = values.value_labels(result["rows"])
         return Response(result)
 
 

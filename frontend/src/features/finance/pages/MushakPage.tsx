@@ -101,7 +101,7 @@ function Row({ m }: { m: MushakRow }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-sm font-semibold">{m.serial}</span>
         <span
-          className={`rounded-full px-2 text-xs ${m.status === 'CANCELLED' ? 'bg-bad/10 text-bad' : 'bg-ok/10 text-ok'}`}
+          className={`rounded-full px-2 text-xs ${m.status === 'CANCELLED' ? 'bg-bad/10 text-bad' : 'bg-good/10 text-good'}`}
         >
           {t(`mushak.status.${m.status}`)}
         </span>

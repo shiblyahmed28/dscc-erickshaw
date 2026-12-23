@@ -131,7 +131,13 @@ export default function ManufacturerProductionPage() {
                       : '—'}
                   </td>
                   <td className="p-2">{row.licence_no || '—'}</td>
-                  <td className="p-2">{row.licence_status || '—'}</td>
+                  <td className="p-2">
+                    {row.licence_status
+                      ? t(`licences:statuses.${row.licence_status}`, {
+                          defaultValue: row.licence_status,
+                        })
+                      : '—'}
+                  </td>
                   <td className="p-2">{row.valid_until ?? '—'}</td>
                   <td className="p-2 text-end">{row.quota_total ?? '—'}</td>
                   <td className="p-2 text-end">{row.quota_used ?? '—'}</td>

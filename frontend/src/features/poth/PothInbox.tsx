@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFirstView } from '@/features/approvals/useFirstView'
 import { useSearchParams } from 'react-router'
 import { todayDhaka } from '@/features/settings/lib/dates'
 import {
@@ -49,7 +50,9 @@ export function PothInbox() {
   const access = useAccess()
   const narrow = useNarrow(1000)
   const [params, setParams] = useSearchParams()
-  const wanted = asChip(params.get('view'))
+  const counts = useTaskCounts()
+  const first = useFirstView(counts.data)
+  const wanted = asChip(params.get('view') ?? first)
   // a chip this officer may not use is the officer's own list, not an empty one
   const chip: Chip = wanted === 'all' && !access.has('approval.view_all') ? 'mine' : wanted
   const selected = params.get('selected') ?? ''
@@ -68,7 +71,6 @@ export function PothInbox() {
     step,
   }
   const tasks = useTasks(VIEW[chip], filters, page)
-  const counts = useTaskCounts()
   const rows = useMemo(() => tasks.data?.results ?? [], [tasks.data])
   const total = tasks.data?.count ?? 0
   const available = CHIPS.filter((c) => c !== 'all' || access.has('approval.view_all'))
@@ -91,7 +93,7 @@ export function PothInbox() {
     if (selected && prev.ids.includes(selected) && !ids.includes(selected) && !tasks.isFetching) {
       if (chip === 'unclaimed') {
         // it left the open-to-take list because it was claimed: keep it open, in the officer's own list
-        change({ view: '' }, true)
+        change({ view: 'mine' }, true)
       } else {
         const next = ids[Math.min(Math.max(prev.at, 0), ids.length - 1)]
         change({ selected: next ?? '' }, true)
@@ -261,9 +263,12 @@ function TaskItem({ task, on, onPick }: { task: ApprovalTask; on: boolean; onPic
   const age = ageDays(task.created_at)
   const late = task.sla_state === 'RED'
   return (
-    <li role="option" aria-selected={on} className="border-b border-line last:border-b-0">
+    <li role="presentation" className="border-b border-line last:border-b-0">
+      {/* the button is the option: an option may hold nothing focusable (B-038) */}
       <button
         type="button"
+        role="option"
+        aria-selected={on}
         onClick={onPick}
         data-task={task.id}
         className={cn(
@@ -301,7 +306,7 @@ function TaskItem({ task, on, onPick }: { task: ApprovalTask; on: boolean; onPic
           </span>
         </small>
         <small className="text-muted">
-          {task.step.step_no}.{' '}
+          {formatNumber(task.step.step_no, lang)}.{' '}
           {pickLang(task.step as unknown as Record<string, unknown>, 'name', lang)}
         </small>
       </button>

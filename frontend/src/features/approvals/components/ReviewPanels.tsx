@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { historyNote } from '../historyNote'
 import { toast } from 'sonner'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { Can } from '@/shared/auth/Can'
@@ -150,7 +151,7 @@ export function HistoryPanel({ history }: { history: StaffTracker['history'] }) 
             {formatDate(h.at, lang)} ·{' '}
             {h.actor ? t('history.by', { name: h.actor }) : t('history.system')}
           </span>
-          {h.note ? <span className="text-xs">{h.note}</span> : null}
+          {h.note ? <span className="text-xs">{historyNote(h.note, t)}</span> : null}
         </li>
       ))}
     </ol>

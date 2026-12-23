@@ -249,6 +249,18 @@ describe('TransitLine', () => {
 })
 
 describe('PothInbox', () => {
+  it('makes each row one option with nothing focusable inside it (B-038)', async () => {
+    inPoth(<PothInbox />, '/approvals?selected=t2')
+    await screen.findByText('APP-1')
+    const options = screen.getAllByRole('option')
+    expect(options.length).toBeGreaterThan(1)
+    for (const option of options) {
+      expect(option.tagName).toBe('BUTTON')
+      expect(option.querySelector('a, button, input, [tabindex]')).toBeNull()
+    }
+    expect(options.filter((o) => o.getAttribute('aria-selected') === 'true')).toHaveLength(1)
+  })
+
   it('keeps the selected task in the URL and moves with J and K', async () => {
     const user = userEvent.setup()
     inPoth(<PothInbox />, '/approvals?selected=t2')

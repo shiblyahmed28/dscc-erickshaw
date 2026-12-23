@@ -229,3 +229,12 @@ def test_every_role_a_default_policy_names_can_act_on_its_stage():
         if not {"approval.act", "page.approvals"} <= by_code[code].permissions
     )
     assert missing == []
+
+
+def test_the_driving_exam_page_is_not_the_garage_inspectors():
+    """B-045: the two roles share ``appointment.schedule``, not each other's page."""
+    by_code = {r.code: r.permissions for r in DEFAULT_ROLES}
+
+    assert "page.driving_exam" in by_code["dl_examiner"]
+    assert "page.driving_exam" not in by_code["garage_inspector"]
+    assert "page.garages" not in by_code["dl_examiner"]

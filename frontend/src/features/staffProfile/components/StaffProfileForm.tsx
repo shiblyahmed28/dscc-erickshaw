@@ -42,7 +42,8 @@ const toAddress = (p: StaffProfile): AddressValue =>
 export function StaffProfileForm({ profile, admin, busy, error, onSubmit }: Props) {
   const { t } = useTranslation('iam')
   const lang = useLang()
-  const offices = useOffices()
+  // only the admin's form lists offices; staff editing their own profile may not read them (403)
+  const offices = useOffices(admin)
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       [...SELF, ...ADMIN].map((k) => [k, String(profile[k as keyof StaffProfile] ?? '')]),

@@ -88,6 +88,22 @@ html[data-skin='dark'] {
   --z5: #0a8f8f;
 }
 
+/*
+ * Status colours as text (B-030). The raw colours are for fills and borders; as text they are
+ * pulled towards the theme's ink, which darkens them on a light theme and lightens them on the
+ * dark one, so they reach 4.5:1 on the surface and on their own 15% tint. Unlayered on purpose:
+ * these replace Tailwind's plain utilities.
+ */
+.text-good {
+  color: color-mix(in srgb, var(--good) 70%, var(--ink));
+}
+.text-warn {
+  color: color-mix(in srgb, var(--warn) 60%, var(--ink));
+}
+.text-bad {
+  color: color-mix(in srgb, var(--bad) 70%, var(--ink));
+}
+
 /* ---- shadcn/ui variables mapped onto the skin ---- */
 :root {
   --background: var(--bg);

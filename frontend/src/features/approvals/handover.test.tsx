@@ -95,6 +95,22 @@ describe('Handover panel', () => {
     )
   })
 
+  // X18-T9 (B-027): a code typed in Bangla digits was silently deleted
+  it('takes the code in Bangla digits and sends ASCII', async () => {
+    mocks.apiFetch.mockResolvedValue(started)
+    renderWithProviders(<HandoverPanel registrationId="r1" />)
+    const panel = await screen.findByTestId('handover-panel')
+    await userEvent.click(within(panel).getByRole('checkbox', { name: 'নম্বর প্লেট' }))
+    await userEvent.type(within(panel).getByLabelText('মালিকের কোড'), '১২৩৪৫৬')
+    await userEvent.click(within(panel).getByRole('button', { name: 'যাচাই করে হস্তান্তর করুন' }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/fleet/registrations/r1/handover/verify/', {
+        method: 'POST',
+        body: { code: '123456', items: ['PLATE'], other_items: '' },
+      }),
+    )
+  })
+
   it('offers a new code and cancelling while a handover is open', async () => {
     mocks.apiFetch.mockResolvedValue(started)
     renderWithProviders(<HandoverPanel registrationId="r1" />)

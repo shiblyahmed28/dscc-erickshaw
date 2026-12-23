@@ -2,6 +2,7 @@ import os
 
 from .base import *
 from .base import (
+    DATABASES,
     INSTALLED_APPS,
     MIDDLEWARE,
     OTP_MAX_PER_IP_PER_HOUR,
@@ -17,6 +18,11 @@ _PORTS = (os.environ.get("CITIZEN_PORT", "8080"), os.environ.get("OFFICER_PORT",
 _ORIGINS = [f"http://{host}:{port}" for port in _PORTS for host in ("localhost", "127.0.0.1")]
 CORS_ALLOWED_ORIGINS = _ORIGINS
 CSRF_TRUSTED_ORIGINS = _ORIGINS
+
+# runserver starts a thread for every request and each thread keeps its own connection while
+# CONN_MAX_AGE is above 0, so a few parallel clients ran PostgreSQL out of connections ("too many
+# clients", answered as HTTP 500; found by schemathesis, B-024). Production (gunicorn) keeps 60.
+DATABASES = {"default": {**DATABASES["default"], "CONN_MAX_AGE": 0}}
 
 # WhiteNoise serves static files in prod only; runserver/staticfiles handle them here.
 MIDDLEWARE = [m for m in MIDDLEWARE if "whitenoise" not in m]

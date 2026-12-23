@@ -30,6 +30,7 @@ COPY infra/nginx/nginx.prod.common.inc.template /etc/nginx/templates/common.inc.
 COPY infra/nginx/proxy_params.conf /etc/nginx/proxy_params.conf
 COPY infra/nginx/homepage_headers.conf /etc/nginx/homepage_headers.conf
 COPY infra/nginx/csp_spa.conf /etc/nginx/csp_spa.conf
+COPY infra/nginx/security_headers.conf /etc/nginx/security_headers.conf
 COPY infra/nginx/25-selfsigned-cert.sh /docker-entrypoint.d/25-selfsigned-cert.sh
 # H1: the public homepage. Its files are copied into the image (they are static), and the runtime
 # configuration is rendered when the container starts.

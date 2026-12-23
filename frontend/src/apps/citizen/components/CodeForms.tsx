@@ -10,6 +10,7 @@ import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
 import { useLang } from '@/shared/i18n/useLang'
 import { passwordRule } from './passwordRule'
+import { toAsciiDigits } from '@/shared/i18n/format'
 
 export interface FieldProps {
   id: string
@@ -212,10 +213,12 @@ export function ContactStep({
 }
 
 const codeSchema = z.object({
+  // a code typed in Bangla digits is the same code (B-027)
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, 'auth:code.invalid'),
+    .transform(toAsciiDigits)
+    .pipe(z.string().regex(/^\d{6}$/, 'auth:code.invalid')),
   password: passwordRule,
   confirm: z.string(),
 })

@@ -165,6 +165,8 @@ export type FixedReportCatalogEntry = {
 
 /** X8.1: the run of one pre-built report. */
 export type FixedReportRun = {
+  /** The words of the codes in the rows: {code: [bn, en]} (B-042). */
+  value_labels?: Record<string, [string, string]>
   key: string
   title_bn: string
   title_en: string

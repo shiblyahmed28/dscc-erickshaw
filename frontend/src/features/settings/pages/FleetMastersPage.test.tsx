@@ -20,7 +20,7 @@ async function fillAndSave(email: string) {
     data: { permissions: PERMS, scopes: {}, all_scope_codes: PERMS, is_super_admin: false },
     isError: false,
   }
-  mocks.apiFetch.mockImplementation((url: string, opts?: { method?: string }) =>
+  mocks.apiFetch.mockImplementation((_url: string, opts?: { method?: string }) =>
     Promise.resolve(opts?.method === 'POST' ? { id: 'm1' } : []),
   )
   renderWithProviders(<FleetMastersPage />)

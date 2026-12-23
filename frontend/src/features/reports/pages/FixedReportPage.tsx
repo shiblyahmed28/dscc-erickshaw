@@ -95,14 +95,40 @@ const EMPTY_FILTERS: FixedReportFilters = {
   status: '',
 }
 
-function cell(value: unknown, column: string, lang: 'bn' | 'en'): string {
+/** The columns holding codes; the report sends the words of those it used (B-042). */
+const CODE_COLUMNS = new Set([
+  'approval_status',
+  'breakdown',
+  'channel',
+  'decision',
+  'invoice_kind',
+  'key',
+  'licence_kind',
+  'licence_status',
+  'model_status',
+  'payer_type',
+  'payment_status',
+  'place_kind',
+  'reader_kind',
+  'reader_status',
+  'row_kind',
+  'state',
+  'status',
+  'subject_type',
+  'type',
+])
+
+type ValueLabels = Record<string, [string, string]>
+
+function cell(value: unknown, column: string, lang: 'bn' | 'en', labels?: ValueLabels): string {
   if (value === null || value === undefined || value === '') return ''
   if (typeof value === 'boolean')
     return value ? (lang === 'bn' ? 'হ্যাঁ' : 'Yes') : lang === 'bn' ? 'না' : 'No'
   if (MONEY_COLUMNS.has(column)) return formatMoney(String(value), lang)
   if (DATE_COLUMNS.has(column)) return formatDate(String(value), lang)
   if (COUNT_COLUMNS.has(column)) return formatNumber(String(value), lang)
-  return String(value)
+  const words = CODE_COLUMNS.has(column) ? labels?.[String(value)] : undefined
+  return words ? words[lang === 'bn' ? 0 : 1] : String(value)
 }
 
 /**
@@ -226,7 +252,7 @@ export default function FixedReportPage() {
                     key={column}
                     className={`p-2 ${MONEY_COLUMNS.has(column) || COUNT_COLUMNS.has(column) ? 'text-end' : 'text-start'}`}
                   >
-                    {cell(row[column], column, lang)}
+                    {cell(row[column], column, lang, data.value_labels)}
                   </td>
                 ))}
               </tr>

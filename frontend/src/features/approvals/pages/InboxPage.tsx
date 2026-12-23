@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFirstView } from '../useFirstView'
 import { Link } from 'react-router'
 import { useAccess } from '@/shared/auth/useAccess'
 import { useApiError } from '@/shared/api/useApiError'
@@ -41,12 +42,14 @@ function ClassicInbox() {
   const lang = useLang()
   const apiError = useApiError()
   const access = useAccess()
-  const [view, setView] = useState<TaskView>('mine')
+  const [picked, setView] = useState<TaskView | null>(null)
   const [draft, setDraft] = useState<TaskFilters>(EMPTY_TASK_FILTERS)
   const [filters, setFilters] = useState<TaskFilters>(EMPTY_TASK_FILTERS)
   const [page, setPage] = useState(1)
-  const tasks = useTasks(view, filters, page)
   const counts = useTaskCounts()
+  const first = useFirstView(counts.data)
+  const view = picked ?? first
+  const tasks = useTasks(view, filters, page)
   const tabs: TaskView[] = access.has('approval.view_all')
     ? ['mine', 'unclaimed', 'all']
     : ['mine', 'unclaimed']
@@ -153,7 +156,7 @@ function ClassicInbox() {
                   {r.application.op_zone_code ? ` · ${r.application.op_zone_code}` : ''}
                 </span>
                 <span className="text-xs text-muted">
-                  {r.step.step_no}.{' '}
+                  {n(r.step.step_no)}.{' '}
                   {pickLang(r.step as unknown as Record<string, unknown>, 'name', lang)} ·{' '}
                   {pickLang(r.step as unknown as Record<string, unknown>, 'role_name', lang)}
                   {r.claimed_by

@@ -31,6 +31,8 @@ export interface DrivingExamSummary {
   }
   attempts: {
     id: string
+    /** The score sheet it came from; empty for an absence. */
+    run_id: string
     attempt_no: number
     outcome: string
     exam_date: string

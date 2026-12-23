@@ -317,19 +317,19 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 172 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 173 |
 | `cro` | CRO | DSCC | 50 | 44 |
-| `dl_examiner` | Driving examiner | DSCC | 30 | 14 |
+| `dl_examiner` | Driving examiner | DSCC | 30 | 15 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `garage_inspector` | Garage inspector | DSCC | 30 | 15 |
 | `licence_issuer` | Licence issuer | DSCC | 30 | 11 |
 | `licence_verification_officer` | Licence verification officer | DSCC | 30 | 15 |
-| `officer` | Officer | DSCC | 30 | 53 |
+| `officer` | Officer | DSCC | 30 | 54 |
 | `collection_desk` | Collection desk | DSCC | 15 | 22 |
 | `data_entry_operator` | Data entry operator | DSCC | 10 | 22 |
 | `report_viewer` | Report viewer | DSCC | 5 | 8 |
-| `auditor` | Auditor | DSCC | 0 | 38 |
+| `auditor` | Auditor | DSCC | 0 | 39 |
 | `manufacturer_admin` | Manufacturer administrator | MANUFACTURER | 60 | 14 |
 | `manufacturer_user` | Manufacturer user | MANUFACTURER | 10 | 7 |
 | `police_admin` | Police administrator | POLICE | 70 | 51 |
@@ -338,9 +338,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 26 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 9 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 179 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 180 |
 
-### Permissions (179) and the default roles that hold them
+### Permissions (180) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -397,6 +397,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `user.reset_password` | administration | ACTION | Reset password | dscc_admin, manufacturer_admin, police_admin |
 | `driver.apply_licence` | driving | ACTION | Apply for a driver licence | data_entry_operator, dscc_admin, officer |
 | `driver.issue_card` | driving | ACTION | Issue driver card | dscc_admin, officer |
+| `page.driving_exam` | driving | PAGE | Driving exam | auditor, dl_examiner, dscc_admin, officer |
 | `settings.dscc.driving` | driving | ACTION | Driving licence settings | dscc_admin |
 | `accident.manage` | enforcement | ACTION | Manage accidents | case_officer, dscc_admin, police_admin |
 | `accident.record` | enforcement | ACTION | Record accident | case_officer, dscc_admin, officer, police_admin |
@@ -532,7 +533,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 <!-- BEGIN GENERATED: rbac_endpoints -->
 
-145 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.dscc.tags`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
+145 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `page.driving_exam`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.dscc.tags`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
 
 | Permission | API operations |
 | --- | --- |

@@ -143,6 +143,26 @@ describe('register (W2.1)', () => {
   })
 })
 
+// X18-T9 (B-027): Bangla-digit codes were refused as not six digits
+describe('a code typed in Bangla digits', () => {
+  it('is accepted at sign-up and sent as ASCII', async () => {
+    const user = userEvent.setup()
+    mocks.apiFetch
+      .mockResolvedValueOnce({ contact_hint: '+8801712345678' })
+      .mockResolvedValueOnce({ login: '01712345678' })
+    renderWithProviders(<RegisterPage />)
+    await user.type(screen.getByLabelText(/মোবাইল নম্বর বা ইমেইল/), '01712345678')
+    await user.type(screen.getByLabelText(/নাম \(বাংলায়\)/), 'রহিম উদ্দিন')
+    await user.click(screen.getByRole('button', { name: 'কোড পাঠান' }))
+    await user.type(await screen.findByLabelText('৬ সংখ্যার কোড'), '১২৩৪৫৬')
+    await user.type(screen.getByLabelText('পাসওয়ার্ড'), GOOD)
+    await user.type(screen.getByLabelText('পাসওয়ার্ডটি আবার লিখুন'), GOOD)
+    await user.click(screen.getByRole('button', { name: 'আমার অ্যাকাউন্ট খুলুন' }))
+    await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledTimes(2))
+    expect(mocks.apiFetch.mock.calls[1]?.[1]).toMatchObject({ body: { code: '123456' } })
+  })
+})
+
 describe('forgot password and the counter link (W2.1)', () => {
   it('sends a reset code, then saves the new password and signs in', async () => {
     const user = userEvent.setup()

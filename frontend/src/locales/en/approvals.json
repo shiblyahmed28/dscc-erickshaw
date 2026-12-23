@@ -220,7 +220,8 @@
       "CHASSIS_FREE": "Chassis free",
       "DUPLICATE": "Duplicate vehicle",
       "NID_MOCK": "NID check",
-      "DOC_QUALITY": "Document quality"
+      "DOC_QUALITY": "Document quality",
+      "CHASSIS_NOT_IN_MASTER": "Chassis in the master list"
     },
     "status": {
       "PASS": "Passed",
@@ -232,7 +233,27 @@
   "history": {
     "title": "Status history",
     "by": "by {{name}}",
-    "system": "system"
+    "system": "system",
+    "note": {
+      "online": "Bought online",
+      "counter": "Bought over the counter",
+      "payOrder": "Paid by pay order",
+      "legacy": "Paper form (outside the system)",
+      "noApplicationFee": "No application fee is due",
+      "noFee": "No fee is due",
+      "paid": "Paid invoice {{invoice}}",
+      "retried": "Retried after the fee was paid",
+      "noPolicy": "No approval steps are set",
+      "handover": "Handover",
+      "formExpired": "The form expired",
+      "feeDeadline": "The registration fee was not paid in time",
+      "regFeeReversed": "The registration fee payment was reversed",
+      "formFeeReversed": "The form fee payment was reversed",
+      "appealUpheld": "The appeal upheld the rejection",
+      "appealOverturned": "The appeal overturned the rejection",
+      "maxAttempts": "No exam attempts are left",
+      "issued": "Issued"
+    }
   },
   "garage": {
     "title": "Garage",

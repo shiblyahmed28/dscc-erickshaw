@@ -2,10 +2,11 @@ import { cn } from '@/shared/utils/cn'
 
 export type ChipVariant = 'good' | 'warning' | 'critical' | 'neutral'
 
+// text-good, text-warn and text-bad are the readable text forms of the colours (tokens.css, B-030)
 const VARIANT: Record<ChipVariant, string> = {
   good: 'bg-good/15 text-good',
-  warning: 'bg-warn/15 text-[color-mix(in_srgb,var(--warn)_80%,black)]',
-  critical: 'bg-bad/15 text-[color-mix(in_srgb,var(--bad)_80%,black)]',
+  warning: 'bg-warn/15 text-warn',
+  critical: 'bg-bad/15 text-bad',
   neutral: 'bg-soft text-muted',
 }
 

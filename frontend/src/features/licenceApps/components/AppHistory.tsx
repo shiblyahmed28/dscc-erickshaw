@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { historyNote } from '@/features/approvals/historyNote'
 import { formatDateTime } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import type { LicenceApp } from '../api/licenceAppApi'
@@ -6,6 +7,7 @@ import type { LicenceApp } from '../api/licenceAppApi'
 /** The status history of a licence application, for the one who applied. */
 export function AppHistory({ app }: { app: LicenceApp }) {
   const { t } = useTranslation('licences')
+  const { t: tw } = useTranslation('approvals')
   const lang = useLang()
   return (
     <section className="grid gap-2" aria-labelledby="licence-app-history">
@@ -17,7 +19,7 @@ export function AppHistory({ app }: { app: LicenceApp }) {
           <li key={`${h.state}-${h.at}`} className="text-sm">
             {lang === 'bn' ? h.label.bn : h.label.en || h.label.bn} ·{' '}
             <span className="text-muted">{formatDateTime(h.at, lang)}</span>
-            {h.note ? <span className="block">{h.note}</span> : null}
+            {h.note ? <span className="block">{historyNote(h.note, tw)}</span> : null}
           </li>
         ))}
       </ol>

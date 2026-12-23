@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+import time_machine
 from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -268,10 +269,14 @@ def test_a_disabled_reader_and_a_rotated_credential_stop_working(reader, plated,
 
 def test_a_reader_over_its_rate_is_told_to_slow_down(reader, plated):
     set_setting("READER_RATE_PER_MINUTE", 2)
-    codes = [
-        post_signed(reader, [item(plated, at=NOW() - timedelta(minutes=i + 1))]).status_code
-        for i in range(3)
-    ]
+    # the limit counts per clock minute: pin the clock mid-minute so the three calls cannot straddle
+    # a boundary (B-021: the test failed once in a slow parallel run)
+    middle = timezone.now().replace(second=30, microsecond=0)
+    with time_machine.travel(middle, tick=False):
+        codes = [
+            post_signed(reader, [item(plated, at=NOW() - timedelta(minutes=i + 1))]).status_code
+            for i in range(3)
+        ]
     assert codes == [202, 202, 429]
 
 

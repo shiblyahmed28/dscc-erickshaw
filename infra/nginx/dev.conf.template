@@ -113,6 +113,7 @@ server {
   include /etc/nginx/dev_common.conf;
 
   location ~ ^/citizen(/|$) {
+    include /etc/nginx/security_headers.conf;
     set $fe http://frontend:5173;
     proxy_pass $fe;
     include /etc/nginx/proxy_params_ws.conf;
@@ -151,6 +152,7 @@ server {
   include /etc/nginx/dev_common.conf;
 
   location ~ ^/(officer|field)(/|$) {
+    include /etc/nginx/security_headers.conf;
     set $fe http://frontend:5173;
     proxy_pass $fe;
     include /etc/nginx/proxy_params_ws.conf;

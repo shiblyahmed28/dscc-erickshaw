@@ -103,6 +103,7 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
     return <ErrorState message={apiError(summary.error)} onRetry={() => void summary.refetch()} />
   const data = summary.data
   const booked = Boolean(data.appointment?.id)
+  const passed = data.last_outcome === 'PASS'
 
   return (
     <div className="grid gap-3">
@@ -170,7 +171,7 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
           >
             {t('exam.cancelBooking')}
           </Button>
-        ) : (
+        ) : passed ? null : (
           <Button
             className="min-h-11 justify-self-start"
             disabled={!data.can_attempt}
@@ -203,6 +204,8 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
         <ExamResult
           applicationId={applicationId}
           appointmentId={data.appointment?.id}
+          recorded={data.attempts.map((a) => a.run_id)}
+          passed={passed}
           onError={failed}
         />
       </Can>
@@ -224,10 +227,14 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
 function ExamResult({
   applicationId,
   appointmentId,
+  recorded,
+  passed,
   onError,
 }: {
   applicationId: string
   appointmentId?: string
+  recorded: string[]
+  passed: boolean
   onError: (e: unknown) => void
 }) {
   const { t } = useTranslation('driving')
@@ -250,19 +257,21 @@ function ExamResult({
                 {t(`exam.outcome.${r.result}`, { defaultValue: r.result })}
               </StatusChip>
             ) : null}
-            <Button
-              variant="outline"
-              className="min-h-11"
-              disabled={attempt.isPending}
-              onClick={() =>
-                attempt.mutate(
-                  { applicationId, run: r.id },
-                  { onSuccess: () => undefined, onError },
-                )
-              }
-            >
-              {t('exam.recordAttempt')}
-            </Button>
+            {passed || recorded.includes(r.id) ? null : (
+              <Button
+                variant="outline"
+                className="min-h-11"
+                disabled={attempt.isPending}
+                onClick={() =>
+                  attempt.mutate(
+                    { applicationId, run: r.id },
+                    { onSuccess: () => undefined, onError },
+                  )
+                }
+              >
+                {t('exam.recordAttempt')}
+              </Button>
+            )}
           </li>
         ))}
       </ul>

@@ -111,7 +111,7 @@ function Row({ r }: { r: Refund }) {
         </Can>
       ) : null}
       {r.status === 'PAID_OUT' ? (
-        <p className="m-0 text-sm text-ok">
+        <p className="m-0 text-sm text-good">
           {t(`refunds.methods.${r.payout_method as RefundMethod}`)} · {r.payout_ref}
         </p>
       ) : null}

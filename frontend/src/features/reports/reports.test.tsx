@@ -153,4 +153,28 @@ describe('ReportsPage', () => {
       }),
     )
   })
+  it('shows the forms-outside-the-system link to DSCC staff only (B-020: the API answers police with 403)', async () => {
+    const perms = ['page.reports', 'report.operations']
+    for (const [kind, shown] of [
+      ['POLICE', false],
+      ['DSCC', true],
+    ] as const) {
+      mocks.me.data = {
+        ...(mocks.me.data as object),
+        permissions: perms,
+        all_scope_codes: perms,
+        organisation: { kind },
+      }
+      const { unmount } = renderWithProviders(<ReportsPage />)
+      // wait for the page to ask for its catalogue before looking for the link
+      await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalled())
+      if (shown) {
+        expect(await screen.findByRole('link', { name: common.reports.outsideForms })).toBeVisible()
+      } else {
+        await new Promise((r) => setTimeout(r, 50))
+        expect(screen.queryByRole('link', { name: common.reports.outsideForms })).toBeNull()
+      }
+      unmount()
+    }
+  })
 })

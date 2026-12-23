@@ -105,7 +105,7 @@ export default function CounterPaymentPage() {
         </section>
       ) : null}
       {done ? (
-        <section className="grid gap-3 rounded-2xl border border-ok bg-surface p-4" role="status">
+        <section className="grid gap-3 rounded-2xl border border-good bg-surface p-4" role="status">
           <p className="m-0 font-semibold">
             {done === 'paid' || done.status === 'SUCCESS'
               ? t('counter.paid')

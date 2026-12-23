@@ -244,10 +244,11 @@ export function useOrganisations() {
   })
 }
 
-export function useOffices() {
+export function useOffices(enabled = true) {
   return useQuery({
     queryKey: ['iam', 'offices'],
     queryFn: () => apiFetch<Office[]>('/iam/offices/'),
+    enabled,
   })
 }
 

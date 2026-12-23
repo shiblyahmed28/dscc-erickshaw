@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { Input } from '@/shared/components/ui/input'
 import { useApiError } from '@/shared/api/useApiError'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
@@ -182,7 +183,7 @@ function InspectionForm({ data }: { data: Inspection }) {
               ) : item.measure_unit ? (
                 <label className="grid max-w-xs gap-1 text-sm">
                   {t('inspection.measured', { unit: item.measure_unit })}
-                  <input
+                  <Input
                     inputMode="decimal"
                     dir="ltr"
                     disabled={!open}

@@ -39,6 +39,7 @@ server {
   add_header X-Content-Type-Options nosniff always;
   add_header Referrer-Policy strict-origin-when-cross-origin always;
   add_header X-Frame-Options SAMEORIGIN always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
   # H1: the homepage's policy — same-origin scripts, styles, fonts and images only. The homepage has
   # no inline script and makes no third-party request.
   #
@@ -109,6 +110,7 @@ server {
   }
   location @app_assets {
     root /usr/share/nginx/html;
+    include /etc/nginx/security_headers.conf;
     add_header Cache-Control "public, max-age=31536000, immutable" always;
     try_files $uri =404;
   }
@@ -129,6 +131,7 @@ server {
   # Built frontend: hashed assets cache for a year, each app falls back to its own index.html.
   location ^~ /assets/frontend/ {
     root /usr/share/nginx/html;
+    include /etc/nginx/security_headers.conf;
     add_header Cache-Control "public, max-age=31536000, immutable" always;
     try_files $uri =404;
   }
@@ -166,6 +169,7 @@ server {
   add_header X-Content-Type-Options nosniff always;
   add_header Referrer-Policy strict-origin-when-cross-origin always;
   add_header X-Frame-Options SAMEORIGIN always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 
   gzip on;
   gzip_types text/css application/javascript application/json image/svg+xml;
@@ -186,6 +190,7 @@ server {
 
   location /assets/ {
     root /usr/share/nginx/html;
+    include /etc/nginx/security_headers.conf;
     add_header Cache-Control "public, max-age=31536000, immutable" always;
     try_files $uri =404;
   }

@@ -14876,6 +14876,10 @@ export interface components {
             filters: {
                 [key: string]: unknown;
             };
+            /** @description {code: [bn, en]} of the codes in the rows */
+            value_labels: {
+                [key: string]: unknown;
+            };
         };
         FixedReportCatalog: {
             reports: components["schemas"]["FixedReportCatalogEntry"][];

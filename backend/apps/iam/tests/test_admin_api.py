@@ -292,7 +292,8 @@ def test_permission_catalogue(admin):
     # + tags.manage_readers, page.watch and watch.manage of X13.4 (UHF readers, watch list)
     # + card.reprint_defect of X17 (the super administrator re-prints a defective card)
     # + homepage.manage and homepage.publish of X10.8 (Homepage management)
-    assert len(body) == 179 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
+    # + page.driving_exam (B-045: the examiner's page, apart from appointment.schedule)
+    assert len(body) == 180 and {p["kind"] for p in body} == {"PAGE", "ACTION", "REPORT"}
     assert all(p["name_bn"] and p["name_en"] for p in body)
 
 

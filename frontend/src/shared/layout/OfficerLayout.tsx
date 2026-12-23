@@ -93,8 +93,11 @@ function ClassicOfficerLayout() {
     <div className="grid min-h-screen grid-cols-[240px_minmax(0,1fr)] max-[820px]:grid-cols-1">
       <Sidebar groups={OFFICER_MENU} />
       <div className="flex min-h-screen flex-col pb-20 print:pb-0">
-        <header className="print:hidden sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-top px-6 py-2.5 text-top-ink">
-          <h1 className="m-0 flex-1 text-lg font-semibold">{title ?? t('portal.officer')}</h1>
+        <header className="print:hidden sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-top px-6 py-2.5 text-top-ink max-sm:justify-end max-sm:px-4">
+          {/* on a phone the title takes its own row: beside the buttons it shrank to two letters */}
+          <h1 className="m-0 flex-1 text-lg font-semibold max-sm:basis-full">
+            {title ?? t('portal.officer')}
+          </h1>
           <GlobalSearch />
           <NotificationBell portal="officer" />
           <LanguageSwitch />

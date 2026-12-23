@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { historyNote } from '@/features/approvals/historyNote'
 import { AppointmentPanel } from '@/features/appointments/components/AppointmentPanel'
 import { ChecklistPanel } from '@/features/checklists/components/ChecklistPanel'
 import { CommitteePanel } from '@/features/committees/components/CommitteePanel'
@@ -40,6 +41,7 @@ type Asking = 'approve' | 'return' | 'reject' | null
 export default function LicenceAppReviewPage() {
   const { t } = useTranslation('licences')
   const { t: ta } = useTranslation('applications')
+  const { t: tw } = useTranslation('approvals')
   const { t: tc } = useTranslation('common')
   const { t: tn } = useTranslation('approvals', { keyPrefix: 'nothi' })
   const lang = useLang()
@@ -327,7 +329,7 @@ export default function LicenceAppReviewPage() {
           {app.history.map((h) => (
             <li key={`${h.state}-${h.at}`} className="text-sm">
               {pick(h.label)} · <span className="text-muted">{formatDateTime(h.at, lang)}</span>
-              {h.note ? ` · ${h.note}` : ''}
+              {h.note ? ` · ${historyNote(h.note, tw)}` : ''}
             </li>
           ))}
         </ol>

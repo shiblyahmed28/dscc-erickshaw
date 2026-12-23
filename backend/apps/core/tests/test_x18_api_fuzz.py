@@ -1,7 +1,8 @@
 """X18 §4.4/§4.5: a fuzz loop over the URL table.
 
-Every ``/api/v1/`` route is called with every method it serves, as a super admin and as a citizen,
-with hostile query strings (SQL-like text, script tags, a path-traversal name, a NUL byte, a huge
+Every ``/api/v1/`` route is called with every method it serves, as a super admin, a citizen and
+seven officer roles, with
+hostile query strings (SQL-like text, script tags, a path-traversal name, a NUL byte, a huge
 number, a very long value) and hostile bodies (wrong types, nesting, null, long text). The
 rules: no 5xx, ever; and every error answer in JSON has the standard envelope (type, code, bn and
 en messages, request id). ``schemathesis`` is not installed in the image, so this is the "small fuzz
@@ -97,6 +98,10 @@ def test_no_route_gives_a_server_error_or_a_malformed_error_to_hostile_input(
         c.raise_request_exception = False
         clients[name] = c
 
+    _fuzz(table, clients)
+
+
+def _fuzz(table: list[tuple[str, str]], clients: dict[str, APIClient]) -> None:
     server_errors: list[str] = []
     bad_shape: list[str] = []
     for path, method in table:
@@ -124,6 +129,28 @@ def test_no_route_gives_a_server_error_or_a_malformed_error_to_hostile_input(
     assert not bad_shape, f"{len(bad_shape)} malformed errors:\n" + "\n".join(
         sorted(set(bad_shape))[:40]
     )
+
+
+#: the officer roles that reach the most different screens (T9: the fuzz had no officer)
+OFFICER_ROLES = (
+    "officer",
+    "dscc_admin",
+    "data_entry_operator",
+    "finance_officer",
+    "police_inspector",
+    "dl_examiner",
+    "manufacturer_user",
+)
+
+
+@pytest.mark.parametrize("role", OFFICER_ROLES)
+def test_hostile_input_from_an_officer_role_is_never_a_server_error(role, make_actor):  # noqa: F811
+    call_command("seed_rules", verbosity=0)
+    call_command("seed_settings", verbosity=0)
+    client = APIClient()
+    client.force_authenticate(make_actor(role))
+    client.raise_request_exception = False
+    _fuzz(_table(), {role: client})
 
 
 def _staff(make_actor):  # noqa: F811

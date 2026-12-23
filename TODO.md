@@ -32,6 +32,8 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 ---
 
+> **Audit of the open items, 2026-12-23 (X18):** items marked "checked 2026-12-23" were compared with the code and the browser specs; `[~]` means partly done. Unmarked open items were not re-checked or are still open. The mobile app keeps its own list in `mobileapp/TODO.md`.
+
 ## Remove or switch off before go-live
 
 - [ ] **TEMPORARY, change before go-live (ADR-X93, the human, 2026-12-08):** the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`) is **ON in the dev database**, for full end-to-end demonstrations in one sitting.
@@ -527,8 +529,9 @@ Track A (web): X10.7 → close X10 → **X14 → X12 → X13** → optional X10.
 - [x] **T6** security and API fuzz: 3 bugs fixed (B-010 Django CVEs, B-011 500s on hostile input, B-012 names with brackets in Keycloak); 5,071 backend tests passed. G-009 (no CSP on the app pages), G-010 (ZAP, semgrep, trivy not run).
 - [x] **T7** (2026-12-22): races (3 new tests), 22 beat jobs on QA, 4 midnight tests, axe and layout in 3 styles and 4 widths (B-013 fixed), Firefox 3 passed and WebKit public pages passed (G-011: signed-in WebKit needs HTTPS), Tab check. Decisions built: **G-004** partial collection (Blue Book first, plate and card later; migration `fleet.0028`), **30-day clock** reset after a reversed registration fee and restarted after an overturned appeal, **reports** on `legal_due_on`, **G-009** CSP (setting `SECURITY_CSP_MODE`, default REPORT_ONLY, nginx wiring checked live), **Bangla SMS** setting `SMS_SEND_BANGLA` (default off), **G-008** manufacturer spec passed, **G-010** semgrep and trivy run (nothing real; nidmock Django bumped), B-014 fixed. Not run: ZAP, schemathesis, screen reader, full keyboard-only walk of every form.
 - [x] **T8** (2026-12-22): performance and operations. A large set on QA only (`seed_qa_load`: 80,000 applications, 200,000 invoices, 50,000 vehicles); 28 endpoints measured (`perf_smoke`), now all under 200 ms at p95 (were up to 1.5 s): query-per-row fixed in four lists and the settings list, the city cached, `DISTINCT` removed, three indexes; 50 users for 5 minutes, 0 errors. Production settings check in `check --deploy` (`dscc.P001`–`P007`, 12 tests). Migrate from zero 2 m 38 s. Backup and restore drill on QA (`infra/scripts/qa-drill.sh`): identical row counts, files match their hash, `check_integrity` clean. **Decisions of 2026-12-22 built:** first manufacturer administrator by set-password e-mail (`create_admin`), the citizen status filter (`CITIZEN_HIDDEN_STATES`), delete-on-rollback for tag files. B-015 (my wrong integrity rule: I deleted six real objects and restored them from the drill backup) and B-016 fixed; G-012 reclassified. Details: `docs/test/PERF.md`.
-- [ ] T9 full regression and report (Opus listed; Sonnet 5.5 here): wipe and re-seed QA, run everything, ZAP and schemathesis, `REPORT.md`, `HUMAN_CHECKLIST.md`, then `make qa-down`
-- **Bugs (X18, `docs/test/BUGS.md`):** B-001 to B-016 found and fixed; none open.
+- [x] **T9** (2026-12-23) full regression and report: B-017 to B-039 fixed; `docs/test/REPORT.md`, `HUMAN_CHECKLIST.md`. Exit criteria not all met (REPORT §9).
+- [ ] X18 left over: QA wipe and re-seed (the human decides); the citizen half of a registration and a garage licence by hand; resume of an unsubmitted counter application (G-017); the cause of the one manufacturer spec hang (G-016); a slow frontend test (`FleetMastersPage`, "asks for the first administrator")
+- **Bugs (X18, `docs/test/BUGS.md`):** B-001 to B-045 found and fixed; none open.
 - **Decided by the human (2026-12-22):** G-004 partial collection (built), G-006 no second approver, G-001 homepage tested as built, G-007 nothing to add (permission codes exist), G-009 write the CSP and do not enforce it (built; the mode is a master setting), the 30-day clock restarts (built), online appeals for rejected licence applications (already built), Bangla SMS words in master settings (built as `SMS_SEND_BANGLA` plus the SMS channel's Bangla message in Settings → Notifications).
 - **Still open:**
   - **G-009 follow-up** — read the CSP violation log on a real server, then decide ENFORCE.
@@ -1327,9 +1330,9 @@ Revision X has no GitHub Actions; `make ci` is the gate.
 Text unchanged from before Revision X. **Lines about building or closing W9.1, W9.2, W10.1, W10.2 and W12 are superseded** (`docs/REVISION_X.md` §1, recorded in X0.3): do not build them from this list. FX3-W9.x/W10.x, FX6-2 to FX6-4, FX7 and G4–G6 describe defects that X1.2, X1.3, X4, X6 and X7 must still cover. Check each line in the code before relying on it (`docs/reports/DISCOVERY-1-state.md` §4).
 
 - [ ] FX3-W9.1 Garage photos in the UI; possible race in capacity enforcement under concurrent assignment; fix the outdated "block setting not wired" note
-- [ ] FX3-W9.2 UI for apply / issue / licence PDF / history; review uploaded-file ownership and verification, client-supplied `nid_verified`, unknown required items, expiry-day clamping, person-row lock; check DRIVER_LICENCE against the reused `DRIVER_CARD` type
-- [ ] FX3-W10.1 ★ (never reviewed) UI to file a case, add evidence, settle / forward / withdraw, fine invoice; fix row click → 404 and blank title column; add `apps/enforcement/__init__.py`; review division scope, audit coverage, invoice-ID check, idempotency, PII
-- [ ] FX3-W10.2 UI for accidents and violation history on vehicle, owner and driver profiles (lists, not only counts); check the accident notification context; accident statuses reuse case statuses
+- [~] FX3-W9.2 UI for apply / issue / licence PDF / history; review uploaded-file ownership and verification, client-supplied `nid_verified`, unknown required items, expiry-day clamping, person-row lock; check DRIVER_LICENCE against the reused `DRIVER_CARD` type *(checked 2026-12-23: apply, issue, PDF and history are built on the licensing engine; the upload review points were not re-checked)*
+- [x] FX3-W10.1 ★ (never reviewed) UI to file a case, add evidence, settle / forward / withdraw, fine invoice; fix row click → 404 and blank title column; add `apps/enforcement/__init__.py`; review division scope, audit coverage, invoice-ID check, idempotency, PII *(checked 2026-12-23: built and audited in X4, `docs/reports/audit-phase-X4.md`)*
+- [x] FX3-W10.2 UI for accidents and violation history on vehicle, owner and driver profiles (lists, not only counts); check the accident notification context; accident statuses reuse case statuses *(checked 2026-12-23: accident pages, own statuses, history on the profiles, X4)*
 - [x] FX3-W11.1 (built in W11.1; X1.5 audit fixes; open items under "New from X1.5")
 - [ ] FX4-3 Mock NID 999 rule and the `make nidmock-seed` text (D3)
 - [x] FX4-4 (X1.4; GARAGE_LICENCE is no API choice and stays until X7) Leftovers: `OWNER_INFO_CHANGE`, REGULARISE, GARAGE_LICENCE (D5)
@@ -1342,11 +1345,11 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - [ ] FX5-1 `make ci` and `make e2e` green, tree clean
 - [ ] FX5-2 Manual tests for W8.1–W11.1 by the human; results recorded
 - [ ] FX6-1 `/phase-done W8` (after the manual tests). `/audit-phase W8` was run early, on `kilocode`, on 2026-11-30 (`docs/reports/audit-phase-W8.md`, tag `phase-W8-audited`); after the merge only the closing is left
-- [ ] FX6-2 `/phase-done W9`, then `/audit-phase W9`
-- [ ] FX6-3 `/phase-done W10`, then `/audit-phase W10`
-- [ ] FX6-4 `/phase-done W11`, then `/audit-phase W11`
+- [x] FX6-2 `/phase-done W9`, then `/audit-phase W9` *(checked 2026-12-23: superseded by Revision X: W9 to W11 were rebuilt and audited as X4, X6 and X7)*
+- [x] FX6-3 `/phase-done W10`, then `/audit-phase W10` *(checked 2026-12-23: superseded by Revision X: W9 to W11 were rebuilt and audited as X4, X6 and X7)*
+- [x] FX6-4 `/phase-done W11`, then `/audit-phase W11` *(checked 2026-12-23: superseded by Revision X: W9 to W11 were rebuilt and audited as X4, X6 and X7)*
 - [ ] FX6-5 Take the pending W0–W7 follow-up result into account; refresh the inventory summary
-- [ ] W12.1 demo data (ask before any `make demo-reset`), then W12.2 (includes the missing e2e specs for W4–W11)
+- [x] W12.1 demo data (ask before any `make demo-reset`), then W12.2 (includes the missing e2e specs for W4–W11) *(checked 2026-12-23: superseded by X9.2 and X10, AGENTS.md 10b)*
 - [!] Real payment adapters (4 skeletons, 8 channels with none): provider documents and sandbox keys
 - [!] Real SMS provider and push provider: account and choice from DSCC; real NID access
 - [!] DSCC / Police data: ward → division map, inspection-place locations, official ward boundaries, treasury BIN, pending fees, holidays
@@ -1365,16 +1368,16 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - [x] G5-2 (X1.3) A fine invoice can be rewritten after issue; the fee-type lookup can find several rows
 - [x] G5-3 (X1.3) Case status changes take no lock; withdraw and payment can deadlock; no payment-reversed hook
 - [x] G5-4 (X1.3) Suspend link offered without a permission check; roles with the enforcement page but no case permission
-- [ ] G5-5 Violation and accident **lists** on vehicle, owner and driver profiles (API); inspection history is still a stub; Police dashboard shows neither
-- [ ] G5-6 Accident status life cycle
-- [ ] G5-7 Zone-limited officers cannot see licence requests; licence history, past vehicles and cases on the driver profile
-- [ ] G5-8 Licence expiry, suspend and renew (the licence PDF shows an expired licence as active); 0-value inactive fee type; `DRIVER_CARD` type and labels against ADR-W-011
+- [~] G5-5 Violation and accident **lists** on vehicle, owner and driver profiles (API); inspection history is still a stub; Police dashboard shows neither *(checked 2026-12-23: the three profile pages list enforcement history; inspection history and the Police dashboard not checked)*
+- [x] G5-6 Accident status life cycle *(checked 2026-12-23: `AccidentStatus` and `ACCIDENT_MOVES`, X4.2)*
+- [~] G5-7 Zone-limited officers cannot see licence requests; licence history, past vehicles and cases on the driver profile *(checked 2026-12-23: licence requests still have no zone: tracked under "Decided by the human", build later)*
+- [~] G5-8 Licence expiry, suspend and renew (the licence PDF shows an expired licence as active); 0-value inactive fee type; `DRIVER_CARD` type and labels against ADR-W-011 *(checked 2026-12-23: the licensing engine has suspend, renew, cancel and a nightly expiry job; the printed PDF of an expired licence not inspected)*
 
 #### G6 — Missing screens
 - [~] G6-3 Garage capacity, occupancy, warning, photos, approval number — the **approval number is closed** (X7.3: the licence number replaces it, on the list, the picker and the map); the **capacity** is on the list and the map; the **occupancy** and the **over-capacity warning** are in the API and the map's tooltip (the free places), but not yet as a column or a warning on the list; the **photos** are not shown on the list
-- [ ] G6-4 Driver licence: apply, PDF, history
-- [ ] G6-5 Enforcement: file a case, evidence, detail, settle, forward, withdraw; fix the blank title column and the row click (404)
-- [ ] G6-6 Accidents: entry, and history on the profiles
+- [x] G6-4 Driver licence: apply, PDF, history *(checked 2026-12-23: replaced by the licensing engine and the driving module, X3 and X6; `driving-exam.spec` passes)*
+- [x] G6-5 Enforcement: file a case, evidence, detail, settle, forward, withdraw; fix the blank title column and the row click (404) *(checked 2026-12-23: enforcement pages built in X4; `enforcement-qr.spec` passes)*
+- [x] G6-6 Accidents: entry, and history on the profiles *(checked 2026-12-23: accident pages and history on the profiles; `accident.spec` passes)*
 
 #### G7 — Docs and weak tests
 - [ ] G7-1 Replace the hollow tests (W9.1 approved-only and zone, W10.1 scope and idempotency, W9.2 history, W10.2 history and notifications)
@@ -1471,15 +1474,15 @@ Every flow of `MANUAL_TESTING.md` was walked in a browser; the fixed bugs are in
 - [ ] After pulling on a server: `manage.py remake_pdfs` (old licence PDFs and Blue Books).
 
 **Defects left open (low):**
-- [ ] History reasons are raw English on Bangla pages ("paid INV-…", "ONLINE", "no application fee is due", "Issued").
+- [x] History reasons are raw English on Bangla pages ("paid INV-…", "ONLINE", "no application fee is due", "Issued"). (X18-T9.)
 - [ ] During a garage site visit the state reads "ইস্যুর অপেক্ষায়"; a driving application with only a permit reads "লাইসেন্স ইস্যু হয়েছে".
 - [ ] Citizen pages call `/citizen/notifications/` before the token is ready after a full reload (401); a decided approval task is re-fetched once (404; the page now says the task is finished).
-- [ ] "My approvals" opens on "Mine (0)" while the work is under "Unclaimed".
-- [ ] After a passed exam "Give a time" is still shown, and "Record the attempt" stays on sheets already recorded (the server refuses).
+- [x] "My approvals" opens on "Mine (0)" while the work is under "Unclaimed". (X18-T9.)
+- [x] After a passed exam "Give a time" is still shown, and "Record the attempt" stays on sheets already recorded (the server refuses). (X18-T9.)
 - [ ] The driving form is not pre-filled from the citizen's profile; the officer's applicant block shows no mobile for it.
 - [ ] Latin digits in a few Bangla texts (date proposals "তারিখ 1/2/3", "18 বছর", slot counts and times); booking date inputs have no minimum; the police place box starts on an unlabelled blank.
 - [x] Offence seed spelling "ব্যাটেরি" → "ব্যাটারি" (migration `enforcement/0011`).
-- [ ] The registration approval page offers two pairs of approve/reject buttons to the countersigner.
+- [x] The registration approval page offers two pairs of approve/reject buttons to the countersigner. (Not seen in the T9 Chrome session: one pair.)
 - [ ] Existing citizen profiles without contacts are not back-filled (ADR-X87).
 
 **The earlier "not tested" list** is dealt with in the fresh-database walk below.
@@ -1735,7 +1738,7 @@ Each is also in the sub-phase record above; this list is the one to work from.
 - [x] (done, ADR-X71) W6.x: `FITNESS_VALIDITY_MONTHS` is both a settings-registry key (W1.2) and a regulatory rule (`core/rule_schemas.py`): read one, remove the other (ADR-W-015)
 - [x] (done, ADR-X73) Receipt verify link `PUBLIC_BASE_URL/receipt/<token>` (`finance/receipts.py`) has no route in Nginx or the frontend; decide where the public receipt page lives (before W3.x payments)
 - [ ] A full-flow e2e of a QR scan landing on the officer port (the redirect itself is tested)
-- [ ] Optional: Content-Security-Policy header for both origins (P7.1 hardening)
+- [x] Optional: Content-Security-Policy header for both origins (P7.1 hardening) *(checked 2026-12-23: built in X18-T7, setting `SECURITY_CSP_MODE`, report-only; enforcing is G-009)*
 - [ ] e2e for W2.1: sign in a second time by typing `01…`, the second account for the same NID refused, the counter set-password link end to end (the specs written in W2.1 have never run; run `make e2e` first)
 - [ ] W2.1: when the delivery task has exhausted its retries the counter set-password link is not re-sent automatically (a counter officer can file again or the citizen uses "Forgot password"); add a "send the link again" action if DSCC wants it
 - [ ] W2.2: seed short Bangla SMS and push texts for the existing events (today they are copied from the in-app text on the first toggle); decide the wording with DSCC
@@ -1747,7 +1750,7 @@ Each is also in the sub-phase record above; this list is the one to work from.
 - [x] The 30-working-day clock does not restart after a reversed registration-fee payment or an overturned appeal (decided and built in X18-T7: it stops on a reversal and restarts on the next payment or an overturned appeal)
 - [x] Playwright specs for the fee, verification, garage change, appeal, refund and handover paths [W12.2] (done: `billing`, `payments`, `forms`, `approvals`, `garage`, `appeals`; run green in X18-T4 and T5)
 - [ ] Scope the inspection actions (verification, complete, countersign) by `inspection.record` / `fitness.countersign` instead of `page.fitness` (low; the division rule is enforced separately)
-- [ ] e2e specs for booking, inspection, renewal, dashboard and map
+- [x] e2e specs for booking, inspection, renewal, dashboard and map *(checked 2026-12-23: `fitness`, `fitness-renewal`, `dashboard` and `map` specs passed in X18-T9)*
 - [ ] (open) driver card QR to the driver's current vehicle (see gaps)
 - [ ] (open) record `declared_regs_other_cc` (no API/UI yet), e2e for NID WARN/BLOCK, owner-profile breakdown (see gaps)
 

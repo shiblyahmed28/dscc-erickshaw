@@ -258,7 +258,7 @@ function DocPrint({ regId, kind }: { regId: string; kind: PrintKind }) {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : noPhoto ? null : (
         <p className="m-0 text-sm text-muted">{t(`${kind}.ready`)}</p>
       )}
       {noPhoto ? (

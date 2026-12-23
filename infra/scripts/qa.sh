@@ -4,7 +4,7 @@
 #
 #   qa.sh env              write .env.qa if it is missing (fresh secrets, never printed)
 #   qa.sh up               start the stack, wait until healthy, create the e2e logins
-#   qa.sh seed             the demo set, then the QA seed (both safe to run again)
+#   qa.sh seed             the demo set, then the QA seed and the e2e setup (all safe to run again)
 #   qa.sh run <target...>  run Makefile targets against the QA stack (qa.sh run ci)
 #   qa.sh compose <args>   docker compose against the QA stack
 #   qa.sh down             stop it (the data stays)
@@ -130,6 +130,9 @@ case "$cmd" in
     # --no-deps: the stack is up; Compose would otherwise repeat every one-shot first
     docker compose --profile demo run --rm --no-deps demo-seed
     docker compose exec -T backend python manage.py seed_qa
+    # the demo set opens a committee round again; the e2e setup closes it (B-023: a re-seeded
+    # stack made licensing.spec and manufacturer.spec fail until this was run by hand)
+    e2e_setting
     ;;
   run)
     make_env; guard

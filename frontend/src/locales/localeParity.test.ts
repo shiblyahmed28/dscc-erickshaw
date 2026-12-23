@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // X18 W28: Bangla and English hold the same keys in every namespace, and no value is empty.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

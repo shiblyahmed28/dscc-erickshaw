@@ -563,6 +563,7 @@ def summary(app: Any) -> dict[str, Any]:
         "attempts": [
             {
                 "id": str(row.pk),
+                "run_id": str(row.run_id or ""),
                 "attempt_no": row.attempt_no,
                 "outcome": row.outcome,
                 "exam_date": row.exam_date.isoformat(),

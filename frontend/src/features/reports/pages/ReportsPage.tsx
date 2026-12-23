@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
+import { useMe } from '@/shared/auth/useMe'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -150,6 +151,8 @@ export default function ReportsPage() {
 function FixedReportsLinks() {
   const { t } = useTranslation('common')
   const lang = useLang()
+  const me = useMe()
+  const dsccStaff = me.data?.is_super_admin === true || me.data?.organisation?.kind === 'DSCC'
   const {
     data: catalog,
     isLoading,
@@ -183,13 +186,16 @@ function FixedReportsLinks() {
         </ol>
       ) : null}
       <div className="flex flex-wrap gap-3">
+        {/* the list is for DSCC staff: the API refuses another organisation with 403 (B-020) */}
         <Can perm="report.operations">
-          <Link
-            className="min-h-11 inline-flex items-center underline"
-            to="/applications/forms-outside-system"
-          >
-            {t('reports.outsideForms')}
-          </Link>
+          {dsccStaff ? (
+            <Link
+              className="min-h-11 inline-flex items-center underline"
+              to="/applications/forms-outside-system"
+            >
+              {t('reports.outsideForms')}
+            </Link>
+          ) : null}
         </Can>
         <Can perm="finance.mushak_view">
           <Link className="min-h-11 inline-flex items-center underline" to="/mushak">

@@ -12,6 +12,7 @@ docker run --rm -e CITIZEN_PORT=9080 -e OFFICER_PORT=9090 -e NIDMOCK_PUBLIC_URL=
   -v "$PWD/proxy_params.conf:/etc/nginx/proxy_params.conf:ro" \
   -v "$PWD/proxy_params_ws.conf:/etc/nginx/proxy_params_ws.conf:ro" \
   -v "$PWD/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro" \
+  -v "$PWD/security_headers.conf:/etc/nginx/security_headers.conf:ro" \
   "$IMG" nginx -t 2>&1 | tail -2
 
 echo "== prod (citizen/all :80/:443, officer :8090/:8453)"
@@ -21,6 +22,7 @@ docker run --rm -e NGINX_ENVSUBST_FILTER='^WEB_' -e WEB_S3_BUCKET=dscc-er -e WEB
   -v "$PWD/nginx.prod.common.inc.template:/etc/nginx/templates/common.inc.template:ro" \
   -v "$PWD/proxy_params.conf:/etc/nginx/proxy_params.conf:ro" \
   -v "$PWD/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro" \
+  -v "$PWD/security_headers.conf:/etc/nginx/security_headers.conf:ro" \
   -v "$PWD/csp_spa.conf:/etc/nginx/csp_spa.conf:ro" \
   --entrypoint sh "$IMG" -c '
     apk add -q openssl >/dev/null 2>&1; mkdir -p /etc/nginx/certs
@@ -37,6 +39,7 @@ docker run --rm -e NGINX_ENVSUBST_FILTER='^WEB_' -e WEB_S3_BUCKET=dscc-er -e WEB
   -v "$PWD/nginx.prod.common.inc.template:/etc/nginx/templates/common.inc.template:ro" \
   -v "$PWD/proxy_params.conf:/etc/nginx/proxy_params.conf:ro" \
   -v "$PWD/homepage_headers.conf:/etc/nginx/homepage_headers.conf:ro" \
+  -v "$PWD/security_headers.conf:/etc/nginx/security_headers.conf:ro" \
   -v "$PWD/csp_spa.conf:/etc/nginx/csp_spa.conf:ro" \
   --entrypoint sh "$IMG" -c '
     apk add -q openssl >/dev/null 2>&1; mkdir -p /etc/nginx/certs

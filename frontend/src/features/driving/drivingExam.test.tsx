@@ -1,3 +1,4 @@
+import bnDriving from '@/locales/bn/driving.json'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
@@ -208,5 +209,48 @@ describe('the driving exam (X6.2)', () => {
         body: { run: 'r1' },
       }),
     )
+  })
+})
+
+describe('the exam screen offers only what the server will accept', () => {
+  const show = async (summary: object) => {
+    const user = userEvent.setup()
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path === '/driving/exam/applications/') return Promise.resolve(LIST)
+      if (path.startsWith('/driving/exam/applications/')) return Promise.resolve(summary)
+      if (path.includes('checklist-runs')) return Promise.resolve({ results: [RUN], count: 1 })
+      if (path.includes('options'))
+        return Promise.resolve({ open: true, checklist_kinds: ['DL_EXAM'] })
+      return Promise.resolve([])
+    })
+    renderWithProviders(<DrivingExamPage />)
+    await user.click(await screen.findByRole('button', { name: bnDriving.exam.open }))
+    await screen.findByText(bnDriving.exam.passPercent)
+  }
+  const attempt = (outcome: string) => ({
+    id: 'x1',
+    run_id: 'r1',
+    attempt_no: 1,
+    outcome,
+    exam_date: '2026-12-01',
+    signed_at: '',
+    details: {},
+  })
+
+  it('has no booking or recording once the exam is passed', async () => {
+    await show({
+      ...SUMMARY,
+      can_attempt: false,
+      last_outcome: 'PASS',
+      attempts: [attempt('PASS')],
+    })
+    expect(screen.queryByRole('button', { name: bnDriving.exam.book })).toBeNull()
+    expect(screen.queryByRole('button', { name: bnDriving.exam.recordAttempt })).toBeNull()
+  })
+
+  it('does not offer to record a score sheet twice', async () => {
+    await show({ ...SUMMARY, last_outcome: 'FAIL', attempts: [attempt('FAIL')] })
+    await screen.findByRole('button', { name: bnDriving.exam.book })
+    expect(screen.queryByRole('button', { name: bnDriving.exam.recordAttempt })).toBeNull()
   })
 })

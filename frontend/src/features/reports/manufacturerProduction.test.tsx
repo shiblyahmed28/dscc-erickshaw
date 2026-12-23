@@ -111,7 +111,8 @@ describe('ManufacturerProductionPage', () => {
 
     // a withdrawn model and an active licence are two different things
     expect(await screen.findByText(/^(অনুমোদিত|Approved)$/)).toBeInTheDocument()
-    expect(screen.getByText('ACTIVE')).toBeInTheDocument()
+    // B-042: the status's name, not its stored code
+    expect(screen.getByText(/^(চালু|Active)$/)).toBeInTheDocument()
   })
 
   it('shows which registration number went to which chassis', async () => {

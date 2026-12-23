@@ -7,6 +7,7 @@ import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
 import { useLang } from '@/shared/i18n/useLang'
 import { useMe } from '@/shared/auth/useMe'
+import { toAsciiDigits } from '@/shared/i18n/format'
 import { Field } from './CodeForms'
 
 /** Add the second contact (W2.1): the mobile number to an email account, or the email to a mobile
@@ -78,7 +79,7 @@ export function AddContactCard() {
                 {...p}
                 value={code}
                 maxLength={6}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => setCode(toAsciiDigits(e.target.value))}
                 autoComplete="one-time-code"
               />
             )}
