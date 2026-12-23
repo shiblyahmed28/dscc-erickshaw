@@ -34,6 +34,10 @@ export default function RevenueByPayeePage() {
     )
   }
 
+  // the server names the codes (B-054)
+  const labels = report.data.value_labels
+  const word = (code: string) => labels?.[code]?.[lang === 'bn' ? 0 : 1] ?? code
+
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -88,8 +92,8 @@ export default function RevenueByPayeePage() {
           <tbody>
             {report.data.rows.map((row) => (
               <tr key={`${row.payee}-${row.channel}`} className="border-t border-line">
-                <td className="p-2">{row.payee}</td>
-                <td className="p-2">{row.channel}</td>
+                <td className="p-2">{word(row.payee)}</td>
+                <td className="p-2">{word(row.channel)}</td>
                 <td className="p-2 text-end">{formatMoney(row.gross, lang)}</td>
                 <td className="p-2 text-end">{formatMoney(row.refunded, lang)}</td>
                 <td className="p-2 text-end">{formatMoney(row.net, lang)}</td>

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 
 /** The counter entry of a garage and charging point licence application (X7.1): what the data
@@ -36,8 +36,9 @@ const ROOT = '/garage/counter/applications/'
 export function useCreateCounterApplication() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { applicant: CounterApplicant }) =>
-      apiFetch<CounterApplication>(ROOT, { method: 'POST', body }),
+    // the server reads the applicant's fields at the top level, not under `applicant` (B-046)
+    mutationFn: ({ applicant }: { applicant: CounterApplicant }) =>
+      apiFetch<CounterApplication>(ROOT, { method: 'POST', body: applicant }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['garage'] }),
   })
 }
@@ -90,5 +91,16 @@ export function useSubmitCounterApplication() {
         body: {},
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['garage'] }),
+  })
+}
+
+/** The operator's own counter applications that still wait for the submit (G-017). */
+export function useCounterDrafts() {
+  return useQuery({
+    queryKey: ['garage', 'counter-drafts'],
+    queryFn: () =>
+      apiFetch<(CounterApplication & { applicant_name_bn: string; applicant_name_en: string })[]>(
+        ROOT,
+      ),
   })
 }

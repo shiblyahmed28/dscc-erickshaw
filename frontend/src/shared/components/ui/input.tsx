@@ -4,7 +4,23 @@ import { cn } from '@/shared/utils/cn'
 
 const NUMBER_MODES = new Set(['numeric', 'decimal', 'tel'])
 
-function Input({ className, type, onChange, ...props }: React.ComponentProps<'input'>) {
+function Input({
+  className,
+  type,
+  onChange,
+  onBeforeInput,
+  ...props
+}: React.ComponentProps<'input'>) {
+  // a number field drops Bangla digits before there is any value to convert: type the ASCII
+  // digit in their place (B-049)
+  const beforeInput = (e: React.InputEvent<HTMLInputElement>) => {
+    onBeforeInput?.(e)
+    if (type !== 'number' || !e.data) return
+    const ascii = toAsciiDigits(e.data)
+    if (ascii === e.data) return
+    e.preventDefault()
+    document.execCommand('insertText', false, ascii)
+  }
   // A Bangla keyboard types Bangla digits, which Number() and the server do not read (B-032)
   const change = (e: React.ChangeEvent<HTMLInputElement>) => {
     const field = e.target
@@ -28,6 +44,7 @@ function Input({ className, type, onChange, ...props }: React.ComponentProps<'in
       )}
       {...props}
       onChange={change}
+      onBeforeInput={beforeInput}
     />
   )
 }

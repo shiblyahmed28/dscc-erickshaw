@@ -50,7 +50,9 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
     .filter((d) => d.file_id)
     .map((d) => ({
       fileId: d.file_id as string,
-      label: ta(`docType.${d.doc_type}`, { defaultValue: d.doc_type }),
+      label: ta(`docType.${d.subtype === 'SIGNATURE' ? d.subtype : d.doc_type}`, {
+        defaultValue: d.doc_type,
+      }),
     }))
 
   return (

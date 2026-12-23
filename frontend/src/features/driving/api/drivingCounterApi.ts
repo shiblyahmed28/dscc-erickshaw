@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 
 /** The counter entry of a learner permit application (X6.1): what the data entry operator types
@@ -75,5 +75,16 @@ export function useSubmitCounterApplication() {
         body: {},
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['driving'] }),
+  })
+}
+
+/** The operator's own counter applications that still wait for the submit (G-017). */
+export function useCounterDrafts() {
+  return useQuery({
+    queryKey: ['driving', 'counter-drafts'],
+    queryFn: () =>
+      apiFetch<(CounterApplication & { applicant_name_bn: string; applicant_name_en: string })[]>(
+        ROOT,
+      ),
   })
 }

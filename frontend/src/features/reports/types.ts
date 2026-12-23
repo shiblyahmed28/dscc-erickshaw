@@ -60,6 +60,7 @@ export type ReportExport = {
 }
 
 export type PayeeRevenueReport = {
+  value_labels?: Record<string, string[]>
   rows: {
     payee: string
     channel: string

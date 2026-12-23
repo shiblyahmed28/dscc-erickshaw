@@ -1,4 +1,9 @@
 {
+  "counterDrafts": {
+    "title": "জমা না দেওয়া আবেদন",
+    "resume": "চালিয়ে যান",
+    "attached": "যুক্ত নথি"
+  },
   "app": {
     "org": "{{cityName}}",
     "system": "ই-রিকশা ব্যবস্থাপনা সিস্টেম",

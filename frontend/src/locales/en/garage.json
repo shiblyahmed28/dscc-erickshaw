@@ -73,6 +73,7 @@
     "submit": "Submit the application",
     "submitted": "The application is submitted",
     "payAtCounter": "Take the application fee from the payment panel; the form opens after the payment",
+    "feePaid": "The application fee is paid: save the form, attach the papers and submit.",
     "feeDue": "The application fee is due; the form opens after the payment"
   },
   "verification": {

@@ -97,7 +97,19 @@ class CounterApplicationView(APIView):
     """
 
     permission_classes = [HasPermission]
-    permission_map = {"post": CREATE_COUNTER}
+    permission_map = {"get": CREATE_COUNTER, "post": CREATE_COUNTER}
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        """The operator's own applications that still wait for the submit (G-017)."""
+        rows = []
+        for app in licence_apps.counter_unsubmitted(actor=_user(request), type=enums.TYPE):
+            data = _payload(app)
+            person = app.applicant_person
+            data["applicant_name_bn"] = person.name_bn if person else ""
+            data["applicant_name_en"] = person.name_en if person else ""
+            rows.append(data)
+        return Response(rows)
 
     @extend_schema(request=CounterApplicationInput, responses={201: dict})
     def post(self, request: Request) -> Response:

@@ -246,3 +246,26 @@ def test_the_permit_endpoint_carries_the_number_and_the_pdf(seeds, admin_user):
     assert body["licence_no"].startswith("DSCC-LRN-")
     assert body["valid_until"]
     assert Licence.objects.filter(source_application=app, kind="LEARNER").exists()
+
+
+def test_the_counter_lists_the_operators_own_unsubmitted_applications(
+    seeds, admin_user, django_user_model
+):
+    """G-017: an application left before Submit can be found and submitted again."""
+    c = api(admin_user)
+    made = c.post(
+        D + "counter/applications/",
+        {"applicant": applicant_body(), "sections": form_body()},
+        format="json",
+    ).json()
+
+    rows = c.get(D + "counter/applications/").json()
+
+    assert [r["id"] for r in rows] == [made["id"]]
+    assert rows[0]["applicant_name_bn"] and rows[0]["sections"]
+    other = django_user_model.objects.create_user(
+        "g017@example.com", user_type="STAFF", keycloak_sub="sub-g017", is_superuser=False
+    )
+    assert api(other).get(D + "counter/applications/").status_code == 403
+    c.post(D + f"counter/applications/{made['id']}/submit/", {}, format="json")
+    assert c.get(D + "counter/applications/").json() == []

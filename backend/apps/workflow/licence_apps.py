@@ -644,6 +644,21 @@ def assert_complete(app: Application) -> None:
         raise _err("DOCUMENTS_MISSING", keys=", ".join(missing))
 
 
+def counter_unsubmitted(*, actor: Any, type: str) -> list[Application]:
+    """The operator's own counter applications that are not submitted yet (G-017): the counter
+    page lists them, so that leaving the page does not strand one."""
+    return list(
+        Application.objects.filter(
+            type=type,
+            channel=Channel.COUNTER,
+            state__in=(S.APP_FEE_DUE, S.FORM_OPEN),
+            created_by=actor,
+        )
+        .select_related("applicant_person")
+        .order_by("-created_at")[:20]
+    )
+
+
 def submit(*, actor: Any, application: Application, request: Any = None) -> Application:
     """Submit the open form: the per-NID limit again, the required documents, then the policy.
     A returned application goes back to the stage that returned it (``approvals.resubmit``)."""

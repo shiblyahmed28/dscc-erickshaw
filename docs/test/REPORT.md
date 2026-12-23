@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-X18 ran in stages T0–T9 from 2026-12-20 to 2026-12-23 on the isolated QA stack (`dscc-qa`). The dev stack was not touched. It found and fixed 45 bugs. **It does not meet every exit criterion** (§9): not every workflow has a by-hand session, so `TRACE_MATRIX.md` is not complete.
+X18 ran in stages T0–T9 from 2026-12-20 to 2026-12-23 on the isolated QA stack (`dscc-qa`). The dev stack was not touched. It found and fixed 54 bugs (nine of them in the by-hand follow-up after T9). **It does not meet every exit criterion** (§9): not every workflow has a by-hand session, so `TRACE_MATRIX.md` is not complete.
 
 Out of scope, not built: the mobile app, the ride app, X11, X15.
 
@@ -12,13 +12,13 @@ T9 did **not** wipe and re-seed the QA stack first: deleting its volumes needs t
 
 | | T0 (start) | T9 (end) |
 | --- | --- | --- |
-| Backend tests | 4,455 passed, 1 failed, 4 skipped | 5,144 passed, 31 skipped |
+| Backend tests | 4,455 passed, 1 failed, 4 skipped | 5,148 passed, 31 skipped |
 | Backend coverage | 93.48 % | 93.77 % |
-| Frontend tests | 156 files passed | 163 files, 1,144 tests passed |
-| Browser tests (Chromium) | 90 passed, 12 failed, 1 flaky | **113 passed in one run** (41.8 min), after every T9 fix |
+| Frontend tests | 156 files passed | 164 files, 1,151 tests passed |
+| Browser tests (Chromium) | 90 passed, 12 failed, 1 flaky | 112 passed, 1 flaky (45.4 min), after B-046 to B-054; the flaky one (custom role) passed 3 of 3 alone |
 | Firefox and WebKit smoke | — | Firefox 3 passed; WebKit 1 passed, 2 skipped (G-011) |
 
-Bugs (`BUGS.md`): S1 0, S2 2, S3 20, S4 23; total 45. B-021 is on watch (it did not reproduce).
+Bugs (`BUGS.md`): S1 0, S2 3, S3 22, S4 29; total 54. B-021 is on watch (it did not reproduce).
 
 ## 3. Workflows
 
@@ -27,28 +27,28 @@ Detail and test names: `TRACE_MATRIX.md`. ✅ tested; ◐ part only; — not don
 | ID | Workflow | API | Browser test | By hand | Bugs |
 | --- | --- | --- | --- | --- | --- |
 | W01 | Staff accounts, TOTP | ✅ | ✅ | — |  |
-| W02 | Citizen accounts | ✅ | ✅ | ◐ sign-up, sign-in | B-027 |
+| W02 | Citizen accounts | ✅ | ✅ | ✅ sign-up, sign-in, profile | B-027 |
 | W03 | Built-in roles | ✅ | ◐ rbac.spec | ◐ menus of 9 roles | B-007 |
 | W04 | Custom roles | ✅ | ✅ | — |  |
 | W05 | Notifications | ✅ | ✅ | — |  |
 | W06 | Committees | ✅ | ✅ | ◐ chair pages | B-006, B-008 |
 | W07 | Manufacturer licence | ✅ | ✅ | — | B-018 |
 | W08 | Model licence and quota | ✅ | ✅ | — |  |
-| W09 | Chassis and chips | ✅ | ✅ | — | B-009 |
+| W09 | Chassis and chips | ✅ | ✅ | ◐ staff chassis entry | B-009, B-050 |
 | W10 | Chassis protection | ✅ | ✅ | — |  |
-| W11 | Online registration | ✅ | ✅ | ◐ inspection, countersign; DSCC verification to handover (citizen half not done) | B-029, B-032, B-033 |
-| W12 | Counter registration | ✅ | ✅ | ◐ counter pages |  |
+| W11 | Online registration | ✅ | ✅ | ✅ citizen sign-up to collection | B-029, B-032, B-033, B-051, B-052 |
+| W12 | Counter registration | ✅ | ✅ | ◐ driving and garage counters | B-046, B-047, B-048 |
 | W13 | NID | ✅ | ✅ | — |  |
 | W14 | Payments | ✅ | ✅ | ◐ one counter cash payment and receipt | B-031, B-034 |
 | W15 | Police fitness | ✅ | ✅ | ◐ one inspection | B-032, B-035 |
 | W16 | Approvals and appeals | ✅ | ✅ | ◐ verification and final approvals | B-035 |
 | W17 | After registration | ✅ | ✅ | — |  |
 | W18 | Driving licence | ✅ | ✅ | ◐ counter application, payment, learner permit; examiner pages | B-037, B-044, B-045 |
-| W19 | Garage licence | ✅ | ✅ | ◐ inspector pages |  |
+| W19 | Garage licence | ✅ | ✅ | ✅ counter to licence | B-046, B-049, B-053 |
 | W20 | Enforcement | ✅ | ✅ | — |  |
 | W21 | Smart plates and chips | ✅ | ✅ | — |  |
 | W22 | Assistant | ✅ | ✅ | ◐ one question | B-026 |
-| W23 | Reports, dashboard, map | ✅ | ✅ | ◐ pages opened | B-020, B-034 |
+| W23 | Reports, dashboard, map | ✅ | ✅ | ◐ all report pages opened | B-020, B-034, B-054 |
 | W24 | Audit and logs | ◐ | ✅ | — |  |
 | W25 | Settings | ✅ | ✅ | — | B-022 |
 | W26 | Public site | ✅ | ✅ | ◐ homepage | B-025, B-026 |
@@ -107,10 +107,10 @@ From T8: migration from zero 2 min 38 s; backup and restore drill on QA with ide
 | --- | --- |
 | No open S1 or S2 | yes |
 | Every S3 fixed or accepted | yes (B-021 on watch) |
-| Every workflow has API, E2E and by-hand ✅ | **no**: by-hand is mostly not done |
+| Every workflow has API, E2E and by-hand ✅ | **no**: by hand is done in full for few workflows |
 | Permission matrix without mismatch | yes (GET routes) |
 | `check_integrity` clean | yes |
-| `make ci` and `make e2e` green | yes; `make ci` stopped on 8 frontend timeouts while another project loaded the machine, so its last two steps (frontend tests, build) were run again alone and passed; `make e2e` 113 of 113 |
+| `make ci` and `make e2e` green | `make ci` yes, as one command (2026-12-23, after B-054); `make e2e` 112 passed and 1 flaky (passed on retry) |
 | Coverage not lower than at the start | yes |
 
 ## 10. Before production

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useManufacturers } from '@/features/vehicles/api/vehicleApi'
+import { isApiError } from '@/shared/api/errors'
 import { useApiError } from '@/shared/api/useApiError'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -74,7 +75,29 @@ export function ChassisFormDialog({
       toast.success(t('chassis.saved'))
       onClose(saved)
     } catch (e) {
-      setMessage(apiError(e))
+      // name the refused fields, not only "the data is invalid" (B-050)
+      const labels: Record<string, string> = {
+        manufacturer: 'manufacturer',
+        chassis_no: 'chassisNo',
+        motor_no: 'motorNo',
+        model: 'model',
+        manufacture_year: 'year',
+        colour: 'colour',
+        seat_capacity: 'seats',
+        body_type: 'bodyType',
+        length_mm: 'length',
+        width_mm: 'width',
+        height_mm: 'height',
+        remarks: 'remarks',
+      }
+      const fields = Object.entries((isApiError(e) && e.errors) || {}).map(
+        ([name, value]) =>
+          `${labels[name] ? t(`chassis.${labels[name]}`) : name}: ${[value]
+            .flat()
+            .filter((v) => typeof v === 'string')
+            .join(' ')}`,
+      )
+      setMessage([apiError(e), ...fields].join(' · '))
     }
   }
 

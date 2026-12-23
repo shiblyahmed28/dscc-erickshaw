@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import common from '@/locales/bn/common.json'
 import bn from '@/locales/bn/fleet.json'
+import { ApiError } from '@/shared/api/errors'
 import { renderWithProviders } from '@/test/utils'
 import { BatteryHistory } from './components/BatteryHistory'
 import { ChassisFormDialog } from './components/ChassisFormDialog'
@@ -279,6 +280,28 @@ describe('ChassisFormDialog', () => {
       })
       expect(post?.[1].body).not.toHaveProperty('seat_capacity') // empty means the DSCC default
     })
+  })
+
+  it('names the field the server refuses (B-050)', async () => {
+    as(['chassis.view', 'chassis.manage'])
+    mocks.apiFetch.mockImplementation((_url: string, init?: { method?: string }) =>
+      init?.method === 'PATCH'
+        ? Promise.reject(
+            new ApiError({
+              status: 400,
+              type: 'validation',
+              code: 'validation',
+              messageBn: 'প্রদত্ত তথ্য সঠিক নয়।',
+              messageEn: 'The submitted data is invalid.',
+              errors: { seat_capacity: ['at most 4'] },
+              requestId: 'r1',
+            }),
+          )
+        : Promise.resolve([]),
+    )
+    renderWithProviders(<ChassisFormDialog chassis={chassis()} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: bn.masters.save }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(`${bn.chassis.seats}: at most 4`)
   })
 
   it('lets a used chassis change its remarks only', async () => {

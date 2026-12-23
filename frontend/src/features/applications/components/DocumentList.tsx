@@ -10,7 +10,7 @@ const docLabel = (
   d: Pick<ApplicationDocument, 'doc_type' | 'subtype'>,
 ): string => {
   // a few documents are told apart by their subtype
-  const named = d.subtype === 'SIGNED_FORM' || d.subtype === 'NAME_PROOF'
+  const named = ['SIGNED_FORM', 'NAME_PROOF', 'SIGNATURE'].includes(d.subtype)
   return t(`docType.${named ? d.subtype : d.doc_type}`)
 }
 

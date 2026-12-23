@@ -334,6 +334,26 @@ describe('checklists (X3.3)', () => {
     expect(await screen.findByText(loc.checklist.signHelp)).toBeInTheDocument()
   })
 
+  it('does not call an item optional when its photo blocks signing (B-053)', async () => {
+    as(['page.checklists', 'checklist.fill'])
+    const served = mocks.apiFetch.getMockImplementation()!
+    mocks.apiFetch.mockImplementation(async (...args: unknown[]) => {
+      const out = structuredClone(await served(...args)) as {
+        template?: { sections: { items: { is_mandatory: boolean; photo_required: boolean }[] }[] }
+      }
+      for (const item of out?.template?.sections[0]?.items ?? []) {
+        item.is_mandatory = false
+        item.photo_required = true
+      }
+      return out
+    })
+    page()
+    expect(
+      await screen.findByText(`(${loc.checklist.photoRequired})`, { exact: false }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(new RegExp(loc.checklist.optional))).toBeNull()
+  })
+
   it('is read only without checklist.fill', async () => {
     as(['page.checklists'])
     page()

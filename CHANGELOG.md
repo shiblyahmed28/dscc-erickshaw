@@ -5,6 +5,13 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18 follow-up] 2026-12-23
+
+- Both licence counter pages list the operator's own unsubmitted applications and take them up again (G-017). `GET` on `/driving/counter/applications/` and `/garage/counter/applications/`.
+- `TRACE_MATRIX.md`: the business-rules table names each section's tests; 82 error codes without a test are recorded (G-018).
+- Bugs fixed from the by-hand session (`EXPLORATORY.md` Session 6): the garage counter refused every applicant (B-046); refused fields are now named (B-047, B-050); the garage fee banner (B-048); number fields take Bangla digits (B-049); a started inspection slot is not offered (B-051); the signature is named as one (B-052); a checklist item that needs a photo is not called optional (B-053); payee, fee and payment method are words in the money reports (B-054).
+- **Manual tests:** a garage licence and a citizen registration done by hand from start to finish; the rest of the phase lists in `TODO.md` are still pending.
+
 ## [X18-T9] 2026-12-23
 
 Bugs B-017 to B-045 fixed (B-041: the apps were served without security headers); results and open items in `docs/test/REPORT.md`.

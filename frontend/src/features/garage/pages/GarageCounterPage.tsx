@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Field, selectClass } from '@/features/iam/components/fields'
+import { isApiError } from '@/shared/api/errors'
 import { useApiError } from '@/shared/api/useApiError'
+import { CounterDrafts } from '@/shared/components/CounterDrafts'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
@@ -11,6 +13,7 @@ import { FileUpload } from '@/shared/files/FileUpload'
 import { useStaffGarageOptions } from '../api/garageApi'
 import {
   useAttachCounterDocuments,
+  useCounterDrafts,
   useCreateCounterApplication,
   useSaveCounterForm,
   useSubmitCounterApplication,
@@ -36,6 +39,7 @@ export default function GarageCounterPage() {
   const apiError = useApiError()
   const options = useStaffGarageOptions()
   const create = useCreateCounterApplication()
+  const drafts = useCounterDrafts()
   const saveForm = useSaveCounterForm()
   const attach = useAttachCounterDocuments()
   const submit = useSubmitCounterApplication()
@@ -61,7 +65,19 @@ export default function GarageCounterPage() {
   const [number, setNumber] = useState('')
   const [feeDue, setFeeDue] = useState(false)
 
-  const failed = (e: unknown) => toast.error(apiError(e))
+  // the server names the fields it refuses; say which (B-047)
+  const failed = (e: unknown) => {
+    const fields = isApiError(e) ? e.data?.fields : undefined
+    const names = Array.isArray(fields)
+      ? fields.map((f) =>
+          t(`application.field.${String(f).split('.').pop()}`, { defaultValue: String(f) }),
+        )
+      : []
+    toast.error(
+      apiError(e),
+      names.length ? { description: `${t('application.check')}: ${names.join(', ')}` } : undefined,
+    )
+  }
   const setApplicantField = (name: string, value: string) =>
     setApplicant((a) => ({ ...a, [name]: value }))
   const setSectionField = (section: string, name: string, value: string) =>
@@ -203,6 +219,26 @@ export default function GarageCounterPage() {
       <PageHeader title={t('counter.title')} subtitle={t('counter.subtitle')} />
 
       {!applicationId ? (
+        <CounterDrafts
+          rows={drafts.data}
+          onResume={(row) => {
+            setApplicationId(row.id)
+            setNumber(row.application_no)
+            setFeeDue(row.invoices.some((i) => i.status === 'UNPAID'))
+            setSections((s) => ({
+              ...s,
+              ...Object.fromEntries(
+                Object.entries(row.sections).map(([name, values]) => [
+                  name,
+                  Object.fromEntries(Object.entries(values).map(([k, v]) => [k, String(v)])),
+                ]),
+              ),
+            }))
+          }}
+        />
+      ) : null}
+
+      {!applicationId ? (
         <form
           noValidate
           className="grid gap-4"
@@ -308,7 +344,7 @@ export default function GarageCounterPage() {
           <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
             <StatusChip variant="neutral">{number || t('counter.feeDue')}</StatusChip>
             <p className="m-0 text-sm text-muted">
-              {feeDue ? t('counter.payAtCounter') : t('counter.payAtCounter')}
+              {feeDue ? t('counter.payAtCounter') : t('counter.feePaid')}
             </p>
           </section>
 

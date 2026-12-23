@@ -162,8 +162,19 @@ function Fill({ run }: { run: ChecklistRunDetail }) {
                     <span className="font-medium">
                       {lang === 'bn' ? item.name_bn : item.name_en}{' '}
                       <span className="text-xs text-muted">
-                        ({item.is_mandatory ? t('checklist.mandatory') : t('checklist.optional')}
-                        {item.photo_required ? ` · ${t('checklist.photoRequired')}` : ''})
+                        (
+                        {[
+                          // a required photo blocks signing, so the item is not "optional" (B-053)
+                          item.is_mandatory
+                            ? t('checklist.mandatory')
+                            : item.photo_required
+                              ? ''
+                              : t('checklist.optional'),
+                          item.photo_required ? t('checklist.photoRequired') : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        )
                       </span>
                       {run.status === 'SIGNED' && a.passed === false ? (
                         <StatusChip variant="critical">{t('checklist.result.FAIL')}</StatusChip>

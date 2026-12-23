@@ -219,3 +219,14 @@ def test_the_citizen_may_not_read_the_staff_options(seeds, django_user_model):
     c = APIClient()
     c.force_authenticate(user)
     assert c.get(D + "options/").status_code == 403
+
+
+def test_the_counter_lists_the_operators_own_unsubmitted_applications(seeds, admin_user):
+    """G-017: also while the application fee is still unpaid."""
+    c = api(admin_user)
+    made = c.post(D + "counter/applications/", applicant_body(), format="json").json()
+
+    rows = c.get(D + "counter/applications/").json()
+
+    assert [(r["id"], r["state"]) for r in rows] == [(made["id"], "APP_FEE_DUE")]
+    assert rows[0]["applicant_name_bn"]

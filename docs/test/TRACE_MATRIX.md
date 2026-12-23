@@ -38,52 +38,57 @@ A cell is ✅ only when a named test or note proves it in X18 (§0 rule 7). `◐
 
 ## Business rules (`docs/BUSINESS_RULES.md`)
 
+The named files are the section's tests. They were matched by subject on 2026-12-23; **no rule was
+removed to prove that its test then fails**. "tests exist" means just that. Error codes that no test
+mentions are listed in `GAPS.md` G-018.
+
+
 | Section | Workflows | Tests that fail if the rule is removed | Status |
 | --- | --- | --- | --- |
-| 1. Gazette → system map | all | — | not checked |
-| 2. Regulatory rule seed (`core_regulatory_rule`) | W14, W25 | — | not checked |
-| 3. Fee seed (`finance_fee_type`, Schedule II) | W14 | — | not checked |
-| 4. State machines | — | — | not checked |
-| 4.1 Application (old flow; **superseded by W §11 from W5.1**) | superseded | — | not checked |
-| 4.2 Registration | W11, W17 | — | not checked |
-| 4.3 Annual cycle | W17 | — | not checked |
-| 4.4 Invoice / payment | W14 | — | not checked |
-| 4.5 Fitness certificate | W15 | — | not checked |
-| 5. Legal eligibility to operate (single definition) | W11, W20 | — | not checked |
-| 6a. Registering without a NID | W12, W13 | — | not checked |
-| 6. Per-NID limit (Rule 4(8)) | W13 | — | not checked |
-| 6b. Per-NID limits of the licences (X2.6) | W13 | — | not checked |
-| 7. Number plate (Schedule III) | W11, W17 | — | not checked |
-| 8. Questions the system must answer (KPI definitions) | W23 | — | not checked |
-| 9. Other rules | all | — | not checked |
-| 10. Revision R rules (design; each applies from the sub-phase that builds it) | history | — | not checked |
-| Licence plate print (R5.2, R-D15, R-D27b, ADR-R-022) | W17, W27 | — | not checked |
-| Registration card print (R5.3, R-D15, R-D19, R-D24, R-D27b) | W27 | — | not checked |
-| Photos and signatures: normalised when attached, read safely when printed (X17, ADR-X117) | W27 | — | not checked |
-| 11. Revision W rules (current; each applies from the sub-phase that builds it) | W11–W17 | — | not checked |
-| 6c. Licences (X3.1, ADR-X31) | W07, W18, W19 | — | not checked |
-| 6d. Licence applications (X3.2, ADR-X32) | W07 | — | not checked |
-| 6d-1. Manufacturer licence application (X5.1, ADR-X41) | W07 | — | not checked |
-| 6d-2. Manufacturer: committee, visit and issue (X5.2, ADR-X42) | W06, W07 | — | not checked |
-| 6d-3. Company renewal, further models, larger quota (X5.3, ADR-X43) | W08 | — | not checked |
-| 6d-4. Chassis protection (X5.4, ADR-X44) | W10 | — | not checked |
-| 6d-4a. The switches (X16, ADR-X118) | W10 | — | not checked |
-| 6d-5. Manufacturer reports (X5.5, ADR-X46) | W23 | — | not checked |
-| 6d-6. Driving licence: the learner permit (X6.1, ADR-X51, ADR-X52) | W18 | — | not checked |
-| 6d-7. Driving licence: the exam (X6.2, ADR-X53) | W18 | — | not checked |
-| 6d-8. Driving licence: the issue and the lifecycle (X6.3, ADR-X54) | W18 | — | not checked |
-| 6d-9. Garage and charging point licence: the application and the verification (X7.1, ADR-X56) | W19 | — | not checked |
-| 6d-10. Garage and charging point licence: the visit, the decision and the licences (X7.2, ADR-X58) | W19 | — | not checked |
-| 6d-11. The garage licences in the registration and on the map (X7.3, ADR-X59) | W11, W19 | — | not checked |
-| 6d-12. Text messages and the one-time code (X8.2, ADR-X64, ADR-X65, ADR-X66) | W02, W05 | — | not checked |
-| 6e. Appointments and scored checklists (X3.3, ADR-X33) | W15, W18, W19 | — | not checked |
-| 6f. Licence committees (X3.4, ADR-X34) | W06 | — | not checked |
-| 6g. Smart plates and chassis chips (X13, ADR-X111 to ADR-X116) | W09, W21 | — | not checked |
-| Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026) | W07, W19 | — | not checked |
-| Manufacturers and chassis (W4.1, W4.2: built, audited) | W09 | — | not checked |
-| Garages and charging stations (W9.1: partly built) | W19 | — | not checked |
-| Driver licence (W9.2: server only) — **RETIRED for new work in X6.3 (ADR-X54)** | W18 (retired path) | — | not checked |
-| Citizen account management (X9.3) | W02 | — | not checked |
-| What the citizen does next (X9.4, ADR-X79) | W11 | — | not checked |
+| 1. Gazette → system map | all | — | map only, no rule of its own |
+| 2. Regulatory rule seed (`core_regulatory_rule`) | W14, W25 | `core/test_rules`, `core/test_rule_services`, `core/test_x18_settings_sweep` | tests exist |
+| 3. Fee seed (`finance_fee_type`, Schedule II) | W14 | `finance/test_fees`, `finance/test_fee_services`, `finance/test_fee_api`, `finance/test_x14_retired_fee` | tests exist |
+| 4. State machines | — | — | heading; see 4.1 to 4.5 |
+| 4.1 Application (old flow; **superseded by W §11 from W5.1**) | superseded | — | superseded by W §11 |
+| 4.2 Registration | W11, W17 | `workflow/test_issuance`, `fleet/test_constraints`, `workflow/test_requests` | tests exist |
+| 4.3 Annual cycle | W17 | `compliance/test_cycles`, `compliance/test_dues_api`, `workflow/test_w82_lifecycle` | tests exist |
+| 4.4 Invoice / payment | W14 | `finance/test_invoices`, `finance/test_payments`, `finance/test_payment_contracts` | tests exist |
+| 4.5 Fitness certificate | W15 | `compliance/test_fitness`, `compliance/test_w62` | tests exist |
+| 5. Legal eligibility to operate (single definition) | W11, W20 | `ops/test_scan`, `workflow/test_qr_resolve`, `mobile/test_scan` | tests exist |
+| 6a. Registering without a NID | W12, W13 | `workflow/test_optional_nid` | tests exist |
+| 6. Per-NID limit (Rule 4(8)) | W13 | `workflow/test_limits`, `workflow/test_x11_counting`, `workflow/test_x26_hub` | tests exist |
+| 6b. Per-NID limits of the licences (X2.6) | W13 | `person/test_x26_nid_limits`, `licensing/test_x103_nid_counts` | tests exist |
+| 7. Number plate (Schedule III) | W11, W17 | `fleet/test_numbering_format`, `workflow/test_plate_print`, `core/test_numbering` | tests exist |
+| 8. Questions the system must answer (KPI definitions) | W23 | `reports/test_dashboard`, `reports/test_x81_reports` | tests exist |
+| 9. Other rules | all | `core/test_calendar`, `core/test_calendar_services`, `core/test_pii` | tests exist |
+| 10. Revision R rules (design; each applies from the sub-phase that builds it) | history | — | design history |
+| Licence plate print (R5.2, R-D15, R-D27b, ADR-R-022) | W17, W27 | `workflow/test_plate_print` | tests exist |
+| Registration card print (R5.3, R-D15, R-D19, R-D24, R-D27b) | W27 | `workflow/test_card_print`, `workflow/test_x17_card_photo` | tests exist |
+| Photos and signatures: normalised when attached, read safely when printed (X17, ADR-X117) | W27 | `core/test_photos`, `workflow/test_x17_card_photo` | tests exist |
+| 11. Revision W rules (current; each applies from the sub-phase that builds it) | W11–W17 | `workflow/test_lifecycle`, `workflow/test_w82`, `workflow/test_x18_midnight` | tests exist |
+| 6c. Licences (X3.1, ADR-X31) | W07, W18, W19 | `licensing/test_licences` | tests exist |
+| 6d. Licence applications (X3.2, ADR-X32) | W07 | `workflow/test_x32_licence_apps`, `workflow/test_x32_api` | tests exist |
+| 6d-1. Manufacturer licence application (X5.1, ADR-X41) | W07 | `manufacturing/test_x51_application` | tests exist |
+| 6d-2. Manufacturer: committee, visit and issue (X5.2, ADR-X42) | W06, W07 | `manufacturing/test_x52_issue`, `licensing/test_x34_committees` | tests exist |
+| 6d-3. Company renewal, further models, larger quota (X5.3, ADR-X43) | W08 | `manufacturing/test_x53_company` | tests exist |
+| 6d-4. Chassis protection (X5.4, ADR-X44) | W10 | `fleet/test_x54_chassis`, `citizen/test_x54_freeze`, `workflow/test_x54_duplicates` | tests exist |
+| 6d-4a. The switches (X16, ADR-X118) | W10 | `compliance/test_x16_switches`, `fleet/test_x16_policy`, `workflow/test_x16_unknown_chassis` | tests exist |
+| 6d-5. Manufacturer reports (X5.5, ADR-X46) | W23 | `reports/test_x55_manufacturer_reports`, `reports/test_x55_audit_regressions` | tests exist |
+| 6d-6. Driving licence: the learner permit (X6.1, ADR-X51, ADR-X52) | W18 | `driving/test_x61_driving_licence`, `driving/test_x61_api` | tests exist |
+| 6d-7. Driving licence: the exam (X6.2, ADR-X53) | W18 | `driving/test_x62_exam` | tests exist |
+| 6d-8. Driving licence: the issue and the lifecycle (X6.3, ADR-X54) | W18 | `driving/test_x63_driving_licence` | tests exist |
+| 6d-9. Garage and charging point licence: the application and the verification (X7.1, ADR-X56) | W19 | `garage/test_x71_garage_application`, `garage/test_x71_api` | tests exist |
+| 6d-10. Garage and charging point licence: the visit, the decision and the licences (X7.2, ADR-X58) | W19 | `garage/test_x72_garage_licence` | tests exist |
+| 6d-11. The garage licences in the registration and on the map (X7.3, ADR-X59) | W11, W19 | `workflow/test_x73_garage_licence`, `geo/test_x73_licensing`, `fleet/test_x73_garage_licence` | tests exist |
+| 6d-12. Text messages and the one-time code (X8.2, ADR-X64, ADR-X65, ADR-X66) | W02, W05 | `notify/test_x82_sms`, `notify/test_x82_event_sms`, `iam/test_x82_otp` | tests exist |
+| 6e. Appointments and scored checklists (X3.3, ADR-X33) | W15, W18, W19 | `licensing/test_x33_appointments`, `licensing/test_x33_checklists` | tests exist |
+| 6f. Licence committees (X3.4, ADR-X34) | W06 | `licensing/test_x34_committees`, `licensing/test_x34_api` | tests exist |
+| 6g. Smart plates and chassis chips (X13, ADR-X111 to ADR-X116) | W09, W21 | `tags/test_plates`, `tags/test_chips`, `tags/test_verification`, `tags/test_crypto_vectors` | tests exist |
+| Manufacturers, garages and charging stations, driver licences — as built (30 Nov 2026) | W07, W19 | — | heading |
+| Manufacturers and chassis (W4.1, W4.2: built, audited) | W09 | `fleet/test_manufacturer_portal`, `fleet/test_chassis`, `fleet/test_chassis_approval` | tests exist |
+| Garages and charging stations (W9.1: partly built) | W19 | `geo/test_places`, `garage/test_x72_garage_licence` | tests exist |
+| Driver licence (W9.2: server only) — **RETIRED for new work in X6.3 (ADR-X54)** | W18 (retired path) | `person/test_licence` | tests exist (retired path) |
+| Citizen account management (X9.3) | W02 | `citizen/test_x93_account_admin` | tests exist |
+| What the citizen does next (X9.4, ADR-X79) | W11 | `citizen/test_x94_next_action` | tests exist |
 
 T7 additions: W06 partial collection → `workflow/tests/test_w72.py`; W22 clock restart → `test_appeals.py`, `test_w7_audit.py`; W11 reports on `legal_due_on` → `reports/tests/test_x81_licence_applications.py`; W28 CSP → `core/tests/test_x18_csp.py`; W24 Bangla SMS → `notify/tests/test_x82_event_sms.py`; accessibility and browsers → `e2e/a11y.spec.ts`, `e2e/browsers.spec.ts`; midnight → `workflow/tests/test_x18_midnight.py`; races → `workflow/tests/test_x18_concurrency.py`.

@@ -76,3 +76,30 @@ QA stack, desktop Chrome, the officer account of the browser specs.
 
 **Still not done by hand:** the citizen half of a registration (form, chassis, garage, fitness; the
 browser specs cover it); a garage licence; documents on real paper; a screen reader (needs a person).
+
+## Session 6 (T9 follow-up, 2026-12-23)
+
+QA stack, desktop Chrome, the officer account of the browser specs and a new test citizen.
+
+- **Driving counter:** an unsubmitted application was found on the counter page with its files, taken up
+  and submitted (G-017).
+- **Garage licence, start to finish:** counter entry, application fee, form, six documents, verification,
+  site visit booked and done, the site checklist signed (6/6), decision, licence fee, licence
+  DSCC-GRL-2026-00018 issued (GLA-2026-000017).
+- **Citizen registration, start to finish:** sign-up with a mailed code, profile, form fee, chassis with
+  a wrong and then the right sale code, zone and garage, documents, submit; fitness fee (a failed test
+  payment, then a successful one), inspection booking; as staff: confirm, inspect, countersign, take the
+  registration fee, verify, final approval, hand over (a wrong code refused, then the right one).
+  APP-2026-000163, collected.
+- **Reports:** all twenty report pages open with rows and no failed request.
+- **Refusals:** a full NID typed into the owners search never leaves the browser; the garages page has no
+  button to create a garage by hand.
+- Found and fixed: B-046 to B-054.
+- Seen, not changed: the owners search refusal is worded for a developer ("in the request body"); the
+  officer's garage list shows garage numbers in Bangla digits while the citizen's picker does not.
+- The chassis sale for the registration was recorded from a script: only the manufacturer's portal has a
+  "record sale" screen, and that portal was covered by the browser specs, not by hand.
+
+**Still not done by hand:** the other manual tests listed per phase in `TODO.md` (manufacturer licence and
+model approval as a manufacturer, the driving exam as an examiner, custom roles, the assistant,
+enforcement, chassis freeze, renewals), and what needs a person or a real service (`HUMAN_CHECKLIST.md`).

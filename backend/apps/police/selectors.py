@@ -78,12 +78,17 @@ def slots_with_room(
 ) -> QuerySet[InspectionSlot]:
     """Open slots of the division from today (or ``from_day``), each with ``used`` and ``free``."""
     day = from_day or timezone.localdate()
+    begun = Q()
     if from_day is None and demo.any_inspection_date():
         day = date.min  # TEMPORARY (ADR-X93): earlier days are offered too
+    elif from_day is None:
+        # today's slot that has started can no longer be booked, so it is not offered (B-051)
+        begun = Q(date=day, start_time__lte=timezone.localtime().time())
     open_now = Q(bookings__status__in=[s.value for s in OPEN_STATUSES])
     return (
         InspectionSlot.objects.select_related("place")
         .filter(place__division=division, place__is_active=True, is_open=True, date__gte=day)
+        .exclude(begun or Q(pk__in=[]))
         .annotate(used=Count("bookings", filter=open_now))
         .order_by("date", "start_time")
     )

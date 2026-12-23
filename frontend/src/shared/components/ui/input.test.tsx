@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -54,4 +54,20 @@ describe('Input', () => {
     await userEvent.setup().type(screen.getByLabelText('field'), 'বাড়ি ১২')
     expect(screen.getByLabelText('field')).toHaveValue('বাড়ি ১২')
   })
+})
+
+it('a number field takes Bangla digits as ASCII (B-049)', () => {
+  const insert = vi.fn(() => true)
+  document.execCommand = insert
+  render(<Input type="number" aria-label="reading" />)
+  // jsdom has no `textInput` event, so React builds `onBeforeInput` from the key press
+  const code = '১'.charCodeAt(0)
+  const sent = fireEvent.keyPress(screen.getByLabelText('reading'), {
+    key: '১',
+    charCode: code,
+    which: code,
+  })
+
+  expect(insert).toHaveBeenCalledWith('insertText', false, '1')
+  expect(sent).toBe(false) // the Bangla digit itself was stopped
 })

@@ -2079,7 +2079,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** @description The operator's own applications that still wait for the submit (G-017). */
+        get: operations["driving_counter_applications_retrieve"];
         put?: never;
         /**
          * @description ``POST``: the counter entry of a learner permit application (X6.1).
@@ -4943,7 +4944,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** @description The operator's own applications that still wait for the submit (G-017). */
+        get: operations["garage_counter_applications_retrieve"];
         put?: never;
         /**
          * @description ``POST``: the counter entry of a garage and charging point licence application (X7.1).
@@ -23846,6 +23848,27 @@ export interface operations {
             };
         };
     };
+    driving_counter_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     driving_counter_applications_create: {
         parameters: {
             query?: never;
@@ -28673,6 +28696,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GarageFormOptions"];
+                };
+            };
+        };
+    };
+    garage_counter_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

@@ -341,6 +341,16 @@ def test_the_demonstration_aid_allows_a_past_inspection_time(
     assert booking.status == "CONFIRMED"
 
 
+def test_a_slot_that_has_started_today_is_not_offered(division, place):
+    """B-051: it was listed, and booking it answered SLOT_PAST."""
+    slot = slot_of(place, day=tomorrow(1))
+    start = selectors.when(slot.date, slot.start_time)
+    with time_machine.travel(start - timedelta(minutes=1), tick=False):
+        assert slot in selectors.slots_with_room(division)
+    with time_machine.travel(start + timedelta(minutes=1), tick=False):
+        assert slot not in selectors.slots_with_room(division)
+
+
 def test_the_demonstration_aid_lists_earlier_inspection_slots(division, place):
     """TEMPORARY (ADR-X93)."""
     past = slot_of(place, day=tomorrow(-2))

@@ -503,6 +503,7 @@ The learner permit. The form opens **at the creation** (no fee-first gate) and t
 | --- | --- | --- | --- |
 | `/driving/options/` | GET | `page.applications`; `{blood_groups[], required_documents[], optional_documents[], minimum_age, sections[]}` — the blood groups, the papers the settings ask for, the minimum age (`DL_MIN_AGE`) and the section names. Nothing about any person | X6.1 |
 | `/driving/citizen/options/` | GET | the same options, for the citizen who fills the form (a citizen holds no staff permission, so the staff one is a 403 for them) | X6.1 |
+| `/driving/counter/applications/` | GET | `application.create_counter`; the caller's own counter applications not yet submitted (fee due or form open), newest 20, for taking one up again (G-017) | X18 |
 | `/driving/counter/applications/` | POST | `application.create_counter` (the counter role is `data_entry_operator`; `counter_operator` does not exist, ADR-X21 item 4); `{applicant{…}, sections{…}}` → 201 in FORM_OPEN with `channel=COUNTER`; the person is found by NID or created; 422 `DL_FORM_INVALID` (`data.fields`). An under-age applicant is **flagged** here (`Flag.AGE_CHECK`), not refused — the refusal comes at the submit | X6.1 |
 | `/driving/counter/applications/{id}/documents/` | POST | `application.create_counter`; `{documents: {key: [file_id…]}}` — the papers the module's catalogue asks for, on the counter application | X6.1 |
 | `/driving/counter/applications/{id}/submit/` | POST | `application.create_counter`; the same checks as the citizen's submit (the per-NID limit, the age, the papers) → the `DL_LEARNER` invoice; 422 `DL_TOO_YOUNG` (the age from `DL_MIN_AGE`), `DL_FORM_INCOMPLETE` (a section is missing), `DOCUMENTS_MISSING` | X6.1 |
@@ -556,6 +557,7 @@ overridden without a reason).
 | --- | --- | --- | --- |
 | `/garage/options/` | GET | staff: the form choices — `{charger_types, ownership_bases, required_documents, optional_documents, documents_of_wants, sections, sections_of_wants, limits}` | X7.1 |
 | `/garage/citizen/options/` | GET | citizen: the same choices, without the staff's limits | X7.1 |
+| `/garage/counter/applications/` | GET | `application.create_counter`; the caller's own counter applications not yet submitted (fee due or form open), newest 20, for taking one up again (G-017) | X18 |
 | `/garage/counter/applications/` | POST | the counter entry: `application.create_counter`; registers the applicant by NID, creates the application and its `GAR_APP` invoice, and answers the application with the form open or the fee due | X7.1 |
 | `/garage/counter/applications/{id}/form/` | POST | the counter fills the same form the citizen fills (the module's own sections) | X7.1 |
 | `/garage/counter/applications/{id}/documents/` | POST | the papers the counter took | X7.1 |
@@ -734,7 +736,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-791 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+793 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -889,6 +891,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | --- | --- | --- |
 | `/api/v1/driving/applications/{pk}/permit/` | GET | `page.applications` |
 | `/api/v1/driving/citizen/options/` | GET | IsCitizenUser |
+| `/api/v1/driving/counter/applications/` | GET | `application.create_counter` |
 | `/api/v1/driving/counter/applications/` | POST | `application.create_counter` |
 | `/api/v1/driving/counter/applications/{pk}/documents/` | POST | `application.create_counter` |
 | `/api/v1/driving/counter/applications/{pk}/submit/` | POST | `application.create_counter` |
@@ -1097,6 +1100,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | Path | Method | Access |
 | --- | --- | --- |
 | `/api/v1/garage/citizen/options/` | GET | IsCitizenUser |
+| `/api/v1/garage/counter/applications/` | GET | `application.create_counter` |
 | `/api/v1/garage/counter/applications/` | POST | `application.create_counter` |
 | `/api/v1/garage/counter/applications/{pk}/documents/` | POST | `application.create_counter` |
 | `/api/v1/garage/counter/applications/{pk}/form/` | POST | `application.create_counter` |

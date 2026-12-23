@@ -7,14 +7,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from apps.finance.models import FeeType
 from apps.finance.receipts import CHANNEL_LABELS
 from apps.workflow.enums import STATE_INFO
 
 #: The columns whose values are codes. Names, numbers and typed text are never touched.
 CODE_COLUMNS = frozenset(
     {
-        "approval_status", "breakdown", "channel", "decision", "invoice_kind", "key",
-        "licence_kind", "licence_status", "model_status", "payer_type", "payment_status",
+        "approval_status", "breakdown", "channel", "decision", "fee_code", "invoice_kind", "key",
+        "licence_kind", "licence_status", "model_status", "payee", "payer_type", "payment_status",
         "place_kind", "reader_kind", "reader_status", "row_kind", "state", "status",
         "subject_type", "type",
     }
@@ -50,6 +51,7 @@ _WORDS: dict[str, tuple[str, str]] = {
     "FAILED": ("ব্যর্থ", "Failed"),
     "FILED": ("দায়ের করা", "Filed"),
     "FINE": ("জরিমানা", "Fine"),
+    "GOB_TREASURY": ("সরকারি কোষাগার", "Government treasury"),
     "FITNESS": ("ফিটনেস", "Fitness"),
     "FITNESS_RENEWAL": ("ফিটনেস নবায়ন", "Fitness renewal"),
     "FIXED": ("স্থির", "Fixed"),
@@ -121,23 +123,38 @@ def words(code: str) -> tuple[str, str] | None:
     return CHANNEL_LABELS.get(code)
 
 
+def fee_words(codes: set[str]) -> dict[str, tuple[str, str]]:
+    """Fee codes are named by the fee table, newest version last (B-054)."""
+    if not codes:
+        return {}
+    found = FeeType.objects.filter(code__in=codes).order_by("effective_from")
+    return {f.code: (f.name_bn, f.name_en) for f in found}
+
+
+def _labels(rows: list[dict[str, Any]]) -> dict[str, tuple[str, str]]:
+    codes = {
+        str(value)
+        for row in rows
+        for column, value in row.items()
+        if column in CODE_COLUMNS and value
+    }
+    known = {code: label for code in codes if (label := words(code))}
+    return known | fee_words(codes - set(known))
+
+
 def value_labels(rows: list[dict[str, Any]]) -> dict[str, list[str]]:
     """``{code: [bn, en]}`` for the codes these rows hold, for the screen."""
-    found: dict[str, list[str]] = {}
-    for row in rows:
-        for column, value in row.items():
-            if column in CODE_COLUMNS and value and (label := words(str(value))):
-                found[str(value)] = list(label)
-    return found
+    return {code: list(label) for code, label in _labels(rows).items()}
 
 
 def localise(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The rows of an exported file: Bangla words in the code columns, as the headings are."""
+    labels = _labels(rows)
     out = []
     for row in rows:
         new = dict(row)
         for column in CODE_COLUMNS & new.keys():
-            if new[column] and (label := words(str(new[column]))):
+            if label := labels.get(str(new[column])):
                 new[column] = label[0]
         out.append(new)
     return out

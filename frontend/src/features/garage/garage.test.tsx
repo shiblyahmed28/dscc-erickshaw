@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LicenceAppReviewPage from '@/features/licenceApps/pages/LicenceAppReviewPage'
 import LicenceApplicationPage from '@/features/licenceApps/pages/LicenceApplicationPage'
 import gar from '@/locales/bn/garage.json'
+import { toast } from 'sonner'
+import { ApiError } from '@/shared/api/errors'
 import { renderWithProviders } from '@/test/utils'
 import GarageCounterPage from './pages/GarageCounterPage'
 import { WAITING_TRACKER } from '@/test/tracker'
@@ -245,6 +247,24 @@ describe('the counter entry (X7.1)', () => {
     expect(screen.queryByText(gar.document.electricity_meter)).toBeNull()
   })
 
+  it("sends the applicant's fields as the server reads them (B-046)", async () => {
+    as(['application.create_counter'])
+    const user = userEvent.setup()
+    counter()
+    const applicant = (await screen.findByRole('heading', { name: gar.counter.applicant }))
+      .parentElement as HTMLElement
+    await user.type(within(applicant).getByLabelText(gar.counter.nid), '1987654321')
+    await user.type(within(applicant).getByLabelText(gar.counter.nameBn), 'রুবিনা ইয়াসমিন')
+    await user.type(within(applicant).getByLabelText(gar.counter.dateOfBirth), '1990-01-01')
+    await user.click(screen.getByRole('button', { name: gar.counter.create }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/garage/counter/applications/', {
+        method: 'POST',
+        body: expect.objectContaining({ nid: '1987654321', date_of_birth: '1990-01-01' }),
+      }),
+    )
+  })
+
   it('sends the applicant to the payment panel while the fee is due', async () => {
     as(['application.create_counter'])
     const user = userEvent.setup()
@@ -256,5 +276,54 @@ describe('the counter entry (X7.1)', () => {
     await user.type(within(applicant).getByLabelText(gar.counter.dateOfBirth), '1990-01-01')
     await user.click(screen.getByRole('button', { name: gar.counter.create }))
     expect(await screen.findByText(gar.counter.payAtCounter)).toBeInTheDocument()
+  })
+
+  it('takes up an application that was left before the submit (G-017)', async () => {
+    as(['application.create_counter'])
+    const left = {
+      ...COUNTER,
+      applicant_name_bn: 'রুবিনা ইয়াসমিন',
+      applicant_name_en: 'Rubina Yasmin',
+    }
+    const base = mocks.apiFetch.getMockImplementation()!
+    mocks.apiFetch.mockImplementation((path: string, options?: { method?: string }) =>
+      path === '/garage/counter/applications/' && !options?.method
+        ? Promise.resolve([left])
+        : base(path, options),
+    )
+    const user = userEvent.setup()
+    counter()
+    await user.click(await screen.findByRole('button', { name: /^(চালিয়ে যান|Continue)$/ }))
+    expect(await screen.findByText(gar.counter.payAtCounter)).toBeInTheDocument()
+    expect(screen.queryByText(gar.counter.feePaid)).toBeNull() // B-048: only once it is paid
+    expect(screen.queryByRole('button', { name: gar.counter.create })).toBeNull()
+  })
+
+  it('names the fields the server refuses (B-047)', async () => {
+    as(['application.create_counter'])
+    const error = vi.spyOn(toast, 'error')
+    const base = mocks.apiFetch.getMockImplementation()!
+    mocks.apiFetch.mockImplementation((path: string, options?: { method?: string }) =>
+      options?.method === 'POST'
+        ? Promise.reject(
+            new ApiError({
+              status: 422,
+              type: 'business_rule',
+              code: 'GAR_FORM_INVALID',
+              messageBn: 'ফরমের কিছু তথ্য সঠিক নয়।',
+              messageEn: 'Some details are not valid.',
+              data: { fields: ['safety.fire_extinguisher_count'] },
+            }),
+          )
+        : base(path, options),
+    )
+    const user = userEvent.setup()
+    counter()
+    await user.click(await screen.findByRole('button', { name: gar.counter.create }))
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(expect.any(String), {
+        description: expect.stringContaining(gar.application.field.fire_extinguisher_count),
+      }),
+    )
   })
 })

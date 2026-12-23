@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Field, selectClass } from '@/features/iam/components/fields'
+import { isApiError } from '@/shared/api/errors'
 import { useApiError } from '@/shared/api/useApiError'
+import { CounterDrafts } from '@/shared/components/CounterDrafts'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
@@ -11,6 +13,7 @@ import { FileUpload } from '@/shared/files/FileUpload'
 import { useStaffDrivingOptions } from '../api/drivingApi'
 import {
   useAttachCounterDocuments,
+  useCounterDrafts,
   useCreateCounterApplication,
   useSubmitCounterApplication,
 } from '../api/drivingCounterApi'
@@ -25,6 +28,7 @@ export default function DrivingCounterPage() {
   const apiError = useApiError()
   const options = useStaffDrivingOptions()
   const create = useCreateCounterApplication()
+  const drafts = useCounterDrafts()
   const attach = useAttachCounterDocuments()
   const submit = useSubmitCounterApplication()
 
@@ -45,7 +49,19 @@ export default function DrivingCounterPage() {
   const [applicationId, setApplicationId] = useState('')
   const [number, setNumber] = useState('')
 
-  const failed = (e: unknown) => toast.error(apiError(e))
+  // the server names the fields it refuses; say which (B-047)
+  const failed = (e: unknown) => {
+    const fields = isApiError(e) ? e.data?.fields : undefined
+    const names = Array.isArray(fields)
+      ? fields.map((f) =>
+          t(`application.field.${String(f).split('.').pop()}`, { defaultValue: String(f) }),
+        )
+      : []
+    toast.error(
+      apiError(e),
+      names.length ? { description: `${t('application.check')}: ${names.join(', ')}` } : undefined,
+    )
+  }
   const setApplicantField = (name: string, value: string) =>
     setApplicant((a) => ({ ...a, [name]: value }))
   const setSectionField = (section: string, name: string, value: string) =>
@@ -85,6 +101,16 @@ export default function DrivingCounterPage() {
   return (
     <div className="grid gap-4">
       <PageHeader title={t('counter.title')} subtitle={t('counter.subtitle')} />
+
+      {!applicationId ? (
+        <CounterDrafts
+          rows={drafts.data}
+          onResume={(row) => {
+            setApplicationId(row.id)
+            setNumber(row.application_no)
+          }}
+        />
+      ) : null}
 
       {!applicationId ? (
         <form

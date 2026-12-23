@@ -1,4 +1,9 @@
 {
+  "counterDrafts": {
+    "title": "Not yet submitted",
+    "resume": "Continue",
+    "attached": "Attached"
+  },
   "app": {
     "org": "{{cityName}}",
     "system": "E-Rickshaw Management System",
