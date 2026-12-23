@@ -104,6 +104,11 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X16 | Throttle rates are environment settings | Accepted (X1.1) |
 | ADR-X17 | NID tries have their own throttle; the citizen chassis search needs the whole number | Accepted (X1.1 review) |
 | ADR-X18 | Garage places and the approval gate: the points the X1.2 prompt did not settle | Accepted (X1.2) |
+| ADR-X19 | Enforcement money: fine versions, one-time invoices, reopening | Accepted (X1.3) |
+| ADR-X20 | Two accounts of one person; either one does any work | Accepted |
+| ADR-X21 | X1.4 loose ends: retired fee, REGULARISE, failure messages, test roles | Accepted (X1.4) |
+| ADR-X22 | Documents generated from code; report access follows the lists | Accepted (X1.5) |
+| ADR-X23 | Audit X1 decisions: counter receipts, garage moves, enforcement page | Accepted |
 | ADR-X24 | No masking as built: sealed NIDs in stored JSON, secret list, what stays out | Accepted (X2.1) |
 | ADR-X25 | Registration changes: driver optional, chassis and garage only picked, silent chassis claim | Accepted (X2.2) |
 | ADR-X26 | Counter payments: the panel, the search, the officer's grants, the staff receipt rule | Accepted (X2.3) |

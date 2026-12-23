@@ -120,6 +120,12 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-24 — account unknown — Backlog pass over TODO.md (first batch)
+- State: see STATUS "`make ci`"; fixes and tests committed on `master`.
+- Changed: compliance cycle lock order, audit sealing, `NoStoreMiddleware`, `LIFE_WARNING_DAYS`, four dead adapter settings removed, i18n `bnNumbers` formatter, `wardLabel`.
+- Next: the open list in TODO.md "Open after the backlog pass", or `/subphase RD1.1`.
+- Traps: `S3_TEST_BUCKET` must be set (or passed to `make up` / `make ci`) or file tests fail with `AccessDenied`; a full frontend run on a loaded machine shows 5 s timeouts that pass alone.
+
 ### 2026-12-13 — account unknown — X10.8 done: server-driven homepage (Refs: X10.8)
 - **State:** committed on `master`. Gates: hygiene, lint, migrations, docs, theme, homepage-check green; backend 4435 passed + the one failing test fixed (a pre-existing `test_m03` case that hit the X13 simulator guard first); frontend 1028 passed; build ok; browser specs for the homepage, editor, style, assistant, ports, two-ports and the homepage workflow passed (full `make e2e` not run).
 - **What changed:** `backend/apps/homepage` (draft = working tables, `HomeVersion` = frozen snapshots, ADR-X119), `homepage.manage` / `homepage.publish`, `/public/homepage/`, `/public/application-status/`, editor at Settings → Homepage management, the public shell rebuilt (`homepage/index.html`, `js/app.js`, `icons.js`, `screens.js`), `API_RATE_HOMEPAGE`.

@@ -101,6 +101,8 @@ def start_inspection(
                 check_reinspection_allowed(vehicle, application_id)
                 # the chain only reopens when the police confirm the new booking (W6.2)
                 raise BusinessRuleError.from_code("REINSPECTION_BOOKING_REQUIRED")
+            if application_type == "FITNESS_RENEWAL":
+                _check_registration_still_live(vehicle)
             if application_type == "FITNESS_RENEWAL" and kind == InspectionKind.INITIAL:
                 kind = InspectionKind.ANNUAL  # the yearly inspection of a registered vehicle
             if kind != InspectionKind.REINSPECTION and _reinspection_needed(
@@ -160,6 +162,14 @@ def _check_application_of_vehicle(vehicle: Vehicle, application_id: Any) -> str:
     if kind is None:
         raise BusinessRuleError.from_code("INSPECTION_APPLICATION_MISMATCH")
     return str(kind)
+
+
+def _check_registration_still_live(vehicle: Vehicle) -> None:
+    """A renewal paid before the registration was cancelled or expired is not inspected."""
+    registrations = Registration.objects.filter(vehicle=vehicle)
+    live = registrations.filter(status__in=LIVE_REGISTRATION_STATUSES)
+    if registrations.exists() and not live.exists():
+        raise BusinessRuleError.from_code("REGISTRATION_NOT_LIVE")
 
 
 def _fitness_invoice(actor: Any, vehicle: Vehicle, kind: str, application_id: Any = None) -> Any:

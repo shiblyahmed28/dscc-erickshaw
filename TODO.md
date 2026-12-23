@@ -34,6 +34,14 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 > **Audit of the open items, 2026-12-23 (X18):** items marked "checked 2026-12-23" were compared with the code and the browser specs; `[~]` means partly done. Unmarked open items were not re-checked or are still open. The mobile app keeps its own list in `mobileapp/TODO.md`.
 
+## Open after the backlog pass of 2026-12-24
+
+Fixed items are marked "Fixed 2026-12-24" where they are listed (CHANGELOG `[Backlog fixes]`). **Most of the other bullets below were not re-checked against the code.** They fall into these groups:
+- **Code, still open:** citizen status words during a garage visit or after a learner permit (they need new states or labels, a design choice); licence-issue stage missing from "My approvals"; driver profile lists a driving application twice; driving form not pre-filled; the low findings of the X12, X13, X10.3 and X3 audits; hollow tests (G7-1); browser specs still missing.
+- **Needs your decision:** M1 company e-mail refusal; settings module tabs; ADR-X44 point 9; counter part payment; voiding a vehicle of a rejected typed chassis.
+- **Needs DSCC, a provider, a server or hardware:** see "Open questions for DSCC" and "Waiting for a decision, data or a server".
+- **Dev set-up:** `S3_TEST_BUCKET` is not set in the local `.env`, so file tests fail with `AccessDenied` (DEPLOY §24). Set it yourself.
+
 ## Remove or switch off before go-live
 
 - [ ] **TEMPORARY, change before go-live (ADR-X93, the human, 2026-12-08):** the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`) is **ON in the dev database**, for full end-to-end demonstrations in one sitting.
@@ -1431,12 +1439,12 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - The 8 live SMS checks (`docs/SMS_TEST_CHECKLIST.md`), then the same on the VM.
 - Two SMS are Bangla for a Bangla-language account (set-password link; login-contact-changed notice, X9.3 review M5) although X8.2 says gateway texts are English: judge on a real phone, then decide.
 - With `SMS_ENABLED` off, handover codes and staff-sent set-password links by SMS are dropped silently (sign-up and reset now say so).
-- `ADAPTER_SMS_ENABLED` is in the settings registry and nothing reads it: remove it or wire it.
+- `ADAPTER_SMS_ENABLED` is in the settings registry and nothing reads it: remove it or wire it. **Removed 2026-12-24** with the three other unread adapter switches.
 
 ### Seen while taking the DOC1 screenshots (2026-12-10, product code not changed)
-- Homepage: the top bar shows the label "Today's date" instead of the date (`homepage/js/site.js` ~157: the `data-i18n="topbar.date"` translation overwrites the date text).
-- Homepage: quick facts "Helpline" stays "—" (`#fact-hotline` in `homepage/index.html` is never filled; the footer shows the number).
-- Officer portal: the top bar of the application detail page reads "Back to the list" (`applications/:id` route uses `applications:detail.back` as its title key).
+- Homepage: the top bar shows the label "Today's date" instead of the date (`homepage/js/site.js` ~157: the `data-i18n="topbar.date"` translation overwrites the date text). **Gone:** the X10.8 homepage replaced that code (checked 2026-12-24).
+- Homepage: quick facts "Helpline" stays "—" (`#fact-hotline` in `homepage/index.html` is never filled; the footer shows the number). **Gone:** same (X10.8).
+- Officer portal: the top bar of the application detail page reads "Back to the list" (`applications/:id` route uses `applications:detail.back` as its title key). **Fixed earlier** (the route title is `detail.title`; checked 2026-12-24).
 - Officer portal: the menu item "Manufacturer production and …" is cut off in the sidebar.
 - Reports: the revenue reports have no chart (charts are on the dashboards only), so the documents show the zone dashboard instead.
 - Notifications are stored in the reader's language when sent: switching the interface language does not translate old messages (by design; worth saying in the manual).
@@ -1482,7 +1490,7 @@ Every flow of `MANUAL_TESTING.md` was walked in a browser; the fixed bugs are in
 - [x] "My approvals" opens on "Mine (0)" while the work is under "Unclaimed". (X18-T9.)
 - [x] After a passed exam "Give a time" is still shown, and "Record the attempt" stays on sheets already recorded (the server refuses). (X18-T9.)
 - [ ] The driving form is not pre-filled from the citizen's profile; the officer's applicant block shows no mobile for it.
-- [ ] Latin digits in a few Bangla texts (date proposals "তারিখ 1/2/3", "18 বছর", slot counts and times); booking date inputs have no minimum; the police place box starts on an unlabelled blank.
+- [ ] Latin digits in a few Bangla texts (date proposals "তারিখ 1/2/3", "18 বছর", slot counts and times); booking date inputs have no minimum; the police place box starts on an unlabelled blank. **2026-12-24:** numbers inside screen sentences are Bangla and the citizen date boxes have a minimum; server-written texts and the police place box are open.
 - [x] Offence seed spelling "ব্যাটেরি" → "ব্যাটারি" (migration `enforcement/0011`).
 - [x] The registration approval page offers two pairs of approve/reject buttons to the countersigner. (Not seen in the T9 Chrome session: one pair.)
 - [ ] Existing citizen profiles without contacts are not back-filled (ADR-X87).
@@ -1505,7 +1513,7 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`.
 - [ ] The licence-issue stage has no task in "My approvals" (the issuer finds it in Applications); that list's filters offer registration states and types only.
 - [ ] The driver profile lists a driving application twice (its own section and "Applications").
 - [ ] A person named as driver without a driver profile cannot be chosen as the identified driver of a case (by the rule), and driver reports leave them out.
-- [ ] A fresh installation has no area (mahalla) list; load the areas before go-live. Ward options read "ওয়ার্ড ১ · ওয়ার্ড ১".
+- [ ] A fresh installation has no area (mahalla) list; load the areas before go-live. Ward options read "ওয়ার্ড ১ · ওয়ার্ড ১". **2026-12-24:** the doubled ward label is fixed; loading the areas is still open.
 - [ ] `seed_starter` warns that invented signature files are not in storage.
 - [ ] After pulling on a server: `make migrate`, `seed_roles --add-missing`, `seed_templates`, `seed_settings`, `manage.py remake_pdfs`.
 
@@ -1626,7 +1634,7 @@ Lows, with the sub-phase that should take them (reported by the auditors, mostly
 - X5: `licensing.services.renew` does not update the manufacturer's mirrored expiry date; model licences stay parented on a replaced company licence; manufacturer users get licence notices linking to a page they cannot open; a seat can be given to a DSCC administrator without a committee role, unlike the documented rule.
 - X5–X7: an approval policy saved through the API with an extra plain officer step strands applications; a licence fee set to 0 raises an unpayable invoice; ~~the staff resubmit skips the required-documents check~~ (fixed in X5.1); a return from the decision stage resubmits without the verification gate; a clarification asked on a licence task cannot be answered by the citizen; a WARN limit needs no approver acknowledgement; optional documents cannot be added on the citizen page; the 64 KB form cap is per request; documents of an unsubmitted application show on the person profile.
 - Licences: a number clash repeats until the pattern is changed; system reasons are English only ("validity ended", "quota used"); the reminder claim writes no audit row; the list's OpenAPI parameters are wrong; no test prints a manufacturer licence PDF; citizens see English history notes.
-- Appointments and checklists: a negative reading passes a maximum-only limit; end time and place cannot be edited on the move form; visit messages read badly without a time or place; a storage error leaves a photo out of a signed PDF for good; officer names in one language; history and note never shown; retiring a place warns nobody; "my appointments" starts today; the charging-site checklist has no address item; no screen links a checklist run to its appointment.
+- Appointments and checklists: a negative reading passes a maximum-only limit; end time and place cannot be edited on the move form; visit messages read badly without a time or place; a storage error leaves a photo out of a signed PDF for good; officer names in one language; history and note never shown; retiring a place warns nobody; "my appointments" starts today; the charging-site checklist has no address item; no screen links a checklist run to its appointment. **2026-12-24:** negative readings are refused; the rest is open.
 - Committees: the round page shows the visit place in Bangla only; its back link leads officers to a page they may not open; the applicant sees 500 of the chair's 1000 characters; a seat that no longer works looks normal.
 - Modules: landing counts do not always match the list they link to (chassis stage, my approvals, filtered tiles); the module link is hidden on narrow screens; a collapsed group hides its badge; a role with one settings right and no `page.settings` finds an empty hub; nothing ties the frontend module and settings lists to the backend; `application.verify_documents`, `.return` and `.request_clarification` are enforced nowhere.
 
@@ -1675,12 +1683,12 @@ Each is also in the sub-phase record above; this list is the one to work from.
 - (X2.1 review, low) The person factories still make 999-prefixed NIDs; switch them to realistic ones (ADR-X02) with the leak guard already covering both.
 - [x] (X2.1 review, low) Test added 2026-12-07: `test_the_basic_details_audit_row_holds_the_full_values` (`workflow/tests/test_forms.py`).
 - [x] (X2.1 review, low) The `test_w62.py` context check now always runs (asserts the applicant has a NID) — 2026-12-07.
-- (X2.1) Index rows for ADR-X19…X23 are missing from the table at the top of `docs/DECISIONS.md`.
-- **(X2.1 ★ review 2026-12-01, medium; fix later, the human deferred it)** Full NID can reach a GET query string and a cache key: `/person/persons|owners|drivers/?q=` (`person/views.py` `_PersonListMixin.get_queryset`) accepts a NID-shaped `q` without refusing it (it never matches, but the number lands in access logs), and `personApi.ts` puts it in the TanStack `queryKey`. Fix: raise `SEARCH_NID_USE_POST` when `search.looks_like_nid(q)`; in `PersonListPage` send NID-shaped input to POST `persons/lookup/`; a test each side; correct the docstring of `core/tests/test_x21_urls.py` (it claims a refusal no test checks).
+- (X2.1) Index rows for ADR-X19…X23 are missing from the table at the top of `docs/DECISIONS.md`. **Added 2026-12-24.**
+- **(X2.1 ★ review 2026-12-01, medium; fix later, the human deferred it)** Full NID can reach a GET query string and a cache key: `/person/persons|owners|drivers/?q=` (`person/views.py` `_PersonListMixin.get_queryset`) accepts a NID-shaped `q` without refusing it (it never matches, but the number lands in access logs), and `personApi.ts` puts it in the TanStack `queryKey`. Fix: raise `SEARCH_NID_USE_POST` when `search.looks_like_nid(q)`; in `PersonListPage` send NID-shaped input to POST `persons/lookup/`; a test each side; correct the docstring of `core/tests/test_x21_urls.py` (it claims a refusal no test checks). **Closed (checked 2026-12-24):** `core/nid_guard.py` refuses a NID in any API query and the frontend client refuses to send one.
 - **(X2.1 ★ review 2026-12-01, medium; DECIDED 2026-12-01: keep ADR-X24 (8), citizens see staff-entered drivers' NIDs; recorded in ADR-X25; no change)** Citizens see the full NID of drivers that staff entered on a counter application made for them: `citizen/serializers.py` `get_form_data` → `clean_form_data` opens every `nid_sealed`, including existing-person summaries from `workflow/steps.py` `_person_summary` (name, NID, age only). ADR-X24 (8) allows it, but ADR-X12 covered only the NID the citizen typed. Options: keep ADR-X24 (8), or (recommended) open sealed NIDs only in blocks the citizen typed and drop `nid_sealed` from existing-person summaries in the citizen view, with a test. Settle before or in X2.2.
 - ~~(X2.1 ★ review, low) `owner_nid` in `check_duplicates` and `WizardVehiclesView`~~ fixed in X2.2: only with `page.owners` or `page.drivers`.
-- (X2.1 ★ review, low) `core/audit.py` `_protect` seals only a non-empty `str` under the exact key `nid`; seal any non-empty scalar under `nid` or `*_nid`, with a test (no caller does this today).
-- (X2.1 ★ review, low) Responses carrying full NIDs (person list/detail, profiles, audit detail, `form_data`) have no `Cache-Control: no-store`; add a middleware or nginx rule for authenticated `/api/v1/` responses.
+- (X2.1 ★ review, low) `core/audit.py` `_protect` seals only a non-empty `str` under the exact key `nid`; seal any non-empty scalar under `nid` or `*_nid`, with a test (no caller does this today). **Fixed 2026-12-24.**
+- (X2.1 ★ review, low) Responses carrying full NIDs (person list/detail, profiles, audit detail, `form_data`) have no `Cache-Control: no-store`; add a middleware or nginx rule for authenticated `/api/v1/` responses. **Fixed 2026-12-24.**
 - (X2.1 ★ review, low) The `_no_plain_nid_leak` autouse guard lives only in `person/tests/conftest.py`; move it to `backend/conftest.py` so workflow, fleet and finance tests run under it.
 - (X2.1 ★ review, low) `iam 0016` and `fleet 0020` mix `AlterField` with a reverse-only `RunPython` (AGENTS §6 wants data migrations separate); committed, so leave them, split next time.
 - (X2.1 ★ review, low) `reports/management/commands/kpi_benchmark.py` builds NIDs as `f"{i:013d}"`; use realistic invented NIDs (rule 20).
@@ -1702,7 +1710,7 @@ Each is also in the sub-phase record above; this list is the one to work from.
 
 ### New from X1.5 (audit follow-ups, large or needing a decision)
 - (W8.1) Profiles list at most 20 applications; no tests for a failed apply rolling back or a rejection leaving records unchanged; driver-change lock order is vehicle before person (rule 16); `move_ward` re-formats with today's number format; portal transfer design (seller cannot see or withdraw it, the buyer is billed, an unpaid request blocks printing); present address editable without fee; duplicate plate/card requests end READY_FOR_COLLECTION with no handover; `DRIVER_CHANGE_DRIVER_NOT_FOUND` message code looks unused.
-- (W8.2) No screen waives a renewal year (`useWaiveCycle` has no caller) although finance is told to waive it; `waive_cycle`/`close_cycles`/`move_future_invoices` lock the cycle before the invoice (payments do the reverse: possible deadlock); `LIFE_WARNING_DAYS` hard-coded (rule 1); the cycle timeline assumes 12 years; databases seeded earlier keep the old `registration.suspended` template; a year paid ahead is waived on cancellation with no refund; paid fitness renewal on a cancelled registration may not be blocked at inspection (not traced).
+- (W8.2) No screen waives a renewal year (`useWaiveCycle` has no caller) although finance is told to waive it; `waive_cycle`/`close_cycles`/`move_future_invoices` lock the cycle before the invoice (payments do the reverse: possible deadlock); `LIFE_WARNING_DAYS` hard-coded (rule 1); the cycle timeline assumes 12 years; databases seeded earlier keep the old `registration.suspended` template; a year paid ahead is waived on cancellation with no refund; paid fitness renewal on a cancelled registration may not be blocked at inspection (not traced). **Lock order and `LIFE_WARNING_DAYS` fixed 2026-12-24;** the waive screen, the 12-year timeline and the refund of a year paid ahead are still open.
 - (W11.1) Export column headings are raw ids and amounts are text; some dataset values are English only; the export-ready subject shows an id; the builder and list screens show raw codes, ISO dates and Latin digits; totals are not in exports; revenue by payee has no export or custom period; the paper-forms link shows to police users who get 403; the report builder APIs need only `page.dashboard`; export retention (24 h) is hard-coded; a lost dataset permission does not stop an old export download; drivers without an assignment are not listed and expired licence columns are blank; owner `vehicle_count` counts cancelled registrations; thin scope tests per dataset; no browser spec.
 
 ### New from X1.4
@@ -1756,14 +1764,14 @@ Each is also in the sub-phase record above; this list is the one to work from.
 - [ ] (open) driver card QR to the driver's current vehicle (see gaps)
 - [ ] (open) record `declared_regs_other_cc` (no API/UI yet), e2e for NID WARN/BLOCK, owner-profile breakdown (see gaps)
 
-- (Audit W8, leftovers) a transfer already stuck is not repaired and "retry issuance" does nothing for it; rejecting a paid service raises no refund request; services can be filed while suspended (undecided); a paid fitness renewal on a cancelled registration is not blocked at inspection (suspected); a year paid in advance gets no refund on cancellation; missing tests: apply rollback, rejection leaves records unchanged, out-of-zone reinstate and history, delivered officer notices.
-- (Audit W8.2) `CycleTimeline.tsx` fixes the total at 12 cycles; payment locks invoice then cycle while waive, close and move lock cycle then invoice (rule 16; suspected deadlock).
+- (Audit W8, leftovers) a transfer already stuck is not repaired and "retry issuance" does nothing for it; rejecting a paid service raises no refund request; services can be filed while suspended (undecided); a paid fitness renewal on a cancelled registration is not blocked at inspection (suspected); a year paid in advance gets no refund on cancellation; missing tests: apply rollback, rejection leaves records unchanged, out-of-zone reinstate and history, delivered officer notices. **2026-12-24:** the renewal inspection of a cancelled or expired registration is now refused; the rest is open.
+- (Audit W8.2) `CycleTimeline.tsx` fixes the total at 12 cycles; payment locks invoice then cycle while waive, close and move lock cycle then invoice (rule 16; suspected deadlock). **Deadlock fixed 2026-12-24** (invoice locked first); the fixed 12 is still open.
 - (Audit W8.2, DSCC) Does the end of the economic life really forgive overdue renewal years? Today it waives them and cancels their unpaid invoices.
 - (Audit W8.1) Portal transfer: the buyer is the applicant, so the seller cannot see or withdraw it and its number is not on the seller's profile; anyone knowing a NID can put an unpaid invoice in that person's dues; any unpaid request blocks printing the plate and card. Needs a design.
 - (Audit W8.1) The present address can still be edited without a fee (`PATCH /citizen/me/profile/`), without renumbering; staff with `vehicle.manage` can replace a battery or driver without a request. Needs DSCC's word.
 - (Audit W8.1) `OWNER_INFO_CHANGE` is still seeded active beside `OWNER_CHANGE`; `move_ward` formats with today's number format; `_apply_driver_change` locks the vehicle before the driver (rule 16); a service whose fee is inactive is filed free without `FEE_PENDING_DSCC`.
 - (Audit W8.1) A duplicate plate or card request ends `READY_FOR_COLLECTION` and no handover can close it (P3.5/W7.2).
-- (W8.2, 2026-11-30) `compliance/jobs.py` `LIFE_WARNING_DAYS = (90, 30)` is fixed in the code; make it a rule or a setting.
+- (W8.2, 2026-11-30) `compliance/jobs.py` `LIFE_WARNING_DAYS = (90, 30)` is fixed in the code; make it a rule or a setting. **Fixed 2026-12-24:** setting `LIFE_WARNING_DAYS`.
 - (W8.2) `registration.suspended` templates saved by an earlier seed are stale (no `{{ reason }}`, wrong Bangla word); a data migration or a per-event reset would fix existing databases without overwriting edited templates.
 - (FX2) `frontend/playwright.config.ts` has `retries: 1`, so `make e2e` can hide a flaky spec (the green runs above used `--retries=0`); decide whether to set it to 0.
 - (FX2) Time each e2e spec, find the independent ones and run those in parallel only if the same tests still pass; today all run one at a time.

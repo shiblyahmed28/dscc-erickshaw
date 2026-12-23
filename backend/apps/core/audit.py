@@ -131,8 +131,15 @@ def _protect(value: Any) -> Any:
             name = str(key).lower()
             if is_secret_key(name):
                 out[str(key)] = pii.REDACTED
-            elif name == "nid" and isinstance(item, str) and item:
-                out[NID_SEALED_KEY] = pii.seal_nid(item)
+            elif name == "nid" and isinstance(item, str | int) and not isinstance(item, bool):
+                if item != "":
+                    out[NID_SEALED_KEY] = pii.seal_nid(str(item))
+            elif (
+                name.endswith("_nid")
+                and isinstance(item, str | int)
+                and pii.normalise_nid(str(item)).isdigit()
+            ):
+                out[f"{key}_sealed"] = pii.seal_nid(str(item))
             elif name == "nid_encrypted":
                 if isinstance(item, bytes | bytearray | memoryview) and item:
                     out[NID_SEALED_KEY] = pii.seal(bytes(item))
@@ -156,6 +163,11 @@ def open_sealed(value: Any) -> Any:
                     out["nid"] = pii.unseal(item)
                 except ValueError:
                     out["nid"] = pii.REDACTED  # an unknown key: say so rather than fail
+            elif key.endswith("_nid_sealed") and isinstance(item, str):
+                try:
+                    out[key.removesuffix("_sealed")] = pii.unseal(item)
+                except ValueError:
+                    out[key.removesuffix("_sealed")] = pii.REDACTED
             else:
                 out[key] = open_sealed(item)
         return out

@@ -5,6 +5,18 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [Backlog fixes] 2026-12-24
+
+Gaps from `TODO.md`, each checked against the code first.
+- **Fixed:** waiving, closing and moving an annual renewal year took the cycle lock before the invoice lock, the reverse of a payment (possible deadlock); the invoice is now locked first.
+- **Fixed:** a fitness renewal paid before its registration was cancelled or expired can no longer be inspected (`REGISTRATION_NOT_LIVE`); a measured reading below zero is refused.
+- **Privacy:** the audit trail seals every `*_nid` key and numeric NID values; API answers to a signed-in caller carry `Cache-Control: private, no-store` unless the view sets its own.
+- **Settings:** new `LIFE_WARNING_DAYS` (DSCC, registration; default 90 and 30) replaces the fixed list; the four `ADAPTER_*_ENABLED` switches, which nothing read, are removed.
+- **Screens:** numbers put into Bangla sentences show Bangla digits; a ward named after its number is not written twice; the citizen's proposed inspection dates cannot be in the past (unless demo dates are on).
+- **Documents:** ADR-X19…X23 added to the index of `docs/DECISIONS.md`.
+- **Gaps:** items needing a decision, DSCC data, a provider, a server or hardware are unchanged (`TODO.md`). The `make ci` result is in `STATUS.md`.
+- **Manual tests (the human):** open a Bangla screen with counts (bookings, slot publishing, approvals) and a ward list; in Settings check that the four adapter switches are gone and the warning-days setting is there.
+
 ## [X18 follow-up 2] 2026-12-23
 
 - By-hand sessions for the remaining phase lists (`docs/test/EXPLORATORY.md` Session 7).

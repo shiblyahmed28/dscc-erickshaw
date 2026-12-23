@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useWardOptions } from '@/features/geo/address/addressApi'
+import { wardLabel } from '@/features/geo/address/wardLabel'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
@@ -105,8 +106,7 @@ function PlaceForm({ place, onDone }: { place?: AppointmentPlace; onDone?: () =>
               <option value="">{tg('address.noWard')}</option>
               {(wards.data ?? []).map((w) => (
                 <option key={w.id} value={w.id}>
-                  {tg('address.wardShort', { n: formatNumber(w.number, lang) })} ·{' '}
-                  {lang === 'bn' ? w.name_bn : w.name_en}
+                  {wardLabel(tg, lang, w)}
                 </option>
               ))}
             </select>

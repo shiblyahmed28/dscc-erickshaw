@@ -400,6 +400,18 @@ _DEFS: list[SettingDef] = [
         maximum=19,
     ),
     _d(
+        "LIFE_WARNING_DAYS",
+        "DSCC",
+        _DSCC_REG,
+        JSON,
+        [90, 30],
+        "আয়ুষ্কাল শেষের সতর্কতা (কত দিন আগে)",
+        "End-of-life warnings (days before)",
+        "যানের অর্থনৈতিক আয়ুষ্কাল শেষ হওয়ার আগে প্রতিটি সংখ্যায় একবার মালিককে জানানো হয়।",
+        "The owner is told once at each number before the vehicle's economic life ends.",
+        item="int",
+    ),
+    _d(
         "INPUT_LANGUAGE",
         "DSCC",
         _DSCC_REG,
@@ -1620,7 +1632,6 @@ _DEFS: list[SettingDef] = [
         pattern=r"[0-9]{1,5}/(sec|min|hour|day)",
         required=True,
     ),
-    _d("ADAPTER_SMS_ENABLED", "SYSTEM", "system", BOOL, True, "এসএমএস অ্যাডাপ্টার চালু", "SMS adapter on"),
     _d(
         "SMS_ENABLED",
         "SYSTEM",
@@ -1674,25 +1685,6 @@ _DEFS: list[SettingDef] = [
         help_bn="ফোনে যে নামে বার্তা দেখা যায়; প্রদানকারীর অনুমোদিত নাম হতে হবে। খালি হলে শহরের কোড ব্যবহার হয়।",
         help_en="The name shown on the phone; it must be approved by the provider. Empty: the city code is used.",  # noqa: E501
     ),
-    _d(
-        "ADAPTER_EMAIL_ENABLED",
-        "SYSTEM",
-        "system",
-        BOOL,
-        True,
-        "ইমেইল অ্যাডাপ্টার চালু",
-        "Email adapter on",
-    ),
-    _d(
-        "ADAPTER_PAYMENTS_ENABLED",
-        "SYSTEM",
-        "system",
-        BOOL,
-        True,
-        "পেমেন্ট অ্যাডাপ্টার চালু",
-        "Payment adapters on",
-    ),
-    _d("ADAPTER_NID_ENABLED", "SYSTEM", "system", BOOL, True, "এনআইডি অ্যাডাপ্টার চালু", "NID adapter on"),
     _d(
         "AUDIT_RETENTION_YEARS",
         "SYSTEM",

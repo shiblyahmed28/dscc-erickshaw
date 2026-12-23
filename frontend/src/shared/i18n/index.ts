@@ -1,6 +1,6 @@
-import i18n from 'i18next'
+import i18n, { type FormatterModule } from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import type { Lang } from './format'
+import { toBnDigits, type Lang } from './format'
 import { resources } from './resources'
 import { cityVariables, DEFAULT_CITY, followLanguage } from '@/shared/city/city'
 
@@ -68,22 +68,37 @@ export async function changeLanguage(lang: Lang): Promise<void> {
   }
 }
 
+/** A bare number put into a Bangla sentence is written in Bangla digits; text values (application
+ * numbers, mobiles, IDs) are strings and stay as they are. No locale uses a named format. */
+const bnNumbers: FormatterModule = {
+  type: 'formatter',
+  init: () => {},
+  add: () => {},
+  addCached: () => {},
+  format: (value: unknown, _format, lng) =>
+    typeof value === 'number' && lng === 'bn' ? toBnDigits(value) : (value as string),
+}
+
 export function initI18n(initial: Lang = readStoredLang()) {
   if (!i18n.isInitialized) {
-    void i18n.use(initReactI18next).init({
-      resources,
-      lng: initial,
-      fallbackLng: DEFAULT_LANG,
-      supportedLngs: [...LANGS],
-      ns: [...NAMESPACES],
-      defaultNS: 'common',
-      interpolation: {
-        escapeValue: false,
-        // the city's words in the strings (X2.5): today's until the server's arrive (CityProvider)
-        defaultVariables: cityVariables(DEFAULT_CITY, initial),
-      },
-      initAsync: false,
-    })
+    void i18n
+      .use(initReactI18next)
+      .use(bnNumbers)
+      .init({
+        resources,
+        lng: initial,
+        fallbackLng: DEFAULT_LANG,
+        supportedLngs: [...LANGS],
+        ns: [...NAMESPACES],
+        defaultNS: 'common',
+        interpolation: {
+          escapeValue: false,
+          alwaysFormat: true, // through bnNumbers above
+          // the city's words in the strings (X2.5): today's until the server's arrive (CityProvider)
+          defaultVariables: cityVariables(DEFAULT_CITY, initial),
+        },
+        initAsync: false,
+      })
     i18n.on('languageChanged', applyHtmlLang)
     followLanguage()
   }

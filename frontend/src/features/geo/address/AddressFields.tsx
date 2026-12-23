@@ -6,6 +6,7 @@ import { useLang } from '@/shared/i18n/useLang'
 import { cn } from '@/shared/utils/cn'
 import { useAreaById, useAreaSearch, useWardOptions, type AreaOption } from './addressApi'
 import type { AddressValue } from './address'
+import { wardLabel } from './wardLabel'
 
 interface Props {
   value: AddressValue
@@ -248,8 +249,7 @@ export function AddressFields({
                     <option value="">{t('address.noWard')}</option>
                     {wardList.map((w) => (
                       <option key={w.id} value={w.id}>
-                        {t('address.wardShort', { n: formatNumber(w.number, lang) })} ·{' '}
-                        {pickLang(w as unknown as Record<string, unknown>, 'name', lang)}
+                        {wardLabel(t, lang, w)}
                       </option>
                     ))}
                   </select>

@@ -56,6 +56,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "apps.core.middleware.RequestIdMiddleware",
+    "apps.core.middleware.NoStoreMiddleware",
     "apps.core.audit.AuditContextMiddleware",
     "apps.core.nid_guard.NidInQueryMiddleware",
     "apps.core.input_guard.NulByteGuardMiddleware",

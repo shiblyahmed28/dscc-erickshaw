@@ -274,6 +274,10 @@ A text message is a **short English sentence** (at most 60 characters, the `DSCC
 
 ---
 
+### 14A. Settings changed on 2026-12-24
+- **End-of-life warnings** (Settings → DSCC → Registration): the owner is told once at each number of days before the vehicle's economic life ends (default 90 and 30).
+- The four "adapter on" switches were removed because they changed nothing. Use **Text messages on** to stop SMS.
+
 ## 15. The public homepage (H1, redesigned in X10.8)
 
 The homepage is the **public front page**: no sign-in, Bangla by default, English on one click,

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { wardLabel } from '@/features/geo/address/wardLabel'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
@@ -440,10 +441,7 @@ export default function ReportBuilderPage({ newReport = false }: Props) {
           <AreaSelect
             label={t('reports.wards')}
             hint={t('reports.noneMeansAll')}
-            options={toOptions(
-              wards.data,
-              (ward) => `${formatNumber(ward.number, lang)} · ${name(ward)}`,
-            )}
+            options={toOptions(wards.data, (ward) => wardLabel(t, lang, ward))}
             value={editor.ward}
             onChange={(ward) => updateEditor({ ward })}
           />

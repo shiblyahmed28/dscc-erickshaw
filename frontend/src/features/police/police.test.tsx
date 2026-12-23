@@ -15,6 +15,7 @@ vi.mock('@/shared/api/client', async (orig) => ({
 }))
 
 // Leaflet needs a real map container; these tests only look at what the page hands to it
+vi.mock('@/shared/auth/useDemoDates', () => ({ useDemoDates: () => false }))
 vi.mock('@/shared/map/BaseMap', () => ({
   BaseMap: ({ children }: { children: React.ReactNode }) => <div data-testid="map">{children}</div>,
 }))

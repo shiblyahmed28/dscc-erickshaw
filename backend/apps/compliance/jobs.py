@@ -11,7 +11,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.core import audit, events, rules
+from apps.core import audit, events, rules, settings_store
 from apps.core.enums import AuditAction
 from apps.core.models import EventLog
 from apps.finance.enums import InvoiceStatus
@@ -25,7 +25,6 @@ from .models import AnnualCycle, FitnessCertificate
 
 logger = logging.getLogger(__name__)
 
-LIFE_WARNING_DAYS = (90, 30)
 END_OF_LIFE = "END_OF_LIFE"
 
 
@@ -220,23 +219,28 @@ def end_of_life(today: date | None = None) -> dict[str, int]:
         live.filter(economic_life_end__lt=day).select_related("vehicle"),
         _end_life,
     )
-    for threshold in LIFE_WARNING_DAYS:
+    thresholds = _life_warning_days(day)
+    for threshold in thresholds:
         window = live.filter(
             economic_life_end__gte=day, economic_life_end__lte=day + timedelta(days=threshold)
         )
         sent, errors = _each(
-            "life_warning", window, partial(_warn_life, threshold=threshold, day=day)
+            "life_warning",
+            window,
+            partial(_warn_life, threshold=threshold, thresholds=thresholds, day=day),
         )
         warned += sent
         failed += errors
     return _result({"cancelled": cancelled, "warned": warned}, failed)
 
 
-def _warn_life(reg: Registration, *, threshold: int, day: date) -> int:
-    if any(
-        t < threshold and reg.economic_life_end <= day + timedelta(days=t)
-        for t in LIFE_WARNING_DAYS
-    ):
+def _life_warning_days(day: date) -> list[int]:
+    raw = settings_store.get_value("LIFE_WARNING_DAYS", day)
+    return sorted({int(d) for d in raw if int(d) > 0}, reverse=True)
+
+
+def _warn_life(reg: Registration, *, threshold: int, thresholds: list[int], day: date) -> int:
+    if any(t < threshold and reg.economic_life_end <= day + timedelta(days=t) for t in thresholds):
         return 0  # a nearer threshold applies
     # the claim: of two runs at once only one finds the warning unsent
     Registration.objects.select_for_update().filter(pk=reg.pk).values_list("pk", flat=True).get()

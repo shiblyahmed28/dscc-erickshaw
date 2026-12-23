@@ -12,6 +12,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from apps.core import audit, events, numbering, rules
@@ -19,6 +20,7 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.finance import invoices
 from apps.finance.enums import InvoiceKind, InvoiceStatus
+from apps.finance.models import Invoice
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration
@@ -264,6 +266,13 @@ def send_reminders(*, cycle: AnnualCycle, today: date, actor: Any = None) -> int
     return min(due)
 
 
+def _lock_invoices(rows: QuerySet[AnnualCycle]) -> None:
+    """Lock the invoices of ``rows`` before the cycles: a payment takes the invoice first and its
+    paid hook then writes the cycle (AGENTS.md rule 16). The other order deadlocks."""
+    ids = rows.exclude(invoice=None).values_list("invoice_id", flat=True)
+    list(Invoice.objects.select_for_update().filter(pk__in=list(ids)).order_by("pk"))
+
+
 def close_cycles(
     *, registration: Registration, reason: str, actor: Any = None, after: date | None = None
 ) -> int:
@@ -271,16 +280,14 @@ def close_cycles(
     so nothing is left to pay for a year that will not happen. With ``after`` only the cycles that
     start after that day; a year already begun stays owed. Returns how many were closed."""
     with transaction.atomic():
-        rows = (
-            AnnualCycle.objects.select_for_update(of=("self",))
-            .select_related("invoice")
-            .filter(
-                registration=registration,
-                status__in=(CycleStatus.UPCOMING, CycleStatus.OPEN, CycleStatus.OVERDUE),
-            )
+        wanted = AnnualCycle.objects.filter(
+            registration=registration,
+            status__in=(CycleStatus.UPCOMING, CycleStatus.OPEN, CycleStatus.OVERDUE),
         )
         if after is not None:
-            rows = rows.filter(period_start__gt=after)
+            wanted = wanted.filter(period_start__gt=after)
+        _lock_invoices(wanted)
+        rows = wanted.select_for_update(of=("self",)).select_related("invoice")
         closed = 0
         for cycle in rows:
             _cancel_unpaid(cycle, reason=reason, actor=actor)
@@ -315,10 +322,12 @@ def move_future_invoices(*, registration: Registration, today: date, actor: Any 
     """After a transfer: an unpaid renewal invoice of a year that has not begun is cancelled and
     issued again, to the new owner. A year already begun stays with whoever was billed."""
     with transaction.atomic():
-        rows = (
-            AnnualCycle.objects.select_for_update(of=("self",))
-            .select_related("invoice", "registration__vehicle")
-            .filter(registration=registration, status=CycleStatus.OPEN, period_start__gt=today)
+        wanted = AnnualCycle.objects.filter(
+            registration=registration, status=CycleStatus.OPEN, period_start__gt=today
+        )
+        _lock_invoices(wanted)
+        rows = wanted.select_for_update(of=("self",)).select_related(
+            "invoice", "registration__vehicle"
         )
         moved = 0
         for cycle in rows:
@@ -337,6 +346,7 @@ def waive_cycle(*, actor: Any, cycle: AnnualCycle, reason: str, request: Any = N
     if not reason.strip():
         raise BusinessRuleError.from_code("REASON_REQUIRED")
     with transaction.atomic():
+        _lock_invoices(AnnualCycle.objects.filter(pk=cycle.pk))
         locked = (
             AnnualCycle.objects.select_for_update(of=("self",))
             .select_related("invoice")

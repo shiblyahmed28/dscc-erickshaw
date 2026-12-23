@@ -732,6 +732,12 @@ Three looks exist: `classic` (the built-in one), `nothi` (City File) and `poth` 
 
 **Browser tests in a style.** `make e2e-style STYLE=poth FULL=1` (and `nothi`) runs the whole browser suite with that look as the default for everyone and user switching off, then puts the two settings back. Run it only on a development stack, never on a server with real data.
 
+## 24. Upgrading past the backlog fixes (2026-12-24)
+
+No migration and no seed step. The one new item is a DSCC setting, **End-of-life warnings** (`LIFE_WARNING_DAYS`, default 90 and 30 days). The four "adapter on" switches under Settings → System did nothing and are gone; to stop text messages use **Text messages on** (`SMS_ENABLED`). API answers to signed-in users are now sent with `Cache-Control: private, no-store`; do not override it in a proxy.
+
+**Running the tests on a development machine:** set `S3_TEST_BUCKET` in `.env` to the bucket name followed by `-test` (for example `dscc-er-test`) and run `make up`. Without it `minio-init` does not let the app user write to the test bucket and every test that stores a file fails with `AccessDenied`. Leave it empty on a server.
+
 ## 20. Upgrading to the X18 code (performance, production settings check)
 
 `up -d --build`, then `docker compose exec backend python manage.py migrate` (three new indexes: `workflow.0021`, `finance.0020`, `fleet.0029`; each takes seconds on a table of 100,000 rows). Before going live run `docker compose exec -e ENV=production backend python manage.py check --deploy`: it fails (`dscc.P001` to `dscc.P007`) when DEBUG is on, the secret key is the default or short, the allowed hosts are not set, `DEMO_ANY_INSPECTION_DATE` or `COUNTERSIGN_SAME_OFFICER_ALLOWED` is on, or the mock payment or the mock NID check is on. A demonstration server keeps the mocks only by saying so: `PAYMENT_ALLOW_MOCK=true` and `NID_ALLOW_MOCK=true` in `.env.prod`. New master settings (no action needed): `CITIZEN_HIDDEN_STATES` (statuses a citizen does not see; empty), `SECURITY_CSP_MODE` and `SMS_SEND_BANGLA` from X18-T7.

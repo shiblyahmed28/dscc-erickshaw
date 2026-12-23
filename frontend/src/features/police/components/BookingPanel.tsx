@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { todayIso } from '@/features/appointments/api/appointmentApi'
 import { useApiError } from '@/shared/api/useApiError'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { useDemoDates } from '@/shared/auth/useDemoDates'
 import { useLang } from '@/shared/i18n/useLang'
 import { useBook, useCancelBooking, useCitizenBooking } from '../api/policeApi'
 
@@ -17,6 +19,7 @@ export function BookingPanel({ applicationId }: { applicationId: string }) {
   const q = useCitizenBooking(applicationId)
   const book = useBook(applicationId)
   const cancel = useCancelBooking(applicationId)
+  const demoDates = useDemoDates()
   const [dates, setDates] = useState(['', '', ''])
   const [note, setNote] = useState('')
   if (q.isLoading) return <LoadingState />
@@ -135,6 +138,7 @@ export function BookingPanel({ applicationId }: { applicationId: string }) {
                     {t('citizen.dateN', { n: i + 1 })}
                     <Input
                       type="date"
+                      min={demoDates ? undefined : todayIso()}
                       className="min-h-11"
                       value={v}
                       onChange={(e) =>

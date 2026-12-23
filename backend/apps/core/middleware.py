@@ -35,3 +35,21 @@ class RequestIdMiddleware:
             request_id_var.reset(token)
         response[HEADER] = rid
         return response
+
+
+class NoStoreMiddleware:
+    """An answer to a signed-in caller can carry a NID, a phone number or an address: no browser or
+    proxy may keep it (AGENTS.md rule 2). A view that sets its own ``Cache-Control`` keeps it."""
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        response = self.get_response(request)
+        if (
+            request.path.startswith("/api/")
+            and "Authorization" in request.headers
+            and not response.has_header("Cache-Control")
+        ):
+            response["Cache-Control"] = "private, no-store"
+        return response

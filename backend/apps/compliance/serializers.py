@@ -1,5 +1,6 @@
 """Compliance API shapes. Both languages are always returned (AGENTS.md rule 9)."""
 
+from decimal import Decimal
 from typing import Any
 
 from drf_spectacular.utils import extend_schema_field
@@ -280,7 +281,7 @@ class ResultInput(serializers.Serializer[Any]):
     item = serializers.CharField(max_length=40)
     passed = serializers.BooleanField(required=False, allow_null=True)
     measured_value = serializers.DecimalField(
-        max_digits=8, decimal_places=2, required=False, allow_null=True
+        max_digits=8, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0")
     )
     remarks = serializers.CharField(required=False, allow_blank=True, max_length=300)
     photo_file = serializers.UUIDField(required=False, allow_null=True)
