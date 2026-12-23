@@ -44,6 +44,9 @@ _WORDS: dict[str, tuple[str, str]] = {
     "DRIVER_CHANGE": ("চালক পরিবর্তন", "Driver change"),
     "DRIVING": ("ড্রাইভিং", "Driving"),
     "DRIVING_LICENCE": ("ড্রাইভিং লাইসেন্স", "Driving licence"),
+    "DL_EXAM": ("ড্রাইভিং পরীক্ষা", "Driving licence exam"),
+    "SITE_VISIT": ("স্থান পরিদর্শন", "Site visit"),
+    "FACTORY_VISIT": ("কারখানা পরিদর্শন", "Factory visit"),
     "DUPLICATE_BLUE_BOOK": ("ব্লু-বুকের প্রতিলিপি", "Duplicate Blue Book"),
     "DUPLICATE_PLATE": ("প্লেটের প্রতিলিপি", "Duplicate plate"),
     "END_OF_LIFE": ("আয়ু শেষ", "End of life"),
@@ -121,6 +124,14 @@ def words(code: str) -> tuple[str, str] | None:
         bn, en, *_ = STATE_INFO[code]
         return bn, en
     return CHANNEL_LABELS.get(code)
+
+
+def word(code: str, lang: str, fallback: str = "") -> str:
+    """The code in words for a sentence (the assistant); ``fallback`` when it is not listed."""
+    found = words(code)
+    if found is None:
+        return fallback or code
+    return found[0] if lang == "bn" else found[1]
 
 
 def fee_words(codes: set[str]) -> dict[str, tuple[str, str]]:

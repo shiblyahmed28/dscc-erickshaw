@@ -5,6 +5,13 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X18 follow-up 2] 2026-12-23
+
+- By-hand sessions for the remaining phase lists (`docs/test/EXPLORATORY.md` Session 7).
+- Fixed: a result recorded before the booked exam day frees the booking (B-055); five Keycloak sign-in messages in Bangla (B-056); Bangla statuses and types in the assistant (B-057); the model section heading (B-058); the NID search refusal in plain words (B-059); garage numbers as issued and licence status in words in the officer list (B-060).
+- Fixed: the highlighted dashboard tile's small text met 4.32 : 1 only (B-061). The reports browser test reads the fee names in the export, the rule since B-054.
+- Tests: every one of the 82 untested error codes has a test (G-018 closed); the slow `FleetMastersPage` test fills fields at once.
+
 ## [X18 follow-up] 2026-12-23
 
 - Both licence counter pages list the operator's own unsubmitted applications and take them up again (G-017). `GET` on `/driving/counter/applications/` and `/garage/counter/applications/`.

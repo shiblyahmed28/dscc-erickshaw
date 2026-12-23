@@ -99,8 +99,8 @@ async function request<T>(path: string, init: ApiInit, allowRenew: boolean): Pro
       status: 422,
       type: 'business_rule',
       code: 'SEARCH_NID_USE_POST',
-      messageBn: 'এনআইডি দিয়ে খোঁজার অনুরোধ ঠিকানায় নয়, বার্তার অংশে পাঠাতে হবে।',
-      messageEn: 'A national ID search must be sent in the request body, not in the address.',
+      messageBn: 'এই ঘরে পুরো এনআইডি দিয়ে খোঁজা যায় না। উপরের “সর্বত্র অনুসন্ধান” (Ctrl K) ব্যবহার করুন।',
+      messageEn: 'This box cannot search a full national ID. Use the search at the top (Ctrl K).',
       requestId,
     })
   }

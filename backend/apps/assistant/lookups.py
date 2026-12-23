@@ -17,6 +17,7 @@ from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
 from apps.iam.selectors import effective_access
+from apps.reports.values import word
 
 from .identifiers import CODE, MOBILE, NID, Identifier, compact
 from .normalise import to_ascii_digits
@@ -192,7 +193,7 @@ def _person_licences(user: Any, lang: str, person: Any) -> list[str]:
         if sees_list:
             for lic in licensing.staff_licences(user).filter(holder_person=person)[:LIMIT]:
                 found[lic.licence_no] = (
-                    f"{lic.get_kind_display()} {lic.licence_no}: {lic.get_status_display()}, "
+                    f"{word(lic.kind, lang, lic.get_kind_display())} {lic.licence_no}: {word(lic.status, lang, lic.get_status_display())}, "
                     + _t(lang, "মেয়াদ", "valid until")
                     + f" {_d(lic.valid_until, lang)}"
                 )
@@ -310,14 +311,15 @@ def _vehicle_card(user: Any, lang: str, vehicle: Any, reg: Any) -> list[str]:
     with translation.override(lang):
         lines = [
             _t(lang, "চেসিস", "Chassis") + f": {vehicle.chassis_no}",
-            _t(lang, "গাড়ির অবস্থা", "Vehicle status") + f": {vehicle.get_status_display()}",
+            _t(lang, "গাড়ির অবস্থা", "Vehicle status")
+            + f": {word(vehicle.status, lang, vehicle.get_status_display())}",
         ]
         if vehicle.op_zone:
             lines.append(_t(lang, "জোন", "Zone") + f": {_name(vehicle.op_zone, lang)}")
         if reg:
             lines.append(
                 _t(lang, "নিবন্ধন", "Registration")
-                + f": {reg.registration_no}, {reg.get_status_display()}, "
+                + f": {reg.registration_no}, {word(reg.status, lang, reg.get_status_display())}, "
                 + _t(lang, "মেয়াদ", "valid until")
                 + f" {_d(reg.valid_until, lang)}"
             )
@@ -402,7 +404,7 @@ def vehicles(user: Any, lang: str, terms: list[str], message: str) -> Reply | No
     for v in rows:
         plate = _plate(v, regs.get(v.pk), lang)
         with translation.override(lang):
-            lines.append(f"{plate} — {v.get_status_display()}")
+            lines.append(f"{plate} — {word(v.status, lang, v.get_status_display())}")
         if _holds(user, "page.vehicles"):
             links.append(
                 {"label": _t(lang, f"{plate} খুলুন", f"Open {plate}"), "path": f"/vehicles/{v.pk}"}
@@ -429,8 +431,8 @@ def applications(user: Any, lang: str, number: str) -> Reply | None:
     record(user, "application_number", "application", [app.pk])
     with translation.override(lang):
         lines = [
-            f"{app.application_no}: {app.get_type_display()}",
-            _t(lang, "অবস্থা", "Status") + f": {app.get_state_display()}",
+            f"{app.application_no}: {word(app.type, lang, app.get_type_display())}",
+            _t(lang, "অবস্থা", "Status") + f": {word(app.state, lang, app.get_state_display())}",
         ]
     if app.applicant_person:
         p = app.applicant_person
@@ -461,8 +463,8 @@ def licences(user: Any, lang: str, number: str) -> Reply | None:
     record(user, "licence_number", "licence", [lic.pk])
     with translation.override(lang):
         lines = [
-            f"{lic.get_kind_display()} {lic.licence_no}",
-            _t(lang, "অবস্থা", "Status") + f": {lic.get_status_display()}",
+            f"{word(lic.kind, lang, lic.get_kind_display())} {lic.licence_no}",
+            _t(lang, "অবস্থা", "Status") + f": {word(lic.status, lang, lic.get_status_display())}",
             _t(lang, "মেয়াদ", "Valid until") + f": {_d(lic.valid_until, lang)}",
         ]
     holder = lic.holder_person or lic.organisation

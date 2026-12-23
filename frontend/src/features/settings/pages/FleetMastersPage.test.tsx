@@ -26,13 +26,15 @@ async function fillAndSave(email: string) {
   renderWithProviders(<FleetMastersPage />)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: 'Add manufacturer' }))
-  await user.type(await screen.findByLabelText('Name (Bangla)'), 'জেটা')
-  await user.type(screen.getByLabelText('Name (English)'), 'Zeta Motors')
-  await user.type(screen.getByLabelText('Licence no.'), 'L-18')
-  fireEvent.change(screen.getByLabelText('Licence valid until'), {
-    target: { value: '2027-12-31' },
-  })
-  if (email) await user.type(screen.getByLabelText('Email'), email)
+  // whole values at once: typing them key by key made this file time out on a busy machine
+  const fill = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  await screen.findByLabelText('Name (Bangla)')
+  fill('Name (Bangla)', 'জেটা')
+  fill('Name (English)', 'Zeta Motors')
+  fill('Licence no.', 'L-18')
+  fill('Licence valid until', '2027-12-31')
+  if (email) fill('Email', email)
   return user
 }
 

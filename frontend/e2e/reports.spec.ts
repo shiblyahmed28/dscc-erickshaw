@@ -11,6 +11,7 @@ type Run = {
   rows: Record<string, unknown>[]
   totals: Record<string, string | number>
   filters: Record<string, unknown>
+  value_labels: Record<string, [string, string]>
 }
 
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date())
@@ -113,9 +114,14 @@ test('the reports open, the filters narrow them, an export is a file and the mon
   }, link.download_url)
   expect(file.ok, 'the export file downloads').toBe(true)
   expect(file.text.length, 'the export file is not empty').toBeGreaterThan(20)
-  // the CSV is the report: every fee-code row of the report is in it with the same net money
+  // the CSV is the report: every fee-code row of the report is in it with the same net money,
+  // named as the fee table names it (B-054: an export holds words, not codes)
   const after = await summary()
   const feeRows = after.rows.filter((r) => r.breakdown === 'fee_code')
   expect(feeRows.length, 'the day has fee rows').toBeGreaterThan(0)
-  for (const row of feeRows) expect(file.text).toContain(`${row.key},,,${row.net}`)
+  for (const row of feeRows) {
+    const name = after.value_labels[String(row.key)]?.[0]
+    expect(name, `${String(row.key)} has a name`).toBeTruthy()
+    expect(file.text).toContain(`${name},,,${String(row.net)}`)
+  }
 })

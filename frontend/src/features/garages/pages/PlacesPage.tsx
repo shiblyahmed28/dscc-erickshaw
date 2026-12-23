@@ -29,7 +29,7 @@ const col = createColumns<Place>()
 
 /** Garages, charging points and parking areas: a list and a map of the same rows. */
 export function PlacesPage({ kind }: { kind: PlaceKind }) {
-  const { t } = useTranslation('fleet')
+  const { t } = useTranslation(['fleet', 'licences'])
   const lang = useLang()
   const navigate = useNavigate()
   const apiError = useApiError()
@@ -47,7 +47,7 @@ export function PlacesPage({ kind }: { kind: PlaceKind }) {
             header: t('garages.columns.no'),
             cell: ({ row }) => (
               <Link to={`${base}/${row.original.id}/edit`} className="font-semibold">
-                {digits(row.original.garage_no ?? '')}
+                <span dir="ltr">{row.original.garage_no ?? ''}</span>
               </Link>
             ),
           }),
@@ -106,7 +106,11 @@ export function PlacesPage({ kind }: { kind: PlaceKind }) {
                 {row.original.licence_status &&
                 row.original.licence_status !== 'ACTIVE' &&
                 row.original.licence_status !== 'NONE' ? (
-                  <StatusChip variant="warning">{row.original.licence_status}</StatusChip>
+                  <StatusChip variant="warning">
+                    {t(`licences:statuses.${row.original.licence_status}`, {
+                      defaultValue: row.original.licence_status,
+                    })}
+                  </StatusChip>
                 ) : null}
               </span>
             ),

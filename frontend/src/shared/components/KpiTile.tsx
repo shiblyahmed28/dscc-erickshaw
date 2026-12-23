@@ -36,14 +36,19 @@ export function KpiTile({
   const body = (
     <>
       <div
-        className={cn('flex items-center gap-2 text-[13px]', hero ? 'text-white/85' : 'text-muted')}
+        className={cn(
+          'flex items-center gap-2 text-[13px]',
+          hero ? 'text-primary-foreground' : 'text-muted',
+        )}
       >
         <span>{label}</span>
         {tag ? <span className="rounded-full bg-soft px-2 text-xs text-muted">{tag}</span> : null}
       </div>
       <div className="my-0.5 text-[clamp(24px,2.4vw,30px)] leading-tight font-bold">{value}</div>
       {delta ? (
-        <div className={cn('text-[12.5px]', hero ? 'text-white/85' : TONE[deltaTone])}>{delta}</div>
+        <div className={cn('text-[12.5px]', hero ? 'text-primary-foreground' : TONE[deltaTone])}>
+          {delta}
+        </div>
       ) : null}
     </>
   )

@@ -11,6 +11,7 @@ from django.utils import timezone, translation
 
 from apps.core import city
 from apps.core.i18n import bn_digits
+from apps.reports.values import word
 
 from .reply import Reply
 
@@ -163,7 +164,7 @@ def cases(user: Any, lang: str, message: str) -> Reply:
     lines = []
     for row in rows:
         title = row.offence_type.title_bn if lang == "bn" else row.offence_type.title_en
-        lines.append(f"{row.case_no}: {title} ({row.get_status_display()})")
+        lines.append(f"{row.case_no}: {title} ({word(row.status, lang, row.get_status_display())})")
     head = _t(lang, "আপনার মামলাগুলো:", "Your cases:")
     return Reply("\n".join([head, *lines]), links=links)
 
@@ -192,7 +193,9 @@ def expiry(user: Any, lang: str, message: str) -> Reply:
     ):
         lines.append((cert.valid_until, _t(lang, "ফিটনেস সনদ", "Fitness certificate")))
     for lic in licensing.citizen_licences(user).filter(status="ACTIVE", valid_until__isnull=False):
-        lines.append((lic.valid_until, f"{lic.get_kind_display()} {lic.licence_no}"))
+        lines.append(
+            (lic.valid_until, f"{word(lic.kind, lang, lic.get_kind_display())} {lic.licence_no}")
+        )
     links = [
         {"label": _t(lang, "আমার যানবাহন", "My vehicles"), "path": "/vehicles"},
         {"label": _t(lang, "আমার লাইসেন্সসমূহ", "My licences"), "path": "/licences"},
@@ -245,9 +248,14 @@ def vehicles(user: Any, lang: str, message: str) -> Reply:
         for v in mine:
             reg = plates.get(v.pk)
             name = (reg.plate_no_bn if lang == "bn" else reg.plate_no_en) if reg else v.chassis_no
-            lines.append(_t(lang, f"গাড়ি {name}", f"Vehicle {name}") + f": {v.get_status_display()}")
+            lines.append(
+                _t(lang, f"গাড়ি {name}", f"Vehicle {name}")
+                + f": {word(v.status, lang, v.get_status_display())}"
+            )
         for lic in licensing.citizen_licences(user)[:8]:
-            lines.append(f"{lic.get_kind_display()} {lic.licence_no}: {lic.get_status_display()}")
+            lines.append(
+                f"{word(lic.kind, lang, lic.get_kind_display())} {lic.licence_no}: {word(lic.status, lang, lic.get_status_display())}"
+            )
     links = [
         {"label": _t(lang, "আমার যানবাহন", "My vehicles"), "path": "/vehicles"},
         {"label": _t(lang, "আমার লাইসেন্সসমূহ", "My licences"), "path": "/licences"},
@@ -291,7 +299,7 @@ def appointment(user: Any, lang: str, message: str) -> Reply:
             rows.append(
                 (
                     a.date,
-                    f"{a.application.application_no}: {a.get_purpose_display()}, "
+                    f"{a.application.application_no}: {word(a.purpose, lang, a.get_purpose_display())}, "
                     f"{_d(a.date, lang)}{at}, {place}".rstrip(", "),
                 )
             )

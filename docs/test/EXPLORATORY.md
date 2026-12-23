@@ -103,3 +103,32 @@ QA stack, desktop Chrome, the officer account of the browser specs and a new tes
 **Still not done by hand:** the other manual tests listed per phase in `TODO.md` (manufacturer licence and
 model approval as a manufacturer, the driving exam as an examiner, custom roles, the assistant,
 enforcement, chassis freeze, renewals), and what needs a person or a real service (`HUMAN_CHECKLIST.md`).
+
+## Session 7 (T9 follow-up, 2026-12-23)
+
+QA stack, desktop Chrome, demo staff accounts and the test citizen of Session 6.
+
+- **Custom role:** a role copied from the driving examiner without the dashboard, default zone Z1; a new
+  user (temporary password, TOTP, password change) saw only its pages and Z1's applications; a
+  manufacturer address answered 403. Changing the role afterwards was not repeated by hand.
+- **Driving exam as examiner:** documents verified, learner permit issued, exam booked, marks typed in
+  Bangla digits, signed, passed (B-055).
+- **Assistant:** a registration number typed in Bangla digits found the vehicle (B-057).
+- **Enforcement:** two cases filed from a vehicle's profile; one fine paid at the counter, the case
+  settled itself.
+- **Chassis freeze:** seven wrong codes, the same neutral message each time, then the chassis froze. The
+  alert on DSCC's screen was not opened.
+- **Model approval:** the manufacturer applied, paid, uploaded and submitted; verification; the
+  appointment; factory and model-test checklists signed by a member; three votes; the chair approved
+  with quota 100. The approval button stayed closed until the checklists were signed and the visit was
+  marked done. Model approved, application issued (MDA-2026-000013).
+- **Renewal:** the manufacturer licence renewal was started, paid and submitted; it was left in DSCC
+  verification.
+- **Chassis sale:** recorded on the manufacturer's screen; the sale code is shown once.
+- **Manufacturer licence, the applicant's half:** fee, the three form parts, 15 papers, submitted
+  (MLA-2026-000023). The officer's half is the path walked for the model and was not repeated.
+- Found and fixed: B-055 to B-060. B-056 (Keycloak's Bangla messages) was not looked at again in the
+  browser after the fix; the five message keys exist in Keycloak's base theme.
+- Seen, not changed: a "fill in the checklist" button is still offered after the result is in.
+
+**Still not done by hand:** what needs a person or a real service (`HUMAN_CHECKLIST.md`).

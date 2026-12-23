@@ -578,3 +578,21 @@ def test_the_applicants_next_step_says_when_and_where_the_exam_is(examiner, appl
     assert step["code"] == "ATTEND_EXAM"
     assert step["appointment"]["date"] == slot.date
     assert step["appointment"]["place_en"] == "Exam Centre"
+
+
+@pytest.mark.parametrize("make_run", [passing_run, failing_run])
+def test_a_result_recorded_before_the_booked_day_frees_the_slot(
+    examiner, applicant, centre, make_run
+):
+    """B-055: the booking stayed open, holding the place and offering "cancel" after a pass."""
+    from apps.driving import exam
+
+    app = with_permit(examiner, applicant)
+    slot = slot_of(examiner, centre)
+    appointment = exam.book(actor=examiner, app=app, slot_id=slot.pk)
+    exam.record_attempt(actor=examiner, app=app, run=make_run(examiner, app))
+    appointment.refresh_from_db()
+    slot.refresh_from_db()
+    assert appointment.status == AppointmentStatus.CANCELLED
+    assert slot.booked == 0
+    assert exam.booked_appointment(app) is None

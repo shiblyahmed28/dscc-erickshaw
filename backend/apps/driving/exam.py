@@ -365,6 +365,7 @@ def record_attempt(
     attempt.stamp(actor)
     attempt.save()
     _close_booking(appointment, actor=actor)
+    _drop_later_booking(app, actor=actor)
     audit_record(
         actor=actor,
         action=AuditAction.SUBMIT,
@@ -473,6 +474,18 @@ def _close_booking(appointment: Any, *, actor: Any) -> None:
         appointments.record_outcome(
             actor=actor, appointment=appointment, status=AppointmentStatus.DONE
         )
+
+
+def _drop_later_booking(app: Any, *, actor: Any) -> None:
+    """A result recorded before the booked day: that sitting will not happen, so its place is
+    given back. It stayed SCHEDULED, holding the slot after a pass and blocking the retake's
+    booking after a fail (B-055).
+    """
+    from apps.licensing import appointments
+
+    later = booked_appointment(app)
+    if later is not None:
+        appointments.cancel(actor=actor, appointment=later, reason="EXAM_RECORDED_EARLIER")
 
 
 def _after_attempt(app: Any, *, actor: Any, attempt: DrivingExamAttempt) -> None:
