@@ -309,6 +309,8 @@ class _FilingInput(_SubjectInput):
     evidence_file_ids = serializers.ListField(
         child=serializers.UUIDField(), required=False, allow_empty=True
     )
+    # the officer saw the earlier case of the same incident and files this one anyway
+    confirm_duplicate = serializers.BooleanField(required=False, default=False)
 
 
 class FileCaseInput(_FilingInput):

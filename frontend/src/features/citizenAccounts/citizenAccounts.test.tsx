@@ -82,10 +82,27 @@ function setup(permissions: string[], page: 'list' | 'one') {
             type: 'NEW',
             state: 'SUBMITTED',
             current_step: 'VERIFICATION',
+            current_step_bn: 'যাচাইকরণ',
+            current_step_en: 'Verification',
             created_at: '2026-12-02T05:00:00Z',
             submitted_at: null,
             created_by: 'COUNTER',
             link: '/applications/ap1',
+          },
+        ],
+      })
+    if (url.startsWith('/iam/citizen-accounts/a1/history/'))
+      return Promise.resolve({
+        count: 1,
+        results: [
+          {
+            id: 1,
+            at: '2026-12-02T05:00:00Z',
+            actor: 'DSCC Admin',
+            action: 'citizen_lock',
+            entity: 'iam_user',
+            before: { is_active: true },
+            after: { action: 'citizen_lock', is_active: false },
           },
         ],
       })
@@ -137,6 +154,20 @@ describe('the citizen account profile', () => {
     await user.click(screen.getByRole('tab', { name: 'আবেদন' }))
     expect(await screen.findByText('ERK-2026-000001')).toBeInTheDocument()
     expect(screen.getByText('কাউন্টার')).toBeInTheDocument() // created by the counter
+    // codes are shown in words, as on the other pages (X11, I-62)
+    expect(screen.getByText('যাচাইকরণ')).toBeInTheDocument()
+    expect(screen.queryByText('SUBMITTED')).toBeNull()
+    expect(screen.queryByText('NEW')).toBeNull()
+  })
+
+  it('shows the history as named actions with a field-by-field change', async () => {
+    const user = userEvent.setup()
+    setup(ALL, 'one')
+    await screen.findByText('9991234567')
+    await user.click(screen.getByRole('tab', { name: 'ইতিহাস' }))
+    expect(await screen.findByText('অ্যাকাউন্ট লক')).toBeInTheDocument()
+    await user.click(screen.getByText('বিস্তারিত দেখুন'))
+    expect(screen.getByRole('rowheader', { name: /is_active/ })).toBeInTheDocument()
   })
 
   it('shows every action to a role that holds them all', async () => {

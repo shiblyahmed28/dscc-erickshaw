@@ -185,7 +185,6 @@ def _edit_profile(
 ) -> User:
     """Change the name (account and linked person), the address and the date of birth (person).
     The date of birth cannot change once the NID check gave it. Keycloak's first name follows."""
-    _spend_change(actor)
     person_fields: dict[str, Any] = {}
     account_fields: dict[str, str] = {}
     if name_bn is not None and name_bn.strip():
@@ -211,6 +210,7 @@ def _edit_profile(
         and person.nid_verify_status in _NID_VERIFIED
     ):
         raise BusinessRuleError.from_code("CITIZEN_ACCOUNT_DOB_FROM_NID")
+    _spend_change(actor)  # a refused form costs nothing
     old_first = user.full_name_en or user.full_name_bn
     new_first = account_fields.get("full_name_en", user.full_name_en) or account_fields.get(
         "full_name_bn", user.full_name_bn
@@ -321,7 +321,6 @@ def _change_login(
     officer's name goes to the audit row) and the old contact is told. Uniqueness is checked in
     both systems. The mobile of the linked person follows when it was the same number."""
     why = _reason(reason)
-    _spend_change(actor)
     new_phone = _normalise(mobile, contact.normalise_mobile)
     new_email = _normalise(email, contact.normalise_email)
     new_username = (username or "").strip().lower() or None
@@ -329,6 +328,8 @@ def _change_login(
         # a username like another person's mobile or e-mail would shadow their sign-in
         raise BusinessRuleError.from_code("CITIZEN_ACCOUNT_USERNAME_INVALID", status=400)
     sub = _login_id(user)
+    # before the look-ups: "already taken" must not be free to ask again and again
+    _spend_change(actor)
     current = _kc(keycloak_admin.get_user, sub)
     if current is None:
         raise BusinessRuleError.from_code("CITIZEN_ACCOUNT_NO_LOGIN")
@@ -498,7 +499,6 @@ def _tell_old_contact(channel: str, target: str, what: str, user: User) -> None:
 
 def send_reset_link(*, actor: User, user: User, channel: str, request: Any = None) -> User:
     """Send the one-time set-password link to the citizen's mobile (SMS) or e-mail."""
-    _spend_change(actor)
     if channel == OtpChannel.SMS:
         target = user.phone
     elif channel == OtpChannel.EMAIL:
@@ -508,6 +508,7 @@ def send_reset_link(*, actor: User, user: User, channel: str, request: Any = Non
     if not target or not user.is_active:
         raise BusinessRuleError.from_code("CITIZEN_ACCOUNT_NO_CHANNEL")
     _login_id(user)
+    _spend_change(actor)
     with transaction.atomic():
         otp.issue_set_password_link(
             user=user, channel=channel, target=target, lang=user.preferred_language or "bn"
@@ -548,26 +549,30 @@ def set_temporary_password(*, actor: User, user: User, request: Any = None) -> s
     """Set a temporary password the citizen must change at the next sign-in (Keycloak
     ``temporary=true`` makes it an ``UPDATE_PASSWORD`` action). Every open session ends. The value
     is returned **once** and is not stored, logged, audited or sent anywhere."""
-    _spend_change(actor)
     sub = _login_id(user)
+    _spend_change(actor)
     password = _temporary_password()
-    _kc(keycloak_admin.reset_password, sub, password, temporary=True)
+    # the record first, in one transaction with the change: never a changed password without it
+    with transaction.atomic():
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="iam.user",
+            entity_id=user.pk,
+            after={"action": "citizen_temporary_password"},  # never the value
+            request=request,
+        )
+        events.emit(
+            "citizen_account.password_set_by_officer",
+            payload={"user_id": str(user.pk)},
+            actor=actor,
+        )
+        _kc(keycloak_admin.reset_password, sub, password, temporary=True)
     # the password is already changed: a failed logout must not hide it from the officer
     try:
         keycloak_admin.logout_user(sub)
     except KeycloakAdminError:
         logger.warning("citizen temporary password: sessions could not be ended for %s", user.pk)
-    audit.record(
-        actor=actor,
-        action=AuditAction.UPDATE,
-        entity="iam.user",
-        entity_id=user.pk,
-        after={"action": "citizen_temporary_password"},  # never the value
-        request=request,
-    )
-    events.emit(
-        "citizen_account.password_set_by_officer", payload={"user_id": str(user.pk)}, actor=actor
-    )
     return password
 
 
@@ -578,10 +583,10 @@ def _set_active_locked(
     *, actor: User, user: User, active: bool, reason: str, request: Any = None
 ) -> User:
     why = _reason(reason)
-    _spend_change(actor)
     sub = _login_id(user)
     if user.is_active == active:
         raise BusinessRuleError.from_code("CITIZEN_ACCOUNT_NO_CHANGE")
+    _spend_change(actor)
     _kc(keycloak_admin.set_enabled, sub, active)
     try:
         if not active:
@@ -627,19 +632,23 @@ def unlock(*, actor: User, user: User, reason: str, request: Any = None) -> User
 
 def logout_all(*, actor: User, user: User, request: Any = None) -> User:
     """End every open session of the account."""
+    sub = _login_id(user)
     _spend_change(actor)
-    _kc(keycloak_admin.logout_user, _login_id(user))
-    audit.record(
-        actor=actor,
-        action=AuditAction.UPDATE,
-        entity="iam.user",
-        entity_id=user.pk,
-        after={"action": "citizen_logout_all"},
-        request=request,
-    )
-    events.emit(
-        "citizen_account.signed_out_by_officer", payload={"user_id": str(user.pk)}, actor=actor
-    )
+    with transaction.atomic():  # the record and the sign-out together
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="iam.user",
+            entity_id=user.pk,
+            after={"action": "citizen_logout_all"},
+            request=request,
+        )
+        events.emit(
+            "citizen_account.signed_out_by_officer",
+            payload={"user_id": str(user.pk)},
+            actor=actor,
+        )
+        _kc(keycloak_admin.logout_user, sub)
     return user
 
 

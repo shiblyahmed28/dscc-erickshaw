@@ -176,6 +176,7 @@ def progress(app: Application) -> dict[str, Any]:
                 "asked_at": c.created_at,
                 "answer": c.answer,
                 "answered_at": c.answered_at,
+                "answer_files": [str(f) for f in c.answer_files],
             }
             for c in app.clarifications.all()
         ],

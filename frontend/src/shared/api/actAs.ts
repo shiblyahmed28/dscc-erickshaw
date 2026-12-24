@@ -23,6 +23,8 @@ const EVENT = 'dscc:act-as-change'
 export interface ActAsChoice {
   id: string
   label: string
+  /** The chosen one's own name, without the contact in the label. */
+  name?: string
 }
 
 export function getActAs(kind: ActAsKind): ActAsChoice | null {

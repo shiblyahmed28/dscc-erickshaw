@@ -492,6 +492,20 @@ def add_training_record(
 # ------------------------------------------------------------------ NID verification
 
 
+_NID_VERIFIED_HOOKS: list[Any] = []
+
+
+def register_nid_verified_hook(fn: Any) -> None:
+    """``fn(person)`` runs inside the transaction that marks a person's NID as verified."""
+    if fn not in _NID_VERIFIED_HOOKS:
+        _NID_VERIFIED_HOOKS.append(fn)
+
+
+def _nid_verified(person: Person) -> None:
+    for hook in _NID_VERIFIED_HOOKS:
+        hook(person)
+
+
 def verify_nid(*, actor: Any, person: Person, request: Any = None) -> Person:
     """Check the NID according to ``NID_VERIFY_MODE`` and record who/when."""
     mode = verify_mode()
@@ -521,6 +535,8 @@ def verify_nid(*, actor: Any, person: Person, request: Any = None) -> Person:
         locked.nid_verified_at = timezone.now()
         locked.stamp(actor)
         locked.save()
+        if status != NidVerifyStatus.FAILED:
+            _nid_verified(locked)
         audit.record(
             actor=actor,
             action=AuditAction.UPDATE,
@@ -608,6 +624,7 @@ def check_nid(
             locked.nid_verified_at = timezone.now()
             locked.stamp(actor)
             locked.save()
+            _nid_verified(locked)
         audit.record(
             actor=actor,
             action=AuditAction.UPDATE,

@@ -182,20 +182,11 @@
        },
        {
         "actor": "you",
-        "title_bn": "ফিটনেস ফি দিয়ে জমা দিন",
-        "title_en": "Pay the fitness fee and submit",
+        "title_bn": "জমা দিয়ে ফিটনেস ফি দিন",
+        "title_en": "Submit and pay the fitness fee",
         "text_bn": "জমা দিলে মোবাইলে আবেদন নম্বর আসবে।",
         "text_en": "You get an application number by SMS.",
         "fee_code": "FITNESS",
-        "fee_codes": []
-       },
-       {
-        "actor": "dscc",
-        "title_bn": "ডিএসসিসি কাগজপত্র যাচাই করবে",
-        "title_en": "DSCC checks your papers",
-        "text_bn": "কিছু ভুল থাকলে SMS-এ জানানো হবে, ঠিক করে আবার জমা দিন।",
-        "text_en": "If something is wrong you get an SMS; fix it and send again.",
-        "fee_code": "",
         "fee_codes": []
        },
        {
@@ -204,15 +195,6 @@
         "title_en": "Show the vehicle at the traffic office",
         "text_bn": "তারিখ ও সময় আপনি বেছে নেবেন। গাড়ি ও আসল কাগজ নিয়ে যান।",
         "text_en": "You choose the date and time. Bring the vehicle and original papers.",
-        "fee_code": "",
-        "fee_codes": []
-       },
-       {
-        "actor": "dscc",
-        "title_bn": "সিদ্ধান্ত SMS-এ জানানো হবে",
-        "title_en": "You get the decision by SMS",
-        "text_bn": "অনুমোদন হলে পরের ধাপে যান।",
-        "text_en": "If approved, go to the next step.",
         "fee_code": "",
         "fee_codes": []
        },
@@ -227,6 +209,24 @@
          "REG_2P",
          "REG_4P"
         ]
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "ডিএসসিসি কাগজপত্র যাচাই করবে",
+        "title_en": "DSCC checks your papers",
+        "text_bn": "কিছু ভুল থাকলে SMS-এ জানানো হবে, ঠিক করে আবার জমা দিন।",
+        "text_en": "If something is wrong you get an SMS; fix it and send again.",
+        "fee_code": "",
+        "fee_codes": []
+       },
+       {
+        "actor": "dscc",
+        "title_bn": "সিদ্ধান্ত SMS-এ জানানো হবে",
+        "title_en": "You get the decision by SMS",
+        "text_bn": "অনুমোদন হলে পরের ধাপে যান।",
+        "text_en": "If approved, go to the next step.",
+        "fee_code": "",
+        "fee_codes": []
        },
        {
         "actor": "you",
@@ -299,8 +299,8 @@
         ],
         "label_bn": "ফিটনেস ফি",
         "label_en": "Fitness fee",
-        "when_bn": "জমা দেওয়ার আগে",
-        "when_en": "Before submitting",
+        "when_bn": "জমা দেওয়ার পর",
+        "when_en": "After submitting",
         "note_bn": "",
         "note_en": ""
        },
@@ -311,8 +311,8 @@
         ],
         "label_bn": "নিবন্ধন ফি",
         "label_en": "Registration fee",
-        "when_bn": "অনুমোদনের পর",
-        "when_en": "After approval",
+        "when_bn": "পরিদর্শনে পাস করার পর",
+        "when_en": "After passing the inspection",
         "note_bn": "",
         "note_en": ""
        }

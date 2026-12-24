@@ -38,7 +38,7 @@ describe('act as', () => {
 
   it('shows the picker to the super admin until someone is chosen, then the page with a banner', async () => {
     mocks.apiFetch.mockResolvedValue([
-      { id: 'c-1', name_bn: 'রহিম', name_en: 'Rahim', email: 'rahim@example.com' },
+      { id: 'c-1', name_bn: 'রহিম', name_en: 'Rahim', contact: 'rahim@example.com' },
     ])
     renderWithProviders(
       <ActAsGate kind="citizen">
@@ -49,6 +49,7 @@ describe('act as', () => {
     await userEvent.click(await screen.findByRole('button', { name: /rahim|রহিম/i }))
     expect(await screen.findByText('citizen home')).toBeInTheDocument()
     expect(getActAs('citizen')?.id).toBe('c-1')
+    expect(getActAs('citizen')?.name).toMatch(/Rahim|রহিম/)
     await userEvent.click(screen.getByRole('button', { name: /Stop acting|কাজ বন্ধ/ }))
     await waitFor(() => expect(screen.queryByText('citizen home')).toBeNull())
     expect(getActAs('citizen')).toBeNull()

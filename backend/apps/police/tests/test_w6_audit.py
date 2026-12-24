@@ -10,6 +10,7 @@ from django.core.management import call_command
 from django.db import IntegrityError
 from rest_framework.test import APIClient
 
+from apps.citizen import next_actions
 from apps.compliance import jobs, renewals
 from apps.compliance import services as fitness_services
 from apps.compliance.models import Inspection
@@ -78,9 +79,13 @@ def test_a_second_booking_is_refused_while_the_inspection_is_under_way(
     call_command("seed_inspection_centres", verbosity=0)
     police = officer(django_user_model, "police_inspector", division)
     app, booking, _ = confirmed(world, division, place, police)
+    app.refresh_from_db()
+    assert next_actions.next_action(app)["code"] == "ATTEND_APPOINTMENT"
     fitness_services.start_inspection(actor=police, vehicle=app.vehicle, application_id=app.pk)
     booking.refresh_from_db()
     assert booking.status == "DONE"
+    step = next_actions.next_action(app)  # the citizen has come: not "come on the booked day"
+    assert (step["code"], step["blocking_party"]) == ("WAIT_POLICE", "POLICE")
     with pytest.raises(BusinessRuleError) as e:
         services.request_booking(
             actor=world.actor, application=app, slot_id=slot_of(place, day=tomorrow(5)).pk

@@ -26,7 +26,7 @@ function WaitingList() {
     queryKey: ['approvals', 'waitingToIssue'],
     queryFn: () =>
       apiFetch<{ count: number; results: Row[] }>(
-        '/workflow/applications/?type=MANUFACTURER_LICENCE&state=AWAITING_ISSUE',
+        '/workflow/applications/?type=MANUFACTURER_LICENCE&state=AWAITING_ISSUE&page_size=100',
       ),
   })
   if (!q.data?.results?.length) return null

@@ -37,6 +37,8 @@ describe('DocumentsStep', () => {
     expect(photo).toHaveTextContent('আবশ্যক')
     expect(photo).toHaveTextContent('১টি আপলোড হয়েছে / ২')
     expect(within(screen.getByTestId('doc-fitness_cert')).getByText('ঐচ্ছিক')).toBeInTheDocument()
+    // the form fee's receipt was recorded at the sale: the server does not ask for it (X11, I-49)
+    expect(within(screen.getByTestId('doc-fee_receipt')).getByText('ঐচ্ছিক')).toBeInTheDocument()
     expect(screen.getByLabelText('কাউন্টারের রসিদ নম্বর')).toHaveValue('R-9')
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(7)
   })

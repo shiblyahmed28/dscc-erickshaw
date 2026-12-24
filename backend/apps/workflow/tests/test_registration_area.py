@@ -89,3 +89,34 @@ def test_zone_is_unchanged_without_a_structured_address(actor, world):
     app = world.fill(world.draft())
     assert app.registration_area is None and app.op_zone == world.zone
     assert zone_garage(world.zone)["op_zone_id"] == str(app.op_zone_id)
+
+
+def test_without_an_address_zone_the_garage_decides_from_the_start(actor, world, other):
+    """The plate is issued in the garage's zone (ZONE_SOURCE): a free choice of another zone is
+    not kept, so the officers and the quota are the right ones (X11, I-54)."""
+    from apps.fleet.tests.factories import make_garage
+    from apps.geo.enums import GarageStatus
+
+    zone, ward, _area = other
+    garage = make_garage(ward, status=GarageStatus.APPROVED)
+    data = zone_garage(world.zone, garage={"mode": "existing", "garage_id": str(garage.pk)})
+    app = world.draft()
+    app, result = services.save_step(actor=actor, application=app, step="zone_garage", data=data)
+    assert result.valid, result.errors
+    assert app.op_zone == zone and result.data["op_zone_id"] == str(zone.pk)
+    assert result.data["zone_from_garage"] is True
+
+
+def test_the_chosen_zone_is_kept_when_the_address_setting_decides(actor, world, other):
+    from apps.fleet.tests.factories import make_garage
+    from apps.geo.enums import GarageStatus
+    from apps.workflow.tests.test_w72 import set_setting
+
+    set_setting("ZONE_SOURCE", "OWNER_ADDRESS")
+    _zone, ward, _area = other
+    garage = make_garage(ward, status=GarageStatus.APPROVED)
+    data = zone_garage(world.zone, garage={"mode": "existing", "garage_id": str(garage.pk)})
+    app, result = services.save_step(
+        actor=actor, application=world.draft(), step="zone_garage", data=data
+    )
+    assert app.op_zone == world.zone and "zone_from_garage" not in result.data

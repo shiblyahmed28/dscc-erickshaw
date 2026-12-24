@@ -68,9 +68,9 @@ Admins create **custom roles** by copying a default role or starting empty, then
 
 The chains are data, seeded by `seed_policies` (`apps/workflow/management/commands/seed_policies.py`):
 
-- **`NEW` and, since X1.4, `REGULARISE`:** form fee → submit → fitness fee → inspection booking → inspection (`police_inspector`) → countersign (`police_countersigner`) → Form-4 → registration fee → DSCC verification (`verification_officer`) → final approval (`cro`, gates `FEE_PAID`, `NID_LIMIT_OK`, `QUOTA_AVAILABLE`) → issuance → collection (`collection_desk`, gate `HANDED_OVER`).
+- **`NEW` and, since X1.4, `REGULARISE`:** form fee → submit → fitness fee → inspection booking → inspection (`police_inspector`) → countersign (`police_countersigner`) → Form-4 → registration fee → DSCC verification (`officer`) → final approval (`cro`, gates `FEE_PAID`, `NID_LIMIT_OK`, `QUOTA_AVAILABLE`) → issuance → collection (`collection_desk`, gate `HANDED_OVER`).
 - **`FITNESS_RENEWAL`:** fitness fee → booking → inspection → countersign → Form-4.
-- **Services** (`OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`, `TRANSFER`): service fee → DSCC verification (`verification_officer`).
+- **Services** (`OWNER_CHANGE`, `VEHICLE_CHANGE`, `DRIVER_CHANGE`, `TRANSFER`): service fee → DSCC verification (`officer`).
 - `DUPLICATE_PLATE`, `DUPLICATE_BLUE_BOOK` (`officer`); `CANCEL` (`officer` → `cro`); `DRIVER_CARD` (`officer`).
 
 **Fitness W6.2:** `settings.police.fitness` also creates checklist versions (Police → Inspection checklist); the countersign rules (same officer, same division) come from the Police settings and a `POLICE_DIVISION` scope on `fitness.countersign` must contain the application's division (ALL always does); the super administrator is exempt from both countersign rules (ADR-W-029).
@@ -188,7 +188,7 @@ own permissions.
 
 ### 9.3 Application stages (W5.1)
 
-- Officer stages of the NEW_REGISTRATION policy are tasks for a role (and its organisation kind): INSPECTION → `police_inspector`, COUNTERSIGN → `police_countersigner`, VERIFICATION → `verification_officer`, FINAL_APPROVAL → `cro`, COLLECTION → `collection_desk`. Payment, booking, system and applicant stages create no officer task.
+- Officer stages of the NEW_REGISTRATION policy are tasks for a role (and its organisation kind): INSPECTION → `police_inspector`, COUNTERSIGN → `police_countersigner`, VERIFICATION → `officer`, FINAL_APPROVAL → `cro`, COLLECTION → `collection_desk`. Payment, booking, system and applicant stages create no officer task.
 - `collection_desk` now holds `page.approvals` and `approval.act` (it acts on the COLLECTION task; W7.2 adds the OTP handover screen). Re-run `seed_roles --add-missing` on an existing database.
 - The staff tracker (`GET /workflow/applications/{id}/tracker/`) needs the application view permissions (`page.applications` + `application.view`, or `page.approvals`) inside the zone scope; the citizen tracker is the owner's only (no permission, object-level check; others get 404).
 - The DSCC setting `DECISION_ESCALATE_ON_DUE` is in the `settings.dscc.registration` group.
@@ -204,9 +204,9 @@ own permissions.
 | `manufacturer.chassis_manage` | `manufacturer_admin`, `manufacturer_user` (own organisation only), `dscc_admin` |
 | `manufacturer.apply` (X5.3) | `manufacturer_admin`: renewal, a new model or a larger quota for the own company. `model.review` (X1.1) is retired |
 | `manufacturer.sales` (X5.4) | `manufacturer_admin`, `manufacturer_user`: record a sale, make a new sale code (own organisation only; `dscc_admin` holds it too) |
-| `chassis.unfreeze` (X5.4) | `dscc_admin`, `cro`, `verification_officer`; refused to any manufacturer-organisation user |
-| `chassis.view` | `dscc_admin`, `cro`, `verification_officer`, `officer`, `data_entry_operator`, `collection_desk`, `auditor`, `police_admin`, `police_operator`, `police_viewer` |
-| `chassis.verify` / `chassis.approve` | `verification_officer` / `cro` (and `dscc_admin`) |
+| `chassis.unfreeze` (X5.4) | `dscc_admin`, `cro`, `officer`; refused to any manufacturer-organisation user |
+| `chassis.view` | `dscc_admin`, `cro`, `officer`, `data_entry_operator`, `collection_desk`, `auditor`, `police_admin`, `police_operator`, `police_viewer` |
+| `chassis.verify` / `chassis.approve` | `officer` / `cro` (and `dscc_admin`) |
 | `chassis.manage` | `dscc_admin` |
 | `page.garages` | `dscc_admin`, `officer`, `auditor` |
 | `garage.manage` (garages, charging points, parking areas, their status) | `dscc_admin`, `officer` |

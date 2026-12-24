@@ -9,6 +9,8 @@ export function useApiError(): (error: unknown) => string {
     (error: unknown) => {
       if (isApiError(error)) {
         const picked = i18n.language === 'en' ? error.messageEn : error.messageBn
+        // no message of our own: a proxy answered ("Bad Gateway"), never shown as it is
+        if ([502, 503, 504].includes(error.status) && !error.messageBn) return t('unavailable')
         if (picked) return picked
         if (error.code === 'TIMEOUT') return t('timeout')
         if (error.type === 'network') return t('network')

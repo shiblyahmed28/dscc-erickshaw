@@ -6,6 +6,8 @@ import { useAccess } from '@/shared/auth/useAccess'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { Pager } from '@/shared/components/Pager'
+import { usePageGuard } from '@/shared/hooks/usePageGuard'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { selectClass } from '@/features/iam/components/fields'
@@ -26,7 +28,14 @@ function Panel({ stage }: { stage: Stage }) {
   const [picked, setPicked] = useState<string[]>([])
   const [note, setNote] = useState('')
   const batches = useReviewBatches(stage)
-  const rows = useReviewRows(stage, batch)
+  const [page, setPage] = useState(1)
+  const rows = useReviewRows(stage, batch, page)
+  // a decision covers the rows on the screen only: nothing stays ticked out of sight
+  const goTo = (next: number) => {
+    setPage(next)
+    setPicked([])
+  }
+  usePageGuard(rows.error, page, setPage)
   const verify = useVerify()
   const decide = useDecide()
   const bn = i18n.language === 'bn'
@@ -75,7 +84,7 @@ function Panel({ stage }: { stage: Stage }) {
           value={batch}
           onChange={(e) => {
             setBatch(e.target.value)
-            setPicked([])
+            goTo(1)
           }}
         >
           <option value="">{t('review.allBatches')}</option>
@@ -142,6 +151,7 @@ function Panel({ stage }: { stage: Stage }) {
               </li>
             ))}
           </ul>
+          <Pager total={rows.data.count} page={page} onPageChange={goTo} />
           <label className="grid gap-1 text-sm">
             {t('review.note')}
             <textarea

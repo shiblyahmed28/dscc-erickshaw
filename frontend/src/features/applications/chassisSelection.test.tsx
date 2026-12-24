@@ -185,7 +185,7 @@ describe('VehicleStep with a picked chassis', () => {
           chassis_master_id: 'c1',
           fields_editable: false,
           vehicle: {},
-          summary: { chassis_no: 'TESTCH0001', motor_no: 'TESTMO0001', capacity: 3 },
+          summary: { chassis_no: 'TESTCH0001', motor_no: 'TESTMO0001', capacity: 4 },
           chassis_info: {
             manufacturer_name_bn: 'নমুনা ইলেকট্রিক',
             manufacturer_name_en: 'Sample Electric',
@@ -195,7 +195,7 @@ describe('VehicleStep with a picked chassis', () => {
             manufacture_year: 2025,
             colour: 'Red',
             seat_capacity: 4,
-            passenger_capacity: 3,
+            passenger_capacity: 4,
             body_type: 'Closed',
             length_mm: null,
             width_mm: null,
@@ -216,7 +216,8 @@ describe('VehicleStep with a picked chassis', () => {
       expect(box.getByText(text)).toBeInTheDocument()
     }
     expect(box.getByText('২০২৫')).toBeInTheDocument() // the year, in Bangla digits
-    expect(box.getByText('৪')).toBeInTheDocument() // seats with the driver
-    expect(box.getByText('৩')).toBeInTheDocument() // passengers
+    // the seats are the passengers; the driver is not counted (ADR-W-020): one row, not two
+    expect(box.getByText('৪')).toBeInTheDocument()
+    expect(box.queryByText(/চালকসহ/)).toBeNull()
   })
 })

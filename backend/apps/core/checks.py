@@ -51,7 +51,16 @@ def production_problems() -> list[tuple[str, str]]:
         found.append(("dscc.P007", "NID_VERIFY_PROVIDER=mock is not allowed in production."))
     if settings.DEMO_KEEP_PASSWORDS and not settings.ALLOW_DEMO_SEED:
         found.append(("dscc.P008", "DEMO_KEEP_PASSWORDS is only for a demonstration install."))
+    if _open_to_others(getattr(settings, "TAG_KEYS_FILE", "")):
+        found.append(("dscc.P009", "TAG_KEYS_FILE must be open to its owner only (chmod 400)."))
     return found
+
+
+def _open_to_others(path: str) -> bool:
+    try:
+        return bool(path) and bool(os.stat(path).st_mode & 0o077)
+    except OSError:  # a missing file is reported where the keys are read
+        return False
 
 
 def _env_true(name: str) -> bool:

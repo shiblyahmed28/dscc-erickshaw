@@ -124,6 +124,11 @@ def test_a_passed_exam_opens_the_licence_fee(examiner, applicant):
     invoice = app.invoices.filter(status="UNPAID").first()
     assert invoice is not None
     assert invoice.lines.filter(code="DL_LIC").exists()
+    # the decision comes after this fee, so the citizen does not read "approved" (X11, I-43)
+    from apps.citizen.next_actions import next_action
+
+    step = next_action(app)
+    assert "Approved" not in step["text_en"] and "passed" in step["text_en"]
 
 
 def test_the_driving_licence_is_issued_after_the_exam_and_the_decision(examiner, applicant):

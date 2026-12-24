@@ -586,7 +586,7 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
   const fee = (await call<Own>(portal, 'GET', own)).invoices.find((i) => i.status === 'UNPAID')
   await call(page, 'POST', `/finance/invoices/${fee?.id}/mock-pay/`)
   await portal.reload()
-  await portal.getByLabel('যতগুলো যানের কোটা চাওয়া হচ্ছে').fill('10')
+  await portal.getByLabel('আরও যতগুলো যানের কোটা চাই').fill('10')
   await portal.getByRole('button', { name: 'এই অংশ সংরক্ষণ করুন' }).click()
   await expect
     .poll(async () => Object.keys((await call<{ sections: Row }>(portal, 'GET', own)).sections))

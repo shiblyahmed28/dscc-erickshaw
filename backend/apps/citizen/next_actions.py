@@ -31,6 +31,9 @@ CATALOGUE: dict[str, tuple[str, str, str | None, str | None]] = {
     "ANSWER_RETURN": (
         "সংশোধন করে আবার জমা দিন", "Correct and submit again", "দেখুন ও সংশোধন করুন", "Review and fix",
     ),
+    "ANSWER_QUESTION": (
+        "প্রশ্নের উত্তর দিন", "Answer the question", "উত্তর দিন", "Answer",
+    ),
     "BOOK_APPOINTMENT": (
         "সময় বুক করুন", "Book a time", "সময় বুক করুন", "Book a time",
     ),
@@ -90,6 +93,21 @@ STATE_MAP: dict[str, tuple[str, str]] = {
 }
 
 
+QUESTION_TEXT = {
+    "bn": "আপনার আবেদন নিয়ে একটি প্রশ্ন আছে। উত্তর না দেওয়া পর্যন্ত আবেদন এগোবে না।",
+    "en": "There is a question about your application. It waits until you answer.",
+}
+BOOKING_SENT_TEXT = {
+    "bn": "আপনার চাওয়া সময় পুলিশ নিশ্চিত করবে। নিশ্চিত হলে জানানো হবে।",
+    "en": "The police will confirm the time you asked for. You will be told when they do.",
+}
+
+INSPECTED_TEXT = {
+    "bn": "আপনার ই-রিকশার পরিদর্শন শুরু হয়েছে। পুলিশ ফল চূড়ান্ত করছে।",
+    "en": "The inspection of your e-rickshaw has begun. The police are completing the result.",
+}
+
+
 def _open_invoice(app: Any) -> Any:
     """The application's oldest invoice that still counts as money owed."""
     from apps.finance.enums import OPEN_INVOICE_STATUSES
@@ -99,6 +117,26 @@ def _open_invoice(app: Any) -> Any:
         .order_by("due_date", "created_at")
         .first()
     )
+
+
+def _question_waiting(app: Any) -> bool:
+    """An officer asked something on a step that is still open, and it is not answered."""
+    from apps.workflow.enums import TaskStatus
+
+    return bool(
+        app.clarifications.filter(
+            answered_at__isnull=True, task__status=TaskStatus.PENDING
+        ).exists()
+    )
+
+
+def _inspected(app: Any) -> bool:
+    """The citizen has come: the booked inspection has begun, its step is not approved yet."""
+    from apps.police import selectors as police_selectors
+    from apps.police.enums import BookingStatus
+
+    booking = police_selectors.current_booking(app)
+    return booking is not None and booking.status == BookingStatus.DONE
 
 
 def _booking(app: Any) -> Any:
@@ -140,6 +178,11 @@ def _driving_words(app: Any, state: str) -> tuple[str | None, dict[str, str] | N
         return None, {
             "bn": "শিক্ষানবিশ অনুমতিপত্রের ফি পরিশোধ করুন।",
             "en": "Pay the learner permit fee.",
+        }
+    if state == S.LICENCE_FEE_DUE:  # the decision comes after this fee: nothing is approved yet
+        return None, {
+            "bn": "পরীক্ষায় উত্তীর্ণ হয়েছেন। ড্রাইভিং লাইসেন্স ফি পরিশোধ করুন।",
+            "en": "You passed the exam. Pay the driving licence fee.",
         }
     return None, None
 
@@ -240,8 +283,22 @@ def next_action(app: Any, user: Any = None) -> dict[str, Any]:
         code, party = driving_code, DSCC
     title_bn, title_en, button_bn, button_en = CATALOGUE[code]
     text = driving_text or transitions.next_action(state)
+    if code == "BOOK_APPOINTMENT" and _booking(app) is not None:
+        # the citizen has asked for a time: the police confirm it before the state moves on
+        code, party = "WAIT_POLICE", POLICE
+        title_bn, title_en, button_bn, button_en = CATALOGUE[code]
+        text = dict(BOOKING_SENT_TEXT)
+    elif state == S.INSPECTION_SCHEDULED and _inspected(app):
+        code, party = "WAIT_POLICE", POLICE
+        title_bn, title_en, button_bn, button_en = CATALOGUE[code]
+        text = dict(INSPECTED_TEXT)
     if state == S.AWAITING_ISSUE and _site_visit_waiting(app):
         text = dict(SITE_VISIT_TEXT)
+    if state in STATE_MAP and party in (DSCC, POLICE, COMMITTEE) and _question_waiting(app):
+        # the officer's clock is stopped until the applicant answers
+        code, party = "ANSWER_QUESTION", CITIZEN
+        title_bn, title_en, button_bn, button_en = CATALOGUE[code]
+        text = dict(QUESTION_TEXT)
     if state == S.DRAFT and app.submitted_at is not None:
         text = {"bn": "সেবা ফি পরিশোধ করুন।", "en": "Pay the service fee."}
     invoice = _open_invoice(app) if code == "PAY_FEE" else None

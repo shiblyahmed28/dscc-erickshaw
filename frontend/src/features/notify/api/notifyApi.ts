@@ -119,12 +119,13 @@ export interface LogFilters {
 }
 export const EMPTY_LOG: LogFilters = { event_code: '', channel: '', status: '', recipient: '' }
 
-export function useLog(filters: LogFilters) {
-  const p = new URLSearchParams()
+export function useLog(filters: LogFilters, page = 1) {
+  const p = new URLSearchParams({ page: String(page) })
   for (const [k, v] of Object.entries(filters)) if (v.trim()) p.set(k, v.trim())
   return useQuery({
-    queryKey: ['notify', 'log', filters],
+    queryKey: ['notify', 'log', filters, page],
     queryFn: () => apiFetch<{ count: number; results: LogRow[] }>(`${ROOT}/messages/?${p}`),
+    placeholderData: keepPreviousData,
   })
 }
 

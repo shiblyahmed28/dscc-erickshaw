@@ -97,6 +97,15 @@ beforeEach(async () => {
 })
 
 describe('Homepage management page', () => {
+  it('lists the pages in the language of the screen (X11, I-64)', async () => {
+    await i18n.changeLanguage('bn')
+    const data = overview()
+    serve(data)
+    renderWithProviders(<HomepageManagementPage />)
+    expect(await screen.findByText(data.pages[1]!.title_bn)).toBeInTheDocument()
+    expect(screen.queryByText(data.pages[1]!.title_en)).toBeNull()
+  })
+
   it('shows what is live and that the draft has unpublished changes', async () => {
     serve(overview())
     renderWithProviders(<HomepageManagementPage />)

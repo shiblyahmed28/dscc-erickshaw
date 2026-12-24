@@ -390,6 +390,19 @@ def test_the_electricity_meter_is_asked_for_when_the_connection_is_declared(offi
     assert "electricity_meter_no" in str(caught.value.data)
 
 
+def test_the_fields_marked_optional_may_be_left_out():
+    """X11 (I-45): the form says "optional" beside them, so the submit may not ask for them."""
+    from apps.garage.application_form import _charging, _safety
+
+    charging = charging_section(has_electricity_connection=False)
+    for name in ("electricity_meter_no", "electricity_provider", "government_approval_no"):
+        del charging[name]
+    assert _charging(charging, complete=True)["electricity_meter_no"] == ""
+    safety = safety_section()
+    del safety["fire_extinguisher_count"]
+    assert "fire_extinguisher_count" not in _safety(safety, complete=True)
+
+
 def test_the_battery_storage_and_the_disposal_are_always_asked_for(officer, applicant):
     """Rules 14-15: a garage without a battery storage and a disposal arrangement cannot be
     licensed."""

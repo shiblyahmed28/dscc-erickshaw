@@ -2,16 +2,20 @@
   "upload": {
     "drop": "Drag a file here or choose one",
     "choose": "Choose file",
-    "hint": "Allowed: {{types}}. Maximum {{max}} MB.",
+    "hint": "Allowed: {{types}}. Maximum {{max}}.",
     "uploading": "Uploading… {{percent}}",
     "done": "Upload complete",
     "hash": "SHA-256: {{hash}}",
     "remove": "Remove",
     "failed": "Upload failed"
   },
+  "size": {
+    "mb": "{{n}} MB",
+    "kb": "{{n}} KB"
+  },
   "problem": {
     "empty": "The file is empty.",
-    "tooLarge": "The file is too large. Maximum {{max}} MB.",
+    "tooLarge": "The file is too large. Maximum {{max}}.",
     "type": "This file type is not allowed."
   },
   "download": {

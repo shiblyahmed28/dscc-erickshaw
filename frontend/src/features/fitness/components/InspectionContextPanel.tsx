@@ -7,7 +7,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { PhotoThumb } from '@/features/chassis/components/PhotoThumb'
 import { DocumentGallery } from '@/shared/files/DocumentGallery'
-import { formatDate, formatMoney } from '@/shared/i18n/format'
+import { formatClock, formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useInspectionContext, useSaveVerification } from '../api/fitnessApi'
 import { VERIFICATION_KEYS as KEYS } from '../lib/verification'
@@ -86,7 +86,7 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
         <p className="m-0 text-sm text-muted">
           {t('context.booking', {
             date: ctx.booking.scheduled_on ? formatDate(ctx.booking.scheduled_on, lang) : '—',
-            time: ctx.booking.start_time?.slice(0, 5) ?? '—',
+            time: formatClock(ctx.booking.start_time, lang) || '—',
             place: pick(ctx.booking.place_bn, ctx.booking.place_en) || '—',
           })}
         </p>

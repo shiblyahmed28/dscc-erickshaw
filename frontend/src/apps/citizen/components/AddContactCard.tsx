@@ -6,6 +6,7 @@ import { Input } from '@/shared/components/ui/input'
 import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
 import { useLang } from '@/shared/i18n/useLang'
+import { useActAs } from '@/shared/actAs/useActAs'
 import { useMe } from '@/shared/auth/useMe'
 import { toAsciiDigits } from '@/shared/i18n/format'
 import { Field } from './CodeForms'
@@ -15,6 +16,7 @@ import { Field } from './CodeForms'
 export function AddContactCard() {
   const { t } = useTranslation(['auth'])
   const me = useMe()
+  const acting = useActAs('citizen')
   const lang = useLang()
   const apiError = useApiError()
   const queryClient = useQueryClient()
@@ -24,6 +26,9 @@ export function AddContactCard() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const contacts = me.data?.contacts
+  // the contacts are the signed-in account's: a super admin acting as a citizen would add the
+  // citizen's number to their own account (X11, I-61)
+  if (acting) return null
   if (!contacts || (contacts.email && contacts.mobile)) return null
   const missing = contacts.mobile ? 'email' : 'mobile'
 

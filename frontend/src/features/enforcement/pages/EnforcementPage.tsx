@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -6,8 +7,9 @@ import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { Pager } from '@/shared/components/Pager'
 import { StatusChip } from '@/shared/components/StatusChip'
-import { formatDateTime, formatMoney, formatNumber } from '@/shared/i18n/format'
+import { formatDateTime, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useCases } from '../api/enforcementApi'
 import { CASE_STATUS_VARIANT } from '../status'
@@ -17,7 +19,8 @@ export default function EnforcementPage() {
   const { t } = useTranslation('common')
   const lang = useLang()
   const apiError = useApiError()
-  const { data, isLoading, isError, error, refetch } = useCases()
+  const [page, setPage] = useState(1)
+  const { data, isLoading, isError, error, refetch } = useCases(page)
 
   if (isLoading) return <LoadingState />
   if (isError || !data) {
@@ -96,9 +99,7 @@ export default function EnforcementPage() {
           </tbody>
         </table>
       </div>
-      <p className="m-0 text-sm text-muted">
-        {t('enforcement.count', { n: formatNumber(data.count, lang) })}
-      </p>
+      <Pager total={data.count} page={page} onPageChange={setPage} />
     </div>
   )
 }

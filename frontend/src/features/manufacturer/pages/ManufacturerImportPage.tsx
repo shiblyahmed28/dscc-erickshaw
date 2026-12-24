@@ -7,6 +7,7 @@ import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { Pager } from '@/shared/components/Pager'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -98,7 +99,8 @@ function BatchRow({ b }: { b: PortalBatch }) {
 export default function ManufacturerImportPage() {
   const { t } = useTranslation('manufacturer')
   const apiError = useApiError()
-  const batches = usePortalBatches()
+  const [page, setPage] = useState(1)
+  const batches = usePortalBatches(page)
   const importer = useImportList()
   const [file, setFile] = useState<File | null>(null)
   const [images, setImages] = useState<File | null>(null)
@@ -187,11 +189,14 @@ export default function ManufacturerImportPage() {
       ) : batches.data.results.length === 0 ? (
         <EmptyState title={t('batch.empty')} />
       ) : (
-        <ul className="m-0 grid list-none gap-3 p-0">
-          {batches.data.results.map((b) => (
-            <BatchRow key={b.id} b={b} />
-          ))}
-        </ul>
+        <>
+          <ul className="m-0 grid list-none gap-3 p-0">
+            {batches.data.results.map((b) => (
+              <BatchRow key={b.id} b={b} />
+            ))}
+          </ul>
+          <Pager total={batches.data.count} page={page} onPageChange={setPage} />
+        </>
       )}
     </div>
   )

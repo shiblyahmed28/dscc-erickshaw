@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { actAsHeaders } from '@/shared/api/actAs'
 import { apiFetch, apiUrl, getAuthToken } from '@/shared/api/client'
 import type { BatteryForm } from '@/features/chassis/types'
@@ -151,13 +151,14 @@ export function usePortalModels() {
   })
 }
 
-export function usePortalChassis(approval: string, batch = '') {
-  const qs = new URLSearchParams()
+export function usePortalChassis(approval: string, search = '', page = 1) {
+  const qs = new URLSearchParams({ page: String(page) })
   if (approval) qs.set('approval_status', approval)
-  if (batch) qs.set('batch', batch)
+  if (search.trim()) qs.set('q', search.trim())
   return useQuery({
-    queryKey: ['portal', 'chassis', approval, batch],
+    queryKey: ['portal', 'chassis', approval, search.trim(), page],
     queryFn: () => apiFetch<Page<PortalChassis>>(`${ROOT}/chassis/?${qs.toString()}`),
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -273,10 +274,11 @@ export function useSubmit() {
   })
 }
 
-export function usePortalBatches() {
+export function usePortalBatches(page = 1) {
   return useQuery({
-    queryKey: ['portal', 'batches'],
-    queryFn: () => apiFetch<Page<PortalBatch>>(`${ROOT}/batches/`),
+    queryKey: ['portal', 'batches', page],
+    queryFn: () => apiFetch<Page<PortalBatch>>(`${ROOT}/batches/?page=${page}`),
+    placeholderData: keepPreviousData,
   })
 }
 

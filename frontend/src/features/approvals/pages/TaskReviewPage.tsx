@@ -36,6 +36,7 @@ import {
 } from '../components/ReviewPanels'
 import { FitnessPanel } from '@/features/fitness/components/FitnessPanel'
 import { DecisionPanel } from '../components/DecisionPanel'
+import { QuestionsPanel } from '../components/QuestionsPanel'
 import { SlaChip } from '../components/SlaChip'
 import { WorkflowProgress } from '../components/WorkflowProgress'
 
@@ -163,6 +164,7 @@ export default function TaskReviewPage() {
               ) : (
                 <>
                   {a.service_request ? <ServiceRequestPanel rows={a.service_request.rows} /> : null}
+                  <QuestionsPanel applicationId={a.id} />
                   <RegistrationAreaPanel app={a} />
                   <ApplicationSections app={a} documents={<></>} requestShownAbove />
                 </>
@@ -303,6 +305,7 @@ export default function TaskReviewPage() {
               {app.data.service_request ? (
                 <ServiceRequestPanel rows={app.data.service_request.rows} />
               ) : null}
+              <QuestionsPanel applicationId={app.data.id} />
               <Documents
                 app={app.data}
                 canVerify={Boolean(d.can_verify) && d.status === 'PENDING'}

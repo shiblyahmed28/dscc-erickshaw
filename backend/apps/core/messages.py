@@ -645,8 +645,8 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "A reserved or used chassis can only have its remarks changed.",
     ),
     "SALE_CODE_INVALID": (
-        "বিক্রয় কোডে কমপক্ষে ৬টি অক্ষর বা অঙ্ক লাগবে।",
-        "The sale code needs at least 6 letters or digits.",
+        "বিক্রয় কোডে কমপক্ষে {min}টি অক্ষর বা অঙ্ক লাগবে।",
+        "The sale code needs at least {min} letters or digits.",
     ),
     "CHASSIS_COMPONENTS_REQUIRED": (
         "এগুলো দিতে হবে: {missing_bn}।",
@@ -765,6 +765,11 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "A driver can be identified only in a vehicle case.",
     ),
     "CASE_OFFENCE_REQUIRED": ("অন্তত একটি অপরাধ বেছে নিন।", "Choose at least one offence."),
+    "CASE_POSSIBLE_DUPLICATE": (
+        "একই অপরাধে প্রায় একই সময়ে মামলা আগেই দেওয়া হয়েছে: {cases}। এটি আলাদা ঘটনা হলে নিশ্চিত করুন।",
+        "The same offence at about the same time already has a case: {cases}. "
+        "Confirm if this is a separate incident.",
+    ),
     "CASE_TIME_IN_FUTURE": (
         "অপরাধের সময় ভবিষ্যতের হতে পারে না।",
         "The time of the offence cannot be in the future.",
@@ -2419,6 +2424,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "শিক্ষানবিশ অনুমতিপত্রের মেয়াদ শেষ, তাই পরীক্ষা দেওয়া যাবে না।",
         "The learner permit has expired, so the exam cannot be sat.",
     ),
+    "DL_EXAM_PERMIT_ENDS_BEFORE": (
+        "শিক্ষানবিশ অনুমতিপত্রটি ওই দিনে বৈধ নয়। মেয়াদের মধ্যে একটি সময় বেছে নিন।",
+        "The learner permit is not valid on that day. Choose a slot within its validity.",
+    ),
     "DL_EXAM_DATE_INVALID": (
         "পরীক্ষার তারিখ ভবিষ্যতের বা শিক্ষানবিশ অনুমতিপত্রের আগের হতে পারে না।",
         "The exam date cannot be in the future or before the learner permit began.",
@@ -2787,6 +2796,13 @@ MESSAGES: dict[str, tuple[str, str]] = {
 }
 
 
+def _bn_value(value: object) -> str:
+    """Bangla digits for amounts, counts and dates; a record number (CASE-2026-000085) stays as
+    it is on every screen, so it can be copied into a search (X11, I-39)."""
+    text = str(value)
+    return text if any("A" <= c <= "Z" for c in text) else bn_digits(value)
+
+
 def message_pair(code: str, /, **fmt: object) -> tuple[str, str]:
     """(bn, en) for a code; ``{placeholders}`` are filled from ``fmt``."""
     bn, en = MESSAGES.get(code, MESSAGES["server_error"])
@@ -2802,6 +2818,6 @@ def message_pair(code: str, /, **fmt: object) -> tuple[str, str]:
         }
         fmt = {**names, **fmt}
     if fmt:
-        bn = bn.format(**{k: bn_digits(v) for k, v in fmt.items()})
+        bn = bn.format(**{k: _bn_value(v) for k, v in fmt.items()})
         en = en.format(**fmt)
     return bn, en

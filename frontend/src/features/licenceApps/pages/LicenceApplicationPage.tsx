@@ -112,12 +112,20 @@ export default function LicenceApplicationPage() {
       {(app.state === 'APP_FEE_DUE' || app.state === 'LICENCE_FEE_DUE') && due ? (
         <section className="grid gap-2 rounded-xl border border-warn bg-warn/10 p-4">
           <h2 className="m-0 text-base font-semibold">
-            {app.state === 'LICENCE_FEE_DUE'
-              ? t('apps.app.licenceFeeTitle')
-              : t('apps.app.feeTitle')}
+            {app.state !== 'LICENCE_FEE_DUE'
+              ? t('apps.app.feeTitle')
+              : driving
+                ? t('apps.app.pay')
+                : t('apps.app.licenceFeeTitle')}
           </h2>
           <p className="m-0 text-sm">
-            {app.state === 'LICENCE_FEE_DUE' ? t('apps.app.licenceFeeHelp') : t('apps.app.feeHelp')}
+            {/* a driving application pays two fees in this state, and the learner one comes before
+                any approval (X11, I-43) */}
+            {app.state !== 'LICENCE_FEE_DUE'
+              ? t('apps.app.feeHelp')
+              : driving
+                ? t('apps.app.drivingFeeHelp')
+                : t('apps.app.licenceFeeHelp')}
           </p>
           <p className="m-0" aria-label={t('apps.app.invoice')}>
             {due.invoice_no} · {formatMoney(due.total, lang)}

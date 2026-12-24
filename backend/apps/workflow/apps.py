@@ -34,6 +34,13 @@ class WorkflowConfig(AppConfig):
 
         timeline.register()
 
+        from apps.person import services as person_services
+
+        from . import flags
+
+        # X11 (I-34): a verified NID ends the "NID not verified" flag
+        person_services.register_nid_verified_hook(flags.on_nid_verified)
+
         from . import transitions, typed_vehicles
 
         # a withdrawn or cancelled application frees the numbers of its typed chassis

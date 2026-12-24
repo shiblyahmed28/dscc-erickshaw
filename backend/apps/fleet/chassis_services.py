@@ -15,6 +15,7 @@ from django.core import signing
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from apps.core import audit, pii, settings_store
 from apps.core.enums import AuditAction, FilePurpose
@@ -643,8 +644,9 @@ def set_sale(
         before = {"sold": bool(locked.claim_code_hash or locked.sold_to_nid_hash)}
         if sale_code is not None:
             code = str(sale_code).strip()
-            if code and len(pii.normalise_nid(code)) < 6:
-                raise _err("SALE_CODE_INVALID")
+            shortest = int(settings_store.get_value("CHASSIS_SALE_CODE_MIN_LENGTH"))
+            if code and len(pii.normalise_nid(code)) < shortest:
+                raise _err("SALE_CODE_INVALID", min=shortest)
             locked.claim_code_hash = pii.code_hash(code) if code else None
         if buyer_nid is not None:
             nid = str(buyer_nid).strip()
@@ -742,16 +744,30 @@ def claim(
 
 
 def claim_token(*, user_id: Any, chassis: ChassisMaster) -> str:
-    """Proof that this citizen passed the check for this chassis; the vehicle step needs it."""
-    return signing.dumps({"u": str(user_id), "c": str(chassis.pk)}, salt=CLAIM_SALT)
+    """Proof that this citizen passed the check for this chassis; the vehicle step needs it. It
+    holds for the sale it was given for: a new sale code, or another buyer, ends it."""
+    return signing.dumps(
+        {"u": str(user_id), "c": str(chassis.pk), "s": _sale_mark(chassis)}, salt=CLAIM_SALT
+    )
 
 
-def claim_valid(token: Any, *, user_id: Any, chassis_id: Any) -> bool:
+def _sale_mark(chassis: ChassisMaster) -> str:
+    """The sale as recorded now, keyed: the token can be read by its holder, so it carries
+    nothing of the stored code or NID hashes."""
+    sale = f"{chassis.claim_code_hash or ''}|{chassis.sold_to_nid_hash or ''}"
+    return salted_hmac(CLAIM_SALT, sale, algorithm="sha256").hexdigest()[:32]
+
+
+def claim_valid(token: Any, *, user_id: Any, chassis: ChassisMaster) -> bool:
     try:
         data = signing.loads(str(token or ""), salt=CLAIM_SALT)
     except signing.BadSignature:
         return False
-    return data.get("u") == str(user_id) and data.get("c") == str(chassis_id)
+    return (
+        data.get("u") == str(user_id)
+        and data.get("c") == str(chassis.pk)
+        and hmac.compare_digest(str(data.get("s", "")), _sale_mark(chassis))
+    )
 
 
 def officer_status(chassis: ChassisMaster) -> dict[str, Any]:

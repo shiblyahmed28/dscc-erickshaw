@@ -66,7 +66,7 @@ export default function ChassisDetailPage() {
         subtitle={pickLang(c as unknown as Record<string, unknown>, 'manufacturer_name', lang)}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <ChassisStatusChip status={c.status} />
+            <ChassisStatusChip status={c.status} frozen={c.frozen} />
             <Can perm="chassis.manage">
               <Button variant="outline" onClick={() => setEditing(true)}>
                 {c.locked ? t('chassis.editRemarks') : t('chassis.edit')}

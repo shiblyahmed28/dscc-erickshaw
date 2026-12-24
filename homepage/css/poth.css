@@ -60,11 +60,12 @@ html[data-ui="poth"] {
   --top-ink: #e8e8e4;
   --signal: #ffc629;
   --signal-ink: #16181c;
-  --green: var(--top);
-  --green-ink: var(--top);
+  /* the ink, never the bar: a published bar can be as light as the page behind the links */
+  --green: var(--ink);
+  --green-ink: var(--ink);
   --green-soft: var(--bg);
   --gold-soft: var(--bg);
-  --green-dark: var(--top);
+  --green-dark: var(--ink);
   --gold: var(--signal);
   --font-head: "Anek Bangla", "Noto Sans Bengali", system-ui, sans-serif;
   --font-num: "Archivo", "Noto Sans Bengali", system-ui, sans-serif;
@@ -156,6 +157,9 @@ html[data-ui="poth"] {
   color: var(--top-ink);
 }
 [data-ui="poth"] .svc {
+  color: var(
+    --ink
+  ); /* the cards are light, the opening around them is charcoal */
   border-top-width: 1px;
   border-radius: var(--radius);
   box-shadow: none;
@@ -175,4 +179,7 @@ html[data-ui="poth"] {
 [data-ui="poth"] .step {
   box-shadow: none;
   border-radius: var(--radius);
+}
+[data-ui="poth"] .help h2 {
+  color: inherit; /* the banner is dark (ink) */
 }

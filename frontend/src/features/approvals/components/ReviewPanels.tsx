@@ -274,6 +274,7 @@ export function Documents({ app, canVerify }: { app: ApplicationDetail; canVerif
                     size="sm"
                     variant="outline"
                     className="min-h-11"
+                    disabled={verify.isPending || d.status === 'VERIFIED'}
                     onClick={() => void set(d.id, 'VERIFIED')}
                   >
                     {t('docs.verify')}
@@ -282,6 +283,7 @@ export function Documents({ app, canVerify }: { app: ApplicationDetail; canVerif
                     size="sm"
                     variant="ghost"
                     className="min-h-11"
+                    disabled={verify.isPending || d.status === 'REJECTED'}
                     onClick={() => void set(d.id, 'REJECTED')}
                   >
                     {t('docs.reject')}

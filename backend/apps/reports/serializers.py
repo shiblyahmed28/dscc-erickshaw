@@ -215,6 +215,7 @@ class FixedReportSerializer(s.Serializer[Any]):
     totals = s.DictField()
     filters = s.DictField()
     value_labels = s.DictField(help_text="{code: [bn, en]} of the codes in the rows")
+    column_labels = s.DictField(help_text="{column or total: [bn, en]}, the words of the export")
 
 
 class FixedExportInputSerializer(s.Serializer[Any]):

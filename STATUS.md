@@ -1,29 +1,42 @@
 # STATUS.md — where the project stands
 
-Rewritten 2026-12-24. Earlier detail (completed sub-phases, session log, decisions): [`docs/archive/STATUS-until-2026-12-24.md`](docs/archive/STATUS-until-2026-12-24.md). What is left: [`TODO.md`](TODO.md).
+Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, session log, decisions): [`docs/archive/STATUS-until-2026-12-24.md`](docs/archive/STATUS-until-2026-12-24.md). What is left: [`TODO.md`](TODO.md).
 
 ## Now
 
 | | |
 | --- | --- |
 | Current phase | None open. Revision X (X0–X9) 38/38; X10, X12, X13, X14, X16, X17, X18 and X10.8 done |
-| Last work | 2026-12-24: gap fixes, X10 closed and audited, browser walk by role, document cleanup |
-| Next | **X11** final review (the human switches to Opus) |
-| Git | one branch, `master`; recent commits and the `phase-X10` tags are **not pushed** |
-| `make ci` | code of `dae8271`: every stage passed, not in one run (backend 5249 passed, 31 skipped, 94 %; frontend 1160 and build in a rerun after timeouts) |
+| Last work | 2026-12-25: X11 fixes I-01…I-64 and the Chrome walk of workflows 1–14, 16 and 17 |
+| Next | **X11**, continued: Chrome walk of workflow 15, then the rest listed under "In progress" |
+| Git | one branch, `master`; X11 part 1 is committed and pushed |
+| `make ci` | code of X11 part 1: every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5274 passed, 31 skipped, 93.95 %; frontend 1198; build) |
 | Browser suite | full classic run on the code of `dae8271` (2026-12-24): 115 passed, 1 skipped, 0 failed |
 | Demo server | `https://spectrumbd.net/erickshaw/` runs an older commit |
 | Left out | live SMS checks, X15, the rest of the mobile app, RD1 and RD2 |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. X11 final review.
-2. The human: the X11 decisions (`docs/reports/final-review.md`); deploy and push.
-3. Backend suite on one worker.
+1. X11: finish the Chrome walk (workflow 15).
+2. X11: the missing browser specs, deployment guide leftovers, documents, full browser suite twice, tag `final-reviewed`.
+3. Backend suite on one worker (overnight, last); the human: deploy to the VM.
 
 ## In progress
 
-**X11:** F0 (inventory) done 2026-12-24; F1–F6 not started. Resume from `docs/reports/final-review.md`.
+**X11** (the list and its state: `docs/reports/final-review.md`). Decisions D-01…D-05 are settled.
+
+- **Done:** F0; the code fixes I-01…I-64 with tests; the Chrome walk of workflows 1–14, 16 and 17.
+- **Gate:** every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5274 passed, 31 skipped, 93.95 %; frontend 1198; build). The red test of the first run was a test fault: a counted test NID ending in 0001 is also in application number …-000001 (driving and garage notification tests; both now use a fixed NID).
+- **Left, in this order:**
+  1. Chrome walk: 15 the three looks for workflows 1, 4 and 8 (the contrast gate of the Appearance editor is checked); then I-65 (empty hotline in the assistant's answer).
+  2. Browser specs: services after registration (driver change, owner data change), renewal, the SMS log.
+  3. Tests that the new settings `REJECT_REASON_MIN_CHARS`, `CHASSIS_SALE_CODE_MIN_LENGTH` and `EXPORT_KEPT_HOURS` take effect.
+  4. Deployment leftovers (F6): the missing `.env.prod.example` variables, `package.sh` and `dist/`, the tag-key file, the nginx block, a `DEPLOY.md` section "Upgrading to X11" (`migrate` includes `notify.0009`; `seed_settings`).
+  5. Documents: API, DATABASE, RBAC (three lines still name `verification_officer`), BUSINESS_RULES, SECURITY, MANUALS, ABOUT.
+  6. The full browser suite green twice in a row (`make e2e-style STYLE=classic FULL=1`), then tag `final-reviewed`.
+  7. `make test-be PYTEST_WORKERS=0` (about 6 h), last.
+- **Clean up in the dev database at the end:** disable the test officer `roletest.claude@dscc.local`; delete or switch off the role `x11_walk_driving_desk`; put the E2E officer back as chair of "Model committee c0b976".
+- The browser specs expect the classic look: run a single one with `make e2e-style STYLE=classic FULL=1 SPECS=e2e/<name>.spec.ts`.
 
 ## Temporary setting to change later
 
@@ -43,13 +56,13 @@ Rewritten 2026-12-24. Earlier detail (completed sub-phases, session log, decisio
 | X7 Garage and charging licence | **done (3/3), audited, reviewed (XR-3, Sonnet)** — 30 findings reported, 20 accepted, **all fixed**, nothing deferred; the report is `docs/reports/audit-phase-X7.md` | `phase-X7`, `phase-X7-audited` |
 | X8 Reports and notifications | **done (2/2), audited and reviewed** (XR-4, 2026-12-07; tags `phase-X8`, `phase-X8-audited`; X8.2 ★ independent review done) | X8.1 (the thirteen reports, the filters, the exports and the screen), X8.2 (the real SMS gateway, the OTP at registration and the text next to every e-mail) |
 | X9 Final check and documents | **done (4/4: X9.1, X9.3, X9.4, X9.2)** — tags `phase-X9`, `revision-X`; audited 2026-12-08 (`phase-X9-audited`) | exit check 2026-12-08: `make ci` green (backend 3540 passed, coverage 93.57 %, frontend 831), `make e2e` 69 passed twice |
-| X10 Hardening, demo data, deployment | **in progress (6/7: X10.1–X10.6; tags `x10.3-audited`, `x10.6`)** — X10.1 ★ → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7; prompts `docs/prompts/X10.*.md` | exit check in `X_PLAYBOOK.md` Part D |
+| X10 Hardening, demo data, deployment | **done, audited** — closed 2026-12-24 (the live SMS checks of X10.7 left out) | `phase-X10`, `phase-X10-audited` |
 | X14 Assistant limits (1) ★ | **done (1/1)** — closed 2026-12-13, tag `phase-X14`; independent ★ review and `/audit-phase X14` owed | `docs/prompts/X14-assistant-scope.md` |
 | X12 Three UI styles and the Appearance editor (7; X12.2 and X12.5 ★) | **7/7 done, audited** — closed 2026-12-13, tag `phase-X12`; audited 2026-12-13, tag `phase-X12-audited` (`docs/reports/audit-phase-X12.md`) | `docs/prompts/X12-ui-three-styles.md` |
 | X13 Smart plates and chassis chips (5; X13.1 and X13.2 ★) | **5/5 done, audited** — closed 2026-12-13, tags `phase-X13`, `phase-X13-audited`; built with the simulator, no real chip tested | `docs/prompts/X13-secure-plates-and-chassis-chips.md` |
 | X10.8 (optional) | **done 2026-12-13** — homepage redesign and Homepage management (ADR-X119) | `docs/prompts/X10.8-homepage-redesign.md` |
 | X15 Local AI for officers (optional, 3; X15.2 ★) | **not started** — needs X14 | `docs/prompts/X15-local-ai-officer-assistant.md` |
-| X11 Final review (optional, F0–F6) | **in progress** — F0 done | `docs/prompts/X11-final-review.md` |
+| X11 Final review (optional, F0–F6) | **in progress** — fixes I-01…I-64 done, walk 16 of 17 | `docs/prompts/X11-final-review.md` |
 | **Mobile app (Phase M, citizens and officers)** | **in progress (7/17 built: M0.1–M1.3 audited, M2.1 built, not closed)** — M0–M7; built with Claude Code only; own memory in `mobileapp/STATUS.md` and `mobileapp/TODO.md`; on `master`, one session at a time, taking turns with the web track | `/m-audit M<n>` per phase; order in `docs/prompts/NEXT_ORDER.md` |
 
 Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`…`phase-3`, `phase-R2`…`phase-R5`, `phase-W1`…`phase-W7(-audited)`, `phase-W8-audited`, `pre-X`.
@@ -62,6 +75,7 @@ See `TODO.md` §2 and §4.
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-25 | X11 (part) | code fixes I-01…I-64 with tests; workflows 1–14, 16 and 17 walked in Chrome; the red backend test found and fixed; all gate stages green |
 | 2026-12-24 | Documents | `TODO.md` and `STATUS.md` rewritten, old copies archived, obsolete markdown files removed |
 | 2026-12-24 | Browser walk | menus by role, documents, waiver and licence list; fixed the auditor link, two document texts, stale vehicle page |
 | 2026-12-24 | X10 closed | X10.1 review and phase audit fixed; tags `phase-X10`, `phase-X10-audited` |

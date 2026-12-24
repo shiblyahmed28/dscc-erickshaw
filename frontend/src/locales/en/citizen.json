@@ -15,7 +15,8 @@
     "recent": "My applications",
     "all": "See all",
     "todo": "Your to-do",
-    "todoEmpty": "Nothing is waiting for you."
+    "todoEmpty": "Nothing is waiting for you.",
+    "bills": "Unpaid bills"
   },
   "applications": {
     "title": "My applications",

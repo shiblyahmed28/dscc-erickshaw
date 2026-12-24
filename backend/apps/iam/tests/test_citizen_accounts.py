@@ -193,7 +193,10 @@ def test_only_the_development_settings_read_the_address_limit_from_the_environme
 
 def test_signup_by_email_creates_keycloak_user_with_the_password_and_the_account(api_client, kc):
     resp = _signup(api_client, "New.Citizen@Example.com")
-    assert resp.status_code == 201 and resp.json() == {"login": "new.citizen@example.com"}
+    assert resp.status_code == 201
+    # the account id lets the page notice somebody else's session in this browser (X11)
+    sub = str(User.objects.get(email="new.citizen@example.com").keycloak_sub)
+    assert resp.json() == {"login": "new.citizen@example.com", "account": sub}
     user = User.objects.get(email="new.citizen@example.com")
     assert user.user_type == UserType.CITIZEN and user.keycloak_sub == "kc-1"
     assert not user.has_usable_password() and user.phone == ""
@@ -204,7 +207,10 @@ def test_signup_by_email_creates_keycloak_user_with_the_password_and_the_account
 
 def test_signup_by_mobile_keeps_the_mobile_as_username_and_a_placeholder_email(api_client, kc):
     resp = _signup(api_client, "01712345678")
-    assert resp.status_code == 201 and resp.json() == {"login": "01712345678"}
+    assert resp.status_code == 201
+    # the account id lets the page notice somebody else's session in this browser (X11)
+    sub = str(User.objects.get(phone="+8801712345678").keycloak_sub)
+    assert resp.json() == {"login": "01712345678", "account": sub}
     user = User.objects.get(phone="+8801712345678")
     assert not contact.has_real_email(user.email)
     _, _, kw = kc.call("create_user")

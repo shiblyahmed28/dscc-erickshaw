@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
+import { useLang } from '@/shared/i18n/useLang'
 import { Button } from '@/shared/components/ui/button'
 import { useDeleteBlock, useUpdateBlock } from '../api/homepageApi'
 import type { BlockData, HomeBlock, HomeMedia, Options } from '../types'
@@ -21,13 +22,16 @@ export function BlockCard({
 }) {
   const { t } = useTranslation('homepage')
   const apiError = useApiError()
+  const lang = useLang()
   const update = useUpdateBlock()
   const remove = useDeleteBlock()
   const [open, setOpen] = useState(false)
   const [data, setData] = useState<BlockData>(block.data)
   const changed = JSON.stringify(data) !== JSON.stringify(block.data)
   const summary =
-    str(block.data, 'title_en') || str(block.data, 'heading_en') || str(block.data, 'label_en')
+    [lang, lang === 'bn' ? 'en' : 'bn']
+      .flatMap((l) => ['title', 'heading', 'label'].map((k) => str(block.data, `${k}_${l}`)))
+      .find(Boolean) ?? ''
   return (
     <div className="grid gap-2 px-1">
       <div className="flex flex-wrap items-center gap-2">

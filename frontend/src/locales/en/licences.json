@@ -155,7 +155,8 @@
       "invoice": "Invoice",
       "uploaded": "The file was added.",
       "licenceFeeTitle": "Pay the licence fee",
-      "licenceFeeHelp": "Approved: the licence is issued once the fee is paid."
+      "licenceFeeHelp": "Approved: the licence is issued once the fee is paid.",
+      "drivingFeeHelp": "The next step starts after the fee is paid."
     },
     "review": {
       "applicant": "Applicant",
@@ -183,7 +184,8 @@
       "reasonBn": "Reason (Bangla)",
       "reasonEn": "Reason (English)",
       "done": "Done.",
-      "back": "Back to applications"
+      "back": "Back to applications",
+      "openFile": "Open file"
     },
     "docs": {
       "nid_copy": "NID copy",

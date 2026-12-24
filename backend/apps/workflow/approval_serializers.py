@@ -176,6 +176,7 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
     fitness = s.SerializerMethodField()
     limits = s.SerializerMethodField()
     chassis_review = s.SerializerMethodField()
+    reject_min_chars = s.SerializerMethodField()
 
     class Meta(ApprovalTaskSerializer.Meta):
         fields = [
@@ -188,8 +189,12 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
             "fitness",
             "limits",
             "chassis_review",
+            "reject_min_chars",
         ]
         read_only_fields = fields
+
+    def get_reject_min_chars(self, obj: ApprovalTask) -> int:
+        return approvals.reject_min_chars()
 
     @extend_schema_field(dict)
     def get_chassis_review(self, obj: ApprovalTask) -> Any:

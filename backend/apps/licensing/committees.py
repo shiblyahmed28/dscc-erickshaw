@@ -549,8 +549,9 @@ def decide(
     )
     if not plain_approval and not remarks:
         raise _err("DECISION_REMARKS_REQUIRED")
-    if decision == VoteChoice.REJECT and len(remarks) < approvals.REJECT_MIN_CHARS:
-        raise _err("COMMITTEE_REJECT_REASON", min=approvals.REJECT_MIN_CHARS)
+    shortest = approvals.reject_min_chars()
+    if decision == VoteChoice.REJECT and len(remarks) < shortest:
+        raise _err("COMMITTEE_REJECT_REASON", min=shortest)
     if decision == VoteChoice.APPROVE:
         failed = approvals.gate_failures(app, locked.step)
         if failed:

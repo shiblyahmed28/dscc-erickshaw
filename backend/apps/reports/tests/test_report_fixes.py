@@ -179,7 +179,7 @@ def pending(actor, dataset="APPLICATIONS"):
         definition=definition,
         format="CSV",
         status=ExportStatus.PENDING,
-        expires_at=timezone.now() + services.EXPORT_KEPT_FOR,
+        expires_at=timezone.now() + services.export_kept_for(),
         created_by=actor,
     )
     export.stamp(actor)

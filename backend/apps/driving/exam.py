@@ -217,8 +217,12 @@ def book(
     by the engine's own ``appointment.scheduled`` event.
     """
     from apps.licensing import appointments
+    from apps.licensing.models import AppointmentSlot
 
     assert_can_attempt(app)
+    slot = AppointmentSlot.objects.filter(pk=slot_id).first()
+    if slot is not None and not permit_valid_on(app, slot.date):
+        raise BusinessRuleError.from_code("DL_EXAM_PERMIT_ENDS_BEFORE")
     appointment = appointments.schedule(
         actor=actor,
         application=app,

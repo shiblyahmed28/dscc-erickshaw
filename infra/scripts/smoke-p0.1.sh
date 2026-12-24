@@ -70,9 +70,9 @@ c=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:${MAILPIT_UI_PORT}/a
 
 # 7. nginx
 [ "$(curl -s http://localhost:${CITIZEN_PORT}/healthz)" = "ok" ] && pass "nginx /healthz ok" || fail "nginx /healthz"
-# P0.3 replaced the placeholder page: / redirects to the officer app (frontend itself is checked in smoke-p0.3).
-[ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:${CITIZEN_PORT}/)" = "302 http://localhost:${CITIZEN_PORT}/officer/" ] \
-  && pass "nginx / redirects to /officer/" || fail "nginx / redirects to /officer/"
+# / is the public homepage (H1)
+c=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:${CITIZEN_PORT}/)
+[ "$c" = "200" ] && pass "nginx / serves the homepage" || fail "nginx / serves the homepage (got $c)"
 
 # 8. mail through Mailpit arrives
 tag="smoke-$(date +%s)"

@@ -36,7 +36,7 @@ export default function AcknowledgementPage() {
       <dl className="m-0 grid gap-2 sm:grid-cols-2">
         <div>
           <dt className="text-xs text-muted">{t('done.number')}</dt>
-          <dd className="m-0 text-lg font-semibold">{digits(app.application_no)}</dd>
+          <dd className="m-0 text-lg font-semibold">{app.application_no}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted">{t('detail.type')}</dt>
@@ -57,7 +57,13 @@ export default function AcknowledgementPage() {
         </div>
         <div>
           <dt className="text-xs text-muted">{t('detail.sla')}</dt>
-          <dd className="m-0">{app.sla_due_on ? formatDate(app.sla_due_on, lang) : '—'}</dd>
+          <dd className="m-0">
+            {app.type === 'NEW' || app.type === 'REGULARISE'
+              ? t('done.dueAfterFee')
+              : app.sla_due_on
+                ? formatDate(app.sla_due_on, lang)
+                : '—'}
+          </dd>
         </div>
         <div>
           <dt className="text-xs text-muted">{t('detail.vehicle')}</dt>

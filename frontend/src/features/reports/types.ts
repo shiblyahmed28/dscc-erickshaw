@@ -166,6 +166,8 @@ export type FixedReportCatalogEntry = {
 
 /** X8.1: the run of one pre-built report. */
 export type FixedReportRun = {
+  /** The server's own name of each column and total, for one the screen has no text for (I-42). */
+  column_labels?: Record<string, [string, string]>
   /** The words of the codes in the rows: {code: [bn, en]} (B-042). */
   value_labels?: Record<string, [string, string]>
   key: string

@@ -216,6 +216,17 @@ def test_the_pickers_are_for_the_super_admin_only(root, django_user_model):
     assert makers.status_code == 200 and [m["code"] for m in makers.json()] == ["ACME"]
     found = api(root).get("/api/v1/iam/act-as/citizens/", {"q": "rahim"}).json()
     assert [r["id"] for r in found] == [str(citizen.pk)]
+    assert found[0]["contact"] == "rahim@example.com"
+    # an account made with a mobile only shows the mobile, not its made-up address (X11, I-61)
+    django_user_model.objects.create_user(
+        "m8801712345678@mobile.dscc.invalid",
+        "pw-12345-test",
+        user_type="CITIZEN",
+        full_name_en="Karim",
+        phone="+8801712345678",
+    )
+    found = api(root).get("/api/v1/iam/act-as/citizens/", {"q": "karim"}).json()
+    assert [r["contact"] for r in found] == ["+8801712345678"]
     for path in ("manufacturers/", "citizens/"):
         assert api(admin).get("/api/v1/iam/act-as/" + path).status_code == 403
         assert api(citizen).get("/api/v1/iam/act-as/" + path).status_code == 403
@@ -245,6 +256,12 @@ def test_the_super_admin_signs_in_on_the_citizen_portal_and_acts_as_a_citizen(
     )
     assert as_citizen.status_code == 200 and as_citizen.json()["email"] == "citizen@example.com"
     assert AuditLog.objects.filter(entity="iam.act_as_citizen", actor_user=root).exists()
+    # the citizen endpoints of the modules too: the driving and garage forms need them (X11, I-41)
+    for path in ("/api/v1/driving/citizen/options/", "/api/v1/garage/citizen/options/"):
+        assert auth_client(token).get(path).status_code == 403
+        assert (
+            auth_client(token, HTTP_X_ACT_AS_CITIZEN=str(citizen.pk)).get(path).status_code == 200
+        )
     # an unknown, malformed or staff target is refused
     for wanted in ("not-a-uuid", "00000000-0000-0000-0000-000000000000", str(root.pk)):
         bad = auth_client(token, HTTP_X_ACT_AS_CITIZEN=wanted).get("/api/v1/citizen/me/")

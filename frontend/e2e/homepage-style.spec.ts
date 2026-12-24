@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { CITIZEN_URL } from './helpers'
 
 // X12.6: the public homepage in each of the three styles. `?ui=` picks the style for this tab
@@ -20,7 +20,7 @@ interface Probe {
 
 /** What a token resolves to as a colour on this page (a probe element, so it is the same
  * `rgb(...)` text the browser gives for a computed colour). */
-async function tokenColour(page: import('@playwright/test').Page, token: string) {
+async function tokenColour(page: Page, token: string) {
   return page.evaluate((name) => {
     const g = globalThis as unknown as { document: Probe } & Probe
     const el = g.document.createElement('i')
@@ -33,7 +33,7 @@ async function tokenColour(page: import('@playwright/test').Page, token: string)
 }
 
 /** WCAG contrast of the first menu link's text against the menu bar, whatever look is published. */
-async function menuContrast(page: import('@playwright/test').Page) {
+async function menuContrast(page: Page) {
   return page.evaluate(() => {
     const g = globalThis as unknown as {
       document: { querySelector(s: string): unknown }
@@ -51,6 +51,56 @@ async function menuContrast(page: import('@playwright/test').Page) {
     const link = g.getComputedStyle(g.document.querySelector('nav.main a'))
     const [hi, lo] = [lum(bar.backgroundColor), lum(link.color)].sort((a, b) => b - a)
     return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05)
+  })
+}
+
+/** The texts and links of the page whose WCAG contrast is under 4.5 (3 for large). */
+async function unreadable(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    interface El {
+      parentElement: El | null
+      textContent: string | null
+      offsetParent: unknown
+    }
+    interface Style {
+      backgroundColor: string
+      backgroundImage: string
+      color: string
+      fontSize: string
+    }
+    const g = globalThis as unknown as {
+      document: { querySelectorAll(s: string): Iterable<El> }
+      getComputedStyle(el: El): Style
+    }
+    const parts = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number)
+    const lum = (c: string) => {
+      const [r, gr, b] = parts(c)
+        .slice(0, 3)
+        .map((v) => {
+          const s = v / 255
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+        }) as [number, number, number]
+      return 0.2126 * r + 0.7152 * gr + 0.0722 * b
+    }
+    const behind = (el: El | null): string => {
+      for (let e = el; e; e = e.parentElement) {
+        const bg = g.getComputedStyle(e).backgroundColor
+        if ((parts(bg)[3] ?? 1) === 1) return bg
+      }
+      return 'rgb(255, 255, 255)'
+    }
+    const bad: string[] = []
+    for (const el of g.document.querySelectorAll(
+      'main :is(h1, h2, h3, a, b, p, small, label, li, button), footer.site a',
+    )) {
+      if (!el.offsetParent || !el.textContent?.trim()) continue
+      const style = g.getComputedStyle(el)
+      const [hi, lo] = [lum(style.color), lum(behind(el))].sort((a, b) => b - a) as [number, number]
+      const ratio = (hi + 0.05) / (lo + 0.05)
+      if (ratio < (parseFloat(style.fontSize) >= 24 ? 3 : 4.5))
+        bad.push(`${el.textContent.trim().slice(0, 30)}: ${ratio.toFixed(1)}`)
+    }
+    return bad
   })
 }
 
@@ -97,6 +147,9 @@ for (const ui of STYLES) {
     )
     if (ui === 'nothi') expect(hero).toBe(await tokenColour(page, '--surface'))
     if (ui === 'poth') expect(hero).toBe(await tokenColour(page, '--top'))
+    // every heading, card title and link text can be read on what is behind it (X11: the card
+    // titles were light grey on white and the help banner's heading black on black)
+    expect(await unreadable(page)).toEqual([])
     // and the bars stay readable under it (the published nothi bar is paper, not ink)
     if (ui !== 'classic') expect(await menuContrast(page)).toBeGreaterThanOrEqual(4.5)
   })

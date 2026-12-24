@@ -234,7 +234,7 @@ export default function CitizenAccountPage() {
         </p>
       ) : null}
       <Tabs defaultValue="identity">
-        <TabsList>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="identity">{t('citizenAccounts.tabs.identity')}</TabsTrigger>
           <TabsTrigger value="applications">{t('citizenAccounts.tabs.applications')}</TabsTrigger>
           <TabsTrigger value="assets">{t('citizenAccounts.tabs.assets')}</TabsTrigger>

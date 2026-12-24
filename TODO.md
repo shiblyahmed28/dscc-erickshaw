@@ -3,20 +3,26 @@
 Rewritten 2026-12-24. Everything finished, with its notes, gaps, bugs and manual-test steps, is in [`docs/archive/TODO-until-2026-12-24.md`](docs/archive/TODO-until-2026-12-24.md) (older still: [`TODO-before-X.md`](docs/archive/TODO-before-X.md)).
 Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
-**Current sub-phase:** **X11** final review (Opus), F0 done.
+**Current sub-phase:** **X11** final review, in progress: what is left, in order, is in `STATUS.md` "In progress".
 
 **Left out by the human (2026-12-24):** live SMS checks (X10.7), X15 (local AI assistant), the rest of the mobile app, RD1 and RD2 (ride server pages and ride app).
 
 ## 1. Next
 
-- [~] **X11** final review, blocks F0–F6 (`docs/prompts/X11-final-review.md`). F0 done: the inventory and its state are in [`docs/reports/final-review.md`](docs/reports/final-review.md).
+- [~] **X11** final review, blocks F0–F6 (`docs/prompts/X11-final-review.md`). The inventory and its state are in [`docs/reports/final-review.md`](docs/reports/final-review.md).
+  - [x] F0 inventory; the human's decisions D-01…D-05
+  - [x] Code fixes I-01…I-64, each with a test: committed, all gate stages green (I-65 is open)
+  - [~] Walk of all workflows in Chrome: all done except 15 (the three looks, Appearance editor)
+  - [ ] Browser specs: services after registration, renewal, SMS log
+  - [ ] Tests for the three new settings; F6 deployment leftovers; documents
+  - [ ] Full browser suite green twice in a row; tag `final-reviewed`
 - [ ] Backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h): order-independence is not proven; parallel runs pass.
 
 ## 2. Needs the human
 
-- [ ] **Rule:** the vehicle page can link a garage of another zone without moving the operating zone (Rule 9(2)): refuse it (recommended), or move the zone.
+- [x] **Rule:** linking a garage of another zone on the vehicle page stays as it is (the human, 2026-12-24).
 - [ ] Deploy `master` to the VM (`DEPLOY.md`); then on the server: `make migrate`, `seed_roles --add-missing`, `seed_templates`, `seed_settings`, `manage.py remake_pdfs`; run the X12–X17 manual tests there.
-- [ ] Push `master` and the tags (nothing has been pushed since the gap work).
+- [~] Push `master` and the tags: pushed up to X11 part 1; the tag `final-reviewed` follows at the end of X11.
 - [ ] By hand: scan a QR with a phone, the home page's read-aloud button, a printout on paper (also `docs/test/HUMAN_CHECKLIST.md`).
 - [ ] **Before go-live:** switch off the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`, ON in the dev database, ADR-X93; the production settings ignore it).
 - [ ] Before go-live: load the area (mahalla) list; a fresh installation has none. Imported areas also need Bangla names.
@@ -48,6 +54,12 @@ None of these blocks the checks. Items from earlier audits were **not all re-che
 
 **System test (X18)**
 - [ ] Not every exit criterion was met: `docs/test/REPORT.md` §9.
+
+**Found in the X11 walk, small, not fixed**
+- [ ] Two near-identical chassis search fields in the counter's vehicle step; ending a committee seat has no confirmation; the NID-verified buttons stay after use.
+- [ ] Latin digits in form summaries, report list numbers and attempt numbers on Bangla pages.
+- [ ] The driving licence status reads "licence fee due" at the learner fee; finished service requests read "collected"; the "chassis registrations" report takes about 3 s for 1,041 rows.
+- [ ] The chat bubble covers the edge of the wizard's save button; the "no permission" page a super admin sees when acting as a locked citizen could say why.
 
 ## 4. Open questions for DSCC
 

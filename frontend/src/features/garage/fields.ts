@@ -8,6 +8,8 @@ export interface FieldDef {
   name: string
   kind: FieldKind
   optional?: boolean
+  /** Optional until this tick is on: the server then asks for it. */
+  requiredWith?: string
   /** The choices of a ``select`` field: the values the server accepts. */
   choices?: string[]
 }
@@ -45,8 +47,8 @@ export const CHARGING_FIELDS: FieldDef[] = [
   { name: 'charger_power_kw', kind: 'decimal' },
   { name: 'charger_type', kind: 'select' },
   { name: 'has_electricity_connection', kind: 'check' },
-  { name: 'electricity_meter_no', kind: 'text', optional: true },
-  { name: 'electricity_provider', kind: 'text', optional: true },
+  { name: 'electricity_meter_no', kind: 'text', requiredWith: 'has_electricity_connection' },
+  { name: 'electricity_provider', kind: 'text', requiredWith: 'has_electricity_connection' },
   { name: 'uses_solar', kind: 'check' },
   { name: 'has_net_metering', kind: 'check' },
   { name: 'government_approval_no', kind: 'text', optional: true },

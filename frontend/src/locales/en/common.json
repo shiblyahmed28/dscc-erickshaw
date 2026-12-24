@@ -141,7 +141,6 @@
     "status": "Status",
     "fine": "Fine",
     "filed": "Filed",
-    "count": "{{n}} cases",
     "loadFailed": "Failed to load cases",
     "subjects": {
       "VEHICLE": "Vehicle",
@@ -217,6 +216,8 @@
       "removePhoto": "Remove",
       "total": "Total to pay",
       "submit": "File the case",
+      "duplicateTitle": "A case already exists",
+      "duplicateConfirm": "Separate incident, file it",
       "done": "Filed",
       "openCase": "Open case"
     },
@@ -392,7 +393,10 @@
       "watch_events": "Watch events",
       "watch_open": "Open events",
       "watch_cases": "Cases opened",
-      "watch_dismissed": "Dismissed events"
+      "watch_dismissed": "Dismissed events",
+      "motor_no": "Motor no.",
+      "manufacturer_text": "Manufacturer (typed)",
+      "decision": "Approver's decision"
     },
     "created": "Created",
     "shared": "Shared",
@@ -525,7 +529,9 @@
       "unpaid": "Unpaid",
       "garages": "Garages",
       "charging_points": "Charging points",
-      "transactions": "Transactions"
+      "transactions": "Transactions",
+      "undecided": "Undecided",
+      "added_to_master": "Added to master"
     },
     "statusOptions": {
       "ACTIVE": "Active",

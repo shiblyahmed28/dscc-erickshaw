@@ -141,7 +141,6 @@
     "status": "অবস্থা",
     "fine": "জরিমানা",
     "filed": "দাখিল",
-    "count": "{{n}}টি মামলা",
     "loadFailed": "মামলা লোড করতে ব্যর্থ হয়েছে",
     "subjects": {
       "VEHICLE": "যানবাহন",
@@ -217,6 +216,8 @@
       "removePhoto": "সরান",
       "total": "মোট পরিশোধযোগ্য",
       "submit": "মামলা দায়ের করুন",
+      "duplicateTitle": "আগেই মামলা আছে",
+      "duplicateConfirm": "আলাদা ঘটনা, মামলা দিন",
       "done": "দায়ের করা হয়েছে",
       "openCase": "মামলা খুলুন"
     },
@@ -392,7 +393,10 @@
       "watch_events": "নজরদারির ঘটনা",
       "watch_open": "খোলা ঘটনা",
       "watch_cases": "মামলা খোলা হয়েছে",
-      "watch_dismissed": "বাদ দেওয়া ঘটনা"
+      "watch_dismissed": "বাদ দেওয়া ঘটনা",
+      "motor_no": "মোটর নম্বর",
+      "manufacturer_text": "লেখা প্রস্তুতকারক",
+      "decision": "অনুমোদনকারীর সিদ্ধান্ত"
     },
     "created": "তৈরি করা হয়েছে",
     "shared": "শেয়ার করা হয়েছে",
@@ -525,7 +529,9 @@
       "unpaid": "অপরিশোধিত",
       "garages": "গ্যারেজ",
       "charging_points": "চার্জিং পয়েন্ট",
-      "transactions": "লেনদেন সংখ্যা"
+      "transactions": "লেনদেন সংখ্যা",
+      "undecided": "সিদ্ধান্ত বাকি",
+      "added_to_master": "তালিকায় যোগ হয়েছে"
     },
     "statusOptions": {
       "ACTIVE": "চালু",

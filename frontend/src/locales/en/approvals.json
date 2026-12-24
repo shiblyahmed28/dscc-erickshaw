@@ -357,5 +357,13 @@
     "age_other": "{{n}} days",
     "stepChip": "Step {{n}}",
     "clear": "Clear"
+  },
+  "questions": {
+    "title": "Questions to the applicant and the answers",
+    "waiting": "Waiting for the answer",
+    "file": "Attached file {{n}}",
+    "counterAnswer": "The answer the applicant gave at the counter",
+    "save": "Record the answer",
+    "saved": "Answer recorded"
   }
 }

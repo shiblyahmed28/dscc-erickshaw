@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 
 export type RefundStatus = 'REQUESTED' | 'APPROVED' | 'DENIED' | 'PAID_OUT'
@@ -65,11 +65,14 @@ export interface CounterDay {
   note: string
 }
 
-export function useRefunds(status = '') {
+export function useRefunds(status = '', page = 1) {
   return useQuery({
-    queryKey: ['finance', 'refunds', status],
+    queryKey: ['finance', 'refunds', status, page],
     queryFn: () =>
-      apiFetch<{ results: Refund[] }>(`/finance/refunds/${status ? `?status=${status}` : ''}`),
+      apiFetch<{ count: number; results: Refund[] }>(
+        `/finance/refunds/?page=${page}${status ? `&status=${status}` : ''}`,
+      ),
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -113,10 +116,12 @@ export function usePayoutRefund() {
   })
 }
 
-export function useBatches() {
+export function useBatches(page = 1) {
   return useQuery({
-    queryKey: ['finance', 'recon'],
-    queryFn: () => apiFetch<{ results: ReconBatch[] }>('/finance/reconciliations/'),
+    queryKey: ['finance', 'recon', 'list', page],
+    queryFn: () =>
+      apiFetch<{ count: number; results: ReconBatch[] }>(`/finance/reconciliations/?page=${page}`),
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -164,7 +169,8 @@ export function useMyDay() {
 export function useDays(status = 'CLOSED', enabled = true) {
   return useQuery({
     queryKey: ['finance', 'day', 'list', status],
-    queryFn: () => apiFetch<{ results: CounterDay[] }>(`/finance/counter-days/?status=${status}`),
+    queryFn: () =>
+      apiFetch<{ results: CounterDay[] }>(`/finance/counter-days/?status=${status}&page_size=100`),
     retry: false,
     enabled,
   })

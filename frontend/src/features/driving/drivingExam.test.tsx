@@ -52,6 +52,8 @@ const LIST = {
 
 const SLOT = {
   id: 's1',
+  place_name_bn: 'ধানমন্ডি পরীক্ষা কেন্দ্র',
+  place_name_en: 'Dhanmondi exam centre',
   date: '2026-12-10',
   start_time: '10:00:00',
   end_time: '11:00:00',
@@ -161,6 +163,12 @@ describe('the driving exam (X6.2)', () => {
     )
     await user.click(await screen.findByRole('button', { name: drv.exam.open }))
     await user.click(await screen.findByRole('button', { name: drv.exam.book }))
+    // which centre, and Bangla digits: two slots at one time must differ on the screen (X11, I-44)
+    expect(
+      await screen.findByRole('option', {
+        name: '১০ ডিসেম্বর ২০২৬ ১০:০০ · ধানমন্ডি পরীক্ষা কেন্দ্র · ০/৫',
+      }),
+    ).toBeInTheDocument()
     await user.selectOptions(await screen.findByLabelText(drv.exam.slot), 's1')
     await user.click(screen.getByRole('button', { name: drv.exam.confirmBooking }))
     await waitFor(() =>

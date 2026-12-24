@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import { listAll } from '@/shared/api/listAll'
 import type { components } from '@/shared/api/schema'
+import { refreshLicenceWork } from '@/features/licenceApps/api/refresh'
 
 type S = components['schemas']
 export type ChecklistKind = S['ChecklistKindEnum']
@@ -74,7 +75,7 @@ export function useStartRun() {
   return useMutation({
     mutationFn: (body: { application: string; kind: ChecklistKind }) =>
       apiFetch<ChecklistRunDetail>(`${ROOT}/checklist-runs/`, { method: 'POST', body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['checklists'] }),
+    onSuccess: () => refreshLicenceWork(qc),
   })
 }
 
@@ -82,7 +83,7 @@ export type AnswerBody = Omit<Answer, 'passed' | 'points'> & { item: string }
 
 export function useRunActions(id: string) {
   const qc = useQueryClient()
-  const done = () => qc.invalidateQueries({ queryKey: ['checklists'] })
+  const done = () => refreshLicenceWork(qc)
   return {
     save: useMutation({
       mutationFn: (answers: AnswerBody[]) =>

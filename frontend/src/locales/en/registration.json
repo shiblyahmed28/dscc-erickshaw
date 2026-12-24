@@ -97,8 +97,10 @@
     "reason": {
       "PLATE_NOT_ACTIVE": "The registration is not active.",
       "PLATE_UNPAID_INVOICES": "Unpaid invoices of this year: {{invoices}}.",
-      "PLATE_FEE_REQUIRED": "The plate print fee is not paid yet.",
-      "PLATE_UNPAID_FINE": "A traffic fine of the vehicle is unpaid, so it cannot be printed."
+      "PLATE_FEE_REQUIRED": "To print the plate again, the print fee must be paid first.",
+      "PLATE_UNPAID_FINE": "A traffic fine of the vehicle is unpaid, so it cannot be printed.",
+      "PLATE_NO_QR": "There is no live QR code. Re-issue the QR first.",
+      "PLATE_NO_SIGNATORY": "No plate signatory is set. An administrator chooses one in Settings."
     },
     "download": "Plate PDF"
   },
@@ -112,8 +114,9 @@
     "reason": {
       "CARD_NOT_ACTIVE": "The registration is not active.",
       "CARD_UNPAID_INVOICES": "Unpaid invoices of this year: {{invoices}}.",
-      "CARD_FEE_REQUIRED": "The card print fee is not paid yet.",
-      "CARD_UNPAID_FINE": "A traffic fine of the vehicle is unpaid, so it cannot be printed."
+      "CARD_FEE_REQUIRED": "To print the card again, the print fee must be paid first.",
+      "CARD_UNPAID_FINE": "A traffic fine of the vehicle is unpaid, so it cannot be printed.",
+      "CARD_NO_SIGNATORY": "No card signatory is set. An administrator chooses one in Settings."
     },
     "noPhoto": "The owner's photo is missing or cannot be read, so the card cannot be printed. Upload a new photo.",
     "uploadPhoto": "Upload owner photo",

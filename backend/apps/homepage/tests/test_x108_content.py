@@ -224,3 +224,19 @@ def test_the_preview_token_is_signed_and_expires(admin, monkeypatch):
     assert services.check_preview("") is False
     monkeypatch.setattr(services, "PREVIEW_MAX_AGE", -1)
     assert services.check_preview(token) is False
+
+
+def test_the_registration_steps_are_in_the_order_the_system_follows():
+    """X11, I-64: submit → fitness fee → inspection → registration fee → DSCC's check →
+    decision → handover (REVISION_W); the page told citizens another order."""
+    import json
+    from pathlib import Path
+
+    from apps.homepage import seed
+
+    pages = json.loads((Path(seed.__file__).parent / "seed_content.json").read_text("utf-8"))
+    page = next(p for p in pages["pages"] if p["slug"] == "erickshaw")
+    items = next(b for b in page["blocks"] if b["type"] == "STEPS")["data"]["items"]
+    fees = [i["fee_code"] or "+".join(i["fee_codes"]) for i in items]
+    assert [i["actor"] for i in items[3:]] == ["you", "police", "you", "dscc", "dscc", "you"]
+    assert fees[3:] == ["FITNESS", "", "REG_2P+REG_4P", "", "", ""]

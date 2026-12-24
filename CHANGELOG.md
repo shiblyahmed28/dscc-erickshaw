@@ -5,6 +5,21 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [X11, part 1] 2026-12-25
+
+The final review, in progress. Every finding with its fix and test: `docs/reports/final-review.md` (I-01…I-64).
+
+- **Decided by the human:** a garage of another zone stays allowed on the vehicle page; the same offence for one incident warns and must be confirmed; new features and design gaps are deferred.
+- **Fixed, among others:** the operating zone follows the garage's ward when the applicant has no structured address; lists refresh after an inspection booking, checklist, committee or exam action; the approval SMS no longer gives a wrong next step (data migration `notify.0009`); the legal deadline is shown as due date; a frozen chassis no longer reads "available".
+- **Acting as a citizen:** the home page no longer offers to add a mobile number to the admin's own account, and names the citizen.
+- **Citizen account page:** words instead of codes, the history as named actions with a field-by-field change.
+- **Public homepage:** the registration steps are in the real order (an existing site keeps its text: correct it in the homepage editor); the editor shows Bangla titles on a Bangla screen.
+- **Everywhere:** a confirmation dialog forgets a cancelled reason; the citizen home shows an error, not an empty profile, when the account cannot be read.
+- **Manual tests:** workflows 1–14, 16 and 17 walked in Chrome.
+- **Checks:** every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5274 passed, 31 skipped, 93.95 %; frontend 1198; build).
+- **Test fault fixed:** two notification privacy tests failed when they ran first on a worker (a counted NID ending in 0001 is also in application number …-000001); they use a fixed NID and check the full number too.
+- **Gaps:** workflow 15, three browser specs, deployment leftovers and the documents: `STATUS.md` "In progress".
+
 ## [Missing tests] 2026-12-24
 
 - **Added browser specs:** the counter set-password link, then sign-in by the 01… number, and the link refused a second time (`counter-account`); a QR scanned while signed out opens the vehicle after sign-in (`qr-sign-in`); the registration fee, like the fitness fee, paid from the application screen (`counter-payments`); a company's chassis submitted, verified, approved and sold, then found by the citizen only with the right sale code (`manufacturer`).

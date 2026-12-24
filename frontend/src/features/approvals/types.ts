@@ -91,6 +91,8 @@ export interface ApprovalTaskDetail extends ApprovalTask {
   fitness: FitnessSummary | null
   limits: TaskLimits | null
   chassis_review: ChassisReview | null
+  /** The shortest reason a rejection may carry (a DSCC setting). */
+  reject_min_chars: number
 }
 
 /** Per-NID limit and zone quota on a NEW/REGULARISE task (docs/BUSINESS_RULES.md §6). */
@@ -172,6 +174,7 @@ export interface WorkflowProgress {
     asked_at: string
     answer: string
     answered_at: string | null
+    answer_files: string[]
   }>
   restart_step_no: number | null
 }

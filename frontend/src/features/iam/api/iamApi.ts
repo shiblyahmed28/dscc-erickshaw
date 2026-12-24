@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
+import { listAll } from '@/shared/api/listAll'
 import type {
   Assignment,
   LoginEvent,
@@ -36,6 +37,14 @@ export function useUsers(filters: UserFilters, page: number) {
     queryFn: () =>
       apiFetch<Paginated<UserRow>>(`/iam/users/?${qs({ ...filters, page, page_size: PAGE_SIZE })}`),
     placeholderData: keepPreviousData,
+  })
+}
+
+/** Every active staff account, for a pick list: a page at a time would hide the later ones. */
+export function useActiveStaff() {
+  return useQuery({
+    queryKey: ['iam', 'users', 'activeStaff'],
+    queryFn: () => listAll<UserRow>('/iam/users/', new URLSearchParams({ is_active: 'true' })),
   })
 }
 

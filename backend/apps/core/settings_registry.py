@@ -414,6 +414,19 @@ _DEFS: list[SettingDef] = [
         item="int",
     ),
     _d(
+        "REJECT_REASON_MIN_CHARS",
+        "DSCC",
+        _DSCC_REG,
+        INT,
+        20,
+        "প্রত্যাখ্যানের কারণের সর্বনিম্ন দৈর্ঘ্য (অক্ষর)",
+        "Shortest reason for a rejection (characters)",
+        "আবেদন বা কমিটির সিদ্ধান্তে প্রত্যাখ্যানের কারণ এর চেয়ে ছোট হলে গ্রহণ করা হয় না।",
+        "A shorter reason is refused when an officer or a committee rejects an application.",
+        minimum=1,
+        maximum=500,
+    ),
+    _d(
         "INPUT_LANGUAGE",
         "DSCC",
         _DSCC_REG,
@@ -573,6 +586,19 @@ _DEFS: list[SettingDef] = [
         "বিক্রয় কোডের দৈর্ঘ্য",
         "Length of a chassis sale code",
         minimum=8,
+        maximum=20,
+    ),
+    _d(
+        "CHASSIS_SALE_CODE_MIN_LENGTH",
+        "DSCC",
+        _DSCC_CHASSIS,
+        INT,
+        6,
+        "হাতে লেখা বিক্রয় কোডের সর্বনিম্ন দৈর্ঘ্য",
+        "Shortest sale code typed by hand",
+        "কর্মকর্তা নিজে কোড লিখলে এর চেয়ে ছোট কোড গ্রহণ করা হয় না।",
+        "A sale code an officer types may not be shorter than this.",
+        minimum=6,
         maximum=20,
     ),
     _d(
@@ -1469,6 +1495,19 @@ _DEFS: list[SettingDef] = [
         minimum=1,
         maximum=3650,
     ),
+    _d(
+        "ENF_DUPLICATE_WINDOW_MINUTES",
+        "POLICE",
+        "enforcement",
+        INT,
+        60,
+        "একই ঘটনার মামলা সতর্কতার সময় (মিনিট)",
+        "Same-incident warning window (minutes)",
+        "একই যানবাহন, চালক বা মালিকের বিরুদ্ধে একই অপরাধে এত মিনিটের ব্যবধানে আরেকটি মামলা থাকলে কর্মকর্তাকে সতর্ক করা হয় এবং নিশ্চিত করতে হয়। শূন্য দিলে সতর্কতা বন্ধ।",  # noqa: E501
+        "When the same offence against the same vehicle, driver or owner already has a case within this many minutes, the officer is warned and must confirm. 0 turns the warning off.",  # noqa: E501
+        minimum=0,
+        maximum=1440,
+    ),
     # ---- X4.1 (ADR-X37): who pays, when a fine falls due, and what an unpaid fine blocks
     _d(
         "ENF_DRIVER_PAYS_WHEN_IDENTIFIED",
@@ -1688,6 +1727,19 @@ _DEFS: list[SettingDef] = [
         "SMS sender name (masked)",
         help_bn="ফোনে যে নামে বার্তা দেখা যায়; প্রদানকারীর অনুমোদিত নাম হতে হবে। খালি হলে শহরের কোড ব্যবহার হয়।",
         help_en="The name shown on the phone; it must be approved by the provider. Empty: the city code is used.",  # noqa: E501
+    ),
+    _d(
+        "EXPORT_KEPT_HOURS",
+        "SYSTEM",
+        "system",
+        INT,
+        24,
+        "রিপোর্টের ফাইল রাখার সময় (ঘণ্টা)",
+        "Report files kept for (hours)",
+        "এই সময়ের পর তৈরি করা রিপোর্টের ফাইল আর নামানো যায় না।",
+        "A report file cannot be downloaded after this time; make it again.",
+        minimum=1,
+        maximum=168,
     ),
     _d(
         "AUDIT_RETENTION_YEARS",

@@ -140,6 +140,24 @@ describe('FixedReportPage', () => {
     expect(screen.queryByText('BKASH')).toBeNull()
   })
 
+  it('names a column and a total it has no text for with the words the server sends (I-42)', async () => {
+    mocks.apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.startsWith('/reports/fixed/reports/revenue-summary/')
+          ? {
+              ...RUN,
+              columns: [...RUN.columns, 'brand_new'],
+              totals: { ...RUN.totals, newest: 3 },
+              column_labels: { brand_new: ['নতুন কলাম', 'New'], newest: ['নতুন মোট', 'Newest'] },
+            }
+          : CATALOG,
+      ),
+    )
+    renderReport()
+    expect(await screen.findByText('নতুন কলাম')).toBeInTheDocument()
+    expect(screen.getByText('নতুন মোট')).toBeInTheDocument()
+  })
+
   it("labels the columns with the report's own labels", async () => {
     renderReport()
     expect(await screen.findByText(common.reports.columnLabels.breakdown)).toBeInTheDocument()

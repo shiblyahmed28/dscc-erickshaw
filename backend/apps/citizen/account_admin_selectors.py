@@ -167,6 +167,8 @@ def application_row(app: Application, user: User) -> dict[str, Any]:
         "type": app.type,
         "state": app.state,
         "current_step": task.step.code if task is not None and task.step_id else "",
+        "current_step_bn": task.step.name_bn if task is not None and task.step_id else "",
+        "current_step_en": task.step.name_en if task is not None and task.step_id else "",
         "created_at": app.created_at,
         "submitted_at": app.submitted_at,
         "created_by": "CITIZEN" if made_by_account else "COUNTER",

@@ -10,7 +10,7 @@ import { uploadFile, type UploadedFile } from './upload'
 import {
   acceptFor,
   checkFile,
-  MAX_UPLOAD_MB,
+  maxKbFor,
   shortHash,
   type FilePurpose,
   type FileProblem,
@@ -45,6 +45,11 @@ export function FileUpload({ purpose, onUploaded, disabled, className, endpoint 
   const [state, setState] = useState<State>({ kind: 'idle' })
   const [dragging, setDragging] = useState(false)
   const busy = state.kind === 'uploading'
+  const kb = maxKbFor(purpose)
+  const max =
+    kb < 1024
+      ? t('size.kb', { n: formatNumber(kb, lang) })
+      : t('size.mb', { n: formatNumber(kb / 1024, lang) })
 
   const start = async (file: File) => {
     const problem = checkFile(file, purpose)
@@ -100,7 +105,7 @@ export function FileUpload({ purpose, onUploaded, disabled, className, endpoint 
         <span className="text-[12.5px] text-muted">
           {t('upload.hint', {
             types: acceptFor(purpose).replaceAll('.', '').replaceAll(',', ', ').toUpperCase(),
-            max: formatNumber(MAX_UPLOAD_MB, lang),
+            max,
           })}
         </span>
         <input
@@ -119,7 +124,7 @@ export function FileUpload({ purpose, onUploaded, disabled, className, endpoint 
 
       {state.kind === 'rejected' ? (
         <p role="alert" className="m-0 text-sm text-bad">
-          {t(`problem.${state.problem}`, { max: formatNumber(MAX_UPLOAD_MB, lang) })}
+          {t(`problem.${state.problem}`, { max })}
         </p>
       ) : null}
 

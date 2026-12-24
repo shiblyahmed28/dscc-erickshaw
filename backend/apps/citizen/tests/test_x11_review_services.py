@@ -54,3 +54,29 @@ def test_m4_removing_a_driver_does_not_tell_whether_a_person_exists(issued, owne
 def test_m4_a_bad_shift_is_still_explained_before_any_lookup(issued, owner_login):
     r = ask(api(owner_login), issued, {"action": "ADD", "driver_nid": fake_nid(), "shift": "NOON"})
     assert r.json()["code"] == "DRIVER_CHANGE_INVALID_SHIFT"
+
+
+def test_a_taken_shift_on_the_own_vehicle_is_explained_for_any_nid(issued, owner_login):
+    """X11 (I-40): the owner reads that the shift is taken; the answer is the same for a known
+    and an unknown NID, so it says nothing about the person."""
+    from apps.core import pii
+
+    client = api(owner_login)
+    taken = issued["reg"].vehicle.assignments.first()
+    known = pii.plain_nid(a_driver(issued))
+    answers = [
+        ask(client, issued, {"action": "ADD", "driver_nid": nid, "shift": taken.shift}).json()
+        for nid in (known, fake_nid())
+    ]
+    assert answers[0]["code"] == "ASSIGNMENT_VEHICLE_SHIFT_TAKEN", answers[0]
+    assert answers[0]["message_bn"] == answers[1]["message_bn"]
+
+
+def test_an_open_driver_change_is_explained(issued, owner_login):
+    from apps.core import pii
+
+    free_the_vehicle(issued)
+    client = api(owner_login)
+    body = {"action": "ADD", "driver_nid": pii.plain_nid(a_driver(issued)), "shift": "DAY"}
+    assert ask(client, issued, body).status_code == 201
+    assert ask(client, issued, body).json()["code"] == "REQUEST_OPEN_EXISTS"

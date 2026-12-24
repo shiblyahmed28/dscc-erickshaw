@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { selectClass } from '@/features/iam/components/fields'
+import { selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
@@ -9,6 +9,7 @@ import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { Pager } from '@/shared/components/Pager'
 import { Button } from '@/shared/components/ui/button'
 import { uploadFile } from '@/shared/files/upload'
 import {
@@ -221,7 +222,9 @@ function Row({ c, onEdit }: { c: PortalChassis; onEdit: (c: PortalChassis) => vo
 export default function ManufacturerChassisPage() {
   const { t } = useTranslation('manufacturer')
   const [status, setStatus] = useState('')
-  const list = usePortalChassis(status)
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const list = usePortalChassis(status, search, page)
   const [editing, setEditing] = useState<PortalChassis | 'new' | null>(null)
   if (list.isPending) return <LoadingState />
   if (list.isError) return <ErrorState onRetry={() => void list.refetch()} />
@@ -239,17 +242,34 @@ export default function ManufacturerChassisPage() {
         }
       />
       <LicenceBanner />
-      <label className="grid max-w-xs gap-1 text-sm">
-        {t('chassis.filter')}
-        <select className={selectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">{t('chassis.all')}</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {t(`status.${s}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
+        <label className="grid content-start gap-1 text-sm">
+          {t('chassis.filter')}
+          <select
+            className={selectClass}
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">{t('chassis.all')}</option>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`status.${s}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <TextField
+          label={t('chassis.search')}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            setPage(1)
+          }}
+        />
+      </div>
       {list.data.results.length === 0 ? (
         <EmptyState title={t('chassis.empty')} />
       ) : (
@@ -259,6 +279,7 @@ export default function ManufacturerChassisPage() {
           ))}
         </ul>
       )}
+      <Pager total={list.data.count} page={page} onPageChange={setPage} />
       {editing ? (
         <ChassisDialog
           {...(editing === 'new' ? {} : { chassis: editing })}

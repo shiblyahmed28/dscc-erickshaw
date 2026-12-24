@@ -98,7 +98,8 @@ export function ReviewStep({
             ))}
       </Block>
       <Block title={t('review.documents')} step="documents" onGo={onGo}>
-        {digits(docs.length)} · {t('review.receipt')} {form.documents?.receipt_no || '—'}
+        {digits(docs.length)} · {t('review.receipt')}{' '}
+        {form.documents?.receipt_no || draft.form_purchase?.receipt_no || '—'}
       </Block>
 
       <section

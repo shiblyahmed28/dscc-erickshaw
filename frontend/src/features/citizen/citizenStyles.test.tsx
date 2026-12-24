@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import HomePage from '@/apps/citizen/pages/HomePage'
+import { ApiError } from '@/shared/api/errors'
 import { createQueryClient } from '@/shared/api/queryClient'
 import i18n from '@/shared/i18n'
 import { UiStyleContext } from '@/shared/style/context'
@@ -108,6 +109,30 @@ beforeEach(async () => {
   }
   await i18n.changeLanguage('bn')
 })
+
+it.each(['classic', 'poth', 'nothi'] as const)(
+  'an account that cannot be read is an error in %s, not an empty profile (X11, I-63)',
+  async (style) => {
+    route(NEXT('PAY_FEE', 'CITIZEN'))
+    const answer = mocks.apiFetch.getMockImplementation() as (url: string) => Promise<unknown>
+    mocks.apiFetch.mockImplementation((url: string) =>
+      url.includes('/citizen/me/')
+        ? Promise.reject(
+            new ApiError({
+              status: 403,
+              type: 'about:blank',
+              code: 'permission_denied',
+              messageBn: 'না',
+              messageEn: 'no',
+            }),
+          )
+        : answer(url),
+    )
+    inStyle(style, <HomePage />)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText(i18n.t('citizen:home.profileCard'))).toBeNull()
+  },
+)
 
 describe.each([
   ['poth', 'now-card'],

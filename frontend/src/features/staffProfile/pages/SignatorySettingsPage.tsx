@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { useUsers } from '@/features/iam/api/iamApi'
+import { useActiveStaff } from '@/features/iam/api/iamApi'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -53,7 +53,7 @@ export default function SignatorySettingsPage() {
   const lang = useLang()
   const apiError = useApiError()
   const q = useSignatory()
-  const users = useUsers({ search: '', is_active: 'true' }, 1)
+  const users = useActiveStaff()
   const save = useSaveSignatory()
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
@@ -62,7 +62,7 @@ export default function SignatorySettingsPage() {
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
   const s = q.data
   const value = (k: string, fallback: string) => draft[k] ?? fallback
-  const staff = (users.data?.results ?? []).filter((u) => u.user_type === 'STAFF')
+  const staff = (users.data ?? []).filter((u) => u.user_type === 'STAFF')
   const eligible = staff.filter((u) => u.has_signature)
   const without = staff.filter((u) => !u.has_signature)
   const label = (u: (typeof staff)[number]) =>

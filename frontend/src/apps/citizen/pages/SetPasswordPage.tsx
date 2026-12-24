@@ -10,7 +10,7 @@ import { Input } from '@/shared/components/ui/input'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
-import { loginExtraParams } from '@/shared/auth/oidcConfig'
+import { signInAs, type NamedAccount } from '@/shared/auth/oidcConfig'
 import { useLang } from '@/shared/i18n/useLang'
 import { Field, FormShell } from '../components/CodeForms'
 import { passwordRule } from '../components/passwordRule'
@@ -43,14 +43,11 @@ export default function SetPasswordPage() {
     }
     setServerError(null)
     try {
-      const res = await apiFetch<{ login: string }>('/public/citizen/set-password/', {
+      const res = await apiFetch<NamedAccount>('/public/citizen/set-password/', {
         method: 'POST',
         body: { token, password: values.password },
       })
-      await auth.signinRedirect({
-        login_hint: res.login,
-        extraQueryParams: loginExtraParams(lang),
-      })
+      await auth.signinRedirect(signInAs(res, lang))
     } catch (e) {
       setServerError(apiError(e))
     }

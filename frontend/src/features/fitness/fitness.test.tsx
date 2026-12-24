@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import commonBn from '@/locales/bn/common.json'
 import fitnessBn from '@/locales/bn/fitness.json'
 import tagsBn from '@/locales/bn/tags.json'
 import { renderWithProviders } from '@/test/utils'
@@ -10,6 +11,7 @@ import { FitnessPanel } from './components/FitnessPanel'
 import { InspectionOutcome } from './components/InspectionOutcome'
 import { VehicleFitness } from './components/VehicleFitness'
 import { itemState, previewResult } from './lib/evaluate'
+import FitnessPage from './pages/FitnessPage'
 import InspectionPage from './pages/InspectionPage'
 import type {
   Certificate,
@@ -613,5 +615,21 @@ describe('Vehicle profile: fitness section', () => {
     renderWithProviders(<VehicleFitness vehicleId="v1" />)
     expect(screen.getByRole('region', { name: 'ফিটনেস' })).toHaveTextContent('—')
     expect(mocks.apiFetch).not.toHaveBeenCalled() // no request without the permission
+  })
+})
+
+describe('FitnessPage', () => {
+  it('reaches the certificates after the first 25 in the countersign queue', async () => {
+    as(['page.fitness', 'fitness.countersign'])
+    mocks.apiFetch.mockImplementation((path: string) =>
+      Promise.resolve({
+        count: 26,
+        results: [cert({ cert_no: path.includes('page=2') ? 'FIT-LAST' : 'FIT-FIRST' })],
+      }),
+    )
+    renderWithProviders(<FitnessPage />)
+    expect(await screen.findByText('FIT-FIRST')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: commonBn.table.next }))
+    expect(await screen.findByText('FIT-LAST')).toBeInTheDocument()
   })
 })

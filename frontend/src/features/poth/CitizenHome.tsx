@@ -5,8 +5,13 @@ import { AddContactCard } from '@/apps/citizen/components/AddContactCard'
 import { Journey } from '@/features/citizen/components/Journey'
 import { NextStepBox } from '@/features/citizen/components/NextStepBox'
 import { dayPart, SERVICE_TILES, useCitizenHome } from '@/features/citizen/hooks/useCitizenHome'
+import { OpenBills } from '@/features/citizen/components/OpenBills'
+import { useOpenBills } from '@/features/citizen/hooks/useOpenBills'
 import { useCitizenMe } from '@/features/citizen/api/citizenApi'
+import { useApiError } from '@/shared/api/useApiError'
+import { useActAs } from '@/shared/actAs/useActAs'
 import { displayName, useMe } from '@/shared/auth/useMe'
+import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
@@ -21,11 +26,17 @@ export function PothCitizenHome() {
   const { t } = useTranslation(['citizen', 'dashboard', 'licences', 'auth'])
   const lang = useLang()
   const me = useMe()
+  const acting = useActAs('citizen')
+  const apiError = useApiError()
   const mine = useCitizenMe()
   const home = useCitizenHome()
+  const bills = useOpenBills()
   if (me.isPending || mine.isPending) return <LoadingState />
+  // an account that cannot be read is not an empty one (X11, I-63)
+  if (mine.isError)
+    return <ErrorState message={apiError(mine.error)} onRetry={() => void mine.refetch()} />
   const complete = Boolean(mine.data?.profile_complete)
-  const name = displayName(me.data, lang)
+  const name = acting?.name ?? displayName(me.data, lang)
   const money = home.dues.data?.summary.open_total
   const more = home.todo.slice(1)
   return (
@@ -54,9 +65,14 @@ export function PothCitizenHome() {
                 <p className="m-0 px-4 text-sm font-semibold">{home.first.application_no}</p>
                 <NextStepBox step={home.first.next_step} tone="now" />
               </>
-            ) : (
+            ) : bills.length === 0 ? (
               <p className="m-0 p-4 text-sm">{t('citizen:poth.nothingNow')}</p>
-            )}
+            ) : null}
+            {bills.length > 0 ? (
+              <div className="p-4">
+                <OpenBills bills={bills} />
+              </div>
+            ) : null}
           </section>
           {more.length > 0 ? (
             <section aria-label={t('citizen:poth.more')} className="grid gap-2">

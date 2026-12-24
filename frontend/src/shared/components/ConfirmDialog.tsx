@@ -39,10 +39,15 @@ export function ConfirmDialog({
   const { t } = useTranslation('common')
   const [reason, setReason] = useState('')
   const reasonId = useId()
+  // a cancelled reason must not wait there for the next record (it goes to the audit log)
+  const cancel = () => {
+    setReason('')
+    onCancel()
+  }
   const canConfirm = !requireReason || reason.trim().length > 0
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
+    <Dialog open={open} onOpenChange={(o) => !o && cancel()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -65,7 +70,7 @@ export function ConfirmDialog({
           </div>
         ) : null}
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>
+          <Button variant="outline" onClick={cancel}>
             {t('action.cancel')}
           </Button>
           <Button

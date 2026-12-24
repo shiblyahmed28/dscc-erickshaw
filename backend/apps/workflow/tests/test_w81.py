@@ -460,3 +460,43 @@ def test_the_basic_details_of_an_unpaid_request_cannot_be_edited(issued):
             basic={"name_bn": "অন্য", "name_en": "Other", "mobile": "01700000000"},
         )
     assert err.value.code == "APPLICATION_NOT_DRAFT"
+
+
+def test_a_driver_change_locks_the_person_before_the_vehicle(issued):
+    """X11 I-02 (AGENTS.md rule 16): issuance locks person, then vehicle; the other order here
+    could deadlock with it."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.workflow import service_requests
+
+    free_the_vehicle(issued)
+    driver = a_driver(issued)
+
+    def order(work):
+        with CaptureQueriesContext(connection) as seen:
+            work()
+        locks = [q["sql"] for q in seen.captured_queries if "FOR UPDATE" in q["sql"]]
+        tables = [
+            "person" if 'FROM "person_person"' in sql else "vehicle"
+            for sql in locks
+            if 'FROM "person_person"' in sql or 'FROM "fleet_vehicle"' in sql
+        ]
+        assert "vehicle" in tables
+        return tables[0]
+
+    actor, reg = issued["world"].actor, issued["reg"]
+    change = {"action": "ADD", "driver_person_id": str(driver.pk), "shift": "DAY"}
+    assert (
+        order(lambda: service_requests._apply_driver_change(issued["original"], reg, actor, change))
+        == "person"
+    )
+    free_the_vehicle(issued)
+    assert (
+        order(
+            lambda: fleet_services.assign_driver(
+                actor=actor, vehicle=reg.vehicle, driver_person_id=driver.pk, shift="NIGHT"
+            )
+        )
+        == "person"
+    )

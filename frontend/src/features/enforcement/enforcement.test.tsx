@@ -62,7 +62,8 @@ function as(permissions: string[]) {
 beforeEach(() => {
   mocks.apiFetch.mockReset()
   mocks.apiFetch.mockImplementation((path: string) => {
-    if (path === '/enforcement/cases/') return Promise.resolve({ results: [CASE], count: 1 })
+    if (path.startsWith('/enforcement/cases/?page='))
+      return Promise.resolve({ results: [CASE], count: 30 })
     return Promise.resolve(CASE)
   })
 })
@@ -85,6 +86,9 @@ describe('enforcement screens', () => {
       'href',
       '/enforcement/c1',
     )
+    // older cases are on the next page (X11)
+    await userEvent.click(screen.getByRole('button', { name: common.table.next }))
+    await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledWith('/enforcement/cases/?page=2'))
   })
 
   it('withdraws a case with the note the officer typed', async () => {

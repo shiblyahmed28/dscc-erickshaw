@@ -16,6 +16,10 @@ pytestmark = pytest.mark.django_db
 T = ApplicationType
 
 
+# Fixed: a counted NID can end in 0001, which is also in the application number …-000001.
+NID = "9990487153"
+
+
 @pytest.fixture
 def seeds(admin_user):
     for cmd in ("seed_rules", "seed_fees", "seed_policies", "seed_templates"):
@@ -28,7 +32,7 @@ def seeds(admin_user):
 def applicant(seeds, django_user_model):
     from apps.person.tests.factories import make_person
 
-    person = make_person(seeds, name_bn="মাহমুদা আক্তার", name_en="MAHMUDA AKTER")
+    person = make_person(seeds, nid=NID, name_bn="মাহমুদা আক্তার", name_en="MAHMUDA AKTER")
     person.mobile = "01711223344"
     person.save()
     return django_user_model.objects.create_user(
@@ -143,6 +147,7 @@ def test_no_context_carries_a_nid_a_mobile_or_an_address(seeds, applicant):
             context = catalogue.build(code, {"application_id": app.pk})
         assert context is not None
         rendered = repr(context.values)
+        assert NID not in rendered
         assert applicant.person.nid_last4 not in rendered
         assert "01711223344" not in rendered
         assert "বাড়ি ১২" not in rendered

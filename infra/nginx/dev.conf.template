@@ -56,16 +56,18 @@ server {
   }
 
   # the stylesheet, the script and the fonts
+  # the names carry no version, so the browser asks each time (a short 304 when unchanged):
+  # after an upgrade nobody keeps last week's script with the new page
   location /css/ {
     root /usr/share/nginx/homepage;
     include /etc/nginx/homepage_headers.conf;
-    add_header Cache-Control "public, max-age=604800" always;
+    add_header Cache-Control "no-cache" always;
     try_files $uri =404;
   }
   location /js/ {
     root /usr/share/nginx/homepage;
     include /etc/nginx/homepage_headers.conf;
-    add_header Cache-Control "public, max-age=604800" always;
+    add_header Cache-Control "no-cache" always;
     try_files $uri =404;
   }
   location /assets/ {

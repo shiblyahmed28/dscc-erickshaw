@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import type { Chassis } from '../types'
 
@@ -24,12 +24,13 @@ export function useReviewBatches(stage: Stage) {
   })
 }
 
-export function useReviewRows(stage: Stage, batch: string) {
-  const qs = new URLSearchParams({ stage })
+export function useReviewRows(stage: Stage, batch: string, page = 1) {
+  const qs = new URLSearchParams({ stage, page: String(page) })
   if (batch) qs.set('batch', batch)
   return useQuery({
-    queryKey: ['chassis-review', 'rows', stage, batch],
-    queryFn: () => apiFetch<{ results: Chassis[] }>(`${ROOT}/?${qs.toString()}`),
+    queryKey: ['chassis-review', 'rows', stage, batch, page],
+    queryFn: () => apiFetch<{ count: number; results: Chassis[] }>(`${ROOT}/?${qs.toString()}`),
+    placeholderData: keepPreviousData,
   })
 }
 

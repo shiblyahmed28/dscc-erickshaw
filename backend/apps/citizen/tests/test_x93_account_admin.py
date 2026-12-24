@@ -370,6 +370,36 @@ def test_the_history_tab_lists_the_changes_of_the_account(boss, citizen):
     assert rows[0]["action"] == "citizen_lock" and rows[0]["after"]["reason"] == "checked"
 
 
+def test_the_history_tab_opens_the_sealed_nid_like_the_audit_page(boss, citizen):
+    """X11, I-62: staff see the NID in full; the stored row keeps it sealed (ADR-X01)."""
+    audit.record(
+        actor=boss,
+        action="UPDATE",
+        entity="iam.user",
+        entity_id=citizen.pk,
+        after={"nid": "9991234567"},
+    )
+    stored = AuditLog.objects.filter(entity_id=str(citizen.pk)).latest("pk").after
+    assert "9991234567" not in str(stored)
+    rows = api(boss).get(f"{BASE}{citizen.pk}/history/").json()["results"]
+    assert rows[0]["after"] == {"nid": "9991234567"}
+
+
+def test_messages_carry_the_event_name_in_both_languages(boss, citizen):
+    from apps.notify.event_names import NAMES
+    from apps.notify.models import Message
+
+    code, (bn, en) = next(iter(NAMES.items()))
+    Message.objects.create(
+        event=EventLog.objects.create(code=code, payload={}),
+        recipient_user=citizen,
+        event_code=code,
+        channel="IN_APP",
+    )
+    row = api(boss).get(f"{BASE}{citizen.pk}/messages/").json()["results"][0]
+    assert (row["event_code"], row["event_bn"], row["event_en"]) == (code, bn, en)
+
+
 # ------------------------------------------------------------------ change the sign-in contact
 
 
@@ -664,6 +694,47 @@ def test_an_officer_may_make_only_so_many_changes_an_hour(boss, citizen):
     res = api(boss).post(f"{BASE}{citizen.pk}/logout/", {}, format="json")
     assert res.status_code == 429
     assert res.json()["code"] == "CITIZEN_ACCOUNT_RATE_LIMIT"
+
+
+def test_a_refused_form_does_not_use_up_the_hourly_limit(boss, citizen):
+    """X11 I-07: only a change that is really tried counts."""
+    from datetime import date
+
+    from apps.core.models import Setting
+
+    Setting.objects.create(
+        code="CITIZEN_ACCOUNT_CHANGES_PER_HOUR",
+        group="citizen",
+        value=1,
+        effective_from=date(2000, 1, 1),
+    )
+    for path, body in (
+        ("edit-profile", {}),
+        ("reset-link", {"channel": "EMAIL"}),  # the account has no real e-mail
+        ("unlock", {"reason": "already open"}),
+    ):
+        res = api(boss).post(f"{BASE}{citizen.pk}/{path}/", body, format="json")
+        assert 400 <= res.status_code < 429, (path, res.content)
+    assert api(boss).post(f"{BASE}{citizen.pk}/logout/", {}, format="json").status_code == 200
+
+
+@pytest.mark.parametrize("path", ["temporary-password", "logout"])
+def test_no_login_change_without_its_audit_record(boss, citizen, kc, monkeypatch, path):
+    """X11 I-07: when the record cannot be written, Keycloak is not touched."""
+    from apps.citizen import account_admin
+
+    def broken(**kwargs):
+        raise RuntimeError("audit store down")
+
+    monkeypatch.setattr(account_admin.audit, "record", broken)
+    act = (
+        account_admin.set_temporary_password
+        if path == "temporary-password"
+        else account_admin.logout_all
+    )
+    with pytest.raises(RuntimeError):
+        act(actor=boss, user=citizen)
+    assert not {"reset_password", "logout_user"} & set(kc.names())
 
 
 def test_a_nid_typed_into_the_free_text_search_is_refused_on_get(boss, citizen):

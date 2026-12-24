@@ -11,8 +11,8 @@ from apps.core.language import validate_bangla
 from apps.core.messages import message_pair
 from apps.finance.enums import InvoiceStatus
 from apps.person.serializers import PersonWriteSerializer
-from apps.workflow import billing, forms
-from apps.workflow.enums import ApplicationState, ApplicationType, Flag
+from apps.workflow import billing, forms, tracker
+from apps.workflow.enums import ISSUING_TYPES, ApplicationState, ApplicationType, Flag
 from apps.workflow.models import Application
 from apps.workflow.serializers import DraftSerializer, NextStepSerializer, clean_form_data
 
@@ -124,6 +124,16 @@ def citizen_warnings(warnings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def _without_past_date(app: Application, out: dict[str, Any]) -> dict[str, Any]:
+    """ "Decision expected by" goes once the decision is taken (X11, I-37). For a registration it
+    is the date of the legal clock, which starts with the registration fee (Rule 4(3), I-50)."""
+    if app.type in ISSUING_TYPES:
+        out["sla_due_on"] = app.legal_due_on.isoformat() if app.legal_due_on else None
+    if out.get("sla_due_on") and tracker.is_decided(app):
+        out["sla_due_on"] = None
+    return out
+
+
 class CitizenApplicationSerializer(DraftSerializer):
     """List, detail and draft in one shape: the stepper data (``steps``, ``valid``) is there for
     drafts, ``form_fee`` for the payment step."""
@@ -149,6 +159,9 @@ class CitizenApplicationSerializer(DraftSerializer):
             "form4_available",
         ]
         read_only_fields = fields
+
+    def to_representation(self, instance: Application) -> dict[str, Any]:
+        return _without_past_date(instance, super().to_representation(instance))
 
     def get_basic(self, obj: Application) -> dict[str, str]:
         return forms.basic_of(obj)  # their own details
@@ -217,6 +230,9 @@ class CitizenApplicationListSerializer(s.ModelSerializer[Application]):
     op_zone_code = s.CharField(source="op_zone.code", default=None, read_only=True)
     colour_hex = s.CharField(source="op_zone.colour_hex", default=None, read_only=True)
     next_step = s.SerializerMethodField()
+
+    def to_representation(self, instance: Application) -> dict[str, Any]:
+        return _without_past_date(instance, super().to_representation(instance))
 
     @extend_schema_field(NextStepSerializer)
     def get_next_step(self, obj: Application) -> dict[str, Any]:

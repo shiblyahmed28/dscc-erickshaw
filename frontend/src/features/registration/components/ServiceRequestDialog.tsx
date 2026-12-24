@@ -134,7 +134,7 @@ export function ServiceRequestDialog({
             if (ready) submit()
           }}
         >
-          <p className="m-0 text-sm text-muted">{t(`service.help.${kind}`)}</p>
+          <p className="col-span-full m-0 text-sm text-muted">{t(`service.help.${kind}`)}</p>
           {kind === 'OWNER_CHANGE' ? (
             <>
               {OWNER_FIELDS.map((key) => (
@@ -160,7 +160,7 @@ export function ServiceRequestDialog({
                 value={address}
                 onChange={setAddress}
               />
-              <p className="m-0 text-sm text-muted">{t('service.wardNote')}</p>
+              <p className="col-span-full m-0 text-sm text-muted">{t('service.wardNote')}</p>
             </>
           ) : null}
           {kind === 'VEHICLE_CHANGE' ? (

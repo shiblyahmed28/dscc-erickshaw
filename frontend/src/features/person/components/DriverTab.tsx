@@ -4,8 +4,6 @@ import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { Button } from '@/shared/components/ui/button'
-import { toBnDigits } from '@/shared/i18n/format'
-import { useLang } from '@/shared/i18n/useLang'
 import { Field, selectClass } from '@/features/iam/components/fields'
 import { usePersonActions } from '../api/personApi'
 import type { DriverProfile } from '../types'
@@ -16,7 +14,6 @@ const TRAINING = ['NONE', 'ENROLLED', 'COMPLETED']
 /** Driver profile fields (number is system-generated and read-only). */
 export function DriverTab({ personId, profile }: { personId: string; profile: DriverProfile }) {
   const { t } = useTranslation('person')
-  const lang = useLang()
   const apiError = useApiError()
   const actions = usePersonActions(personId)
   const [blood, setBlood] = useState(profile.blood_group)
@@ -41,10 +38,7 @@ export function DriverTab({ personId, profile }: { personId: string; profile: Dr
       className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2"
     >
       <p className="m-0 sm:col-span-2">
-        {t('driver.number')}:{' '}
-        <strong dir="ltr">
-          {lang === 'bn' ? toBnDigits(profile.driver_no) : profile.driver_no}
-        </strong>
+        {t('driver.number')}: <strong dir="ltr">{profile.driver_no}</strong>
       </p>
       <Field label={t('driver.blood')}>
         {(id) => (

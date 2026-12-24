@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import { listAll } from '@/shared/api/listAll'
 import type { components } from '@/shared/api/schema'
+import { refreshLicenceWork } from '@/features/licenceApps/api/refresh'
 
 type S = components['schemas']
 export type AppointmentSlot = S['AppointmentSlot']
@@ -80,14 +81,8 @@ export function useExamSlots(place?: string, on = true) {
 
 export function useDrivingExamActions() {
   const qc = useQueryClient()
-  const done = async (applicationId: string) => {
-    await qc.invalidateQueries({ queryKey: ['driving', 'exam'] })
-    await qc.invalidateQueries({ queryKey: ['appointment-slots'] })
-    await qc.invalidateQueries({ queryKey: ['appointments'] })
-    // booking opens the score sheet: what the checklist panel may start changes with the state
-    await qc.invalidateQueries({ queryKey: ['licensing-options'] })
-    void applicationId
-  }
+  // booking opens the score sheet: what the checklist panel may start changes with the state
+  const done = () => refreshLicenceWork(qc)
   const post = (applicationId: string, path: string, body: unknown) =>
     apiFetch<DrivingExamSummary>(`${ROOT}/applications/${applicationId}/${path}`, {
       method: 'POST',
@@ -97,17 +92,17 @@ export function useDrivingExamActions() {
     book: useMutation({
       mutationFn: ({ applicationId, slot }: { applicationId: string; slot: string }) =>
         post(applicationId, 'book/', { slot }),
-      onSuccess: (_data, variables) => done(variables.applicationId),
+      onSuccess: done,
     }),
     cancel: useMutation({
       mutationFn: ({ applicationId, reason }: { applicationId: string; reason: string }) =>
         post(applicationId, 'cancel/', { reason }),
-      onSuccess: (_data, variables) => done(variables.applicationId),
+      onSuccess: done,
     }),
     attempt: useMutation({
       mutationFn: ({ applicationId, run }: { applicationId: string; run: string }) =>
         post(applicationId, 'attempt/', { run }),
-      onSuccess: (_data, variables) => done(variables.applicationId),
+      onSuccess: done,
     }),
     absence: useMutation({
       mutationFn: ({
@@ -117,7 +112,7 @@ export function useDrivingExamActions() {
         applicationId: string
         appointment: string
       }) => post(applicationId, 'absence/', { appointment }),
-      onSuccess: (_data, variables) => done(variables.applicationId),
+      onSuccess: done,
     }),
   }
 }

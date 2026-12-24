@@ -122,6 +122,7 @@ function Inputs({
     <>
       {fields.map((f) => {
         const label = t(`application.field.${f.name}`)
+        const optional = f.optional || (f.requiredWith && values[f.requiredWith] !== 'true')
         if (f.kind === 'check') {
           return (
             <label key={f.name} className="flex min-h-11 items-center gap-2 text-sm">
@@ -161,7 +162,7 @@ function Inputs({
         return (
           <Field
             key={f.name}
-            label={f.optional ? `${label} (${t('application.optional')})` : label}
+            label={optional ? `${label} (${t('application.optional')})` : label}
             className={f.kind === 'long' ? 'sm:col-span-2' : ''}
           >
             {(id, describedBy) => (

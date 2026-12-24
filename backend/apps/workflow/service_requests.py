@@ -245,6 +245,28 @@ def _attach_files(app: Application, type: str, files: Any, actor: Any) -> None:
         row.save()
 
 
+def _assert_can_ask(reg: Registration, type: str) -> None:
+    if reg.status not in LIVE_REGISTRATION_STATUSES:
+        raise BusinessRuleError.from_code("REGISTRATION_NOT_LIVE")
+    # every request of this kind that is not over, an unpaid (DRAFT) one included
+    if (
+        Application.objects.filter(registration_id=reg.pk, type=type)
+        .exclude(state__in=TERMINAL_STATES)
+        .exists()
+    ):
+        raise BusinessRuleError.from_code("REQUEST_OPEN_EXISTS")
+
+
+def assert_driver_can_be_added(*, actor: Any, reg: Registration, shift: str, channel: str) -> None:
+    """What stops a new driver whoever that person is: the vehicle's own state. The portal calls
+    it before it looks the NID up, so the owner reads the real reason (X11, I-40)."""
+    _assert_can_ask(reg, ApplicationType.DRIVER_CHANGE)
+    blocks.require_clear(actor=actor, channel=channel, vehicle=reg.vehicle)
+    fleet_services.assert_vehicle_shift_free(
+        vehicle=reg.vehicle, shift=shift, start=timezone.localdate()
+    )
+
+
 def create_service_request(
     *,
     actor: Any,
@@ -261,15 +283,7 @@ def create_service_request(
     today = timezone.localdate()
     with transaction.atomic():
         reg = Registration.objects.select_for_update().get(pk=registration.pk)
-        if reg.status not in LIVE_REGISTRATION_STATUSES:
-            raise BusinessRuleError.from_code("REGISTRATION_NOT_LIVE")
-        # every request of this kind that is not over, an unpaid (DRAFT) one included
-        if (
-            Application.objects.filter(registration_id=reg.pk, type=type)
-            .exclude(state__in=TERMINAL_STATES)
-            .exists()
-        ):
-            raise BusinessRuleError.from_code("REQUEST_OPEN_EXISTS")
+        _assert_can_ask(reg, type)
         current = fleet_selectors.current_owner(reg.vehicle, today)
         if current is None:
             raise BusinessRuleError.from_code("OWNERSHIP_NOT_FOUND")
@@ -486,9 +500,12 @@ def _new_battery(vehicle: Vehicle, request: dict) -> dict[str, Any]:
 
 
 def _apply_driver_change(app: Application, reg: Registration, actor: Any, request: dict) -> None:
+    driver_id = str(request.get("driver_person_id") or "")
+    # person before vehicle (AGENTS.md rule 16); an unknown driver is refused below
+    if driver_id:
+        Person.objects.select_for_update().filter(pk=driver_id).first()
     vehicle = Vehicle.objects.select_for_update().get(pk=reg.vehicle_id)
     today = timezone.localdate()
-    driver_id = request.get("driver_person_id")
     if request.get("action") == ADD:
         fleet_services.assign_driver(
             actor=actor,

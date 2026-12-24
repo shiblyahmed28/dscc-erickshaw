@@ -12,7 +12,7 @@ from apps.fleet.models import Vehicle, VehicleOwnership
 from apps.geo import selectors as geo_selectors
 from apps.geo.models import Garage
 from apps.workflow import selectors as workflow_selectors
-from apps.workflow.enums import DRAFT_STATES, LICENCE_TYPES, Channel, EventType
+from apps.workflow.enums import DRAFT_STATES, ISSUING_TYPES, LICENCE_TYPES, Channel, EventType
 from apps.workflow.models import Application, ApplicationEvent
 
 
@@ -115,7 +115,13 @@ def citizen_timeline(app: Application, user: Any) -> list[dict[str, Any]]:
             "title_en": en,
             "by": by,
         }
-        if ev.event == EventType.SUBMITTED and ev.data.get("sla_due_on"):
+        # a registration's decision clock starts with the registration fee (Rule 4(3)): the tracker
+        # shows its date then; a date counted from the submit would promise too early (X11, I-50)
+        if (
+            ev.event == EventType.SUBMITTED
+            and app.type not in ISSUING_TYPES
+            and ev.data.get("sla_due_on")
+        ):
             item["sla_due_on"] = ev.data["sla_due_on"]
         out.append(item)
     return out

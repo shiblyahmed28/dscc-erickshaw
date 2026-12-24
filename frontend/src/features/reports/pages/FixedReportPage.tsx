@@ -200,6 +200,7 @@ export default function FixedReportPage() {
 
   const data = report.data
   const title = lang === 'bn' ? data.title_bn : data.title_en
+  const labelOf = (name: string) => data.column_labels?.[name]?.[lang === 'bn' ? 0 : 1] ?? name
   const totals = Object.entries(data.totals).filter(
     ([key]) => key !== 'by_state' && key !== 'open_states',
   )
@@ -228,7 +229,7 @@ export default function FixedReportPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {totals.map(([name, value]) => (
             <div key={name} className="rounded-xl border border-line bg-surface p-3">
-              <div className="text-xs text-muted">{t(`reports.totals.${name}`)}</div>
+              <div className="text-xs text-muted">{t(`reports.totals.${name}`, labelOf(name))}</div>
               <strong>{totalCell(name, value, lang)}</strong>
             </div>
           ))}
@@ -245,7 +246,7 @@ export default function FixedReportPage() {
                   scope="col"
                   className={`p-2 ${MONEY_COLUMNS.has(column) || COUNT_COLUMNS.has(column) ? 'text-end' : 'text-start'}`}
                 >
-                  {t(`reports.columnLabels.${column}`)}
+                  {t(`reports.columnLabels.${column}`, labelOf(column))}
                 </th>
               ))}
             </tr>

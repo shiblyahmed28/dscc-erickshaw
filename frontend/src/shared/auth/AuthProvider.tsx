@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { AuthProvider as OidcProvider, useAuth } from 'react-oidc-context'
 import { setAuthTokenGetter, setUnauthorizedHandler } from '@/shared/api/client'
 import { useLang } from '@/shared/i18n/useLang'
 import { loginExtraParams, makeOidcConfig, type AuthApp } from './oidcConfig'
+import { SharedRenewalUserManager } from './sharedRenewal'
 
 /** Keeps the API client in step with the current OIDC user (token getter + 401 renew). */
 function ApiAuthBridge({ children }: { children: ReactNode }) {
@@ -43,9 +44,10 @@ function ApiAuthBridge({ children }: { children: ReactNode }) {
  * we only clean the URL and send the user back to where they were headed.
  */
 export function AppAuthProvider({ app, children }: { app: AuthApp; children: ReactNode }) {
+  const [userManager] = useState(() => new SharedRenewalUserManager(makeOidcConfig(app)))
   return (
     <OidcProvider
-      {...makeOidcConfig(app)}
+      userManager={userManager}
       onSigninCallback={(user) => {
         const state = user?.state as { returnTo?: string } | undefined
         window.history.replaceState({}, document.title, window.location.pathname)

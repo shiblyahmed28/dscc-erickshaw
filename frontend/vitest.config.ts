@@ -15,6 +15,9 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // Longer than Testing Library's own wait (5 s, src/test/setup.ts): with the default of 5 s one
+    // slow query under load used up the whole test (X11 I-14).
+    testTimeout: 20_000,
     // Use every CPU thread: the default is cores - 1. `fileParallelism` keeps the files of one
     // suite together; the workers split the files between them.
     maxWorkers: ALL_CORES,

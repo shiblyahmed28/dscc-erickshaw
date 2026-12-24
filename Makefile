@@ -268,6 +268,7 @@ ci-gates: # the gate itself, run through "make ci"
 	@$(MAKE) --no-print-directory check-realm
 	@$(MAKE) --no-print-directory check-nginx-headers
 	@$(MAKE) --no-print-directory homepage-check
+	@$(MAKE) --no-print-directory nidmock-test
 	@$(MAKE) --no-print-directory test-be-ci
 	@$(MAKE) --no-print-directory test-fe-ci
 	@$(MAKE) --no-print-directory build-fe

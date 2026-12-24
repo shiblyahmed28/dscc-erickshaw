@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { Input } from '@/shared/components/ui/input'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { apiFetch } from '@/shared/api/client'
-import { loginExtraParams } from '@/shared/auth/oidcConfig'
+import { signInAs, type NamedAccount } from '@/shared/auth/oidcConfig'
 import { useLang } from '@/shared/i18n/useLang'
 import { CodePasswordStep, ContactStep, Field, type CodeChannel } from '../components/CodeForms'
 
@@ -77,7 +77,7 @@ export default function RegisterPage() {
           submitLabel={t('register.finish')}
           onResend={() => setStep(1)}
           post={async (code, password) => {
-            const res = await apiFetch<{ login: string }>('/public/citizen/signup/', {
+            const res = await apiFetch<NamedAccount>('/public/citizen/signup/', {
               method: 'POST',
               body: {
                 contact: sent.contact,
@@ -88,10 +88,7 @@ export default function RegisterPage() {
                 full_name_en: sent.nameEn,
               },
             })
-            await auth.signinRedirect({
-              login_hint: res.login,
-              extraQueryParams: loginExtraParams(lang),
-            })
+            await auth.signinRedirect(signInAs(res, lang))
           }}
         />
       )}

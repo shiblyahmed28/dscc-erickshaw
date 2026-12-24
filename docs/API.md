@@ -463,7 +463,7 @@ Staff tokens get 403; another citizen's application, step, file or timeline is a
 | `/citizen/applications/{id}/submit/` | POST | "confirm": submits Form-1 (the form fee was paid first, W5.2; later fees are their own stages); 422 `STEP_INVALID` names failing steps | P3.1, W5.2 |
 | `/citizen/applications/{id}/mock-pay-form-fee/` | POST | only while `PAYMENT_MODE=mock` (404 otherwise); pays the form-fee invoice of a DRAFT, and the paid hook issues the application number (422 `FORM_FEE_NOT_DUE`) | P3.1, W5.2 |
 | `/citizen/applications/{id}/withdraw/` | POST | `{reason}` while DRAFT, FORM_BOUGHT, FITNESS_FEE_DUE or FITNESS_FAILED, or a fitness renewal whose countersign was refused (422 `WITHDRAW_NOT_ALLOWED` otherwise) | P3.1, W5.1 |
-| `/citizen/applications/{id}/timeline/` | GET | `[{at, event, title_bn, title_en, by: you\|office\|system, sla_due_on?}]`, only CREATED, SUBMITTED, RETURNED, CLARIFICATION_REQUESTED, APPROVED, REJECTED, ISSUED, APPEALED, WITHDRAWN; no comments, no officer names | P3.1 |
+| `/citizen/applications/{id}/timeline/` | GET | `[{at, event, title_bn, title_en, by: you\|office\|system, sla_due_on?}]` (`sla_due_on` on SUBMITTED only, and never for a registration: its clock starts with the registration fee), only CREATED, SUBMITTED, RETURNED, CLARIFICATION_REQUESTED, APPROVED, REJECTED, ISSUED, APPEALED, WITHDRAWN; no comments, no officer names | P3.1 |
 | `/citizen/vehicles/` | GET | own vehicles (`registration: null` until P3.4) | P3.1 |
 | `/citizen/garages/approved/`, `/zones/`, `/models/`, `/wards/` | GET | wizard lookups (approved garages only) | P3.1 |
 | `/citizen/files/` | POST | multipart `file` + `purpose` (APPLICATION_DOC, VEHICLE_PHOTO, PERSON_DOC); 30/hour; only the uploader can attach or read the file | P3.1 |

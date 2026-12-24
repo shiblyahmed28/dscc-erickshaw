@@ -4,8 +4,10 @@ import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Field, TextField, selectClass } from '@/features/iam/components/fields'
 import { newRequestId } from '@/shared/api/client'
+import { isApiError } from '@/shared/api/errors'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -183,6 +185,8 @@ function CaseForm({ subjectType, subjectId }: { subjectType: SubjectType; subjec
   // one key for the life of the form: after a lost answer a second tap files nothing twice (the
   // server frees the key itself when a filing fails)
   const [key] = useState(newRequestId)
+  // the server's warning that this incident seems to have a case already
+  const [duplicate, setDuplicate] = useState('')
   const preview = useCasePreview({
     subject_type: subjectType,
     subject_id: subjectId,
@@ -208,8 +212,8 @@ function CaseForm({ subjectType, subjectId }: { subjectType: SubjectType; subjec
     const mapped = wards.find((w) => w.id === id)?.division_id
     if (mapped && divisions.some((d) => d.id === mapped)) setDivision(mapped)
   }
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
+  const send = (confirmed: boolean) => {
+    setDuplicate('')
     file.mutate(
       {
         key,
@@ -224,10 +228,21 @@ function CaseForm({ subjectType, subjectId }: { subjectType: SubjectType; subjec
           ward_id: ward || null,
           notes,
           evidence_file_ids: photos.map((f) => f.id),
+          ...(confirmed ? { confirm_duplicate: true } : {}),
         },
       },
-      { onError: (error) => toast.error(apiError(error)) },
+      {
+        onError: (error) => {
+          if (isApiError(error) && error.code === 'CASE_POSSIBLE_DUPLICATE')
+            setDuplicate(apiError(error))
+          else toast.error(apiError(error))
+        },
+      },
     )
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    send(false)
   }
 
   return (
@@ -399,6 +414,14 @@ function CaseForm({ subjectType, subjectId }: { subjectType: SubjectType; subjec
       >
         {t('enforcement.file.submit')}
       </Button>
+      <ConfirmDialog
+        open={duplicate !== ''}
+        title={t('enforcement.file.duplicateTitle')}
+        description={duplicate}
+        confirmLabel={t('enforcement.file.duplicateConfirm')}
+        onConfirm={() => send(true)}
+        onCancel={() => setDuplicate('')}
+      />
     </form>
   )
 }

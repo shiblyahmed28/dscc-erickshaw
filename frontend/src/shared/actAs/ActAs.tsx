@@ -17,7 +17,7 @@ interface Row {
   name_bn: string
   name_en: string
   code?: string
-  email?: string
+  contact?: string
   has_profile?: boolean
 }
 
@@ -64,13 +64,14 @@ export function ActAsPicker({ kind }: { kind: ActAsKind }) {
               onClick={() =>
                 choose({
                   id: r.id,
-                  label: [name(r), r.code ?? r.email].filter(Boolean).join(' · '),
+                  label: [name(r), r.code ?? r.contact].filter(Boolean).join(' · '),
+                  name: name(r),
                 })
               }
               className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-line p-3 text-start hover:bg-soft"
             >
               <strong>{name(r)}</strong>
-              <span className="text-xs text-muted">{r.code ?? r.email}</span>
+              <span className="text-xs text-muted">{r.code ?? r.contact}</span>
             </button>
           </li>
         ))}

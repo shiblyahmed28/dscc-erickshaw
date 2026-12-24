@@ -164,7 +164,8 @@ def status(
     """Can this registration's plate be printed now, and if not, what is missing?
 
     ``reasons`` are catalogue error codes (``PLATE_NOT_ACTIVE``, ``PLATE_UNPAID_INVOICES``,
-    ``PLATE_FEE_REQUIRED``); ``can_create_fee_invoice`` tells the UI to offer the button.
+    ``PLATE_FEE_REQUIRED``, ``PLATE_NO_QR``, ``PLATE_NO_SIGNATORY``);
+    ``can_create_fee_invoice`` tells the UI to offer the button.
     """
     day = today or timezone.localdate()
     cycle = current_cycle(registration, day)
@@ -182,6 +183,11 @@ def status(
     paid_fee = _unused_paid_fee(registration, kind)
     if fee_required and paid_fee is None:
         reasons.append(f"{kind.prefix}_FEE_REQUIRED")
+    # what the print itself would refuse: the officer is told before pressing the button
+    if kind is PLATE and documents.live_token(registration) is None:
+        reasons.append("PLATE_NO_QR")
+    if signatory.resolve(kind.prefix.lower()) is None:
+        reasons.append(f"{kind.prefix}_NO_SIGNATORY")
     return {
         "can_print": not reasons,
         "reasons": reasons,

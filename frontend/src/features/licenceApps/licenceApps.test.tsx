@@ -198,6 +198,24 @@ describe('licence applications (X3.2)', () => {
     expect(screen.queryByRole('button', { name: lic.apps.app.submit })).toBeNull()
   })
 
+  it('does not call a driving application approved at the learner fee (X11, I-43)', async () => {
+    mocks.apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.includes('/payments')
+          ? []
+          : { ...APP, type: 'DRIVING_LICENCE', licence_kind: 'DRIVING', state: 'LICENCE_FEE_DUE' },
+      ),
+    )
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/a1' },
+    )
+    expect(await screen.findByText(lic.apps.app.drivingFeeHelp)).toBeInTheDocument()
+    expect(screen.queryByText(lic.apps.app.licenceFeeHelp)).not.toBeInTheDocument()
+  })
+
   it('holds the submit back while a manufacturer part is unsaved, and names refused fields', async () => {
     const ready = {
       ...APP,

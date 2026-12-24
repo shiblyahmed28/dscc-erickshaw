@@ -324,8 +324,12 @@ def _person_kwargs(block: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _resolve_person(actor: Any, block: dict[str, Any], *, as_owner: bool, request: Any) -> Person:
-    """The existing person of a block, or the new one created now (with the needed profile)."""
+def _resolve_person(
+    actor: Any, block: dict[str, Any], *, as_owner: bool, request: Any, online: bool = False
+) -> Person:
+    """The existing person of a block, or the new one created now (with the needed profile). A NID
+    that became known after the step check is told to staff; a citizen (``online``) gets the
+    neutral refusal, with nothing about that person."""
     if block["mode"] == "existing":
         person = person_selectors.get_person(block["person_id"])
         if person is None:
@@ -334,13 +338,19 @@ def _resolve_person(actor: Any, block: dict[str, Any], *, as_owner: bool, reques
             person_services.ensure_owner_profile(actor=actor, person=person, request=request)
         return person
     data = block["person"]
-    return person_services.create_person(
-        actor=actor,
-        nid=steps.decrypt_nid(data),
-        as_owner=as_owner,
-        request=request,
-        **_person_kwargs(data),
-    )
+    try:
+        return person_services.create_person(
+            actor=actor,
+            nid=steps.decrypt_nid(data),
+            as_owner=as_owner,
+            request=request,
+            **_person_kwargs(data),
+        )
+    except ConflictError:
+        if not online:
+            raise
+        err = steps.neutral_issue("nid")
+        raise BusinessRuleError(err["code"], err["message_bn"], err["message_en"]) from None
 
 
 def _check_vehicle_belongs(app: Application, vehicle: Any, owner: Any) -> None:
@@ -421,7 +431,10 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         today = timezone.localdate()
 
         with _in_step("owner"):
-            owner = _resolve_person(actor, form["owner"], as_owner=True, request=request)
+            online = app.channel == Channel.ONLINE
+            owner = _resolve_person(
+                actor, form["owner"], as_owner=True, request=request, online=online
+            )
 
         # the per-NID limit is decided under a lock on the person row (a concurrent submission of
         # the same owner waits here), with the rule mode read now (docs/BUSINESS_RULES.md §6)
@@ -533,7 +546,9 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
                         **{k: entry[k] for k in ("person_id", "person") if k in entry},
                     }
                 )
-                driver = _resolve_person(actor, block, as_owner=False, request=request)
+                driver = _resolve_person(
+                    actor, block, as_owner=False, request=request, online=online
+                )
                 if vehicle is not None:
                     fleet_services.assign_driver(
                         actor=actor,

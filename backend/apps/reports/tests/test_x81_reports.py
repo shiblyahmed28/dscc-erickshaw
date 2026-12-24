@@ -85,6 +85,23 @@ def test_the_endpoint_returns_the_list_and_one_report(full, admin):
     assert api(admin).get(R + "fixed/reports/nope/").status_code == 404
 
 
+def test_every_column_and_total_of_every_report_has_its_own_words(full, admin):
+    """X11 (I-42): a report showed raw keys as headings. ``labels.label`` would make words of an
+    unknown id, so the registry itself is checked."""
+    from apps.reports import catalogue
+    from apps.reports.labels import LABELS
+
+    not_shown = {"by_state", "open_states"}  # nested totals the page leaves out
+    missing = {}
+    for spec in catalogue.REPORTS:
+        body = api(admin).get(R + f"fixed/reports/{spec.key}/").json()
+        names = {*body["columns"], *body["totals"]}
+        assert set(body["column_labels"]) == names
+        if gap := names - LABELS.keys() - not_shown:
+            missing[spec.key] = gap
+    assert missing == {}
+
+
 def test_the_endpoint_refuses_a_report_the_caller_may_not_run(full, person):
     """The revenue report needs the revenue permission; a caller without it is refused."""
     cro = person("cro")

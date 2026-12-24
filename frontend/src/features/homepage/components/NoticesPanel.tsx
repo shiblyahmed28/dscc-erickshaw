@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
+import { useLang } from '@/shared/i18n/useLang'
 import { Button } from '@/shared/components/ui/button'
 import {
   useCreateNotice,
@@ -129,6 +130,7 @@ function NoticeFields({
 function NoticeRow({ notice, pdfs }: { notice: HomeNotice; pdfs: Overview['media'] }) {
   const { t } = useTranslation('homepage')
   const apiError = useApiError()
+  const lang = useLang()
   const update = useUpdateNotice()
   const remove = useDeleteNotice()
   const [open, setOpen] = useState(false)
@@ -137,7 +139,9 @@ function NoticeRow({ notice, pdfs }: { notice: HomeNotice; pdfs: Overview['media
     <li className="grid gap-2 rounded-lg border border-line p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted">{notice.on_date}</span>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{notice.title_en}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+          {lang === 'bn' ? notice.title_bn || notice.title_en : notice.title_en || notice.title_bn}
+        </span>
         {!notice.is_visible ? (
           <span className="rounded bg-soft px-2 py-0.5 text-xs">{t('hidden')}</span>
         ) : null}

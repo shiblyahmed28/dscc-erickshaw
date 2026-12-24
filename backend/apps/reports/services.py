@@ -15,7 +15,7 @@ from django.utils import timezone
 from openpyxl import Workbook
 from weasyprint import HTML  # type: ignore[import-untyped]
 
-from apps.core import audit, events, files, storage
+from apps.core import audit, events, files, settings_store, storage
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
@@ -31,8 +31,10 @@ from .tasks import generate_export_task
 
 logger = logging.getLogger(__name__)
 
-# how long a finished export can be fetched (each download link itself lasts 5 minutes)
-EXPORT_KEPT_FOR = timedelta(hours=24)
+
+def export_kept_for() -> timedelta:
+    """How long a finished export can be fetched (each download link itself lasts 5 minutes)."""
+    return timedelta(hours=int(settings_store.get_value("EXPORT_KEPT_HOURS")))
 
 
 def refresh_kpi_daily() -> None:
@@ -273,7 +275,7 @@ def create_export(
         raise BusinessRuleError.from_code("REPORT_DEFINITION_NOT_FOUND") from exc
 
     # scope check handled by the view before calling here
-    expires_at = timezone.now() + EXPORT_KEPT_FOR
+    expires_at = timezone.now() + export_kept_for()
     export = ReportExport(
         definition=definition,
         format=fmt,
@@ -323,7 +325,7 @@ def create_fixed_export(
         filters=dict(filters or {}),
         format=fmt,
         status=ExportStatus.PENDING,
-        expires_at=timezone.now() + EXPORT_KEPT_FOR,
+        expires_at=timezone.now() + export_kept_for(),
         created_by=actor,
     )
     export.stamp(actor)
@@ -370,7 +372,7 @@ def finalize_export(export_id: Any, fmt: str) -> None:
 
     export.file = file_row
     export.status = ExportStatus.READY
-    export.expires_at = timezone.now() + EXPORT_KEPT_FOR
+    export.expires_at = timezone.now() + export_kept_for()
     export.stamp(actor)
     export.save(update_fields=["file", "status", "expires_at", "updated_at", "updated_by"])
     audit.record(

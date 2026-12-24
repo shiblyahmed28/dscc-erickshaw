@@ -6,6 +6,7 @@ import { useApiError } from '@/shared/api/useApiError'
 import { useAccess } from '@/shared/auth/useAccess'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { Pager } from '@/shared/components/Pager'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
@@ -337,7 +338,8 @@ function LogTab() {
   const apiError = useApiError()
   const [draft, setDraft] = useState<LogFilters>(EMPTY_LOG)
   const [filters, setFilters] = useState<LogFilters>(EMPTY_LOG)
-  const q = useLog(filters)
+  const [page, setPage] = useState(1)
+  const q = useLog(filters, page)
   const resend = useResend()
   const rows = q.data?.results ?? []
   return (
@@ -347,6 +349,7 @@ function LogTab() {
         onSubmit={(e) => {
           e.preventDefault()
           setFilters(draft)
+          setPage(1)
         }}
       >
         <TextField
@@ -454,6 +457,7 @@ function LogTab() {
           ))}
         </ul>
       )}
+      <Pager total={q.data?.count ?? 0} page={page} onPageChange={setPage} />
     </div>
   )
 }

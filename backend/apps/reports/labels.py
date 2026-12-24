@@ -162,6 +162,12 @@ LABELS: dict[str, tuple[str, str]] = {
     "paid_at": ("পরিশোধিত হয়েছে", "Paid at"),
     "frozen": ("ফ্রিজ", "Frozen"),
     "key": ("কী", "Key"),
+    # ---- the totals above a report
+    "row_count": ("সারি সংখ্যা", "Rows"),
+    "in_review": ("পর্যালোচনাধীন", "In review"),
+    "filed": ("দায়েরকৃত", "Filed"),
+    "garages": ("গ্যারেজ", "Garages"),
+    "charging_points": ("চার্জিং পয়েন্ট", "Charging points"),
 }
 
 

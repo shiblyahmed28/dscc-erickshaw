@@ -6,6 +6,8 @@ import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { Pager } from '@/shared/components/Pager'
+import { usePageGuard } from '@/shared/hooks/usePageGuard'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatDateTime } from '@/shared/i18n/format'
@@ -85,33 +87,38 @@ function Certificates({ status }: { status: string }) {
   const { t } = useTranslation('fitness')
   const lang = useLang()
   const apiError = useApiError()
-  const q = useCertificates({ status })
+  const [page, setPage] = useState(1)
+  const q = useCertificates({ status }, page)
+  usePageGuard(q.error, page, setPage)
   const rows = q.data?.results ?? []
   if (q.isLoading) return <LoadingState />
   if (q.isError) return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
   if (rows.length === 0)
     return <EmptyState title={status ? t('list.noQueue') : t('list.noCertificates')} />
   return (
-    <ul className="m-0 grid list-none gap-2 p-0" aria-label={t('tab.certificates')}>
-      {rows.map((c) => (
-        <li key={c.id} className="grid gap-2 rounded-xl border border-line bg-surface p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{c.cert_no}</span>
-            <CertificateChip status={c.status} />
-            <span dir="ltr" className="text-sm">
-              {c.chassis_no}
-            </span>
-            <Link to={`/fitness/inspections/${c.inspection_id}`} className="text-sm">
-              {c.inspection_no}
-            </Link>
-            <span className="ms-auto text-xs text-muted">
-              {c.valid_until ? t('cert.until', { date: formatDate(c.valid_until, lang) }) : ''}
-            </span>
-          </div>
-          <CertificateActions cert={c} />
-        </li>
-      ))}
-    </ul>
+    <div className="grid gap-3">
+      <ul className="m-0 grid list-none gap-2 p-0" aria-label={t('tab.certificates')}>
+        {rows.map((c) => (
+          <li key={c.id} className="grid gap-2 rounded-xl border border-line bg-surface p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{c.cert_no}</span>
+              <CertificateChip status={c.status} />
+              <span dir="ltr" className="text-sm">
+                {c.chassis_no}
+              </span>
+              <Link to={`/fitness/inspections/${c.inspection_id}`} className="text-sm">
+                {c.inspection_no}
+              </Link>
+              <span className="ms-auto text-xs text-muted">
+                {c.valid_until ? t('cert.until', { date: formatDate(c.valid_until, lang) }) : ''}
+              </span>
+            </div>
+            <CertificateActions cert={c} />
+          </li>
+        ))}
+      </ul>
+      <Pager total={q.data?.count ?? 0} page={page} onPageChange={setPage} />
+    </div>
   )
 }
 
@@ -140,8 +147,8 @@ export default function FitnessPage() {
         ))}
       </div>
       {tab === 'inspections' ? <Inspections /> : null}
-      {tab === 'certificates' ? <Certificates status="" /> : null}
-      {tab === 'countersign' ? <Certificates status="PENDING_COUNTERSIGN" /> : null}
+      {tab === 'certificates' ? <Certificates key="all" status="" /> : null}
+      {tab === 'countersign' ? <Certificates key="queue" status="PENDING_COUNTERSIGN" /> : null}
     </div>
   )
 }

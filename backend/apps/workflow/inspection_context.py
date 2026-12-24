@@ -4,12 +4,13 @@ side (mismatches marked), the documents, the NID check, and the vehicle's cases 
 (X4.2). The NID is shown in full (ADR-X01)."""
 
 from collections.abc import Callable
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from apps.compliance import serials
 from apps.compliance.models import Inspection
 from apps.core import pii
-from apps.fleet.models import ChassisMaster, Vehicle
+from apps.fleet.models import Battery, ChassisMaster, Vehicle
 from apps.fleet.services import normalise_serial
 from apps.police.models import InspectionBooking
 
@@ -33,6 +34,13 @@ _MASTER_ONLY: tuple[tuple[str, str, str], ...] = (
 )
 
 
+# the battery the applicant declared on Form-1 against the one in the manufacturer's record
+_BATTERY: tuple[tuple[str, str, str], ...] = (
+    ("battery_no", "ব্যাটারি নম্বর", "Battery serial"),
+    ("battery_ah", "ব্যাটারির ধারণক্ষমতা (Ah)", "Battery capacity (Ah)"),
+)
+
+
 def _text(value: Any) -> str:
     if value is None or value == "":
         return ""
@@ -44,7 +52,7 @@ def _text(value: Any) -> str:
 
 
 def _same(a: str, b: str, key: str) -> bool:
-    if key in ("chassis_no", "motor_no", "controller_no"):
+    if key in ("chassis_no", "motor_no", "controller_no", "battery_no"):
         return normalise_serial(a) == normalise_serial(b)
     return a.strip().casefold() == b.strip().casefold()
 
@@ -74,7 +82,42 @@ def _master_values(master: ChassisMaster) -> dict[str, str]:
     }
 
 
-def comparison(vehicle: Vehicle) -> dict[str, Any]:
+def _capacity(value: Any) -> str:
+    """ "100.00" and "100" are one capacity."""
+    try:
+        return f"{Decimal(str(value)).normalize():f}" if value not in (None, "") else ""
+    except InvalidOperation:
+        return str(value)
+
+
+def _battery_rows(master: ChassisMaster | None, app: Application) -> list[dict[str, Any]]:
+    """The declared battery beside the manufacturer's (X11, I-52): the vehicle step promises the
+    applicant that the inspector compares them. No row when neither side gave a value."""
+    block = (app.form_data or {}).get("vehicle") or {}
+    declared = block.get("applicant_battery") or {}
+    battery = Battery.objects.filter(chassis=master).first() if master is not None else None
+    values = {
+        "battery_no": (battery.serial_no if battery else "", str(declared.get("serial_no") or "")),
+        "battery_ah": (
+            _capacity(battery.capacity_ah) if battery else "",
+            _capacity(declared.get("capacity_ah")),
+        ),
+    }
+    return [
+        {
+            "key": key,
+            "label_bn": bn,
+            "label_en": en,
+            "manufacturer": values[key][0],
+            "applicant": values[key][1],
+            "match": _same(values[key][1], values[key][0], key) if all(values[key]) else None,
+        }
+        for key, bn, en in _BATTERY
+        if any(values[key])
+    ]
+
+
+def comparison(vehicle: Vehicle, app: Application | None = None) -> dict[str, Any]:
     """Rows of manufacturer value, applicant value and whether they agree (``match`` is null when
     there is nothing to compare, e.g. a manual chassis that is not in the manufacturer's list)."""
     master = vehicle.chassis_master
@@ -95,6 +138,8 @@ def comparison(vehicle: Vehicle) -> dict[str, Any]:
                 "match": match,
             }
         )
+    if app is not None:
+        rows += _battery_rows(master, app)
     if master is not None:
         for key, bn, en in _MASTER_ONLY:
             rows.append(
@@ -196,7 +241,7 @@ def build(inspection: Inspection) -> dict[str, Any]:
     )
     out: dict[str, Any] = {
         "application": None,
-        "comparison": comparison(vehicle) if vehicle is not None else None,
+        "comparison": comparison(vehicle, app) if vehicle is not None else None,
         "documents": [],
         # X5.4: the stamped plate the manufacturer photographed
         "plate_photo": None,

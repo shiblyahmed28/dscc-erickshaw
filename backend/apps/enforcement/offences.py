@@ -33,6 +33,7 @@ from .models import EnfCase, EnfOffenceFine, EnfOffenceType
 
 MANAGE = "settings.police.enforcement"
 REPEAT_WINDOW = "ENF_REPEAT_WINDOW_DAYS"
+DUPLICATE_WINDOW = "ENF_DUPLICATE_WINDOW_MINUTES"
 RULE_REF = "Rule 19, S.R.O. 384-Law/2026"
 FINE_FIELDS = (
     "code",
@@ -99,17 +100,9 @@ def is_repeat(
     another driver's never does. Otherwise the history of the subject (the vehicle, or the owner).
     Withdrawn cases do not count."""
     days = int(settings_store.get_value(REPEAT_WINDOW))
-    if person_id is not None and (
-        payer_role == PayerRole.DRIVER or subject_type in DRIVER_SUBJECTS
-    ):
-        same = Q(payer_role=PayerRole.DRIVER, owner_person_id=person_id) | Q(
-            subject_type__in=DRIVER_SUBJECTS, owner_person_id=person_id
-        )
-    else:
-        same = Q(subject_type=subject_type, subject_id=subject_id)
     return (
         EnfCase.objects.filter(
-            same,
+            _same_offender(subject_type, subject_id, person_id, payer_role),
             offence_type=offence,
             filed_at__gte=at - timedelta(days=days),
             filed_at__lte=at,
@@ -117,6 +110,43 @@ def is_repeat(
         .exclude(status=CaseStatus.WITHDRAWN)
         .exists()
     )
+
+
+def same_incident(
+    *,
+    offence: EnfOffenceType,
+    subject_type: str,
+    subject_id: Any,
+    occurred_at: Any,
+    person_id: Any = None,
+    payer_role: str = "",
+) -> list[str]:
+    """The numbers of cases for the same offence and offender at about the same time
+    (``ENF_DUPLICATE_WINDOW_MINUTES``, 0 = never): probably the same incident filed twice."""
+    minutes = int(settings_store.get_value(DUPLICATE_WINDOW))
+    if not minutes:
+        return []
+    window = timedelta(minutes=minutes)
+    return list(
+        EnfCase.objects.filter(
+            _same_offender(subject_type, subject_id, person_id, payer_role),
+            offence_type=offence,
+            occurred_at__range=(occurred_at - window, occurred_at + window),
+        )
+        .exclude(status=CaseStatus.WITHDRAWN)
+        .order_by("filed_at")
+        .values_list("case_no", flat=True)
+    )
+
+
+def _same_offender(subject_type: str, subject_id: Any, person_id: Any, payer_role: str) -> Q:
+    if person_id is not None and (
+        payer_role == PayerRole.DRIVER or subject_type in DRIVER_SUBJECTS
+    ):
+        return Q(payer_role=PayerRole.DRIVER, owner_person_id=person_id) | Q(
+            subject_type__in=DRIVER_SUBJECTS, owner_person_id=person_id
+        )
+    return Q(subject_type=subject_type, subject_id=subject_id)
 
 
 def fine_for(

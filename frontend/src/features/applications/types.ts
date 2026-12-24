@@ -78,6 +78,8 @@ export interface ApplicationRow {
   chassis_no: string
   submitted_at: string | null
   sla_due_on: string | null
+  /** The legal clock (Rule 4(3)): set once the registration fee is paid. */
+  legal_due_on?: string | null
   created_at: string
   updated_at: string
 }
@@ -278,7 +280,8 @@ export const REQUIRED_DOCS: RequiredDoc[] = [
   { key: 'nid_copy', count: 1, required: true, needsFile: true },
   { key: 'photo', count: 2, required: true, needsFile: true },
   { key: 'signature', count: 1, required: true, needsFile: true },
-  { key: 'fee_receipt', count: 1, required: true, needsFile: false },
+  // the sale of the form recorded its receipt already (W5.2), so the paper may be left out
+  { key: 'fee_receipt', count: 1, required: false, needsFile: false },
   { key: 'signed_form', count: 1, required: true, needsFile: true },
   { key: 'fitness_cert', count: 1, required: false, needsFile: true },
   { key: 'buet_clearance', count: 1, required: false, needsFile: true },

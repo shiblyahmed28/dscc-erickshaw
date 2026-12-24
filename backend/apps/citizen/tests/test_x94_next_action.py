@@ -98,6 +98,20 @@ def test_waiting_for_the_office_is_not_on_the_citizens_to_do_list(online):
     assert o["officer"].email not in text  # never a name or an address
 
 
+def test_a_decided_application_no_longer_promises_a_decision_date(online):
+    """X11 (I-37): the date is for a decision that is still to come."""
+    o = online
+    c = api(o["citizen"])
+    row, detail, tr = (
+        lambda: c.get(f"{C}applications/").json()[0]["sla_due_on"],
+        lambda: c.get(f"{C}applications/{o['id']}/").json()["sla_due_on"],
+        lambda: c.get(f"{C}applications/{o['id']}/tracker/").json()["clock"]["legal_due_on"],
+    )
+    assert row() == detail() == tr() is not None  # one date everywhere: the legal clock's
+    Application.objects.filter(pk=o["id"]).update(decision="APPROVED", state="COLLECTED")
+    assert (row(), detail(), tr()) == (None, None, None)
+
+
 def test_a_returned_application_asks_the_citizen_to_answer(online):
     o = online
     approvals.return_for_correction(

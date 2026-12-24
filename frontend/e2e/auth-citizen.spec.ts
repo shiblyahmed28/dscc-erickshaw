@@ -80,6 +80,22 @@ test('forgot password: a code resets it and the new password works', async ({ pa
   await signInWithPassword(page, fresh)
 })
 
+test('a sign-up in a browser that still holds another session signs the new person in', async ({
+  page,
+}) => {
+  const first = `first.${randomBytes(4).toString('hex')}@example.com`
+  await registerCitizen(page, first, 'প্রথম ব্যক্তি')
+  // the tab is closed without signing out: the app forgets, Keycloak's own session stays
+  await page.evaluate(() => sessionStorage.clear())
+  const second = `second.${randomBytes(4).toString('hex')}@example.com`
+  // another password: the first person's page would refuse it
+  await registerCitizen(page, second, 'দ্বিতীয় ব্যক্তি', {
+    password: `Sx-${randomBytes(6).toString('hex')}-Cc3`,
+  })
+  await expect(page.getByRole('heading', { name: /দ্বিতীয় ব্যক্তি/ })).toBeVisible()
+  await expect(page.getByText('প্রথম ব্যক্তি')).toHaveCount(0)
+})
+
 test('a wrong code is refused and creates no account', async ({ page }) => {
   const email = `wrong.${randomBytes(4).toString('hex')}@example.com`
   await page.goto(`${CITIZEN_URL}/citizen/register`)

@@ -1,4 +1,5 @@
 import type { ChipVariant } from '@/shared/components/StatusChip'
+import type { ApplicationRow } from './types'
 
 /** The lifecycle of REVISION_W §2 (W5.1); the words are in `applications:state.*`. */
 export const APPLICATION_STATES = [
@@ -74,3 +75,8 @@ export function stateLabelKey(a: { state: string; submitted_at?: string | null }
 
 /** Only an application for a registration has a Form-1; a service or a transfer does not. */
 export const hasForm1 = (type: string): boolean => type === 'NEW' || type === 'REGULARISE'
+
+/** The day a decision is due: the legal clock's once it runs, before that the estimate made at the
+ * submit (the reports do the same; X11, I-50). */
+export const dueOn = (a: Pick<ApplicationRow, 'sla_due_on' | 'legal_due_on'>): string | null =>
+  a.legal_due_on ?? a.sla_due_on

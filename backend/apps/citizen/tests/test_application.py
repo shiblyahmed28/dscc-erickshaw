@@ -152,7 +152,8 @@ def test_full_online_flow_buys_the_form_first_then_submits_form_one(citizen, wor
     assert (
         # no policy is seeded here: the submitted application waits for an officer by hand
         done["state"] == "UNDER_DSCC_VERIFICATION"
-        and done["sla_due_on"]
+        # the decision clock starts with the registration fee, not with the submit (X11, I-50)
+        and done["sla_due_on"] is None
         and done["form_fee"]["status"] == "PAID"
         and done["form_fee"]["amount"] == "100.00"  # the form fee only: nothing else at submit
     )
@@ -346,7 +347,9 @@ def test_the_timeline_shows_only_citizen_safe_events_and_never_officer_names(
     assert "Officer Secret" not in text and "internal remark" not in text
     by = {e["event"]: e["by"] for e in r.json()}
     assert by["SUBMITTED"] == "you" and by["APPROVED"] == "office"
-    assert next(e for e in r.json() if e["event"] == "SUBMITTED")["sla_due_on"]
+    # Rule 4(3), W7.1: the decision clock starts with the registration fee, so the submit of a
+    # registration promises no date (X11, I-50; before, it showed one counted from the submit)
+    assert "sla_due_on" not in next(e for e in r.json() if e["event"] == "SUBMITTED")
 
 
 def test_five_new_drafts_a_day_then_429(citizen):

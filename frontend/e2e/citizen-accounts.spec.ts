@@ -51,7 +51,10 @@ test('an officer changes a citizen mobile; the citizen signs in with the new one
 
     // ---- the history shows the change, old → new
     await page.getByRole('tab', { name: 'ইতিহাস' }).click()
-    await expect(page.getByText('citizen_change_login').first()).toBeVisible()
+    const changed = page.getByRole('row').filter({ hasText: 'লগইন তথ্য বদল' }).first()
+    await expect(changed).toBeVisible()
+    await changed.getByText('বিস্তারিত দেখুন').click()
+    await expect(changed.getByText(newMobile.slice(1)).first()).toBeVisible()
 
     // ---- the citizen signs in with the new mobile; the old one is refused
     const fresh = await browser.newContext({ storageState: { cookies: [], origins: [] } })

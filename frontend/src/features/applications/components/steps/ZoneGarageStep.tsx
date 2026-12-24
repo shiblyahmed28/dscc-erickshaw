@@ -40,6 +40,11 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
     <div className="grid gap-5">
       <section className="grid gap-2" aria-label={t('zone.title')}>
         <h3 className="m-0 text-sm font-semibold">{t('zone.title')}</h3>
+        {value.zone_from_address || value.zone_from_garage ? (
+          <p className="m-0 text-xs text-muted">
+            {t(value.zone_from_address ? 'zone.fromAddress' : 'zone.fromGarage')}
+          </p>
+        ) : null}
         <div
           role="radiogroup"
           aria-label={t('zone.title')}
@@ -135,7 +140,9 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
                       {g.free_places === null
                         ? t('zone.noLimit')
                         : t('zone.freePlaces', { count: num(g.free_places) })}
-                      {citizen || !g.status ? '' : ` · ${g.status}`}
+                      {citizen || !g.status
+                        ? ''
+                        : ` · ${t(`zone.garageStatus.${g.status}`, { defaultValue: g.status })}`}
                     </span>
                     <Button
                       size="sm"

@@ -212,7 +212,7 @@ test.describe('the public homepage styles', () => {
   test('footer headings are light on the dark footer and the help button floats', async ({
     page,
   }) => {
-    await page.goto(`${HOME_URL}/`)
+    await page.goto(`${HOME_URL}/?ui=classic`)
     await expect(page.locator('body')).toHaveAttribute('data-ready', 'true')
     const headings = page.locator('footer.site h2')
     await expect(headings.first()).toHaveCSS('color', 'rgb(255, 255, 255)')
@@ -221,4 +221,12 @@ test.describe('the public homepage styles', () => {
     await button.click()
     await expect(page.locator('.assistant-panel')).toHaveCSS('position', 'fixed')
   })
+})
+
+test('the scripts and styles are asked for again after an upgrade', async ({ request }) => {
+  for (const file of ['css/site.css', 'css/poth.css', 'js/app.js']) {
+    const answer = await request.get(`${HOME_URL}/${file}`)
+    expect(answer.headers()['cache-control'], file).toBe('no-cache')
+    expect(answer.headers()['etag'], file).toBeTruthy()
+  }
 })

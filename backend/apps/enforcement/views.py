@@ -181,6 +181,7 @@ def _filing(d: dict[str, Any]) -> dict[str, Any]:
     return {
         **{name: d.get(name) for name in FILING_FIELDS},
         "evidence_file_ids": d.get("evidence_file_ids") or [],
+        "warn_duplicate": not d.get("confirm_duplicate"),
     }
 
 

@@ -131,7 +131,8 @@ export function useAnswerClarification(id: string) {
       ),
     onSuccess: (app) => {
       qc.setQueryData([...KEY, 'application', id], app)
-      void qc.invalidateQueries({ queryKey: [...KEY, 'timeline', id] })
+      // the to-do card, the list and the tracker said "answer the question"
+      void qc.invalidateQueries({ queryKey: KEY })
     },
   })
 }

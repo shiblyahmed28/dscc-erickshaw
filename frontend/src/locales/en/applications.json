@@ -227,7 +227,6 @@
         "motorNo": "Motor no.",
         "year": "Manufacture year",
         "colour": "Colour",
-        "seats": "Seats (with driver)",
         "passengers": "Passenger capacity",
         "bodyType": "Body type",
         "size": "Length × width × height (mm)",
@@ -293,7 +292,15 @@
     "freePlaces": "{{count}} free places",
     "noLimit": "No limit",
     "licence": "Licence",
-    "ownerIsGarageOwner": "The owner is the garage owner"
+    "ownerIsGarageOwner": "The owner is the garage owner",
+    "garageStatus": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "SUSPENDED": "Suspended",
+      "CLOSED": "Closed"
+    },
+    "fromAddress": "The zone comes from the area of the owner's address.",
+    "fromGarage": "The operating zone is the zone of the garage."
   },
   "drivers": {
     "title": "Drivers",
@@ -312,16 +319,17 @@
   "documents": {
     "title": "Documents",
     "hint": "Upload a scan or photo of each paper handed over at the counter.",
+    "hintOnline": "Upload a scan or a clear photo of each paper.",
     "required": "Required",
     "optional": "Optional",
     "uploaded": "{{count}} uploaded",
     "remove": "Remove",
     "receipt": "Counter receipt number",
-    "receiptHint": "Number printed on the fee receipt (a scan is optional).",
+    "receiptHint": "Not needed: the receipt was recorded when the form was sold.",
     "items": {
       "nid_copy": "Attested NID copy",
       "photo": "Passport-size photographs (2)",
-      "fee_receipt": "Registration fee receipt",
+      "fee_receipt": "Form fee receipt",
       "vehicle_proof": "Proof that the e-rickshaw already on the road is yours (receipt, deed or affidavit)",
       "signed_form": "Signed Schedule I form (scan)",
       "fitness_cert": "Fitness certificate",
@@ -362,7 +370,9 @@
     "title": "Application submitted",
     "number": "Application number",
     "due": "A decision is due by {{date}}",
+    "dueAfterFee": "The time for the decision is counted from the day the registration fee is paid.",
     "next": "The application now waits for review.",
+    "nextFee": "The fitness fee is due next, then the inspection.",
     "print": "Print acknowledgement",
     "open": "Open the application",
     "another": "New application",

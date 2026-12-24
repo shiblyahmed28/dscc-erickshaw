@@ -186,7 +186,7 @@ export default function LicenceAppReviewPage() {
                       className="min-h-11"
                       onClick={() => void openFile(d.file_id ?? '')}
                     >
-                      {t('pdf')}
+                      {t('apps.review.openFile')}
                     </Button>
                   ) : null}
                   {task ? (

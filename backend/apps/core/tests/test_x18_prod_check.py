@@ -59,6 +59,19 @@ def test_the_two_master_settings_must_be_off(good, setting, code):
 
 
 @pytest.mark.django_db
+def test_a_tag_key_file_others_can_read_is_named(good, settings, tmp_path):
+    """X11 I-04: the chip keys must be readable by the service only."""
+    keys = tmp_path / "tag-keys.json"
+    keys.write_text("{}")
+    settings.TAG_KEYS_FILE = str(keys)
+    for mode in (0o644, 0o440):
+        keys.chmod(mode)
+        assert _ids() == {"dscc.P009"}
+    keys.chmod(0o400)
+    assert _ids() == set()
+
+
+@pytest.mark.django_db
 def test_a_demo_may_keep_the_mocks_when_it_says_so(good, settings, monkeypatch):
     settings.PAYMENT_MODE = "mock"
     settings.NID_VERIFY_PROVIDER = "mock"

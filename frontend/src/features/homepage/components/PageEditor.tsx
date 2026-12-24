@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
+import { useLang } from '@/shared/i18n/useLang'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -29,6 +30,7 @@ export function PageEditor({
 }) {
   const { t } = useTranslation('homepage')
   const apiError = useApiError()
+  const lang = useLang()
   const update = useUpdatePage()
   const remove = useDeletePage()
   const add = useAddBlock()
@@ -156,7 +158,9 @@ export function PageEditor({
 
       <ConfirmDialog
         open={confirm}
-        title={t('page.deleteTitle', { title: page.title_en })}
+        title={t('page.deleteTitle', {
+          title: lang === 'bn' ? page.title_bn || page.title_en : page.title_en || page.title_bn,
+        })}
         description={t('page.deleteText')}
         destructive
         onCancel={() => setConfirm(false)}

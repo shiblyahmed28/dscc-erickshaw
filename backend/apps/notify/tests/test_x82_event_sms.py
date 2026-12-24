@@ -419,3 +419,9 @@ def test_the_bangla_text_goes_only_when_the_administrator_allows_it(world, app, 
     template.body_bn = ""
     template.save()
     assert _text().isascii()  # no Bangla words written: English again
+
+
+def test_the_approval_text_does_not_ask_for_a_payment():
+    """The fee is paid before the final approval (REVISION_W, W7.1): nothing is left to pay
+    (X11, I-55)."""
+    assert "pay" not in SMS_TEXTS["application.approved"].lower()

@@ -10,7 +10,6 @@ import { useLang } from '@/shared/i18n/useLang'
 import { useEscalationTargets, useReassignTargets, useTaskAction } from '../api/approvalApi'
 import type { ApprovalTaskDetail } from '../types'
 
-export const REASON_MIN = 20
 type Mode = null | 'approve' | 'reject' | 'return' | 'clarify' | 'escalate' | 'reassign'
 
 function Area({
@@ -72,6 +71,7 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
   const nidLimit = task.limits?.nid ?? null
   const ackRequired = Boolean(nidLimit?.ack_required)
   const chassis = task.chassis_review?.needs_decision ? task.chassis_review : null
+  const reasonMin = task.reject_min_chars
   const canReject = task.step.is_final || task.step.allow_reject
   const bnLen = reasonBn.trim().length
   const enLen = reasonEn.trim().length
@@ -127,7 +127,7 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
           (addToMaster === true && Boolean(maker)) ||
           (addToMaster === false && noReason.trim().length > 0))
       : mode === 'reject'
-        ? canReject && bnLen >= REASON_MIN && enLen >= REASON_MIN
+        ? canReject && bnLen >= reasonMin && enLen >= reasonMin
         : mode === 'return' || mode === 'clarify'
           ? text.trim().length > 0
           : mode === 'escalate'
@@ -316,14 +316,14 @@ export function DecisionPanel({ task }: { task: ApprovalTaskDetail }) {
                 label={t('panel.reasonBn')}
                 value={reasonBn}
                 onChange={setReasonBn}
-                hint={t('panel.minChars', { n: n(REASON_MIN), count: n(bnLen) })}
+                hint={t('panel.minChars', { n: n(reasonMin), count: n(bnLen) })}
               />
               <Area
                 id="en"
                 label={t('panel.reasonEn')}
                 value={reasonEn}
                 onChange={setReasonEn}
-                hint={t('panel.minChars', { n: n(REASON_MIN), count: n(enLen) })}
+                hint={t('panel.minChars', { n: n(reasonMin), count: n(enLen) })}
               />
             </>
           ) : null}

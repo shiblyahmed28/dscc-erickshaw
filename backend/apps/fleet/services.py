@@ -889,18 +889,26 @@ def _shift_error(code: str, shift: str) -> BusinessRuleError:
     )
 
 
-def assert_shift_free(*, vehicle: Vehicle, driver: Any, shift: str, start: date) -> None:
-    """Neither the vehicle nor the driver has an assignment that overlaps ``shift`` from
-    ``start``. Call it under the vehicle and driver locks when the answer must hold."""
+def assert_vehicle_shift_free(*, vehicle: Vehicle, shift: str, start: date) -> None:
+    """The vehicle has no driver in ``shift`` from ``start``; says nothing about any person."""
     shift = Shift(shift)
-    future = Range(start, None, "[)")
-    clashing = _OVERLAPPING_SHIFTS[shift]
     for existing in DriverAssignment.objects.filter(
-        vehicle=vehicle, shift__in=clashing, period__overlap=future
+        vehicle=vehicle,
+        shift__in=_OVERLAPPING_SHIFTS[shift],
+        period__overlap=Range(start, None, "[)"),
     ):
         if existing.shift == shift:
             raise _shift_error("ASSIGNMENT_VEHICLE_SHIFT_TAKEN", shift)
         raise _err("ASSIGNMENT_FULL_CONFLICT_VEHICLE")
+
+
+def assert_shift_free(*, vehicle: Vehicle, driver: Any, shift: str, start: date) -> None:
+    """Neither the vehicle nor the driver has an assignment that overlaps ``shift`` from
+    ``start``. Call it under the vehicle and driver locks when the answer must hold."""
+    shift = Shift(shift)
+    assert_vehicle_shift_free(vehicle=vehicle, shift=shift, start=start)
+    future = Range(start, None, "[)")
+    clashing = _OVERLAPPING_SHIFTS[shift]
     for existing in DriverAssignment.objects.filter(
         driver_person=driver, shift__in=clashing, period__overlap=future
     ).exclude(vehicle=vehicle):
@@ -954,8 +962,9 @@ def assign_driver(
     """Assign a driver to a vehicle for a shift from ``start`` (default today).
 
     A vehicle has at most one driver per shift (DAY + NIGHT, or one FULL); a driver works at most
-    one vehicle per shift. FULL overlaps DAY and NIGHT. The vehicle and the driver are locked while
-    checking, and the database exclusion constraints are the backstop.
+    one vehicle per shift. FULL overlaps DAY and NIGHT. The driver and the vehicle are locked while
+    checking (person before vehicle, AGENTS.md rule 16), and the database exclusion constraints are
+    the backstop.
 
     The driver needs no driver profile: that comes with their own driving licence application
     (ADR-X89).
@@ -971,8 +980,8 @@ def assign_driver(
     person_services.assert_driver_eligible(driver, max(start, _today()))
     assert_driver_licence_valid(driver, max(start, _today()), actor=actor, request=request)
     with transaction.atomic():
-        locked = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
         type(driver).objects.select_for_update().get(pk=driver.pk)
+        locked = Vehicle.objects.select_for_update().get(pk=vehicle.pk)
         if locked.status in CLOSED_STATUSES:
             raise _err("VEHICLE_CLOSED")
         assert_shift_free(vehicle=locked, driver=driver, shift=shift, start=start)

@@ -7,8 +7,13 @@ from typing import Any
 from apps.core import rules
 
 from . import checks, clock, transitions
-from .enums import StageKind, StepStatus
+from .enums import TERMINAL_STATES, StageKind, StepStatus
 from .models import Application
+
+
+def is_decided(app: Any) -> bool:
+    """The decision has been taken, or the application ended without one."""
+    return bool(app.decision) or app.state in TERMINAL_STATES
 
 
 def _state_text(app: Any, *, for_citizen: bool = False) -> dict[str, dict[str, str]]:
@@ -109,7 +114,8 @@ def build(app: Application, *, for_citizen: bool) -> dict[str, Any]:
         "history": history,
         "clock": {
             "formally_received_on": app.formally_received_on,
-            "legal_due_on": app.legal_due_on,
+            # a citizen is not told to expect a decision that has been taken (X11, I-37)
+            "legal_due_on": None if for_citizen and is_decided(app) else app.legal_due_on,
             "days_left": clock.days_left(app),
             "sla_days": rules.int_("DECISION_SLA_WD", app.formally_received_on),
         },

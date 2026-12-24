@@ -42,9 +42,10 @@ for c in officer-portal citizen-portal field-app; do
   res=$(echo "$clients" | json "[x for x in d if x['clientId']=='$c'][0]['publicClient'], [x for x in d if x['clientId']=='$c'][0]['directAccessGrantsEnabled'], [x for x in d if x['clientId']=='$c'][0]['attributes'].get('pkce.code.challenge.method')")
   [ "$res" = "True False S256" ] && pass "client $c: public, PKCE S256, direct grants off" || fail "client $c (got $res)"
 done
-cit_flow=$(echo "$flows" | json "[f['id'] for f in d if f['alias']=='dscc-citizen-email-otp'][0]")
+# W2.1 (ADR-W-016): citizens use the staff form flow; its TOTP step skips the citizen role
+cit_flow=$(echo "$flows" | json "[f['id'] for f in d if f['alias']=='dscc-staff-browser'][0]")
 bound=$(echo "$clients" | json "[x for x in d if x['clientId']=='citizen-portal'][0]['authenticationFlowBindingOverrides'].get('browser')")
-[ -n "$cit_flow" ] && [ "$cit_flow" = "$bound" ] && pass "citizen-portal bound to dscc-citizen-email-otp" || fail "citizen-portal flow binding"
+[ -n "$cit_flow" ] && [ "$cit_flow" = "$bound" ] && pass "citizen-portal bound to dscc-staff-browser" || fail "citizen-portal flow binding"
 echo "$clients" | json "[x for x in d if x['clientId']=='backend-admin'][0]['publicClient']" | grep -q False \
   && pass "backend-admin is confidential" || fail "backend-admin is confidential"
 

@@ -1,24 +1,22 @@
-# ruff: noqa: F811  (fixtures are imported and used by name)
-"""Regression tests for the independent review of X1.1 (Refs: X1.1 review)."""
+# ruff: noqa: F811
+"""X11 final review, block F2: the chassis claim ends with the sale it was given for, and a race
+at submit tells a citizen nothing about the other person."""
 
-from typing import Any
+from datetime import date
 
 import pytest
 from django.core.cache import cache
-from django.test import override_settings
-from django.utils import timezone
 
-from apps.core.exceptions import BusinessRuleError
-from apps.fleet.models import VehicleOwnership, open_period
-from apps.fleet.tests.factories import make_row_vehicle
-from apps.person.tests.factories import fake_nid, make_person
-from apps.workflow import services, steps
+from apps.citizen.tests.conftest import api
+from apps.citizen.tests.test_application import C, citizen, fill, start  # noqa: F401
+from apps.citizen.tests.test_x22_chassis_claim import check, put_vehicle, sold
+from apps.fleet import chassis_services as cs
+from apps.fleet.models import ChassisMaster
+from apps.person import services as person_services
+from apps.person.models import Person
+from apps.person.tests.factories import fake_nid
 from apps.workflow.models import Application
 from apps.workflow.tests import factories as f
-from apps.workflow.tests.test_chassis_selection import a_chassis
-
-from .conftest import api
-from .test_application import C, citizen, fill, start  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.django_db
 
@@ -30,217 +28,71 @@ def _clear_cache():
     cache.clear()
 
 
-def put_step(user, app_id, step, body):
-    return api(user).put(f"{C}applications/{app_id}/steps/{step}/", body, format="json")
-
-
-def driver(shift="DAY", **over: Any):
-    return {"shift": shift, "who": "new", "person": f.person_input(nid=fake_nid(), **over)}
-
-
-# H1 -------------------------------------------------------------------------------------------
-
-
-def test_h1_a_body_without_the_drivers_key_keeps_the_saved_drivers(citizen):
+def test_a_new_sale_ends_the_earlier_claim(citizen, world):
+    """A buyer who gave the chassis back must not register it after it was sold to someone else."""
+    chassis = sold(world, "RVW-1001", "RVW-M1001")
     app_id, _ = start(citizen)
-    saved = put_step(citizen, app_id, "drivers", {"drivers": [{"shift": "DAY", "who": "owner"}]})
-    assert saved.json()["errors"] == []
-    assert put_step(citizen, app_id, "drivers", {}).status_code == 200
-    stored = Application.objects.get(pk=app_id).form_data["drivers"]["drivers"]
-    assert [(d["shift"], d["who"]) for d in stored] == [("DAY", "owner")]
+    token = check(citizen, "RVW-1001", "SALE-4711").json()["claim_token"]
+    pick = {
+        "mode": "new",
+        "chassis_master_id": str(chassis.pk),
+        "vehicle": {},
+        "claim_token": token,
+    }
+    assert put_vehicle(citizen, app_id, pick).json()["errors"] == []
+    cs.set_sale(actor=world.actor, chassis=chassis, sale_code="SALE-9922")
+    again = put_vehicle(citizen, app_id, pick).json()["errors"]
+    assert [e["code"] for e in again] == ["CITIZEN_NEUTRAL_REFUSAL"]
+    fresh = check(citizen, "RVW-1001", "SALE-9922").json()["claim_token"]
+    assert put_vehicle(citizen, app_id, {**pick, "claim_token": fresh}).json()["errors"] == []
 
 
-def test_h1_a_counter_draft_keeps_them_too(world):
-    app = world.draft()
-    app, _first = services.save_step(
-        actor=world.actor, application=app, step="drivers", data=f.drivers_two()
+def test_the_claim_token_carries_no_stored_hash(citizen, world):
+    """The holder can decode a signed token, so the sale code's hash must not be in it."""
+    from django.core import signing
+
+    chassis = sold(world, "RVW-1002", "RVW-M1002")
+    token = check(citizen, "RVW-1002", "SALE-4711").json()["claim_token"]
+    data = signing.loads(token, salt=cs.CLAIM_SALT)
+    stored = ChassisMaster.objects.get(pk=chassis.pk).claim_code_hash
+    assert stored
+    assert stored not in str(data) and str(data["s"]) not in stored
+
+
+def test_a_nid_registered_during_the_submit_is_refused_neutrally(citizen, world, monkeypatch):
+    """The step check passed, then someone else registered the driver's NID: the citizen gets the
+    neutral text, not that person's id and name."""
+    nid = fake_nid()
+    app_id, _ = start(citizen)
+    c = api(citizen)
+    person = f.person_input(nid=nid, name_bn="চালক")
+    fill(
+        c,
+        app_id,
+        world,
+        citizen,
+        drivers={"drivers": [{"shift": "DAY", "who": "new", "person": person}]},
     )
-    before = app.form_data["drivers"]["drivers"]
-    assert before
-    app, _ = services.save_step(actor=world.actor, application=app, step="drivers", data={})
-    assert [(d["shift"], d["who"]) for d in app.form_data["drivers"]["drivers"]] == [
-        (d["shift"], d["who"]) for d in before
-    ]
+    real = person_services.create_person
+    others: list[Person] = []
 
+    def raced(**kwargs):
+        if kwargs.get("nid") == nid and not others:
+            others.append(
+                real(
+                    actor=world.actor,
+                    name_bn="গোপন মানুষ",
+                    name_en="Hidden",
+                    nid=nid,
+                    date_of_birth=date(1990, 1, 1),
+                )
+            )
+        return real(**kwargs)
 
-# H2 -------------------------------------------------------------------------------------------
-
-
-def test_h2_the_citizen_has_no_chassis_search_any_more(citizen, world):
-    """X2.2 replaced the whole-number search with the number + sale code check (a POST)."""
-    a_chassis(world, "SRCH-1001", "SM-1001")
-    assert api(citizen).get(C + "chassis/", {"q": "srch-1001"}).status_code == 405
-
-
-# H3 -------------------------------------------------------------------------------------------
-
-
-def test_h3_picking_a_chassis_that_cannot_be_used_says_nothing_about_it(citizen, world):
-    from apps.fleet import chassis_services as cs
-
-    blocked = a_chassis(world, "BLK-2002", "BM-2002")
-    cs.block_chassis(actor=world.actor, chassis=blocked, reason="x")
-    app_id, _ = start(citizen)
-    answers = []
-    for chassis_id in (str(blocked.pk), "00000000-0000-0000-0000-000000000001"):
-        r = put_step(
-            citizen,
-            app_id,
-            "vehicle",
-            {"mode": "new", "chassis_master_id": chassis_id, "vehicle": {}},
-        )
-        assert [e["code"] for e in r.json()["errors"]] == ["CITIZEN_NEUTRAL_REFUSAL"]
-        assert "BLK2002" not in str(r.json()) and "BM2002" not in str(r.json())
-        answers.append(r.json()["errors"])
-    assert answers[0] == answers[1]
-
-
-def test_h3_a_typed_chassis_is_refused_neutrally_whatever_the_master_holds(citizen, world):
-    one = a_chassis(world, "MAN-3003", "MM-3003")
-    app_id, _ = start(citizen)
-    for body in (
-        {"mode": "new", "vehicle": {"chassis_no": one.chassis_no, "motor_no": "OTHER-1"}},
-        {"mode": "new", "vehicle": {"chassis_no": "NOT-IN-MASTER", "motor_no": "OTHER-2"}},
-    ):
-        r = put_step(citizen, app_id, "vehicle", body)
-        assert [e["code"] for e in r.json()["errors"]] == ["CITIZEN_NEUTRAL_REFUSAL"]
-
-
-# M2 (M1, the compose pass-through, is checked with `docker compose config`: the backend
-# container does not mount the compose files) -------------------------------------------
-
-
-@pytest.mark.parametrize(
-    ("view_name", "method"),
-    [("ProfileView", "PATCH"), ("ApplicationListView", "GET")],
-)
-def test_m2_no_citizen_call_is_left_without_a_throttle(view_name, method):
-    from types import SimpleNamespace
-
-    from apps.citizen import views
-
-    view = getattr(views, view_name)()
-    view.request = SimpleNamespace(method=method)
-    assert view.get_throttles(), view_name
-
-
-@pytest.mark.parametrize(
-    ("view_name", "method"), [("ProfileView", "PUT"), ("ApplicationListView", "POST")]
-)
-def test_m2_the_stricter_throttle_comes_on_top_of_the_default(view_name, method):
-    from types import SimpleNamespace
-
-    from apps.citizen import views
-
-    view = getattr(views, view_name)()
-    view.request = SimpleNamespace(method=method)
-    assert len(view.get_throttles()) >= 2
-
-
-# M3 -------------------------------------------------------------------------------------------
-
-
-def test_m3_more_than_two_drivers_are_refused_before_any_nid_lookup(citizen, world, monkeypatch):
-    seen: list[str] = []
-    real = steps.person_selectors.get_by_nid_hash
-
-    def spy(digest: str):
-        seen.append(digest)
-        return real(digest)
-
-    monkeypatch.setattr(steps.person_selectors, "get_by_nid_hash", spy)
-    app_id, _ = start(citizen)
-    seen.clear()
-    r = put_step(citizen, app_id, "drivers", {"drivers": [driver() for _ in range(4)]})
-    assert "DRIVER_SHIFTS_INVALID" in [e["code"] for e in r.json()["errors"]]
-    assert len(set(seen)) <= 2  # the response re-checks the saved two; no third NID is tried
-
-
-@override_settings(CITIZEN_NID_TRY_RATE="2/hour")
-def test_m3_steps_that_try_a_nid_have_their_own_tighter_limit(citizen):
-    app_id, _ = start(citizen)
-    codes = [
-        put_step(citizen, app_id, "drivers", {"drivers": [driver()]}).status_code for _ in range(3)
-    ]
-    assert codes == [200, 200, 429]
-    # a step that tries no NID is not counted against it
-    own = put_step(citizen, app_id, "drivers", {"drivers": [{"shift": "DAY", "who": "owner"}]})
-    assert own.status_code == 200
-
-
-@override_settings(CITIZEN_NID_TRY_RATE="2/hour")
-def test_x21_resending_the_saved_driver_nid_is_not_counted(citizen):
-    """X2.1: the browser now gets the saved NID back in full and sends it again with every save
-    of the step (a shift change); an unchanged NID tests nothing new, so it is not counted."""
-    app_id, _ = start(citizen)
-    first = put_step(citizen, app_id, "drivers", {"drivers": [driver()]})
-    assert first.status_code == 200
-    saved = first.json()["application"]["form_data"]["drivers"]["drivers"]
-    assert saved[0]["person"]["nid"]  # shown in full (ADR-X12)
-    for shift in ("NIGHT", "DAY", "NIGHT"):
-        again = [{**saved[0], "shift": shift}]
-        assert put_step(citizen, app_id, "drivers", {"drivers": again}).status_code == 200
-    # a NID that is new still counts: one more is allowed, the next is refused
-    codes = [
-        put_step(citizen, app_id, "drivers", {"drivers": [driver()]}).status_code for _ in range(2)
-    ]
-    assert codes == [200, 429]
-
-
-# M5 -------------------------------------------------------------------------------------------
-
-
-def _counter_app_with_vehicle(world, owner, vehicle):
-    app = world.fill(
-        world.draft("REGULARISE"), owner={"mode": "existing", "person_id": str(owner.pk)}
-    )
-    app, result = services.save_step(
-        actor=world.actor,
-        application=app,
-        step="vehicle",
-        data={"mode": "existing", "vehicle_id": str(vehicle.pk)},
-    )
-    assert result.errors == []
-    return app
-
-
-def _owned(world, person):
-    vehicle = make_row_vehicle(op_zone=world.zone)
-    VehicleOwnership.objects.create(
-        vehicle=vehicle, person=person, period=open_period(), acquired_by="MIGRATION"
-    )
-    return vehicle
-
-
-def test_m5_submit_itself_refuses_a_vehicle_that_changed_hands(world, monkeypatch):
-    owner = make_person(world.actor, name_bn="মালিক")
-    stranger = make_person(world.actor, name_bn="অন্য")
-    vehicle = _owned(world, owner)
-    app = _counter_app_with_vehicle(world, owner, vehicle)
-    stale = steps.evaluate(app)  # what the step checks said before the vehicle changed hands
-    monkeypatch.setattr(services.steps, "evaluate", lambda a: stale)
-    VehicleOwnership.objects.filter(vehicle=vehicle).delete()
-    VehicleOwnership.objects.create(
-        vehicle=vehicle, person=stranger, period=open_period(), acquired_by="MIGRATION"
-    )
-    with pytest.raises(BusinessRuleError) as e:
-        services.submit_application(actor=world.actor, application=app)
-    assert e.value.code == "VEHICLE_NOT_OWNERS"
-
-
-# M6 -------------------------------------------------------------------------------------------
-
-
-def test_m6_the_zone_used_figure_counts_only_registrations_on_the_way(world, citizen):
-    from apps.workflow.enums import ApplicationState
-
-    for n, type_ in enumerate(("NEW", "TRANSFER", "DRIVER_CHANGE", "FITNESS_RENEWAL")):
-        Application.objects.create(
-            application_no=f"APP-M6-{n}",
-            type=type_,
-            state=ApplicationState.UNDER_DSCC_VERIFICATION,
-            op_zone=world.zone,
-            created_at=timezone.now(),
-        )
-    [row] = api(citizen).get(C + "zones/").json()
-    assert row["used"] == 1
+    monkeypatch.setattr(person_services, "create_person", raced)
+    r = c.post(f"{C}applications/{app_id}/submit/")
+    assert others, r.content
+    text = str(r.json())
+    assert r.status_code == 422 and r.json()["code"] == "CITIZEN_NEUTRAL_REFUSAL", text
+    assert str(others[0].pk) not in text and "গোপন" not in text and "PERSON_EXISTS" not in text
+    assert Application.objects.get(pk=app_id).submitted_at is None

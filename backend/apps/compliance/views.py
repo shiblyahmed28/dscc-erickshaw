@@ -29,6 +29,8 @@ from .models import AnnualCycle, Checklist, FitnessCertificate, Inspection, Insp
 PAGE = "page.fitness"
 RECORD = "inspection.record"
 COUNTERSIGN = "fitness.countersign"
+RECORD_ACTIONS = ("results", "complete", "reinspect", "verification", "chip_check")
+COUNTERSIGN_ACTIONS = ("countersign", "refuse", "revoke")
 
 
 def _user(request: Request) -> User:
@@ -108,9 +110,12 @@ class InspectionViewSet(
     serializer_class = serializers.InspectionSerializer
 
     def get_queryset(self) -> QuerySet[Inspection]:
-        qs = selectors.scope_inspections(_user(self.request)).prefetch_related(
-            "results", "checklist__items"
-        )
+        # a write reaches what its own right reaches, never more because reading is wider
+        user = _user(self.request)
+        qs = selectors.scope_inspections(user)
+        if self.action in RECORD_ACTIONS:
+            qs = qs.filter(pk__in=selectors.scope_inspections(user, RECORD).values("pk"))
+        qs = qs.prefetch_related("results", "checklist__items")
         p = self.request.query_params
         if p.get("vehicle"):
             qs = qs.filter(vehicle_id=p["vehicle"])
@@ -140,7 +145,14 @@ class InspectionViewSet(
         body.is_valid(raise_exception=True)
         data = body.validated_data
         user = _user(request)
-        vehicle = selectors.scope_fitness_vehicles(user, PAGE).filter(pk=data["vehicle"]).first()
+        vehicle = (
+            selectors.scope_fitness_vehicles(user, PAGE)
+            .filter(
+                pk=data["vehicle"],
+                pk__in=selectors.scope_fitness_vehicles(user, RECORD).values("pk"),
+            )
+            .first()
+        )
         if vehicle is None:
             raise BusinessRuleError("not_found", "পাওয়া যায়নি।", "Not found.", status=404)
         centre = (
@@ -242,7 +254,10 @@ class CertificateViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     serializer_class = serializers.CertificateSerializer
 
     def get_queryset(self) -> QuerySet[FitnessCertificate]:
-        qs = selectors.scope_certificates(_user(self.request))
+        user = _user(self.request)
+        qs = selectors.scope_certificates(user)
+        if self.action in COUNTERSIGN_ACTIONS:
+            qs = qs.filter(pk__in=selectors.scope_certificates(user, COUNTERSIGN).values("pk"))
         p = self.request.query_params
         if p.get("status"):
             qs = qs.filter(status=p["status"])

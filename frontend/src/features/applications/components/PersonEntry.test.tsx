@@ -71,6 +71,22 @@ describe('PersonEntry', () => {
     })
   })
 
+  it('starts a new person with what was given when the form was sold (X11, I-46)', async () => {
+    mocks.apiFetch.mockImplementation((url: string) =>
+      url === '/person/persons/lookup/' ? Promise.reject(notFound) : Promise.resolve([]),
+    )
+    renderWithProviders(
+      <PersonEntry
+        value={undefined}
+        onChange={vi.fn()}
+        prefill={{ name_bn: 'জাহানারা বেগম', mobile: '+8801755512242' }}
+      />,
+    )
+    await check('9991234567')
+    expect(await screen.findByLabelText('নাম (বাংলা)')).toHaveValue('জাহানারা বেগম')
+    expect(screen.getByLabelText('মোবাইল নম্বর')).toHaveValue('+8801755512242')
+  })
+
   it('shows the chosen person (NID in full) with a way to change', async () => {
     const onChange = vi.fn()
     renderWithProviders(

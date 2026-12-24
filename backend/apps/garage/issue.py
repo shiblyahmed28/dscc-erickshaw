@@ -168,7 +168,7 @@ def _make_charging(*, app: Any, actor: Any, request: Any = None) -> Any:
         name_bn=str(premises.get("name_bn") or ""),
         name_en=str(premises.get("name_en") or ""),
         capacity=int(charging.get("charger_count") or 0),
-        operator_name=str(charging.get("electricity_provider") or ""),
+        operator_name=getattr(app.applicant_person, "name_bn", "") or "",  # the licence holder
     )
     place = place_services.set_place_status(
         actor=actor,

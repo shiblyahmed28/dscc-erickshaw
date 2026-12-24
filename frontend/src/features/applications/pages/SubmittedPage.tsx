@@ -5,7 +5,7 @@ import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate, formatDateTime, toBnDigits } from '@/shared/i18n/format'
+import { formatDate, formatDateTime } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useApplication } from '../api/applicationApi'
 import { FlagChips } from '../components/Messages'
@@ -21,7 +21,8 @@ export function SubmittedPage() {
   if (q.isError || !q.data)
     return <ErrorState message={q.isError ? apiError(q.error) : t('detail.notFound')} />
   const app = q.data
-  const digits = (v: string) => (lang === 'bn' ? toBnDigits(v) : v)
+  // Rule 4(3): a registration's clock starts with the registration fee, not with the submit
+  const registering = app.type === 'NEW' || app.type === 'REGULARISE'
   return (
     <div className="grid max-w-3xl gap-4">
       <PageHeader title={t('done.title')} />
@@ -31,13 +32,15 @@ export function SubmittedPage() {
       >
         <p className="m-0 text-sm text-muted">{t('done.number')}</p>
         <p className="m-0 text-2xl font-semibold" data-testid="application-no">
-          {digits(app.application_no)}
+          {app.application_no}
         </p>
-        {app.sla_due_on ? (
+        {registering ? (
+          <p className="m-0">{t('done.dueAfterFee')}</p>
+        ) : app.sla_due_on ? (
           <p className="m-0">{t('done.due', { date: formatDate(app.sla_due_on, lang) })}</p>
         ) : null}
         <FlagChips flags={app.flags} />
-        <p className="m-0 text-sm text-muted">{t('done.next')}</p>
+        <p className="m-0 text-sm text-muted">{t(registering ? 'done.nextFee' : 'done.next')}</p>
       </section>
       <div className="flex flex-wrap gap-2">
         <Button asChild>

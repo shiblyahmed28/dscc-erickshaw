@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import common from '@/locales/bn/common.json'
 import manufacturer from '@/locales/bn/manufacturer.json'
 import { renderWithProviders } from '@/test/utils'
 import ChassisReviewPage from './pages/ChassisReviewPage'
@@ -83,6 +84,24 @@ describe('Chassis review page', () => {
         body: { decision: 'RETURNED', chassis: ['c1'], note: 'blurry' },
       }),
     )
+  })
+
+  it('reaches the chassis after the first 25 and unticks what is no longer on the screen', async () => {
+    as(['page.chassis_review', 'chassis.verify'])
+    mocks.apiFetch.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes('/batches/')
+          ? { results: [] }
+          : { count: 26, results: [row(url.includes('page=2') ? 9 : 1)] },
+      ),
+    )
+    renderWithProviders(<ChassisReviewPage />)
+    await userEvent.click(await screen.findByLabelText('CH0001'))
+    const verify = screen.getByRole('button', { name: manufacturer.review.verify })
+    expect(verify).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: common.table.next }))
+    expect(await screen.findByLabelText('CH0009')).not.toBeChecked()
+    expect(verify).toBeDisabled()
   })
 
   it('shows each picture of a chassis as a thumbnail', async () => {

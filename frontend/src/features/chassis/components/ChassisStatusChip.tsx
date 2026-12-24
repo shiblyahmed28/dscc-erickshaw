@@ -9,7 +9,9 @@ const VARIANT: Record<ChassisStatus, ChipVariant> = {
   BLOCKED: 'critical',
 }
 
-export function ChassisStatusChip({ status }: { status: ChassisStatus }) {
+/** A frozen chassis keeps its status, but it cannot be sold, claimed or registered (X5.4). */
+export function ChassisStatusChip({ status, frozen }: { status: ChassisStatus; frozen?: boolean }) {
   const { t } = useTranslation('fleet')
+  if (frozen) return <StatusChip variant="critical">{t('chassis.status.FROZEN')}</StatusChip>
   return <StatusChip variant={VARIANT[status]}>{t(`chassis.status.${status}`)}</StatusChip>
 }

@@ -6,6 +6,8 @@ import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { Pager } from '@/shared/components/Pager'
+import { usePageGuard } from '@/shared/hooks/usePageGuard'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { formatDate } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -17,7 +19,9 @@ export default function AppealsPage() {
   const lang = useLang()
   const apiError = useApiError()
   const [tab, setTab] = useState<'pending' | 'decided'>('pending')
-  const q = useAppeals(tab, 1)
+  const [page, setPage] = useState(1)
+  const q = useAppeals(tab, page)
+  usePageGuard(q.error, page, setPage)
   const rows = q.data?.results ?? []
   return (
     <div className="grid gap-4">
@@ -28,7 +32,10 @@ export default function AppealsPage() {
             key={k}
             role="tab"
             aria-selected={tab === k}
-            onClick={() => setTab(k)}
+            onClick={() => {
+              setTab(k)
+              setPage(1)
+            }}
             className={`min-h-11 rounded-full border px-4 text-sm ${tab === k ? 'border-brand bg-brand text-white' : 'border-line bg-surface'}`}
           >
             {t(`tab.${k}`)}
@@ -67,6 +74,7 @@ export default function AppealsPage() {
           ))}
         </ul>
       )}
+      <Pager total={q.data?.count ?? 0} page={page} onPageChange={setPage} />
     </div>
   )
 }

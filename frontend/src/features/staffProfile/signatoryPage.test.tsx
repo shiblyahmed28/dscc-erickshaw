@@ -53,4 +53,18 @@ describe('SignatorySettingsPage', () => {
     expect((await screen.findAllByRole('option', { name: 'নাম b' })).length).toBe(4)
     expect(screen.queryByText(iam.signatory.needSignature)).not.toBeInTheDocument()
   })
+
+  it('offers an officer who is not on the first page of the staff list', async () => {
+    mocks.apiFetch.mockImplementation((path?: string) =>
+      Promise.resolve(
+        path?.startsWith('/iam/signatory')
+          ? signatory
+          : new URLSearchParams(path?.split('?')[1]).get('page') === '2'
+            ? { results: [user('late', true)], count: 101 }
+            : { results: Array.from({ length: 100 }, (_, i) => user(`a${i}`, false)), count: 101 },
+      ),
+    )
+    renderWithProviders(<SignatorySettingsPage />)
+    expect((await screen.findAllByRole('option', { name: 'নাম late' })).length).toBe(4)
+  })
 })

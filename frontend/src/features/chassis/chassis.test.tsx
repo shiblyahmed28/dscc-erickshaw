@@ -10,6 +10,7 @@ import { BatteryHistory } from './components/BatteryHistory'
 import { ChassisFormDialog } from './components/ChassisFormDialog'
 import { ChassisImportDialog } from './components/ChassisImportDialog'
 import ChassisDetailPage from './pages/ChassisDetailPage'
+import { ChassisStatusChip } from './components/ChassisStatusChip'
 import ChassisListPage from './pages/ChassisListPage'
 import type { Chassis, VehicleBattery } from './types'
 
@@ -322,6 +323,11 @@ describe('ChassisFormDialog', () => {
 })
 
 describe('A frozen chassis (X5.4)', () => {
+  it('is not shown as available in the list (X11, I-60)', () => {
+    renderWithProviders(<ChassisStatusChip status="AVAILABLE" frozen />)
+    expect(screen.getByText(/^(স্থগিত|Frozen)$/)).toBeInTheDocument()
+  })
+
   const show = () => {
     mocks.apiFetch.mockResolvedValue(
       chassis({

@@ -25,9 +25,8 @@ export default defineConfig({
   // one Keycloak session and the same dev database; in parallel they trip over each other (W0.1).
   fullyParallel: false,
   workers: 1,
-  // One retry: the suite shares one dev stack (Keycloak, mail, DB), and a slow redirect or a
-  // leftover task from an earlier spec can fail a spec once; a spec that fails twice is a real fault.
-  retries: 1,
+  // No retry (X11): a spec that passes only the second time hides a real race or a leftover.
+  retries: 0,
   // In Docker the output goes to /tmp so root-owned files never land in the bind-mounted source.
   outputDir: process.env.PW_OUTPUT_DIR ?? 'test-results',
   reporter: [['list']],

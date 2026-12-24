@@ -29,6 +29,17 @@ const IMPORT_TYPES: Record<string, string[]> = {
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
 }
 
+/** Purposes the server holds to narrower limits (backend apps/iam/services/profiles.py). */
+const OWN_LIMITS: Partial<Record<FilePurpose, { types: string[]; kb: number }>> = {
+  STAFF_SIGNATURE: { types: ['image/png'], kb: 500 },
+  STAFF_PHOTO: { types: ['image/jpeg', 'image/png'], kb: 2048 },
+}
+
+/** The largest file of a purpose, in kilobytes. */
+export function maxKbFor(purpose: FilePurpose): number {
+  return OWN_LIMITS[purpose]?.kb ?? MAX_UPLOAD_MB * 1024
+}
+
 export type FileProblem = 'empty' | 'tooLarge' | 'type'
 
 function extension(name: string): string {
@@ -41,6 +52,8 @@ function typesFor(purpose: FilePurpose): Record<string, string[]> {
   if (purpose === 'IMPORT') return { ...BASE_TYPES, ...IMPORT_TYPES }
   if (purpose === 'CHECKLIST_PHOTO')
     return Object.fromEntries(Object.entries(BASE_TYPES).filter(([t]) => t.startsWith('image/')))
+  const only = OWN_LIMITS[purpose]?.types
+  if (only) return Object.fromEntries(Object.entries(BASE_TYPES).filter(([t]) => only.includes(t)))
   return BASE_TYPES
 }
 
@@ -58,7 +71,7 @@ export function acceptFor(purpose: FilePurpose): string {
 export function checkFile(
   file: Pick<File, 'name' | 'size' | 'type'>,
   purpose: FilePurpose,
-  maxMb: number = MAX_UPLOAD_MB,
+  maxMb: number = maxKbFor(purpose) / 1024,
 ): FileProblem | null {
   if (file.size === 0) return 'empty'
   if (file.size > maxMb * 1024 * 1024) return 'tooLarge'

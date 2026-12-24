@@ -120,6 +120,12 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-25 — account unknown — X11 in progress (fixes I-01…I-64, workflows 1–14, 16 and 17 walked)
+- Done: the human's decisions D-01…D-05; the code fixes with tests (`docs/reports/final-review.md`); Chrome walk of workflows 1–14, 16 and 17.
+- **State: committed and pushed; all gate stages green.** The red test was a fault in two notification tests (counted NID 0001 inside application number …-000001), fixed.
+- Next: `STATUS.md` "In progress" lists what is left, in order, starting with the Chrome walk of workflow 15; no slash command, read `docs/prompts/X11-final-review.md`.
+- Watch out: the browser specs expect the classic look, the dev default is Path (`make e2e-style STYLE=classic FULL=1 SPECS=…`); the dev database holds walk data to clean up at the end (listed in `STATUS.md`).
+
 ### 2026-12-24 — account unknown — manual-test walk; X11 next
 
 - **Done:** role-by-role menu walk and document check (`b38fa59`: auditor chassis link, Bangla seats and quantity). Scope: live SMS, X15 and the rest of the mobile app are left out (the human).

@@ -162,6 +162,25 @@ describe('Models page (X5.3)', () => {
 })
 
 describe('Chassis page', () => {
+  it('reaches every chassis: page by page, and by number (X11)', async () => {
+    route({
+      '/fleet/portal/me/': ME,
+      '/fleet/portal/chassis/': { count: 60, results: [CHASSIS()] },
+    })
+    const asked = () => mocks.apiFetch.mock.calls.map((c) => String(c[0]))
+    renderWithProviders(<ManufacturerChassisPage />)
+    await screen.findByTestId('chassis')
+    const next = screen.getByRole('button', { name: 'পরের' })
+    await userEvent.click(next)
+    await waitFor(() => expect(asked()).toContain('/fleet/portal/chassis/?page=2'))
+    await userEvent.click(next)
+    await waitFor(() => expect(asked()).toContain('/fleet/portal/chassis/?page=3'))
+    expect(next).toBeDisabled()
+    // a search starts again at the first page
+    await userEvent.type(screen.getByLabelText(manufacturer.chassis.search), 'X11')
+    await waitFor(() => expect(asked()).toContain('/fleet/portal/chassis/?page=1&q=X11'))
+  })
+
   it('shows what is missing and keeps Submit disabled until nothing is', async () => {
     route({
       '/fleet/portal/me/': ME,

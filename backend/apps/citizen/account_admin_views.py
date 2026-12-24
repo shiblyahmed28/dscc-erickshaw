@@ -24,6 +24,7 @@ from apps.core.permissions import HasPermission
 from apps.iam import contact
 from apps.iam.enums import OtpChannel
 from apps.iam.models import User
+from apps.notify.event_names import NAMES
 from apps.person.models import Person
 
 from . import account_admin as admin
@@ -43,6 +44,11 @@ def _no_store(response: Response) -> Response:
 
 
 # ------------------------------------------------------------------ input
+
+
+def _event_name(code: str) -> dict[str, str]:
+    bn, en = NAMES.get(code, (code, code))
+    return {"event_bn": bn, "event_en": en}
 
 
 class FilterInput(serializers.Serializer[Any]):
@@ -417,6 +423,7 @@ class CitizenAccountViewSet(viewsets.GenericViewSet[User]):
             lambda m: {
                 "id": str(m.pk),
                 "event_code": m.event_code,
+                **_event_name(m.event_code),
                 "channel": m.channel,
                 "status": m.status,
                 "subject": m.subject,
@@ -453,8 +460,8 @@ class CitizenAccountViewSet(viewsets.GenericViewSet[User]):
                 "actor": (r.actor_user.full_name_en or r.actor_user.email) if r.actor_user else "",
                 "action": (r.after or {}).get("action") or r.action,
                 "entity": r.entity,
-                "before": r.before,
-                "after": r.after,
+                "before": audit.open_sealed(r.before),
+                "after": audit.open_sealed(r.after),
             },
         )
 

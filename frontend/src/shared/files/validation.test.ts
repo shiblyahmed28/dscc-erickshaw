@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptFor, checkFile, shortHash } from './validation'
+import { acceptFor, checkFile, maxKbFor, shortHash } from './validation'
 
 const file = (name: string, size = 1000, type = '') => ({ name, size, type })
 
@@ -42,6 +42,15 @@ describe('checkFile', () => {
 })
 
 describe('helpers', () => {
+  it('holds a staff signature and photo to the limits the server applies', () => {
+    expect(acceptFor('STAFF_SIGNATURE')).toBe('.png')
+    expect(acceptFor('STAFF_PHOTO')).toBe('.jpg,.jpeg,.png')
+    expect(checkFile(file('s.jpg', 100, 'image/jpeg'), 'STAFF_SIGNATURE')).toBe('type')
+    expect(checkFile(file('s.png', 501 * 1024, 'image/png'), 'STAFF_SIGNATURE')).toBe('tooLarge')
+    expect(checkFile(file('s.png', 500 * 1024, 'image/png'), 'STAFF_SIGNATURE')).toBeNull()
+    expect(maxKbFor('PERSON_DOC')).toBe(5 * 1024)
+  })
+
   it('builds the accept attribute per purpose', () => {
     expect(acceptFor('PERSON_DOC').split(',').sort()).toEqual([
       '.jpeg',

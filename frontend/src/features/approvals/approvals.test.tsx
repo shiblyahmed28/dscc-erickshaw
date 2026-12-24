@@ -77,6 +77,7 @@ const detail = (over: Partial<ApprovalTaskDetail> = {}): ApprovalTaskDetail => (
   open_clarification: null,
   escalations: [],
   chassis_review: null,
+  reject_min_chars: 20,
   can_escalate: false,
   can_reassign: false,
   fitness: null,

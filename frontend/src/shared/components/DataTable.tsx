@@ -1,10 +1,7 @@
 import { flexRender, useTable, type ColumnDef, type RowData } from '@tanstack/react-table'
-import { useTranslation } from 'react-i18next'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { LoadingState } from '@/shared/components/LoadingState'
-import { Button } from '@/shared/components/ui/button'
-import { formatNumber } from '@/shared/i18n/format'
-import { useLang } from '@/shared/i18n/useLang'
+import { Pager } from '@/shared/components/Pager'
 import { cn } from '@/shared/utils/cn'
 import { dataTableFeatures, type DataTableFeatures } from './dataTableColumns'
 
@@ -42,8 +39,6 @@ export function DataTable<T extends RowData>({
   className,
   hiddenColumns,
 }: Props<T>) {
-  const { t } = useTranslation('common')
-  const lang = useLang()
   const table = useTable<DataTableFeatures, T>({
     features: dataTableFeatures,
     columns: hiddenColumns?.length
@@ -52,7 +47,6 @@ export function DataTable<T extends RowData>({
     data,
     getRowId,
   })
-  const pages = total === undefined ? 1 : Math.max(1, Math.ceil(total / pageSize))
 
   if (isLoading) return <LoadingState />
   if (data.length === 0) return <EmptyState title={emptyTitle} />
@@ -106,36 +100,7 @@ export function DataTable<T extends RowData>({
         </table>
       </div>
       {onPageChange && total !== undefined ? (
-        <nav
-          aria-label={t('table.rowsLabel')}
-          className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted"
-        >
-          <span>{t('table.total', { count: formatNumber(total, lang) })}</span>
-          <span className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => onPageChange(page - 1)}
-            >
-              {t('table.previous')}
-            </Button>
-            <span aria-live="polite">
-              {t('table.page', {
-                page: formatNumber(page, lang),
-                pages: formatNumber(pages, lang),
-              })}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= pages}
-              onClick={() => onPageChange(page + 1)}
-            >
-              {t('table.next')}
-            </Button>
-          </span>
-        </nav>
+        <Pager total={total} page={page} pageSize={pageSize} onPageChange={onPageChange} />
       ) : null}
     </div>
   )

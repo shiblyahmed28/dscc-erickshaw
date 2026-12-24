@@ -118,6 +118,32 @@ def test_ticks_and_notes_are_audited_validated_and_locked_after_completion(case)
     assert e.value.code == "INSPECTION_NOT_OPEN"
 
 
+def test_the_declared_battery_is_compared_with_the_manufacturers(case):
+    """X11 (I-52): the vehicle step promises it, and a wrong number must be marked."""
+    from apps.fleet.models import Battery
+
+    insp = _start(case)
+    app = case["app"]
+    battery, _ = Battery.objects.update_or_create(
+        chassis=app.vehicle.chassis_master,
+        defaults={"serial_no": "BT-1", "type": "LITHIUM_ION", "count": 1, "capacity_ah": 100},
+    )
+
+    def rows(serial: str, ah: str) -> dict[str, Any]:
+        app.form_data["vehicle"]["applicant_battery"] = {"serial_no": serial, "capacity_ah": ah}
+        app.save(update_fields=["form_data"])
+        got = api(case["police_inspector"]).get(f"{URL}inspections/{insp.pk}/context/").json()
+        return {r["key"]: r for r in got["comparison"]["rows"]}
+
+    good = rows("bt-1", "100")
+    assert good["battery_no"]["match"] is True and good["battery_ah"]["match"] is True
+    wrong = rows("BT-2", "80")
+    assert wrong["battery_no"]["match"] is False and wrong["battery_ah"]["match"] is False
+    left_out = rows("", "")
+    assert left_out["battery_no"]["match"] is None  # optional: nothing to compare, no mismatch
+    assert left_out["battery_no"]["manufacturer"] == battery.serial_no
+
+
 def test_the_context_api_shows_the_comparison_and_the_full_nid(case):
     insp = _start(case)
     got = api(case["police_inspector"]).get(f"{URL}inspections/{insp.pk}/context/")

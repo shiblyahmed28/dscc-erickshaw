@@ -20,6 +20,15 @@ logger = logging.getLogger(__name__)
 ALGORITHMS = ["RS256"]
 
 
+# every API a citizen calls: their own prefix and the citizen endpoints of the modules
+CITIZEN_APIS = (
+    "/api/v1/citizen/",
+    "/api/v1/driving/citizen/",
+    "/api/v1/garage/citizen/",
+    "/api/v1/assistant/citizen/",
+)
+
+
 def _is_uuid(value: str) -> bool:
     try:
         UUID(value)
@@ -115,7 +124,7 @@ class KeycloakJWTAuthentication(authentication.BaseAuthentication):
         """The super admin may use the Citizen Portal API as a citizen they name (header
         ``X-Act-As-Citizen``): the request then runs as that citizen, audited. Anybody else sends
         the header in vain."""
-        if not str(request.path).startswith("/api/v1/citizen/"):
+        if not str(request.path).startswith(CITIZEN_APIS):
             return user
         wanted = super_admin.requested(request, super_admin.HEADER_CITIZEN)
         if not wanted or user.user_type != UserType.STAFF or not is_super_admin(user):

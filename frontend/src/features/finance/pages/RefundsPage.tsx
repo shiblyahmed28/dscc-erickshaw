@@ -9,6 +9,8 @@ import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { Pager } from '@/shared/components/Pager'
+import { usePageGuard } from '@/shared/hooks/usePageGuard'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -139,13 +141,22 @@ export default function RefundsPage() {
   const { t } = useTranslation('finance')
   const apiError = useApiError()
   const [status, setStatus] = useState('')
-  const q = useRefunds(status)
+  const [page, setPage] = useState(1)
+  const q = useRefunds(status, page)
+  usePageGuard(q.error, page, setPage)
   return (
     <div className="grid gap-4">
       <PageHeader title={t('refunds.title')} subtitle={t('refunds.subtitle')} />
       <label className="grid max-w-xs gap-1 text-sm">
         {t('refunds.filter')}
-        <select className={selectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select
+          className={selectClass}
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value)
+            setPage(1)
+          }}
+        >
           <option value="">{t('payments.all')}</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -167,6 +178,7 @@ export default function RefundsPage() {
           ))}
         </ul>
       )}
+      <Pager total={q.data?.count ?? 0} page={page} onPageChange={setPage} />
     </div>
   )
 }

@@ -11,6 +11,8 @@ import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { Pager } from '@/shared/components/Pager'
+import { usePageGuard } from '@/shared/hooks/usePageGuard'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -235,6 +237,7 @@ export default function PaymentsPage() {
     awaiting_verification: f.queue,
     page: f.page,
   })
+  usePageGuard(q.error, f.page, (page) => setF({ ...f, page }))
   return (
     <div className="grid gap-4">
       <PageHeader
@@ -310,6 +313,11 @@ export default function PaymentsPage() {
           ))}
         </ul>
       )}
+      <Pager
+        total={q.data?.count ?? 0}
+        page={f.page}
+        onPageChange={(page) => setF({ ...f, page })}
+      />
     </div>
   )
 }

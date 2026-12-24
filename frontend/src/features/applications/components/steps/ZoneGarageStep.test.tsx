@@ -53,7 +53,7 @@ describe('ZoneGarageStep (X2.2)', () => {
     )
     const free = await screen.findByTestId('garage-free-g1')
     expect(free).toHaveTextContent('২টি ফাঁকা জায়গা')
-    expect(free).toHaveTextContent('APPROVED') // an officer sees the status
+    expect(free).toHaveTextContent(applications.zone.garageStatus.APPROVED) // an officer sees the status, in words
     expect(screen.getByTestId('garage-free-g2')).toHaveTextContent(applications.zone.noLimit)
     expect(screen.queryByRole('button', { name: /নতুন গ্যারেজ/ })).toBeNull()
     const row = free.closest('li') as HTMLElement

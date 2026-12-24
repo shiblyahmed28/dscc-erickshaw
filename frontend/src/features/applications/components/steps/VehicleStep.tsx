@@ -139,7 +139,6 @@ function ChassisDetails({ info }: { info: ChassisInfo | undefined }) {
     ['motorNo', info.motor_no],
     ['year', info.manufacture_year ? n(info.manufacture_year).replace(/,/g, '') : ''],
     ['colour', info.colour],
-    ['seats', n(info.seat_capacity)],
     ['passengers', n(info.passenger_capacity)],
     ['bodyType', info.body_type],
     ['size', size.every((v) => v) ? size.map((v) => n(v as number)).join(' × ') : ''],

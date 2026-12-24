@@ -11,7 +11,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, events, photos
+from apps.core import audit, events, photos, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.messages import message_pair
@@ -20,7 +20,7 @@ from apps.fleet import chassis_services
 from apps.fleet.enums import ChassisSource
 from apps.iam.models import User
 
-from . import engine, gates, letters, limits, sla, transitions
+from . import engine, flags, gates, letters, limits, sla, transitions
 from .enums import (
     IN_PROGRESS_STATES,
     ISSUING_TYPES,
@@ -46,7 +46,7 @@ from .models import (
 from .services import record_event
 
 CLAIM_HOURS = 2
-REJECT_MIN_CHARS = 20
+REJECT_MIN_SETTING = "REJECT_REASON_MIN_CHARS"
 # an officer acts on an application while it is on the way (W5.1: every stage status)
 REVIEWABLE = (
     *IN_PROGRESS_STATES,
@@ -276,12 +276,18 @@ def approve(
     return ApprovalTask.objects.get(pk=task.pk)
 
 
+def reject_min_chars() -> int:
+    """The shortest reason a rejection may carry (an officer's or a committee's)."""
+    return int(settings_store.get_value(REJECT_MIN_SETTING))
+
+
 def reject(
     *, actor: User, task: ApprovalTask, reason_bn: str, reason_en: str, request: Any = None
 ) -> Application:
     """Refuse the application: only at the final step, unless the step allows it."""
-    if min(len(reason_bn.strip()), len(reason_en.strip())) < REJECT_MIN_CHARS:
-        raise BusinessRuleError.from_code("REJECT_REASON_REQUIRED", min=REJECT_MIN_CHARS)
+    shortest = reject_min_chars()
+    if min(len(reason_bn.strip()), len(reason_en.strip())) < shortest:
+        raise BusinessRuleError.from_code("REJECT_REASON_REQUIRED", min=shortest)
     with transaction.atomic():
         app, task = _open(actor, task)
         if not (task.step.is_final or task.step.allow_reject):
@@ -905,4 +911,5 @@ def verify_citizen_link(*, actor: User, application: Application, request: Any =
             after={"person_link_verified": True, "application_id": str(application.pk)},
             request=request,
         )
+        flags.settle_for_person(application.applicant_person_id, Flag.CITIZEN_LINK_UNVERIFIED)
     return account

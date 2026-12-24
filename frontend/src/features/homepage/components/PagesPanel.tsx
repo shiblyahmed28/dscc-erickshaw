@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
+import { useLang } from '@/shared/i18n/useLang'
 import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/utils/cn'
 import { useCreatePage, useReorderPages, useUpdatePage } from '../api/homepageApi'
@@ -14,6 +15,9 @@ import { SelectField, SortableList, TextField } from './fields'
 export function PagesPanel({ overview }: { overview: Overview }) {
   const { t } = useTranslation('homepage')
   const apiError = useApiError()
+  const lang = useLang()
+  const titleOf = (p: { title_bn: string; title_en: string }) =>
+    lang === 'bn' ? p.title_bn || p.title_en : p.title_en || p.title_bn
   const reorder = useReorderPages()
   const create = useCreatePage()
   const update = useUpdatePage()
@@ -39,7 +43,7 @@ export function PagesPanel({ overview }: { overview: Overview }) {
                   page?.id === p.id ? 'bg-soft font-semibold' : 'hover:bg-soft',
                 )}
               >
-                <span className="block truncate">{p.title_en}</span>
+                <span className="block truncate">{titleOf(p)}</span>
                 <span className="block truncate text-xs text-muted">
                   {p.slug} · {t(`kind.${p.kind}`)}
                 </span>
@@ -49,7 +53,7 @@ export function PagesPanel({ overview }: { overview: Overview }) {
                   <input
                     type="checkbox"
                     checked={p.is_visible}
-                    aria-label={t('pages.showHide', { title: p.title_en })}
+                    aria-label={t('pages.showHide', { title: titleOf(p) })}
                     onChange={(e) =>
                       update.mutate(
                         { id: p.id, values: { is_visible: e.target.checked } },

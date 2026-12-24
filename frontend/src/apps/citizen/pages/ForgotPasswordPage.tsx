@@ -4,7 +4,7 @@ import { useAuth } from 'react-oidc-context'
 import { Link } from 'react-router'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { apiFetch } from '@/shared/api/client'
-import { loginExtraParams } from '@/shared/auth/oidcConfig'
+import { signInAs, type NamedAccount } from '@/shared/auth/oidcConfig'
 import { useLang } from '@/shared/i18n/useLang'
 import { CodePasswordStep, ContactStep, type CodeChannel } from '../components/CodeForms'
 
@@ -36,14 +36,11 @@ export default function ForgotPasswordPage() {
           submitLabel={t('forgot.finish')}
           onResend={() => setSent(undefined)}
           post={async (code, password) => {
-            const res = await apiFetch<{ login: string }>('/public/citizen/password-reset/', {
+            const res = await apiFetch<NamedAccount>('/public/citizen/password-reset/', {
               method: 'POST',
               body: { contact: sent.contact, channel: sent.channel, code, password },
             })
-            await auth.signinRedirect({
-              login_hint: res.login,
-              extraQueryParams: loginExtraParams(lang),
-            })
+            await auth.signinRedirect(signInAs(res, lang))
           }}
         />
       )}

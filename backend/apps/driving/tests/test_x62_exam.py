@@ -427,6 +427,22 @@ def test_an_expired_permit_stops_the_exam(examiner, applicant):
     assert exc.value.code == "DL_EXAM_PERMIT_EXPIRED"
 
 
+def test_the_exam_cannot_be_booked_for_a_day_after_the_permit_ends(examiner, applicant, centre):
+    """X11 I-11: the permit is checked for the day of the slot, not only for today."""
+    from apps.driving import exam
+    from apps.licensing.models import Licence
+
+    app = with_permit(examiner, applicant)
+    Licence.objects.filter(source_application=app, kind="LEARNER").update(valid_until=tomorrow(3))
+    late = slot_of(examiner, centre, day=tomorrow(4))
+    with pytest.raises(BusinessRuleError) as exc:
+        exam.book(actor=examiner, app=app, slot_id=late.pk)
+    assert exc.value.code == "DL_EXAM_PERMIT_ENDS_BEFORE"
+    late.refresh_from_db()
+    assert late.booked == 0
+    exam.book(actor=examiner, app=app, slot_id=slot_of(examiner, centre, day=tomorrow(3)).pk)
+
+
 # ------------------------------------------------------------------ the absence
 
 

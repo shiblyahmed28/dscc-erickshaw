@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { QuestionsPanel } from '@/features/approvals/components/QuestionsPanel'
 import { Link } from 'react-router'
 import { useApplication } from '@/features/applications/api/applicationApi'
 import { ChassisReviewBanner } from '@/features/applications/components/ChassisReviewBanner'
@@ -142,6 +143,7 @@ export function TaskPane({ taskId, onBack }: { taskId: string; onBack?: () => vo
               <FitnessPanel task={d} />
             </section>
           ) : null}
+          <QuestionsPanel applicationId={a.id} />
           <div className="grid gap-4 xl:grid-cols-2" data-slot="task-panels">
             <RegistrationAreaPanel app={a} />
             <ApplicationSections app={a} documents={<></>} requestShownAbove />

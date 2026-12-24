@@ -30,7 +30,9 @@ export function DocumentsStep({ draft, value, info, saving, onChange }: StepProp
 
   return (
     <div className="grid gap-4">
-      <p className="m-0 text-sm text-muted">{t('documents.hint')}</p>
+      <p className="m-0 text-sm text-muted">
+        {t(citizen ? 'documents.hintOnline' : 'documents.hint')}
+      </p>
       {citizen ? null : (
         <TextField
           label={t('documents.receipt')}

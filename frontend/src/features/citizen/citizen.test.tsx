@@ -230,6 +230,40 @@ describe('Home and navigation', () => {
     expect(within(card).getByTestId('next-step-due')).toHaveTextContent('২০')
   })
 
+  it('lists an unpaid fine on the to-do card, but not a bill an application asks for (X11)', async () => {
+    const bill = (id: string, kind: string, status = 'UNPAID') => ({
+      id,
+      kind,
+      status,
+      balance: '1000.00',
+      due_date: '2026-12-31',
+    })
+    routeApi({
+      'GET /citizen/me/': ME(),
+      'GET /citizen/applications/': [],
+      'GET /citizen/actions/': [
+        {
+          id: 'a1',
+          application_no: 'APP-2026-000007',
+          next_step: {
+            ...NEXT_STEP,
+            code: 'PAY_FEE',
+            button: { label_bn: 'এখনই পরিশোধ করুন', label_en: 'Pay now', target: '/dues/inv1/pay' },
+          },
+        },
+      ],
+      'GET /citizen/dues/': {
+        summary: { open_count: 2, open_total: '2000.00' },
+        items: [bill('inv1', 'FITNESS'), bill('inv2', 'FINE'), bill('inv3', 'RENEWAL', 'PAID')],
+      },
+    })
+    renderWithProviders(<HomePage />)
+    const row = await screen.findByTestId('open-bill')
+    expect(row).toHaveTextContent('জরিমানা')
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/dues/inv2/pay')
+    expect(screen.queryByText('আপনার জন্য কিছু অপেক্ষায় নেই।')).not.toBeInTheDocument()
+  })
+
   it('has five large tabs, vehicles and licences together (X3.2)', () => {
     renderWithProviders(<CitizenNav />)
     const nav = screen.getByRole('navigation', { name: 'নাগরিক মেনু' })

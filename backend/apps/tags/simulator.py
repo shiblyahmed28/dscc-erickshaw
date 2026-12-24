@@ -46,6 +46,24 @@ def require_enabled() -> None:
         raise BusinessRuleError.from_code("TAG_SIMULATOR_OFF")
 
 
+def _foreign_key(ours: bytes, uid: bytes, counter: int) -> bytes:
+    """A key that is not ours and whose blocks never look like ours by chance: with one fixed key,
+    1 tap in 64 did (the "PICCData" shape fixes only six bits)."""
+    for value in range(0x99, 0x100):
+        key = bytes([value]) * 16
+        try:
+            crypto.decrypt_picc(
+                ours, crypto.encrypt_picc(key, uid, counter, _padding(uid, counter))
+            )
+        except crypto.TagCryptoError:
+            return key
+    raise AssertionError("no foreign key found")
+
+
+def _padding(uid: bytes, counter: int) -> bytes:
+    return hashlib.sha256(uid + counter.to_bytes(4, "little")).digest()[:5]
+
+
 def _new_id(kind: str) -> str:
     if kind in NFC_KINDS:
         return ("04" + os.urandom(6).hex()).upper()  # 7 bytes, NXP's manufacturer byte first
@@ -108,7 +126,7 @@ def tap(tag: Tag, *, bad: str | None = None) -> str:
     elif bad == "tamper_open":
         letters = "OO"
     elif bad == "foreign_key":
-        meta = bytes([0x99]) * 16
+        meta = _foreign_key(keyset.meta, uid, counter)
     if bad == "unknown_uid":
         uid = bytes.fromhex(_new_id(tag.kind))
     file_key = crypto.diversify(keyset.file, uid, system_id=crypto.SYSTEM_IDS[tag.kind])
@@ -118,10 +136,8 @@ def tap(tag: Tag, *, bad: str | None = None) -> str:
     if bad in (None, "wrong_cmac", "tamper_open", "jump"):
         tag.sim_counter = counter + 1
         tag.save(update_fields=["sim_counter", "updated_at"])
-    padding = hashlib.sha256(uid + counter.to_bytes(4, "little")).digest()[:5]
-    return _url(
-        tag.kind, keyset.key_id, crypto.encrypt_picc(meta, uid, counter, padding), letters, mac
-    )
+    picc = crypto.encrypt_picc(meta, uid, counter, _padding(uid, counter))
+    return _url(tag.kind, keyset.key_id, picc, letters, mac)
 
 
 # ------------------------------------------------------------------ UHF

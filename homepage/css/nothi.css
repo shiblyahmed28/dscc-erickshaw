@@ -28,11 +28,12 @@ html[data-ui="nothi"] {
   --signal: #e0a21b;
   --signal-ink: #1b2130;
   --accent: #b8321f;
-  --green: var(--top);
-  --green-ink: var(--top);
+  /* the ink, never the bar: a published bar can be as light as the page behind the links */
+  --green: var(--ink);
+  --green-ink: var(--ink);
   --green-soft: var(--bg);
   --gold-soft: var(--bg);
-  --green-dark: var(--top);
+  --green-dark: var(--ink);
   --gold: var(--signal);
   --font-head: "Tiro Bangla", "Noto Sans Bengali", serif;
 }
@@ -144,4 +145,7 @@ html[data-ui="nothi"] {
 [data-ui="nothi"] .num {
   border-radius: 0;
   background: var(--accent);
+}
+[data-ui="nothi"] .help h2 {
+  color: inherit; /* the banner is dark (ink) */
 }

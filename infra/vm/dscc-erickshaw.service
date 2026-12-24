@@ -1,4 +1,5 @@
-# Starts the stack when the VM boots (X10.6). Install:
+# Starts the stack when the VM boots (X10.6). Set WorkingDirectory to the folder the archive was
+# unpacked in (DEPLOY.md: /opt/dscc; a second deployment: /opt/dscc-b). Install:
 #   cp infra/vm/dscc-erickshaw.service /etc/systemd/system/
 #   systemctl daemon-reload && systemctl enable dscc-erickshaw
 # The containers restart by themselves after a crash (restart: unless-stopped); this unit makes
@@ -12,7 +13,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=/opt/dscc-erickshaw
+WorkingDirectory=/opt/dscc
 ExecStart=/usr/bin/docker compose --env-file .env.prod -f docker-compose.prod.yml up -d
 ExecStop=/usr/bin/docker compose --env-file .env.prod -f docker-compose.prod.yml stop
 TimeoutStartSec=900

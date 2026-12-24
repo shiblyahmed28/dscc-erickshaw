@@ -12,6 +12,7 @@ from django.db import connection
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.citizen import next_actions
 from apps.core import settings_registry, settings_store
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import AuditLog, EventLog
@@ -206,6 +207,7 @@ def test_the_citizen_books_a_slot_police_confirm_and_the_status_is_inspection_sc
     world, division, place, django_user_model, django_capture_on_commit_callbacks
 ):
     app = paid_app(world, division)
+    assert next_actions.next_action(app)["code"] == "BOOK_APPOINTMENT"
     slot = slot_of(place)
     with django_capture_on_commit_callbacks(execute=True):
         booking = services.request_booking(actor=world.actor, application=app, slot_id=slot.pk)
@@ -213,6 +215,9 @@ def test_the_citizen_books_a_slot_police_confirm_and_the_status_is_inspection_sc
     assert booking.scheduled_on == slot.date and booking.place_id == place.pk
     app.refresh_from_db()
     assert app.state == S.FITNESS_FEE_PAID  # nothing is scheduled until the police confirm
+    step = next_actions.next_action(app)  # the citizen has done their part: not "book a time"
+    assert (step["code"], step["blocking_party"]) == ("WAIT_POLICE", "POLICE")
+    assert step["button"] is None
     police = officer(django_user_model, "police_inspector", division)
     with django_capture_on_commit_callbacks(execute=True):
         done = services.confirm(actor=police, booking=booking)

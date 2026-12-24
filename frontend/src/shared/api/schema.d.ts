@@ -12615,6 +12615,7 @@ export interface components {
             readonly chassis_review: {
                 [key: string]: unknown;
             };
+            readonly reject_min_chars: number;
         };
         ApprovedModel: {
             /** Format: uuid */
@@ -14787,6 +14788,8 @@ export interface components {
             /** @default  */
             notes: string;
             evidence_file_ids?: string[];
+            /** @default false */
+            confirm_duplicate: boolean;
             offence_code: string;
             /** @default  */
             resolution_note: string;
@@ -14808,6 +14811,8 @@ export interface components {
             /** @default  */
             notes: string;
             evidence_file_ids?: string[];
+            /** @default false */
+            confirm_duplicate: boolean;
             offence_codes: string[];
         };
         FileLink: {
@@ -14880,6 +14885,10 @@ export interface components {
             };
             /** @description {code: [bn, en]} of the codes in the rows */
             value_labels: {
+                [key: string]: unknown;
+            };
+            /** @description {column or total: [bn, en]}, the words of the export */
+            column_labels: {
                 [key: string]: unknown;
             };
         };

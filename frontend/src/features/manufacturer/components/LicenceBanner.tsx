@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { formatDate } from '@/shared/i18n/format'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { usePortalMe } from '../api/portalApi'
 
@@ -25,10 +25,10 @@ export function LicenceBanner() {
             date: m.licence_valid_to ? formatDate(m.licence_valid_to, lang) : '',
           })
         : t('licence.invalid')}{' '}
-      · {t('licence.seats', { seats: m.seats.join(', ') })}
+      · {t('licence.seats', { seats: m.seats.map((n) => formatNumber(n, lang)).join(', ') })}
       {soon ? (
         <p className="m-0 mt-1 font-semibold" data-testid="licence-soon">
-          {t('licence.soon', { days: Math.max(daysLeft, 0) })}
+          {t('licence.soon', { days: formatNumber(Math.max(daysLeft, 0), lang) })}
         </p>
       ) : null}
     </div>

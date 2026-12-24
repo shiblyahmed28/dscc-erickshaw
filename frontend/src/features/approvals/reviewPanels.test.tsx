@@ -5,6 +5,7 @@ import { renderWithProviders } from '@/test/utils'
 import {
   ChecksPanel,
   ClockPanel,
+  Documents,
   GarageChange,
   HistoryPanel,
   WaitingPanel,
@@ -190,5 +191,25 @@ describe('Waiting for (X9.4)', () => {
     const box = screen.getByTestId('waiting-panel')
     expect(box).toHaveTextContent('ডিএসসিসি-এর')
     expect(box).toHaveTextContent('ডিএসসিসির অপেক্ষা') // what the citizen sees
+  })
+})
+
+describe('Documents', () => {
+  it('does not offer to verify a paper that is verified already', () => {
+    const doc = (id: string, status: string) => ({
+      id,
+      type: 'NID_COPY',
+      status,
+      file: { id: `f${id}`, original_name: `${id}.png`, mime: 'image/png' },
+    })
+    renderWithProviders(
+      <Documents
+        canVerify
+        app={{ id: 'a1', documents: [doc('1', 'VERIFIED'), doc('2', 'PENDING')] } as never}
+      />,
+    )
+    const verify = screen.getAllByRole('button', { name: /^(Verify|যাচাই করুন)$/ })
+    expect(verify[0]).toBeDisabled()
+    expect(verify[1]).toBeEnabled()
   })
 })

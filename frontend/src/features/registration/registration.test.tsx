@@ -108,7 +108,9 @@ describe('Registration card', () => {
     // the print panel: the fee is unpaid, so printing is off and the invoice can be created
     expect(await screen.findByRole('button', { name: 'ছাপার ফির বিল তৈরি করুন' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'প্লেট ছাপুন' })).toBeDisabled()
-    expect(screen.getByText('প্লেট ছাপার ফি এখনও পরিশোধ হয়নি।')).toBeInTheDocument()
+    expect(
+      screen.getByText('প্লেট আবার ছাপতে হলে আগে ছাপার ফি পরিশোধ করতে হবে।'),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'নথি আবার তৈরি করুন' })).not.toBeInTheDocument()
     printer.unmount()
     as(['page.vehicles', 'registration.print_plate', 'registration.issue_documents'])

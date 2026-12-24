@@ -3,6 +3,7 @@ import { apiFetch } from '@/shared/api/client'
 import { listAll } from '@/shared/api/listAll'
 import type { components } from '@/shared/api/schema'
 import type { FileUrl } from '@/shared/files/useFileUrl'
+import { refreshLicenceWork } from '@/features/licenceApps/api/refresh'
 
 type S = components['schemas']
 export type Committee = S['Committee']
@@ -80,7 +81,7 @@ export function useCommitteeActions() {
 
 export function useRoundActions(id: string) {
   const qc = useQueryClient()
-  const done = () => qc.invalidateQueries({ queryKey: ['committees'] })
+  const done = () => refreshLicenceWork(qc)
   const post = (name: string, body?: unknown) =>
     apiFetch<CommitteeRoundDetail>(`${ROOT}/committee-rounds/${id}/${name}/`, {
       method: 'POST',

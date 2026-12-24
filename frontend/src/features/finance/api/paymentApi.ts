@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import type { Paged } from '../types'
+import { refreshAfterPayment } from './refresh'
 
 /** A channel code (BKASH, EKPAY, JANATA, DHAKA_BANK, BRAC, MTB, COMMUNITY, SHIMANTO, DBBL_NEXUS, COUNTER, PAY_ORDER …). */
 export type PayChannel = string
@@ -157,10 +158,7 @@ export function usePayments(f: PaymentFilters) {
 
 function useRefresh() {
   const qc = useQueryClient()
-  return () => {
-    void qc.invalidateQueries({ queryKey: ['finance'] })
-    void qc.invalidateQueries({ queryKey: ['citizen'] })
-  }
+  return () => refreshAfterPayment(qc)
 }
 
 export function useRequery() {
@@ -231,12 +229,10 @@ export interface PayOrderBody {
 }
 
 export function usePayOrder() {
-  const qc = useQueryClient()
+  const done = useRefresh()
   return useMutation({
     mutationFn: (b: PayOrderBody) =>
       apiFetch<StaffPayment>('/finance/payments/pay-order/', { method: 'POST', body: b }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['finance'] })
-    },
+    onSuccess: done,
   })
 }

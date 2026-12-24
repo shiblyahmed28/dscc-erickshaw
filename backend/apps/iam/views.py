@@ -69,6 +69,12 @@ def _login_of(user: User) -> str:
     return user.email if has_real_email(user.email) else local_mobile(user.phone)
 
 
+def _sign_in_as(user: User) -> dict[str, str]:
+    """What the page needs to sign this person in: the login to fill in, and the account's id at
+    Keycloak, so a browser that still holds somebody else's session is noticed."""
+    return {"login": _login_of(user), "account": str(user.keycloak_sub or "")}
+
+
 class _Public(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list[Any] = []
@@ -111,7 +117,7 @@ class CitizenSignupView(_Public):
             request=request,
             channel=data.get("channel"),
         )
-        return Response({"login": _login_of(user)}, status=status.HTTP_201_CREATED)
+        return Response(_sign_in_as(user), status=status.HTTP_201_CREATED)
 
 
 class CitizenPasswordResetView(_Public):
@@ -126,7 +132,7 @@ class CitizenPasswordResetView(_Public):
             request=request,
             channel=body.validated_data.get("channel"),
         )
-        return Response({"ok": True, "login": _login_of(user)})
+        return Response({"ok": True, **_sign_in_as(user)})
 
 
 class SetPasswordLinkView(_Public):
@@ -141,7 +147,7 @@ class SetPasswordLinkView(_Public):
             password=body.validated_data["password"],
             request=request,
         )
-        return Response({"ok": True, "login": _login_of(user)})
+        return Response({"ok": True, **_sign_in_as(user)})
 
 
 class _CitizenOnly(APIView):

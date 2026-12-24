@@ -31,7 +31,7 @@ SMS_TEXTS: dict[str, str] = {
     "form.expired": "Form {{ application_no }} expired. Buy a new one.",
     "application.returned": "App {{ application_no }} returned for correction.",
     "application.clarification_requested": "App {{ application_no }}: a question for you.",
-    "application.approved": "App {{ application_no }} approved. Pay in the portal.",
+    "application.approved": "App {{ application_no }} approved.",
     "application.rejected": "App {{ application_no }} rejected: appeal by {{ appeal_deadline }}.",
     # ---- the inspection
     "booking.confirmed": "Inspection {{ scheduled_on }} {{ start_time }} confirmed.",

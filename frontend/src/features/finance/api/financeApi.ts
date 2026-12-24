@@ -11,6 +11,7 @@ import type {
   Paged,
   VatSummary,
 } from '../types'
+import { refreshAfterPayment } from './refresh'
 
 function qs(params: Record<string, string | number>): string {
   const p = new URLSearchParams()
@@ -83,12 +84,7 @@ export function useInvoiceNidSearch() {
   })
 }
 
-function refresh(qc: ReturnType<typeof useQueryClient>) {
-  void qc.invalidateQueries({ queryKey: ['finance'] })
-  void qc.invalidateQueries({ queryKey: ['fitness'] })
-  void qc.invalidateQueries({ queryKey: ['fleet', 'profile'] })
-  void qc.invalidateQueries({ queryKey: ['citizen'] })
-}
+const refresh = refreshAfterPayment
 
 /** Development payment (`PAYMENT_MODE=mock`); the server answers 404 when it is off. */
 export function useMockPay(portal: 'officer' | 'citizen' = 'officer') {

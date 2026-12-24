@@ -37,7 +37,7 @@ from apps.geo import selectors as geo_selectors
 from apps.person import selectors as person_selectors
 from apps.person.serializers import PersonWriteSerializer
 
-from . import limits, upload_quality
+from . import limits, upload_quality, zones
 from .enums import LIMIT_COUNTED_TYPES, SUBMITTED_OPEN_STATES, ApplicationType, Channel, Flag
 from .models import Application
 from .required_documents import NAMES as DOCUMENT_NAMES
@@ -519,7 +519,7 @@ def _validate_vehicle_from_master(app: Application, raw: dict[str, Any], notes: 
         return StepResult({"mode": "new"}, [error])
     reason = chassis_services.unselectable_reason(chassis, app.pk)
     claimed = chassis_services.claim_valid(
-        raw.get("claim_token"), user_id=app.created_by_id, chassis_id=chassis.pk
+        raw.get("claim_token"), user_id=app.created_by_id, chassis=chassis
     )
     if online and (reason or not claimed):
         # the same answer as for an unknown id, with no detail of the record (rule 19); a citizen
@@ -741,20 +741,7 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
         # R1.3: the owner's present-address area decides the registration zone, not a free choice
         raw = {**raw, "op_zone_id": str(derived.op_zone.pk)}
         block["zone_from_address"] = True
-    zone = _lookup(geo_selectors.get_op_zone, raw.get("op_zone_id"))
-    if zone is None:
-        errors.append(issue("ZONE_REQUIRED", "op_zone_id"))
-    else:
-        block["op_zone_id"] = str(zone.pk)
-        block["zone_summary"] = {
-            "code": zone.code,
-            "name_bn": zone.name_bn,
-            "name_en": zone.name_en,
-        }
-        if zone.quota is not None:
-            used = _zone_usage(app, zone)
-            if used >= zone.quota:
-                warnings.append(warning(Flag.QUOTA_FULL, used=used, quota=zone.quota))
+    garage_zone: Any = None
     garage_raw = raw.get("garage") or {}
     mode = garage_raw.get("mode")
     if mode == "existing":
@@ -777,6 +764,8 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
             errors.append(issue("GARAGE_AT_CAPACITY", "garage.garage_id"))
             block["garage"] = {"mode": "existing", "garage_id": str(garage.pk)}
         else:
+            if zones.zone_source() == "GARAGE" and garage.ward is not None:
+                garage_zone = garage.ward.op_zone
             block["garage"] = {
                 "mode": "existing",
                 "garage_id": str(garage.pk),
@@ -792,6 +781,25 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
     else:
         errors.append(issue("GARAGE_REQUIRED", "garage.mode"))
         block["garage"] = {}
+    zone = _lookup(geo_selectors.get_op_zone, raw.get("op_zone_id"))
+    if garage_zone is not None and "zone_from_address" not in block:
+        # Rule 9(2), ZONE_SOURCE: the plate is issued in the garage's zone, so a free choice of
+        # another zone would send the application to the wrong officers and quota (X11, I-54)
+        zone = garage_zone
+        block["zone_from_garage"] = True
+    if zone is None:
+        errors.append(issue("ZONE_REQUIRED", "op_zone_id"))
+    else:
+        block["op_zone_id"] = str(zone.pk)
+        block["zone_summary"] = {
+            "code": zone.code,
+            "name_bn": zone.name_bn,
+            "name_en": zone.name_en,
+        }
+        if zone.quota is not None:
+            used = _zone_usage(app, zone)
+            if used >= zone.quota:
+                warnings.append(warning(Flag.QUOTA_FULL, used=used, quota=zone.quota))
     return StepResult(block, errors, warnings)
 
 

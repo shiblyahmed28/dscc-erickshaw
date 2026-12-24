@@ -370,6 +370,7 @@ def test_both_licences_and_both_places_are_issued(officer, applicant):
     assert garage.licence_no == garage_licence.licence_no
     assert garage.licence_valid_to == garage_licence.valid_until
     assert charging.licence_no == charging_licence.licence_no
+    assert charging.operator_name == applicant.person.name_bn  # X11 I-12: not the power company
     assert charging.licence_valid_to == charging_licence.valid_until
     # the garage carries the charging licence's number too (the link between the two places)
     assert garage.has_charging is True

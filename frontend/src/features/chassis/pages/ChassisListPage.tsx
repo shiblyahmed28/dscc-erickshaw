@@ -103,7 +103,9 @@ export default function ChassisListPage() {
     col.display({
       id: 'status',
       header: t('chassis.statusLabel'),
-      cell: ({ row }) => <ChassisStatusChip status={row.original.status} />,
+      cell: ({ row }) => (
+        <ChassisStatusChip status={row.original.status} frozen={row.original.frozen} />
+      ),
     }),
   ])
 

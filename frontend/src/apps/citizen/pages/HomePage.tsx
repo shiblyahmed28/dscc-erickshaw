@@ -3,7 +3,12 @@ import { Link } from 'react-router'
 import { ApplicationCard } from '@/features/citizen/pages/ApplicationsPage'
 import { useCitizenMe, useMyActions, useMyApplications } from '@/features/citizen/api/citizenApi'
 import { NextStepBox } from '@/features/citizen/components/NextStepBox'
+import { OpenBills } from '@/features/citizen/components/OpenBills'
+import { useOpenBills } from '@/features/citizen/hooks/useOpenBills'
+import { useApiError } from '@/shared/api/useApiError'
+import { useActAs } from '@/shared/actAs/useActAs'
 import { displayName, useMe } from '@/shared/auth/useMe'
+import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
@@ -25,11 +30,17 @@ function ClassicHome() {
   const { t } = useTranslation(['auth', 'citizen'])
   const lang = useLang()
   const me = useMe()
+  const acting = useActAs('citizen')
+  const apiError = useApiError()
   const mine = useCitizenMe()
   const apps = useMyApplications()
   const actions = useMyActions()
+  const bills = useOpenBills()
   if (me.isPending || mine.isPending) return <LoadingState />
-  const name = displayName(me.data, lang)
+  // an account that cannot be read is not an empty one (X11, I-63)
+  if (mine.isError)
+    return <ErrorState message={apiError(mine.error)} onRetry={() => void mine.refetch()} />
+  const name = acting?.name ?? displayName(me.data, lang)
   const complete = Boolean(mine.data?.profile_complete)
   const recent = (apps.data ?? []).slice(0, 3)
   return (
@@ -55,7 +66,9 @@ function ClassicHome() {
       <section aria-label={t('citizen:home.todo')} className="grid gap-2" data-testid="todo-card">
         <h3 className="m-0 text-sm font-semibold">{t('citizen:home.todo')}</h3>
         {(actions.data ?? []).length === 0 ? (
-          <p className="m-0 text-sm text-muted">{t('citizen:home.todoEmpty')}</p>
+          bills.length === 0 ? (
+            <p className="m-0 text-sm text-muted">{t('citizen:home.todoEmpty')}</p>
+          ) : null
         ) : (
           <ul className="m-0 grid list-none gap-3 p-0">
             {(actions.data ?? []).map((a) => (
@@ -66,6 +79,7 @@ function ClassicHome() {
             ))}
           </ul>
         )}
+        <OpenBills bills={bills} />
       </section>
       <Button asChild variant="outline" className="min-h-12 w-full">
         <Link to="/cases">{t('citizen:cases.title')}</Link>

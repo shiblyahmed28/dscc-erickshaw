@@ -516,7 +516,7 @@ export default function CommitteeRoundPage() {
                     className="min-h-11"
                     onClick={() => void openRoundFile(d.file_id ?? '').catch(failed)}
                   >
-                    {tl('pdf')}
+                    {tl('apps.review.openFile')}
                   </Button>
                 ) : null}
               </li>

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import {
   FITNESS_STATES,
@@ -28,7 +28,12 @@ function useRefresh() {
   return () => qc.invalidateQueries({ queryKey: ['police'] })
 }
 
-export function useBookings(filters: { status?: string; mine?: boolean; unassigned?: boolean }) {
+export function useBookings(filters: {
+  status?: string
+  mine?: boolean
+  unassigned?: boolean
+  page?: number
+}) {
   return useQuery({
     queryKey: ['police', 'bookings', filters],
     queryFn: () =>
@@ -37,6 +42,7 @@ export function useBookings(filters: { status?: string; mine?: boolean; unassign
           status: filters.status,
           mine: filters.mine ? '1' : '',
           unassigned: filters.unassigned ? '1' : '',
+          page: String(filters.page ?? 1),
         })}`,
       ),
   })
@@ -167,6 +173,13 @@ export function useCitizenBooking(applicationId: string) {
   })
 }
 
+/** The booking changes the application's next step as well ("book a time" → "waiting for the
+ * police"), so the citizen's own pages are read again. */
+function refreshAfterBooking(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: ['citizen'] })
+  return qc.invalidateQueries({ queryKey: ['police'] })
+}
+
 export function useBook(applicationId: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -175,7 +188,7 @@ export function useBook(applicationId: string) {
         method: 'POST',
         body,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['police'] }),
+    onSuccess: () => refreshAfterBooking(qc),
   })
 }
 
@@ -187,6 +200,6 @@ export function useCancelBooking(applicationId: string) {
         method: 'POST',
         body: { reason },
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['police'] }),
+    onSuccess: () => refreshAfterBooking(qc),
   })
 }

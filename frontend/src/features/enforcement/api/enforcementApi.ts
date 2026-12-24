@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 
 export type CaseStatus = 'FILED' | 'SETTLED' | 'FORWARDED_TO_COURT' | 'WITHDRAWN'
@@ -75,13 +75,14 @@ export interface CasePage {
 
 export type CaseMove = 'settle' | 'forward-to-court' | 'withdraw'
 
-export function useCases() {
+export function useCases(page = 1) {
   return useQuery({
-    queryKey: ['enforcement', 'cases'],
+    queryKey: ['enforcement', 'cases', page],
     queryFn: async () => {
-      const res = await apiFetch<CasePage | EnforcementCase[]>('/enforcement/cases/')
+      const res = await apiFetch<CasePage | EnforcementCase[]>(`/enforcement/cases/?page=${page}`)
       return Array.isArray(res) ? { results: res, count: res.length } : res
     },
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -284,6 +285,8 @@ export interface FilingBody {
   ward_id: string | null
   notes: string
   evidence_file_ids: string[]
+  /** Set once the officer saw the earlier case of the same incident (409) and files anyway. */
+  confirm_duplicate?: boolean
 }
 
 export function useCaseOptions() {

@@ -7,6 +7,8 @@ import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { Pager } from '@/shared/components/Pager'
+import { usePageGuard } from '@/shared/hooks/usePageGuard'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { formatDate, formatClock } from '@/shared/i18n/format'
@@ -228,7 +230,9 @@ export default function BookingsPage() {
   const [mine, setMine] = useState(false)
   const [unassigned, setUnassigned] = useState(false)
   const status = filter === 'open' ? 'REQUESTED,CONFIRMED' : filter === 'all' ? undefined : filter
-  const q = useBookings({ status, mine, unassigned })
+  const [page, setPage] = useState(1)
+  const q = useBookings({ status, mine, unassigned, page })
+  usePageGuard(q.error, page, setPage)
   const rows = q.data?.results ?? []
   return (
     <div className="grid gap-3">
@@ -238,7 +242,10 @@ export default function BookingsPage() {
           aria-label={t('bookings.title')}
           className="min-h-11 rounded-md border border-input bg-transparent px-2"
           value={filter}
-          onChange={(e) => setFilter(e.target.value as Filter)}
+          onChange={(e) => {
+            setFilter(e.target.value as Filter)
+            setPage(1)
+          }}
         >
           {(['open', 'REQUESTED', 'CONFIRMED', 'NO_SHOW', 'CANCELLED', 'all'] as const).map((f) => (
             <option key={f} value={f}>
@@ -247,14 +254,24 @@ export default function BookingsPage() {
           ))}
         </select>
         <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={mine}
+            onChange={(e) => {
+              setMine(e.target.checked)
+              setPage(1)
+            }}
+          />
           {t('bookings.filter.mine')}
         </label>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={unassigned}
-            onChange={(e) => setUnassigned(e.target.checked)}
+            onChange={(e) => {
+              setUnassigned(e.target.checked)
+              setPage(1)
+            }}
           />
           {t('bookings.filter.unassigned')}
         </label>
@@ -272,6 +289,7 @@ export default function BookingsPage() {
           ))}
         </ul>
       )}
+      <Pager total={q.data?.count ?? 0} page={page} onPageChange={setPage} />
     </div>
   )
 }

@@ -118,6 +118,22 @@ export function useWorkflowProgress(applicationId: string | undefined) {
   })
 }
 
+/** The counter's record of an answer given in person. */
+export function useAnswerForApplicant(applicationId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (b: { id: string; answer: string }) =>
+      apiFetch(`${ROOT}/applications/${applicationId}/clarifications/${b.id}/answer/`, {
+        method: 'POST',
+        body: { answer: b.answer, file_ids: [] },
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['approvals'] })
+      await qc.invalidateQueries({ queryKey: ['applications'] })
+    },
+  })
+}
+
 export function useVerifyDocument(applicationId: string) {
   const qc = useQueryClient()
   return useMutation({

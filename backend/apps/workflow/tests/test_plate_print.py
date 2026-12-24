@@ -6,6 +6,7 @@ import io
 
 import pytest
 from django.core.management import call_command
+from django.utils import timezone
 from pypdf import PdfReader
 from rest_framework.test import APIClient
 
@@ -201,7 +202,13 @@ def test_a_missing_signatory_or_qr_stops_the_print_before_any_charge_is_used(
         plate_print.print_plate(actor=world.actor, registration=reg)
     assert e.value.code == "PLATE_NO_SIGNATORY"
     assert not DocumentPrint.objects.filter(invoice=inv).exists()  # the paid fee is still unused
-    assert plate_print.status(reg)["can_print"] is True
+    # X11 (I-33): the panel names what is missing instead of offering a print that is refused
+    state = plate_print.status(reg)
+    assert state["fee_paid"] is True and state["can_print"] is False
+    assert state["reasons"] == ["PLATE_NO_SIGNATORY"]
+    assert plate_print.status(reg, kind=plate_print.CARD)["reasons"] == ["CARD_NO_SIGNATORY"]
+    reg.qr_tokens.update(revoked_at=timezone.now())
+    assert plate_print.status(reg)["reasons"] == ["PLATE_NO_QR", "PLATE_NO_SIGNATORY"]
 
 
 # --- the PDF ----------------------------------------------------------------------------------

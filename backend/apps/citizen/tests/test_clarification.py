@@ -81,6 +81,11 @@ def test_a_question_reaches_the_citizen_who_answers_and_the_clock_restarts(onlin
     detail = api(o["citizen"]).get(f"{C}applications/{o['id']}/").json()
     assert detail["state"] == "UNDER_DSCC_VERIFICATION"  # a question does not change the status
     assert [q["question"] for q in detail["open_clarifications"]] == ["Which garage do you use?"]
+    # the clock is stopped for the citizen, so the list, the to-do card and the officer say so
+    row = api(o["citizen"]).get(f"{C}applications/").json()[0]["next_step"]
+    assert (row["code"], row["blocking_party"]) == ("ANSWER_QUESTION", "CITIZEN")
+    assert row["button"]["target"] == f"/applications/{o['id']}"
+    assert [a["id"] for a in api(o["citizen"]).get(f"{C}actions/").json()] == [o["id"]]
     events = [
         e["event"] for e in api(o["citizen"]).get(f"{C}applications/{o['id']}/timeline/").json()
     ]
@@ -101,8 +106,16 @@ def test_a_question_reaches_the_citizen_who_answers_and_the_clock_restarts(onlin
         url, {"answer": "The Z9 garage", "file_ids": [str(mine.pk)]}, format="json"
     )
     assert ok.status_code == 200 and ok.json()["open_clarifications"] == []
+    row = api(o["citizen"]).get(f"{C}applications/").json()[0]["next_step"]
+    assert row["code"] == "WAIT_DSCC"
+    assert api(o["citizen"]).get(f"{C}actions/").json() == []
     o["task"].refresh_from_db()
     assert o["task"].paused_at is None
+    # the officer who asked reads the answer and its files on the review screen
+    flow = api(o["officer"]).get(f"/api/v1/workflow/applications/{o['id']}/workflow/").json()
+    assert [(q["answer"], q["answer_files"]) for q in flow["clarifications"]] == [
+        ("The Z9 garage", [str(mine.pk)])
+    ]
     again = api(o["citizen"]).post(url, {"answer": "twice"}, format="json")
     assert again.status_code == 422 and again.json()["code"] == "CLARIFICATION_NOT_FOUND"
     events = [
@@ -180,12 +193,33 @@ def test_a_citizen_can_withdraw_only_until_the_fitness_fee_is_paid(online, make_
     assert ok.status_code == 200 and ok.json()["state"] == "WITHDRAWN"
 
 
-def test_a_reviewer_can_mark_the_citizen_account_link_verified(online):
+def test_a_reviewer_can_mark_the_citizen_account_link_verified(
+    online, django_capture_on_commit_callbacks
+):
     o = online
+    assert "CITIZEN_LINK_UNVERIFIED" in o["task"].application.flags
     assert o["citizen"].person_link_verified is False
-    approvals.verify_citizen_link(actor=o["officer"], application=o["task"].application)
+    with django_capture_on_commit_callbacks(execute=True):
+        approvals.verify_citizen_link(actor=o["officer"], application=o["task"].application)
     o["citizen"].refresh_from_db()
     assert o["citizen"].person_link_verified is True
+    app = Application.objects.get(pk=o["id"])
+    assert "CITIZEN_LINK_UNVERIFIED" not in app.flags  # the warning ends with its cause (I-34)
+    # ... and so does the fitness one: this application is past the countersignature
+    assert "MISSING_FITNESS" not in app.flags
+
+
+def test_a_verified_nid_ends_the_nid_flag(online, django_capture_on_commit_callbacks):
+    from apps.person.services import _nid_verified
+
+    app = Application.objects.get(pk=online["id"])
+    Application.objects.filter(pk=app.pk).update(flags=["NID_UNVERIFIED", "OVER_NID_LIMIT"])
+    person = app.applicant_person
+    assert person is not None
+    with django_capture_on_commit_callbacks(execute=True):
+        _nid_verified(person)
+    app.refresh_from_db()
+    assert app.flags == ["OVER_NID_LIMIT"]
 
 
 def test_the_tracker_is_the_owners_and_carries_no_officer_data(online, make_citizen):

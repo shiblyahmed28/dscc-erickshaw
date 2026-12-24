@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { AuditDiff } from '@/features/audit/components/AuditDiff'
 import { useApiError } from '@/shared/api/useApiError'
 import { DataTable } from '@/shared/components/DataTable'
 import { createColumns } from '@/shared/components/dataTableColumns'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { TabsContent } from '@/shared/components/ui/tabs'
-import { formatDate, formatDateTime, formatMoney } from '@/shared/i18n/format'
+import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { PAGE_SIZE, useTab, type AccountDetail, type TabKey } from '../api/citizenAccountsApi'
 
@@ -68,6 +69,8 @@ interface ApplicationRow {
   type: string
   state: string
   current_step: string
+  current_step_bn: string
+  current_step_en: string
   created_at: string
   submitted_at: string | null
   created_by: 'CITIZEN' | 'COUNTER'
@@ -117,6 +120,8 @@ interface CaseRow {
 interface MessageRow {
   id: string
   event_code: string
+  event_bn: string
+  event_en: string
   channel: string
   status: string
   subject: string
@@ -142,13 +147,23 @@ interface HistoryRow {
   after: Record<string, unknown> | null
 }
 
-const json = (v: Record<string, unknown> | null) => (v ? JSON.stringify(v) : '—')
-
 /** The seven tabs of an account's profile (the first, identity, is the page itself). */
 export function AccountTabs({ account }: { account: AccountDetail }) {
-  const { t } = useTranslation('iam')
+  const { t } = useTranslation([
+    'iam',
+    'applications',
+    'licences',
+    'fleet',
+    'finance',
+    'common',
+    'notify',
+    'audit',
+  ])
   const lang = useLang()
   const id = account.id
+  /** The word the other pages use for a code; the code itself when there is none. */
+  const label = (group: string, code: string) =>
+    code ? t(`${group}.${code}`, { defaultValue: code }) : '—'
   const when = (v: string | null) => (v ? formatDateTime(v, lang) : '—')
   return (
     <>
@@ -167,12 +182,20 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
                 </Link>
               ),
             },
-            { id: 'type', header: t('citizenAccounts.apps.type'), cell: (r) => r.type },
-            { id: 'state', header: t('citizenAccounts.apps.state'), cell: (r) => r.state },
+            {
+              id: 'type',
+              header: t('citizenAccounts.apps.type'),
+              cell: (r) => label('applications:type', r.type),
+            },
+            {
+              id: 'state',
+              header: t('citizenAccounts.apps.state'),
+              cell: (r) => label('applications:state', r.state),
+            },
             {
               id: 'step',
               header: t('citizenAccounts.apps.step'),
-              cell: (r) => r.current_step || '—',
+              cell: (r) => (lang === 'bn' ? r.current_step_bn : r.current_step_en) || '—',
             },
             {
               id: 'by',
@@ -196,11 +219,15 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
             title={t('citizenAccounts.assets.licences')}
             columns={[
               { id: 'no', header: t('citizenAccounts.assets.number'), cell: (r) => r.licence_no },
-              { id: 'kind', header: t('citizenAccounts.assets.kind'), cell: (r) => r.kind },
+              {
+                id: 'kind',
+                header: t('citizenAccounts.assets.kind'),
+                cell: (r) => label('licences:kinds', r.kind),
+              },
               {
                 id: 'status',
                 header: t('citizenAccounts.assets.status'),
-                cell: (r) => r.status,
+                cell: (r) => label('licences:statuses', r.status),
               },
               {
                 id: 'until',
@@ -231,7 +258,11 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
                 header: t('citizenAccounts.assets.relation'),
                 cell: (r) => t(`citizenAccounts.relation.${r.relation}`),
               },
-              { id: 'status', header: t('citizenAccounts.assets.status'), cell: (r) => r.status },
+              {
+                id: 'status',
+                header: t('citizenAccounts.assets.status'),
+                cell: (r) => label('fleet:vehicles.status', r.status),
+              },
             ]}
           />
         </section>
@@ -247,7 +278,7 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
               dues ? (
                 <p className="m-0 text-sm text-muted">
                   {t('citizenAccounts.pay.dues', {
-                    open: dues.open_invoices ?? 0,
+                    open: formatNumber(Number(dues.open_invoices ?? 0), lang),
                     arrears: formatMoney(Number(dues.arrears ?? 0), lang),
                   })}
                 </p>
@@ -255,8 +286,16 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
             }
             columns={[
               { id: 'no', header: t('citizenAccounts.pay.invoiceNo'), cell: (r) => r.invoice_no },
-              { id: 'kind', header: t('citizenAccounts.pay.kind'), cell: (r) => r.kind },
-              { id: 'status', header: t('citizenAccounts.pay.status'), cell: (r) => r.status },
+              {
+                id: 'kind',
+                header: t('citizenAccounts.pay.kind'),
+                cell: (r) => label('iam:citizenAccounts.pay.kinds', r.kind),
+              },
+              {
+                id: 'status',
+                header: t('citizenAccounts.pay.status'),
+                cell: (r) => label('finance:invoice.status', r.status),
+              },
               {
                 id: 'total',
                 header: t('citizenAccounts.pay.total'),
@@ -283,8 +322,16 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
                 header: t('citizenAccounts.pay.invoiceNo'),
                 cell: (r) => r.invoice_no,
               },
-              { id: 'channel', header: t('citizenAccounts.pay.channel'), cell: (r) => r.channel },
-              { id: 'status', header: t('citizenAccounts.pay.status'), cell: (r) => r.status },
+              {
+                id: 'channel',
+                header: t('citizenAccounts.pay.channel'),
+                cell: (r) => label('finance:pay.channel', r.channel),
+              },
+              {
+                id: 'status',
+                header: t('citizenAccounts.pay.status'),
+                cell: (r) => label('finance:pay.status', r.status),
+              },
               {
                 id: 'amount',
                 header: t('citizenAccounts.pay.amount'),
@@ -307,7 +354,11 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
               header: t('citizenAccounts.cases.offence'),
               cell: (r) => (lang === 'bn' ? r.offence_bn || r.offence : r.offence || r.offence_bn),
             },
-            { id: 'status', header: t('citizenAccounts.cases.status'), cell: (r) => r.status },
+            {
+              id: 'status',
+              header: t('citizenAccounts.cases.status'),
+              cell: (r) => label('common:enforcement.statuses', r.status),
+            },
             {
               id: 'fine',
               header: t('citizenAccounts.cases.fine'),
@@ -334,10 +385,22 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
                 header: t('citizenAccounts.notes.when'),
                 cell: (r) => when(r.created_at),
               },
-              { id: 'event', header: t('citizenAccounts.notes.event'), cell: (r) => r.event_code },
-              { id: 'channel', header: t('citizenAccounts.notes.channel'), cell: (r) => r.channel },
+              {
+                id: 'event',
+                header: t('citizenAccounts.notes.event'),
+                cell: (r) => (lang === 'bn' ? r.event_bn : r.event_en),
+              },
+              {
+                id: 'channel',
+                header: t('citizenAccounts.notes.channel'),
+                cell: (r) => label('notify:channel', r.channel),
+              },
               { id: 'to', header: t('citizenAccounts.notes.to'), cell: (r) => r.to || '—' },
-              { id: 'status', header: t('citizenAccounts.notes.status'), cell: (r) => r.status },
+              {
+                id: 'status',
+                header: t('citizenAccounts.notes.status'),
+                cell: (r) => label('notify:status', r.status),
+              },
             ]}
           />
         </section>
@@ -366,7 +429,11 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
                     r.text
                   ),
               },
-              { id: 'status', header: t('citizenAccounts.notes.status'), cell: (r) => r.status },
+              {
+                id: 'status',
+                header: t('citizenAccounts.notes.status'),
+                cell: (r) => label('notify:smsLog.status', r.status),
+              },
             ]}
           />
         </section>
@@ -383,16 +450,25 @@ export function AccountTabs({ account }: { account: AccountDetail }) {
               header: t('citizenAccounts.history.actor'),
               cell: (r) => r.actor || '—',
             },
-            { id: 'action', header: t('citizenAccounts.history.action'), cell: (r) => r.action },
             {
-              id: 'before',
-              header: t('citizenAccounts.history.before'),
-              cell: (r) => <code className="break-all text-xs">{json(r.before)}</code>,
+              id: 'action',
+              header: t('citizenAccounts.history.action'),
+              cell: (r) =>
+                t(`iam:citizenAccounts.history.actions.${r.action}`, {
+                  defaultValue: label('audit:action', r.action),
+                }),
             },
             {
-              id: 'after',
-              header: t('citizenAccounts.history.after'),
-              cell: (r) => <code className="break-all text-xs">{json(r.after)}</code>,
+              id: 'changes',
+              header: t('citizenAccounts.history.changes'),
+              cell: (r) => (
+                <details>
+                  <summary className="min-h-11 cursor-pointer content-center">
+                    {t('citizenAccounts.history.show')}
+                  </summary>
+                  <AuditDiff before={r.before} after={r.after} />
+                </details>
+              ),
             },
           ]}
         />

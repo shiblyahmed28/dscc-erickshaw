@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/utils'
+import { setActAs } from '@/shared/api/actAs'
 import { AddContactCard } from './components/AddContactCard'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import RegisterPage from './pages/RegisterPage'
@@ -205,6 +206,14 @@ describe('forgot password and the counter link (W2.1)', () => {
 })
 
 describe('add the second contact', () => {
+  it('is hidden while a super admin acts as a citizen: it would change their own account', () => {
+    setActAs('citizen', { id: 'c-1', label: 'Rahim · 017', name: 'Rahim' })
+    mocks.me = { data: { contacts: { email: true, mobile: false } } }
+    renderWithProviders(<AddContactCard />)
+    expect(screen.queryByTestId('add-contact')).not.toBeInTheDocument()
+    setActAs('citizen', null)
+  })
+
   it('is hidden when both contacts are set and asks for the missing one otherwise', async () => {
     mocks.me = { data: { contacts: { email: true, mobile: true } } }
     const { unmount } = renderWithProviders(<AddContactCard />)

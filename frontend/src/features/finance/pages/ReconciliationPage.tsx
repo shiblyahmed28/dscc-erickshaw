@@ -6,6 +6,7 @@ import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
+import { Pager } from '@/shared/components/Pager'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -101,7 +102,8 @@ export default function ReconciliationPage() {
   const { t } = useTranslation('finance')
   const lang = useLang()
   const apiError = useApiError()
-  const batches = useBatches()
+  const [page, setPage] = useState(1)
+  const batches = useBatches(page)
   const importer = useImportStatement()
   const [form, setForm] = useState({
     channel: 'BKASH',
@@ -189,6 +191,7 @@ export default function ReconciliationPage() {
           ))}
         </ul>
       )}
+      <Pager total={batches.data?.count ?? 0} page={page} onPageChange={setPage} />
     </div>
   )
 }

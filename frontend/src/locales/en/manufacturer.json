@@ -41,6 +41,7 @@
     "saved": "Saved",
     "submit": "Submit",
     "submitted": "Submitted for approval",
+    "search": "Search by chassis or motor number",
     "filter": "Show",
     "all": "All",
     "empty": "No chassis here yet.",
@@ -219,7 +220,7 @@
       "horn_db": "Horn (dB)",
       "speed_limiter_kmh": "Speed limiter (km/h)",
       "speedometer_id": "Speedometer",
-      "requested": "Number of vehicles asked for",
+      "requested": "Number of extra vehicles asked for",
       "reason": "Reason"
     },
     "battery": {

@@ -139,6 +139,7 @@ def file_cases(
     ward_id: Any = None,
     notes: str = "",
     evidence_file_ids: list[Any] | None = None,
+    warn_duplicate: bool = False,
     request: Any = None,
 ) -> list[EnfCase]:
     """File one case per offence against one subject, all or none: each case has its own number,
@@ -150,6 +151,9 @@ def file_cases(
     and whether VAT may apply. The invoice falls due after ``ENF_FINE_DUE_DAYS``, is built
     complete once and never rewritten (X1.3). A vehicle case's invoice carries the registration,
     so the fine counts in that zone's revenue and arrears.
+
+    ``warn_duplicate`` (the API, until the officer confirms): refuse with
+    ``CASE_POSSIBLE_DUPLICATE`` when the same incident seems to have a case already (X11 D-02).
 
     Idempotency: the API passes a retry key (``idempotency.run_once``).
     """
@@ -191,6 +195,8 @@ def file_cases(
         for offence in chosen:  # taken out of use while this filing waited
             if offence.pk not in locked:
                 raise BusinessRuleError.from_code("OFFENCE_NOT_FOUND", code=offence.offence_code)
+        if warn_duplicate:
+            _refuse_same_incident(chosen, subject, occurred_at or now)
         common = {
             "actor": actor,
             "subject": subject,
@@ -203,6 +209,27 @@ def file_cases(
             "request": request,
         }
         return [_file_one(offence=offence, **common) for offence in chosen]
+
+
+def _refuse_same_incident(
+    chosen: list[EnfOffenceType], subject: payers.Subject, occurred_at: datetime
+) -> None:
+    earlier = [
+        number
+        for offence in chosen
+        for number in offences.same_incident(
+            offence=offence,
+            subject_type=subject.subject_type,
+            subject_id=subject.subject_id,
+            occurred_at=occurred_at,
+            person_id=subject.payer.pk if subject.payer else None,
+            payer_role=subject.payer_role,
+        )
+    ]
+    if earlier:
+        error = ConflictError.from_code("CASE_POSSIBLE_DUPLICATE", cases=", ".join(earlier))
+        error.data = {"case_nos": earlier}
+        raise error
 
 
 def _file_one(

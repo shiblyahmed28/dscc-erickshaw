@@ -13,5 +13,6 @@
   },
   "requestId": "Request ID: {{id}}",
   "network": "Cannot reach the server.",
-  "timeout": "The server did not respond in time."
+  "timeout": "The server did not respond in time.",
+  "unavailable": "The server is not available at the moment. Try again in a little while."
 }

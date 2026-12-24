@@ -23,6 +23,7 @@ from .enums import (
     STATE_INFO,
     TERMINAL_STATES,
     ApplicationState,
+    Flag,
 )
 from .models import Application, ApplicationStatus
 
@@ -171,7 +172,12 @@ def set_state(
         at=timezone.now(),
     )
     app.state = to
-    app.save(update_fields=["state", "updated_at"])
+    fields = ["state", "updated_at"]
+    if to == S.FITNESS_COMPLETED and Flag.MISSING_FITNESS in app.flags:
+        # the certificate exists now: the flag of the submission is no longer true (I-34)
+        app.flags = [f for f in app.flags if f != Flag.MISSING_FITNESS]
+        fields.append("flags")
+    app.save(update_fields=fields)
     if to in _FREES_THE_GARAGE:
         _free_the_garage(app, _FREES_THE_GARAGE[to], actor)
         for hook in _END_HOOKS:

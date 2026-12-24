@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import { listAll } from '@/shared/api/listAll'
 import type { components } from '@/shared/api/schema'
+import { refreshLicenceWork } from '@/features/licenceApps/api/refresh'
 
 type S = components['schemas']
 export type Appointment = S['Appointment']
@@ -76,10 +77,7 @@ export interface TimeBody {
 
 export function useAppointmentActions() {
   const qc = useQueryClient()
-  const done = async () => {
-    await qc.invalidateQueries({ queryKey: ['appointments'] })
-    await qc.invalidateQueries({ queryKey: ['appointment-slots'] })
-  }
+  const done = () => refreshLicenceWork(qc)
   const post = (path: string, body: unknown) =>
     apiFetch<Appointment>(`${ROOT}/${path}`, { method: 'POST', body })
   return {

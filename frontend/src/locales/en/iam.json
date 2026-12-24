@@ -455,7 +455,15 @@
       "due": "Due",
       "channel": "Channel",
       "amount": "Amount",
-      "paidAt": "Paid"
+      "paidAt": "Paid",
+      "kinds": {
+        "APPLICATION": "Application and registration fee",
+        "FITNESS": "Fitness inspection",
+        "RENEWAL": "Annual renewal",
+        "REQUEST": "Transfer or duplicate",
+        "MANUAL": "Raised by an officer",
+        "FINE": "Fine"
+      }
     },
     "cases": {
       "number": "Case",
@@ -479,8 +487,26 @@
       "at": "When",
       "actor": "By",
       "action": "Change",
-      "before": "Before",
-      "after": "After"
+      "changes": "Details",
+      "show": "Show details",
+      "actions": {
+        "link_keycloak": "Linked to the sign-in service",
+        "auto_provision": "Account made at first sign-in",
+        "citizen_signup": "Citizen signed up",
+        "password_reset": "Password reset",
+        "citizen_edit_profile": "Details edited",
+        "password_set_from_link": "Password set from the link",
+        "add_contact": "Contact added",
+        "counter_account": "Account made at the counter",
+        "resend_setup": "Set-up link sent again",
+        "citizen_change_login": "Sign-in details changed",
+        "citizen_reset_link": "Reset link sent",
+        "citizen_temporary_password": "Temporary password given",
+        "citizen_logout_all": "Signed out everywhere",
+        "citizen_unlock": "Account unlocked",
+        "citizen_lock": "Account locked",
+        "citizen_relink": "Linked to another person"
+      }
     },
     "edit": {
       "title": "Edit personal details",

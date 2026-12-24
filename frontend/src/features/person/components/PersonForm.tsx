@@ -52,6 +52,8 @@ interface Props {
   /** The present address must name an area inside DSCC (an owner's registration area, R-D9). */
   requireAddress?: boolean
   initial?: PersonDetail
+  /** What is known of a new person already, for example from the sale of the form. */
+  prefill?: Partial<PersonBody>
   submitting: boolean
   error: string | null
   onSubmit: (r: FormResult) => void
@@ -119,6 +121,7 @@ export function PersonForm({
   mode,
   requireAddress = false,
   initial,
+  prefill,
   submitting,
   error,
   onSubmit,
@@ -129,7 +132,9 @@ export function PersonForm({
 }: Props) {
   const { t } = useTranslation('person')
   const lang = useLang()
-  const [body, setBody] = useState<PersonBody>(initial ? fromDetail(initial) : EMPTY)
+  const [body, setBody] = useState<PersonBody>(
+    initial ? fromDetail(initial) : { ...EMPTY, ...prefill },
+  )
   const [asOwner, setAsOwner] = useState(false)
   const [same, setSame] = useState(false)
   const [newNid, setNewNid] = useState('')

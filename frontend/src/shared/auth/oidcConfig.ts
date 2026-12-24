@@ -66,3 +66,22 @@ export function makeOidcConfig(app: AuthApp): UserManagerSettings {
 export function loginExtraParams(lang: string): Record<string, string> {
   return { ui_locales: lang }
 }
+
+/** What sign-up and the password pages get back: what to type, and the account's id at Keycloak. */
+export type NamedAccount = { login: string; account: string }
+
+/** Session storage: the login to continue with once somebody else's session has been signed out. */
+export const NEXT_LOGIN_KEY = 'dscc.nextLogin'
+
+/**
+ * Sign in as the account a page has just made or given a new password. The browser may still hold
+ * somebody else's Keycloak session, which would carry on silently: `CallbackPage` compares who came
+ * back with `state.account`, signs the other person out and `SignedOutPage` starts again.
+ */
+export function signInAs(named: NamedAccount, lang: string) {
+  return {
+    login_hint: named.login,
+    state: { account: named.account, login: named.login },
+    extraQueryParams: loginExtraParams(lang),
+  }
+}

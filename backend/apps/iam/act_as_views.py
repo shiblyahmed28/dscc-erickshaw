@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import selectors
+from .contact import has_real_email
 from .enums import UserType
 from .models import User
 
@@ -50,7 +51,8 @@ class ActAsCitizensView(APIView):
                 "id": str(u.pk),
                 "name_bn": u.full_name_bn or (u.person.name_bn if u.person else ""),
                 "name_en": u.full_name_en or (u.person.name_en if u.person else ""),
-                "email": u.email,
+                # an account made with a mobile only has a made-up address: show the mobile
+                "contact": u.email if has_real_email(u.email) else u.phone,
                 "has_profile": u.person_id is not None,
             }
             for u in qs.order_by("-created_at")[:MAX_ROWS]

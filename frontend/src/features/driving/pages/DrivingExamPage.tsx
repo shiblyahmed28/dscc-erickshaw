@@ -13,7 +13,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { formatClock, formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   useDrivingExamActions,
@@ -132,7 +132,7 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
         <p className="m-0 text-sm">
           {t('exam.bookedAt', {
             date: data.appointment.date ? formatDate(data.appointment.date, lang) : '',
-            time: data.appointment.start_time ?? '',
+            time: formatClock(data.appointment.start_time, lang),
             place:
               (lang === 'bn' ? data.appointment.place_name_bn : data.appointment.place_name_en) ||
               '',
@@ -191,6 +191,7 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
             id: s.id,
             date: s.date,
             start_time: s.start_time,
+            place: lang === 'bn' ? s.place_name_bn : s.place_name_en || s.place_name_bn,
             booked: s.booked,
             capacity: s.capacity,
           }))}
@@ -305,6 +306,7 @@ function ExamBooking({
     id: string
     date: string
     start_time?: string | null
+    place: string
     booked: number
     capacity: number
   }[]
@@ -327,7 +329,8 @@ function ExamBooking({
           <option value="">{t('exam.chooseSlot')}</option>
           {slots.map((s) => (
             <option key={s.id} value={s.id}>
-              {formatDate(s.date, lang)} {s.start_time?.slice(0, 5)} · {s.booked}/{s.capacity}
+              {formatDate(s.date, lang)} {formatClock(s.start_time, lang)} · {s.place} ·{' '}
+              {formatNumber(s.booked, lang)}/{formatNumber(s.capacity, lang)}
             </option>
           ))}
         </select>

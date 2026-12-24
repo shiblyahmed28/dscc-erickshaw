@@ -181,6 +181,24 @@ describe('the garage and charging point licence application (X7.1)', () => {
     ).toBeInTheDocument()
   })
 
+  it('asks for the meter number once a legal connection is ticked (X11, I-45)', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/g1' },
+    )
+    const request = await screen.findByRole('form', { name: gar.application.section.request })
+    await user.click(within(request).getByLabelText(gar.application.field.wants_charging))
+    const field = gar.application.field
+    const optional = `(${gar.application.optional})`
+    expect(await screen.findByLabelText(`${field.electricity_meter_no} ${optional}`)).toBeVisible()
+    await user.click(screen.getByLabelText(field.has_electricity_connection))
+    expect(screen.getByLabelText(field.electricity_meter_no)).toBeVisible()
+    expect(screen.getByLabelText(`${field.government_approval_no} ${optional}`)).toBeInTheDocument()
+  })
+
   it('saves one section on its own', async () => {
     const user = userEvent.setup()
     renderWithProviders(

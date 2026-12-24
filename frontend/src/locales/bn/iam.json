@@ -455,7 +455,15 @@
       "due": "শেষ তারিখ",
       "channel": "মাধ্যম",
       "amount": "পরিমাণ",
-      "paidAt": "পরিশোধ"
+      "paidAt": "পরিশোধ",
+      "kinds": {
+        "APPLICATION": "আবেদন ও নিবন্ধন ফি",
+        "FITNESS": "ফিটনেস পরিদর্শন",
+        "RENEWAL": "বার্ষিক নবায়ন",
+        "REQUEST": "হস্তান্তর বা ডুপ্লিকেট",
+        "MANUAL": "কর্মকর্তার তৈরি",
+        "FINE": "জরিমানা"
+      }
     },
     "cases": {
       "number": "মামলা",
@@ -479,8 +487,26 @@
       "at": "কখন",
       "actor": "কে",
       "action": "পরিবর্তন",
-      "before": "আগে",
-      "after": "পরে"
+      "changes": "বিস্তারিত",
+      "show": "বিস্তারিত দেখুন",
+      "actions": {
+        "link_keycloak": "লগইন সেবার সাথে যুক্ত",
+        "auto_provision": "প্রথম লগইনে অ্যাকাউন্ট তৈরি",
+        "citizen_signup": "নাগরিক নিজে অ্যাকাউন্ট খুলেছেন",
+        "password_reset": "পাসওয়ার্ড রিসেট",
+        "citizen_edit_profile": "তথ্য সম্পাদনা",
+        "password_set_from_link": "লিংক থেকে পাসওয়ার্ড ঠিক করা",
+        "add_contact": "যোগাযোগ যোগ করা",
+        "counter_account": "কাউন্টারে অ্যাকাউন্ট তৈরি",
+        "resend_setup": "অ্যাকাউন্ট চালুর লিংক আবার পাঠানো",
+        "citizen_change_login": "লগইন তথ্য বদল",
+        "citizen_reset_link": "রিসেট লিংক পাঠানো",
+        "citizen_temporary_password": "অস্থায়ী পাসওয়ার্ড দেওয়া",
+        "citizen_logout_all": "সব জায়গা থেকে বের করা",
+        "citizen_unlock": "অ্যাকাউন্ট খোলা",
+        "citizen_lock": "অ্যাকাউন্ট লক",
+        "citizen_relink": "অন্য ব্যক্তির সাথে যুক্ত"
+      }
     },
     "edit": {
       "title": "ব্যক্তিগত তথ্য সম্পাদনা",

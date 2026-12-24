@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import citizen from '@/locales/bn/citizen.json'
 import common from '@/locales/bn/common.json'
+import { ApiError } from '@/shared/api/errors'
 import { renderWithProviders } from '@/test/utils'
 import CitizenCasesPage from './pages/CitizenCasesPage'
 import FileCasePage from './pages/FileCasePage'
@@ -113,6 +114,37 @@ describe('filing a case', () => {
       place: 'গুলিস্তান',
       driver_profile_id: null,
     })
+  })
+
+  it('shows the earlier case of the same incident and files only after a confirmation', async () => {
+    const user = userEvent.setup()
+    const answer = mocks.apiFetch.getMockImplementation()!
+    mocks.apiFetch.mockImplementation((path: string, init?: { body?: Record<string, unknown> }) =>
+      path === '/enforcement/cases/file/' && !init?.body?.confirm_duplicate
+        ? Promise.reject(
+            new ApiError({
+              status: 409,
+              type: 'conflict',
+              code: 'CASE_POSSIBLE_DUPLICATE',
+              messageBn: 'মামলা আগেই দেওয়া হয়েছে: CASE-2026-000008',
+              messageEn: 'Already filed: CASE-2026-000008',
+            }),
+          )
+        : answer(path, init),
+    )
+    renderWithProviders(<FileCasePage />, { route: '/enforcement/new?subject=VEHICLE&id=v1' })
+    await user.click(await screen.findByRole('checkbox', { name: /সংকেত অমান্য/ }))
+    await user.type(screen.getByLabelText(common.enforcement.place), 'গুলিস্তান')
+    await user.selectOptions(screen.getByLabelText(common.enforcement.ward), 'w1')
+    const submit = screen.getByRole('button', { name: common.enforcement.file.submit })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    expect(await screen.findByRole('dialog')).toHaveTextContent('CASE-2026-000008')
+    const sent = () => mocks.apiFetch.mock.calls.filter(([p]) => p === '/enforcement/cases/file/')
+    expect(sent()).toHaveLength(1) // nothing was filed behind the officer's back
+    await user.click(screen.getByRole('button', { name: common.enforcement.file.duplicateConfirm }))
+    expect(await screen.findByText('CASE-2026-000009')).toBeInTheDocument()
+    expect(sent()).toHaveLength(2)
   })
 
   it('keeps the same key when the answer was lost, so a second tap files nothing twice', async () => {

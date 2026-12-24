@@ -4,7 +4,7 @@ import type { StepProps } from '@/features/applications/components/StepContext'
 import { STEP_ORDER, type StepName } from '@/features/applications/types'
 import { Button } from '@/shared/components/ui/button'
 import { StatusChip } from '@/shared/components/StatusChip'
-import { formatMoney } from '@/shared/i18n/format'
+import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 
 interface Props extends StepProps {
@@ -94,7 +94,7 @@ export function CitizenReview({
             ))}
       </Block>
       <Block title={ta('review.documents')} step="documents" onGo={onGo}>
-        {docs.length}
+        {formatNumber(docs.length, lang)}
       </Block>
 
       {blocking.length > 0 ? (

@@ -430,8 +430,12 @@ def service_request(
         payload.pop("driver_person_id", None)
         # what does not depend on the person is explained first; after the NID lookup every
         # refusal is the same one, or the portal would tell whether an NID is on record (M4)
-        if str(payload.get("shift", "")).upper() not in dict(Shift.choices):
+        shift = str(payload.get("shift", "")).upper()
+        if shift not in dict(Shift.choices):
             raise BusinessRuleError.from_code("DRIVER_CHANGE_INVALID_SHIFT")
+        service_requests.assert_driver_can_be_added(
+            actor=user, reg=registration, shift=shift, channel="ONLINE"
+        )
         driver = person_selectors.lookup_by_nid(str(nid)) if nid else None
         if driver is None:
             raise _neutral()

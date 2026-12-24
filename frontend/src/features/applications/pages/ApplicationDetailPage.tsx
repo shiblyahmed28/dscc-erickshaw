@@ -17,6 +17,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatDateTime, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { QuestionsPanel } from '@/features/approvals/components/QuestionsPanel'
 import { useWorkflowProgress } from '@/features/approvals/api/approvalApi'
 import { FileFolder, FileHead, NoteSheet, type Note } from '@/features/nothi/FileView'
 import { stepOf } from '@/features/nothi/stepOf'
@@ -24,7 +25,7 @@ import { useAccess } from '@/shared/auth/useAccess'
 import { useUiStyle } from '@/shared/style/context'
 import { useApplication, useTimeline, useWithdrawDraft } from '../api/applicationApi'
 import { ServiceRequestPanel } from '../components/ServiceRequestPanel'
-import { stateLabelKey, hasForm1 } from '../states'
+import { dueOn, hasForm1, stateLabelKey } from '../states'
 import { RejectionActions } from '@/features/appeals/components/RejectionActions'
 import { RegistrationPanel } from '@/features/registration/components/RegistrationPanel'
 import { FlagChips } from '../components/Messages'
@@ -209,7 +210,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
             { label: t('detail.state'), value: t(stateLabelKey(app)) },
             {
               label: t('detail.sla'),
-              value: app.sla_due_on ? formatDate(app.sla_due_on, lang) : '—',
+              value: dueOn(app) ? formatDate(dueOn(app) as string, lang) : '—',
             },
             { label: t('detail.zone'), value: app.op_zone_code ?? '—' },
             { label: t('detail.assistedBy'), value: app.assisted_by_name || '—' },
@@ -251,6 +252,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
                   <RegistrationAreaPanel app={app} />
                   <RegistrationPanel application={app} />
                   <RejectionActions application={app} />
+                  <QuestionsPanel applicationId={app.id} />
                   <ApplicationSections app={app} documents={<></>} />
                 </>
               ),
@@ -313,7 +315,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
         </div>
         <div>
           <p className="m-0 text-xs text-muted">{t('detail.sla')}</p>
-          <p className="m-0">{app.sla_due_on ? formatDate(app.sla_due_on, lang) : '—'}</p>
+          <p className="m-0">{dueOn(app) ? formatDate(dueOn(app) as string, lang) : '—'}</p>
         </div>
         <div>
           <p className="m-0 text-xs text-muted">{t('detail.zone')}</p>
@@ -343,6 +345,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
       <RegistrationPanel application={app} />
       <RejectionActions application={app} />
       <ChassisReviewBanner review={app.chassis_review} />
+      <QuestionsPanel applicationId={app.id} />
       <ApplicationSections app={app} />
       <Can perm="page.revenue">
         <Section title={tp('panel.title')}>

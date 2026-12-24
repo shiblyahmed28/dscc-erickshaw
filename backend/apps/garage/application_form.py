@@ -91,18 +91,20 @@ class ChargingSection(s.Serializer[Any]):
     charger_power_kw = s.DecimalField(max_digits=7, decimal_places=2, min_value=Decimal("0.01"))
     charger_type = s.ChoiceField(choices=ChargerType.choices)
     has_electricity_connection = s.BooleanField(required=False, default=False)
-    electricity_meter_no = _text(60)
-    electricity_provider = _text(150)
+    # these two are required with a legal connection (``_charging``); the approval number never
+    # is: its paper is the setting's business (X11, I-45)
+    electricity_meter_no = _text(60, required=False, allow_blank=True, default="")
+    electricity_provider = _text(150, required=False, allow_blank=True, default="")
     uses_solar = s.BooleanField(required=False, default=False)
     has_net_metering = s.BooleanField(required=False, default=False)
-    government_approval_no = _text(60)
+    government_approval_no = _text(60, required=False, allow_blank=True, default="")
 
 
 class SafetySection(s.Serializer[Any]):
     """The fire safety and the battery storage and disposal (Rules 14-15)."""
 
     has_fire_extinguishers = s.BooleanField(required=False, default=False)
-    fire_extinguisher_count = s.IntegerField(min_value=0, max_value=1_000)
+    fire_extinguisher_count = s.IntegerField(min_value=0, max_value=1_000, required=False)
     has_emergency_exit = s.BooleanField(required=False, default=False)
     battery_storage_arrangement = _text(300)
     battery_disposal_arrangement = _text(300)
@@ -192,11 +194,15 @@ def _charging(data: dict[str, Any], *, complete: bool) -> dict[str, Any]:
     charging station. Each is asked only when the applicant says they have it — the *documents*
     that prove them are the setting's business (``LICENCE_DOCS_GARAGE_LICENCE``)."""
     out = dict(_validated(ChargingSection(data=data, partial=not complete), "charging"))
-    if complete and out.get("has_electricity_connection"):
-        if not str(out.get("electricity_meter_no") or "").strip():
-            raise _invalid({"charging": {"electricity_meter_no": ["required"]}})
-        if not str(out.get("electricity_provider") or "").strip():
-            raise _invalid({"charging": {"electricity_provider": ["required"]}})
+    if out.get("has_electricity_connection"):
+        # a part that is saved on its own may leave them for later, but not send them empty
+        blank = [
+            name
+            for name in ("electricity_meter_no", "electricity_provider")
+            if (complete or name in data) and not str(out.get(name) or "").strip()
+        ]
+        if blank:
+            raise _invalid({"charging": {name: ["required"] for name in blank}})
     return _plain(out)
 
 
