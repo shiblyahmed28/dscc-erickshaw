@@ -429,9 +429,15 @@ export async function confirmBooking(page: Page, app: { id: string; no: string }
 }
 
 /** From a submitted application to an open inspection stage: fitness fee, then the booking. */
-export async function reachInspection(page: Page, app: { id: string; no: string }): Promise<void> {
-  await waitForState(page, app.id, 'FITNESS_FEE_DUE')
-  await payStageInvoice(page, app)
+export async function reachInspection(
+  page: Page,
+  app: { id: string; no: string },
+  { alreadyPaid = false }: { alreadyPaid?: boolean } = {},
+): Promise<void> {
+  if (!alreadyPaid) {
+    await waitForState(page, app.id, 'FITNESS_FEE_DUE')
+    await payStageInvoice(page, app)
+  }
   await bookInspection(page, app)
   await waitForState(page, app.id, 'INSPECTION_SCHEDULED')
 }
@@ -506,6 +512,20 @@ export async function reachFinalApproval(
   page: Page,
   app: { id: string; no: string },
 ): Promise<void> {
+  await reachRegistrationFee(page, app)
+  await payStageInvoice(page, app)
+  await waitForState(page, app.id, 'UNDER_DSCC_VERIFICATION')
+  await verifyDocuments(page, app.id)
+  await approveTask(page, app.no, 'officer')
+  await waitForState(page, app.id, 'AWAITING_FINAL_APPROVAL')
+  await approveGarage(page, app.id)
+}
+
+/** From an open inspection stage to the registration fee: a passing inspection and countersign. */
+export async function reachRegistrationFee(
+  page: Page,
+  app: { id: string; no: string },
+): Promise<void> {
   const { vehicle_id } = await applicationDetail(page, app.id)
   const started = (
     await apiJson(page, 'POST', '/compliance/inspections/', {
@@ -546,12 +566,6 @@ export async function reachFinalApproval(
   expect(signed.status, hint).toBe(200)
   await approveTask(page, app.no, 'police_countersigner')
   await waitForState(page, app.id, 'REGISTRATION_FEE_DUE')
-  await payStageInvoice(page, app)
-  await waitForState(page, app.id, 'UNDER_DSCC_VERIFICATION')
-  await verifyDocuments(page, app.id)
-  await approveTask(page, app.no, 'officer')
-  await waitForState(page, app.id, 'AWAITING_FINAL_APPROVAL')
-  await approveGarage(page, app.id)
 }
 
 async function waitForRegistration(page: Page, app: { id: string; no: string }): Promise<string> {

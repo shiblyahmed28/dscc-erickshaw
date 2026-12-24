@@ -5,6 +5,13 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [Missing tests] 2026-12-24
+
+- **Added browser specs:** the counter set-password link, then sign-in by the 01… number, and the link refused a second time (`counter-account`); a QR scanned while signed out opens the vehicle after sign-in (`qr-sign-in`); the registration fee, like the fitness fee, paid from the application screen (`counter-payments`); a company's chassis submitted, verified, approved and sold, then found by the citizen only with the right sale code (`manufacturer`).
+- **Tightened:** `manufacturer` now looks for the application in the "waiting to issue" list itself, not anywhere on the page.
+- **Added:** a backend test that a wider right to read score sheets does not widen who may book a driving exam (it fails with the fix removed).
+- **Gaps:** no spec for setup from a fresh seed (it would wipe the dev database).
+
 ## [Document cleanup] 2026-12-24
 
 - `TODO.md` and `STATUS.md` rewritten short; the full old copies are in `docs/archive/`.

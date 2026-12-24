@@ -29,9 +29,10 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 None of these blocks the checks. Items from earlier audits were **not all re-checked** against the code; the full wording is in the archived TODO and `docs/reports/`.
 
 **Tests**
-- [ ] Browser specs: pay every stage from the application screen; manufacturer → sale code → citizen registration as one chain; setup from a fresh seed; a QR scan landing on the officer port; second sign-in and set-password link (W2.1).
+- [x] Browser specs (2026-12-24): every stage fee from the application screen (`counter-payments`); manufacturer → approval → sale code → citizen's chassis check (`manufacturer`); the counter set-password link and sign-in by the 01… number (`counter-account`); a QR scanned while signed out (`qr-sign-in`). A second account for the same NID being refused was already covered (`citizen-apply`).
+- [ ] No browser spec for setup from a fresh seed: it would wipe the dev database. It needs a throwaway stack.
 - [ ] Watch: `rbac-custom-role` was slow once; one unexplained `manufacturer.spec` hang (G-016).
-- [ ] Code-review debt: independent ★ reviews of X16 and X17 (X11 can cover them); the exam-scope fix has no test of its own.
+- [ ] Code-review debt: independent ★ reviews of X16 and X17 (X11 can cover them).
 
 **Behaviour**
 - [~] Zone-limited officers cannot handle licence applications: they carry no operating zone (decided: build later).

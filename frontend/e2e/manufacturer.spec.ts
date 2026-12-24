@@ -216,6 +216,8 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     'committee_chair',
     'dl_examiner', // appointments and checklists
     'licence_issuer',
+    'officer', // verifies the company's chassis
+    'cro', // approves it
   ])
   let committeeId = ''
   let modelCommitteeId = ''
@@ -448,7 +450,8 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
   expect((await mine()).state).toBe('AWAITING_ISSUE')
   // issuing is not an approval task: "My approvals" lists what waits for it, with a way in
   await page.goto('/officer/approvals')
-  await expect(page.locator(`a[href$="/licence-applications/${appId}"]`).first()).toBeVisible({
+  const waiting = page.getByRole('region', { name: 'লাইসেন্স ইস্যুর অপেক্ষায়' })
+  await expect(waiting.locator(`a[href$="/licence-applications/${appId}"]`)).toBeVisible({
     timeout: 30_000,
   })
   await page.goto(`/officer/licence-applications/${appId}`)
@@ -503,7 +506,25 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     model: modelName,
     controller_no: `X54CT${tag.toUpperCase()}`,
     speedometer_no: `X54SP${tag.toUpperCase()}`,
-    battery: { type: 'LITHIUM_ION', count: 1, serial_no: `X54BT${tag.toUpperCase()}` },
+    // everything a chassis needs before it can be submitted to DSCC
+    manufacture_year: 2026,
+    colour: 'সবুজ',
+    body_type: 'open',
+    length_mm: 2700,
+    width_mm: 1000,
+    height_mm: 1750,
+    speed_limiter_kmh: 20,
+    horn_db: 30,
+    speedometer_fitted: true,
+    battery: {
+      type: 'LITHIUM_ION',
+      count: 1,
+      serial_no: `X54BT${tag.toUpperCase()}`,
+      capacity_ah: 100,
+      voltage_v: 48,
+      brand: 'রহিমআফরোজ',
+      weight_kg: 30,
+    },
     plate_photo: await upload(portal, '/core/files/', 'VEHICLE_PHOTO'),
   })
   expect(chassis.id).toBeTruthy()
@@ -511,6 +532,43 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
     models: { model_name: string; licence: { quota_used: number } }[]
   }>(portal, 'GET', '/manufacturing/portal/applications/overview/')
   expect(models.find((m) => m.model_name === modelName)?.licence.quota_used).toBe(1)
+
+  // ---- the chain to the citizen: DSCC verifies and approves the chassis, the company records
+  // the sale, and only the sale code opens the chassis to the buyer
+  const chassisId = String(chassis.id)
+  for (const view of ['FRONT', 'BACK', 'LEFT', 'RIGHT'])
+    await call(portal, 'POST', `/fleet/portal/chassis/${chassisId}/photos/`, {
+      view,
+      file: await upload(portal, '/core/files/', 'VEHICLE_PHOTO'),
+    })
+  await call(portal, 'POST', '/fleet/portal/chassis/submit/', { chassis: [chassisId] })
+  await call(page, 'POST', '/fleet/chassis-review/verify/', {
+    decision: 'VERIFIED',
+    chassis: [chassisId],
+  })
+  await call(page, 'POST', '/fleet/chassis-review/decide/', {
+    approve: true,
+    chassis: [chassisId],
+  })
+  const sale = await call<{ sale_code: string }>(
+    portal,
+    'POST',
+    `/fleet/portal/chassis/${chassisId}/sale/`,
+    {
+      method: 'CODE',
+      dealer_name: 'পদ্মা ডিলার',
+      sold_on: day(0),
+      invoice_no: `INV-${tag}`,
+    },
+  )
+  expect(sale.sale_code).toBeTruthy()
+  const claim = (saleCode: string) =>
+    call<{ found: boolean }>(citizen, 'POST', '/citizen/chassis/', {
+      chassis_no: `X52CH${tag.toUpperCase()}`,
+      sale_code: saleCode,
+    })
+  expect((await claim('WRONG-CODE')).found).toBe(false)
+  expect((await claim(sale.sale_code)).found).toBe(true)
 
   // ---- X5.3: the company asks for a larger quota from its portal, pays, fills, submits
   await portal.goto('/officer/manufacturer/models')

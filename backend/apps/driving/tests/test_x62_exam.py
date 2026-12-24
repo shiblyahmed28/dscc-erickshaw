@@ -596,3 +596,47 @@ def test_a_result_recorded_before_the_booked_day_frees_the_slot(
     assert appointment.status == AppointmentStatus.CANCELLED
     assert slot.booked == 0
     assert exam.booked_appointment(app) is None
+
+
+def test_a_wider_read_right_does_not_widen_who_may_book_the_exam(
+    examiner, applicant, centre, django_user_model
+):
+    """Reading score sheets everywhere must not let a zone-limited scheduler book any exam."""
+    from rest_framework.test import APIClient
+
+    from apps.fleet.tests.factories import make_zone
+    from apps.iam.enums import OrganisationKind, ScopeType
+    from apps.iam.models import (
+        Permission,
+        Role,
+        RolePermission,
+        UserRole,
+        organisation_of_kind,
+    )
+
+    call_command("seed_permissions", verbosity=0)
+    app = with_permit(examiner, applicant)
+    slot = slot_of(examiner, centre)
+    user = django_user_model.objects.create_user(
+        "split.exam@dscc.local",
+        "pw-12345-test",
+        user_type="STAFF",
+        organisation=organisation_of_kind(OrganisationKind.DSCC),
+    )
+
+    def give(code: str, **scope):
+        role = Role.objects.create(
+            code=code.replace(".", "_"), name_bn=code, name_en=code, organisation_kind="DSCC"
+        )
+        RolePermission.objects.create(role=role, permission=Permission.objects.get(code=code))
+        UserRole.objects.create(user=user, role=role, **scope)
+
+    give("page.checklists")
+    zone = make_zone()
+    give("appointment.schedule", scope_type=ScopeType.OP_ZONE, scope_ids=[str(zone.pk)])
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    base = f"/api/v1/driving/exam/applications/{app.pk}/"
+    assert client.get(base).status_code == 200
+    assert client.post(f"{base}book/", {"slot": str(slot.pk)}, format="json").status_code == 404
