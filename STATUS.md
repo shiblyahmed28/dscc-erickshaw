@@ -11,7 +11,7 @@ Rewritten 2026-12-24. Earlier detail (completed sub-phases, session log, decisio
 | Next | **X11** final review (the human switches to Opus) |
 | Git | one branch, `master`; recent commits and the `phase-X10` tags are **not pushed** |
 | `make ci` | green on `dd13ef0`: backend 5248 passed, 31 skipped, coverage 93.96 %; frontend 168 files; build |
-| Browser suite | full classic run on `dd13ef0` started 2026-12-24 |
+| Browser suite | full classic run on `dd13ef0` (2026-12-24): 112 passed, 1 skipped, 0 failed |
 | Demo server | `https://spectrumbd.net/erickshaw/` runs an older commit |
 | Left out | live SMS checks, X15, the rest of the mobile app |
 
@@ -23,7 +23,7 @@ Rewritten 2026-12-24. Earlier detail (completed sub-phases, session log, decisio
 
 ## In progress
 
-The full browser suite (see the table above).
+Nothing.
 
 ## Temporary setting to change later
 
