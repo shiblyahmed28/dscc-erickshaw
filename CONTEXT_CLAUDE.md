@@ -120,6 +120,13 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-24 — account unknown — manual-test walk; X11 next
+
+- **Done:** role-by-role menu walk and document check (`b38fa59`: auditor chassis link, Bangla seats and quantity). Scope: live SMS, X15 and the rest of the mobile app are left out (the human).
+- **Checks:** every `make ci` step green (backend 5248; frontend 1159 and build rerun after two load timeouts).
+- **Left:** "Browser walk" in `TODO.md`; nothing pushed; VM not deployed.
+- **Next:** X11 (`docs/prompts/X11-final-review.md`) with Opus; F0 asks the human its decisions first.
+
 ### 2026-12-24 — account unknown — X10 closed and audited; gaps fixed
 
 - **Done:** gap fixes (`257f087`); X10.1 review and X10 audit findings (`e706224`); tags `phase-X10`, `phase-X10-audited` (local, **not pushed**). Report `docs/reports/audit-phase-X10.md`.

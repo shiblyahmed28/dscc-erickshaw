@@ -4,6 +4,8 @@
 
 ## Progress at a glance (rows below dated 2026-12-10; newer position here)
 
+**2026-12-24, browser walk done as far as Chrome allowed** (`b38fa59`, not pushed): three small faults fixed; what is left is under "Browser walk" in `TODO.md`. Next: **X11** (the human switches to Opus).
+
 **2026-12-24, scope decisions (the human):** X10.7's live SMS checks skipped entirely; X15 skipped; the rest of the mobile app left out. Older lines below that call them pending are history.
 
 **2026-12-24 (later):** Phase X10 closed and audited (tags `phase-X10`, `phase-X10-audited`, local, not pushed; X10.7's 8 live SMS checks still owed; not deployed). Next: unfinished tests and manual tests, browser walk, then X11 (the human will use Opus).

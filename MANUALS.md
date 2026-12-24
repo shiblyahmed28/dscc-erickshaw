@@ -567,7 +567,7 @@ token and do not depend on a key).
 | The public homepage | `homepage/` (the content in `homepage/content/*.json`) |
 | The officer portal | `frontend/` — `src/apps/officer/` |
 | The citizen portal | `frontend/` — `src/apps/citizen/` |
-| The mobile app | `mobileapp/` — **not built yet** (Phase M) |
+| The mobile app | `mobileapp/` — partly built and **left out of this delivery** (the human, 2026-12-24) |
 | The nginx configuration | `infra/nginx/` (`prefix-proxy.conf` for the `/erickshaw/` simulation) |
 | The deployment | `DEPLOY.md`, `docker-compose.prod.yml`, `.env.prod.example` |
 | The prefix spectrum | `docs/DEPLOY_SPECTRUMBD.md` |
