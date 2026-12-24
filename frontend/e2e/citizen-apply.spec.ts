@@ -365,7 +365,8 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   await expect(page.getByText('এখনও নিবন্ধিত নয়।')).toHaveCount(0)
   // a driving licence application starts from what the profile already knows
   await page.goto(`${CITIZEN_URL}/citizen/apply`)
-  await page.getByRole('button', { name: 'শুরু করুন' }).first().click()
+  // the card's button is named by its card
+  await page.getByRole('button', { name: 'ড্রাইভিং লাইসেন্স' }).click()
   const personal = page.getByRole('form', { name: 'ব্যক্তিগত তথ্য' })
   await expect(personal.getByLabel('নাম (বাংলা)')).toHaveValue(name, { timeout: 30_000 })
   await expect(personal.getByText('সংরক্ষিত হয়নি')).toBeVisible()

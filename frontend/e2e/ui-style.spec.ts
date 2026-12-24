@@ -62,6 +62,7 @@ test('classic downloads none of the new fonts; ?ui=poth restyles and loads them'
 })
 
 test('the look an officer chooses follows them to another browser', async ({ page, browser }) => {
+  test.skip(process.env.E2E_FULL === '1', 'a full-style run switches the choice of look off')
   await page.getByRole('button', { name: 'চেহারা' }).click()
   await page.getByRole('radio', { name: 'নগর নথি' }).click()
   await expect(html(page)).toHaveAttribute('data-ui', 'nothi')
