@@ -164,6 +164,7 @@ Add a new ADR when you change or make a decision that affects more than one modu
 | ADR-X76 | A person's photo may come from their own application's document | Accepted (2026-12-06) |
 | ADR-X77 | The driving age is checked at the creation as well as the submit; a sitting closes its booking; the exam date is bounded; a mapped old card keeps its own last day | Accepted (XR-2, 2026-12-07) |
 | ADR-X-001 | The start-of-session command is `/catchup` (recorded in X0.2, before the `ADR-X01…` numbering) | Accepted (X0.2) |
+| ADR-X120 | Six decisions of the backlog pass: e-mail checked at issue, typed-chassis vehicles voided, new status words, three rules kept | Accepted (2026-12-24) |
 ---
 
 ### ADR-001 Stack and version pinning
@@ -2797,3 +2798,15 @@ The human decided, during X18: (1) a registration may be collected with only the
 ## ADR-X107 — The first manufacturer administrator, hidden statuses, files of a failed transaction, a production check (2026-12-22, X18-T8)
 
 The human decided: (1) **the company's first administrator** is made together with the manufacturer, with a set-password link sent to the company e-mail (`create_manufacturer(create_admin=True)`; the Keycloak account has no password; nothing is made if the e-mail is missing or taken). (2) **A filter for the statuses a citizen sees**: the DSCC master setting `CITIZEN_HIDDEN_STATES` (a list of status codes; empty by default). A citizen sees the last visible status in its place, in the tracker and its history. A status where the citizen must act (a draft, a fee due, a return, a rejection, the collection, the issue, an appeal) cannot be hidden (`transitions.NEVER_HIDDEN`). The officer sees the real status. (3) **An object stored in a transaction that rolls back is deleted** at once (`core/files.discard_objects`), not by a nightly sweep. Consequences: B-015 shows the six "orphans" that prompted this were a wrong integrity rule; the hardening stays. T8 also adds a production settings check to `check --deploy` (`dscc.P001` to `P007`) and three list indexes.
+
+## ADR-X120 — Six decisions of the backlog pass (2026-12-24)
+
+The human decided each, one at a time:
+1. **Company e-mail (M1 of X5.2).** The manufacturer form accepts any contact address; the issue checks it, and the issuer gives another login there. A refusal on the form told a paying applicant which addresses have an account (hard rule 19). `MFR_COMPANY_EMAIL_UNUSABLE` is removed; this replaces the form check of ADR-X42.
+2. **Speedometer tolerance** stays in the Licensing settings tab: moving it would change who may edit it.
+3. **ADR-X44 point 9** stands: a chassis DSCC staff create or import takes no quota and needs no part numbers or photo.
+4. **Counter cash** stays the exact balance; no part payment.
+5. **A vehicle made for a typed chassis** is voided when its application is withdrawn or cancelled, and after a rejection once no appeal can bring it back (window closed, or the appeal upheld; `workflow/typed_vehicles.py`, run with `workflow.expire_forms`). Nothing is deleted: the vehicle becomes `CANCELLED`, its numbers get a `~` suffix, `*_no_raw` and the audit row keep them.
+6. **Status words.** No new states. A driving application holding only the learner permit reads "Learner permit issued, exam to come"; a garage application waiting for its visit reads "Waiting for the site visit" (`citizen/next_actions.state_label`).
+
+**Consequences.** Tests that encoded the form refusal moved to the new rule (hard rule 14 kept). A lapsed rejection from before this change is voided by the next daily run.

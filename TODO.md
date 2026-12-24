@@ -34,13 +34,13 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 
 > **Audit of the open items, 2026-12-23 (X18):** items marked "checked 2026-12-23" were compared with the code and the browser specs; `[~]` means partly done. Unmarked open items were not re-checked or are still open. The mobile app keeps its own list in `mobileapp/TODO.md`.
 
-## Open after the backlog pass of 2026-12-24
+## Open after the backlog passes of 2026-12-24
 
-Fixed items are marked "Fixed 2026-12-24" where they are listed (CHANGELOG `[Backlog fixes]`). **Most of the other bullets below were not re-checked against the code.** They fall into these groups:
-- **Code, still open:** citizen status words during a garage visit or after a learner permit (they need new states or labels, a design choice); licence-issue stage missing from "My approvals"; driver profile lists a driving application twice; driving form not pre-filled; the low findings of the X12, X13, X10.3 and X3 audits; hollow tests (G7-1); browser specs still missing.
-- **Needs your decision:** M1 company e-mail refusal; settings module tabs; ADR-X44 point 9; counter part payment; voiding a vehicle of a rejected typed chassis.
+Fixed items are marked "Fixed 2026-12-24" where they are listed (CHANGELOG `[Backlog fixes]` and `[Backlog fixes 2]`); the six decisions are ADR-X120. **Most other bullets below were not re-checked against the code.**
+- **Code, still open:** the low findings of the X12, X13, X10.3, X3, XR-2 and X5 reviews; weak tests (G7-1); browser specs still missing (including for the screens built on 2026-12-24); Latin digits in server-written texts; the police place box's blank first entry; a sample area list for a fresh install.
+- **Manual tests left (the human):** waive an open or overdue renewal year from a vehicle's Dues; see a licence in "waiting to issue" on My approvals.
+- **Browser suite:** it assumes the classic look is the site default unless `E2E_STYLE` is set; with another default run it as `make e2e-style STYLE=classic FULL=1`.
 - **Needs DSCC, a provider, a server or hardware:** see "Open questions for DSCC" and "Waiting for a decision, data or a server".
-- **Dev set-up:** `S3_TEST_BUCKET` is not set in the local `.env`, so file tests fail with `AccessDenied` (DEPLOY §24). Set it yourself.
 
 ## Remove or switch off before go-live
 
@@ -1430,7 +1430,7 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - **Nothi:** sentence filters on garages and cases; ruled key/value sheet; bordered plates in registers; the licence review's stamp, note sheet and "স্বাক্ষর করে পাঠান"; remarks in the application note sheet; marigold in charts; the kicker should show the officer's scope.
 - **Shells:** page actions in the poth sub-header and module count pills; RBAC parity for police, manufacturer, super admin and `rbac.test.tsx` under nothi and poth; the poth phone bar has 5 of 8 pages; `useActiveModule` falls back to the first module for a page outside the menu; the poth avatar is 36 px.
 - **Appearance editor:** version in the CSS URL and an nginx cache (ADR-X105); the first draft's audit `before`; a `based_on_version` check on publish; the default-style panel needs `settings.dscc.appearance` as well as `appearance.manage`.
-- **Style framework:** a failed preference save in the switch is silent; clear `dscc.ui.choice` at sign-out.
+- **Style framework:** a failed preference save in the switch is silent; clear `dscc.ui.choice` at sign-out. **Fixed 2026-12-24.**
 - **Homepage:** five service cards where the prompt says four rows; `--muted` is not mapped; the nothi counter prints Latin digits in Bangla; the wrong look can flash on a first visit.
 - **Flaky tests (X13 audit; the 2026-12-13 gate did not show it again):** `test_x132_chip.py::…foreign_key` failed once in a full run and passes alone; 21 tests hold fixed `999…` NIDs that can collide with the factory counter as `test_w82_lifecycle.py` did (fixed there).
 - **Watch:** `e2e/style/poth-process.spec.ts` stalled four times in a row after interrupted concurrent runs and passes alone (31 s); no code cause found. If it comes back, keep its trace.
@@ -1456,7 +1456,7 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - Garage: the vehicle page moves a vehicle to a garage of another zone without scope, quota or zone update; a link ended on its start day loses its dates; one garage can be both primary and secondary.
 - Chassis: sale-code minimum length (6) hard-coded; claim token has no expiry or sale re-check; dead manual-chassis code.
 - Payments: no `Idempotency-Key` on counter, pay-order and bank-slip entry; `PAYMENT_ALLOW_MOCK` reopens citizen mock pay in production; a null actor skips the payee check.
-- Enforcement and reports: the cases report shows a refunded fine as paid and ignores VAT in "unpaid"; zero-amount fine stays FILED; Blue Book open fines miss forwarded cases.
+- Enforcement and reports: the cases report shows a refunded fine as paid and ignores VAT in "unpaid"; zero-amount fine stays FILED; Blue Book open fines miss forwarded cases. **Refund and VAT in the report fixed 2026-12-24.**
 - Privacy: audit seals only the key `nid`; no `Cache-Control: no-store` on NID responses; export lifetime (24 h) hard-coded; a citizen can tell a valid QR token from an unknown one.
 - Citizen throttles: some views drop the default rates; the NID-try limit counts requests, not NIDs.
 - Documents: hand-written lists in `DATABASE.md` and `SYSTEM_INVENTORY.md` are stale; the city-name scan test skips `frontend/`, `homepage/`, `infra/`.
@@ -1485,11 +1485,11 @@ Every flow of `MANUAL_TESTING.md` was walked in a browser; the fixed bugs are in
 
 **Defects left open (low):**
 - [x] History reasons are raw English on Bangla pages ("paid INV-…", "ONLINE", "no application fee is due", "Issued"). (X18-T9.)
-- [ ] During a garage site visit the state reads "ইস্যুর অপেক্ষায়"; a driving application with only a permit reads "লাইসেন্স ইস্যু হয়েছে".
+- [x] During a garage site visit the state reads "ইস্যুর অপেক্ষায়"; a driving application with only a permit reads "লাইসেন্স ইস্যু হয়েছে". **Fixed 2026-12-24.**
 - [ ] Citizen pages call `/citizen/notifications/` before the token is ready after a full reload (401); a decided approval task is re-fetched once (404; the page now says the task is finished).
 - [x] "My approvals" opens on "Mine (0)" while the work is under "Unclaimed". (X18-T9.)
 - [x] After a passed exam "Give a time" is still shown, and "Record the attempt" stays on sheets already recorded (the server refuses). (X18-T9.)
-- [ ] The driving form is not pre-filled from the citizen's profile; the officer's applicant block shows no mobile for it.
+- [ ] The driving form is not pre-filled from the citizen's profile; the officer's applicant block shows no mobile for it. **Pre-fill built 2026-12-24**; the officer's applicant block still shows no mobile.
 - [ ] Latin digits in a few Bangla texts (date proposals "তারিখ 1/2/3", "18 বছর", slot counts and times); booking date inputs have no minimum; the police place box starts on an unlabelled blank. **2026-12-24:** numbers inside screen sentences are Bangla and the citizen date boxes have a minimum; server-written texts and the police place box are open.
 - [x] Offence seed spelling "ব্যাটেরি" → "ব্যাটারি" (migration `enforcement/0011`).
 - [x] The registration approval page offers two pairs of approve/reject buttons to the countersigner. (Not seen in the T9 Chrome session: one pair.)
@@ -1508,10 +1508,10 @@ Fixed bugs: CHANGELOG `[Fresh-database walk]`.
 - [x] Mushak-6.3 serial: unchanged (treasury to confirm the format).
 
 **Open (low):**
-- [ ] After the learner permit the citizen's status reads "licence issued" although the exam is still to come.
-- [ ] Between document verification and the site visit a garage application reads "awaiting issue".
-- [ ] The licence-issue stage has no task in "My approvals" (the issuer finds it in Applications); that list's filters offer registration states and types only.
-- [ ] The driver profile lists a driving application twice (its own section and "Applications").
+- [x] After the learner permit the citizen's status reads "licence issued" although the exam is still to come. **Fixed 2026-12-24.**
+- [x] Between document verification and the site visit a garage application reads "awaiting issue". **Fixed 2026-12-24.**
+- [x] The licence-issue stage has no task in "My approvals" (the issuer finds it in Applications); that list's filters offer registration states and types only. **Fixed 2026-12-24** for licences issued by hand (a list on "My approvals"; still not a task, and the filters are unchanged).
+- [x] The driver profile lists a driving application twice (its own section and "Applications"). **Fixed 2026-12-24.**
 - [ ] A person named as driver without a driver profile cannot be chosen as the identified driver of a case (by the rule), and driver reports leave them out.
 - [ ] A fresh installation has no area (mahalla) list; load the areas before go-live. Ward options read "ওয়ার্ড ১ · ওয়ার্ড ১". **2026-12-24:** the doubled ward label is fixed; loading the areas is still open.
 - [ ] `seed_starter` warns that invented signature files are not in storage.
@@ -1537,9 +1537,9 @@ The homepage is built and verified. What is still open, in one place:
 
 ### New from the close of Phase X5 (2026-12-04, tag `phase-X5`)
 The whole phase is built (X5.1 to X5.5). The open items of the phase, in one place:
-- **Decide (human):** ADR-X44 point 9 — a chassis DSCC staff create or import takes no quota and needs no part numbers or photo. Keep it, or apply the manufacturer rules to staff too?
+- **Decide (human):** ADR-X44 point 9 — a chassis DSCC staff create or import takes no quota and needs no part numbers or photo. Keep it, or apply the manufacturer rules to staff too? **Decided 2026-12-24 (ADR-X120): kept as is.**
 - **Decide (human):** ADR-X46 — the report rows are grouped by the approved model, and the quota comes from the licence while the chassis counts come from the chassis rows. A model without a licence is listed with an empty quota.
-- **Decide (human):** M1 of X5.2 — the company-e-mail refusal tells a paying applicant which addresses already have an account.
+- **Decide (human):** M1 of X5.2 — the company-e-mail refusal tells a paying applicant which addresses already have an account. **Decided 2026-12-24 (ADR-X120): checked at issue.** Built.
 - **Manual tests (pending):** the X5.5 reports as DSCC and as the demo manufacturer, plus an export of the MODEL_LICENCES dataset; the X5.4 sale code as a citizen, the freeze by wrong codes and the DSCC alert; the X5.3 second model and a larger quota; the X5.2 committee, visit and company login; the X5.1 application.
 - **The human's `make ci` is the gate for the phase:** X5.5 was verified without Docker (the `minio` and `db` hosts do not run outside it), and the whole backend suite was not run to the end.
 - **Bugs:** none open at the close. Fixed during the phase: the `MODEL_LICENCES` dataset was visible to nearly every staff role, and its saved filters were advertised but not applied (see `New from X5.5`).
@@ -1579,7 +1579,7 @@ Follow-ups (review lows):
 ### New from X5.4 (2026-12-03)
 
 Decide (human):
-- ADR-X44 point 9: the chassis DSCC staff create or import takes no quota and needs no part numbers or photo (`REVISION_X.md` §8.2 does not say). Keep it, or apply the manufacturer rules to staff too.
+- ADR-X44 point 9: the chassis DSCC staff create or import takes no quota and needs no part numbers or photo (`REVISION_X.md` §8.2 does not say). Keep it, or apply the manufacturer rules to staff too. **Decided 2026-12-24 (ADR-X120): kept as is.**
 
 Follow-ups (review lows):
 - (L2) an appeal overturned while the chassis is frozen cannot reserve it again, and unfreezing does not: the application stays stuck.
@@ -1602,7 +1602,7 @@ Follow-ups (review lows):
 ### New from X5.2 (2026-12-03)
 
 Decide (human):
-- [ ] **M1:** the company-email refusal on the application form lets an applicant who paid `MFR_APP` learn which e-mails have an account (neutral text, citizen step rate limit). Keep it, or accept any address on the form and check only at issue (ADR-X42).
+- [x] **M1:** the company-email refusal on the application form lets an applicant who paid `MFR_APP` learn which e-mails have an account (neutral text, citizen step rate limit). Keep it, or accept any address on the form and check only at issue (ADR-X42). **Decided 2026-12-24 (ADR-X120): any address is accepted; checked at issue.** Built.
 
 Review lows and follow-ups:
 - The issue holds the number-sequence locks while it calls Keycloak and sends the set-up e-mail: a slow mail server delays other issues.
@@ -1618,14 +1618,14 @@ Review lows and follow-ups:
 
 ### New from X5.1 (2026-12-03)
 - ~~X5.2 must: register the issue step and finish the waiting applications; decide on papers added after a return~~ done in X5.2 (ADR-X42: the committee checks the added papers; any waiting application can be issued). Still open: an applicant cannot leave `AWAITING_ISSUE`, so an unissued application holds its per-NID place.
-- Review lows left open: a client can send `nid_sealed` / `nid_encrypted` keys in another licence type's free sections and have them opened (needs a ciphertext clients never get; strip them in `save_form`); `LICENCE_DOCS_*` settings offer every key to every type (a key that does not fit is ignored); the reviewers' view shows model figures in Latin digits in Bangla; a model photo may be a PDF; no test for migration `manufacturing/0002`, for the refusal of a zone-scoped `speedometer.manage` holder, or for the read-only page after a submit.
+- Review lows left open: a client can send `nid_sealed` / `nid_encrypted` keys in another licence type's free sections and have them opened (needs a ciphertext clients never get; strip them in `save_form`); `LICENCE_DOCS_*` settings offer every key to every type (a key that does not fit is ignored); the reviewers' view shows model figures in Latin digits in Bangla; a model photo may be a PDF; no test for migration `manufacturing/0002`, for the refusal of a zone-scoped `speedometer.manage` holder, or for the read-only page after a submit. **The client-sent sealed keys are dropped since 2026-12-24.**
 - A staff user may still add documents to a licence application through `/workflow/applications/{id}/documents/` (the resubmit itself is checked now).
 
 ### New from the X3 audit (2026-12-03, `docs/reports/audit-phase-X3.md`)
 
 Medium:
 - [x] Citizens cannot appeal a rejected licence application online, and have no rejection letter there, though the notice says they may appeal (counter filing works). Decide with the module pages (X5–X7). (done earlier: ADR-X74, `citizen/views.AppealView`, `citizen/tests/test_licence_appeal.py`; the human confirmed on 2026-12-22 that online appeals are wanted)
-- [ ] Settings in an unexpected module tab: refund switches and chassis speed/horn limits under Registration; driving-exam and speedometer settings under Licensing (no Driving licence tab). Moving one changes who may change it: decide before moving.
+- [x] Settings in an unexpected module tab: refund switches and chassis speed/horn limits under Registration; driving-exam and speedometer settings under Licensing (no Driving licence tab). Moving one changes who may change it: decide before moving. **Decided 2026-12-24 (ADR-X120): the speedometer setting stays under Licensing** (the others were moved earlier).
 
 Question for DSCC (X6): may a licence that was suspended and then expired be followed by a fresh licence or a renewal?
 
@@ -1666,8 +1666,8 @@ Lows, with the sub-phase that should take them (reported by the auditors, mostly
 - **(X2.5) Flake seen once:** `core/tests/test_celery.py::test_ping_task_eager` failed with a `RuntimeError` in one large mixed parallel run; it passes alone, in the `core` parallel run and in two later `make ci` runs. If it comes back, look for a test that switches Celery eager mode and does not restore it.
 - **(X2.5) After the city change:** run `seed_templates --reset` on a server only if DSCC accepts that it resets the edited notification texts too; otherwise edit the saved texts by hand (see the gaps of X2.5).
 Each is also in the sub-phase record above; this list is the one to work from.
-- **Decision (X2.3):** part payment at the counter. `finance/payments.py` `record_cash` takes the exact balance only (W3.1, tested), so the panel cannot take a part of an invoice and a PARTIAL invoice can only be completed with its exact balance. Decide whether the counter may take a part payment; if yes it needs a rule, an ADR and a test change.
-- **Unchecked (X2.3):** the top-bar global search (`workflow/search.py` `looks_like_nid`) and the person lists use the same length rule as the invoice search, so a bare 13-digit `8801…` mobile is probably refused there too, and `+8801…` may not match a person's mobile. Check; fix with `finance.selectors._mobile_of` as the model.
+- **Decision (X2.3):** part payment at the counter. `finance/payments.py` `record_cash` takes the exact balance only (W3.1, tested), so the panel cannot take a part of an invoice and a PARTIAL invoice can only be completed with its exact balance. Decide whether the counter may take a part payment; if yes it needs a rule, an ADR and a test change. **Decided 2026-12-24 (ADR-X120): exact balance only.**
+- **Unchecked (X2.3):** the top-bar global search (`workflow/search.py` `looks_like_nid`) and the person lists use the same length rule as the invoice search, so a bare 13-digit `8801…` mobile is probably refused there too, and `+8801…` may not match a person's mobile. Check; fix with `finance.selectors._mobile_of` as the model. **`+880…` and Bangla-digit mobiles match in the person search since 2026-12-24;** a bare `8801…` is still refused as a possible NID (kept on purpose).
 - ~~**Unexplained (X2.3):** `citizen-apply.spec.ts` failures~~ found and fixed in X2.6: the citizen wizard dropped edits made while a save was on its way (see X2.6 bugs).
 - **By design until later (X2.3):** every payment is mock (no gateway) until a real provider exists; licence-application payments reuse `ApplicationPaymentsPanel` from X3.2.
 - **Deployment (X2.3):** an existing server needs `seed_permissions` and `seed_roles --add-missing` for the `officer` grants (README row "After updating (X2.3)", `DEPLOY.md` §14); a custom role is not changed.
@@ -1710,7 +1710,7 @@ Each is also in the sub-phase record above; this list is the one to work from.
 
 ### New from X1.5 (audit follow-ups, large or needing a decision)
 - (W8.1) Profiles list at most 20 applications; no tests for a failed apply rolling back or a rejection leaving records unchanged; driver-change lock order is vehicle before person (rule 16); `move_ward` re-formats with today's number format; portal transfer design (seller cannot see or withdraw it, the buyer is billed, an unpaid request blocks printing); present address editable without fee; duplicate plate/card requests end READY_FOR_COLLECTION with no handover; `DRIVER_CHANGE_DRIVER_NOT_FOUND` message code looks unused.
-- (W8.2) No screen waives a renewal year (`useWaiveCycle` has no caller) although finance is told to waive it; `waive_cycle`/`close_cycles`/`move_future_invoices` lock the cycle before the invoice (payments do the reverse: possible deadlock); `LIFE_WARNING_DAYS` hard-coded (rule 1); the cycle timeline assumes 12 years; databases seeded earlier keep the old `registration.suspended` template; a year paid ahead is waived on cancellation with no refund; paid fitness renewal on a cancelled registration may not be blocked at inspection (not traced). **Lock order and `LIFE_WARNING_DAYS` fixed 2026-12-24;** the waive screen, the 12-year timeline and the refund of a year paid ahead are still open.
+- (W8.2) No screen waives a renewal year (`useWaiveCycle` has no caller) although finance is told to waive it; `waive_cycle`/`close_cycles`/`move_future_invoices` lock the cycle before the invoice (payments do the reverse: possible deadlock); `LIFE_WARNING_DAYS` hard-coded (rule 1); the cycle timeline assumes 12 years; databases seeded earlier keep the old `registration.suspended` template; a year paid ahead is waived on cancellation with no refund; paid fitness renewal on a cancelled registration may not be blocked at inspection (not traced). **Lock order and `LIFE_WARNING_DAYS` fixed 2026-12-24;** the waive screen, the 12-year timeline and the refund of a year paid ahead are still open. **Waive control and the real year count built 2026-12-24.**
 - (W11.1) Export column headings are raw ids and amounts are text; some dataset values are English only; the export-ready subject shows an id; the builder and list screens show raw codes, ISO dates and Latin digits; totals are not in exports; revenue by payee has no export or custom period; the paper-forms link shows to police users who get 403; the report builder APIs need only `page.dashboard`; export retention (24 h) is hard-coded; a lost dataset permission does not stop an old export download; drivers without an assignment are not listed and expired licence columns are blank; owner `vehicle_count` counts cancelled registrations; thin scope tests per dataset; no browser spec.
 
 ### New from X1.4
@@ -1765,7 +1765,7 @@ Each is also in the sub-phase record above; this list is the one to work from.
 - [ ] (open) record `declared_regs_other_cc` (no API/UI yet), e2e for NID WARN/BLOCK, owner-profile breakdown (see gaps)
 
 - (Audit W8, leftovers) a transfer already stuck is not repaired and "retry issuance" does nothing for it; rejecting a paid service raises no refund request; services can be filed while suspended (undecided); a paid fitness renewal on a cancelled registration is not blocked at inspection (suspected); a year paid in advance gets no refund on cancellation; missing tests: apply rollback, rejection leaves records unchanged, out-of-zone reinstate and history, delivered officer notices. **2026-12-24:** the renewal inspection of a cancelled or expired registration is now refused; the rest is open.
-- (Audit W8.2) `CycleTimeline.tsx` fixes the total at 12 cycles; payment locks invoice then cycle while waive, close and move lock cycle then invoice (rule 16; suspected deadlock). **Deadlock fixed 2026-12-24** (invoice locked first); the fixed 12 is still open.
+- (Audit W8.2) `CycleTimeline.tsx` fixes the total at 12 cycles; payment locks invoice then cycle while waive, close and move lock cycle then invoice (rule 16; suspected deadlock). **Deadlock fixed 2026-12-24** (invoice locked first); the fixed 12 is still open. **The fixed 12 is fixed too (2026-12-24).**
 - (Audit W8.2, DSCC) Does the end of the economic life really forgive overdue renewal years? Today it waives them and cancels their unpaid invoices.
 - (Audit W8.1) Portal transfer: the buyer is the applicant, so the seller cannot see or withdraw it and its number is not on the seller's profile; anyone knowing a NID can put an unpaid invoice in that person's dues; any unpaid request blocks printing the plate and card. Needs a design.
 - (Audit W8.1) The present address can still be edited without a fee (`PATCH /citizen/me/profile/`), without renumbering; staff with `vehicle.manage` can replace a battery or driver without a request. Needs DSCC's word.
@@ -1868,7 +1868,7 @@ P and R sub-phases that were never built (P4.3, P5.4, P5.5, P6.x, P7.x, P8.x, P9
 
 ### X16 — Chassis protection switches (done 2026-12-13; audited 2026-12-13, `docs/reports/audit-phase-X16.md`)
 - **Audit (2026-12-13):** fixed the inspection page (it still asked for parts with the serials switch off), the plate fitting chip tap, the manufacturer entry form (`components_required`), the red list chip, `API.md`; added the typed-chassis rejection test. Deferred: dedicated e2e per role for the flag, the all-off e2e running an application to approval; flake `compliance/test_x132_chip.py::…[foreign_key]` (random key, passes alone).
-- **Gaps:** a vehicle made for a typed chassis stays after a rejection or withdrawal and keeps its numbers (a later manufacturer entry of the same number meets a duplicate) — decide: void it on reject/withdraw; with the duplicate switch off no `chassis.suspicious_attempt` is sent; a future-dated switch change is not announced when it starts; the quota never passes the licence total (database constraint), so "used quota" is a lower bound with the switch off; dependants of a switch are greyed but not indented under it; the typed-chassis form has no battery serial or maker pick-list; report 18 has no maker-text filter; manufacturer entry and inspection are tested one switch at a time, not in every combination.
+- **Gaps:** a vehicle made for a typed chassis stays after a rejection or withdrawal and keeps its numbers (a later manufacturer entry of the same number meets a duplicate) — decide: void it on reject/withdraw; with the duplicate switch off no `chassis.suspicious_attempt` is sent; a future-dated switch change is not announced when it starts; the quota never passes the licence total (database constraint), so "used quota" is a lower bound with the switch off; dependants of a switch are greyed but not indented under it; the typed-chassis form has no battery serial or maker pick-list; report 18 has no maker-text filter; manufacturer entry and inspection are tested one switch at a time, not in every combination. **Decided 2026-12-24 (ADR-X120): voided on withdrawal, cancellation, or a rejection no appeal can reopen.** Built.
 - **Bugs:** found and fixed in the review: the components switch did nothing at submit (H1); the manufacturer portal could read the policy; a citizen's typed number was not audited; the officer search read the policy per row. Open: `tags/test_readers.py::test_a_reader_over_its_rate_is_told_to_slow_down` timing flake (passes alone).
 - **Moved tests (new rule, reason in ADR-X118 and CHANGELOG):** the checks list gained `CHASSIS_NOT_IN_MASTER`; the report count is 18 and report 18 filters by state; the e-mail event count is 96.
 - **Manual tests (the human):** see CHANGELOG `[X16]` (untick the sale code and check the banner; type a chassis not in the master and follow the flag to the approver; "Turn all protection off").

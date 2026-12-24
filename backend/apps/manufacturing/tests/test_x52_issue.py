@@ -663,28 +663,24 @@ def test_an_application_without_a_committee_quota_gets_it_from_the_issuer(
 # ------------------------------------------------------------------ the company e-mail
 
 
-def test_the_form_refuses_a_company_email_that_already_signs_in(
-    admin, citizen, person, speedometer, django_user_model
+def test_the_form_accepts_a_company_email_that_already_signs_in(
+    admin, citizen, person, speedometer
 ):
+    """Decided 2026-12-24: a refusal here told a paying applicant which addresses have an account
+    (rule 19). The clash is now met at issue, where the issuer gives another login."""
     app = licence_apps.create(actor=citizen, type=MFR, applicant=person)
     invoices.mock_pay(actor=admin, invoice_id=app.invoices.get(status="UNPAID").pk)
     app.refresh_from_db()
-    for used in (citizen.email, citizen.email.upper()):
-        with pytest.raises(BusinessRuleError) as exc:
-            licence_apps.save_form(
-                actor=citizen,
-                application=app,
-                sections={"company": {**f.company(), "contact_email": used}},
-            )
-        assert exc.value.code == "MFR_COMPANY_EMAIL_UNUSABLE"
-        assert exc.value.data == {"fields": ["company.contact_email"]}
-        assert used.lower() not in str(exc.value.message_en).lower()
     f.fill(citizen, app, speedometer)
-    f.attach_required(citizen, app)
-    django_user_model.objects.create_user(EMAIL, None, user_type="CITIZEN")  # taken meanwhile
-    assert code_of(lambda: licence_apps.submit(actor=citizen, application=app)) == (
-        "MFR_COMPANY_EMAIL_UNUSABLE"
+    licence_apps.save_form(
+        actor=citizen,
+        application=app,
+        sections={"company": {**f.company(), "contact_email": citizen.email.upper()}},
     )
+    f.attach_required(citizen, app)
+    licence_apps.submit(actor=citizen, application=app)
+    app.refresh_from_db()
+    assert app.state != S.FORM_OPEN
 
 
 # ------------------------------------------------------------------ the API

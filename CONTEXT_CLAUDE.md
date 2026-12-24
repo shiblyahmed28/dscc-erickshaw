@@ -120,6 +120,11 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-24 — account unknown — backlog fixes 2
+- Done: six decisions (ADR-X120), gap batch (CHANGELOG `[Backlog fixes 2]`), browser run (104 + 9 rerun after fixes), Chrome checks. Not pushed.
+- Watch: the dev database's default look is "Path"; run browser tests with `make e2e-style STYLE=classic FULL=1` or set classic. After pulling role changes run `seed_roles --add-missing` on dev.
+- Left: two manual checks (waive a year, waiting-to-issue list), low audit findings, G7-1, missing browser specs (`TODO.md`).
+
 ### 2026-12-24 — account unknown — Backlog pass over TODO.md (first batch)
 - State: see STATUS "`make ci`"; fixes and tests committed on `master`.
 - Changed: compliance cycle lock order, audit sealing, `NoStoreMiddleware`, `LIFE_WARNING_DAYS`, four dead adapter settings removed, i18n `bnNumbers` formatter, `wardLabel`.

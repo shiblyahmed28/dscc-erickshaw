@@ -22,9 +22,13 @@ def _state_text(app: Any, *, for_citizen: bool = False) -> dict[str, dict[str, s
             "label": {"bn": "ফি বাকি", "en": "Fee due"},
             "next_action": {"bn": "সেবা ফি পরিশোধ করুন।", "en": "Pay the service fee."},
         }
+    from apps.citizen.next_actions import next_action as next_step
+    from apps.citizen.next_actions import state_label
+
+    step = next_step(app)
     return {
-        "label": transitions.label(app.state),
-        "next_action": transitions.next_action(app.state),
+        "label": state_label(app, app.state),
+        "next_action": {"bn": step["text_bn"], "en": step["text_en"]},
     }
 
 
@@ -68,13 +72,16 @@ def build(app: Application, *, for_citizen: bool) -> dict[str, Any]:
         for st in app.workflow_steps.select_related("role").order_by("step_no", "created_at")
         if st.status != StepStatus.CANCELLED or not for_citizen
     ]
+    from apps.citizen.next_actions import history_labels
+
     history = []
-    for row in app.status_history.select_related("actor").order_by("at", "id"):
+    rows = list(app.status_history.select_related("actor").order_by("at", "id"))
+    for row, words in zip(rows, history_labels(app, [r.state for r in rows]), strict=True):
         if for_citizen and not transitions.citizen_visible(row.state):
             continue
         item: dict[str, Any] = {
             "state": row.state,
-            "label": transitions.label(row.state),
+            "label": words,
             "at": row.at,
         }
         if not for_citizen:

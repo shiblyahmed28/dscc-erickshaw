@@ -27,7 +27,15 @@ from apps.person import selectors as person_selectors
 from apps.person import services as person_services
 
 from . import selectors
-from .enums import AcquiredBy, ManufacturerStatus, ModelStatus, PhotoView, Shift, VehicleStatus
+from .enums import (
+    AcquiredBy,
+    ChassisSource,
+    ManufacturerStatus,
+    ModelStatus,
+    PhotoView,
+    Shift,
+    VehicleStatus,
+)
 from .models import (
     ApprovedModel,
     DriverAssignment,
@@ -122,6 +130,49 @@ def find_duplicates(
             qs = qs.exclude(pk=exclude)
         found.extend((field, v) for v in qs)
     return found
+
+
+def void_typed_vehicle(*, actor: Any, vehicle_id: Any, application_no: str) -> bool:
+    """A vehicle made for a typed chassis whose application came to nothing is voided and its
+    numbers are free again (decided 2026-12-24). Nothing is deleted (rule 6): the row is
+    CANCELLED, keeps the numbers as typed in ``*_raw`` and the audit row holds the old ones.
+    Only a never-registered DRAFT vehicle with no chassis record is touched."""
+    with transaction.atomic():
+        vehicle = Vehicle.objects.select_for_update().filter(pk=vehicle_id).first()
+        if (
+            vehicle is None
+            or vehicle.chassis_source != ChassisSource.MANUAL
+            or vehicle.chassis_master_id is not None
+            or vehicle.status != VehicleStatus.DRAFT
+            or vehicle.registrations.exists()
+        ):
+            return False
+        before = {
+            "chassis_no": vehicle.chassis_no,
+            "motor_no": vehicle.motor_no,
+            "status": vehicle.status,
+        }
+        mark = f"~{vehicle.pk.hex[-8:]}"  # no typed number holds "~": normalising drops it
+        vehicle.chassis_no_raw = vehicle.chassis_no_raw or vehicle.chassis_no
+        vehicle.motor_no_raw = vehicle.motor_no_raw or vehicle.motor_no
+        vehicle.chassis_no = f"{vehicle.chassis_no[: 50 - len(mark)]}{mark}"
+        vehicle.motor_no = f"{vehicle.motor_no[: 50 - len(mark)]}{mark}"
+        vehicle.status = VehicleStatus.CANCELLED
+        vehicle.stamp(actor)
+        vehicle.save()
+        audit.record(
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity="fleet.vehicle",
+            entity_id=vehicle.pk,
+            before=before,
+            after={
+                "status": vehicle.status,
+                "voided": True,
+                "application_no": application_no,
+            },
+        )
+    return True
 
 
 def _duplicate_error(field: str, vehicle: Vehicle) -> ConflictError:

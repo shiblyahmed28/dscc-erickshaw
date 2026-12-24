@@ -143,16 +143,9 @@ def _plain(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def _company(data: dict[str, Any], *, complete: bool) -> dict[str, Any]:
+    # Any address is accepted: refusing a taken one told the applicant which addresses have an
+    # account (decided 2026-12-24). The issue checks it and the issuer gives another login there.
     out = _validated(CompanySection(data=data, partial=not complete), "company")
-    email = out.get("contact_email")
-    if email:
-        # X5.2 (ADR-X42): it becomes the company's own login. The refusal does not say why.
-        from .issue import email_in_use
-
-        if email_in_use(email):
-            raise BusinessRuleError.from_code(
-                "MFR_COMPANY_EMAIL_UNUSABLE", data={"fields": ["company.contact_email"]}
-            )
     return _plain(dict(out))
 
 

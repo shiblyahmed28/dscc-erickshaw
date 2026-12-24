@@ -200,9 +200,17 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
 
   await page.goto('/officer/')
   await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
-  const committees = rows(
-    await call<Row[] | { results: Row[] }>(page, 'GET', '/licensing/committees/'),
-  )
+  // every page: retired committees of earlier runs push the active model committee off the first
+  const committees: Row[] = []
+  for (let n = 1; ; n += 1) {
+    const data = await call<{ results: Row[]; count: number }>(
+      page,
+      'GET',
+      `/licensing/committees/?page_size=100&page=${n}`,
+    )
+    committees.push(...data.results)
+    if (committees.length >= data.count) break
+  }
   const { me, grants } = await grantRoles(page, [
     'licence_verification_officer',
     'committee_chair',

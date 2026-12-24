@@ -77,6 +77,7 @@ export default function DashboardPage() {
           title={name ? t(`nothi.greeting.${part}`, { name }) : t('title')}
           subtitle={k ? lede(k, t, lang) : t('subtitle')}
         />
+        <ChassisProtectionBanner />
         <FilterBar
           filters={filters}
           onChange={set}

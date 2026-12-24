@@ -522,6 +522,18 @@ def _editable(app: Application) -> None:
         raise _err("LICENCE_FORM_CLOSED")
 
 
+def _without_sealed(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            k: _without_sealed(v)
+            for k, v in value.items()
+            if not str(k).endswith(("nid_sealed", "nid_encrypted"))
+        }
+    if isinstance(value, list):
+        return [_without_sealed(v) for v in value]
+    return value
+
+
 def save_form(
     *, actor: Any, application: Application, sections: dict[str, Any], request: Any = None
 ) -> Application:
@@ -534,6 +546,9 @@ def save_form(
         app = Application.objects.select_for_update().get(pk=application.pk)
         _editable(app)
         flags_before = list(app.flags or [])
+        # sealed values are written by the server only: a client's own are dropped, or the
+        # reader's screen would open whatever ciphertext was sent
+        sections = _without_sealed(sections)
         module = _forms.get(app.type)
         if module is not None:
             sections = module.clean(sections, app)

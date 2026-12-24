@@ -144,6 +144,55 @@ def _driving_words(app: Any, state: str) -> tuple[str | None, dict[str, str] | N
     return None, None
 
 
+# Two states say too little for some chains (decided 2026-12-24: new words only, no new states)
+LEARNER_ONLY_WORDS = {
+    "bn": "শিক্ষানবিশ অনুমতিপত্র ইস্যু হয়েছে, পরীক্ষা বাকি",
+    "en": "Learner permit issued, exam to come",
+}
+SITE_VISIT_WORDS = {"bn": "স্থান পরিদর্শনের অপেক্ষায়", "en": "Waiting for the site visit"}
+SITE_VISIT_TEXT = {
+    "bn": "আপনার কিছু করার নেই: স্থান পরিদর্শনের ব্যবস্থা করা হচ্ছে।",
+    "en": "Nothing to do: the site visit is being arranged.",
+}
+_GARAGE_TYPES = (ApplicationType.GARAGE_LICENCE,)
+
+
+def _site_visit_waiting(app: Any) -> bool:
+    from apps.workflow.enums import StepStatus
+
+    return (
+        app.type in _GARAGE_TYPES
+        and app.workflow_steps.filter(code="SITE_VISIT", status=StepStatus.ACTIVE).exists()
+    )
+
+
+def state_label(app: Any, state: str) -> dict[str, str]:
+    """The state's words for this application (the general words mislead on two chains)."""
+    if state == S.ISSUED and app.type == ApplicationType.DRIVING_LICENCE:
+        from apps.driving import issue
+
+        if issue.driving_licence_of(app) is None:
+            return dict(LEARNER_ONLY_WORDS)
+    if state == S.AWAITING_ISSUE and _site_visit_waiting(app):
+        return dict(SITE_VISIT_WORDS)
+    return transitions.label(state)
+
+
+def history_labels(app: Any, states: list[str]) -> list[dict[str, str]]:
+    """The words of each history row. A driving application reaches ISSUED twice: every ISSUED
+    row but the licence's own is the learner permit."""
+    out = [transitions.label(s) for s in states]
+    if app.type == ApplicationType.DRIVING_LICENCE:
+        from apps.driving import issue
+
+        rows = [i for i, s in enumerate(states) if s == S.ISSUED]
+        if rows and issue.driving_licence_of(app) is not None:
+            rows = rows[:-1]
+        for i in rows:
+            out[i] = dict(LEARNER_ONLY_WORDS)
+    return out
+
+
 def _exam_time(app: Any) -> dict[str, Any]:
     """When and where the booked driving exam is: "attend at the booked time" alone did not say
     (manual testing)."""
@@ -191,6 +240,8 @@ def next_action(app: Any, user: Any = None) -> dict[str, Any]:
         code, party = driving_code, DSCC
     title_bn, title_en, button_bn, button_en = CATALOGUE[code]
     text = driving_text or transitions.next_action(state)
+    if state == S.AWAITING_ISSUE and _site_visit_waiting(app):
+        text = dict(SITE_VISIT_TEXT)
     if state == S.DRAFT and app.submitted_at is not None:
         text = {"bn": "সেবা ফি পরিশোধ করুন।", "en": "Pay the service fee."}
     invoice = _open_invoice(app) if code == "PAY_FEE" else None

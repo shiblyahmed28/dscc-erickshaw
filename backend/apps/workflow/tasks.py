@@ -39,8 +39,9 @@ def nid_limit_scan() -> dict[str, int]:
 def expire_forms() -> int:
     """Daily: a bought form not submitted by its validity date is cancelled (setting
     ``FORM_EXPIRY_DAYS``; nothing happens while it is 0)."""
-    from . import forms
+    from . import forms, typed_vehicles
 
+    typed_vehicles.void_after_appeal_window()
     return forms.expire_forms()
 
 

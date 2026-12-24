@@ -9,6 +9,7 @@ import { useLang } from '@/shared/i18n/useLang'
 import { headerDetails } from './headerDetails'
 import { displayName, useMe } from './useMe'
 import { StyleButton } from '@/shared/style/StyleButton'
+import { CHOICE_KEY, writeItem } from '@/shared/style/styles'
 
 function SignedIn({
   profileHref,
@@ -28,6 +29,13 @@ function SignedIn({
   const me = useMe()
   const name = displayName(me.data, lang) || auth.user?.profile.email || ''
   const details = detailed ? headerDetails(me.data, lang) : []
+
+  const signOut = () => {
+    queryClient.clear()
+    // the next person on this browser must not inherit the look this account chose
+    writeItem(CHOICE_KEY, null)
+    void auth.signoutRedirect()
+  }
 
   if (compact) {
     // the poth bar: the initial in a yellow circle (opens the profile), the style and the sign-out
@@ -51,10 +59,7 @@ function SignedIn({
           className="text-inherit hover:text-inherit"
           aria-label={t('signOut')}
           title={t('signOut')}
-          onClick={() => {
-            queryClient.clear()
-            void auth.signoutRedirect()
-          }}
+          onClick={signOut}
         >
           <LogOut aria-hidden />
         </Button>
@@ -94,10 +99,7 @@ function SignedIn({
         variant="ghost"
         size="sm"
         className="text-inherit hover:text-inherit"
-        onClick={() => {
-          queryClient.clear()
-          void auth.signoutRedirect()
-        }}
+        onClick={signOut}
       >
         <LogOut aria-hidden />
         {t('signOut')}

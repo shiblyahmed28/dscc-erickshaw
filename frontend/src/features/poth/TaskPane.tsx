@@ -33,7 +33,10 @@ export function MiniTransit({ steps }: { steps: ProgressStep[] }) {
   const lang = useLang()
   if (steps.length === 0) return null
   return (
+    // it scrolls sideways when the steps do not fit: the keyboard must be able to reach it
     <ol
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
       aria-label={t('poth.steps')}
       data-slot="mini-transit"
       className="m-0 flex list-none gap-0 overflow-x-auto p-0"

@@ -139,7 +139,8 @@
   },
   "history": {
     "title": "Status history",
-    "system": "System"
+    "system": "System",
+    "issued": "Issued"
   },
   "service": {
     "title": {

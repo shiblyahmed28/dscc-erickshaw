@@ -16,6 +16,7 @@ import { useUiStyle } from '@/shared/style/context'
 import { PothInbox } from '@/features/poth/PothInbox'
 import { EMPTY_TASK_FILTERS, useTaskCounts, useTasks, type TaskFilters } from '../api/approvalApi'
 import { SlaChip } from '../components/SlaChip'
+import { WaitingToIssue } from '../components/WaitingToIssue'
 import type { TaskView } from '../types'
 
 const TYPES = [
@@ -189,5 +190,10 @@ function ClassicInbox() {
 /** `/approvals`: the classic list, or the Path split inbox (X12.5). */
 export default function InboxPage() {
   const { style } = useUiStyle()
-  return style === 'poth' ? <PothInbox /> : <ClassicInbox />
+  return (
+    <div className="grid gap-4">
+      <WaitingToIssue />
+      {style === 'poth' ? <PothInbox /> : <ClassicInbox />}
+    </div>
+  )
 }

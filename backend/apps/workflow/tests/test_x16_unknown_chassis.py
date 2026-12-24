@@ -3,6 +3,7 @@
 decision, and the protections that may be switched off in the application chain."""
 
 import uuid
+from datetime import timedelta
 
 import pytest
 
@@ -11,7 +12,16 @@ from apps.core.exceptions import BusinessRuleError
 from apps.fleet import chassis_policy
 from apps.fleet import services as fleet_services
 from apps.fleet.models import ChassisMaster, Vehicle
-from apps.workflow import approvals, checks, form1, services, steps
+from apps.workflow import (
+    approvals,
+    checks,
+    form1,
+    letters,
+    services,
+    steps,
+    transitions,
+    typed_vehicles,
+)
 from apps.workflow.chassis_review import build as review
 from apps.workflow.enums import Channel, Flag
 from apps.workflow.models import Application, CheckResult
@@ -241,6 +251,42 @@ def test_the_approver_may_reject_an_application_with_a_typed_chassis(
     )
     assert rejected.state == "REJECTED"
     assert not ChassisMaster.objects.filter(chassis_no="NEW2002").exists()
+
+
+def test_a_cancelled_application_gives_the_typed_numbers_back(world):
+    allow_unknown()
+    app = submit(world, typed())
+    vehicle = app.vehicle
+    # as the registration-fee deadline does (workflow/regfee.py)
+    transitions.set_state(app, "CANCELLED", note="registration fee not paid by the deadline")
+    vehicle.refresh_from_db()
+    assert vehicle.status == "CANCELLED" and vehicle.chassis_no.startswith("NEW1001~")
+    assert vehicle.chassis_no_raw == "NEW-1001"  # as typed: nothing is lost
+    assert not fleet_services.find_duplicates(chassis_no="NEW-1001", motor_no="NEW-M1001")
+
+
+def test_a_rejected_application_keeps_the_numbers_until_no_appeal_is_possible(
+    world, person, django_capture_on_commit_callbacks
+):
+    allow_unknown()
+    app, approver = walk(
+        world,
+        person,
+        django_capture_on_commit_callbacks,
+        typed(chassis_no="NEW-3003", motor_no="NEW-M3003"),
+        last=False,
+    )
+    app = approvals.reject(
+        actor=approver,
+        task=open_task(app, "cro"),
+        reason_bn="চেসিস নম্বর যানবাহনের সঙ্গে মেলেনি",
+        reason_en="The chassis number does not match the vehicle",
+    )
+    last_day = letters.appeal_deadline(app)
+    assert typed_vehicles.void_after_appeal_window(last_day) == 0
+    assert fleet_services.find_duplicates(chassis_no="NEW-3003")
+    assert typed_vehicles.void_after_appeal_window(last_day + timedelta(days=1)) == 1
+    assert not fleet_services.find_duplicates(chassis_no="NEW-3003", motor_no="NEW-M3003")
 
 
 def test_switching_the_setting_off_later_does_not_touch_an_application_already_submitted(

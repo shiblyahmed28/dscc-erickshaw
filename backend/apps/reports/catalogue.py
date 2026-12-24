@@ -44,7 +44,7 @@ from apps.compliance.models import AnnualCycle, FitnessCertificate
 from apps.core import modules
 from apps.core.permissions import user_has_permission
 from apps.enforcement.enums import CaseStatus
-from apps.finance.enums import PaymentStatus, RefundStatus
+from apps.finance.enums import OPEN_INVOICE_STATUSES, InvoiceStatus, PaymentStatus, RefundStatus
 from apps.fleet.enums import ChassisStatus, RegistrationStatus
 from apps.fleet.models import Registration, VehicleGarage
 from apps.geo.enums import GarageStatus
@@ -1064,6 +1064,12 @@ def report_fines(user: Any, f: Filters) -> dict[str, Any]:
     for case in rows.order_by("-filed_at"):
         invoice = case.fine_invoice
         paid = Decimal(invoice.paid_total) if invoice is not None else Decimal("0")
+        owed = max(Decimal(case.fine_amount) - paid, Decimal("0"))
+        if invoice is not None:
+            if invoice.status == InvoiceStatus.REFUNDED:
+                paid, owed = Decimal("0"), Decimal("0")  # given back, and not billed again
+            elif invoice.status in OPEN_INVOICE_STATUSES:
+                owed = max(invoice.total - paid, Decimal("0"))  # the VAT is owed too
         place = case.registration or case.application
         zone = place.op_zone if place else None
         payer = case.owner_person
@@ -1081,7 +1087,7 @@ def report_fines(user: Any, f: Filters) -> dict[str, Any]:
                 "status": case.status,
                 "fine_amount": f"{Decimal(case.fine_amount):.2f}",
                 "paid": f"{paid:.2f}",
-                "unpaid": f"{max(Decimal(case.fine_amount) - paid, Decimal('0')):.2f}",
+                "unpaid": f"{owed:.2f}",
                 "filed_at": case.filed_at.isoformat() if case.filed_at else "",
                 "module": modules.ENFORCEMENT,
             }

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { apiFetch } from '@/shared/api/client'
 import { cn } from '@/shared/utils/cn'
 import { useUiStyle } from './context'
@@ -20,7 +21,7 @@ export function UiStyleSwitch({ className }: { className?: string }) {
       old ? { ...old, ui_style: next } : old,
     )
     apiFetch('/iam/me/preferences/', { method: 'PATCH', body: { ui_style: next } }).catch(() => {
-      /* the choice still applies in this browser */
+      toast.warning(t('style.notSaved')) // the choice still applies in this browser
     })
   }
 

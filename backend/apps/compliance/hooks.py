@@ -42,6 +42,7 @@ def vehicle_dues(vehicle: Any, user: Any) -> dict[str, Any]:
     return {
         "dues": {
             "registration_id": str(reg.pk),
+            "years": cycles.years_of(reg),
             "arrears": f"{selectors.open_balance(visible):.2f}",
             "invoices": [
                 {

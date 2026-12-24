@@ -34,6 +34,11 @@ class WorkflowConfig(AppConfig):
 
         timeline.register()
 
+        from . import transitions, typed_vehicles
+
+        # a withdrawn or cancelled application frees the numbers of its typed chassis
+        transitions.register_end_hook(typed_vehicles.on_end)
+
         from apps.finance import invoices
 
         from . import engine, forms

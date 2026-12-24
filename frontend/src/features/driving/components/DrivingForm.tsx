@@ -5,6 +5,8 @@ import { Field, selectClass } from '@/features/iam/components/fields'
 import { useSaveLicenceSection } from '@/features/licenceApps/api/licenceAppApi'
 import { isApiError } from '@/shared/api/errors'
 import { useApiError } from '@/shared/api/useApiError'
+import { useCitizenMe } from '@/features/citizen/api/citizenApi'
+import { LoadingState } from '@/shared/components/LoadingState'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { useDrivingOptions } from '../api/drivingApi'
@@ -36,6 +38,7 @@ function SectionCard({
   name,
   values,
   saved,
+  prefilled = false,
   onDirty,
   children,
 }: {
@@ -43,6 +46,8 @@ function SectionCard({
   name: SectionName
   values: () => Record<string, unknown>
   saved: boolean
+  /** Filled from the profile and not yet sent: shown as unsaved. */
+  prefilled?: boolean
   onDirty: OnDirty
   children: ReactNode
 }) {
@@ -52,7 +57,7 @@ function SectionCard({
   const [wrong, setWrong] = useState<string[]>([])
   const label = useDrivingFieldLabel()
   const current = JSON.stringify(values())
-  const [stored, setStored] = useState(current)
+  const [stored, setStored] = useState(prefilled ? '' : current)
   const dirty = current !== stored
   // an edit that is not saved would be left behind by the submit
   useEffect(() => onDirty(name, dirty), [onDirty, name, dirty])
@@ -170,15 +175,19 @@ function Inputs({
 function Personal({
   applicationId,
   section,
+  initial = {},
   onDirty,
   bloodGroups,
 }: {
   applicationId: string
   section?: object
+  initial?: Values
   onDirty: OnDirty
   bloodGroups: string[]
 }) {
-  const [values, setValues] = useState(() => asText(section as Record<string, unknown>))
+  const [values, setValues] = useState(() =>
+    section ? asText(section as Record<string, unknown>) : initial,
+  )
   const set = (name: string, value: string) => setValues((v) => ({ ...v, [name]: value }))
   return (
     <SectionCard
@@ -186,6 +195,7 @@ function Personal({
       name="personal"
       onDirty={onDirty}
       saved={Boolean(section)}
+      prefilled={!section && Object.keys(initial).length > 0}
       values={() => filled(values)}
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -198,13 +208,17 @@ function Personal({
 function Address({
   applicationId,
   section,
+  initial = {},
   onDirty,
 }: {
   applicationId: string
   section?: object
+  initial?: Values
   onDirty: OnDirty
 }) {
-  const [values, setValues] = useState(() => asText(section as Record<string, unknown>))
+  const [values, setValues] = useState(() =>
+    section ? asText(section as Record<string, unknown>) : initial,
+  )
   const set = (name: string, value: string) => setValues((v) => ({ ...v, [name]: value }))
   return (
     <SectionCard
@@ -212,6 +226,7 @@ function Address({
       name="address"
       onDirty={onDirty}
       saved={Boolean(section)}
+      prefilled={!section && Object.keys(initial).length > 0}
       values={() => filled(values)}
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -235,6 +250,21 @@ export function DrivingForm({
   const { t } = useTranslation('driving')
   const options = useDrivingOptions()
   const bloodGroups = options.data?.blood_groups ?? []
+  const me = useCitizenMe()
+  // the sections keep their own state: render them once the profile has answered (or failed)
+  if (me.isLoading) return <LoadingState />
+  const profile = me.data?.profile
+  const known = (values: Values) =>
+    Object.fromEntries(Object.entries(values).filter(([, v]) => Boolean(v)))
+  const personal = known({
+    name_bn: profile?.name_bn ?? '',
+    name_en: profile?.name_en ?? '',
+    father_name: profile?.father_name ?? '',
+    mother_name: profile?.mother_name ?? '',
+    mobile: profile?.mobile.replace(/^\+880/, '0') ?? '',
+    email: profile?.email ?? '',
+  })
+  const address = known({ address: profile?.present_address ?? '' })
   return (
     <div className="grid gap-3">
       <p className="m-0 text-sm text-muted">{t('application.help')}</p>
@@ -247,9 +277,11 @@ export function DrivingForm({
         onDirty={onDirty}
         applicationId={applicationId}
         bloodGroups={bloodGroups}
+        initial={personal}
         {...(sections.personal ? { section: sections.personal } : {})}
       />
       <Address
+        initial={address}
         onDirty={onDirty}
         applicationId={applicationId}
         {...(sections.address ? { section: sections.address } : {})}

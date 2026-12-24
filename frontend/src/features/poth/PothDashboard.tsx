@@ -24,6 +24,7 @@ import {
 } from '@/features/dashboard/components/Charts'
 import { DrilldownDrawer } from '@/features/dashboard/components/DrilldownDrawer'
 import { FilterBar } from '@/features/dashboard/components/FilterBar'
+import { ChassisProtectionBanner } from '@/features/settings/components/ChassisProtectionBanner'
 import { ZoneMapCard } from '@/features/dashboard/components/ZoneMapCard'
 import {
   filtersToParams,
@@ -86,6 +87,7 @@ export function PothDashboard() {
   return (
     <div className="grid gap-4" data-slot="poth-dashboard">
       <PageHeader kicker={crumb} title={name ? t(`poth.greeting.${part}`, { name }) : t('title')} />
+      <ChassisProtectionBanner />
       <FilterBar
         filters={filters}
         onChange={set}

@@ -141,6 +141,9 @@ function Profile({ s }: { s: DriverSummary }) {
   const lang = useLang()
   const p = s.person
   const n = (v: number) => formatNumber(v, lang)
+  // a driving application has its own section above: not listed twice
+  const inLicences = new Set(s.licence_applications.map((a) => a.application_no))
+  const otherApplications = s.applications.filter((a) => !inLicences.has(a.application_no))
   return (
     <div className="grid gap-4">
       <PageHeader
@@ -241,11 +244,11 @@ function Profile({ s }: { s: DriverSummary }) {
       </div>
 
       <Section title={t('sections.applications')}>
-        {s.applications.length === 0 ? (
+        {otherApplications.length === 0 ? (
           <p className="m-0 text-sm text-muted">{t('applications.none')}</p>
         ) : (
           <ul className="m-0 grid list-none gap-1 p-0">
-            {s.applications.map((a) => (
+            {otherApplications.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2">
                 <Link to={a.link} className="font-semibold">
                   {a.application_no}

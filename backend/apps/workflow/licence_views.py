@@ -25,27 +25,16 @@ from apps.core.permissions import HasPermission, IsCitizenUser
 from apps.iam.models import User
 
 from . import approval_selectors, approvals, licence_apps, required_documents, selectors
-from .enums import LICENCE_TYPES, STATE_INFO, ApplicationType
+from .enums import LICENCE_TYPES, ApplicationType
 from .models import Application
 from .serializers import clean_form_data
 
 
-def _label(state: str) -> dict[str, str]:
-    from apps.core import city
+def _next_words(app: Application) -> dict[str, str]:
+    from apps.citizen.next_actions import next_action
 
-    info = STATE_INFO.get(state)
-    if info is None:
-        return {"bn": state, "en": state}
-    return {"bn": city.fill(info[0]), "en": city.fill(info[1])}
-
-
-def _next(state: str) -> dict[str, str]:
-    from apps.core import city
-
-    info = STATE_INFO.get(state)
-    if info is None:
-        return {"bn": "", "en": ""}
-    return {"bn": city.fill(info[3]), "en": city.fill(info[4])}
+    step = next_action(app)
+    return {"bn": step["text_bn"], "en": step["text_en"]}
 
 
 def _invoices(app: Application) -> list[dict[str, Any]]:
@@ -87,9 +76,13 @@ def _required(app: Application) -> list[dict[str, Any]]:
 
 
 def _history(app: Application) -> list[dict[str, Any]]:
+    from apps.citizen.next_actions import history_labels
+
+    rows = list(app.status_history.order_by("at", "id"))
+    words = history_labels(app, [h.state for h in rows])
     return [
-        {"state": h.state, "label": _label(h.state), "at": h.at.isoformat(), "note": h.note}
-        for h in app.status_history.order_by("at", "id")
+        {"state": h.state, "label": label, "at": h.at.isoformat(), "note": h.note}
+        for h, label in zip(rows, words, strict=True)
     ]
 
 
@@ -142,14 +135,16 @@ def _company(app: Application) -> dict[str, Any] | None:
 
 
 def common_payload(app: Application) -> dict[str, Any]:
+    from apps.citizen.next_actions import state_label
+
     form = app.form_data or {}
     return {
         "id": str(app.pk),
         "type": app.type,
         "application_no": app.application_no,
         "state": app.state,
-        "state_label": _label(app.state),
-        "next_action": _next(app.state),
+        "state_label": state_label(app, app.state),
+        "next_action": _next_words(app),
         "created_at": app.created_at.isoformat(),
         "submitted_at": app.submitted_at.isoformat() if app.submitted_at else None,
         "form_open": app.state in licence_apps.EDITABLE,

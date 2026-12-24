@@ -68,7 +68,10 @@
       "OVERDUE": "Overdue",
       "WAIVED": "Waived"
     },
-    "requests": "Renewal request numbers"
+    "requests": "Renewal request numbers",
+    "waive": "Waive the year",
+    "waiveYear": "Year to waive",
+    "waiveReason": "Reason for waiving"
   },
   "dues": {
     "title": "Dues",

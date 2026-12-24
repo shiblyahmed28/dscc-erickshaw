@@ -366,7 +366,7 @@ Source: `docs/REVISION_W.md` (wins), ADR-W-001…013. Values are settings or fee
 | Licence fee | `MFR_LIC`; the application is `LICENCE_FEE_DUE` |
 | Issue | `manufacturer.issue_licence` (role `licence_issuer`); setting `MFR_ISSUE_STEP_ENABLED` (on). Off: a paid application is issued by the system. Only a paid, waiting application, once |
 | What issue makes | the manufacturer organisation and record (seats of the model), the MANUFACTURER licence (person and company), the approved model (APPROVED), the MODEL licence (quota), the `manufacturer_admin` login (set-password e-mail, authenticator at first sign-in). All or nothing |
-| Login e-mail | the company contact e-mail of the form; it must not belong to any account (neutral refusal on the form, citizen step rate limit); the issuer may give another only when that address cannot be used |
+| Login e-mail | the company contact e-mail of the form. The form accepts any address (ADR-X120); at issue it must not belong to any account, and the issuer gives another only when it cannot be used |
 | Company names | at most 150 characters (they name the organisation and the manufacturer) |
 | Fee stands | nothing is issued while the `MFR_LIC` invoice is reversed or refunded |
 | No committee quota | an application decided without one (X5.1 chain, officer chain): the issuer enters it |

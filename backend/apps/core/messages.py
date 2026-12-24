@@ -953,12 +953,6 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "গতি সীমাবদ্ধক {limit} কিমি/ঘণ্টার বেশি হতে পারবে না।",
         "The speed limiter cannot be rated above {limit} km/h.",
     ),
-    "MFR_COMPANY_EMAIL_UNUSABLE": (
-        "এই ইমেইলটি প্রতিষ্ঠানের লগইনের জন্য ব্যবহার করা যাবে না। প্রতিষ্ঠানের এমন একটি ইমেইল দিন যা "
-        "দিয়ে সাইন ইন করেন না।",
-        "This email cannot be used for the company login. Give a company email that you do not "
-        "use to sign in.",
-    ),
     "MFR_ISSUE_NOT_WAITING": (
         "এই আবেদন এখন লাইসেন্স ইস্যুর অপেক্ষায় নেই।",
         "This application is not waiting for its licence.",

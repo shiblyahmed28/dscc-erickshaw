@@ -71,7 +71,9 @@ export function StatRow({
               data-slot="delta"
               className={cn(
                 'w-fit rounded-full px-2 text-[0.76rem] font-semibold',
-                i.tone === 'down' ? 'bg-accent/10 text-accent' : 'bg-soft text-muted',
+                i.tone === 'down'
+                  ? 'border border-accent bg-surface text-accent'
+                  : 'bg-soft text-muted',
               )}
             >
               {i.note}

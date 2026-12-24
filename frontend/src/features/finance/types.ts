@@ -92,6 +92,8 @@ export interface CycleBox {
 
 export interface DuesBlockData {
   registration_id: string
+  /** Renewal years of the registration's economic life (rule), for the timeline. */
+  years?: number
   arrears: string
   invoices: Array<{
     id: string

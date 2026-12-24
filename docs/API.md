@@ -594,7 +594,7 @@ A `MANUFACTURER_LICENCE` application takes three sections. Each may be saved alo
 | `owners` | `{people: [{name, nid, mobile}]}` (1–20, no NID twice; stored sealed, read back in full by the applicant and by staff) |
 | `model` | `model_name, length_mm, width_mm, height_mm, wheelbase_mm, weight_kg, seats (2\|4), motor_make, motor_model, motor_power_w, controller, battery_type, battery_voltage_v, battery_capacity_ah, charger, brakes, lights, horn_db, speed_limiter_kmh, speedometer_id` |
 
-Refusals: 422 `MFR_COMPANY_EMAIL_UNUSABLE` (X5.2, `data.fields: ["company.contact_email"]`), `MFR_FORM_INVALID` (`data.fields`, for example `owners.0.nid`), `MFR_FORM_INCOMPLETE` (`data.sections`), `MFR_SPEED_LIMITER_HIGH` / `MFR_HORN_HIGH` (`data.limit`, from the settings), `SPEEDOMETER_NOT_LISTED`.
+Refusals: 422 `MFR_FORM_INVALID` (`data.fields`, for example `owners.0.nid`), `MFR_FORM_INCOMPLETE` (`data.sections`), `MFR_SPEED_LIMITER_HIGH` / `MFR_HORN_HIGH` (`data.limit`, from the settings), `SPEEDOMETER_NOT_LISTED`.
 
 | Endpoint | Methods | Notes | Phase |
 | --- | --- | --- | --- |

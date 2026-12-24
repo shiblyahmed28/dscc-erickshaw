@@ -12,7 +12,7 @@ const TONE: Record<CycleStatus, string> = {
   WAIVED: 'border-line bg-soft text-muted line-through',
 }
 
-/** The twelve years of a registration as boxes: the colour and the word both say the status. */
+/** The years of a registration as boxes: the colour and the word both say the status. */
 export function CycleTimeline({ cycles, total = 12 }: { cycles: CycleBox[]; total?: number }) {
   const { t } = useTranslation('finance')
   const lang = useLang()

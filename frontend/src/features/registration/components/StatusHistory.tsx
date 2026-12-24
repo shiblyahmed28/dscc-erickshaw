@@ -18,7 +18,10 @@ export function StatusHistory({ registrationId }: { registrationId: string }) {
             <strong>{t(`regStatus.${row.to_status}`, row.to_status)}</strong>
             <span className="text-muted">{formatDateTime(row.at, lang)}</span>
             <span className="text-muted">{row.actor_name || t('history.system')}</span>
-            {row.reason ? <span>{row.reason}</span> : null}
+            {/* the reason the system writes on issuance is stored in English */}
+            {row.reason ? (
+              <span>{row.reason === 'Issued' ? t('history.issued') : row.reason}</span>
+            ) : null}
           </li>
         ))}
       </ol>

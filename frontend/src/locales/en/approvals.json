@@ -30,7 +30,8 @@
     },
     "claimedBy": "claimed by {{name}}",
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "waitingToIssue": "Waiting for the licence to be issued"
   },
   "review": {
     "back": "Back to the inbox",

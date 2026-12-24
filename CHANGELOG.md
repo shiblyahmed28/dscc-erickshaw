@@ -5,6 +5,18 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [Backlog fixes 2] 2026-12-24
+
+Six decisions taken (ADR-X120) and the next batch of `TODO.md` gaps.
+- **Changed:** the manufacturer form accepts any company e-mail (checked at issue); a vehicle made for a typed chassis is voided once its application is dead; citizen status words for a learner permit and a garage awaiting its visit.
+- **Added:** waive an open or overdue renewal year from the vehicle's Dues; a list of licences waiting to be issued on "My approvals"; the driving form is pre-filled from the profile.
+- **Fixed:** the renewal timeline showed a fixed 12 years; a driver profile listed a driving application twice; a client could send its own sealed-NID keys in a licence form; `+880` mobiles did not match in the person search; the fines report showed a refunded fine as paid and left VAT out of "unpaid"; a failed save of the look was silent and the choice stayed after sign-out.
+- **Gaps:** low audit findings, hollow tests (G7-1) and missing browser specs remain (`TODO.md`).
+- **Bugs found by the browser run and the by-hand checks, fixed:** City File and Path dashboards never showed the "chassis protections are off" banner (X16); the Path review pane's step list could not be scrolled by keyboard; the Path "down" tag met 4.19 : 1 only; "Issued" stayed English on the Bangla registration history; eight settings showed their key instead of a description; the manufacturer browser spec read only the first page of committees.
+- **Browser tests:** full `make e2e` 104 passed, 9 failed; the 9 passed after the fixes, run with the classic look as default (the development database has "Path" as default, which the suite does not assume) and after `seed_roles --add-missing` (the examiner role lacked the B-045 grant). The full suite was not run a second time as a whole.
+- **Manual checks (Chrome, 2026-12-24):** passed: warning-days setting and no adapter switches, Bangla counts, renewal timeline, driving application listed once, ward names, garage status words, driving form pre-fill (personal section and address line). Not checked: waiving a renewal year and the waiting-to-issue list (no matching data).
+- **`make ci`:** green (backend 5225 passed / 31 skipped, coverage 94 %; frontend 1158; build).
+
 ## [Backlog fixes] 2026-12-24
 
 Gaps from `TODO.md`, each checked against the code first.

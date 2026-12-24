@@ -125,7 +125,7 @@ Draft → Submitted → In review → Approved → Issued. Other paths: Returned
 
 ## 6. Approvals (Available, P3.2)
 
-**Who:** reviewers, inspectors, traffic countersigners, approvers (each for their own step). **Where:** *My approvals*.
+**Who:** reviewers, inspectors, traffic countersigners, approvers (each for their own step). **Where:** *My approvals*. A licence that waits to be issued by hand (a manufacturer's) is listed at the top for whoever may issue it.
 
 **How steps work.** On submit, the active approval policy for the application's type and zone is copied onto it. The default chain is **Reviewer → Inspector → Traffic countersigner → Approver**. The next step opens when the previous one is done. Later changes to the policy never alter applications already in flight.
 
@@ -193,7 +193,7 @@ For **DSCC**: the verification officer opens the chassis review page and verifie
 
 ### 9B. Driving licence (Available, X6)
 
-The citizen (or the counter) applies, pays the learner fee after submitting, and the licence verification officer approves: the **learner permit** is issued. The examiner books the exam at a published slot, signs the score sheet and records the attempt (or an absence); after a pass the examiner approves the exam stage, the applicant pays the licence fee and the issuing officer decides. The driving licence then replaces the permit. Step by step: [MANUAL_TESTING.md §15](MANUAL_TESTING.md). The **driver identity card** is a different document, issued from the driver's profile.
+The citizen's form is pre-filled from their profile (they still save each part). The citizen (or the counter) applies, pays the learner fee after submitting, and the licence verification officer approves: the **learner permit** is issued. The examiner books the exam at a published slot, signs the score sheet and records the attempt (or an absence); after a pass the examiner approves the exam stage, the applicant pays the licence fee and the issuing officer decides. The driving licence then replaces the permit. Step by step: [MANUAL_TESTING.md §15](MANUAL_TESTING.md). The **driver identity card** is a different document, issued from the driver's profile.
 
 ---
 
@@ -218,7 +218,7 @@ Certificate PDF and defect notice download from the inspection page.
 
 **Application fees.** One invoice (form + registration fee) for the application stage. Counter: record the receipt number or upload the receipt scan at submission. Online: pay when the application awaits payment.
 
-**Annual cycles.** Each year from the first anniversary a renewal is due. 60 days before the anniversary the renewal invoice is created and reminders go out (60, 30 and 7 days). When the renewal is paid **and** the fitness certificate covers the period the cycle is *Compliant*; if the due date passes unpaid it becomes *Overdue* (and the vehicle stops being "legally eligible"). An authorised officer can **waive** a cycle with a written reason.
+**Annual cycles.** Each year from the first anniversary a renewal is due. 60 days before the anniversary the renewal invoice is created and reminders go out (60, 30 and 7 days). When the renewal is paid **and** the fitness certificate covers the period the cycle is *Compliant*; if the due date passes unpaid it becomes *Overdue* (and the vehicle stops being "legally eligible"). An authorised officer can **waive** an open or overdue year with a written reason (vehicle profile → Dues → *Year to waive*).
 
 **Invoices (`Fees & revenue`).** Statuses: Unpaid → Partial → Paid; Cancelled; Refunded (P4.3). Tax officers can create and cancel invoices. **Record counter payment** (operator / tax officer) takes a receipt number and optionally a scan. **Test payment** exists only in test mode.
 
@@ -703,7 +703,7 @@ A visitor who is not signed in gets the public answers only. When it says it did
 
 **For the inspector.** While the part-number check is switched off the inspection page lists no parts and never previews a failure for a mismatch; the three ticks (documents, NID, chassis) are still asked. While the chip check is off, neither the inspection nor the plate fitting asks for the chassis chip tap.
 
-**For the verifier, inspector and approver.** An application with a typed chassis shows a red **"চেসিস সিস্টেমে নেই"** flag in the list, the detail, the verification, the inspection and the approval screen, and a line on Form-1. The inspector compares the number with the stamped plate and ticks "chassis". The final approver must choose **add to master** (the chassis joins the master as used by this vehicle) or give a reason to keep it manual; the approval is refused without an answer. The report **Chassis not in the system** lists every such application with its decision.
+**For the verifier, inspector and approver.** An application with a typed chassis shows a red **"চেসিস সিস্টেমে নেই"** flag in the list, the detail, the verification, the inspection and the approval screen, and a line on Form-1. The inspector compares the number with the stamped plate and ticks "chassis". The final approver must choose **add to master** (the chassis joins the master as used by this vehicle) or give a reason to keep it manual; the approval is refused without an answer. The report **Chassis not in the system** lists every such application with its decision. If the application is withdrawn, cancelled, or rejected with no appeal possible, the vehicle made for it is marked **cancelled** and its chassis and motor numbers can be used again.
 
 **How this was checked (13 December 2026).** The browser tests (`frontend/e2e/chassis-switches.spec.ts`, 3 specs, and the whole suite: 96 passed, 1 skipped) walk: the number-only claim with the sale code off and the sale code asked again once it is back on; a chassis typed at the counter with the flag on the application, the inspection and the approval, the approver's add-to-master answer and the issued registration; the settings page "Turn all protection off", the yellow banner on the settings page and the dashboard. **Still for a person to try on a real screen:** the three manual tests in `CHANGELOG.md` `[X16]` (the visual look of the banner and of the red flag, the Bangla wording, and the typed-chassis form on a phone).
 

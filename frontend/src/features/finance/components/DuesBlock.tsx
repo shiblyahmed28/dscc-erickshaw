@@ -4,9 +4,10 @@ import { formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import type { DuesBlockData } from '../types'
 import { CycleTimeline } from './CycleTimeline'
+import { WaiveCycles } from './WaiveCycles'
 import { InvoiceChip } from './InvoiceChips'
 
-/** The "Dues" section of the vehicle profile: arrears, open invoices, the twelve annual cycles. */
+/** The "Dues" section of the vehicle profile: arrears, open invoices, the annual cycles. */
 export function DuesBlock({ dues }: { dues: DuesBlockData | null }) {
   const { t } = useTranslation('finance')
   const lang = useLang()
@@ -35,7 +36,8 @@ export function DuesBlock({ dues }: { dues: DuesBlockData | null }) {
               ))}
             </ul>
           ) : null}
-          <CycleTimeline cycles={dues.cycles} />
+          <CycleTimeline cycles={dues.cycles} total={dues.years} />
+          <WaiveCycles cycles={dues.cycles} />
           {dues.cycles.some((c) => c.request_no) ? (
             <ul className="m-0 grid list-none gap-1 p-0 text-sm" aria-label={t('cycle.requests')}>
               {dues.cycles

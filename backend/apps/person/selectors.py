@@ -8,6 +8,7 @@ from uuid import UUID
 from django.db.models import Exists, OuterRef, Q, QuerySet
 
 from apps.core import pii
+from apps.iam import contact
 
 from .models import NidCheck, Person
 
@@ -71,6 +72,12 @@ def search_persons(
             | Q(driver_profile__driver_no__iexact=term)
             | Q(mobile=term)
         )
+        try:
+            # "01…", "+8801…" and Bangla digits are one number
+            if mobile := contact.normalise_mobile(term):
+                cond |= Q(mobile=mobile)
+        except contact.ContactError:
+            pass
         if digits.isascii() and digits.isdigit():
             cond |= Q(mobile=digits)
             if len(digits) == 4:

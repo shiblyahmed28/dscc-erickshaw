@@ -23,7 +23,7 @@ from apps.core.permissions import user_has_permission
 from apps.fleet import chassis_services
 from apps.fleet import services as fleet_services
 
-from . import engine, letters, licence_apps, transitions
+from . import engine, letters, licence_apps, transitions, typed_vehicles
 from .enums import (
     ISSUING_TYPES,
     LICENCE_TYPES,
@@ -213,6 +213,7 @@ def decide_appeal(
         if decision == AppealDecision.UPHELD:
             # final: the application stays rejected
             transitions.set_state(app, ApplicationState.REJECTED, actor=actor, note="appeal upheld")
+            typed_vehicles.void(app, actor)
         else:
             row.decision_note, reopened_state = _reopen_rejected_step(app, row, actor)
             transitions.set_state(app, reopened_state, actor=actor, note="appeal overturned")

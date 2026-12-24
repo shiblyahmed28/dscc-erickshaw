@@ -39,7 +39,8 @@
     "label": "Look",
     "classic": "Classic",
     "nothi": "City File",
-    "poth": "Path"
+    "poth": "Path",
+    "notSaved": "The look could not be saved on your account; it applies in this browser only."
   },
   "language": {
     "label": "Language"

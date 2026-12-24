@@ -120,6 +120,14 @@ def open_cycle(*, actor: Any, cycle: AnnualCycle, today: date) -> AnnualCycle:
         return cycle
 
 
+def years_of(registration: Registration) -> int:
+    """How many yearly periods the registration's economic life holds (not a fixed number)."""
+    n = 0
+    while period_of(registration.valid_from, n + 1)[0] <= registration.economic_life_end:
+        n += 1
+    return n
+
+
 def ensure_cycles(
     *, registration: Registration, today: date, actor: Any = None
 ) -> list[AnnualCycle]:
