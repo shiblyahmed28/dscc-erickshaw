@@ -27,10 +27,10 @@ All commands below run on the VM in `/opt/dscc`, with `D="docker compose --env-f
 
 ```bash
 # on your computer
-make package VERSION=x10.6
-scp -J root@36.255.69.114 dist-release/dscc-erickshaw-x10.6.zip root@192.168.10.48:/opt/dscc/
+make package VERSION=1.0.1
+scp -J root@36.255.69.114 dist-release/dscc-erickshaw-1.0.1.zip root@192.168.10.48:/opt/dscc/
 # on the VM
-cd /opt/dscc && unzip -o dscc-erickshaw-x10.6.zip
+cd /opt/dscc && unzip -o dscc-erickshaw-1.0.1.zip
 scripts/vm/make-env.sh 36.255.69.12          # fresh secrets, IP-address settings; refuses to overwrite
 ```
 
@@ -70,6 +70,7 @@ Logins are listed in `/opt/dscc/backups/demo-sheet.md`; their passwords are the 
 scripts/vm/backup.sh
 unzip -o <new zip>          # .env.prod is not in the zip and stays
 $D up -d --build
+$D exec backend python manage.py seed_roles --add-missing   # existing roles get the new pages
 ```
 
 **Background and troubleshooting:** [`docs/DEPLOY_VM_GUIDE.md`](docs/DEPLOY_VM_GUIDE.md).
@@ -141,7 +142,9 @@ Without `make`, the equivalent is:
 ```bash
 mkdir -p dist-release
 zip -r dist-release/dscc-erickshaw-1.0.1.zip . \
-  -x '.git/*' '.env' '.env.*' '*/node_modules/*' 'frontend/dist/*' 'backups/*' '*/__pycache__/*' 'dist-release/*' '*.zip'
+  -x '.git/*' '.env' '.env.*' '*/.env*' 'admin_credentials.md' 'secrets/*' '.claude*' '*/.venv/*' '.venv/*' '.tools/*' \
+     '*/node_modules/*' 'frontend/dist/*' 'mobileapp/*' 'dist/*' 'backups/*' '*/__pycache__/*' 'dist-release/*' '*.zip'
+unzip -l dist-release/dscc-erickshaw-1.0.1.zip | grep -i 'credential\|/\.env$' && echo 'STOP: secrets in the archive'
 zip dist-release/dscc-erickshaw-1.0.1.zip .env.prod.example
 sha256sum dist-release/dscc-erickshaw-1.0.1.zip
 ```
@@ -340,15 +343,19 @@ Copy the backups to your computer with `scp -i ~/.ssh/cbrm -P 2222 spector@36.25
 ## 8. Optional: a real domain and certificate
 
 If you later get a domain pointing at the VM, put a proxy on the VM in front and keep the stack private:
-1. In `.env.prod` set `PUBLIC_BASE_URL=https://YOUR.DOMAIN`, `PUBLIC_PORT=8080`, `BIND_HOST=127.0.0.1`, `DJANGO_ALLOWED_HOSTS=YOUR.DOMAIN,localhost,127.0.0.1,backend`, both origin variables to `https://YOUR.DOMAIN`, and `DJANGO_SECURE_SSL_REDIRECT=true`, `DJANGO_SECURE_COOKIES=true`.
+1. In `.env.prod` set `PUBLIC_BASE_URL=https://YOUR.DOMAIN`, `PUBLIC_PORT=8080`, `PUBLIC_HTTPS_PORT=8443`, `BIND_HOST=127.0.0.1`, `DJANGO_ALLOWED_HOSTS=YOUR.DOMAIN,localhost,127.0.0.1,backend`, both origin variables to `https://YOUR.DOMAIN`, and `DJANGO_SECURE_SSL_REDIRECT=true`, `DJANGO_SECURE_COOKIES=true`.
 2. Run step 5 again (`up -d --build`: the address is compiled into the web app) and open ports 80 and 443 instead of exposing the stack directly.
 3. Minimal Caddy (automatic certificates):
 ```
 YOUR.DOMAIN {
-    reverse_proxy 127.0.0.1:8080
+    reverse_proxy https://127.0.0.1:8443 {
+        transport http {
+            tls_insecure_skip_verify
+        }
+    }
 }
 ```
-For nginx, proxy to `http://127.0.0.1:8080` with `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto https;` and `client_max_body_size 20m;`.
+The stack answers plain HTTP with a redirect to HTTPS, so the proxy speaks HTTPS to it (use the HTTPS port of your `.env.prod`). For nginx, proxy to `https://127.0.0.1:8443` with `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto https;` and `client_max_body_size 20m;`.
 
 ## 9. Troubleshooting
 

@@ -1,5 +1,6 @@
 """purge_demo_data (R0.1): removes transactional data, keeps masters, refuses outside dev."""
 
+from datetime import date
 from io import StringIO
 from unittest import mock
 
@@ -11,9 +12,11 @@ from django.test import override_settings
 
 from apps.core import models as core
 from apps.core.audit import record
+from apps.core.enums import FilePurpose
 from apps.finance.models import FeeType
 from apps.geo.models import OpZone, Ward
 from apps.iam.models import Role, User, UserType
+from apps.manufacturing.models import Speedometer
 from apps.person.models import Person
 from apps.person.tests.factories import make_person
 
@@ -199,3 +202,27 @@ def test_purge_removes_chassis_sales_and_what_pointed_at_them(staff):
     assert kept.chassis_no == "REAL1001"
     assert kept.claim_code_hash is None and kept.quota_licence_id is None
     assert kept.frozen_at is None and kept.freeze_reason == ""
+
+
+def test_a_speedometer_and_its_certificate_go_together(staff):
+    """The certificate is a PROTECT link to a file: the purge failed on a demo database."""
+    certificate = core.File.objects.create(
+        bucket="b",
+        object_key="speedometer.pdf",
+        original_name="speedometer.pdf",
+        mime_type="application/pdf",
+        size_bytes=1,
+        sha256="0" * 64,
+        purpose=FilePurpose.APPLICATION_DOC,
+    )
+    Speedometer.objects.create(
+        maker="M",
+        model_name="S1",
+        buet_approval_no="BUET-1",
+        buet_approved_on=date(2026, 1, 1),
+        valid_until=date(2030, 1, 1),
+        certificate=certificate,
+    )
+    with override_settings(**DEV):
+        _run("--yes")
+    assert not Speedometer.objects.exists() and not core.File.objects.exists()

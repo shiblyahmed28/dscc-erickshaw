@@ -13,6 +13,8 @@ def good(settings, monkeypatch):
     settings.ALLOWED_HOSTS = ["erickshaw.example.org"]
     settings.DEMO_DATES_POSSIBLE = False
     settings.PAYMENT_MODE = "sslcommerz"
+    settings.DEMO_KEEP_PASSWORDS = False
+    settings.ALLOW_DEMO_SEED = False
     settings.NID_VERIFY_PROVIDER = "ec"
     monkeypatch.delenv("PAYMENT_ALLOW_MOCK", raising=False)
     monkeypatch.delenv("NID_ALLOW_MOCK", raising=False)
@@ -38,6 +40,7 @@ def test_a_right_install_has_no_problem(good):
         (("DEMO_DATES_POSSIBLE", True), "dscc.P004"),
         (("PAYMENT_MODE", "mock"), "dscc.P006"),
         (("NID_VERIFY_PROVIDER", "mock"), "dscc.P007"),
+        (("DEMO_KEEP_PASSWORDS", True), "dscc.P008"),
     ],
 )
 def test_each_wrong_value_is_named(good, settings, change, code):

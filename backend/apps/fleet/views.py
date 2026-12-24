@@ -19,7 +19,9 @@ from apps.core import pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.messages import message_pair
 from apps.core.permissions import HasPermission, permission_codes_for
+from apps.geo.models import Garage
 from apps.iam.models import User
+from apps.iam.scoping import scope_queryset
 from apps.iam.selectors import effective_access, has_permission
 
 from . import (
@@ -406,6 +408,15 @@ class VehicleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         ser = serializers.AssignGarageSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         vehicle = self.get_object()
+        garage_id = ser.validated_data["garage"]
+        reachable = scope_queryset(
+            Garage.objects.all(),
+            _user(request),
+            WRITE_VEHICLES,
+            scope_paths={"OP_ZONE": "ward__op_zone_id", "WARD": "ward_id"},
+        )
+        if Garage.objects.filter(pk=garage_id).exists() and not reachable.filter(pk=garage_id):
+            raise BusinessRuleError.from_code("GARAGE_NOT_FOUND")  # another zone's garage
         services.assign_garage(
             actor=_user(request),
             vehicle=vehicle,

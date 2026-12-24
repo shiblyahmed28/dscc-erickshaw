@@ -14,6 +14,9 @@ interface Resolved {
 /** `/q/:token` (officer app): a scanned plate or card QR. The app has already asked for the login;
  * staff with `profile.view_via_qr` go straight to the vehicle or owner profile; a citizen sees only
  * a neutral note; an unknown or revoked code says "not found" (R2.2, ADR-R-004). */
+// a plain link leaves this app, so it carries the deployment prefix itself
+const BASE_PREFIX = (import.meta.env.VITE_BASE_PATH ?? '').replace(/\/+$/, '')
+
 export default function QrLandingPage() {
   const { token = '' } = useParams<{ token: string }>()
   const { t } = useTranslation('profiles')
@@ -38,7 +41,7 @@ export default function QrLandingPage() {
     <div className="grid gap-3" data-testid="qr-landing">
       <PageHeader title={t(`qr.${key}.title`)} subtitle={t(`qr.${key}.body`)} />
       {key === 'citizen' ? (
-        <a className="font-semibold" href="/citizen/">
+        <a className="font-semibold" href={`${BASE_PREFIX}/citizen/`}>
           {t('qr.citizen.link')}
         </a>
       ) : null}

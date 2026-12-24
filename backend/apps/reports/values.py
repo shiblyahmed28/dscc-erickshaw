@@ -15,7 +15,8 @@ from apps.workflow.enums import STATE_INFO
 CODE_COLUMNS = frozenset(
     {
         "approval_status", "breakdown", "channel", "decision", "fee_code", "invoice_kind", "key",
-        "licence_kind", "licence_status", "model_status", "payee", "payer_type", "payment_status",
+        "licence_kind", "licence_status", "model_status",
+        "module", "payee", "payer_type", "payment_status",
         "place_kind", "reader_kind", "reader_status", "row_kind", "state", "status",
         "subject_type", "type",
     }
@@ -108,6 +109,15 @@ _WORDS: dict[str, tuple[str, str]] = {
     "VEHICLE_CHANGE": ("যানবাহন পরিবর্তন", "Vehicle change"),
     "WAIVED": ("মওকুফ", "Waived"),
     "WITHDRAWN": ("প্রত্যাহৃত", "Withdrawn"),
+    # the module column
+    "registration": ("নিবন্ধন", "Registration"),
+    "police_fitness": ("পুলিশ ফিটনেস", "Police fitness"),
+    "enforcement": ("ট্রাফিক আইন প্রয়োগ", "Traffic enforcement"),
+    "manufacturer": ("প্রস্তুতকারক", "Manufacturer"),
+    "driving": ("ড্রাইভিং লাইসেন্স", "Driving licence"),
+    "garage": ("গ্যারেজ ও চার্জিং", "Garage and charging"),
+    "licensing": ("লাইসেন্সিং", "Licensing"),
+    "finance": ("অর্থ", "Finance"),
     # the breakdown column of the revenue summary
     "channel": ("মাধ্যম", "Channel"),
     "fee": ("ফি", "Fee"),

@@ -87,6 +87,28 @@ def validate_scope(scope_type: str, scope_ids: Sequence[Any]) -> None:
         raise BusinessRuleError.from_code("SCOPE_INVALID")
 
 
+def assert_scope_within(actor: User, scope_type: str, scope_ids: Sequence[Any]) -> None:
+    """A role assignment made or changed by ``actor`` stays inside the zones or offices where
+    they hold ``user.manage`` themselves: nobody widens a scope, their own included."""
+    if is_system_owner(actor):
+        return
+    held = selectors.effective_access(actor).scopes_for("user.manage")
+    if selectors.ALL_SCOPE in held:
+        return
+    allowed = {i for scope in held if scope.type == scope_type for i in scope.ids}
+    if scope_type == ScopeType.ALL or not {str(i) for i in scope_ids} <= allowed:
+        raise BusinessRuleError.from_code("SCOPE_CEILING")
+
+
+def assert_may_touch_account(actor: User, user: User) -> None:
+    """A super administrator's password, set-password link and role assignment are handled only
+    by a super administrator: otherwise whoever manages the organisation could take the account."""
+    if actor.pk == user.pk or is_system_owner(actor):
+        return
+    if selectors.is_super_admin(user):
+        raise BusinessRuleError.from_code("SUPER_ADMIN_ACCOUNT")
+
+
 def validate_period(valid_from: date | None, valid_to: date | None) -> None:
     if valid_from and valid_to and valid_to < valid_from:
         raise BusinessRuleError.from_code("VALIDITY_INVALID")

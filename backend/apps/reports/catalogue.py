@@ -1227,7 +1227,7 @@ REPORTS: tuple[ReportSpec, ...] = (
             "The applications on their way: their stage, their deadline and the breaches."
         ),
         permissions=("report.operations", "page.applications"),
-        filters=COMMON_FILTERS,
+        filters=NOW_FILTERS,
         builder=report_pipeline_and_breaches,
         status_options=APPLICATION_STATES,
         columns=(
@@ -1297,7 +1297,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "page.manufacturer"),
         # a manufacturer's models are not placed in a ward, so the ward filter cannot narrow
         # this report and the filter bar does not offer it
-        filters=NOW_NO_WARD_FILTERS,
+        filters=("module", "status"),
         builder=report_manufacturer_licences,
         status_options=LICENCE_STATES,
         columns=(

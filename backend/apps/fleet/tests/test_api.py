@@ -9,6 +9,7 @@ from apps.fleet import services
 from apps.fleet.tests.factories import make_driver, make_garage, make_person, make_ward, make_zone
 from apps.geo.enums import GarageStatus
 from apps.iam.enums import ScopeType
+from apps.iam.models import UserRole
 
 pytestmark = pytest.mark.django_db
 F = "/api/v1/fleet/"
@@ -526,3 +527,23 @@ def test_garage_scoping_by_zone_and_ward(staff):
     assert len(api(admin).get(G + "garages/").json()) == 2
     assert len(api(zone_user).get(G + "garages/geojson/").json()["features"]) == 1
     assert services  # keep the import used
+
+
+def test_a_zone_officer_cannot_assign_another_zones_garage(staff, owner):
+    z1, z2 = make_zone("Z1", "ক", "KA"), make_zone("Z2", "খ", "KHA")
+    mine = make_garage(make_ward(1, z1), status=GarageStatus.APPROVED)
+    theirs = make_garage(make_ward(2, z2), status=GarageStatus.APPROVED)
+    boss = staff("page.vehicles", "vehicle.manage")
+    vid = (
+        api(boss)
+        .post(F + "vehicles/", vbody(owner, op_zone=str(z1.pk)), format="json")
+        .json()["id"]
+    )
+    officer = staff("page.vehicles", "vehicle.manage")
+    UserRole.objects.filter(user=officer).update(
+        scope_type=ScopeType.OP_ZONE, scope_ids=[str(z1.pk)]
+    )
+    url = f"{F}vehicles/{vid}/assign-garage/"
+    refused = api(officer).post(url, {"garage": str(theirs.pk)}, format="json")
+    assert refused.json()["code"] == "GARAGE_NOT_FOUND", refused.content
+    assert api(officer).post(url, {"garage": str(mine.pk)}, format="json").status_code == 200

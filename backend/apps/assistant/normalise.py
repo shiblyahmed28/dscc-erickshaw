@@ -130,8 +130,10 @@ def numbers_in(text: str) -> list[str]:
 
 def has_long_digit_run(text: str, length: int = 10) -> bool:
     """True when the text holds ``length`` or more digits in a row (a NID or a phone number),
-    also when the digits are separated by spaces or dashes."""
+    also when the digits are separated by spaces or dashes, or by commas or slashes between groups
+    of three or more (an amount such as 1,50,000 is not joined)."""
     flat = re.sub(r"(?<=\d)[\s\-.](?=\d)", "", to_ascii_digits(text or ""))
+    flat = re.sub(r"(?<=\d{3})[,/](?=\d{3})", "", flat)
     return re.search(rf"\d{{{length},}}", flat) is not None
 
 

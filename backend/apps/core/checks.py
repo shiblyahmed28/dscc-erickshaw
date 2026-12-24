@@ -49,6 +49,8 @@ def production_problems() -> list[tuple[str, str]]:
         found.append(("dscc.P006", "PAYMENT_MODE=mock is not allowed in production."))
     if settings.NID_VERIFY_PROVIDER == "mock" and not _env_true("NID_ALLOW_MOCK"):
         found.append(("dscc.P007", "NID_VERIFY_PROVIDER=mock is not allowed in production."))
+    if settings.DEMO_KEEP_PASSWORDS and not settings.ALLOW_DEMO_SEED:
+        found.append(("dscc.P008", "DEMO_KEEP_PASSWORDS is only for a demonstration install."))
     return found
 
 

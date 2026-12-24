@@ -139,6 +139,7 @@ def create_staff_user(
         role = c.active_role(item.role_id)
         c.check_can_grant(actor, role, organisation)
         c.validate_scope(item.scope_type, item.scope_ids)
+        c.assert_scope_within(actor, item.scope_type, item.scope_ids)
         c.validate_period(item.valid_from, item.valid_to)
         prepared.append((role, item))
     if password_mode not in (MODE_TEMPORARY, MODE_EMAIL_LINK):
@@ -353,6 +354,7 @@ def reset_password(
     """Temporary password (returned once) or an emailed set-password link."""
     _staff(user)
     c.assert_can_manage_user(actor, user)
+    c.assert_may_touch_account(actor, user)
     if not user.keycloak_sub:
         raise BusinessRuleError(
             "USER_NOT_LINKED",
@@ -382,6 +384,7 @@ def reset_password(
 def resend_setup(*, actor: User, user: User) -> None:
     _staff(user)
     c.assert_can_manage_user(actor, user)
+    c.assert_may_touch_account(actor, user)
     if not user.keycloak_sub:
         raise BusinessRuleError(
             "USER_NOT_LINKED",
@@ -423,6 +426,7 @@ def add_assignment(*, actor: User, user: User, item: AssignmentInput) -> UserRol
     role = c.active_role(item.role_id)
     c.check_can_grant(actor, role, user)
     c.validate_scope(item.scope_type, item.scope_ids)
+    c.assert_scope_within(actor, item.scope_type, item.scope_ids)
     c.validate_period(item.valid_from, item.valid_to)
     with transaction.atomic():
         assignment = _add_assignment(actor, user, role, item)
@@ -446,7 +450,9 @@ def update_assignment(*, actor: User, assignment: UserRole, changes: dict[str, A
     scope_ids = changes.get("scope_ids", assignment.scope_ids)
     valid_from = changes.get("valid_from", assignment.valid_from)
     valid_to = changes.get("valid_to", assignment.valid_to)
+    c.check_can_grant(actor, assignment.role, assignment.user)
     c.validate_scope(scope_type, scope_ids)
+    c.assert_scope_within(actor, scope_type, scope_ids)
     c.validate_period(valid_from, valid_to)
     with transaction.atomic():
         assignment = (
@@ -492,6 +498,7 @@ def remove_assignment(*, actor: User, assignment: UserRole) -> UserRole:
     """End an assignment (history is never deleted: its period is closed yesterday)."""
     c.assert_can_manage_user(actor, assignment.user)
     c.assert_may_handle_role(actor, assignment.role)
+    c.assert_may_touch_account(actor, assignment.user)
     yesterday = timezone.localdate() - timedelta(days=1)
     with transaction.atomic():
         assignment = (

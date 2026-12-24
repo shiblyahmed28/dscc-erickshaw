@@ -16,8 +16,8 @@ from apps.core.models import EventLog
 from apps.enforcement.enums import CaseStatus
 from apps.enforcement.models import EnfCase, EnfOffenceType
 from apps.iam import access
-from apps.iam.enums import ScopeType
-from apps.iam.models import Role, UserRole
+from apps.iam.enums import OrganisationKind, ScopeType
+from apps.iam.models import Permission, Role, RolePermission, UserRole, organisation_of_kind
 from apps.iam.testing import user_kwargs_for_role
 from apps.notify import audiences, catalogue
 from apps.police.models import PoliceDivision
@@ -50,6 +50,29 @@ def seeds(db, masters):
     call_command("seed_police", verbosity=0)
     call_command("seed_settings", verbosity=0)
     cache.invalidate()
+
+
+@pytest.fixture
+def rbac_role_with(django_user_model):
+    """A staff user whose only role is a custom one holding one permission."""
+
+    def make(code: str):
+        call_command("seed_permissions", verbosity=0)
+        n = next(_n)
+        user = django_user_model.objects.create_user(
+            f"one{n}@dscc.local",
+            "pw-12345-test",
+            user_type="STAFF",
+            organisation=organisation_of_kind(OrganisationKind.DSCC),
+        )
+        role = Role.objects.create(
+            code=f"one_page_{n}", name_bn="এক", name_en="One", organisation_kind="DSCC"
+        )
+        RolePermission.objects.create(role=role, permission=Permission.objects.get(code=code))
+        UserRole.objects.create(user=user, role=role)
+        return user
+
+    return make
 
 
 @pytest.fixture
@@ -623,3 +646,9 @@ def test_export_ready_event(actor):
     assert context is not None
     recipients = audiences.resolve("EVENT_REQUESTER", context)
     assert [recipient.user.pk for recipient in recipients if recipient.user] == [actor.pk]
+
+
+@pytest.mark.parametrize(("page", "status"), [("page.reports", 200), ("page.users", 403)])
+def test_saved_reports_belong_to_the_reports_page(rbac_role_with, page, status):
+    """A custom role with the Reports page alone can use the builder behind it."""
+    assert api(rbac_role_with(page)).get(f"{R}saved/").status_code == status

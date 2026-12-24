@@ -5,6 +5,7 @@ is nothing (never whether somebody else's record exists, hard rule 19)."""
 
 import re
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from django.utils import timezone, translation
@@ -15,7 +16,8 @@ from apps.reports.values import word
 
 from .reply import Reply
 
-APP_NO = re.compile(r"\b([A-Z]{2,6}-\d{4}-\d{6})\b")
+# not the tail of a longer number: DSCC-ER-2026-000001 is a registration, not an application
+APP_NO = re.compile(r"(?<![A-Z0-9-])([A-Z]{2,6}-\d{4}-\d{6})\b")
 
 
 def _t(lang: str, bn: str, en: str) -> str:
@@ -32,7 +34,7 @@ def _n(value: Any, lang: str) -> str:
 
 
 def _money(value: Any, lang: str) -> str:
-    text = f"{float(value):,.0f}"
+    text = f"{Decimal(str(value)):,.2f}".removesuffix(".00")
     return bn_digits(text) if lang == "bn" else text
 
 

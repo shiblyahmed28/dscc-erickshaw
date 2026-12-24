@@ -94,6 +94,8 @@ def create_role(
         raise BusinessRuleError.from_code("ROLE_KIND_MISMATCH")
     if not CODE_RE.match(code):
         raise BusinessRuleError.from_code("ROLE_CODE_INVALID")
+    if code in RETIRED_ROLES:
+        raise ConflictError.from_code("ROLE_RETIRED")
     if Role.objects.filter(code=code).exists():
         raise ConflictError.from_code("ROLE_CODE_EXISTS")
     codes = list(permission_codes or [])
@@ -169,6 +171,9 @@ def update_role(*, actor: User, role: Role, changes: dict[str, Any]) -> Role:
         if role.code in RETIRED_ROLES and changes.get("is_active") is True:
             # X10.1: the Reviewer was merged into the Officer; it never comes back
             raise ConflictError.from_code("ROLE_RETIRED")
+        if changes.get("is_active") is True and not role.is_active:
+            # switching a role on hands its rights back to every holder
+            c.assert_permission_ceiling(actor, role_permission_codes(role))
         before_access = selectors.effective_access(actor)
         before = _snapshot(role)
         for field, value in changes.items():

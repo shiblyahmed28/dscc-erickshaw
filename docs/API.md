@@ -1498,7 +1498,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | Path | Method | Access |
 | --- | --- | --- |
 | `/api/v1/reports/activity/` | GET | `page.dashboard` |
-| `/api/v1/reports/datasets/` | GET | `page.dashboard` |
+| `/api/v1/reports/datasets/` | GET | `page.reports` or `page.dashboard` |
 | `/api/v1/reports/drilldown/{kpi}/` | GET | `page.dashboard` |
 | `/api/v1/reports/exports/` | POST | `report.export` |
 | `/api/v1/reports/exports/{pk}/` | GET | `report.export` |
@@ -1518,13 +1518,13 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/reports/modules/{module}/` | GET | IsStaffUser |
 | `/api/v1/reports/pipeline/` | GET | `page.dashboard` |
 | `/api/v1/reports/questions/` | GET | `page.dashboard` |
-| `/api/v1/reports/saved/` | GET | `page.dashboard` |
-| `/api/v1/reports/saved/` | POST | `page.dashboard` |
-| `/api/v1/reports/saved/{pk}/` | GET | `page.dashboard` |
-| `/api/v1/reports/saved/{pk}/` | PATCH | `page.dashboard` |
-| `/api/v1/reports/saved/{pk}/` | DELETE | `page.dashboard` |
-| `/api/v1/reports/saved/{pk}/run/` | POST | `page.dashboard` |
-| `/api/v1/reports/saved/{pk}/share/` | POST | `page.dashboard` |
+| `/api/v1/reports/saved/` | GET | `page.reports` or `page.dashboard` |
+| `/api/v1/reports/saved/` | POST | `page.reports` or `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/` | GET | `page.reports` or `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/` | PATCH | `page.reports` or `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/` | DELETE | `page.reports` or `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/run/` | POST | `page.reports` or `page.dashboard` |
+| `/api/v1/reports/saved/{pk}/share/` | POST | `page.reports` or `page.dashboard` |
 | `/api/v1/reports/trends/` | GET | `page.dashboard` |
 | `/api/v1/reports/zone/{code}/` | GET | `page.zone_dashboard` |
 

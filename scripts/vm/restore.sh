@@ -37,5 +37,7 @@ minio="$(dc ps -a -q minio)"
 docker run --rm --volumes-from "$minio" -v "$SRC:/in:ro" postgres:16-alpine \
   sh -c 'find /data -mindepth 1 -delete && tar xzf /in/files.tar.gz -C /data'
 
-dc up -d
+# --build: after a rollback the checked-out code is older than the images, and the old images
+# would migrate the restored database forward again
+dc up -d --build
 echo "restore: done"

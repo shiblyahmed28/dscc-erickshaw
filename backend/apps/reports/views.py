@@ -57,6 +57,11 @@ def _filters(request: Request) -> filters.Filters:
         raise ValidationError({"detail": f"invalid {exc}"}) from exc
 
 
+#: the report builder: the Reports page (a custom role) or the dashboard (police and maker roles,
+#: which read their datasets without that page)
+BUILDER = ("page.reports", "page.dashboard")
+
+
 class CityStaffOnly(BasePermission):
     """The dashboard counts the whole city: a manufacturer's user never reads it, whatever a
     role of theirs grants (ADR-X85)."""
@@ -492,7 +497,7 @@ class DatasetList(APIView):
     """Metadata for the report builder's dataset and column whitelist."""
 
     permission_classes = [HasPermission]
-    permission_map = {"get": "page.dashboard"}
+    permission_map = {"get": BUILDER}
 
     @extend_schema(responses={200: DatasetSerializer(many=True)})
     def get(self, request: Request) -> Response:
@@ -503,7 +508,7 @@ class SavedDefinitionListCreate(APIView):
     """List the caller's saved report definitions or create one."""
 
     permission_classes = [HasPermission]
-    permission_map = {"get": "page.dashboard", "post": "page.dashboard"}
+    permission_map = {"get": BUILDER, "post": BUILDER}
 
     @extend_schema(
         request=ReportDefinitionInputSerializer,
@@ -551,9 +556,9 @@ class SavedDefinitionDetail(APIView):
 
     permission_classes = [HasPermission]
     permission_map = {
-        "get": "page.dashboard",
-        "patch": "page.dashboard",
-        "delete": "page.dashboard",
+        "get": BUILDER,
+        "patch": BUILDER,
+        "delete": BUILDER,
     }
 
     def _get(self, request: Request, pk: Any) -> ReportDefinition:
@@ -645,7 +650,7 @@ class SavedDefinitionRun(APIView):
 
     serializer_class = ReportRunSerializer
     permission_classes = [HasPermission]
-    permission_map = {"post": "page.dashboard"}
+    permission_map = {"post": BUILDER}
 
     @extend_schema(request=None, responses={200: ReportRunSerializer})
     def post(self, request: Request, pk: Any) -> Response:
@@ -682,7 +687,7 @@ class SavedDefinitionShare(APIView):
 
     serializer_class = ReportDefinitionSerializer
     permission_classes = [HasPermission]
-    permission_map = {"post": "page.dashboard"}
+    permission_map = {"post": BUILDER}
 
     @extend_schema(request=None, responses={200: ReportDefinitionSerializer})
     def post(self: Any, request: Request, pk: Any) -> Response:

@@ -9,6 +9,7 @@ from django.core.management import CommandError, call_command
 from django.utils import timezone
 
 from apps.core import health, settings_store
+from apps.core.demo_data.numbers import demo_mobile
 from apps.notify import preflight
 from apps.notify import sms as sms_service
 from apps.notify.enums import SmsStatus
@@ -139,3 +140,12 @@ def test_the_test_suite_can_never_reach_the_real_gateway(settings):
     """Whatever the developer's .env says, tests run on the mock and without the key."""
     assert settings.SMS_PROVIDER == "mock"
     assert settings.SMS_API_KEY == ""
+
+
+def test_a_development_install_never_texts_an_invented_demo_number(settings):
+    """Demo data seeded on a development build, then a real gateway: still no text to it."""
+    settings.SMS_PROVIDER = "sendmysms"
+    settings.SMS_ONLY_TO = ""
+    settings.ALLOW_DEMO_SEED = False
+    settings.DEBUG = True
+    assert not sms_service.allowed(demo_mobile(7))

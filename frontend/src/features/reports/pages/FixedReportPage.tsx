@@ -42,6 +42,9 @@ const DATE_COLUMNS = new Set([
   'filed_at',
   'sale_date',
   'licence_valid_to',
+  'sla_due_on',
+  'occurred_on',
+  'last_seen_at',
 ])
 
 /** The columns that hold a count — they are shown with the number format. */
@@ -107,6 +110,7 @@ const CODE_COLUMNS = new Set([
   'licence_kind',
   'licence_status',
   'model_status',
+  'module',
   'payee',
   'payer_type',
   'payment_status',

@@ -22,6 +22,8 @@ The existing site at `https://spectrumbd.net/` is not touched. Nothing new liste
 
 ## Read this first: this VM already runs a demo of this system
 
+> This section describes a first installation beside the 2026-11-28 demo. Since then this system has itself been installed from a zip in `/opt/dscc` (the note at the top). For that installation use `DEPLOY.md` "A new version", not these first-install steps.
+
 `NEW_DEPLOY.md` (2026-11-28) records an earlier public demo on this VM. This guide installs the new system **beside** it and leaves it as it is.
 
 | | Earlier demo (do not touch) | This installation |
@@ -189,7 +191,7 @@ In GitHub: the repository → Settings → Deploy keys → Add deploy key, paste
 GIT_SSH_COMMAND="ssh -i /root/.ssh/dscc_deploy" git clone git@github.com:shiblyahmed28/dscc-erickshaw.git /opt/dscc-erickshaw
 cd /opt/dscc-erickshaw
 git config core.sshCommand "ssh -i /root/.ssh/dscc_deploy"
-git checkout x10.6          # the release tag; `git tag` lists them
+git checkout <tag>          # the newest release tag: `git tag --sort=-creatordate | head`
 ```
 
 **You should see:** `HEAD is now at ...`. **If "Permission denied (publickey)":** the key is not added, or was added to another repository.
@@ -391,7 +393,11 @@ cd /opt/dscc-erickshaw
 scripts/vm/backup.sh
 git fetch --tags && git checkout <new tag>
 docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+# existing roles get the pages and actions added since the last version
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec backend python manage.py seed_roles --add-missing
 ```
+
+**An installation made from a zip** (no `.git` folder, such as `/opt/dscc`) cannot use `git`: follow `DEPLOY.md` "A new version" instead.
 
 Read `CHANGELOG.md` for new lines in `.env.prod.example`. **To go back:** `git checkout <old tag>`, restore the backup you just made (the database may have been changed by the new version), then `up -d --build`.
 

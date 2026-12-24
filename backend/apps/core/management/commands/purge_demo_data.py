@@ -34,6 +34,7 @@ from apps.fleet import models as fleet
 from apps.geo import models as geo
 from apps.iam import models as iam
 from apps.licensing import models as licensing
+from apps.manufacturing import models as manufacturing
 from apps.notify import models as notify
 from apps.ops import models as ops
 from apps.person import models as person
@@ -45,6 +46,7 @@ from apps.workflow import models as workflow
 # Emptied in one statement without CASCADE (people and files by DELETE): if a master ever
 # points at one of these, the command fails loudly instead of silently emptying the master.
 TRANSACTIONAL_MODELS = (
+    manufacturing.Speedometer,  # its certificate is an uploaded file (PROTECT)
     person.Person,
     person.OwnerProfile,
     person.DriverProfile,
@@ -196,7 +198,7 @@ class Command(BaseCommand):
         # Postgres refuses TRUNCATE on a table that a master points at (people: users, garages),
         # even with null links, so people and files go with DELETE, after everything that points
         # at them has been truncated. A master still pointing at them makes the DELETE fail loudly.
-        by_delete = (person.Person, fleet.Vehicle, core.File)
+        by_delete = (person.Person, fleet.Vehicle, manufacturing.Speedometer, core.File)
         tables = ", ".join(
             f'"{m._meta.db_table}"' for m in TRANSACTIONAL_MODELS if m not in by_delete
         )

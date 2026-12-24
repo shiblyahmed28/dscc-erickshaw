@@ -5,6 +5,18 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [Audit X10] 2026-12-24
+
+- **Fixed:** `purge_demo_data` failed on a demo database (speedometer certificates); a development install with a real SMS gateway could text the invented demo numbers; `DEMO_KEEP_PASSWORDS` on production now fails the deploy check (`dscc.P008`) unless `ALLOW_DEMO_SEED`; the vehicle page let a zone officer assign another zone's garage; the QR page's citizen link ignored the deployment prefix; the assistant read a registration number's tail as an application number, rounded amounts to whole taka and kept phone numbers written with `,` or `/`; `restore.sh` rebuilds, so a rollback is not migrated forward by the newer images.
+- **Deployment guides:** the manual zip command packed `admin_credentials.md`; upgrades now run `seed_roles --add-missing`; the Caddy recipe no longer loops; stale tag, port and URL rows corrected.
+
+## [X10.1 review fixes] 2026-12-24
+
+- **Security:** a role assignment now stays inside the scope where the actor holds `user.manage` (a zone-limited administrator could give themselves every zone; new code `SCOPE_CEILING`); `update_assignment` now runs the same grant check as adding; a super administrator's password, set-password link and role assignment are handled only by a super administrator (`SUPER_ADMIN_ACCOUNT`).
+- **Roles:** reactivating a role applies the permission ceiling; the retired code `verification_officer` cannot be taken again.
+- **Reports:** the report builder accepts the Reports page as well as the dashboard; the pipeline and manufacturer-licence reports no longer offer filters they ignore; module names and dates in report tables show in the screen's language.
+- **Low findings left:** deactivating a role does not check approval policies or open tasks (L2); `ROLE:verification_officer` notification rules were not migrated (L4); the API assigns `ALL` when no scope is sent, only the screen pre-fills the role's default (L5); the X10.1 zone test is weak across modules (L6); the own-profile page does not show zones (L7); dashboard-only roles can still use the builder API (kept: police and maker roles rely on it).
+
 ## [Backlog fixes 3] 2026-12-24
 
 Minor review findings that were still real defects, the weak tests (G7-1) and two missing browser checks.
@@ -803,7 +815,7 @@ _Committed with targeted tests only: the full `make ci` was stopped half way and
 ### Known gaps
 - Nothing has been run on the VM. Its facts (free ports, memory, whether outbound mail is still blocked) are unchecked. `officer-mobile` redirect under the prefix is unchecked.
 
- — demo data in its own container; the administrators always seeded
+## [X10.4] — 2026-12-09 — demo data in its own container; the administrators always seeded
 
 ### Added
 - `seed_demo` (`apps/core/demo_data/`): the demonstration data set built through the real services (`--scale`, `--reset` on a demo-only development database). Compose service `demo-seed` (profile `demo`, dev and prod), `make demo-seed`, `make up-demo`. The demo sheet `backups/demo-sheet.md` (git-ignored) lists logins, registration numbers, QR links, the sale codes of the free chassis and licence numbers; no passwords.

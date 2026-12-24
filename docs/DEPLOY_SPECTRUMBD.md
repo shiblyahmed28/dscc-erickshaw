@@ -65,8 +65,8 @@ unchanged, so a local `docker compose up` needs none of them.
 | 22 | Keycloak | the clients' web origins | `https://spectrumbd.net/erickshaw/citizen` and `https://spectrumbd.net/erickshaw/officer` |
 | 23 | Django | `KEYCLOAK_PUBLIC_URL` | `https://spectrumbd.net/erickshaw/auth` |
 | 24 | Django | the issuer the backend checks | `https://spectrumbd.net/erickshaw/auth/realms/dscc` |
-| 25 | the QR codes on the plates and in the PDFs | `OFFICER_BASE_URL` | `https://spectrumbd.net/erickshaw/officer` |
-| 26 | the QR codes on the plates and in the PDFs | `CITIZEN_BASE_URL` | `https://spectrumbd.net/erickshaw/citizen` |
+| 25 | the QR codes on the plates and in the PDFs | `OFFICER_BASE_URL` | leave empty: `configure.sh` builds it from the public address and appends `/officer/…` itself |
+| 26 | the QR codes on the plates and in the PDFs | `CITIZEN_BASE_URL` | leave empty, as 25 |
 | 27 | the e-mails | the public base URL | `https://spectrumbd.net/erickshaw` |
 | 28 | MinIO | the public URL | `https://spectrumbd.net/erickshaw/<bucket>` |
 

@@ -67,7 +67,8 @@ def only_to() -> tuple[set[str], list[str]]:
 def allowed(number: str) -> bool:
     """Whether this number may be texted. The mock reaches no phone, so it takes every number.
 
-    With a real gateway: a demonstration install never texts the invented demo numbers (X10.4),
+    With a real gateway: a demonstration or development install never texts the invented demo
+    numbers (X10.4),
     and while ``SMS_ONLY_TO`` is set only the numbers it lists are texted (X10.7). A list that
     holds no readable number allows nobody.
     """
@@ -75,7 +76,7 @@ def allowed(number: str) -> bool:
 
     if settings.SMS_PROVIDER == "mock":
         return True
-    if settings.ALLOW_DEMO_SEED and is_demo_mobile(number):
+    if (settings.ALLOW_DEMO_SEED or settings.DEBUG) and is_demo_mobile(number):
         return False
     numbers, unread = only_to()
     if not numbers and not unread:

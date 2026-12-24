@@ -78,6 +78,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "পরিসর সঠিক নয়: সব হলে কোনো আইডি দেওয়া যাবে না, অন্যথায় অন্তত একটি আইডি দিন।",
         "Invalid scope: give no ids for ALL, otherwise at least one id.",
     ),
+    "SCOPE_CEILING": (
+        "আপনার নিজের পরিসরের বাইরের অঞ্চল বা অফিস দেওয়া যাবে না।",
+        "You cannot give zones or offices outside your own scope.",
+    ),
+    "SUPER_ADMIN_ACCOUNT": (
+        "সুপার অ্যাডমিনের অ্যাকাউন্টে শুধু সুপার অ্যাডমিন পরিবর্তন করতে পারেন।",
+        "Only a super administrator can change a super administrator's account.",
+    ),
     "SETTING_UNKNOWN": ("এই সেটিং নেই।", "There is no such setting."),
     "SETTING_INVALID": (
         "সেটিংয়ের মান সঠিক নয় ({key})।",
