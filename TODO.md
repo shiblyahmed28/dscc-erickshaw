@@ -41,7 +41,8 @@ Fixed items are marked "Fixed 2026-12-24" where they are listed (CHANGELOG `[Bac
 - **Code, still open (older wording):** the low findings of the X12, X13, X10.3, X3, XR-2 and X5 reviews; weak tests (G7-1); browser specs still missing (including for the screens built on 2026-12-24); Latin digits in server-written texts; the police place box's blank first entry; a sample area list for a fresh install.
 - **Manual tests left (the human):** waive an open or overdue renewal year from a vehicle's Dues; see a licence in "waiting to issue" on My approvals.
 - **Browser walk (2026-12-24, commit `b38fa59`):** every menu page opened as each staff and police role, `manufacturer_admin` and `committee_chair` (one fault, the auditor's chassis-review link, fixed); Blue Book, invoice and certificate rendered and checked (two language faults, fixed); no password in the audit log after creating a user.
-  - [ ] Not done: the two tests above (Chrome disconnected); `committee_member` and `manufacturer_user` menus; the backend suite on one worker (about 6 h; parallel passes).
+  - [x] The two tests above and the `committee_member` and `manufacturer_user` menus (2026-12-24; found and fixed the stale vehicle page after a waiver).
+  - [ ] Not done: the backend suite on one worker (about 6 h; parallel passes).
   - [ ] Only the human can do: QR scan with a phone, the home page's read-aloud button, a printout on paper.
   - [ ] Dev database only: the `auditor` role holds `appearance.manage`, which the default does not give; remove it on the Roles page.
 - **Browser suite:** it assumes the classic look is the site default unless `E2E_STYLE` is set; with another default run it as `make e2e-style STYLE=classic FULL=1`.

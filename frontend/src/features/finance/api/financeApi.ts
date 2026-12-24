@@ -86,7 +86,7 @@ export function useInvoiceNidSearch() {
 function refresh(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ['finance'] })
   void qc.invalidateQueries({ queryKey: ['fitness'] })
-  void qc.invalidateQueries({ queryKey: ['profiles'] })
+  void qc.invalidateQueries({ queryKey: ['fleet', 'profile'] })
   void qc.invalidateQueries({ queryKey: ['citizen'] })
 }
 

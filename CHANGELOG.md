@@ -5,6 +5,11 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [Manual-test walk, part 2] 2026-12-24
+
+- **Fixed:** after a renewal year was waived (or a payment or chassis action), the vehicle profile kept showing the old state until reloaded: the refresh named a query that does not exist.
+- **Checked in the browser:** waiving a renewal year; "waiting to issue" on My approvals; the `committee_member` and `manufacturer_user` menus.
+
 ## [Manual-test walk] 2026-12-24
 
 - **Fixed:** the auditor saw a "chassis review" menu link to a page that refused them; the link now shows only with `chassis.verify` or `chassis.approve`. The fitness certificate printed "2 seats" in a Bangla document, and the invoice printed the quantity in Latin digits.

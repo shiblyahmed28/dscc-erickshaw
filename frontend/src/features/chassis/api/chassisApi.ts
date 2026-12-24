@@ -157,7 +157,7 @@ export function useReplaceBattery(vehicleId: string) {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['fleet', 'vehicle', vehicleId] })
-      void qc.invalidateQueries({ queryKey: ['profiles'] })
+      void qc.invalidateQueries({ queryKey: ['fleet', 'profile'] })
     },
   })
 }
