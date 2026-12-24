@@ -10,20 +10,20 @@ Rewritten 2026-12-24. Earlier detail (completed sub-phases, session log, decisio
 | Last work | 2026-12-24: gap fixes, X10 closed and audited, browser walk by role, document cleanup |
 | Next | **X11** final review (the human switches to Opus) |
 | Git | one branch, `master`; recent commits and the `phase-X10` tags are **not pushed** |
-| `make ci` | green on `dd13ef0`: backend 5248 passed, 31 skipped, coverage 93.96 %; frontend 168 files; build |
-| Browser suite | full classic run on `dd13ef0` (2026-12-24): 112 passed, 1 skipped, 0 failed |
+| `make ci` | code of `dae8271`: every stage passed, not in one run (backend 5249 passed, 31 skipped, 94 %; frontend 1160 and build in a rerun after timeouts) |
+| Browser suite | full classic run on the code of `dae8271` (2026-12-24): 115 passed, 1 skipped, 0 failed |
 | Demo server | `https://spectrumbd.net/erickshaw/` runs an older commit |
-| Left out | live SMS checks, X15, the rest of the mobile app |
+| Left out | live SMS checks, X15, the rest of the mobile app, RD1 and RD2 |
 
 ## Next to-do (top 3, from TODO.md)
 
 1. X11 final review.
-2. The human: build or drop RD1/RD2; the garage-zone rule; deploy and push.
+2. The human: the X11 decisions (`docs/reports/final-review.md`); deploy and push.
 3. Backend suite on one worker.
 
 ## In progress
 
-Nothing.
+**X11:** F0 (inventory) done 2026-12-24; F1–F6 not started. Resume from `docs/reports/final-review.md`.
 
 ## Temporary setting to change later
 
@@ -49,7 +49,7 @@ Nothing.
 | X13 Smart plates and chassis chips (5; X13.1 and X13.2 ★) | **5/5 done, audited** — closed 2026-12-13, tags `phase-X13`, `phase-X13-audited`; built with the simulator, no real chip tested | `docs/prompts/X13-secure-plates-and-chassis-chips.md` |
 | X10.8 (optional) | **done 2026-12-13** — homepage redesign and Homepage management (ADR-X119) | `docs/prompts/X10.8-homepage-redesign.md` |
 | X15 Local AI for officers (optional, 3; X15.2 ★) | **not started** — needs X14 | `docs/prompts/X15-local-ai-officer-assistant.md` |
-| X11 Final review (optional, F0–F6) | **not started** — last of all, after the mobile app | `docs/prompts/X11-final-review.md` |
+| X11 Final review (optional, F0–F6) | **in progress** — F0 done | `docs/prompts/X11-final-review.md` |
 | **Mobile app (Phase M, citizens and officers)** | **in progress (7/17 built: M0.1–M1.3 audited, M2.1 built, not closed)** — M0–M7; built with Claude Code only; own memory in `mobileapp/STATUS.md` and `mobileapp/TODO.md`; on `master`, one session at a time, taking turns with the web track | `/m-audit M<n>` per phase; order in `docs/prompts/NEXT_ORDER.md` |
 
 Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`…`phase-3`, `phase-R2`…`phase-R5`, `phase-W1`…`phase-W7(-audited)`, `phase-W8-audited`, `pre-X`.

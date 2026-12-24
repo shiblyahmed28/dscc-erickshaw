@@ -3,18 +3,17 @@
 Rewritten 2026-12-24. Everything finished, with its notes, gaps, bugs and manual-test steps, is in [`docs/archive/TODO-until-2026-12-24.md`](docs/archive/TODO-until-2026-12-24.md) (older still: [`TODO-before-X.md`](docs/archive/TODO-before-X.md)).
 Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
-**Current sub-phase:** none. Next: **X11** final review (Opus).
+**Current sub-phase:** **X11** final review (Opus), F0 done.
 
-**Left out by the human (2026-12-24):** live SMS checks (X10.7), X15 (local AI assistant), the rest of the mobile app.
+**Left out by the human (2026-12-24):** live SMS checks (X10.7), X15 (local AI assistant), the rest of the mobile app, RD1 and RD2 (ride server pages and ride app).
 
 ## 1. Next
 
-- [ ] **X11** final review, blocks F0–F6 (`docs/prompts/X11-final-review.md`; F0 first asks the human its decisions).
+- [~] **X11** final review, blocks F0–F6 (`docs/prompts/X11-final-review.md`). F0 done: the inventory and its state are in [`docs/reports/final-review.md`](docs/reports/final-review.md).
 - [ ] Backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h): order-independence is not proven; parallel runs pass.
 
 ## 2. Needs the human
 
-- [ ] **Scope:** build or drop **RD1.1–RD1.5** (ride server and officer pages) and **RD2** (ride app). Neither is built (`docs/prompts/NEXT_ORDER.md`).
 - [ ] **Rule:** the vehicle page can link a garage of another zone without moving the operating zone (Rule 9(2)): refuse it (recommended), or move the zone.
 - [ ] Deploy `master` to the VM (`DEPLOY.md`); then on the server: `make migrate`, `seed_roles --add-missing`, `seed_templates`, `seed_settings`, `manage.py remake_pdfs`; run the X12–X17 manual tests there.
 - [ ] Push `master` and the tags (nothing has been pushed since the gap work).
@@ -39,7 +38,6 @@ None of these blocks the checks. Items from earlier audits were **not all re-che
 - [~] Profiles: inspection history is a stub; the police dashboard shows no violation or accident list.
 - [~] Garage: occupancy and photos are not shown everywhere; possible capacity race on concurrent assignment.
 - [ ] No screen for a driver change that adds a new person as driver; the driver card QR does not follow the driver's current vehicle; `declared_regs_other_cc` has no screen.
-- [ ] The officer's applicant block shows no mobile for a driving application.
 - [ ] Set-password link is not re-sent after the delivery task gives up; SMS and push texts of older events are copies of the in-app text.
 - [ ] X10 audit lows: chassis claim token expiry; same-day garage link loses its dates; hub counts can go stale; `REJECT_MIN_CHARS` and the sale-code length are constants; mobile default ports; `smoke-p0.1.sh`; demo re-seed and resume gaps.
 - [ ] Low findings of the X10.3, X12, X13, X3, X5 and XR-2 reviews (design choices and small features).
@@ -75,4 +73,4 @@ None of these blocks the checks. Items from earlier audits were **not all re-che
 - [x] X9.1 · [x] X9.3 · [x] X9.4 · [x] X9.2
 - [x] X10.1 · [x] X10.2 · [x] X10.3 · [x] X10.4 · [x] X10.5 · [x] X10.6 · [~] X10.7 (live checks left out) · [x] X10.8
 - [x] X12.1–X12.7 · [x] X13.1–X13.5 · [x] X14 · [x] X16 · [x] X17 · [x] X18
-- Left out: X15.1–X15.3, mobile M2.1–M6.1 (its own list: `mobileapp/TODO.md`)
+- Left out: X15.1–X15.3, RD1.1–RD1.5, RD2, mobile M2.1–M6.1 (its own list: `mobileapp/TODO.md`)
