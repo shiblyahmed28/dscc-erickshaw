@@ -1,6 +1,6 @@
 # TODO.md — build tracker
 
-Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](docs/WORKPLAN.md).
+Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (say why). Detail, dependencies and "done when" checks for every sub-phase are in [`docs/WORKPLAN.md`](../WORKPLAN.md).
 
 **Snapshot 2026-11-25 (git tag `snapshot-2026-11-24-1st-demonstration`, commit "1st Demonstration 24 November"):** state shown at the 1st demonstration. Read-only system inventory is in `docs/reports/SYSTEM_INVENTORY.md` (28/41 sub-phases; `make ci` stops at missing `pre-commit`; e2e 23 passed / 14 failed; open bug: `GAR` number sequence missing → HTTP 500 on counter submit; `geo_area` has 0 rows).
 

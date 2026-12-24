@@ -5,6 +5,11 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [Document cleanup] 2026-12-24
+
+- `TODO.md` and `STATUS.md` rewritten short; the full old copies are in `docs/archive/`.
+- Removed obsolete files (in git history): the eight `README_*` / `REVISION_PACK_README.md` unzip notes, the stale `FILE-INDEX.md` tree dump, and the root `REVISION_W.md` (identical to `docs/REVISION_W.md`).
+
 ## [Manual-test walk, part 2] 2026-12-24
 
 - **Fixed:** after a renewal year was waived (or a payment or chassis action), the vehicle profile kept showing the old state until reloaded: the refresh named a query that does not exist.
