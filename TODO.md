@@ -43,6 +43,8 @@ Fixed items are marked "Fixed 2026-12-24" where they are listed (CHANGELOG `[Bac
 - **Browser suite:** it assumes the classic look is the site default unless `E2E_STYLE` is set; with another default run it as `make e2e-style STYLE=classic FULL=1`.
 - **Needs DSCC, a provider, a server or hardware:** see "Open questions for DSCC" and "Waiting for a decision, data or a server".
 
+**Scope decisions (the human, 2026-12-24):** the live SMS checks (X10.7) are **skipped entirely** (not owed any more), **X15** (local AI assistant) is **skipped**, and the rest of the **mobile app is left out**. `admin_credentials.md` was removed from the server by the human.
+
 ## Remove or switch off before go-live
 
 - [ ] **TEMPORARY, change before go-live (ADR-X93, the human, 2026-12-08):** the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`) is **ON in the dev database**, for full end-to-end demonstrations in one sitting.

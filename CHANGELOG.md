@@ -5,6 +5,13 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [Manual-test walk] 2026-12-24
+
+- **Fixed:** the auditor saw a "chassis review" menu link to a page that refused them; the link now shows only with `chassis.verify` or `chassis.approve`. The fitness certificate printed "2 seats" in a Bangla document, and the invoice printed the quantity in Latin digits.
+- **Checked:** every menu page opened in the browser as each staff and police role, `manufacturer_admin` and `committee_chair`; Blue Book, invoice and certificate rendered and looked at.
+- **Checks:** `make ci` passed up to and including the backend tests (5248 passed, 31 skipped, 93.93 %); two frontend tests timed out under heavy machine load, and `make test-fe-ci build-fe` then passed (167 files).
+- **Gaps:** `committee_member` and `manufacturer_user` menus not walked (subsets of the two above). The one-worker backend run was stopped at 10 % (about six hours); parallel runs pass.
+
 ## [Audit X10] 2026-12-24
 
 - **Fixed:** `purge_demo_data` failed on a demo database (speedometer certificates); a development install with a real SMS gateway could text the invented demo numbers; `DEMO_KEEP_PASSWORDS` on production now fails the deploy check (`dscc.P008`) unless `ALLOW_DEMO_SEED`; the vehicle page let a zone officer assign another zone's garage; the QR page's citizen link ignored the deployment prefix; the assistant read a registration number's tail as an application number, rounded amounts to whole taka and kept phone numbers written with `,` or `/`; `restore.sh` rebuilds, so a rollback is not migrated forward by the newer images.

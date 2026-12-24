@@ -7,6 +7,7 @@ import segno
 
 from apps.compliance.documents import date_bn, date_en
 from apps.core import links, pdf, pii
+from apps.core.i18n import bn_digits
 from apps.core.models import File
 
 from . import tax
@@ -102,7 +103,7 @@ def render_invoice(invoice: Invoice, *, actor: Any) -> File:
             {
                 "bn": line.description_bn,
                 "en": line.description_en,
-                "qty": line.quantity,
+                "qty": bn_digits(line.quantity),
                 "unit_bn": money_bn(line.unit_amount),
                 "unit_en": money_en(line.unit_amount),
                 "total_bn": money_bn(line.base_amount),

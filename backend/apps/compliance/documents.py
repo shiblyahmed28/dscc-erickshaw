@@ -9,6 +9,7 @@ from typing import Any
 from django.utils import timezone
 
 from apps.core import pdf, storage
+from apps.core.i18n import bn_digits
 from apps.core.models import File
 
 from . import serials
@@ -88,7 +89,7 @@ def vehicle_description(inspection: Inspection) -> str:
     v = inspection.vehicle
     parts = [
         v.model.model_name if v.model else v.manufacturer_name_text,
-        f"{v.passenger_capacity} seats",
+        f"{bn_digits(v.passenger_capacity)} আসন",
     ]
     return " · ".join(p for p in parts if p)
 

@@ -4,6 +4,8 @@
 
 ## Progress at a glance (rows below dated 2026-12-10; newer position here)
 
+**2026-12-24, scope decisions (the human):** X10.7's live SMS checks skipped entirely; X15 skipped; the rest of the mobile app left out. Older lines below that call them pending are history.
+
 **2026-12-24 (later):** Phase X10 closed and audited (tags `phase-X10`, `phase-X10-audited`, local, not pushed; X10.7's 8 live SMS checks still owed; not deployed). Next: unfinished tests and manual tests, browser walk, then X11 (the human will use Opus).
 
 **2026-12-24:** web Revision X 38/38; X12, X13, X14, X16, X17, X18 and X10.8 done; X10 6/7 (live SMS checks deferred). Backlog pass: a first batch of `TODO.md` gaps fixed (CHANGELOG `[Backlog fixes]`); many low items stay open (TODO.md, "Open after the backlog pass"). Next: VM deploy and manual tests, then `/subphase RD1.1`.

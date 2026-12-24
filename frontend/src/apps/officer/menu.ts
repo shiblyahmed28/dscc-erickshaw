@@ -110,6 +110,8 @@ export interface MenuItem {
   icon: LucideIcon
   /** Permission code, or several of which any one is enough (docs/RBAC.md). */
   permission: string | string[]
+  /** One of these is needed as well: the page only acts, so reading it is not enough. */
+  alsoAny?: string[]
   /** Sub-phase in which the real page arrives (shown on the placeholder). */
   phase: string
   /** True once the real page exists (no placeholder route is generated). */
@@ -349,6 +351,7 @@ const GROUPS: GroupDefinition[] = [
         path: '/chassis-review',
         icon: ClipboardCheck,
         permission: 'page.chassis_review',
+        alsoAny: ['chassis.verify', 'chassis.approve'],
         phase: 'W4.2',
         ready: true,
       },

@@ -4,6 +4,7 @@ versions and the five Schedule IV items on Form-4."""
 
 from datetime import date
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -486,3 +487,13 @@ def test_an_empty_optional_field_is_not_a_mismatch():
     got = inspection_context.comparison(vehicle)  # type: ignore[arg-type]  # stand-in rows
     assert got["mismatches"] == []
     assert next(r for r in got["rows"] if r["key"] == "controller_no")["match"] is None
+
+
+def test_the_certificate_describes_the_seats_in_bangla():
+    from types import SimpleNamespace
+
+    from apps.compliance.documents import vehicle_description
+
+    vehicle = SimpleNamespace(model=None, manufacturer_name_text="মেঘনা", passenger_capacity=2)
+    inspection: Any = SimpleNamespace(vehicle=vehicle)
+    assert vehicle_description(inspection) == "মেঘনা · ২ আসন"

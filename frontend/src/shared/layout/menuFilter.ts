@@ -9,6 +9,7 @@ export function itemVisible(
 ): boolean {
   return (
     [item.permission].flat().some(has) &&
+    (!item.alsoAny || item.alsoAny.some(has)) &&
     (!item.organisationKind || superAdmin || item.organisationKind === organisationKind) &&
     (!item.hiddenFor || superAdmin || item.hiddenFor !== organisationKind)
   )

@@ -3,9 +3,11 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { OFFICER_MENU } from '@/apps/officer/menu'
 import { routes } from '@/apps/officer/routes'
 import { createQueryClient } from '@/shared/api/queryClient'
 import i18n from '@/shared/i18n'
+import { itemVisible } from '@/shared/layout/menuFilter'
 import { ThemeProvider } from '@/shared/theme/ThemeProvider'
 
 // X10.1: what each role sees in the menu, where it lands, and that a direct link to a page it may
@@ -165,4 +167,11 @@ describe('RBAC in the officer portal (X10.1)', () => {
     renderAt('/')
     expect(await screen.findByText('403')).toBeInTheDocument()
   })
+})
+
+it('hides the chassis review queue from someone who may only read chassis', () => {
+  const item = OFFICER_MENU.flatMap((g) => g.items).find((i) => i.key === 'chassisReview')!
+  const holds = (codes: string[]) => (code: string) => codes.includes(code)
+  expect(itemVisible(item, holds(['page.chassis_review', 'chassis.view']))).toBe(false)
+  expect(itemVisible(item, holds(['page.chassis_review', 'chassis.approve']))).toBe(true)
 })
