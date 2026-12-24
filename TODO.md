@@ -424,13 +424,19 @@ Order: X10.1 → X10.2 → X10.3 → X10.4 → X10.5 → X10.6 → X10.7. Rows f
   - **Gaps:** (1) numbers inside running text (age 18, five per NID, 60 % pass mark, retake after 7 days, validity) are editor-owned words, not placeholders read from the rules tables — follow-up: `{rule:CODE}` placeholders; (2) the home hero's quick buttons and the "three steps" block are plain editable blocks, with no check that their links exist; (3) an unknown `/pages/x.html` now redirects to `#/p/x` and shows the in-page "not found" (HTTP 200, no longer 404); (4) the sign-in page and the status form words are in `content/bn.json` / `en.json`, not editable in the screen; (5) the notice list in the editor shows the English title only; (6) media orphans: the first dev seed left 3 `core_file` rows from a truncated run (dev only); (7) the independent look "on a phone" by the human is still to do.
   - **Bugs:** found and fixed — `safe_href("//host")` was accepted; the slug check lowercased before testing; restore did not re-attach notice PDFs or the logo and hero (UUID against string key); the public reads shared the 60/min anonymous limit (a page view makes ~15 calls: now `API_RATE_HOMEPAGE`, 600/min); the browser kept the public JSON for 30 s (now revalidates); `screens.js` was not loaded. Open: none known.
   - **Manual tests (the human):** open the home page on a phone (360 px) in Bangla and English; the "শুনুন" button reads a service page aloud; edit a notice, Preview, Publish, reload the public page; restore version 1; try the status check with a real application number and its mobile (result pending); the three looks (`?ui=nothi`, `?ui=poth`).
+- **Left after the X10 audit (2026-12-24; details in `docs/reports/audit-phase-X10.md`):**
+  - [ ] **Decide (the human):** the vehicle page can link a garage of another zone without moving the operating zone (Rule 9(2)): refuse it, or move the zone.
+  - [ ] **Check on the VM (the human):** `admin_credentials.md` was in the old manual zip command; remove it from `/opt/dscc` if it is there.
+  - [ ] Browser tests: pay every stage from the application screen; join manufacturer → sale code → citizen registration; fresh-seed setup by hand.
+  - [ ] Low code items: review L2, L4–L7; chassis claim token expiry; same-day garage link loses its dates; hub counts can go stale; `REJECT_MIN_CHARS` and the sale-code length are constants; mobile default ports; `smoke-p0.1.sh`; demo re-seed and resume gaps.
+  - [ ] Guide items: boot unit path, full nginx block, `dscc` user, mobile checks, missing `.env.prod.example` variables, tag-key volume, `package.sh` keeps `dist/`, two sections 20.
 - [ ] **X11** (optional) Final review of every phase, blocks F0–F6 (Sonnet; **Opus for F2**) — `docs/prompts/X11-final-review.md`. Run last of all (it now also covers X12–X15); block F6 includes the mobile app.
 - **Phase X10 exit check:** `docs/prompts/X_PLAYBOOK.md` Part D; tag `phase-X10`, then `/audit-phase X10`.
 - **Deferred (the human, 2026-12-11):** when the SMS provider works again, run the 8 live checks (`docs/SMS_TEST_CHECKLIST.md`), tick X10.7, then close X10. X14 and later go ahead meanwhile.
 - **Close X10 (after X10.7; X10.8 and X11 stay open and optional):**
-  - [ ] independent ★ review of X10.1 in a fresh session (`phase-reviewer`, `Refs: X10.1`)
-  - [ ] `/phase-done X10`
-  - [ ] `/audit-phase X10`
+  - [x] independent ★ review of X10.1 (2026-12-24, `phase-reviewer`; findings fixed in `e706224`)
+  - [x] `/phase-done X10` (2026-12-24, with X10.7's live SMS checks still owed, the human's decision; tag `phase-X10`)
+  - [x] `/audit-phase X10` (2026-12-24, `docs/reports/audit-phase-X10.md`; tag `phase-X10-audited`)
   - [ ] deploy current `master` to the VM (`DEPLOY.md`). **To decide first:** this publishes the X10.5 chat before X14 limits it; recommended: deploy after X14.
 - **Housekeeping before X10.1 — DONE 2026-12-08 (one Sonnet session, no code, Refs: X10); original list:** (1) merge the rows of both `*_PLAYBOOK_ADDITIONS.md` files into `X_PLAYBOOK.md` Part C and D, then delete them; (2) make `/subphase`, `/where`, `/phase-done`, `/audit-phase` read `X10.1` as X10.1 and never as X1.0 / X1 (today `.claude/commands/subphase.md` line 14 maps `X10` to X1.0); (3) settle the items under "Pack clean-up" below; (4) add the X10/X11 rows to `docs/REVISION_X.md` §11; (5) `/handoff`.
 

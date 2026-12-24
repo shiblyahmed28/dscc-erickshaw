@@ -4,6 +4,8 @@
 
 ## Progress at a glance (rows below dated 2026-12-10; newer position here)
 
+**2026-12-24 (later):** Phase X10 closed and audited (tags `phase-X10`, `phase-X10-audited`, local, not pushed; X10.7's 8 live SMS checks still owed; not deployed). Next: unfinished tests and manual tests, browser walk, then X11 (the human will use Opus).
+
 **2026-12-24:** web Revision X 38/38; X12, X13, X14, X16, X17, X18 and X10.8 done; X10 6/7 (live SMS checks deferred). Backlog pass: a first batch of `TODO.md` gaps fixed (CHANGELOG `[Backlog fixes]`); many low items stay open (TODO.md, "Open after the backlog pass"). Next: VM deploy and manual tests, then `/subphase RD1.1`.
 
 | Part | Done | Left | Where it runs |
@@ -48,7 +50,7 @@ Two tracks take turns on `master`, never both at once.
 - **X18 T8 (2026-12-22):** T8: 28 endpoints under 200 ms at p95 on 80,000 applications and 200,000 invoices, backup and restore drill identical, production settings check, and the human's three decisions built (first manufacturer administrator by e-mail link, citizen status filter, delete-on-rollback for tag files). Decisions of the human built in T7: partial collection (G-004), the 30-day clock restart, reports on `legal_due_on`, the CSP as a master setting (default report only, G-009), Bangla SMS setting (off by default). G-008 and G-010 run. Open: G-011 (WebKit signed in needs HTTPS), G-013 (load run with a real tool), G-014 (production check on the VM), the CSP log to read before ENFORCE.
 
 - 1. **Optional:** X15.1…X15.3 (local AI officer assistant), or the mobile app (`/m-where`); X10.8 (homepage) is done. (`/audit-phase X12`, `X13` and `X14` done 2026-12-13.)
-- 2. **Later, when the SMS provider works:** the 8 X10.7 live checks, then close X10 (independent ★ review of X10.1, `/phase-done X10`, `/audit-phase X10`, deploy to the VM).
+- 2. **Later, when the SMS provider works:** the 8 X10.7 live checks (X10 itself was closed and audited on 2026-12-24). Deploying to the VM is still to do.
 - 3. **Hardware (the human):** chips, UHF readers with TAM1, the key ceremony, the hardware acceptance test (`docs/HARDWARE.md` §10).
 
 **The human's pending manual tests** (not blocking): X10.1, X10.2, X10.4 (`make up-demo`), X10.5 and its follow-up (CHANGELOG), the X10.6 tests on the VM, the X10.3 workflows 1, 6, 8, 9, and the older H1 and X8.2 tests (TODO.md).

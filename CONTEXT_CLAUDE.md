@@ -120,6 +120,13 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-24 — account unknown — X10 closed and audited; gaps fixed
+
+- **Done:** gap fixes (`257f087`); X10.1 review and X10 audit findings (`e706224`); tags `phase-X10`, `phase-X10-audited` (local, **not pushed**). Report `docs/reports/audit-phase-X10.md`.
+- **Checks:** `make ci` green at `e706224` (5247 / 1158); full classic e2e 111 passed, 2 test faults fixed in `31458cf` and passed on their own.
+- **Owed:** X10.7's 8 live SMS checks; VM deploy; the garage-zone rule decision; check `admin_credentials.md` on the VM.
+- **Next (the human's order):** unfinished tests and manual tests, browser walk of all workflows with role accounts, then X11 with Opus, then update all documents.
+
 ### 2026-12-24 — account unknown — backlog fixes 2
 - Done: six decisions (ADR-X120), gap batch (CHANGELOG `[Backlog fixes 2]`), browser run (104 + 9 rerun after fixes), Chrome checks. Not pushed.
 - Watch: the dev database's default look is "Path"; run browser tests with `make e2e-style STYLE=classic FULL=1` or set classic. After pulling role changes run `seed_roles --add-missing` on dev.
