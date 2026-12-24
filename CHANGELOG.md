@@ -5,6 +5,13 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [Backlog fixes 3] 2026-12-24
+
+Minor review findings that were still real defects, the weak tests (G7-1) and two missing browser checks.
+- **Fixed:** staff could attach another person's file to a licence application by its id; driving exam bookings and scores were scoped by the widest exam permission held, not the one for the write; the Blue Book's "open fines" ignored VAT and part payments; a later accident step without a note erased the earlier note; a garage capacity of 0 was accepted; five reports of the current state offered a period they ignored; the officer's applicant block had no mobile when the profile had none (the form's number is used); Latin digits in booking times and date labels; an unlabelled blank in the police place box; the signed-out bell called the server; the two port settings' help said they were used.
+- **Tests:** hollow garage, enforcement and accident tests now check product behaviour; new tests for the attach, capacity, accident-note and open-fines fixes; browser checks for "waiting to issue" and the driving pre-fill.
+- **Left as design choices (not defects):** shared drafts between checklist fillers; `PAYMENT_ALLOW_MOCK` / `SMS_ALLOW_MOCK` for demo installs; suspension reason shown to the citizen; no applicant-against-member conflict check; refunds of application fees on withdrawal. **Not built (features):** zone-limited officers and licence applications (the human, 2026-12-24: later), a citizen Renew screen, map and ward pickers, report grouping and paging items.
+
 ## [Backlog fixes 2] 2026-12-24
 
 Six decisions taken (ADR-X120) and the next batch of `TODO.md` gaps.

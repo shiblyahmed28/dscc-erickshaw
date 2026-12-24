@@ -446,6 +446,11 @@ test('manufacturer: apply, committee, visit and test, fee, issue; the company lo
   // ---- the licence fee, then the issuer
   await payOpen()
   expect((await mine()).state).toBe('AWAITING_ISSUE')
+  // issuing is not an approval task: "My approvals" lists what waits for it, with a way in
+  await page.goto('/officer/approvals')
+  await expect(page.locator(`a[href$="/licence-applications/${appId}"]`).first()).toBeVisible({
+    timeout: 30_000,
+  })
   await page.goto(`/officer/licence-applications/${appId}`)
   await page.getByRole('button', { name: 'লাইসেন্স ইস্যু করুন' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'নিশ্চিত করুন' }).click()

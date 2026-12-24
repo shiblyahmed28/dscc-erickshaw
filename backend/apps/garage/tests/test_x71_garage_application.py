@@ -11,10 +11,12 @@ import pytest
 from django.core.management import call_command
 
 from apps.core import settings_services as setting
+from apps.core.enums import FilePurpose
 from apps.core.exceptions import BusinessRuleError
+from apps.core.models import File
 from apps.finance import invoices
 from apps.person.tests.factories import make_person
-from apps.workflow import approvals, licence_apps
+from apps.workflow import approvals, licence_apps, required_documents
 from apps.workflow.enums import ApplicationState, ApplicationType, Channel, TaskStatus
 from apps.workflow.models import ApprovalTask
 
@@ -415,6 +417,37 @@ def test_the_capacity_may_not_be_negative(officer, applicant):
             actor=officer, application=app, sections={"garage": garage_section(capacity=-1)}
         )
     assert caught.value.code == "GAR_FORM_INVALID"
+
+
+def test_a_capacity_of_zero_is_refused(officer, applicant):
+    """Zero would read as "no limit" wherever the capacity is checked."""
+    app = started(officer, applicant)
+    with pytest.raises(BusinessRuleError) as caught:
+        licence_apps.save_form(
+            actor=officer, application=app, sections={"garage": garage_section(capacity=0)}
+        )
+    assert caught.value.code == "GAR_FORM_INVALID"
+
+
+def test_nobody_attaches_a_file_that_somebody_else_uploaded(officer, applicant, django_user_model):
+    """An id of another person's file would make it readable through this application."""
+    app = started(officer, applicant)
+    stranger = django_user_model.objects.create_user("other@dscc.local", "pw-12345-test")
+    theirs = File.objects.create(
+        bucket="b",
+        object_key="someone-else.pdf",
+        original_name="someone-else.pdf",
+        mime_type="application/pdf",
+        size_bytes=1,
+        sha256="0" * 64,
+        purpose=FilePurpose.APPLICATION_DOC,
+        uploaded_by=stranger,
+    )
+    wanted = required_documents.documents_of(app)[0].key
+    with pytest.raises(BusinessRuleError) as caught:
+        files = {wanted: [theirs.pk]}
+        licence_apps.attach_documents(actor=officer, application=app, documents=files)
+    assert caught.value.code == "FILE_NOT_FOUND"
 
 
 # ------------------------------------------------------------------ the documents

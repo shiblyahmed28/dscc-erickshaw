@@ -13,7 +13,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { FileUpload } from '@/shared/files/FileUpload'
 import type { FileUrl } from '@/shared/files/useFileUrl'
-import { formatDate, formatDateTime, formatNumber } from '@/shared/i18n/format'
+import { formatDate, formatDateTime, formatNumber, formatClock } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { type AccidentStatus, useAccident, useAccidentActions } from '../api/accidentApi'
 import type { CasePerson } from '../api/enforcementApi'
@@ -46,7 +46,8 @@ export default function AccidentDetailPage() {
     [t('enforcement.accident.date'), formatDate(a.accident_date, lang)],
     [t('enforcement.place'), lang === 'bn' ? a.location_bn : a.location_en],
   ]
-  if (a.accident_time) facts.push([t('enforcement.accident.time'), a.accident_time.slice(0, 5)])
+  if (a.accident_time)
+    facts.push([t('enforcement.accident.time'), formatClock(a.accident_time, lang)])
   if (a.ward_number != null) facts.push([t('enforcement.ward'), formatNumber(a.ward_number, lang)])
   if (a.police_station) facts.push([t('enforcement.accident.station'), a.police_station])
   const description =

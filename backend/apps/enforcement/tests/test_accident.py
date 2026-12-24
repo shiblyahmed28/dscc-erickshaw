@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import EventLog
-from apps.enforcement import selectors, services
+from apps.enforcement import history, selectors, services
 from apps.enforcement.enums import AccidentStatus
 from apps.fleet.tests.factories import make_driver, make_person, make_row_vehicle
 from apps.iam import access
@@ -149,32 +149,26 @@ def test_api_create_accident(officer, division, vehicle):
     assert data_out["status"] == "REPORTED"  # X4.2
 
 
-def test_vehicle_detail_has_accident_count(officer, division, vehicle):
-    from apps.fleet.models import Vehicle
-
-    services.record_accident(
-        actor=officer,
-        vehicle_id=vehicle.pk,
-        police_division_id=division.pk,
-        accident_date=date(2026, 11, 15),
-        location_bn="গুলশান",
-        location_en="Gulshan",
-    )
-    services.record_accident(
-        actor=officer,
-        vehicle_id=vehicle.pk,
-        police_division_id=division.pk,
-        accident_date=date(2026, 11, 20),
-        location_bn="বনানী",
-        location_en="Banani",
-    )
-
-    v = Vehicle.objects.get(pk=vehicle.pk)
-    assert v.accidents.count() == 2
+def test_the_vehicle_history_lists_its_accidents(officer, division, vehicle):
+    made = [
+        services.record_accident(
+            actor=officer,
+            vehicle_id=vehicle.pk,
+            police_division_id=division.pk,
+            accident_date=day,
+            location_bn="গুলশান",
+            location_en="Gulshan",
+        ).accident_no
+        for day in (date(2026, 11, 15), date(2026, 11, 20))
+    ]
+    rows = history.of_vehicle(officer, vehicle.pk)["accidents"]
+    assert sorted(r["accident_no"] for r in rows) == sorted(made)
 
 
-def test_person_detail_has_accident_count(officer, division, vehicle, owner_person):
-    services.record_accident(
+def test_the_person_history_lists_the_accidents_naming_them(
+    officer, division, vehicle, owner_person
+):
+    accident = services.record_accident(
         actor=officer,
         vehicle_id=vehicle.pk,
         owner_person_id=owner_person.pk,
@@ -183,7 +177,8 @@ def test_person_detail_has_accident_count(officer, division, vehicle, owner_pers
         location_bn="গুলশান",
         location_en="Gulshan",
     )
-    assert owner_person.accidents.count() == 1
+    rows = history.of_person(officer, owner_person)["accidents"]
+    assert [r["accident_no"] for r in rows] == [accident.accident_no]
 
 
 def test_counts_do_not_credit_driverless_rows_to_a_person_who_is_not_a_driver(
@@ -203,3 +198,20 @@ def test_counts_do_not_credit_driverless_rows_to_a_person_who_is_not_a_driver(
     assert selectors.person_accident_count(owner_person) == 0
     assert selectors.person_violation_count(owner_person) == 0
     assert selectors.vehicle_accident_count(vehicle) == 1
+
+
+def test_a_later_step_without_a_note_keeps_the_note_written_before(officer, division, vehicle):
+    accident = services.record_accident(
+        actor=officer,
+        vehicle_id=vehicle.pk,
+        police_division_id=division.pk,
+        accident_date=date(2026, 11, 15),
+        location_bn="গুলশান",
+        location_en="Gulshan",
+    )
+    services.move_accident(
+        actor=officer, accident=accident, to=AccidentStatus.UNDER_INVESTIGATION, note="সাক্ষী আছে"
+    )
+    accident.refresh_from_db()
+    closed = services.move_accident(actor=officer, accident=accident, to=AccidentStatus.CLOSED)
+    assert closed.resolution_note == "সাক্ষী আছে"

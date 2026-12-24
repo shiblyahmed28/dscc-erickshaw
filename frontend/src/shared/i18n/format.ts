@@ -48,6 +48,11 @@ export function toBnDigits(s: string | number): string {
   return String(s).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d)
 }
 
+/** ``14:30:00`` → ``14:30``, in the digits of the language. */
+export function formatClock(time: string | null | undefined, lang: Lang): string {
+  return digits((time ?? '').slice(0, 5), lang)
+}
+
 function digits(s: string, lang: Lang): string {
   return lang === 'bn' ? toBnDigits(s) : s
 }

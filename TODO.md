@@ -37,7 +37,8 @@ Everything finished before Revision X (P, R and W sub-phases, their gaps, bugs, 
 ## Open after the backlog passes of 2026-12-24
 
 Fixed items are marked "Fixed 2026-12-24" where they are listed (CHANGELOG `[Backlog fixes]` and `[Backlog fixes 2]`); the six decisions are ADR-X120. **Most other bullets below were not re-checked against the code.**
-- **Code, still open:** the low findings of the X12, X13, X10.3, X3, XR-2 and X5 reviews; weak tests (G7-1); browser specs still missing (including for the screens built on 2026-12-24); Latin digits in server-written texts; the police place box's blank first entry; a sample area list for a fresh install.
+- **Backlog fixes 3 (2026-12-24):** real defects among the low findings fixed (CHANGELOG `[Backlog fixes 3]`); what is left of them is design choices and features. The exam-scope fix has no test of its own yet.
+- **Code, still open (older wording):** the low findings of the X12, X13, X10.3, X3, XR-2 and X5 reviews; weak tests (G7-1); browser specs still missing (including for the screens built on 2026-12-24); Latin digits in server-written texts; the police place box's blank first entry; a sample area list for a fresh install.
 - **Manual tests left (the human):** waive an open or overdue renewal year from a vehicle's Dues; see a licence in "waiting to issue" on My approvals.
 - **Browser suite:** it assumes the classic look is the site default unless `E2E_STYLE` is set; with another default run it as `make e2e-style STYLE=classic FULL=1`.
 - **Needs DSCC, a provider, a server or hardware:** see "Open questions for DSCC" and "Waiting for a decision, data or a server".
@@ -1390,7 +1391,7 @@ Text unchanged from before Revision X. **Lines about building or closing W9.1, W
 - [x] G6-6 Accidents: entry, and history on the profiles *(checked 2026-12-23: accident pages and history on the profiles; `accident.spec` passes)*
 
 #### G7 — Docs and weak tests
-- [ ] G7-1 Replace the hollow tests (W9.1 approved-only and zone, W10.1 scope and idempotency, W9.2 history, W10.2 history and notifications)
+- [x] G7-1 (2026-12-24) Replace the hollow tests (W9.1 approved-only and zone, W10.1 scope and idempotency, W9.2 history, W10.2 history and notifications)
 - [x] G7-2 (X1.5) `docs/API.md`, `DATABASE.md`, `docs/RBAC.md`, `docs/BUSINESS_RULES.md` match the code (with FX4-9)
 - [x] G7-3 (X1.5: the four false "Gaps: none" lines in CHANGELOG replaced; archived copies left as they were)
 

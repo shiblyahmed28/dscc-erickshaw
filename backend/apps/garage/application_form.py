@@ -80,7 +80,7 @@ class PremisesSection(s.Serializer[Any]):
 class GarageSection(s.Serializer[Any]):
     """The garage facts: how many e-rickshaws it holds and its trade licence."""
 
-    capacity = s.IntegerField(min_value=0, max_value=10_000)
+    capacity = s.IntegerField(min_value=1, max_value=10_000)  # 0 would read as "no limit"
     trade_licence_no = _text(60)
 
 

@@ -232,13 +232,8 @@ def test_withdraw_case_cancels_fine_invoice(case_officer, division, vehicle):
     assert invoice.status == InvoiceStatus.CANCELLED
 
 
-def test_api_idempotency(case_officer, division, vehicle, monkeypatch):
-    """Same idempotency key returns the same case (no duplicate)."""
-    from django.core.cache import cache
-
-    cache.clear()
-
-    # First call creates the case
+def test_without_a_retry_key_each_filing_is_a_new_case(case_officer, division, vehicle):
+    """Two filings of the same offence are two cases: only the API's retry key joins them."""
     case1 = services.file_case(
         actor=case_officer,
         offence_code="R19-OVERSPEED",
@@ -248,9 +243,7 @@ def test_api_idempotency(case_officer, division, vehicle, monkeypatch):
         request=None,
     )
 
-    # Simulate idempotency: same key should not create a duplicate
-    # (The service itself doesn't handle idempotency; the API view does via cache.)
-    # Verify the service creates a new case each time (no idempotency at service level)
+    # the retry key lives in the API (test_security); the service files what it is asked to
     case2 = services.file_case(
         actor=case_officer,
         offence_code="R19-OVERSPEED",
@@ -259,7 +252,7 @@ def test_api_idempotency(case_officer, division, vehicle, monkeypatch):
         police_division_id=division.pk,
         request=None,
     )
-    assert case1.pk != case2.pk  # service creates two distinct cases
+    assert case1.pk != case2.pk
 
 
 def test_fine_invoice_payee_is_treasury(case_officer, division, vehicle):

@@ -165,6 +165,11 @@ def common_payload(app: Application) -> dict[str, Any]:
     }
 
 
+def _form_mobile(app: Application) -> str:
+    sections = (app.form_data or {}).get("sections") or {}
+    return str((sections.get("personal") or {}).get("mobile") or "")
+
+
 def review_payload(app: Application) -> dict[str, Any]:
     """What a reviewer reads of a licence application: the officer page and, read-only, the
     committee round page (X3.4). Staff only; the caller has checked the reach."""
@@ -177,7 +182,8 @@ def review_payload(app: Application) -> dict[str, Any]:
             "name_bn": person.name_bn,
             "name_en": person.name_en,
             "nid": pii.plain_nid(person),  # staff see it in full (ADR-X01)
-            "mobile": person.mobile,
+            # a profile made without one: the number typed on the form
+            "mobile": person.mobile or _form_mobile(app),
             "email": person.email,
             "address": person.present_address,
         }

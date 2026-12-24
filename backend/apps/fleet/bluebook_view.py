@@ -166,8 +166,8 @@ def _records(rec: dict[str, Any] | None) -> dict[str, Any] | None:
 
 
 def _open_fines(cases: list[dict[str, Any]]) -> Decimal:
-    """The fines of the cases still FILED: what is owed, not what was settled."""
-    return sum((Decimal(c["amount"]) for c in cases if c["status"] == "FILED"), Decimal("0"))
+    """What is still to pay on the fines of the cases, not what was settled."""
+    return sum((Decimal(c["owed"]) for c in cases), Decimal("0"))
 
 
 def _service(row: dict[str, Any]) -> dict[str, str]:

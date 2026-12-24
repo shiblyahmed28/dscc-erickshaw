@@ -47,8 +47,9 @@ def _user(request: Request) -> User:
     return cast(User, request.user)
 
 
-def _scoped(request: Request) -> Any:
-    """The driving applications the examiner may reach, scoped by the exam permission they hold.
+def _scoped(request: Request, perms: tuple[str, ...] = (PAGE, FILL, SCHEDULE)) -> Any:
+    """The driving applications the examiner may reach, scoped by those of ``perms`` they hold:
+    a write is scoped by its own permission only, never widened by a wider read scope.
 
     It was scoped by ``page.checklists`` alone, so a custom role holding only
     ``appointment.schedule`` fell back to its own records and got a 404 (XR-2).
@@ -57,16 +58,16 @@ def _scoped(request: Request) -> Any:
 
     user = _user(request)
     access = effective_access(user)
-    held = [perm for perm in (PAGE, FILL, SCHEDULE) if access.scopes_for(perm)]
+    held = [perm for perm in perms if access.scopes_for(perm)]
     qs = workflow_selectors.scope_applications(user, held[0] if held else PAGE)
     for perm in held[1:]:
         qs = qs | workflow_selectors.scope_applications(user, perm)
     return qs.filter(type=enums.TYPE).distinct()
 
 
-def _app(request: Request, pk: str) -> Any:
+def _app(request: Request, pk: str, *perms: str) -> Any:
     """The driving application of this id, as far as the examiner may reach it."""
-    qs = _scoped(request)
+    qs = _scoped(request, perms or (PAGE, FILL, SCHEDULE))
     app = qs.filter(pk=pk, type=enums.TYPE).first()
     if app is None:
         raise NotFound()
@@ -97,7 +98,7 @@ class ExamBookView(APIView):
 
     @extend_schema(request=ExamBookInput, responses={200: ExamSummarySerializer})
     def post(self, request: Request, pk: str) -> Response:
-        app = _app(request, pk)
+        app = _app(request, pk, SCHEDULE)
         body = ExamBookInput(data=request.data)
         body.is_valid(raise_exception=True)
         data = body.validated_data
@@ -120,7 +121,7 @@ class ExamCancelView(APIView):
 
     @extend_schema(request=ExamCancelInput, responses={200: ExamSummarySerializer})
     def post(self, request: Request, pk: str) -> Response:
-        app = _app(request, pk)
+        app = _app(request, pk, SCHEDULE)
         body = ExamCancelInput(data=request.data)
         body.is_valid(raise_exception=True)
         exam.cancel_booking(
@@ -145,7 +146,7 @@ class ExamAttemptView(APIView):
     def post(self, request: Request, pk: str) -> Response:
         from apps.licensing.models import ChecklistRun
 
-        app = _app(request, pk)
+        app = _app(request, pk, FILL)
         body = ExamAttemptInput(data=request.data)
         body.is_valid(raise_exception=True)
         data = body.validated_data
@@ -175,7 +176,7 @@ class ExamAbsenceView(APIView):
     def post(self, request: Request, pk: str) -> Response:
         from apps.licensing.models import Appointment
 
-        app = _app(request, pk)
+        app = _app(request, pk, FILL)
         body = ExamAbsenceInput(data=request.data)
         body.is_valid(raise_exception=True)
         data = body.validated_data

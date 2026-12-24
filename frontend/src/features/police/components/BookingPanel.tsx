@@ -6,7 +6,7 @@ import { useApiError } from '@/shared/api/useApiError'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { formatDate, formatNumber, formatClock } from '@/shared/i18n/format'
 import { useDemoDates } from '@/shared/auth/useDemoDates'
 import { useLang } from '@/shared/i18n/useLang'
 import { useBook, useCancelBooking, useCitizenBooking } from '../api/policeApi'
@@ -61,7 +61,7 @@ export function BookingPanel({ applicationId }: { applicationId: string }) {
             <span>
               {t('citizen.confirmed', {
                 date: formatDate(b.scheduled_on, lang),
-                time: b.start_time?.slice(0, 5) ?? '',
+                time: formatClock(b.start_time, lang),
                 place: lang === 'bn' ? b.place_name_bn : b.place_name_en,
               })}
             </span>
@@ -106,7 +106,7 @@ export function BookingPanel({ applicationId }: { applicationId: string }) {
                     <li key={s.id} className="flex flex-wrap items-center gap-2 text-sm">
                       <strong>{formatDate(s.date, lang)}</strong>
                       <span>
-                        {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+                        {formatClock(s.start_time, lang)}–{formatClock(s.end_time, lang)}
                       </span>
                       <span className="text-muted">
                         {lang === 'bn' ? s.place_name_bn : s.place_name_en}
@@ -135,7 +135,7 @@ export function BookingPanel({ applicationId }: { applicationId: string }) {
               <div className="grid gap-2 sm:grid-cols-3">
                 {dates.map((v, i) => (
                   <label key={i} className="grid gap-1 text-sm">
-                    {t('citizen.dateN', { n: i + 1 })}
+                    {t('citizen.dateN', { n: formatNumber(i + 1, lang) })}
                     <Input
                       type="date"
                       min={demoDates ? undefined : todayIso()}

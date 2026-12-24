@@ -20,7 +20,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { FileUpload } from '@/shared/files/FileUpload'
-import { formatDate, formatNumber, toBnDigits } from '@/shared/i18n/format'
+import { formatDate, formatNumber, formatClock } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   CHOICES,
@@ -533,12 +533,7 @@ export default function CommitteeRoundPage() {
           <ul className="m-0 grid list-none gap-1 p-0">
             {round.visits.map((v) => (
               <li key={v.id}>
-                {formatDate(v.date, lang)}{' '}
-                {v.start_time
-                  ? lang === 'bn'
-                    ? toBnDigits(v.start_time.slice(0, 5))
-                    : v.start_time.slice(0, 5)
-                  : ''}{' '}
+                {formatDate(v.date, lang)} {v.start_time ? formatClock(v.start_time, lang) : ''}{' '}
                 {v.location ? `· ${v.location} ` : ''}· {tap(`status.${v.status}`)}
               </li>
             ))}

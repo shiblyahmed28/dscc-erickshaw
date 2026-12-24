@@ -7,7 +7,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { formatDate, formatNumber, formatClock } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useCloseSlot, usePlaces, usePublishSlots, useSlots } from '../api/policeApi'
 
@@ -40,7 +40,7 @@ export default function SlotsPage() {
             value={place}
             onChange={(e) => setPlace(e.target.value)}
           >
-            <option value="" />
+            <option value="">{t('slots.choosePlace')}</option>
             {(places.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>
                 {lang === 'bn' ? p.name_bn : p.name_en}
@@ -116,7 +116,7 @@ export default function SlotsPage() {
             >
               <strong>{formatDate(s.date, lang)}</strong>
               <span className="text-sm">
-                {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+                {formatClock(s.start_time, lang)}–{formatClock(s.end_time, lang)}
               </span>
               <span className="text-sm text-muted">
                 {lang === 'bn' ? s.place_name_bn : s.place_name_en}

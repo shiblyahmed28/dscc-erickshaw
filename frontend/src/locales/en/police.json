@@ -54,7 +54,8 @@
     "closed": "Closed",
     "free": "{{free}} of {{capacity}} free",
     "empty": "No slots published.",
-    "published": "{{n}} slot(s) published"
+    "published": "{{n}} slot(s) published",
+    "choosePlace": "Choose a place"
   },
   "setup": {
     "title": "Police divisions",

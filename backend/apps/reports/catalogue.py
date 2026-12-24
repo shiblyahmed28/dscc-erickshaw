@@ -95,6 +95,10 @@ COMMON_FILTERS: tuple[str, ...] = ("period", "from", "to", "op_zone", "ward", "m
 #: the common filters **without** the ward: for a report whose rows are not placed in a ward (a
 #: manufacturer's models are not), the filter bar must not offer a filter that cannot narrow
 NO_WARD_FILTERS: tuple[str, ...] = tuple(f for f in COMMON_FILTERS if f != "ward")
+#: for a report of how things stand **now** (dues, counts, places): a period would narrow nothing,
+#: so it is not offered
+NOW_FILTERS: tuple[str, ...] = tuple(f for f in COMMON_FILTERS if f not in ("period", "from", "to"))
+NOW_NO_WARD_FILTERS: tuple[str, ...] = tuple(f for f in NOW_FILTERS if f != "ward")
 
 # ------------------------------------------------------------------ the states a report filters by
 #
@@ -1185,7 +1189,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         description_bn="খোলা নবায়ন চক্রের বকেয়া, মেয়াদ ও মেয়াদোত্তীর্ণের তালিকা।",
         description_en="The open renewal cycles: what is owed, by when, and what is overdue.",
         permissions=("report.operations", "page.vehicles"),
-        filters=COMMON_FILTERS,
+        filters=NOW_FILTERS,
         builder=report_dues_and_overdue,
         status_options=CYCLE_STATES,
         columns=(
@@ -1208,7 +1212,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         description_bn="অঞ্চল ও ওয়ার্ড অনুযায়ী নিবন্ধনের সংখ্যা, যোগ্যতা ও বকেয়া।",
         description_en="Registrations by zone and ward: the counts, the eligibility and the dues.",
         permissions=("report.operations", "page.vehicles"),
-        filters=COMMON_FILTERS,
+        filters=NOW_FILTERS,
         builder=report_registrations_by_zone_ward,
         status_options=REGISTRATION_STATES,
         columns=("zone", "ward", "registered", "eligible", "overdue", "arrears"),
@@ -1293,7 +1297,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         permissions=("report.operations", "page.manufacturer"),
         # a manufacturer's models are not placed in a ward, so the ward filter cannot narrow
         # this report and the filter bar does not offer it
-        filters=NO_WARD_FILTERS,
+        filters=NOW_NO_WARD_FILTERS,
         builder=report_manufacturer_licences,
         status_options=LICENCE_STATES,
         columns=(
@@ -1318,7 +1322,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         description_bn="কোন চেসিস কোন নিবন্ধনে গেছে, ক্রেতা ও মালিকসহ।",
         description_en="Which chassis went to which registration, with the buyer and the owner.",
         permissions=("report.operations", "page.manufacturer"),
-        filters=COMMON_FILTERS,
+        filters=NOW_FILTERS,
         builder=report_chassis_registrations,
         status_options=CHASSIS_STATES,
         columns=(
@@ -1344,7 +1348,7 @@ REPORTS: tuple[ReportSpec, ...] = (
         description_bn="গ্যারেজ ও চার্জিং পয়েন্টের লাইসেন্স, ধারণক্ষমতা ও ভরাটি অবস্থা।",
         description_en="The garages and charging points: their licences, capacity and occupancy.",
         permissions=("report.operations", "page.garages"),
-        filters=COMMON_FILTERS,
+        filters=NOW_FILTERS,
         builder=report_garages_and_charging,
         status_options=PLACE_STATES,
         columns=(

@@ -831,7 +831,8 @@ def move_accident(
             raise ConflictError.from_code("ACCIDENT_MOVE_NOT_ALLOWED")
         before = locked.status
         locked.status = to
-        locked.resolution_note = note.strip()[:300]
+        if note.strip():  # a later step without a note keeps what was written before
+            locked.resolution_note = note.strip()[:300]
         if to in CLOSED_ACCIDENT_STATUSES:
             locked.resolved_by = actor
             locked.resolved_at = timezone.now()

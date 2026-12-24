@@ -129,12 +129,6 @@ def _is_citizen(actor: Any) -> bool:
     return getattr(actor, "user_type", "") == "CITIZEN"
 
 
-def _own_files_only(actor: Any) -> bool:
-    """A citizen and a company user may attach only what they uploaded themselves."""
-    organisation = getattr(actor, "organisation", None)
-    return _is_citizen(actor) or getattr(organisation, "kind", None) == "MANUFACTURER"
-
-
 def _lapsed(licence: Any) -> bool:
     """Not counted by the per-NID limit any more (``selectors.active_licences_counter``): its
     renewal takes a place again."""
@@ -587,9 +581,8 @@ def save_form(
 def attach_documents(
     *, actor: Any, application: Application, documents: dict[str, list[Any]], request: Any = None
 ) -> list[ApplicationDocument]:
-    """Add files for the required-document keys of the type. A citizen and a company user may
-    attach only files they uploaded. A new file for a key does not delete the old one (history is
-    kept)."""
+    """Add files for the required-document keys of the type. Everyone attaches only files they
+    uploaded. A new file for a key does not delete the old one (history is kept)."""
     from apps.core.models import File
 
     made: list[ApplicationDocument] = []
@@ -606,10 +599,9 @@ def attach_documents(
             if wanted is None:
                 raise _err("DOCUMENT_KEY_INVALID", key=key)
             for file_id in file_ids or []:
-                files = File.objects.filter(pk=file_id)
-                if _own_files_only(actor):
-                    files = files.filter(uploaded_by=actor)
-                file = files.first()
+                # one's own uploads only, staff too: an id of somebody else's file would otherwise
+                # make it readable to everyone who may open this application
+                file = File.objects.filter(pk=file_id, uploaded_by=actor).first()
                 if file is None:
                     raise _err("FILE_NOT_FOUND")
                 if photos.is_photo_slot(wanted.doc_type, wanted.subtype):

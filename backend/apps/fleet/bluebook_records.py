@@ -133,6 +133,18 @@ def _services(registration: Registration) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda r: r["on"])
 
 
+def _owed(case: Any) -> Any:
+    """What is still to pay on a case: the invoice's balance (VAT in, part payments out)."""
+    from apps.finance.enums import OPEN_INVOICE_STATUSES
+
+    invoice = case.fine_invoice
+    if case.status != "FILED":
+        return Decimal("0")
+    if invoice is None:
+        return case.fine_amount
+    return invoice.balance if invoice.status in OPEN_INVOICE_STATUSES else Decimal("0")
+
+
 def _cases(registration: Registration) -> list[dict[str, Any]]:
     """Every case filed against this registration or this vehicle (whoever the subject)."""
     from apps.enforcement.models import EnfCase
@@ -142,7 +154,7 @@ def _cases(registration: Registration) -> list[dict[str, Any]]:
             Q(registration=registration)
             | Q(subject_type="VEHICLE", subject_id=registration.vehicle_id)
         )
-        .select_related("offence_type")
+        .select_related("offence_type", "fine_invoice")
         .distinct()
         .order_by("filed_at", "case_no")
     )
@@ -152,6 +164,7 @@ def _cases(registration: Registration) -> list[dict[str, Any]]:
             "on": _day(c.filed_at),
             "offence_bn": c.offence_type.title_bn,
             "amount": _money(c.fine_amount),
+            "owed": _money(_owed(c)),
             "status": c.status,
         }
         for c in cases

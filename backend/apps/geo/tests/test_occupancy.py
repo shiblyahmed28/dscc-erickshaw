@@ -1,4 +1,4 @@
-"""W9.1: garage occupancy, zone derivation, approved-only list."""
+"""W9.1: garage occupancy and the garages that can be picked."""
 
 from datetime import timedelta
 
@@ -8,8 +8,8 @@ from psycopg.types.range import Range
 
 from apps.fleet.models import VehicleGarage, open_period
 from apps.fleet.tests.factories import make_garage, make_row_vehicle, make_ward, make_zone
+from apps.geo import selectors as geo_selectors
 from apps.geo.enums import GarageStatus
-from apps.geo.models import Garage
 
 pytestmark = pytest.mark.django_db
 
@@ -77,31 +77,16 @@ def test_garage_occupancy_excludes_ended_links():
     assert garage.over_capacity is False
 
 
-def test_garage_zone_comes_from_its_ward():
-    """Rule 9(2): the operating zone is the garage's ward's zone."""
+def test_only_an_approved_licensed_garage_can_be_picked():
+    """The list behind the garage options of a registration: approved and licensed only, each in
+    the operating zone of its ward (Rule 9(2))."""
     zone = make_zone(code="Z9")
     ward = make_ward(1, zone)
-    garage = make_garage(ward)
-    assert garage.ward.op_zone.code == "Z9"
-
-
-def test_approved_only_list():
-    """Only APPROVED garages appear (as the Form-1 garage-options API does)."""
-    zone = make_zone()
-    ward = make_ward(1, zone)
     approved = make_garage(ward, status=GarageStatus.APPROVED)
-    make_garage(ward, status=GarageStatus.PENDING)
-    make_garage(ward, status=GarageStatus.CLOSED)
-    make_garage(ward, status=GarageStatus.SUSPENDED)
+    for status in (GarageStatus.PENDING, GarageStatus.CLOSED, GarageStatus.SUSPENDED):
+        make_garage(ward, status=status)
+    make_garage(ward, status=GarageStatus.APPROVED, licensed=False)
 
-    approved_only = Garage.objects.filter(status=GarageStatus.APPROVED, is_active=True)
-    ids = {str(g.pk) for g in approved_only}
-    assert str(approved.pk) in ids
-    assert (
-        Garage.objects.exclude(pk=approved.pk)
-        .filter(
-            status__in=[GarageStatus.PENDING, GarageStatus.CLOSED, GarageStatus.SUSPENDED],
-        )
-        .count()
-        == 3
-    )
+    rows = list(geo_selectors.pickable_garages())
+    assert [g.pk for g in rows] == [approved.pk]
+    assert rows[0].ward.op_zone.code == "Z9"

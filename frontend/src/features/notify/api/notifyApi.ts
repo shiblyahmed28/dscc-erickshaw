@@ -1,4 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useContext } from 'react'
+import { AuthContext } from 'react-oidc-context'
 import { apiFetch } from '@/shared/api/client'
 import type {
   Channel,
@@ -27,8 +29,11 @@ export function useInbox(
   opts: { unread?: boolean; limit?: number; poll?: boolean } = {},
 ) {
   const { unread = false, limit = 10, poll = false } = opts
+  // a signed-out visitor sees the bell too: it asks nothing until there is someone to ask for
+  const signedOut = useContext(AuthContext)?.isAuthenticated === false
   return useQuery({
     queryKey: ['notify', portal, 'inbox', { unread, limit }],
+    enabled: !signedOut,
     queryFn: () => apiFetch<Inbox>(`${base(portal)}/?limit=${limit}${unread ? '&unread=1' : ''}`),
     refetchInterval: poll ? POLL_MS : false,
   })

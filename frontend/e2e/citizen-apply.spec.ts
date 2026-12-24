@@ -363,6 +363,12 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   await page.goto(`${CITIZEN_URL}/citizen/vehicles`)
   await expect(page.getByText(`E4CH${tag.toUpperCase()}`)).toBeVisible()
   await expect(page.getByText('এখনও নিবন্ধিত নয়।')).toHaveCount(0)
+  // a driving licence application starts from what the profile already knows
+  await page.goto(`${CITIZEN_URL}/citizen/apply`)
+  await page.getByRole('button', { name: 'শুরু করুন' }).first().click()
+  const personal = page.getByRole('form', { name: 'ব্যক্তিগত তথ্য' })
+  await expect(personal.getByLabel('নাম (বাংলা)')).toHaveValue(name, { timeout: 30_000 })
+  await expect(personal.getByText('সংরক্ষিত হয়নি')).toBeVisible()
 })
 
 /** The document collection code from its own e-mail (not any six digits: an application number

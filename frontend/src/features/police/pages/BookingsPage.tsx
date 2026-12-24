@@ -9,7 +9,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-import { formatDate } from '@/shared/i18n/format'
+import { formatDate, formatClock } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useBookingAction, useBookings, usePlaces, useSlots } from '../api/policeApi'
 import type { Booking } from '../types'
@@ -68,7 +68,8 @@ function Mover({
               <option value="" />
               {free.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {formatDate(s.date, lang)} {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)} ·{' '}
+                  {formatDate(s.date, lang)} {formatClock(s.start_time, lang)}–
+                  {formatClock(s.end_time, lang)} ·{' '}
                   {lang === 'bn' ? s.place_name_bn : s.place_name_en}
                 </option>
               ))}
@@ -178,8 +179,8 @@ function Row({ b }: { b: Booking }) {
       <div className="text-sm">
         {b.scheduled_on ? (
           <span>
-            {formatDate(b.scheduled_on, lang)} {b.start_time?.slice(0, 5)}–{b.end_time?.slice(0, 5)}{' '}
-            · {lang === 'bn' ? b.place_name_bn : b.place_name_en}
+            {formatDate(b.scheduled_on, lang)} {formatClock(b.start_time, lang)}–
+            {formatClock(b.end_time, lang)} · {lang === 'bn' ? b.place_name_bn : b.place_name_en}
           </span>
         ) : b.proposed_dates.length > 0 ? (
           <span>
