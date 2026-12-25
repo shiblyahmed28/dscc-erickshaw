@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M3.1 (phase M2 is audited, its 📱 items wait for the human). Order with the web track: `../docs/prompts/NEXT_ORDER.md`
+**Current sub-phase:** the audits of M3 and M4 (M3.1–M4.3 are built, their 📱 items wait for the human), then M5.1. Order with the web track: `../docs/prompts/NEXT_ORDER.md`
 
 ## Phase M0 Setup
 
@@ -173,55 +173,55 @@ Prompt: `docs/prompts/M2.2-officer-home-search-cases-tasks.md`
 
 ## Phase M3 Citizen basics
 
-### [ ] M3.1 — Citizen: sign-up with code, home with 'আপনার করণীয়', notifications, profile (Sonnet 5.5)
+### [x] M3.1 — Citizen: sign-up with code, home with 'আপনার করণীয়', notifications, profile (Sonnet 5.5)
 
 Prompt: `docs/prompts/M3.1-citizen-signup-home.md`
 
 - [ ] **M3.1-1** 📱 New account by SMS code and by email code; then login works.
-- [ ] **M3.1-2** Neutral messages and limits exactly as the server returns.
-- [ ] **M3.1-3** Home shows আপনার করণীয় from the server (no status logic in the app).
-- [ ] **M3.1-4** Each next-action button opens the right screen or the in-app browser.
-- [ ] **M3.1-5** Notifications list and mark read.
-- [ ] **M3.1-6** Profile shows the citizen's data; add contact works.
-- [ ] **M3.1-7** `make mobile-check` passes.
+- [x] **M3.1-2** Neutral messages and limits exactly as the server returns.
+- [x] **M3.1-3** Home shows আপনার করণীয় from the server (no status logic in the app).
+- [x] **M3.1-4** Each next-action button opens the right screen or the in-app browser.
+- [x] **M3.1-5** Notifications list and mark read.
+- [x] **M3.1-6** Profile shows the citizen's data; add contact works.
+- [x] **M3.1-7** `make mobile-check` passes.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Opus 5.6 / –
+- **Gaps:** the new screens were not walked on the emulator (it crashed while the web suites ran); buttons for flows that are not built natively yet open the citizen portal in the in-app browser (M3.2–M4.3 replace them).
+- **Bugs found / fixed / open:** fixed while building: a bill whose bank slip waits to be verified was still in the to-do list (B-071, found on the web, same source). None open.
+- **Manual test:** waiting for the human: open an account by SMS code and by e-mail code, sign in, look at the home, a to-do button, the notifications and the profile (M3.1-1).
 
-### [ ] M3.2 — Citizen: my applications, step tracker, answer a return, book an appointment (Sonnet 5.5)
+### [x] M3.2 — Citizen: my applications, step tracker, answer a return, book an appointment (Sonnet 5.5)
 
 Prompt: `docs/prompts/M3.2-citizen-applications-tracker.md`
 
-- [ ] **M3.2-1** List shows all the citizen's applications with next steps.
-- [ ] **M3.2-2** Tracker and todo match the web for the same application.
+- [x] **M3.2-1** List shows all the citizen's applications with next steps.
+- [x] **M3.2-2** Tracker and todo match the web for the same application.
 - [ ] **M3.2-3** 📱 Answering a return with a new photo works and the next step changes.
 - [ ] **M3.2-4** 📱 Booking an appointment works; the booking shows.
-- [ ] **M3.2-5** Withdraw with confirmation.
-- [ ] **M3.2-6** Only actions the server allows are shown.
-- [ ] **M3.2-7** `make mobile-check` passes.
+- [x] **M3.2-5** Withdraw with confirmation.
+- [x] **M3.2-6** Only actions the server allows are shown.
+- [x] **M3.2-7** `make mobile-check` passes.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Opus 5.6 / –
+- **Gaps:** an appeal is made in the portal; the free-time list has no calendar view; not walked on the emulator yet.
+- **Bugs found / fixed / open:** none open.
+- **Manual test:** waiting for the human: answer a returned application with a new photo and see the next step change (M3.2-3); book an inspection time and see it on the page (M3.2-4).
 
-### [ ] M3.3 — Citizen: payments, dues, fines, receipts (Sonnet 5.5)
+### [x] M3.3 — Citizen: payments, dues, fines, receipts (Sonnet 5.5)
 
 Prompt: `docs/prompts/M3.3-citizen-payments-fines.md`
 
-- [ ] **M3.3-1** Dues, paid and fines lists match the web.
+- [x] **M3.3-1** Dues, paid and fines lists match the web.
 - [ ] **M3.3-2** 📱 Paying a due fee (mock) succeeds and the application's next step changes.
 - [ ] **M3.3-3** 📱 Paying a fine settles the case.
 - [ ] **M3.3-4** 📱 Receipt PDF downloads and opens.
-- [ ] **M3.3-5** Amounts never computed in the app.
-- [ ] **M3.3-6** `make mobile-check` passes.
+- [x] **M3.3-5** Amounts never computed in the app.
+- [x] **M3.3-6** `make mobile-check` passes.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Opus 5.6 / –
+- **Gaps:** the bank deposit slip opens the portal; no share button (the PDF viewer has one); the Payments tab always opens on "due"; not walked on the emulator yet.
+- **Bugs found / fixed / open:** fixed while building: application documents opened by a link to the file store, which a phone cannot always reach. None open.
+- **Manual test:** waiting for the human: pay a due fee and see the next step change (M3.3-2); pay the fine filed in M2.1 and see the case settled in the officer app (M3.3-3); open a receipt (M3.3-4).
 
 ### Phase M3 audit
 
@@ -230,54 +230,54 @@ Prompt: `docs/prompts/M3.3-citizen-payments-fines.md`
 
 ## Phase M4 Citizen applications
 
-### [ ] M4.1 — Citizen: new e-rickshaw registration (step-by-step form) (Opus 5.5)
+### [x] M4.1 — Citizen: new e-rickshaw registration (step-by-step form) (Opus 5.5)
 
 Prompt: `docs/prompts/M4.1-citizen-erickshaw-registration.md`
 
 - [ ] **M4.1-1** 📱 A citizen completes a registration application on the phone end to end (fees mock) and sees it on the web with the same data.
-- [ ] **M4.1-2** Draft resume works after closing the app.
-- [ ] **M4.1-3** Chassis check shows only model and manufacturer on success, one neutral message on any failure.
-- [ ] **M4.1-4** Only licensed garages with free places are offered.
-- [ ] **M4.1-5** Driver can be left empty.
-- [ ] **M4.1-6** Required documents enforced; images compressed under the limit.
-- [ ] **M4.1-7** No business rules or amounts in Dart.
-- [ ] **M4.1-8** `make mobile-check` passes.
+- [x] **M4.1-2** Draft resume works after closing the app.
+- [x] **M4.1-3** Chassis check shows only model and manufacturer on success, one neutral message on any failure.
+- [x] **M4.1-4** Only licensed garages with free places are offered.
+- [x] **M4.1-5** Driver can be left empty.
+- [x] **M4.1-6** Required documents enforced; images compressed under the limit.
+- [x] **M4.1-7** No business rules or amounts in Dart.
+- [x] **M4.1-8** `make mobile-check` passes.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Opus 5.6 / –
+- **Gaps:** vehicle photos and the condition notes of a regularisation are not offered (the portal has them); the applicant's own data comes from the profile and is changed there; not walked on the emulator yet.
+- **Bugs found / fixed / open:** fixed while building: the battery card kept offering "save" after a save, because the server writes 120 as 120.00. None open.
+- **Manual test:** waiting for the human: register an e-rickshaw end to end on the phone and see it on the web (M4.1-1).
 
-### [ ] M4.2 — Citizen: driving licence and garage/charging applications (Sonnet 5.5)
+### [x] M4.2 — Citizen: driving licence and garage/charging applications (Sonnet 5.5)
 
 Prompt: `docs/prompts/M4.2-citizen-driving-garage-applications.md`
 
 - [ ] **M4.2-1** 📱 Driving licence application submitted from the phone; learner fee paid; permit downloads after verification.
 - [ ] **M4.2-2** 📱 Garage + charging application submitted with location and photos.
-- [ ] **M4.2-3** Per-NID limit refusals shown as the server sends them.
-- [ ] **M4.2-4** `make mobile-check` passes.
+- [x] **M4.2-3** Per-NID limit refusals shown as the server sends them.
+- [x] **M4.2-4** `make mobile-check` passes.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Opus 5.6 / –
+- **Gaps:** a manufacturer's application stays in the portal; the learner permit is downloaded in M4.3; no map, the ward is worked out by the server; a sent file is replaced, not removed (as on the web); not walked on the emulator yet.
+- **Bugs found / fixed / open:** none open.
+- **Manual test:** waiting for the human: send a driving licence application and pay the learner fee (M4.2-1); send a garage and charging application with the phone's location and photos (M4.2-2).
 
-### [ ] M4.3 — Citizen: my vehicles and licences, documents, QR, renewals, other services (Sonnet 5.5)
+### [x] M4.3 — Citizen: my vehicles and licences, documents, QR, renewals, other services (Sonnet 5.5)
 
 Prompt: `docs/prompts/M4.3-citizen-vehicles-licences-services.md`
 
-- [ ] **M4.3-1** Vehicles and licences match the web.
+- [x] **M4.3-1** Vehicles and licences match the web.
 - [ ] **M4.3-2** 📱 Card, Blue Book and licence PDFs download and open.
 - [ ] **M4.3-3** 📱 QR shown full screen can be scanned by the officer app.
-- [ ] **M4.3-4** Renewal starts and goes to payment when due.
+- [x] **M4.3-4** Renewal starts and goes to payment when due.
 - [ ] **M4.3-5** 📱 Other services open in the in-app browser, signed in.
-- [ ] **M4.3-6** Cached view with a banner when offline.
-- [ ] **M4.3-7** `make mobile-check` passes.
+- [x] **M4.3-6** Cached view with a banner when offline.
+- [x] **M4.3-7** `make mobile-check` passes.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Opus 5.6 / –
+- **Gaps:** the services after registration open in the portal (as the prompt says); a licence renewal's form opens in the portal; the plate, card and Blue Book are offered only when DSCC's settings allow it; not walked on the emulator yet.
+- **Bugs found / fixed / open:** fixed: no page of the web portal let a citizen renew a licence although they are told to (B-074). None open.
+- **Manual test:** waiting for the human: open the papers (M4.3-2), scan the QR on one phone with the officer app on another (M4.3-3), open another service signed in (M4.3-5).
 
 ### Phase M4 audit
 

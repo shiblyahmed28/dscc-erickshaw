@@ -2,6 +2,43 @@
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
+## [M4.3] 2026-12-26
+- **Added (app):** the tab "vehicles and licences": every e-rickshaw and licence with its state, papers, QR on the full screen and renewal when it is due; other services open in the portal; the last answer is kept on the phone and shown with a banner when there is no internet, until sign-out.
+- **Added (server):** `GET /citizen/mine/`, `…/vehicles/<id>/<kind>/` and `…/licences/<id>/pdf/`; `renewal` in `GET /citizen/licences/`.
+- **Changed:** the portal's pages of vehicles and licences open in the app; the tests of those taps moved with them. The driving licence screen of M4.2 names no outside agency (root ADR-X90 wins over the prompt).
+- **Gaps:** see `TODO.md` M4.3.
+
+## [M4.2] 2026-12-26
+- **Added (app):** driving licence and garage or charging licence applications: what will come, the fee first where there is one, the parts and papers the server asks for, the phone's location for the premises, a last look, "submit"; the form opens from the application's page, also when it came back with a reason.
+- **Added (server):** `GET /citizen/my-licence-forms/<id>/`; `licence` and `form` in `GET /citizen/my-applications/<id>/`.
+- **Changed:** a licence application in a message or on the home screen opens in the app; three tests that expected the portal moved with it. The app asks for the location permission, only when "take my location" is tapped.
+- **Gaps:** see `TODO.md` M4.2.
+
+## [M4.1] 2026-12-26
+- **Added (app):** the chooser of services; a new e-rickshaw registration in steps: owner, chassis or typed vehicle, garage and driver, battery, papers from the camera or the phone, a last look, "submit"; a draft goes on where it stopped.
+- **Added (server):** `GET /citizen/my-applications/<id>/form/`.
+- **Fixed (found by the new tests):** the battery card kept offering "save" after a save.
+- **Gaps:** see `TODO.md` M4.1.
+
+## [M3.3] 2026-12-26
+- **Added (app):** the Payments tab (due, paid, fines); the pay screen with the amount as the server breaks it down and the ways to pay; waiting for the result and showing it; receipts and invoices as PDF.
+- **Added (server):** `GET /citizen/my-payments/`, `…/bills/<id>/`, `…/<payment_no>/`, the PDFs, `/citizen/my-files/<id>/`, `/public/app/paid/`; `from_app` on the pay call.
+- **Changed:** documents of an application are downloaded with the sign-in instead of opened by a link; a bill in the home list opens in the app (its test moved with it).
+- **Gaps:** see `TODO.md` M3.3.
+
+## [M3.2] 2026-12-26
+- **Added (app):** the Applications tab with under way / finished / all; the application page with the next step, the steps, documents and events; answering a question with files, adding documents and submitting again, withdrawing with a reason, booking an inspection time or proposing dates, cancelling a booking.
+- **Added (server):** `GET /citizen/my-applications/`, `…/<id>/` and `…/<id>/booking/`.
+- **Changed:** an application in the home list or in a message opens in the app, not in the browser; the tests of those two taps moved with it.
+- **Gaps:** see `TODO.md` M3.2.
+
+## [M3.1] 2026-12-25
+- **Added (app):** sign-up with a code by SMS or email in three steps; the citizen's home with "আপনার করণীয়", running applications and the hotline; the bell and the notifications; the profile with "add the other contact"; "forgot password".
+- **Added (server):** `GET /citizen/home/`; `GET /public/citizen/code/` (code and password rules).
+- **Changed:** the profile tab shows language, server and sign-out directly (ADR-M38).
+- **Fixed (found by the new tests):** "send again" left the old code in the boxes.
+- **Gaps:** see `TODO.md` M3.1.
+
 ## [M2 audit] 2026-12-25
 - **Fixed:** after filing a case the profile shows the new warning at once; Bangla digits in the character counters; space between the numbers on the home screen.
 - **Checks:** `make mobile-check` 129 tests; all officer screens seen on the emulator. Report: `docs/audits/audit-M2.md`.

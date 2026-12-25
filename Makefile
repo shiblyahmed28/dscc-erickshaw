@@ -333,6 +333,18 @@ mobile-run: ## Mobile: build and start the app on the connected phone or emulato
 mobile-apk-debug: ## Mobile: build the debug APK
 	$(MOBILE_RUN) $(FLUTTER) build apk --debug --flavor $(FLAVOR)
 
+# Release APKs for a phone, copied to mobileapp/dist/ (git-ignored); see mobileapp/tool/build_apk.sh
+MOBILE_APK = eval "$$($(PORTS) --shell 2>/dev/null)"; CITIZEN_PORT=$$CITIZEN_PORT KEYCLOAK_HOST_PORT=$$KEYCLOAK_HOST_PORT FLUTTER=$(FLUTTER) bash mobileapp/tool/build_apk.sh
+
+mobile-apk-local: ## Mobile: release APK for the laptop over USB (then make mobile-reverse)
+	@$(MOBILE_APK) local
+
+mobile-apk-wifi: ## Mobile: release APK for the laptop over Wi-Fi: make mobile-apk-wifi IP=192.168.1.20
+	@$(MOBILE_APK) wifi "$(IP)"
+
+mobile-apk-live: ## Mobile: release APK for the live server (HTTPS only)
+	@FLUTTER=$(FLUTTER) bash mobileapp/tool/build_apk.sh live
+
 mobile-devices: ## Mobile: list the connected phones and emulators
 	$(ADB) devices -l
 

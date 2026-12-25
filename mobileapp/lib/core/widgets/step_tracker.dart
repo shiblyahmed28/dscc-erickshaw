@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/spacing.dart';
 
-enum TrackState { done, current, pending }
+enum TrackState { done, current, failed, pending }
 
 class TrackStep {
   const TrackStep({required this.title, required this.state, this.subtitle});
@@ -13,7 +13,7 @@ class TrackStep {
   final TrackState state;
 }
 
-/// The vertical steps of an application: done, current and pending.
+/// The vertical steps of an application: done, current, failed and pending.
 class StepTracker extends StatelessWidget {
   const StepTracker({super.key, required this.steps});
 
@@ -32,11 +32,13 @@ class StepTracker extends StatelessWidget {
                 switch (step.state) {
                   TrackState.done => Icons.check_circle,
                   TrackState.current => Icons.radio_button_checked,
+                  TrackState.failed => Icons.cancel,
                   TrackState.pending => Icons.circle_outlined,
                 },
                 color: switch (step.state) {
                   TrackState.done => AppColors.green,
                   TrackState.current => AppColors.gold,
+                  TrackState.failed => AppColors.red,
                   TrackState.pending => AppColors.grey,
                 },
               ),

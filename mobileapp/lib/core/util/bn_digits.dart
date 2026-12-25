@@ -89,6 +89,10 @@ String formatDate(String iso, String lang) {
   return localDigits('${date.day} $month ${date.year}', lang);
 }
 
+/// A server time of day, `10:30:00`, as `১০:৩০`.
+String formatClock(String time, String lang) =>
+    localDigits(time.length > 5 ? time.substring(0, 5) : time, lang);
+
 /// A date with the time of day: `৪ ডিসেম্বর ২০২৬, ১০:০২`.
 String formatDateTime(String iso, String lang) {
   final parsed = DateTime.tryParse(iso);

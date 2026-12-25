@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/preferences.dart';
+import '../../core/router/citizen_links.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/spacing.dart';
@@ -10,6 +11,7 @@ import '../../core/widgets/alert_banner.dart';
 import '../../core/widgets/buttons.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../auth/auth_notice.dart';
 
 /// Mockup screen 2: who are you? The choice is remembered.
 class RoleScreen extends ConsumerWidget {
@@ -22,13 +24,7 @@ class RoleScreen extends ConsumerWidget {
     final lang = ref.watch(localeProvider).languageCode;
     final choose = ref.read(roleProvider.notifier).set;
     final auth = ref.watch(authProvider);
-    final notice = switch (auth) {
-      AuthSignedOut(reason: SignedOutReason.sessionEnded) => l.sessionEnded,
-      AuthSignedOut(reason: SignedOutReason.signInFailed) => l.signInFailed,
-      AuthSignedOut(reason: SignedOutReason.refused, :final error?) =>
-        error.text(l, lang),
-      _ => null,
-    };
+    final notice = authNotice(auth, l, lang);
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -79,6 +75,11 @@ class RoleScreen extends ConsumerWidget {
               OutlineButton(
                 label: l.signUp,
                 onPressed: () => context.push('/signup'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    openPortalPage(context, ref, '/forgot-password'),
+                child: Text(l.forgotPassword),
               ),
             ],
             const SizedBox(height: Space.l),

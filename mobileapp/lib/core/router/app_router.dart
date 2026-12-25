@@ -5,8 +5,22 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/splash_screen.dart';
 import '../../features/auth/wrong_role_screen.dart';
+import '../../features/citizen/applications/application_detail_screen.dart';
+import '../../features/citizen/applications/applications_screen.dart';
+import '../../features/citizen/apply/chooser/chooser_screen.dart';
+import '../../features/citizen/apply/erickshaw/registration_form_screen.dart';
+import '../../features/citizen/apply/licence/licence_form_screen.dart';
+import '../../features/citizen/apply/licence/licence_start_screen.dart';
+import '../../features/citizen/apply/erickshaw/start_screen.dart';
+import '../../features/citizen/apply/erickshaw/submitted_screen.dart';
 import '../../features/citizen/home/citizen_home_screen.dart';
 import '../../features/citizen/citizen_shell.dart';
+import '../../features/citizen/mine/mine_screen.dart';
+import '../../features/citizen/notifications/notifications_screen.dart';
+import '../../features/citizen/payments/pay_screen.dart';
+import '../../features/citizen/payments/payments_screen.dart';
+import '../../features/citizen/profile/citizen_profile_screen.dart';
+import '../../features/citizen/signup/signup_screen.dart';
 import '../../features/officer/cases/case_detail_screen.dart';
 import '../../features/officer/cases/case_success_screen.dart';
 import '../../features/officer/cases/cases_screen.dart';
@@ -18,32 +32,12 @@ import '../../features/officer/officer_shell.dart';
 import '../../features/officer/profile/profile_screen.dart';
 import '../../features/officer/scan/scan_screen.dart';
 import '../../features/officer/search/search_screen.dart';
-import '../../features/placeholder_screen.dart';
 import '../../features/role/role_screen.dart';
 import '../../features/settings/server_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
-import '../../l10n/app_localizations.dart';
 import '../models/case_preview.dart';
 import '../models/scan_result.dart';
 import 'auth_redirect.dart';
-
-StatefulShellBranch _tab(
-  String path,
-  String Function(AppLocalizations) title,
-  IconData icon, {
-  bool settings = false,
-}) => StatefulShellBranch(
-  routes: [
-    GoRoute(
-      path: path,
-      builder: (context, _) => PlaceholderScreen(
-        title: title(AppLocalizations.of(context)),
-        icon: icon,
-        showSettings: settings,
-      ),
-    ),
-  ],
-);
 
 StatefulShellBranch _screen(String path, Widget screen) => StatefulShellBranch(
   routes: [GoRoute(path: path, builder: (_, _) => screen)],
@@ -94,12 +88,42 @@ GoRouter buildRouter({
       builder: (_, state) => CaseDetailScreen(id: state.pathParameters['id']!),
     ),
     GoRoute(path: '/o/tasks', builder: (_, _) => const TasksScreen()),
+    GoRoute(path: '/signup', builder: (_, _) => const SignUpScreen()),
     GoRoute(
-      path: '/signup',
-      builder: (context, _) => PlaceholderScreen(
-        title: AppLocalizations.of(context).signUp,
-        icon: Icons.person_add_alt,
-      ),
+      path: '/c/applications/:id',
+      builder: (_, state) =>
+          ApplicationDetailScreen(id: state.pathParameters['id']!),
+    ),
+    GoRoute(path: '/c/apply', builder: (_, _) => const ChooserScreen()),
+    GoRoute(path: '/c/apply/new', builder: (_, _) => const StartScreen()),
+    GoRoute(
+      path: '/c/apply/:id',
+      builder: (_, state) =>
+          RegistrationFormScreen(id: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/c/apply/:id/done',
+      builder: (_, state) => SubmittedScreen(id: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/c/licences/driving',
+      builder: (_, _) => const LicenceStartScreen.driving(),
+    ),
+    GoRoute(
+      path: '/c/licences/garage',
+      builder: (_, _) => const LicenceStartScreen.garage(),
+    ),
+    GoRoute(
+      path: '/c/licence-forms/:id',
+      builder: (_, state) => LicenceFormScreen(id: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/c/bills/:id',
+      builder: (_, state) => PayScreen(billId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/c/notifications',
+      builder: (_, _) => const NotificationsScreen(),
     ),
     GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
     GoRoute(
@@ -110,15 +134,10 @@ GoRouter buildRouter({
       builder: (_, _, shell) => CitizenShell(shell: shell),
       branches: [
         _screen('/c/home', const CitizenHomeScreen()),
-        _tab('/c/apps', (l) => l.navApplications, Icons.description_outlined),
-        _tab('/c/pay', (l) => l.navPayments, Icons.payments_outlined),
-        _tab('/c/mine', (l) => l.navVehicles, Icons.electric_rickshaw),
-        _tab(
-          '/c/profile',
-          (l) => l.navProfile,
-          Icons.person_outline,
-          settings: true,
-        ),
+        _screen('/c/apps', const ApplicationsScreen()),
+        _screen('/c/pay', const PaymentsScreen()),
+        _screen('/c/mine', const MineScreen()),
+        _screen('/c/profile', const CitizenProfileScreen()),
       ],
     ),
     StatefulShellRoute.indexedStack(

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/config/saved_answers.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/signed_in_client.dart';
 import '../../core/auth/auth_gateway.dart';
@@ -65,10 +66,12 @@ class AuthRepository {
 
   Future<void> forget() => _session.clear();
 
-  /// On sign-out: what the officer scanned or looked for does not stay on the phone.
+  /// On sign-out: what the officer scanned or looked for, and the citizen's
+  /// kept cards, do not stay on the phone.
   Future<void> forgetScans() async {
     for (final key in _prefs.getKeys().toList()) {
       if (key.startsWith(recentScansPrefix) ||
+          key.startsWith(savedAnswersPrefix) ||
           key.startsWith(recentSearchesPrefix)) {
         await _prefs.remove(key);
       }

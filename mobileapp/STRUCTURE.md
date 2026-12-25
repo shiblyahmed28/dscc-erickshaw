@@ -26,7 +26,7 @@ mobileapp/
 │   │   │                     wizard_scaffold, field_error, document_picker
 │   │   ├── files/            pdf_download.dart
 │   │   ├── location/         location_helper.dart
-│   │   └── util/             bn_digits.dart, open_url.dart, uuid.dart
+│   │   └── util/             bn_digits.dart, open_url.dart, random_key.dart
 │   └── features/
 │       ├── auth/             splash, wrong_role, auth_controller, auth_repository
 │       ├── role/             role_screen

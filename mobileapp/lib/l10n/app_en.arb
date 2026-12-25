@@ -64,8 +64,6 @@
   "switchToCitizen": "Continue as a citizen",
   "otherAccount": "Sign in with another account",
   "greeting": "Hello, {name}",
-  "designation": "Designation",
-  "organisation": "Organisation",
   "@greeting": {
     "placeholders": {
       "name": {
@@ -73,6 +71,8 @@
       }
     }
   },
+  "designation": "Designation",
+  "organisation": "Organisation",
   "scanHint": "Hold the QR of the plate or card inside the frame",
   "typeToken": "Type the token",
   "tokenLabel": "Token or link",
@@ -184,5 +184,468 @@
         "type": "String"
       }
     }
-  }
+  },
+  "forgotPassword": "Forgot your password?",
+  "signUpTitle": "New account",
+  "stepOf": "Step {step} / {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "channelQuestion": "How should the code reach you?",
+  "channelSms": "SMS",
+  "channelEmail": "E-mail",
+  "mobileLabel": "Mobile number",
+  "mobileExample": "For example 01712345678",
+  "emailLabel": "E-mail address",
+  "emailExample": "For example name@example.com",
+  "sendCode": "Send the code",
+  "codeTitle": "Type the code",
+  "codeLabel": "{count}-digit code",
+  "@codeLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "codeSentTo": "A code was sent to {to}",
+  "@codeSentTo": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "codeValid": "The code works for {minutes} minutes",
+  "@codeValid": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "resendIn": "Send again in {time}",
+  "@resendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resendCode": "Send a new code",
+  "codeWarning": "Tell nobody the code. DSCC never asks for it by phone.",
+  "confirm": "Confirm",
+  "accountTitle": "Name and password",
+  "nameBnLabel": "Name (in Bangla)",
+  "nameEnLabel": "Name (in English, optional)",
+  "nameRequired": "Write your name",
+  "passwordLabel": "Password",
+  "passwordAgain": "Type the password again",
+  "passwordMismatch": "The two passwords are not the same",
+  "showPassword": "Show the password",
+  "createAccount": "Open the account",
+  "accountReady": "Your account is ready",
+  "accountReadyHint": "Now sign in with your mobile number or e-mail and your password.",
+  "todoTitle": "Your to-do ({count})",
+  "@todoTitle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "todoEmpty": "Nothing is waiting for you",
+  "payBy": "Due: {date}",
+  "@payBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "appointmentAt": "Time: {when}",
+  "@appointmentAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "currentApplications": "Applications under way",
+  "newApplication": "New application",
+  "needHelp": "Need help?",
+  "completeProfile": "Complete your profile",
+  "completeProfileHint": "Your NID and basic details are needed before you can apply.",
+  "notifications": "Notifications",
+  "notificationsUnread": "Notifications, {count} unread",
+  "@notificationsUnread": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "noNotifications": "No notifications",
+  "markAllRead": "Mark all as read",
+  "unreadLabel": "Unread",
+  "myDetails": "My details",
+  "verified": "Verified",
+  "notVerified": "Not verified yet",
+  "nameLabel": "Name",
+  "nameEnglishLabel": "Name (English)",
+  "fatherLabel": "Father's name",
+  "motherLabel": "Mother's name",
+  "birthDateLabel": "Date of birth",
+  "genderLabel": "Gender",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderThird": "Third gender",
+  "nidLabel": "NID",
+  "occupationLabel": "Occupation",
+  "presentAddressLabel": "Present address",
+  "permanentAddressLabel": "Permanent address",
+  "changeDetails": "Change my details",
+  "identityLocked": "After an application is submitted, your name, date of birth and NID cannot be changed here. Contact your zonal office.",
+  "addMobileTitle": "Add your mobile number",
+  "addMobileHint": "Messages about your applications can then also come by SMS.",
+  "addEmailTitle": "Add your e-mail address",
+  "addEmailHint": "Messages about your applications can then also come by e-mail.",
+  "contactAdded": "Added",
+  "applicationsRunning": "Under way",
+  "applicationsFinished": "Finished",
+  "applicationsAll": "All",
+  "noApplications": "No applications here",
+  "applicationNoNumber": "No number yet",
+  "todoNow": "What to do now",
+  "trackerTitle": "Steps",
+  "waitingFor": "Waiting for: {party}",
+  "@waitingFor": {
+    "placeholders": {
+      "party": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingForSince": "Waiting for: {party}, since {date}",
+  "@waitingForSince": {
+    "placeholders": {
+      "party": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsTitle": "Documents",
+  "timelineTitle": "What has happened",
+  "withdraw": "Withdraw the application",
+  "withdrawTitle": "Withdraw the application?",
+  "withdrawHint": "A withdrawn application goes no further. You can apply again later.",
+  "withdrawReason": "Reason",
+  "withdrawReasonRequired": "Write the reason",
+  "withdrawConfirm": "Yes, withdraw",
+  "withdrawDone": "The application is withdrawn",
+  "questionTitle": "A question from the office",
+  "answerLabel": "Your answer",
+  "answerRequired": "Write your answer",
+  "answerSend": "Send the answer",
+  "answerSent": "Your answer is sent",
+  "chooseFile": "Choose a file",
+  "fileTooLarge": "The file is over {limit} MB. Choose a smaller one.",
+  "@fileTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fileCannotOpen": "The file could not be opened. Try again.",
+  "cameraAccessDenied": "Allow the camera to take a photo.",
+  "filesAttached": "{count} file(s) attached",
+  "@filesAttached": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "returnedTitle": "Sent back for correction",
+  "returnedHelp": "Add the new documents, then submit again.",
+  "documentKind": "Which document",
+  "documentsAdded": "{count} document(s) added",
+  "@documentsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "resubmitNote": "What you corrected (optional)",
+  "resubmit": "Submit again",
+  "resubmitDone": "The application is submitted again",
+  "bookingTitle": "Inspection time",
+  "policeDivision": "Police division: {name}",
+  "@policeDivision": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingPick": "Choose a time",
+  "bookingNoSlots": "No time is free now.",
+  "bookingPropose": "Or propose up to {count} dates",
+  "@bookingPropose": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingAddDate": "Add a date",
+  "bookingNote": "Note for the police (optional)",
+  "bookingSendDates": "Send the dates",
+  "bookingQuestion": "Ask for this time? {when}",
+  "@bookingQuestion": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSent": "Your request is sent. The police will confirm the time.",
+  "bookingProposed": "Proposed dates: {dates}",
+  "@bookingProposed": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingCancel": "Cancel the booking",
+  "bookingCancelQuestion": "Cancel the booking?",
+  "bookingCancelled": "The booking is cancelled",
+  "remove": "Remove",
+  "paymentsDue": "Due",
+  "paymentsPaid": "Paid",
+  "paymentsFines": "Fines",
+  "nothingDue": "Nothing is due",
+  "nothingPaid": "No payments yet",
+  "noFines": "There is no case in your name",
+  "totalDue": "Total due: {amount}",
+  "@totalDue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "wasDue": "Was due on {date}",
+  "@wasDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pay": "Pay",
+  "payTitle": "Payment",
+  "payAmount": "Pay {amount}",
+  "@payAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "howToPay": "How to pay",
+  "paidTo": "Paid to: {name}",
+  "@paidTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePdf": "See the invoice",
+  "receipt": "Receipt",
+  "bankSlip": "Paid at a bank? Send the slip",
+  "payWaiting": "Waiting for the result",
+  "payWaitingHelp": "Finish paying, then come back to this app. If money was taken, do not pay again.",
+  "payOtherWay": "I did not pay, go back",
+  "payAgain": "Try again",
+  "seeNextStep": "See what to do next",
+  "noFileViewer": "This phone has no app that opens the file.",
+  "fileNotSaved": "The file could not be saved. Check the free space.",
+  "choosePhoto": "Choose a photo",
+  "applyQuestion": "What would you like to do?",
+  "serviceErickshaw": "E-rickshaw registration",
+  "serviceDriving": "Driving licence",
+  "serviceGarage": "Garage and charging",
+  "serviceMaker": "Manufacturer licence",
+  "serviceAfter": "Services after registration",
+  "serviceAfterHint": "Change of owner, lost plate, renewal…",
+  "applyKindNew": "Register a new e-rickshaw",
+  "applyKindNewHint": "An e-rickshaw that is not registered yet",
+  "applyKindOld": "Regularise an e-rickshaw in use",
+  "applyKindOldHint": "An e-rickshaw already running on the road",
+  "applicantTitle": "Applicant",
+  "applicantHint": "Taken from your profile. If something is wrong, correct your profile first.",
+  "applyStart": "Start the application",
+  "formFeeTitle": "Pay the form fee first",
+  "formFeeHint": "You get your application number when the fee is paid, then you fill in the form.",
+  "goToPayment": "Go to payment",
+  "stepNamed": "Step {step} / {total} · {name}",
+  "@stepNamed": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previous": "Back",
+  "draftSaved": "Every step is saved. You can continue from here later.",
+  "chassisLabel": "Chassis number",
+  "saleCodeLabel": "Sale code (written on the sale receipt)",
+  "chassisCheck": "Check",
+  "chassisUse": "Use this vehicle",
+  "vehicleModel": "Model: {model}",
+  "@vehicleModel": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleMaker": "Manufacturer: {maker}",
+  "@vehicleMaker": {
+    "placeholders": {
+      "maker": {
+        "type": "String"
+      }
+    }
+  },
+  "change": "Change",
+  "manualOffer": "Chassis not in the system? Enter it yourself.",
+  "manualHint": "Copy the numbers stamped on the vehicle. The office will check them.",
+  "manualNote": "This chassis number is not in the system; you typed it. It is checked at verification and inspection.",
+  "motorLabel": "Motor number",
+  "makerLabel": "Manufacturer name",
+  "modelLabel": "Model name",
+  "colourLabel": "Colour",
+  "yearLabel": "Year of manufacture",
+  "seatsLabel": "Passenger seats",
+  "batteryTitle": "Battery (optional)",
+  "batterySerial": "Serial number",
+  "batteryCapacity": "Capacity (Ah)",
+  "garageLabel": "Garage",
+  "garageSearch": "Garage name or number",
+  "garageNone": "There is no licensed garage with a free place.",
+  "garageNoMatch": "No garage found with this name.",
+  "garageWard": "Ward {ward}",
+  "@garageWard": {
+    "placeholders": {
+      "ward": {
+        "type": "String"
+      }
+    }
+  },
+  "garageFree": "{count} free places",
+  "@garageFree": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "zoneLabel": "Operating zone",
+  "driverHint": "You can leave the driver empty now and add one later.",
+  "driverMyself": "I will drive it myself",
+  "driverNone": "No driver now",
+  "driverAdd": "Add a driver",
+  "driverRemove": "Remove this driver",
+  "driverNumber": "Driver {number}",
+  "@driverNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftLabel": "Shift",
+  "nidHint": "10, 13 or 17 digits",
+  "chooseDate": "Choose a date",
+  "documentsHint": "The photo must not be blurred; every word must be readable.",
+  "required": "Required",
+  "optional": "Optional",
+  "filesOf": "{count} of {total} added",
+  "@filesOf": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "declarationTitle": "Declaration",
+  "declarationAgree": "I declare that the information and documents are correct.",
+  "submitApplication": "Submit the application",
+  "finishStepsFirst": "Finish these steps before you submit: {steps}",
+  "@finishStepsFirst": {
+    "placeholders": {
+      "steps": {
+        "type": "String"
+      }
+    }
+  },
+  "submittedTitle": "Application submitted",
+  "yourApplicationNo": "Your application number",
+  "whatNext": "What happens next?",
+  "seeSteps": "See the steps",
+  "backToHome": "Back to home",
+  "drivingSteps": "Fill in the form, send it and pay the learner fee. After the check you get a learner permit, then the exam and the licence.",
+  "garageSteps": "Pay the application fee first, then give the place and the papers. After a visit you pay the licence fee and get the licence.",
+  "takeLocation": "Take my location",
+  "takeLocationAgain": "Take the location again",
+  "locationOff": "Location is off on the phone. Turn it on and try again.",
+  "locationDenied": "Allow the app to use your location.",
+  "locationNotFound": "No location was found. Go to an open place and try again.",
+  "openPhoneSettings": "Open the phone's settings",
+  "checkThisField": "Check this field.",
+  "fillThisField": "Fill in this field.",
+  "reviewTitle": "Check and submit",
+  "yes": "Yes",
+  "no": "No",
+  "mineTitle": "My vehicles and licences",
+  "nothingMine": "No e-rickshaw or licence yet.",
+  "savedCopy": "No internet. This is what was saved on {time}.",
+  "@savedCopy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "showQr": "Show the QR",
+  "qrPicture": "QR code for checking",
+  "qrShowOfficer": "Show this QR to an officer to check it.",
+  "qrBrightness": "If it does not scan, make the screen brighter.",
+  "otherServices": "Other services",
+  "opensOnWeb": "These open on the web."
 }

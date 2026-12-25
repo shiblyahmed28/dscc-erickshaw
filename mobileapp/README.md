@@ -25,7 +25,7 @@ make mobile-reverse     # phone or emulator reaches the laptop through USB
 make mobile-run         # runs the local flavor
 ```
 
-## Builds (after M5.1)
+## Builds
 
 | Target | APK for |
 | --- | --- |
@@ -33,4 +33,29 @@ make mobile-run         # runs the local flavor
 | `make mobile-apk-wifi IP=192.168.1.20` | the laptop over Wi-Fi |
 | `make mobile-apk-live` | the live system at `https://spectrumbd.net/erickshaw/` |
 
-APK files are written to `mobileapp/dist/`.
+APK files are written to `mobileapp/dist/` (git-ignored), with the version and the date in the name. The demo: [`DEMO.md`](DEMO.md).
+
+## Signing
+
+Without a key the build warns and signs with the debug key: fine for a test on your own phone, not for giving the app to others (a later version signed with another key cannot replace it).
+
+Make the release key once, on the laptop, and type the passwords yourself:
+
+```bash
+keytool -genkeypair -v -keystore mobileapp/android/dscc-release.jks -alias dscc -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then write `mobileapp/android/key.properties`:
+
+```properties
+storeFile=dscc-release.jks
+storePassword=<the password you typed>
+keyAlias=dscc
+keyPassword=<the password you typed>
+```
+
+Both files are git-ignored. Keep a copy of the keystore and the password in a safe place: without them the app cannot be updated.
+
+## Icon and splash
+
+They come from `docs/images/logo.png` through `assets/icon/`. After a change: `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create` in `mobileapp/`.

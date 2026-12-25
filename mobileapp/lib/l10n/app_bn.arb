@@ -177,5 +177,468 @@
         "type": "String"
       }
     }
-  }
+  },
+  "forgotPassword": "পাসওয়ার্ড ভুলে গেছেন?",
+  "signUpTitle": "নতুন অ্যাকাউন্ট",
+  "stepOf": "ধাপ {step} / {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "channelQuestion": "কোডটি কীভাবে পেতে চান?",
+  "channelSms": "এসএমএস",
+  "channelEmail": "ইমেইল",
+  "mobileLabel": "মোবাইল নম্বর",
+  "mobileExample": "যেমন 01712345678",
+  "emailLabel": "ইমেইল ঠিকানা",
+  "emailExample": "যেমন name@example.com",
+  "sendCode": "কোড পাঠান",
+  "codeTitle": "কোডটি লিখুন",
+  "codeLabel": "{count} সংখ্যার কোড",
+  "@codeLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "codeSentTo": "{to} ঠিকানায় একটি কোড পাঠানো হয়েছে",
+  "@codeSentTo": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "codeValid": "কোড {minutes} মিনিট কাজ করবে",
+  "@codeValid": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "resendIn": "আবার পাঠান {time}",
+  "@resendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resendCode": "আবার কোড পাঠান",
+  "codeWarning": "কোড কাউকে বলবেন না। ডিএসসিসি ফোনে কোড চায় না।",
+  "confirm": "নিশ্চিত করুন",
+  "accountTitle": "নাম ও পাসওয়ার্ড দিন",
+  "nameBnLabel": "নাম (বাংলায়)",
+  "nameEnLabel": "নাম (ইংরেজিতে, ঐচ্ছিক)",
+  "nameRequired": "আপনার নাম লিখুন",
+  "passwordLabel": "পাসওয়ার্ড",
+  "passwordAgain": "পাসওয়ার্ডটি আবার লিখুন",
+  "passwordMismatch": "দুটি পাসওয়ার্ড একই নয়",
+  "showPassword": "পাসওয়ার্ড দেখুন",
+  "createAccount": "অ্যাকাউন্ট খুলুন",
+  "accountReady": "আপনার অ্যাকাউন্ট তৈরি হয়েছে",
+  "accountReadyHint": "এখন আপনার মোবাইল নম্বর বা ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।",
+  "todoTitle": "আপনার করণীয় ({count})",
+  "@todoTitle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "todoEmpty": "এখন আপনার কিছু করার নেই",
+  "payBy": "শেষ তারিখ: {date}",
+  "@payBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "appointmentAt": "সময়: {when}",
+  "@appointmentAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "currentApplications": "চলমান আবেদন",
+  "newApplication": "নতুন আবেদন",
+  "needHelp": "সাহায্য দরকার?",
+  "completeProfile": "প্রোফাইল সম্পূর্ণ করুন",
+  "completeProfileHint": "আবেদনের আগে আপনার এনআইডি ও প্রাথমিক তথ্য প্রয়োজন।",
+  "notifications": "বার্তা",
+  "notificationsUnread": "বার্তা, {count}টি না পড়া",
+  "@notificationsUnread": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "noNotifications": "কোনো বার্তা নেই",
+  "markAllRead": "সব পড়া হয়েছে",
+  "unreadLabel": "না পড়া",
+  "myDetails": "আমার তথ্য",
+  "verified": "যাচাইকৃত",
+  "notVerified": "এখনও যাচাই হয়নি",
+  "nameLabel": "নাম",
+  "nameEnglishLabel": "নাম (ইংরেজি)",
+  "fatherLabel": "পিতার নাম",
+  "motherLabel": "মাতার নাম",
+  "birthDateLabel": "জন্ম তারিখ",
+  "genderLabel": "লিঙ্গ",
+  "genderMale": "পুরুষ",
+  "genderFemale": "নারী",
+  "genderThird": "তৃতীয় লিঙ্গ",
+  "nidLabel": "এনআইডি",
+  "occupationLabel": "পেশা",
+  "presentAddressLabel": "বর্তমান ঠিকানা",
+  "permanentAddressLabel": "স্থায়ী ঠিকানা",
+  "changeDetails": "তথ্য পরিবর্তন করুন",
+  "identityLocked": "আবেদন জমা দেওয়ার পর নাম, জন্ম তারিখ ও এনআইডি এখান থেকে বদলানো যায় না। আঞ্চলিক কার্যালয়ে যোগাযোগ করুন।",
+  "addMobileTitle": "আপনার মোবাইল নম্বর যোগ করুন",
+  "addMobileHint": "তাহলে আবেদনের খবর এসএমএসেও পাবেন।",
+  "addEmailTitle": "আপনার ইমেইল ঠিকানা যোগ করুন",
+  "addEmailHint": "তাহলে আবেদনের খবর ইমেইলেও পাবেন।",
+  "contactAdded": "যোগ হয়েছে",
+  "applicationsRunning": "চলমান",
+  "applicationsFinished": "সম্পন্ন",
+  "applicationsAll": "সব",
+  "noApplications": "এখানে কোনো আবেদন নেই",
+  "applicationNoNumber": "নম্বর এখনো দেওয়া হয়নি",
+  "todoNow": "এখন আপনার করণীয়",
+  "trackerTitle": "আবেদনের ধাপ",
+  "waitingFor": "অপেক্ষা: {party}",
+  "@waitingFor": {
+    "placeholders": {
+      "party": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingForSince": "অপেক্ষা: {party}, {date} থেকে",
+  "@waitingForSince": {
+    "placeholders": {
+      "party": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsTitle": "নথি",
+  "timelineTitle": "এ পর্যন্ত যা হয়েছে",
+  "withdraw": "আবেদন প্রত্যাহার করুন",
+  "withdrawTitle": "আবেদন প্রত্যাহার করবেন?",
+  "withdrawHint": "প্রত্যাহার করলে আবেদনটি আর এগোবে না। পরে নতুন আবেদন করা যাবে।",
+  "withdrawReason": "কারণ",
+  "withdrawReasonRequired": "কারণ লিখুন",
+  "withdrawConfirm": "হ্যাঁ, প্রত্যাহার করুন",
+  "withdrawDone": "আবেদন প্রত্যাহার করা হয়েছে",
+  "questionTitle": "কার্যালয়ের প্রশ্ন",
+  "answerLabel": "আপনার উত্তর",
+  "answerRequired": "উত্তর লিখুন",
+  "answerSend": "উত্তর পাঠান",
+  "answerSent": "উত্তর পাঠানো হয়েছে",
+  "chooseFile": "ফাইল বেছে নিন",
+  "fileTooLarge": "ফাইলটি {limit} এমবির বড়। ছোট ফাইল দিন।",
+  "@fileTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "fileCannotOpen": "ফাইলটি খোলা গেল না। আবার চেষ্টা করুন।",
+  "cameraAccessDenied": "ছবি তুলতে ক্যামেরার অনুমতি দিন।",
+  "filesAttached": "{count}টি ফাইল যুক্ত হয়েছে",
+  "@filesAttached": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "returnedTitle": "সংশোধনের জন্য ফেরত এসেছে",
+  "returnedHelp": "নতুন নথি যুক্ত করুন, তারপর আবার জমা দিন।",
+  "documentKind": "কোন নথি",
+  "documentsAdded": "{count}টি নথি যুক্ত হয়েছে",
+  "@documentsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "resubmitNote": "কী সংশোধন করেছেন (ঐচ্ছিক)",
+  "resubmit": "আবার জমা দিন",
+  "resubmitDone": "আবেদন আবার জমা হয়েছে",
+  "bookingTitle": "পরিদর্শনের সময়",
+  "policeDivision": "পুলিশ বিভাগ: {name}",
+  "@policeDivision": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingPick": "সময় বেছে নিন",
+  "bookingNoSlots": "এখন কোনো সময় খালি নেই।",
+  "bookingPropose": "অথবা সর্বোচ্চ {count}টি তারিখ প্রস্তাব করুন",
+  "@bookingPropose": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingAddDate": "তারিখ যোগ করুন",
+  "bookingNote": "পুলিশের জন্য মন্তব্য (ঐচ্ছিক)",
+  "bookingSendDates": "তারিখ পাঠান",
+  "bookingQuestion": "এই সময় চাইবেন? {when}",
+  "@bookingQuestion": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSent": "অনুরোধ পাঠানো হয়েছে। পুলিশ সময় নিশ্চিত করবে।",
+  "bookingProposed": "প্রস্তাবিত তারিখ: {dates}",
+  "@bookingProposed": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingCancel": "বুকিং বাতিল করুন",
+  "bookingCancelQuestion": "বুকিং বাতিল করবেন?",
+  "bookingCancelled": "বুকিং বাতিল হয়েছে",
+  "remove": "বাদ দিন",
+  "paymentsDue": "বকেয়া",
+  "paymentsPaid": "পরিশোধিত",
+  "paymentsFines": "জরিমানা",
+  "nothingDue": "কোনো বকেয়া নেই",
+  "nothingPaid": "এখনো কোনো পরিশোধ নেই",
+  "noFines": "আপনার নামে কোনো মামলা নেই",
+  "totalDue": "মোট বকেয়া: {amount}",
+  "@totalDue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "wasDue": "শেষ তারিখ ছিল: {date}",
+  "@wasDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pay": "পরিশোধ করুন",
+  "payTitle": "পরিশোধ",
+  "payAmount": "{amount} পরিশোধ করুন",
+  "@payAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "howToPay": "কীভাবে দেবেন",
+  "paidTo": "প্রাপক: {name}",
+  "@paidTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "invoicePdf": "চালান দেখুন",
+  "receipt": "রসিদ",
+  "bankSlip": "ব্যাংকে জমা দিয়েছেন? স্লিপ পাঠান",
+  "payWaiting": "পরিশোধের ফলের অপেক্ষা",
+  "payWaitingHelp": "পরিশোধ শেষ করে এই অ্যাপে ফিরুন। টাকা কাটা গেলে আবার পরিশোধ করবেন না।",
+  "payOtherWay": "পরিশোধ করিনি, ফিরে যান",
+  "payAgain": "আবার চেষ্টা করুন",
+  "seeNextStep": "এরপর কী করতে হবে দেখুন",
+  "noFileViewer": "ফাইলটি খোলার অ্যাপ এই ফোনে নেই।",
+  "fileNotSaved": "ফাইলটি রাখা গেল না। ফোনে জায়গা আছে কি না দেখুন।",
+  "choosePhoto": "ফোনের ছবি বেছে নিন",
+  "applyQuestion": "কী করতে চান?",
+  "serviceErickshaw": "ই-রিকশা নিবন্ধন",
+  "serviceDriving": "চালক লাইসেন্স",
+  "serviceGarage": "গ্যারেজ ও চার্জিং",
+  "serviceMaker": "প্রস্তুতকারক লাইসেন্স",
+  "serviceAfter": "নিবন্ধনের পরের সেবা",
+  "serviceAfterHint": "মালিকানা বদল, প্লেট হারানো, নবায়ন…",
+  "applyKindNew": "নতুন ই-রিকশা নিবন্ধন",
+  "applyKindNewHint": "যে ই-রিকশা এখনো নিবন্ধিত নয়",
+  "applyKindOld": "চলমান ই-রিকশা নিয়মিতকরণ",
+  "applyKindOldHint": "যে ই-রিকশা আগে থেকেই রাস্তায় চলছে",
+  "applicantTitle": "আবেদনকারী",
+  "applicantHint": "প্রোফাইল থেকে নেওয়া হয়েছে। ভুল থাকলে আগে প্রোফাইলে ঠিক করুন।",
+  "applyStart": "আবেদন শুরু করুন",
+  "formFeeTitle": "আগে ফরমের ফি দিন",
+  "formFeeHint": "ফি দিলে আপনার আবেদন নম্বর দেওয়া হবে, তারপর ফরম পূরণ করবেন।",
+  "goToPayment": "ফি পরিশোধে যান",
+  "stepNamed": "ধাপ {step} / {total} · {name}",
+  "@stepNamed": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previous": "আগের ধাপ",
+  "draftSaved": "প্রতিটি ধাপ সংরক্ষণ হয়। পরে আবার এখান থেকে শুরু করতে পারবেন।",
+  "chassisLabel": "চেসিস নম্বর",
+  "saleCodeLabel": "বিক্রয় কোড (বিক্রয় রসিদে লেখা)",
+  "chassisCheck": "যাচাই করুন",
+  "chassisUse": "এই গাড়িটি নিন",
+  "vehicleModel": "মডেল: {model}",
+  "@vehicleModel": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleMaker": "প্রস্তুতকারক: {maker}",
+  "@vehicleMaker": {
+    "placeholders": {
+      "maker": {
+        "type": "String"
+      }
+    }
+  },
+  "change": "বদলান",
+  "manualOffer": "চেসিস সিস্টেমে নেই? নিজে লিখুন।",
+  "manualHint": "গাড়িতে খোদাই করা নম্বর দেখে লিখুন। কার্যালয় মিলিয়ে দেখবে।",
+  "manualNote": "এই চেসিস নম্বর সিস্টেমে নেই, আপনি লিখেছেন। যাচাই ও পরিদর্শনে মিলিয়ে দেখা হবে।",
+  "motorLabel": "মোটর নম্বর",
+  "makerLabel": "প্রস্তুতকারকের নাম",
+  "modelLabel": "মডেলের নাম",
+  "colourLabel": "রং",
+  "yearLabel": "তৈরির বছর",
+  "seatsLabel": "যাত্রী আসন",
+  "batteryTitle": "ব্যাটারি (ঐচ্ছিক)",
+  "batterySerial": "সিরিয়াল নম্বর",
+  "batteryCapacity": "ধারণক্ষমতা (Ah)",
+  "garageLabel": "গ্যারেজ",
+  "garageSearch": "গ্যারেজের নাম বা নম্বর",
+  "garageNone": "ফাঁকা জায়গাসহ কোনো লাইসেন্সপ্রাপ্ত গ্যারেজ নেই।",
+  "garageNoMatch": "এই নামে কোনো গ্যারেজ পাওয়া যায়নি।",
+  "garageWard": "ওয়ার্ড {ward}",
+  "@garageWard": {
+    "placeholders": {
+      "ward": {
+        "type": "String"
+      }
+    }
+  },
+  "garageFree": "{count}টি জায়গা খালি",
+  "@garageFree": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "zoneLabel": "পরিচালনা অঞ্চল",
+  "driverHint": "চালক এখন না দিলেও চলবে; পরে যোগ করা যাবে।",
+  "driverMyself": "আমি নিজেই চালাব",
+  "driverNone": "এখন চালক নেই",
+  "driverAdd": "চালক যোগ করুন",
+  "driverRemove": "এই চালক বাদ দিন",
+  "driverNumber": "চালক {number}",
+  "@driverNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftLabel": "শিফট",
+  "nidHint": "১০, ১৩ বা ১৭ সংখ্যা",
+  "chooseDate": "তারিখ বেছে নিন",
+  "documentsHint": "ছবি যেন ঝাপসা না হয়, সব লেখা পড়া যায়।",
+  "required": "আবশ্যক",
+  "optional": "ঐচ্ছিক",
+  "filesOf": "{count} / {total}টি দেওয়া হয়েছে",
+  "@filesOf": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "declarationTitle": "ঘোষণাপত্র",
+  "declarationAgree": "আমি ঘোষণা করছি যে তথ্য ও নথি সঠিক।",
+  "submitApplication": "আবেদন জমা দিন",
+  "finishStepsFirst": "জমা দেওয়ার আগে এই ধাপগুলো শেষ করুন: {steps}",
+  "@finishStepsFirst": {
+    "placeholders": {
+      "steps": {
+        "type": "String"
+      }
+    }
+  },
+  "submittedTitle": "আবেদন জমা হয়েছে",
+  "yourApplicationNo": "আপনার আবেদন নম্বর",
+  "whatNext": "এরপর কী?",
+  "seeSteps": "আবেদনের ধাপ দেখুন",
+  "backToHome": "হোমে ফিরুন",
+  "drivingSteps": "ফরম পূরণ করে জমা দিন, শিক্ষানবিশ ফি দিন। যাচাইয়ের পর শিক্ষানবিশ অনুমতিপত্র পাবেন, তারপর পরীক্ষা ও লাইসেন্স।",
+  "garageSteps": "আগে আবেদন ফি দিন, তারপর জায়গার তথ্য ও কাগজ দিন। পরিদর্শনের পর লাইসেন্স ফি দিলে লাইসেন্স পাবেন।",
+  "takeLocation": "আমার অবস্থান নিন",
+  "takeLocationAgain": "আবার অবস্থান নিন",
+  "locationOff": "ফোনের লোকেশন বন্ধ আছে। চালু করে আবার চেষ্টা করুন।",
+  "locationDenied": "অবস্থান নিতে অ্যাপকে অনুমতি দিন।",
+  "locationNotFound": "অবস্থান পাওয়া গেল না। খোলা জায়গায় গিয়ে আবার চেষ্টা করুন।",
+  "openPhoneSettings": "ফোনের সেটিংস খুলুন",
+  "checkThisField": "এই ঘরটি ঠিক করুন।",
+  "fillThisField": "এই ঘরটি পূরণ করুন।",
+  "reviewTitle": "দেখে নিন ও জমা দিন",
+  "yes": "হ্যাঁ",
+  "no": "না",
+  "mineTitle": "আমার গাড়ি ও লাইসেন্স",
+  "nothingMine": "এখনও কোনো নিবন্ধিত ই-রিকশা বা লাইসেন্স নেই।",
+  "savedCopy": "ইন্টারনেট নেই। {time}-এর সংরক্ষিত তথ্য দেখানো হচ্ছে।",
+  "@savedCopy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "showQr": "QR দেখান",
+  "qrPicture": "যাচাইয়ের QR কোড",
+  "qrShowOfficer": "যাচাইয়ের জন্য এই QR কর্মকর্তাকে দেখান।",
+  "qrBrightness": "স্ক্যান না হলে পর্দার উজ্জ্বলতা বাড়ান।",
+  "otherServices": "অন্যান্য সেবা",
+  "opensOnWeb": "এই কাজগুলো ওয়েবে খুলবে।"
 }

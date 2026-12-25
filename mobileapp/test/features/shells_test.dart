@@ -10,7 +10,12 @@ void main() {
   testWidgets('the citizen bar switches between five tabs', (tester) async {
     await pumpApp(tester, location: '/c/home');
     expect(_title('আসসালামু আলাইকুম, করিম'), findsOneWidget);
-    for (final label in ['আবেদন', 'পেমেন্ট', 'গাড়ি', 'প্রোফাইল']) {
+    for (final (label, title) in [
+      ('আবেদন', 'আবেদন'),
+      ('পেমেন্ট', 'পেমেন্ট'),
+      ('গাড়ি', 'আমার গাড়ি ও লাইসেন্স'),
+      ('প্রোফাইল', 'প্রোফাইল'),
+    ]) {
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationBar),
@@ -18,7 +23,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(_title(label), findsOneWidget);
+      expect(_title(title), findsOneWidget);
     }
   });
 
@@ -49,15 +54,14 @@ void main() {
     expect(_title('স্ক্যান'), findsOneWidget);
   });
 
-  testWidgets('settings are reached from the profile tab, with sign-out', (
+  testWidgets('server settings, language and sign-out are on the profile tab', (
     tester,
   ) async {
     await pumpApp(tester, location: '/c/profile');
 
-    await tester.tap(find.text('সেটিংস'));
-    await tester.pumpAndSettle();
-
+    // M3.1: directly on the tab, without a page between (ADR-M38)
     expect(find.text('সার্ভার সেটিংস'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
     expect(find.text('লগ আউট'), findsOneWidget);
   });
 }

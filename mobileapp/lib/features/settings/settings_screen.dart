@@ -6,6 +6,7 @@ import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/buttons.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import 'about_card.dart';
 import 'language_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -27,6 +28,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.push('/settings/server'),
           ),
         ),
+        const AboutCard(),
         if (me != null)
           OutlineButton(
             label: l.logout,

@@ -43,10 +43,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.electric_rickshaw,
-                  size: 72,
-                  color: Colors.white,
+                // the DSCC logo, as on the native splash before it
+                const Image(
+                  image: AssetImage('assets/icon/logo.png'),
+                  width: 128,
+                  height: 128,
+                  excludeFromSemantics: true,
                 ),
                 const SizedBox(height: Space.l),
                 Text(

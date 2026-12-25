@@ -16,3 +16,14 @@ final openUrlProvider = Provider<Future<bool> Function(String)>(
     }
   },
 );
+
+/// Opens the phone's dialler with a number; the person presses "call".
+final dialProvider = Provider<Future<bool> Function(String)>(
+  (ref) => (number) async {
+    try {
+      return await launchUrl(Uri(scheme: 'tel', path: number));
+    } on PlatformException {
+      return false;
+    }
+  },
+);

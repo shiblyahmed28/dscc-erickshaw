@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -7,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/models/case_preview.dart';
 import '../../../core/models/scan_result.dart';
+import '../../../core/util/random_key.dart';
 import '../home/dashboard_repository.dart';
 import 'case_list_controller.dart';
 import 'cases_repository.dart';
@@ -25,15 +24,6 @@ final photoTakerProvider = Provider<Future<CasePhoto?> Function()>(
     return CasePhoto(taken.name, await taken.readAsBytes());
   },
 );
-
-/// One key per form: sending the same form again cannot file twice.
-String newFilingKey() {
-  final random = Random.secure();
-  return List.generate(
-    16,
-    (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-  ).join();
-}
 
 class FileCaseState {
   const FileCaseState({
@@ -91,7 +81,7 @@ class FileCaseController extends Notifier<FileCaseState> {
   String note = '';
 
   @override
-  FileCaseState build() => FileCaseState(key: newFilingKey());
+  FileCaseState build() => FileCaseState(key: newRequestKey());
 
   void toggle(String code) {
     final codes = {...state.codes};

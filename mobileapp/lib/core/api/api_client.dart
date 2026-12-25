@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/preferences.dart';
 import 'api_error.dart';
 
+/// The version and build number of `pubspec.yaml` (a test keeps them equal).
 const appVersion = '1.0.0';
+const appBuild = '1';
 
 /// Where a client gets its bearer token, and how it renews it.
 abstract class TokenSource {
@@ -73,6 +75,9 @@ class ApiClient {
 
   Future<Object?> post(String path, {Object? body, Options? options}) =>
       _send(() => dio.post<Object?>(path, data: body, options: options));
+
+  Future<Object?> put(String path, {Object? body}) =>
+      _send(() => dio.put<Object?>(path, data: body));
 
   Future<Object?> patch(String path, {Object? body}) =>
       _send(() => dio.patch<Object?>(path, data: body));
