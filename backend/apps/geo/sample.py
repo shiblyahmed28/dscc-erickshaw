@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Any
 
 FIXTURES = Path(__file__).parent / "fixtures"
+# the city's own list "zones, wards and mahallas" (Feb 2021), see docs/geo/README.md
+AREAS_OFFICIAL = FIXTURES / "areas.dscc_2021.csv"
 WARDS_TRACED = FIXTURES / "wards.dscc_map_traced.geojson"  # R1.1, see docs/geo/README.md
 
 

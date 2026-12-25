@@ -6,8 +6,10 @@ What is here and how the ward geography was made (Revision R, R1.1).
 | --- | --- |
 | `source/DSCC_E-Rickshaw_Zone_Map_2026.pdf` | The DSCC E-Rickshaw Zone Map (Urban Planning Dept, Nov 2026), 36×23 in, vector PDF. **The source of truth** for colour zones, the 10 administrative zones, the 75 wards and the ward → administrative-zone list. |
 | `source/bdg_admin_boundaries.geojson/` | **Not committed** (git-ignored, 130 MB). It is the national OCHA/COD-AB boundary set (admin0–3). Its finest level is the city corporation, so it has **no wards**; it is used only to validate the outer outline (below). |
+| `source/DSCC_Zones_Wards_Mahallas_2021-02.pdf` | DSCC's own list "অঞ্চল, ওয়ার্ড ও মহল্লা (সংশ্লিষ্ট গেজেট অনুযায়ী)", a 6-page scan signed by the Urban Planning Department in February 2021 (from the DSCC website, through the Internet Archive copy of 2025-03-27). **The source of the area (mahalla) list.** |
+| `../../backend/apps/geo/fixtures/areas.dscc_2021.csv` | That list typed out: 775 areas, all 75 wards. `seed_areas` (part of `seed_all`) loads it **once per file name**, so an administrator's changes stay; a newer list is a new file. Bangla names follow the document (a missing comma split, wards 71–72 turned from boundary descriptions into place names, holding numbers kept where a road lies in more than one ward). **The English spellings are ours, not DSCC's.** |
 | `derived/wards_traced.geojson` | Symlink (Linux/macOS; on Windows or in a zip copy the target file) to `backend/apps/geo/fixtures/wards.dscc_map_traced.geojson`: the 75 traced ward polygons (EPSG:4326, simplified to ~4 m). `seed_geo` loads it. |
-| `derived/areas_draft.xlsx` | **Draft** area (mahalla) names extracted from the map text (R1.2): `ward_no, name_en, confidence, lat, lon`. Never imported automatically: correct it, add Bangla names, then import it in Settings → Geography → Areas. |
+| `derived/areas_draft.xlsx` | **Draft** area (mahalla) names extracted from the map text (R1.2): `ward_no, name_en, confidence, lat, lon`. Not used: the official list above replaced it (2026-12-25). |
 | `derived/preview.html` | Wards over OpenStreetMap tiles for the manual check (`make`-free: `docker compose exec backend python manage.py export_geo_preview`, then copy out, see below). |
 
 ## Why the wards are traced from the PDF

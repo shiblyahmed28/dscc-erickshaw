@@ -16,6 +16,8 @@ export default defineConfig({
   // DOC1's screenshots have their own config (e2e/docs/), for their own stack
   testIgnore: [
     'prefix.spec.ts',
+    // only on an empty database (`make qa-fresh`)
+    ...(process.env.E2E_FRESH === '1' ? [] : ['fresh-setup.spec.ts']),
     ...(browser ? [] : ['browsers.spec.ts']),
     'docs/**',
     ...(style && !full ? [] : ['style/**']),

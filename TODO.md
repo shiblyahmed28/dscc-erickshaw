@@ -16,7 +16,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
   - [x] Browser specs: services after registration, renewal, SMS log
   - [x] Tests for the three new settings; F6 deployment leftovers; documents
   - [ ] Full browser suite green twice in a row; tag `final-reviewed`
-- [ ] Live SMS check with CloudXino (ADR-X121): the human does it later (`docs/SMS_TEST_CHECKLIST.md`); the key and the secret are in the local `.env`.
+- [x] Live SMS check with CloudXino (ADR-X121): done by the human, confirmed 2026-12-25.
 - [ ] Backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h): order-independence is not proven; parallel runs pass.
 
 ## 2. Needs the human
@@ -26,7 +26,8 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [~] Push `master` and the tags: pushed up to X11 part 2; the tag `final-reviewed` follows at the end of X11.
 - [ ] By hand: scan a QR with a phone, the home page's read-aloud button, a printout on paper (also `docs/test/HUMAN_CHECKLIST.md`).
 - [ ] **Before go-live:** switch off the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`, ON in the dev database, ADR-X93; the production settings ignore it).
-- [ ] Before go-live: load the area (mahalla) list; a fresh installation has none. Imported areas also need Bangla names.
+- [x] Area (mahalla) list: DSCC's list of February 2021 is seed data now (775 areas, `seed_areas`).
+- [ ] DSCC: confirm the area list is still current (it is from 2021; places renamed since keep the old name) and check the English spellings, which are ours.
 - [ ] Dev database: the `auditor` role holds `appearance.manage`, which the default does not give (remove on the Roles page).
 - [ ] Hardware for X13: chips and housings, plate maker, readers, key ceremony, acceptance test (`docs/HARDWARE.md`), legal approval of the plate.
 
@@ -36,7 +37,7 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 
 **Tests**
 - [x] Browser specs (2026-12-24): every stage fee from the application screen (`counter-payments`); manufacturer → approval → sale code → citizen's chassis check (`manufacturer`); the counter set-password link and sign-in by the 01… number (`counter-account`); a QR scanned while signed out (`qr-sign-in`). A second account for the same NID being refused was already covered (`citizen-apply`).
-- [ ] No browser spec for setup from a fresh seed. The volumes of the test stack `dscc-qa` were deleted on 2026-12-25 (the human agreed): start it with `make qa-up` and write the spec there, never on the dev database.
+- [x] Browser spec for setup from a fresh seed: `frontend/e2e/fresh-setup.spec.ts`, run with `make qa-fresh` on the empty `dscc-qa` stack only (2 passed, 2026-12-25).
 - [ ] Watch: `rbac-custom-role` was slow once; one unexplained `manufacturer.spec` hang (G-016).
 - [ ] Independent ★ reviews of X16 and X17: right after the tag `final-reviewed`, with the `phase-reviewer` agent (the human, 2026-12-25).
 
@@ -44,7 +45,7 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [~] Zone-limited officers cannot handle licence applications: they carry no operating zone (decided: build later).
 - [~] Deferred by the human (D-03): inspection history on profiles; garage photos and occupancy on the list; a screen for a driver change that adds a new person; the driver card QR following the current vehicle; a screen for registrations declared in another city; the rest of that list.
 - [ ] SMS and push texts of older events are copies of the in-app text: the wording needs DSCC. (The set-password link: staff can send it again from the account page.)
-- [ ] Demo data: seeding again after a reset, and after an interrupted run, is not tested. Do it on the empty `dscc-qa` stack. The other X10 audit lows are fixed or closed (CHANGELOG `[Open items]`).
+- [~] Demo data: an interrupted run resumes and a third run adds nothing (tested on `dscc-qa`, 2026-12-25). Seeding after `--reset` is not tested yet.
 - [~] Low findings of the X10.3, X12, X13, X3, X5 and XR-2 reviews: the real defects found are fixed (CHANGELOG `[Backlog fixes 3]`, `[Open items]`); the rest was read as design choices and small features, not each checked again in the code.
 - [ ] Older W8–W11 items (FX and G lists), partly overtaken by X4, X6 and X7.
 

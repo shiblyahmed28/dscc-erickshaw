@@ -63,6 +63,10 @@ export function AddressFields({
   const q = useDebounced(text.trim())
   const results = useAreaSearch(q, open)
   const inputRef = useRef<HTMLInputElement>(null)
+  // the list holds every area of the city: keep the row the arrow keys are on in view
+  useEffect(() => {
+    if (open) document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: 'nearest' })
+  }, [active, open, listId])
 
   const label = (a: AreaOption) => pickLang(a as unknown as Record<string, unknown>, 'name', lang)
   const rows = results.data ?? []
@@ -210,6 +214,10 @@ export function AddressFields({
                           className={cn(
                             'flex min-h-11 cursor-pointer items-center gap-2 px-3',
                             i === active && 'bg-muted/20',
+                            // always reachable, however long the list is
+                            o === OTHER &&
+                              'sticky bottom-0 border-t border-line bg-surface font-medium',
+                            o === OTHER && i === active && 'underline',
                           )}
                         >
                           {o === OTHER ? (

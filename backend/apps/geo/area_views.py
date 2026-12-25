@@ -254,12 +254,18 @@ class AreaLookupView(_LookupView):
         responses={200: dict},
     )
     def get(self, request: Request) -> Response:
-        limit = min(int(request.query_params.get("limit") or 20), 50)
-        base = area_services.areas_qs()
+        # nothing typed: the whole list to scroll through; typed: the best matches
+        q = request.query_params.get("q", "").strip()
+        most = 100 if q else area_services.LIST_LIMIT
+        limit = min(int(request.query_params.get("limit") or most), most)
+        # without the outlines of the ward and zone: they were read again for every row
+        base = area_services.areas_qs().defer(
+            "ward__boundary", "ward__op_zone__boundary", "op_zone_override__boundary"
+        )
         if request.query_params.get("id"):
             base = base.filter(pk=request.query_params["id"])
         rows = area_services.search_areas(
-            request.query_params.get("q", "").strip(),
+            q,
             base=base,
             ward=request.query_params.get("ward") or None,
             limit=limit,

@@ -770,6 +770,7 @@ $D exec backend python manage.py seed_roles --add-missing
 
 - **Migration** `notify.0009` corrects the stored text of the approval SMS; a text an administrator edited is left alone.
 - **New settings** (seeded with today's values, no action needed): `REJECT_REASON_MIN_CHARS` (20), `CHASSIS_SALE_CODE_MIN_LENGTH` (6), `EXPORT_KEPT_HOURS` (24).
+- **Area list:** the seeds add DSCC's 775 areas (mahallas) once. Areas a ward already has are left as they are; the import can be rolled back in *Settings → Geography → Areas*.
 - **Homepage:** an existing site keeps its own text. Correct the order of the registration steps in *Master settings → Homepage management* (inspection, registration fee, DSCC's check, decision) and publish.
 - **Chip keys:** with real chips set `TAG_KEYS_HOST_FILE` as well as `TAG_KEYS_FILE` (§4). The production check (`check --deploy`, `dscc.P009`) refuses a key file that other users can read: `chown 1000` and `chmod 0400`.
 - **Your own nginx:** nothing to change. Do not cache the homepage's `js` and `css` in it: they are sent with `no-cache` and an ETag, so an upgrade shows at once.

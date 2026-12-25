@@ -33,6 +33,7 @@ AREA_FIELDS = (
     "is_active",
 )
 SEARCH_LIMIT = 20
+LIST_LIMIT = 2000  # the whole city's list in an address form
 TEMPLATE_COLUMNS = ("ward_no", "name_en", "name_bn", "colour_zone", "aliases")
 
 
@@ -460,6 +461,27 @@ def import_areas(
         )
         report.batch_id = str(batch.pk)
     return report
+
+
+def seed_areas(*, file_name: str, content: bytes) -> ImportReport | None:
+    """Load an official list once per file (None: loaded before, so a name an administrator changed
+    or switched off since stays that way). An area the ward already has, in either language, is
+    left as it is; only the missing ones are created, as a batch that can be rolled back."""
+    if AreaImportBatch.objects.filter(file_name=file_name).exists():
+        return None
+    known: dict[int, set[str]] = {}
+    for number, *names in Area.objects.values_list("ward__number", "name_en", "name_bn"):
+        known.setdefault(number, set()).update(area_text.normalise(n) for n in names if n)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["ward_no", "name_en", "name_bn"])
+    for row in read_rows(file_name, content):
+        keys = {area_text.normalise(row["name_en"]), area_text.normalise(row["name_bn"])}
+        if not keys & known.get(int(row["ward_no"]), set()):
+            writer.writerow([row["ward_no"], row["name_en"], row["name_bn"]])
+    return import_areas(
+        actor=None, file_name=file_name, content=out.getvalue().encode(), dry_run=False
+    )
 
 
 def _override(zone: OpZone | None, ward: Ward) -> OpZone | None:

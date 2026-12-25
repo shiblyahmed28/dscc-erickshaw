@@ -7,18 +7,18 @@ Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, 
 | | |
 | --- | --- |
 | Current phase | None open. Revision X (X0–X9) 38/38; X10, X12, X13, X14, X16, X17, X18 and X10.8 done |
-| SMS provider | CloudXino (ADR-X121); no real message sent yet, the human tests it later |
+| SMS provider | CloudXino (ADR-X121); live check done by the human (confirmed 2026-12-25) |
 | Last work | 2026-12-25: CloudXino replaces sendmysms; X11 fixes I-01…I-68, all 17 workflows, the missing browser specs, deployment leftovers, documents |
-| Next | the two setup items on the empty `dscc-qa` stack (`TODO.md` §3); then **X11**, end: the full browser suite twice in a row, the tag `final-reviewed` |
+| Next | **X11**, end: the full browser suite twice in a row, the tag `final-reviewed` |
 | Git | one branch, `master`; X11 parts 1 and 2 are committed and pushed |
-| `make ci` | code of the open-items commit: every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5300 passed, 31 skipped, 93.97 %; frontend 1204; build) |
+| `make ci` | code of the area-list commit: every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5304 passed, 31 skipped, 93.98 %; frontend 1205; build) |
 | Browser suite | full classic run on the code of `dae8271` (2026-12-24): 115 passed, 1 skipped, 0 failed |
 | Demo server | `https://spectrumbd.net/erickshaw/` runs an older commit |
 | Left out | live SMS checks, X15, the rest of the mobile app, RD1 and RD2 |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. The two setup items on `dscc-qa` (fresh-seed browser spec, demo data seeded again); then X11: the full browser suite green twice in a row, clean up the dev database, tag `final-reviewed`.
+1. X11: the full browser suite green twice in a row, clean up the dev database, tag `final-reviewed`.
 2. Backend suite on one worker (overnight, last).
 3. The human: deploy to the VM (`DEPLOY.md` section 26), the hand checks.
 

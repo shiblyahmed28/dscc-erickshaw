@@ -6,6 +6,7 @@
 #   qa.sh up               start the stack, wait until healthy, create the e2e logins
 #   qa.sh seed             the demo set, then the QA seed and the e2e setup (all safe to run again)
 #   qa.sh run <target...>  run Makefile targets against the QA stack (qa.sh run ci)
+#   qa.sh fresh            the first-day browser test (only right after `up` on empty volumes)
 #   qa.sh compose <args>   docker compose against the QA stack
 #   qa.sh down             stop it (the data stays)
 #   qa.sh reset            delete the QA volumes and start again (asks; QA_YES=1 skips the question)
@@ -140,6 +141,15 @@ case "$cmd" in
     [ $# -gt 0 ] || { echo "usage: qa.sh run <make target...>" >&2; exit 2; }
     make --no-print-directory "$@"
     ;;
+  fresh)
+    make_env; guard
+    # the names only: the values stay in the environment and off the command line
+    SUPER_ADMIN_EMAIL="$(sed -n 's/^SUPER_ADMIN_EMAIL=//p' "$ENV_FILE" | tail -1)"
+    SUPER_ADMIN_PASSWORD="$(sed -n 's/^SUPER_ADMIN_PASSWORD=//p' "$ENV_FILE" | tail -1)"
+    export SUPER_ADMIN_EMAIL SUPER_ADMIN_PASSWORD
+    docker compose --profile e2e run --rm -e E2E_FRESH=1 -e SUPER_ADMIN_EMAIL \
+      -e SUPER_ADMIN_PASSWORD e2e e2e/fresh-setup.spec.ts
+    ;;
   e2e-setting) make_env; guard; e2e_setting ;;
   compose) make_env; guard; docker compose "$@" ;;
   down) make_env; guard; docker compose --profile demo --profile e2e down ;;
@@ -152,5 +162,5 @@ case "$cmd" in
     docker compose --profile demo --profile e2e down -v
     up
     ;;
-  *) sed -n '2,13p' "$0"; exit 2 ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac

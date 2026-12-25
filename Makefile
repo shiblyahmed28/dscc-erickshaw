@@ -30,7 +30,7 @@ FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: qa-up qa-reset qa-down qa-seed qa-run demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates check-theme check-realm check-nginx-headers simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
+.PHONY: qa-fresh qa-up qa-reset qa-down qa-seed qa-run demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates check-theme check-realm check-nginx-headers simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e e2e-style lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check \
 	mobile-get mobile-check mobile-run mobile-apk-debug mobile-devices mobile-reverse mobile-logs docs-shots
@@ -305,6 +305,8 @@ qa-seed: ## X18: the demo set and the QA seed on the QA stack; safe to run again
 	$(FULL_SPEED_RUN) $(QA) seed
 qa-run: ## X18: run targets on the QA stack: make qa-run T="ci e2e"
 	$(QA) run $(T)
+qa-fresh: ## X11: the first day of a new installation in a browser (right after qa-reset, once per database)
+	$(FULL_SPEED_RUN) $(QA) fresh
 qa-down: ## X18: stop the QA stack (its data stays)
 	$(QA) down
 qa-reset: ## X18: delete the QA volumes only and start again (asks for 'yes')

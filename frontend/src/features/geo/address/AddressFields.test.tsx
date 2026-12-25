@@ -94,6 +94,23 @@ describe('AddressFields', () => {
     expect(seen.at(-1)).toMatchObject({ address_line: 'বাড়ি ১২' })
   })
 
+  it('opens the whole list without typing, with "Other" always at its foot', async () => {
+    const many = Array.from({ length: 300 }, (_, i) => ({
+      ...AREA,
+      id: `m${i}`,
+      name_bn: `এলাকা ${i}`,
+      name_en: `Area ${i}`,
+    }))
+    mocks.apiFetch.mockImplementation((url: string) =>
+      Promise.resolve(url.startsWith('/geo/lookup/areas/') ? many : WARDS),
+    )
+    renderWithProviders(<Harness />)
+    await userEvent.click(screen.getByPlaceholderText(/এলাকার নাম লিখুন|Type the area name/))
+    const list = await screen.findByRole('listbox')
+    await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(301))
+    expect(within(list).getAllByRole('option').at(-1)).toHaveClass('sticky')
+  })
+
   it('works from the keyboard: arrows and Enter pick an option', async () => {
     const seen: AddressValue[] = []
     renderWithProviders(<Harness onValue={(v) => seen.push(v)} />)

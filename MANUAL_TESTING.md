@@ -91,7 +91,7 @@ Optional shortcuts, when you only want data to look at: `make seed-starter` (veh
 
 - **Every role covers all zones by default.** Limiting a user to a zone or ward is optional (§4.2).
 - A vehicle's zone is **its garage's zone**. After `make seed-starter` the approved sample garages are in Zone 1 and Zone 2. This guide uses **Sample Garage 1 (Zone 2, সবুজ অঞ্চল, ward 1, police Ramna Division)**; you may equally use a garage you licence in §14 (do §14 before §9 then).
-- A fresh installation has **no list of areas (mahalla)**: in an address choose **"অন্যান্য (এলাকার নাম লিখুন)"** and the ward, or import the areas first.
+- A fresh installation has DSCC's list of areas (mahalla), 775 in the 75 wards. An area that is not listed: choose **"অন্যান্য (এলাকার নাম লিখুন)"** and the ward.
 - A fresh installation has no exam centre or exam slots: create them before §15.4 (Appointment places, `/officer/appointment-places`).
 
 ---

@@ -17,6 +17,7 @@ class Command(BaseCommand):
         call_command("seed_calendar", year=timezone.localdate().year, stdout=self.stdout)
         call_command("seed_fees", stdout=self.stdout)
         call_command("seed_geo", stdout=self.stdout)
+        call_command("seed_areas", stdout=self.stdout)
         call_command("seed_fleet_masters", stdout=self.stdout)
         call_command("seed_permissions", stdout=self.stdout)
         call_command("seed_roles", stdout=self.stdout)

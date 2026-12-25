@@ -13,6 +13,14 @@ Entry template:
 ### Known gaps
 ```
 
+## [Area list and first-day test] 2026-12-25
+- **Added:** DSCC's list of areas (mahallas) as seed data: 775 areas in all 75 wards, from its document of February 2021 (`docs/geo/README.md`). `seed_areas` runs in `seed_all`, loads a list once and never changes what an administrator edited. Before this a fresh installation had none.
+- **Changed:** the area field of an address opens the whole list when nothing is typed (it showed 20) and the 100 best matches while typing; "Other" stays at the foot of the list; the arrow keys keep the row in view.
+- **Added:** `make qa-fresh`: browser tests of the first day of a new installation (`fresh-setup.spec.ts`), on the empty `dscc-qa` stack only.
+- **Tested:** the demo data after an interrupted run: the second run completes it, the third adds nothing.
+- **Gaps:** the document is from 2021, so places renamed since keep the old name; the English spellings are ours. Seeding the demo data after `--reset` is not tested.
+- **Manual test (the human):** open any address form and scroll or search the area list.
+
 ## [Open items] 2026-12-25
 
 The open items of `TODO.md` §3 (the human: "fix all open due tasks first"), each checked against the code.
