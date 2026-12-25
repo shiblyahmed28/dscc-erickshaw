@@ -275,6 +275,25 @@ def assignable_officers() -> list[Any]:
     return sorted(seen.values(), key=lambda u: (u.full_name_en or u.email).lower())
 
 
+def officer_options() -> list[dict[str, Any]]:
+    """The same people with their roles: two officers may have the same name."""
+    from apps.workflow import engine
+
+    users = assignable_officers()
+    roles: dict[Any, dict[str, Any]] = {}
+    for row in engine.role_assignments():
+        roles.setdefault(row.user_id, {})[str(row.role_id)] = row.role
+    return [
+        {
+            "id": str(u.pk),
+            "name": u.full_name_bn or u.full_name_en or u.email,
+            "role_bn": ", ".join(r.name_bn for r in roles.get(u.pk, {}).values()),
+            "role_en": ", ".join(r.name_en for r in roles.get(u.pk, {}).values()),
+        }
+        for u in users
+    ]
+
+
 def _officers(ids: Iterable[Any]) -> list[Any]:
     wanted = list(dict.fromkeys(str(i) for i in ids))
     if not wanted:

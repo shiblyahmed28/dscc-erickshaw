@@ -515,6 +515,16 @@ def test_only_dscc_and_police_users_can_be_assigned(boss, grant, django_user_mod
     assert outsider not in appointments.assignable_officers()
 
 
+def test_the_officer_list_tells_two_people_of_one_name_apart(boss, grant):
+    from apps.iam.models import UserRole
+
+    grant(boss, "page.appointments")
+    row = next(o for o in appointments.officer_options() if o["id"] == str(boss.pk))
+    held = [r.role for r in UserRole.objects.filter(user=boss).select_related("role")]
+    assert held and row["role_bn"] == ", ".join(r.name_bn for r in held)
+    assert row["role_en"] == ", ".join(r.name_en for r in held)
+
+
 def test_a_started_slot_of_today_is_not_offered(boss, centre, grant):
     from rest_framework.test import APIClient
 

@@ -3,7 +3,8 @@ mail server. The subscriber only *queues* (cheap, deduplicated); a Celery task s
 retrying with back-off, so a mail outage never touches the request that caused the event."""
 
 import logging
-from datetime import timedelta
+import re
+from datetime import date, timedelta
 from email.utils import make_msgid
 from typing import Any
 
@@ -63,7 +64,44 @@ def _address(rec: audiences.Recipient, channel: str) -> str | None:
     return "" if rec.user is not None else None
 
 
+_TAKA = re.compile(r"৳\s*([\d,]+)(?:\.00\b)?")
+_MONTH = re.compile(
+    r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4})\b"
+)
+#: what an English text says in place of a reason the officer wrote in Bangla
+REASON_ELSEWHERE = "see the portal"
+
+
+def plain_money(text: str) -> str:
+    """``৳ 11,500.00`` as ``Tk 11,500``: the gateway carries ASCII only, and the paisa of a whole
+    amount take the room of the receipt number that follows."""
+    return _TAKA.sub(r"Tk \1", text)
+
+
+def _plain(key: str, value: Any) -> Any:
+    """A value of an English text message in characters the gateway can carry."""
+    if isinstance(value, dict) and {"bn", "en"} <= set(value):
+        value = value["en"] or value["bn"]
+    if isinstance(value, date):
+        return f"{value.day} {value:%b %Y}"
+    if not isinstance(value, str):
+        return value
+    value = _MONTH.sub(r"\1 \2 \3", value)  # "7 January 2027" lost its year at 60 characters
+    if value.isascii():
+        return value
+    if key == catalogue.REASON_KEY:
+        return REASON_ELSEWHERE
+    return plain_money(value)
+
+
 def _sms_body(body_src: str, values: dict[str, Any], lang: str, event_code: str) -> str:
+    """The text message, and for an English one no character the gateway cannot carry."""
+    if lang == "en":
+        values = {k: _plain(k, v) for k, v in values.items()}
+    return _fitted_body(body_src, values, lang, event_code)
+
+
+def _fitted_body(body_src: str, values: dict[str, Any], lang: str, event_code: str) -> str:
     """The body of a text message, written so that it fits the gateway's limit (X8.2).
 
     A text message has ``SMS_MAX_CHARS`` characters, the prefix counted. Most texts are written to

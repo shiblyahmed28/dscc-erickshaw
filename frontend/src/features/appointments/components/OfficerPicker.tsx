@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useLang } from '@/shared/i18n/useLang'
 import type { OfficerOption } from '../api/appointmentApi'
 
 /** The officers of an appointment, as checkboxes. */
@@ -12,6 +13,7 @@ export function OfficerPicker({
   onChange: (ids: string[]) => void
 }) {
   const { t } = useTranslation('appointments')
+  const lang = useLang()
   return (
     <fieldset className="m-0 grid gap-1 border-0 p-0">
       <legend className="text-sm">{t('field.officers')}</legend>
@@ -24,7 +26,10 @@ export function OfficerPicker({
               onChange(e.target.checked ? [...value, o.id] : value.filter((x) => x !== o.id))
             }
           />
-          {o.name}
+          <span>
+            {o.name}{' '}
+            <span className="text-xs text-muted">{lang === 'bn' ? o.role_bn : o.role_en}</span>
+          </span>
         </label>
       ))}
     </fieldset>

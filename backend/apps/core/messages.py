@@ -1643,8 +1643,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "A visit must be recorded as done, with none still booked.",
     ),
     "GATE_CHECKLISTS_PASSED": (
-        "পরিদর্শনের সব চেকলিস্ট কমিটির সদস্যের স্বাক্ষরিত ও উত্তীর্ণ হতে হবে।",
-        "Every checklist of the visit must be signed by a committee member and passed.",
+        "পরিদর্শন সম্পন্ন হওয়ার পর সব চেকলিস্ট স্বাক্ষরিত ও উত্তীর্ণ থাকতে হবে "
+        "(কমিটির আবেদনে কমিটির সদস্যের স্বাক্ষর)।",
+        "With the visit done, every checklist must be signed and passed "
+        "(by a committee member where a committee decides).",
     ),
     "GATE_EXAM_SETTLED": (
         "পরীক্ষা শেষ হতে হবে: উত্তীর্ণ হতে হবে অথবা সব সুযোগ শেষ হতে হবে।",

@@ -185,6 +185,8 @@ class AppointmentOutcomeInput(s.Serializer):
 class AppointmentOfficerOption(s.Serializer):
     id = s.UUIDField()
     name = s.CharField()
+    role_bn = s.CharField()
+    role_en = s.CharField()
 
 
 class LicensingApplicationOptions(s.Serializer):

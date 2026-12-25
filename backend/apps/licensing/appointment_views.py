@@ -297,12 +297,7 @@ class OfficerOptionsView(APIView):
 
     @extend_schema(responses={200: ser.AppointmentOfficerOption(many=True)})
     def get(self, request: Request) -> Response:
-        return Response(
-            [
-                {"id": str(u.pk), "name": ser.person_name(u)}
-                for u in appointments.assignable_officers()
-            ]
-        )
+        return Response(appointments.officer_options())
 
 
 class ApplicationOptionsView(APIView):

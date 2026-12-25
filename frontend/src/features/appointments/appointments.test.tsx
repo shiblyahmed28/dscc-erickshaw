@@ -114,7 +114,9 @@ beforeEach(() => {
       return Promise.resolve({ purposes: ['SITE_VISIT'], checklist_kinds: [], open: true })
     if (path.startsWith('/licensing/appointment-slots/')) return Promise.resolve({ results: [] })
     if (path === '/licensing/appointment-officers/')
-      return Promise.resolve([{ id: 'o1', name: 'কর্মকর্তা' }])
+      return Promise.resolve([
+        { id: 'o1', name: 'কর্মকর্তা', role_bn: 'গ্যারেজ পরিদর্শক', role_en: 'Garage inspector' },
+      ])
     if (path.startsWith('/licensing/checklist-runs/')) return Promise.resolve(RUN)
     return Promise.resolve(APPT)
   })
@@ -272,7 +274,7 @@ describe('appointments (X3.3)', () => {
     await user.click(await screen.findByRole('button', { name: loc.schedule }))
     await user.click(screen.getByRole('radio', { name: loc.useDate }))
     await user.type(screen.getByLabelText(loc.field.date), '2030-02-01')
-    await user.click(await screen.findByRole('checkbox', { name: 'কর্মকর্তা' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'কর্মকর্তা গ্যারেজ পরিদর্শক' }))
     await user.click(screen.getByRole('button', { name: loc.schedule }))
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith('/licensing/appointments/', {

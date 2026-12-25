@@ -12845,6 +12845,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            role_bn: string;
+            role_en: string;
         };
         AppointmentOutcomeInput: {
             status: components["schemas"]["Status478Enum"];

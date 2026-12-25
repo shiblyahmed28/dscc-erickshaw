@@ -263,6 +263,12 @@ def history_labels(app: Any, states: list[str]) -> list[dict[str, str]]:
             rows = rows[:-1]
         for i in rows:
             out[i] = dict(LEARNER_ONLY_WORDS)
+    elif (
+        app.type in _GARAGE_TYPES
+        and S.AWAITING_ISSUE in states
+        and app.workflow_steps.filter(code="SITE_VISIT").exists()
+    ):  # verified: the site visit comes next, whatever the state is called
+        out[states.index(S.AWAITING_ISSUE)] = dict(SITE_VISIT_WORDS)
     return out
 
 

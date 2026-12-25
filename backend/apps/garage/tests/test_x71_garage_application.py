@@ -568,6 +568,10 @@ def test_the_officer_approves_the_verification_and_the_site_visit_comes_next(off
         "ISSUE",
     ]
     assert steps[2].role.code == "garage_inspector"
+    from apps.citizen.next_actions import history_labels
+
+    words = history_labels(app, [S.UNDER_VERIFICATION, S.AWAITING_ISSUE, S.AWAITING_DECISION])
+    assert words[1]["en"] == "Waiting for the site visit"  # not "waiting for issue"
 
 
 def test_the_officer_returns_the_application_and_the_applicant_may_correct_it(officer, applicant):

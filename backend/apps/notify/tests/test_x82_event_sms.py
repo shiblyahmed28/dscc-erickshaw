@@ -6,6 +6,8 @@ e-mail still hears what happened. The text is short enough for the gateway, it l
 ``Template`` row (an administrator can edit it), and the seed never overwrites an edited row.
 """
 
+from datetime import date
+
 import pytest
 from django.core.management import call_command
 
@@ -38,14 +40,14 @@ REAL_VALUES = {
     "payment_no": "PAY-2026-000123",
     "receipt_no": "RCP-2026-000123",
     "licence_no": "DSCC-DL-2026-000123",
-    "plate_no": "DHA-METRO-GA-12-3456",
+    "plate_no": "Dhaka South-KHA-01-00011",
     "cert_no": "FIT-2026-000123",
     "batch_no": "BAT-2026-000123",
     "chassis_no": "CH-2026-000123",
     "accident_no": "ACC-2026-000123",
     "appeal_no": "APL-2026-000123",
     "registration_no": "REG-2026-000123",
-    "subject": "DHA-METRO-GA-12-3456",  # X13.5: a registration number, or a tag's UID
+    "subject": "Dhaka South-KHA-01-00011",  # X13.5: a registration number, or a tag's UID
     "manufacturer": "Bangladesh E-Rickshaw Manufacturing Ltd.",
     "model_name": "Model X-200",
     "decision": "approved",
@@ -53,20 +55,20 @@ REAL_VALUES = {
     "reason": "the meter number does not match",
     "offence_name": "Overloading the vehicle",
     "payer_name": "Rahim Uddin",
-    "amount": "5,750.00",
-    "fee_amount": "5,750.00",
-    "fine_amount": "2,000.00",
+    "amount": "Tk 11,500",
+    "fee_amount": "Tk 11,500",
+    "fine_amount": "Tk 2,000",
     "total": "5,750.00",
     "count": "150",
     "quota": "5,000",
-    "due_date": "2026-12-20",
-    "due_on": "2026-12-20",
-    "appeal_deadline": "2026-12-20",
-    "valid_until": "2026-12-31",
-    "valid_to": "2026-12-31",
-    "life_end": "2027-12-20",
-    "next_attempt_on": "2026-12-12",
-    "scheduled_on": "2026-12-20",
+    "due_date": "20 Dec 2026",
+    "due_on": "20 Dec 2026",
+    "appeal_deadline": "20 Dec 2026",
+    "valid_until": "20 Dec 2026",
+    "valid_to": "20 Dec 2026",
+    "life_end": "20 Dec 2026",
+    "next_attempt_on": "20 Dec 2026",
+    "scheduled_on": "20 Dec 2026",
     "start_time": "10:30",
     "exam_outcome": "FAIL",
     "attempt_no": "1",
@@ -166,6 +168,36 @@ def test_a_long_reason_is_shortened_to_what_the_message_has_room_for():
     assert not shortened.endswith(" ") and not shortened.endswith(",")
     # a reason that already fits is left alone
     assert catalogue.short_reason("too short", 31) == "too short"
+
+
+def test_an_english_text_carries_ascii_only():
+    """The gateway cannot carry "৳" or Bangla (walk 2026-12-26): the receipt number was lost."""
+    from apps.notify.services import _sms_body
+
+    paid = _sms_body(
+        SMS_TEXTS["payment.received"],
+        {"amount": {"bn": "এগারো হাজার", "en": "৳ 11,500.00"}, "receipt_no": "RCP-2026-000090"},
+        "en",
+        "payment.received",
+    )
+    assert paid == "Paid Tk 11,500. Receipt RCP-2026-000090."
+    assert fit(paid, LIMIT).endswith("RCP-2026-000090.")
+    returned = SMS_TEXTS["garage.returned"]
+    number = {"application_no": "GLA-2026-000004"}
+    bangla = _sms_body(returned, {**number, "reason": "ছবি স্পষ্ট নয়"}, "en", "garage.returned")
+    assert bangla == "GLA-2026-000004 back: see the portal"
+    english = _sms_body(returned, {**number, "reason": "blurred photo"}, "en", "garage.returned")
+    assert english == "GLA-2026-000004 back: blurred photo"
+    rejected = _sms_body(
+        SMS_TEXTS["application.rejected"],
+        {"application_no": "APP-2026-000022", "appeal_deadline": date(2027, 1, 7)},
+        "en",
+        "application.rejected",
+    )
+    assert rejected.endswith("7 Jan 2027.") and len(fit(rejected, LIMIT)) == len(rejected) + 6
+    # the paisa stay when there are any
+    odd = _sms_body("Fee {{ amount }}.", {"amount": "৳ 1,150.50"}, "en", "payment.received")
+    assert odd == "Fee Tk 1,150.50."
 
 
 def test_the_prefix_is_counted_in_the_limit():
