@@ -2,7 +2,7 @@
 
 A code is 6 digits, valid 10 minutes, 5 tries, one resend a minute, 5 codes an hour per contact
 and per address (all from settings). Only HMAC hashes are stored (``iam_otp``). Delivery goes
-through the email backend or the ``SmsSender`` adapter (the real sendmysms gateway since X8.2).
+through the email backend or the ``SmsSender`` adapter (a real gateway since X8.2).
 
 **X8.2:** a code goes by SMS or by e-mail, whichever the citizen chose, and the SMS text is the
 prompt's short shape (``DSCC: OTP 482913. Valid 10 min. Do not share.``) — for the purposes where

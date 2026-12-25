@@ -75,6 +75,7 @@ make_env() {
   # nothing leaves the machine: SMS to the log, mail to Mailpit, payments to the mock
   set_var SMS_PROVIDER mock
   set_var SMS_API_KEY ""
+  set_var SMS_API_SECRET ""
   set_var EMAIL_MODE mailpit
   set_var PAYMENT_MODE mock
   # the browser suites sign up many citizens from one address

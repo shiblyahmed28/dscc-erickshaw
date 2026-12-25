@@ -33,11 +33,11 @@ def test_the_command_sends_itself_when_no_worker_took_the_row(settings, capsys, 
 
 
 def test_the_provider_keeps_a_link_text_whole(settings):
-    from integrations.sms.providers import SendMySmsSender
+    from integrations.sms.providers import CloudXinoSender
 
     settings.SMS_MAX_CHARS = 60
     settings.SMS_LINK_MAX_CHARS = 300
     link = "https://example.org/citizen/set-password/" + "a" * 40
     text = f"Set your password: {link}"
     assert len(text) > 60
-    assert SendMySmsSender()._text(text) == text
+    assert CloudXinoSender()._text(text) == text

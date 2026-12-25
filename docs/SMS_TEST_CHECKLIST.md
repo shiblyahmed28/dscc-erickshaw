@@ -1,14 +1,14 @@
-# SMS live-test checklist (sendmysms.net)
+# SMS live-test checklist (CloudXino)
 
-The same eight checks run on the laptop and on the VM. Results of the laptop run: [`reports/sms-live-test.md`](reports/sms-live-test.md).
+The same eight checks run on the laptop and on the VM. The results in [`reports/sms-live-test.md`](reports/sms-live-test.md) are of the former provider (sendmysms.net): **no live run with CloudXino yet**.
 
 **Cost:** at most **15** accepted messages for the whole run. Count each one.
 
 ## Before you start
 
-1. **You** type the three values into the env file (`.env` on the laptop; `scripts/vm/set-keys.sh` on the VM). The key is never put in a chat, a command line, a document or a screenshot.
-2. Set `SMS_PROVIDER=sendmysms`, and **`SMS_ONLY_TO=<your mobile>`** so no other number in the database is texted during the test. On the laptop also set `SMS_LOW_CREDIT_ALERT_EMAIL` (any address: it lands in Mailpit).
-3. If the sendmysms.net panel has an IP whitelist, add the machine's public address (laptop: `curl ifconfig.me`; VM: `36.255.69.12`).
+1. **You** type the API key and the API secret into the env file (`.env` on the laptop; `scripts/vm/set-keys.sh` on the VM). They are never put in a chat, a command line, a document or a screenshot.
+2. Set `SMS_PROVIDER=cloudxino`, and **`SMS_ONLY_TO=<your mobile>`** so no other number in the database is texted during the test. On the laptop also set `SMS_LOW_CREDIT_ALERT_EMAIL` (any address: it lands in Mailpit).
+3. If the IP whitelist is on in the CloudXino portal, add the machine's public address (laptop: `curl ifconfig.me`; VM: `36.255.69.12`).
 4. Recreate the containers so they read the new values, wait about a minute, then run the preflight until it says **ready for the live checks**:
 
 | Where | Recreate | Preflight |
@@ -32,7 +32,7 @@ The same eight checks run on the laptop and on the VM. Results of the laptop run
 | 5 | Put a wrong key in the env file, recreate, `sms-test` | SMS log: `Gateway refused`, 1 try, no retry; one alert (in the app, and to `SMS_LOW_CREDIT_ALERT_EMAIL`); the portals keep working. **Put the right key back**, recreate, `sms-test` once | 1 (after the fix) |
 | 6 | `sms-test` with `PHONE=12345` and with a foreign number | Refused with "not a Bangla mobile number"; nothing in the SMS log | 0 |
 | 7 | Settings → System → **Text messages on** = off. Repeat the step of check 4; try a sign-up by SMS. Then switch it on again | No SMS; the e-mail still comes; the SMS sign-up says codes by text are switched off | 0 |
-| 8 | Read the balance in the sendmysms.net panel (do not drain it) | Note the balance and the price of one message. With no credit the gateway answers "You do not have enough SMS credit", which behaves as check 5 | 0 |
+| 8 | Read the balance in the CloudXino portal (do not drain it) | Note the balance and the price of one message. With no credit the gateway answers `insufficient_balance`, which behaves as check 5 | 0 |
 
 **Also look at** (not part of the pass): two texts are still written in Bangla for a Bangla-language account, the set-password link of a counter account and the "your login mobile was changed" notice. If you can trigger one, note whether it arrives readable and whole.
 

@@ -1,9 +1,9 @@
 # ruff: noqa: F811
-"""X8.2: the real SMS gateway (sendmysms.net), the outbox with its retries and the once-an-hour
-provider-fault alert.
+"""X8.2: the real SMS gateway (CloudXino since ADR-X121), the outbox with its retries and the
+once-an-hour provider-fault alert.
 
 The HTTP call is a **seam** (``_http`` on the adapter), so no HTTP-mocking library is needed and
-the key can be asserted to be in the request body and in no log.
+the key can be asserted to be in the request headers and in no log.
 """
 
 import json
@@ -28,37 +28,43 @@ from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpe
 )
 from integrations.sms import SmsOutcome, get_sender
 from integrations.sms import providers as providers_module
-from integrations.sms.providers import SendMySmsSender
+from integrations.sms.providers import CloudXinoSender
 
 pytestmark = pytest.mark.django_db
 
 API_KEY = "super-secret-key-do-not-log"
+API_SECRET = "even-more-secret-do-not-log"
+API_URL = "https://sms.cloudxino.com/api/v1/sms/send"
 
 
 class _Answer:
     """What the gateway answered: a status code and a body."""
 
-    def __init__(self, text: str, status_code: int = 200) -> None:
-        self.text = text
+    def __init__(self, body: object, status_code: int = 202) -> None:
+        self.text = body if isinstance(body, str) else json.dumps(body)
         self.status_code = status_code
 
+    def json(self) -> object:
+        return json.loads(self.text)
 
-def _ok(message: str = "The SMS has been sent successfully.") -> _Answer:
-    return _Answer(json.dumps({"status": "OK", "response": message}))
+
+def _ok(status: str = "queued") -> _Answer:
+    message = {"id": "m-1", "to": "8801712345678", "status": status, "cost": "0.3500"}
+    return _Answer({"batch_id": "b-1", "segments": 1, "messages": [message], "rejected": []})
 
 
-def _error(message: str) -> _Answer:
-    return _Answer(json.dumps({"status": "ERROR", "response": message}))
+def _error(code: str, message: str = "refused", status_code: int = 400) -> _Answer:
+    return _Answer({"error": {"code": code, "message": message}}, status_code)
 
 
 @pytest.fixture
 def gateway(settings, monkeypatch):
     """The real adapter, with the HTTP call replaced by a seam that records what was sent."""
-    settings.SMS_PROVIDER = "sendmysms"
-    settings.SMS_API_URL = "https://sendmysms.net/api.php"
-    settings.SMS_API_USER = "shibly"
+    settings.SMS_PROVIDER = "cloudxino"
+    settings.SMS_API_URL = API_URL
     settings.SMS_API_KEY = API_KEY
-    settings.SMS_HTTP_METHOD = "POST"
+    settings.SMS_API_SECRET = API_SECRET
+    settings.SMS_SENDER_ID = ""
     settings.SMS_MAX_CHARS = 60
     settings.SMS_PHONE_FORMAT = "LOCAL"
     settings.SMS_SENDER_PREFIX = "DSCC"
@@ -67,23 +73,14 @@ def gateway(settings, monkeypatch):
     answer = {"reply": _ok()}
 
     def _http(url: str, **kwargs):
-        calls.append(
-            {
-                "method": "GET" if "params" in kwargs else "POST",
-                "url": url,
-                "data": kwargs.get("data") or {},
-                "params": kwargs.get("params") or {},
-                "timeout": kwargs.get("timeout"),
-            }
-        )
+        calls.append({"url": url, **kwargs})
         reply = answer["reply"]
         if isinstance(reply, Exception):
             raise reply
         return reply
 
     monkeypatch.setattr(providers_module.requests, "post", _http)
-    monkeypatch.setattr(providers_module.requests, "get", _http)
-    sender = SendMySmsSender()
+    sender = CloudXinoSender()
     sender.calls = calls  # type: ignore[attr-defined]
     sender.answer = answer  # type: ignore[attr-defined]
     return sender
@@ -92,56 +89,68 @@ def gateway(settings, monkeypatch):
 # ------------------------------------------------------------------ the adapter
 
 
-def test_the_adapter_sends_a_form_encoded_post_and_the_key_is_in_the_body(gateway):
+def test_the_adapter_posts_json_with_the_credentials_in_the_headers_only(gateway):
     result = gateway.send("+8801712345678", "hello", "DSCC")
     assert result.outcome is SmsOutcome.OK
     assert result.ok
+    assert result.text == "queued (message m-1)"
     assert len(gateway.calls) == 1
     call = gateway.calls[0]
-    assert call["method"] == "POST"
-    assert call["url"] == "https://sendmysms.net/api.php"
-    assert call["data"]["user"] == "shibly"
-    assert call["data"]["key"] == API_KEY
-    assert call["data"]["to"] == "01712345678"  # the LOCAL form
-    assert call["data"]["msg"] == "hello"
+    assert call["url"] == API_URL
+    assert call["headers"] == {"X-API-Key": API_KEY, "X-API-Secret": API_SECRET}
+    # the LOCAL form; no "from": the account's default sender id is used, not our "DSCC"
+    assert call["json"] == {"to": "01712345678", "message": "hello"}
     assert call["timeout"] > 0
+    assert call["allow_redirects"] is False  # the headers never follow a redirect elsewhere
 
 
-def test_the_key_is_never_in_the_url_even_when_get_is_chosen(gateway, settings, caplog):
-    """``SMS_HTTP_METHOD=GET`` puts the key in the query string, so the URL must never be logged."""
-    settings.SMS_HTTP_METHOD = "GET"
+def test_an_approved_sender_id_is_named_when_it_is_set(gateway, settings):
+    settings.SMS_SENDER_ID = "DSCC-SMS"
+    gateway.send("+8801712345678", "hello", "DSCC")
+    assert gateway.calls[0]["json"]["from"] == "DSCC-SMS"
+
+
+def test_the_key_and_the_secret_never_appear_in_any_log(gateway, caplog):
+    """Not even when the gateway refuses."""
+    gateway.answer["reply"] = _error("unauthorized", "Wrong API credentials", 401)
     with caplog.at_level(logging.DEBUG):
         gateway.send("+8801712345678", "hello", "DSCC")
     assert API_KEY not in caplog.text
-    call = gateway.calls[0]
-    assert call["method"] == "GET"
-    assert call["params"]["key"] == API_KEY
-
-
-def test_the_key_never_appears_in_any_log(gateway, caplog):
-    """The key is never written to a log, not even when the gateway refuses."""
-    gateway.answer["reply"] = _error("Wrong username or API-Key")
-    with caplog.at_level(logging.DEBUG):
-        gateway.send("+8801712345678", "hello", "DSCC")
-    assert API_KEY not in caplog.text
-    assert "shibly" not in caplog.text
+    assert API_SECRET not in caplog.text
 
 
 @pytest.mark.parametrize(
-    "message,outcome",
+    "status_code,code,outcome",
     [
-        ("Wrong username or API-Key", SmsOutcome.PROVIDER_FAULT),
-        ("You do not have enough SMS credit", SmsOutcome.PROVIDER_FAULT),
-        ("Incorrect phone number", SmsOutcome.PERMANENT),
-        ("Message can not be blank", SmsOutcome.PERMANENT),
-        ("Something else entirely", SmsOutcome.PERMANENT),
+        (400, "validation_error", SmsOutcome.PERMANENT),
+        (401, "unauthorized", SmsOutcome.PROVIDER_FAULT),
+        (402, "insufficient_balance", SmsOutcome.PROVIDER_FAULT),
+        (403, "ip_not_whitelisted", SmsOutcome.PROVIDER_FAULT),
+        (403, "sender_id_not_allowed", SmsOutcome.PROVIDER_FAULT),
+        (403, "sender_id_blocked", SmsOutcome.PROVIDER_FAULT),
+        (403, "account_suspended", SmsOutcome.PROVIDER_FAULT),
+        (404, "not_found", SmsOutcome.PROVIDER_FAULT),  # a wrong address in the settings
+        (429, "rate_limited", SmsOutcome.RETRY),
+        (429, "daily_limit_exceeded", SmsOutcome.PROVIDER_FAULT),
+        # a code we do not know: the HTTP status decides
+        (403, "something_new", SmsOutcome.PROVIDER_FAULT),
+        (429, "something_new", SmsOutcome.RETRY),
+        (422, "something_new", SmsOutcome.PERMANENT),
     ],
 )
-def test_every_provider_refusal_maps_to_the_right_outcome(gateway, message, outcome):
-    gateway.answer["reply"] = _error(message)
+def test_every_refusal_maps_to_the_right_outcome(gateway, status_code, code, outcome):
+    gateway.answer["reply"] = _error(code, "the words", status_code)
     result = gateway.send("+8801712345678", "hello", "DSCC")
     assert result.outcome is outcome
-    assert result.text == message
+    assert result.text == f"{code}: the words"
+
+
+def test_an_accepted_request_that_rejects_the_number_is_not_sent(gateway):
+    """``202`` alone does not mean sent: the number may be in ``rejected``."""
+    gateway.answer["reply"] = _Answer({"messages": [], "rejected": ["8801712345678"]})
+    assert gateway.send("+8801712345678", "hello", "DSCC").outcome is SmsOutcome.PERMANENT
+    gateway.answer["reply"] = _ok("rejected")
+    assert gateway.send("+8801712345678", "hello", "DSCC").outcome is SmsOutcome.PERMANENT
 
 
 def test_a_timeout_is_retried_and_a_5xx_too(gateway):
@@ -151,12 +160,14 @@ def test_a_timeout_is_retried_and_a_5xx_too(gateway):
     assert gateway.send("+8801712345678", "hello", "DSCC").outcome is SmsOutcome.RETRY
     gateway.answer["reply"] = _Answer("not json at all")
     assert gateway.send("+8801712345678", "hello", "DSCC").outcome is SmsOutcome.RETRY
+    gateway.answer["reply"] = _Answer("", status_code=302)
+    assert gateway.send("+8801712345678", "hello", "DSCC").outcome is SmsOutcome.RETRY
 
 
 def test_the_phone_is_sent_in_the_form_the_settings_ask_for(gateway, settings):
     settings.SMS_PHONE_FORMAT = "E164"
     gateway.send("+8801712345678", "hello", "DSCC")
-    assert gateway.calls[0]["data"]["to"] == "8801712345678"
+    assert gateway.calls[0]["json"]["to"] == "8801712345678"
 
 
 def test_a_number_we_cannot_read_never_reaches_the_gateway(gateway):
@@ -170,10 +181,10 @@ def test_a_number_we_cannot_read_never_reaches_the_gateway(gateway):
 def test_an_unconfigured_gateway_raises_and_never_leaves_the_process(settings):
     from integrations.sms import NotConfigured
 
-    settings.SMS_PROVIDER = "sendmysms"
+    settings.SMS_PROVIDER = "cloudxino"
     settings.SMS_API_URL = ""
-    settings.SMS_API_USER = ""
     settings.SMS_API_KEY = ""
+    settings.SMS_API_SECRET = ""
     with pytest.raises(NotConfigured):
         get_sender().send("+8801712345678", "hello", "DSCC")
 
@@ -183,11 +194,11 @@ def test_the_startup_check_refuses_a_half_configured_gateway(settings):
 
     validate_sms_mode("mock")  # the mock needs nothing
     settings.SMS_API_URL = ""
-    settings.SMS_API_USER = ""
     settings.SMS_API_KEY = ""
+    settings.SMS_API_SECRET = ""
     with pytest.raises(ValueError) as exc:
-        validate_sms_mode("sendmysms")
-    assert "SMS_API_KEY" in str(exc.value)
+        validate_sms_mode("cloudxino")
+    assert "SMS_API_KEY" in str(exc.value) and "SMS_API_SECRET" in str(exc.value)
 
 
 def test_the_text_is_cut_to_the_limit_as_a_last_guard(gateway, settings):
@@ -195,7 +206,7 @@ def test_the_text_is_cut_to_the_limit_as_a_last_guard(gateway, settings):
     # text to its own limit already, and a cut at the plain limit broke the set-password link
     settings.SMS_LINK_MAX_CHARS = 300
     gateway.send("+8801712345678", "x" * 400, "DSCC")
-    assert len(gateway.calls[0]["data"]["msg"]) == 300
+    assert len(gateway.calls[0]["json"]["message"]) == 300
 
 
 def test_the_last_guard_never_cuts_a_number_in_half(gateway):
@@ -210,7 +221,7 @@ def test_the_last_guard_never_cuts_a_number_in_half(gateway):
         "DSCC: your OTP is 482913 and it is valid for ten minutes",
         "DSCC",
     )
-    msg = gateway.calls[0]["data"]["msg"]
+    msg = gateway.calls[0]["json"]["message"]
     assert len(msg) <= 60
     assert "482913" in msg  # the code is whole
 
@@ -260,10 +271,10 @@ def test_one_event_can_be_switched_off_on_its_own(settings):
 def test_a_retry_waits_and_then_goes_out(settings, monkeypatch):
     """A temporary fault (here a timeout) is tried again with a back-off, and the second try
     succeeds."""
-    settings.SMS_PROVIDER = "sendmysms"
-    settings.SMS_API_URL = "https://sendmysms.net/api.php"
-    settings.SMS_API_USER = "shibly"
+    settings.SMS_PROVIDER = "cloudxino"
+    settings.SMS_API_URL = API_URL
     settings.SMS_API_KEY = API_KEY
+    settings.SMS_API_SECRET = API_SECRET
     answers = [requests.Timeout("too slow"), _ok()]
 
     def _http(url, **kwargs):
@@ -308,22 +319,22 @@ def test_a_message_is_never_sent_twice(settings, monkeypatch):
 
 
 def test_a_permanent_refusal_is_not_tried_again(settings, monkeypatch):
-    settings.SMS_PROVIDER = "sendmysms"
-    settings.SMS_API_URL = "https://sendmysms.net/api.php"
-    settings.SMS_API_USER = "shibly"
+    settings.SMS_PROVIDER = "cloudxino"
+    settings.SMS_API_URL = API_URL
     settings.SMS_API_KEY = API_KEY
+    settings.SMS_API_SECRET = API_SECRET
     calls = []
 
     def _http(url, **kwargs):
-        calls.append(kwargs.get("data") or {})
-        return _error("Incorrect phone number")
+        calls.append(kwargs["json"])
+        return _error("validation_error", "Bad number")
 
     monkeypatch.setattr(providers_module.requests, "post", _http)
     row = _row()
     assert sms_service.send(row.pk) == SmsStatus.FAILED_PERMANENT
     row.refresh_from_db()
     assert row.status == SmsStatus.FAILED_PERMANENT
-    assert row.error == "Incorrect phone number"
+    assert row.error == "validation_error: Bad number"
     # the sweep never takes it again
     assert str(row.pk) not in sms_service.due_ids()
     assert sms_service.send(row.pk) == SmsStatus.FAILED_PERMANENT
@@ -335,14 +346,14 @@ def test_a_wrong_key_stops_the_retrying_and_tells_the_administrator(
     settings, monkeypatch, django_capture_on_commit_callbacks
 ):
     """A wrong key cannot be fixed by trying again: the row stops and one alert goes out."""
-    settings.SMS_PROVIDER = "sendmysms"
-    settings.SMS_API_URL = "https://sendmysms.net/api.php"
-    settings.SMS_API_USER = "shibly"
+    settings.SMS_PROVIDER = "cloudxino"
+    settings.SMS_API_URL = API_URL
     settings.SMS_API_KEY = API_KEY
+    settings.SMS_API_SECRET = API_SECRET
     settings.SMS_LOW_CREDIT_ALERT_EMAIL = "admin@dscc.local"
 
     def _http(url, **kwargs):
-        return _error("Wrong username or API-Key")
+        return _error("unauthorized", "Wrong API credentials", 401)
 
     monkeypatch.setattr(providers_module.requests, "post", _http)
     row = _row()
@@ -355,22 +366,22 @@ def test_a_wrong_key_stops_the_retrying_and_tells_the_administrator(
     # the administrator is told by e-mail and in the app
     assert any("admin@dscc.local" in m.to for m in mail.outbox)
     body = "".join(str(m.body) for m in mail.outbox)
-    assert "Wrong username or API-Key" in body
-    assert API_KEY not in body  # the key never leaves the environment
+    assert "Wrong API credentials" in body
+    assert API_KEY not in body and API_SECRET not in body  # the key never leaves the environment
 
 
 @pytest.mark.notifications
 def test_the_provider_fault_alert_is_sent_at_most_once_an_hour(
     settings, monkeypatch, django_capture_on_commit_callbacks
 ):
-    settings.SMS_PROVIDER = "sendmysms"
-    settings.SMS_API_URL = "https://sendmysms.net/api.php"
-    settings.SMS_API_USER = "shibly"
+    settings.SMS_PROVIDER = "cloudxino"
+    settings.SMS_API_URL = API_URL
     settings.SMS_API_KEY = API_KEY
+    settings.SMS_API_SECRET = API_SECRET
     settings.SMS_LOW_CREDIT_ALERT_EMAIL = "admin@dscc.local"
 
     def _http(url, **kwargs):
-        return _error("You do not have enough SMS credit")
+        return _error("insufficient_balance", "Top up", 402)
 
     monkeypatch.setattr(providers_module.requests, "post", _http)
     first = _row()
@@ -395,14 +406,14 @@ def test_the_provider_fault_alert_is_sent_at_most_once_an_hour(
 def test_without_an_alert_address_nobody_is_mailed(
     settings, monkeypatch, django_capture_on_commit_callbacks
 ):
-    settings.SMS_PROVIDER = "sendmysms"
-    settings.SMS_API_URL = "https://sendmysms.net/api.php"
-    settings.SMS_API_USER = "shibly"
+    settings.SMS_PROVIDER = "cloudxino"
+    settings.SMS_API_URL = API_URL
     settings.SMS_API_KEY = API_KEY
+    settings.SMS_API_SECRET = API_SECRET
     settings.SMS_LOW_CREDIT_ALERT_EMAIL = ""
 
     def _http(url, **kwargs):
-        return _error("Wrong username or API-Key")
+        return _error("unauthorized", "Wrong API credentials", 401)
 
     monkeypatch.setattr(providers_module.requests, "post", _http)
     row = _row()
@@ -484,11 +495,11 @@ def test_a_sent_otp_row_keeps_no_code_but_an_event_row_keeps_its_text(settings):
 def test_an_otp_row_keeps_its_text_while_a_retry_is_pending_and_loses_it_after(
     settings, monkeypatch
 ):
-    settings.SMS_PROVIDER = "sendmysms"
-    settings.SMS_API_URL = "https://sendmysms.net/api.php"
-    settings.SMS_API_USER = "shibly"
+    settings.SMS_PROVIDER = "cloudxino"
+    settings.SMS_API_URL = API_URL
     settings.SMS_API_KEY = API_KEY
-    answers = [requests.Timeout("too slow"), _error("Incorrect phone number")]
+    settings.SMS_API_SECRET = API_SECRET
+    answers = [requests.Timeout("too slow"), _error("validation_error", "Bad number")]
 
     def _http(url, **kwargs):
         reply = answers.pop(0)
@@ -553,22 +564,33 @@ def test_the_startup_check_refuses_an_unknown_provider_http_and_the_mock_in_prod
     from integrations.sms import validate_sms_mode
 
     with pytest.raises(ValueError):
-        validate_sms_mode("sendmysm")
+        validate_sms_mode("cloudxin")
+    with pytest.raises(ValueError):
+        validate_sms_mode("sendmysms")  # the former provider
     with pytest.raises(ValueError):
         validate_sms_mode("mock", allow_mock=False)
     validate_sms_mode("mock", allow_mock=True)
 
 
-def test_the_gateway_url_must_be_https(settings):
-    from integrations.sms import validate_sms_mode
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://sms.cloudxino.com/api/v1/sms/send",
+        "https://sendmysms.net/api.php",  # left over from the former provider
+        "https://cloudxino.com.example.org/api/v1/sms/send",
+        "https://notcloudxino.com/api/v1/sms/send",
+    ],
+)
+def test_the_key_goes_only_to_the_vendor_over_https(gateway, settings, url):
+    from integrations.sms import NotConfigured, validate_sms_mode
 
-    settings.SMS_API_USER = "u"
-    settings.SMS_API_KEY = "k"
-    settings.SMS_API_URL = "http://sendmysms.net/api.php"
-    with pytest.raises(ValueError, match="https"):
-        validate_sms_mode("sendmysms")
-    settings.SMS_API_URL = "https://sendmysms.net/api.php"
-    validate_sms_mode("sendmysms")
+    validate_sms_mode("cloudxino")
+    settings.SMS_API_URL = url
+    with pytest.raises(ValueError, match="SMS_API_URL"):
+        validate_sms_mode("cloudxino")
+    with pytest.raises(NotConfigured):
+        gateway.send("+8801712345678", "hello", "DSCC")
+    assert gateway.calls == []
 
 
 def test_the_prefix_follows_the_city_code_unless_it_is_set(settings, monkeypatch):

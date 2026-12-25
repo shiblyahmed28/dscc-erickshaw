@@ -26,14 +26,15 @@ if [ -n "$mail_user" ]; then
   env_set DEFAULT_FROM_EMAIL "DSCC E-Rickshaw <$mail_user>"
 fi
 
-read -r -p "sendmysms.net user name (empty = skip): " sms_user
-if [ -n "$sms_user" ]; then
-  read -r -s -p "sendmysms.net API key (hidden): " sms_key; echo
-  [ -n "$sms_key" ] || { echo "set-keys: no key; the SMS settings are unchanged" >&2; exit 1; }
-  env_set SMS_API_URL "https://sendmysms.net/api.php"
-  env_set SMS_API_USER "$sms_user"
+read -r -s -p "CloudXino SMS API key (hidden, empty = skip): " sms_key; echo
+if [ -n "$sms_key" ]; then
+  read -r -s -p "CloudXino SMS API secret (hidden): " sms_secret; echo
+  [ -n "$sms_secret" ] || { echo "set-keys: no secret; the SMS settings are unchanged" >&2; exit 1; }
+  env_set SMS_API_URL "https://sms.cloudxino.com/api/v1/sms/send"
   env_set SMS_API_KEY "$sms_key"
-  env_set SMS_PROVIDER sendmysms
+  env_set SMS_API_SECRET "$sms_secret"
+  sed -i -e '/^SMS_API_USER=/d' -e '/^SMS_HTTP_METHOD=/d' "$ENV_FILE"  # the former provider's
+  env_set SMS_PROVIDER cloudxino
   env_set SMS_ALLOW_MOCK false
 fi
 

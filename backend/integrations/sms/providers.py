@@ -1,28 +1,30 @@
 """The real SMS providers.
 
-**sendmysms.net (X8.2)** — ``POST {SMS_API_URL}`` form-encoded with ``user``, ``key``, ``to`` and
-``msg``; the response is JSON:
+**CloudXino (https://sms.cloudxino.com/docs)** — ``POST {SMS_API_URL}`` with a JSON body
+(``to``, ``message`` and, only when ``SMS_SENDER_ID`` is set, ``from``). The key and the secret
+travel in the headers ``X-API-Key`` and ``X-API-Secret``. The answers:
 
-* ``{"status": "OK", "response": "The SMS has been sent successfully."}`` — accepted;
-* ``{"status": "ERROR", "response": "..."}`` — refused. The words say which kind of refusal:
-  ``Wrong username or API-Key`` and ``You do not have enough SMS credit`` are the **provider's
-  fault** (retrying cannot help, so the caller stops and alerts the administrator);
-  ``Incorrect phone number`` and ``Message can not be blank`` are **permanent** for this message.
+* ``202`` with ``messages`` — accepted (queued at the gateway);
+* ``202`` with the number in ``rejected`` — **permanent** for this message;
+* any refusal is ``{"error": {"code": "...", "message": "..."}}``. The **code** says what it means:
+  a wrong key, no credit, a blocked address or sender id and the used-up daily limit are the
+  **provider's fault** (retrying cannot help, so the caller stops and alerts the administrator);
+  ``validation_error`` is permanent for this message; ``rate_limited`` is tried again.
 
-The request is a **POST** by default, so the API key never appears in a URL or in an access log.
-``SMS_HTTP_METHOD=GET`` is allowed, and then the URL is never logged either.
+The vendor also accepts the key in a query string; that is never used here, so the key cannot land
+in a URL or an access log. A redirect is not followed, so the headers go to the vendor only.
 
 **BulkSMSBD (https://bulksmsbd.net)** still needs an approved sender id, so it stays a stub.
 
-The key is never logged, and neither is the request: the logs carry the outcome and the provider's
-own words, nothing else.
+Neither the key, the secret nor the request is ever logged: the logs carry the outcome and the
+error code, nothing else.
 """
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 from django.conf import settings
@@ -31,26 +33,41 @@ from .base import NotConfigured, SmsOutcome, SmsResult
 
 logger = logging.getLogger(__name__)
 
-#: the provider's own error words, and what each one means for us (X8.2).
-PROVIDER_FAULT_MESSAGES = (
-    "wrong username or api-key",
-    "you do not have enough sms credit",
-)
-PERMANENT_MESSAGES = (
-    "incorrect phone number",
-    "message can not be blank",
-)
+#: the vendor's domain: the key and the secret are sent nowhere else
+CLOUDXINO_DOMAIN = "cloudxino.com"
+
+#: what each error code of the vendor means for us
+ERROR_OUTCOMES = {
+    "unauthorized": SmsOutcome.PROVIDER_FAULT,
+    "insufficient_balance": SmsOutcome.PROVIDER_FAULT,
+    "ip_not_whitelisted": SmsOutcome.PROVIDER_FAULT,
+    "sender_id_not_allowed": SmsOutcome.PROVIDER_FAULT,
+    "sender_id_blocked": SmsOutcome.PROVIDER_FAULT,
+    "account_suspended": SmsOutcome.PROVIDER_FAULT,
+    "daily_limit_exceeded": SmsOutcome.PROVIDER_FAULT,
+    "validation_error": SmsOutcome.PERMANENT,
+    "rate_limited": SmsOutcome.RETRY,
+}
+
+#: for an error code we do not know: what the HTTP status says
+STATUS_OUTCOMES = {
+    401: SmsOutcome.PROVIDER_FAULT,
+    402: SmsOutcome.PROVIDER_FAULT,
+    403: SmsOutcome.PROVIDER_FAULT,
+    404: SmsOutcome.PROVIDER_FAULT,  # the address in SMS_API_URL is wrong
+    429: SmsOutcome.RETRY,
+}
 
 
-def _classify(response_text: str) -> SmsOutcome:
-    """What the provider's words mean: a fault of theirs, a permanent refusal, or an error."""
-    text = response_text.strip().lower()
-    if any(marker in text for marker in PROVIDER_FAULT_MESSAGES):
-        return SmsOutcome.PROVIDER_FAULT
-    if any(marker in text for marker in PERMANENT_MESSAGES):
-        return SmsOutcome.PERMANENT
-    # any other ERROR is the provider refusing for a reason we do not know: do not retry forever
-    return SmsOutcome.PERMANENT
+def cloudxino_url_fault(url: str) -> str:
+    """Why ``url`` may not be given the key; empty when it may."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme.lower() != "https":
+        return "SMS_API_URL must start with https:// (the key is sent to it)."
+    if host != CLOUDXINO_DOMAIN and not host.endswith(f".{CLOUDXINO_DOMAIN}"):
+        return f"SMS_API_URL must be an address of {CLOUDXINO_DOMAIN} (the key is sent to it)."
+    return ""
 
 
 class BulkSmsBdSender:
@@ -60,67 +77,87 @@ class BulkSmsBdSender:
         raise NotConfigured("BulkSMSBD is not set up yet (phase I)")
 
 
-class SendMySmsSender:
-    """SendMySMS (https://sendmysms.net) — the real adapter of X8.2.
+class CloudXinoSender:
+    """CloudXino SMS (https://sms.cloudxino.com) — the gateway in use since 2026-12-25.
 
     ``to`` is the international number; it is normalised and then sent in the form
     ``SMS_PHONE_FORMAT`` asks for. The text is cut to ``SMS_MAX_CHARS`` as a last guard (the
-    caller already cuts it).
+    caller already cuts it). ``sender`` is our own name for the log: the gateway takes only a
+    sender id it has approved, so the name shown on the phone is ``SMS_SENDER_ID`` or, when that is
+    empty, the account's default.
     """
 
     def send(self, to: str, text: str, sender: str) -> SmsResult:
         url = str(getattr(settings, "SMS_API_URL", "") or "").strip()
-        user = str(getattr(settings, "SMS_API_USER", "") or "").strip()
         key = str(getattr(settings, "SMS_API_KEY", "") or "").strip()
-        if not (url and user and key):
-            raise NotConfigured("sendmysms needs SMS_API_URL, SMS_API_USER and SMS_API_KEY")
+        secret = str(getattr(settings, "SMS_API_SECRET", "") or "").strip()
+        if not (url and key and secret):
+            raise NotConfigured("cloudxino needs SMS_API_URL, SMS_API_KEY and SMS_API_SECRET")
+        fault = cloudxino_url_fault(url)
+        if fault:
+            raise NotConfigured(fault)
         number = self._number(to)
         if not number:
             # X10.7: refused here, so a number we cannot read never reaches the paid gateway
             return SmsResult(SmsOutcome.PERMANENT, "Incorrect phone number (not sent)")
-        body = self._text(text)
-        method = str(getattr(settings, "SMS_HTTP_METHOD", "POST") or "POST").upper()
+        body = {"to": number, "message": self._text(text)}
+        sender_id = str(getattr(settings, "SMS_SENDER_ID", "") or "").strip()
+        if sender_id:
+            body["from"] = sender_id
         try:
-            if method == "GET":
-                # the key is in the query string, so the URL is never logged
-                response = requests.get(
-                    url,
-                    params={"user": user, "key": key, "to": number, "msg": body},
-                    timeout=self._timeout(),
-                )
-            else:
-                response = requests.post(
-                    url,
-                    data={"user": user, "key": key, "to": number, "msg": body},
-                    timeout=self._timeout(),
-                )
+            response = requests.post(
+                url,
+                json=body,
+                headers={"X-API-Key": key, "X-API-Secret": secret},
+                timeout=self._timeout(),
+                allow_redirects=False,
+            )
         except requests.RequestException as exc:
             # a timeout or a network fault: the same message may work a moment later
-            logger.warning("sendmysms: the request failed (%s)", type(exc).__name__)
+            logger.warning("cloudxino: the request failed (%s)", type(exc).__name__)
             return SmsResult(SmsOutcome.RETRY, type(exc).__name__)
-        if response.status_code >= 500:
-            logger.warning("sendmysms: the gateway answered HTTP %s", response.status_code)
-            return SmsResult(SmsOutcome.RETRY, f"HTTP {response.status_code}")
         return self._read(response)
 
     # ------------------------------------------------------------------ the parts
 
     def _read(self, response: Any) -> SmsResult:
-        """The gateway's answer: JSON with a ``status`` and a ``response``."""
+        """What the gateway's answer means for this message."""
+        status = int(response.status_code)
         try:
-            data = json.loads(response.text)
-        except ValueError, AttributeError:
-            logger.warning("sendmysms: the answer was not JSON")
-            return SmsResult(SmsOutcome.RETRY, "not JSON")
+            data = response.json()
+        except ValueError:
+            data = None
         if not isinstance(data, dict):
-            return SmsResult(SmsOutcome.RETRY, "not an object")
-        status = str(data.get("status", "") or "").strip().upper()
-        text = str(data.get("response", "") or "").strip()
-        if status == "OK":
+            data = {}
+        if status >= 400:
+            return self._refusal(status, data)
+        if not 200 <= status < 300:
+            logger.warning("cloudxino: the gateway answered HTTP %s", status)
+            return SmsResult(SmsOutcome.RETRY, f"HTTP {status}")
+        messages = data.get("messages")
+        if isinstance(messages, list) and messages and isinstance(messages[0], dict):
+            state = str(messages[0].get("status") or "queued")
+            text = f"{state} (message {messages[0].get('id') or '-'})"
+            if state in ("failed", "rejected"):
+                return SmsResult(SmsOutcome.PERMANENT, text)
             return SmsResult(SmsOutcome.OK, text)
-        if not status:
-            return SmsResult(SmsOutcome.RETRY, "no status")
-        return SmsResult(_classify(text), text)
+        if data.get("rejected"):
+            return SmsResult(SmsOutcome.PERMANENT, "The gateway rejected the number")
+        logger.warning("cloudxino: the answer could not be read")
+        return SmsResult(SmsOutcome.RETRY, "unreadable answer")
+
+    def _refusal(self, status: int, data: dict[str, Any]) -> SmsResult:
+        error = data.get("error")
+        error = error if isinstance(error, dict) else {}
+        code = str(error.get("code") or "").strip()
+        words = str(error.get("message") or "").strip()
+        logger.warning("cloudxino: refused with HTTP %s %s", status, code[:60])
+        text = ": ".join(part for part in (code, words) if part) or f"HTTP {status}"
+        if status >= 500:
+            return SmsResult(SmsOutcome.RETRY, text)
+        # a refusal we do not know is not repeated for ever
+        fallback = STATUS_OUTCOMES.get(status, SmsOutcome.PERMANENT)
+        return SmsResult(ERROR_OUTCOMES.get(code, fallback), text)
 
     def _number(self, to: str) -> str:
         """The number in the form the gateway wants: ``LOCAL`` (``01XXXXXXXXX``) or ``E164``

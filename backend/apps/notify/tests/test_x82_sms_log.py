@@ -141,10 +141,10 @@ def test_the_command_refuses_a_number_that_is_not_a_mobile():
 
 
 def test_the_command_never_prints_the_key(settings, capsys, monkeypatch):
-    settings.SMS_PROVIDER = "sendmysms"
-    settings.SMS_API_URL = "https://sendmysms.net/api.php"
-    settings.SMS_API_USER = "shibly"
+    settings.SMS_PROVIDER = "cloudxino"
+    settings.SMS_API_URL = "https://sms.cloudxino.com/api/v1/sms/send"
     settings.SMS_API_KEY = "super-secret-key-do-not-log"
+    settings.SMS_API_SECRET = "even-more-secret-do-not-log"
     from apps.notify.tests.test_x82_sms import _ok, providers_module
 
     # ``monkeypatch`` puts the original ``requests.post`` back when the test ends. Assigning and
@@ -154,7 +154,7 @@ def test_the_command_never_prints_the_key(settings, capsys, monkeypatch):
     call_command("sms_test", "01712345678", verbosity=0)
     out = capsys.readouterr().out
     assert "super-secret-key-do-not-log" not in out
-    assert "shibly" not in out
+    assert "even-more-secret-do-not-log" not in out
 
 
 def test_the_sms_test_leaves_the_shared_requests_module_alone(monkeypatch):

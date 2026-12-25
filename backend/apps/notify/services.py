@@ -345,8 +345,8 @@ def alert_provider_fault(payload: dict[str, Any]) -> bool:
     body = (
         f"The SMS provider ({provider}) refused our messages.\n\n"
         f"What it answered: {response}\n\n"
-        "Nothing is sent by text message until this is fixed. Check SMS_PROVIDER, SMS_API_USER "
-        "and SMS_API_KEY, and whether the account has credit."
+        "Nothing is sent by text message until this is fixed. Check SMS_PROVIDER, SMS_API_KEY "
+        "and SMS_API_SECRET, and whether the account has credit."
     )
     send_mail(
         subject=f"[{provider or 'SMS'}] the gateway refused our messages",

@@ -13,6 +13,14 @@ Entry template:
 ### Known gaps
 ```
 
+## [SMS provider: CloudXino] 2026-12-25
+
+- **Changed (the human's decision, ADR-X121):** text messages go through CloudXino (`SMS_PROVIDER=cloudxino`, `SMS_API_KEY`, `SMS_API_SECRET`, optional `SMS_SENDER_ID`). The key and the secret are sent in headers, only to `cloudxino.com`.
+- **Removed:** the sendmysms.net adapter and the settings `SMS_API_USER` and `SMS_HTTP_METHOD`. The tests of the old answers were rewritten for the new vendor's error codes; the test of the GET method went with the method.
+- **On a server:** `DEPLOY.md` section 27; `scripts/vm/set-keys.sh` asks for the key and the secret.
+- **Checks (2026-12-25):** every stage of the gate, one by one: backend 5292 passed, 31 skipped, 93.96 %; frontend 1201; build.
+- **Manual test, open:** a real message has not been sent yet (`docs/SMS_TEST_CHECKLIST.md`): the key and the secret are typed by the human.
+
 ## [X11, part 2] 2026-12-25
 
 The final review, continued. Findings I-65 to I-68: `docs/reports/final-review.md`.

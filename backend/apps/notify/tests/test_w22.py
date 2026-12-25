@@ -22,9 +22,9 @@ from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpe
 )
 from integrations.sms import (
     BulkSmsBdSender,
+    CloudXinoSender,
     MockSmsSender,
     NotConfigured,
-    SendMySmsSender,
     get_sender,
     sender_name,
 )
@@ -225,7 +225,7 @@ def test_role_and_organisation_audiences_reach_their_users(django_user_model, ad
 
 def test_the_mock_provider_is_the_default_and_the_other_two_are_stubs(settings):
     assert isinstance(get_sender(), MockSmsSender)
-    for name, cls in (("bulksmsbd", BulkSmsBdSender), ("sendmysms", SendMySmsSender)):
+    for name, cls in (("bulksmsbd", BulkSmsBdSender), ("cloudxino", CloudXinoSender)):
         settings.SMS_PROVIDER = name
         sender = get_sender()
         assert isinstance(sender, cls)

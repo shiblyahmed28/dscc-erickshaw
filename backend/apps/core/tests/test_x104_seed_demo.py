@@ -169,7 +169,7 @@ def test_reset_leaves_a_database_with_other_people_alone(demo_settings):
 
 def test_a_demo_install_with_a_real_gateway_never_texts_a_demo_number(demo_settings):
     assert is_demo_mobile("+880" + demo_mobile(7)[1:]) and not is_demo_mobile("01712345678")
-    demo_settings.SMS_PROVIDER = "sendmysms"
+    demo_settings.SMS_PROVIDER = "cloudxino"
     assert sms.queue(to_number=demo_mobile(7), text="x", purpose="test") is None
     assert not SmsMessage.objects.exists()
 

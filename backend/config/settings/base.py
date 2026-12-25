@@ -285,18 +285,18 @@ KEYCLOAK_ADMIN_CLIENT_SECRET = env.str("KEYCLOAK_ADMIN_CLIENT_SECRET", default="
 PUBLIC_BASE_URL = env.str(
     "PUBLIC_BASE_URL", default=f"http://localhost:{env.str('CITIZEN_PORT', default='8080')}"
 )
-# W2.2: which SMS provider sends (mock | bulksmsbd | sendmysms); the sender name is a setting
+# W2.2: which SMS provider sends (mock | bulksmsbd | cloudxino); the sender name is a setting
 SMS_PROVIDER = env.str("SMS_PROVIDER", default="mock")
 # days the mock provider keeps its outbox rows (a development table: nothing real is sent)
 SMS_OUTBOX_RETENTION_DAYS = env.int("SMS_OUTBOX_RETENTION_DAYS", default=14)
 
-# X8.2: the real gateway (sendmysms.net). The key is typed into the local .env by the human and
-# is never written in the code, the tests, the docs or the logs.
-SMS_API_URL = env.str("SMS_API_URL", default="")
-SMS_API_USER = env.str("SMS_API_USER", default="")
+# The real gateway, CloudXino (https://sms.cloudxino.com/docs, ADR-X121). The key and the secret are
+# typed into the local .env by the human and are never written in the code, the docs or the logs.
+SMS_API_URL = env.str("SMS_API_URL", default="") or "https://sms.cloudxino.com/api/v1/sms/send"
 SMS_API_KEY = env.str("SMS_API_KEY", default="")
-# POST by default, so the key never appears in a URL or in an access log; GET is allowed
-SMS_HTTP_METHOD = env.str("SMS_HTTP_METHOD", default="POST").upper()
+SMS_API_SECRET = env.str("SMS_API_SECRET", default="")
+# an approved sender id of the account; empty: the account's default
+SMS_SENDER_ID = env.str("SMS_SENDER_ID", default="")
 SMS_TIMEOUT_SECONDS = env.int("SMS_TIMEOUT_SECONDS", default=10)
 # the length of a message; a setting, so it can be raised later
 SMS_MAX_CHARS = env.int("SMS_MAX_CHARS", default=60)

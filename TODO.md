@@ -16,6 +16,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
   - [x] Browser specs: services after registration, renewal, SMS log
   - [x] Tests for the three new settings; F6 deployment leftovers; documents
   - [ ] Full browser suite green twice in a row; tag `final-reviewed`
+- [ ] Live SMS check with CloudXino (ADR-X121): the human does it later (`docs/SMS_TEST_CHECKLIST.md`); the key and the secret are in the local `.env`.
 - [ ] Backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h): order-independence is not proven; parallel runs pass.
 
 ## 2. Needs the human
@@ -31,21 +32,19 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
 ## 3. Open code work
 
-None of these blocks the checks. Items from earlier audits were **not all re-checked** against the code; the full wording is in the archived TODO and `docs/reports/`.
+None of these blocks the checks. Checked again on 2026-12-25: finished and outdated items were removed. **Deferred by the human** (D-03, `docs/reports/final-review.md`) means: known, not a fault, not to be built now.
 
 **Tests**
 - [x] Browser specs (2026-12-24): every stage fee from the application screen (`counter-payments`); manufacturer → approval → sale code → citizen's chassis check (`manufacturer`); the counter set-password link and sign-in by the 01… number (`counter-account`); a QR scanned while signed out (`qr-sign-in`). A second account for the same NID being refused was already covered (`citizen-apply`).
 - [ ] No browser spec for setup from a fresh seed: it would wipe the dev database. It needs a throwaway stack.
 - [ ] Watch: `rbac-custom-role` was slow once; one unexplained `manufacturer.spec` hang (G-016).
-- [ ] Code-review debt: independent ★ reviews of X16 and X17 (X11 can cover them).
+- [ ] Independent ★ reviews of X16 and X17: right after the tag `final-reviewed`, with the `phase-reviewer` agent (the human, 2026-12-25).
 
 **Behaviour**
 - [~] Zone-limited officers cannot handle licence applications: they carry no operating zone (decided: build later).
-- [~] Profiles: inspection history is a stub; the police dashboard shows no violation or accident list.
-- [~] Garage: occupancy and photos are not shown everywhere; possible capacity race on concurrent assignment.
-- [ ] No screen for a driver change that adds a new person as driver; the driver card QR does not follow the driver's current vehicle; `declared_regs_other_cc` has no screen.
-- [ ] Set-password link is not re-sent after the delivery task gives up; SMS and push texts of older events are copies of the in-app text.
-- [ ] X10 audit lows: chassis claim token expiry; same-day garage link loses its dates; hub counts can go stale; `REJECT_MIN_CHARS` and the sale-code length are constants; mobile default ports; `smoke-p0.1.sh`; demo re-seed and resume gaps.
+- [~] Deferred by the human (D-03): inspection history on profiles; garage photos and occupancy on the list; a screen for a driver change that adds a new person; the driver card QR following the current vehicle; a screen for registrations declared in another city; the rest of that list.
+- [ ] SMS and push texts of older events are copies of the in-app text. The set-password link is not re-sent by itself after the delivery gives up (staff can send it from the citizen's account page).
+- [ ] X10 audit lows, not checked again: chassis claim token expiry; same-day garage link loses its dates; hub counts can go stale; mobile default ports; `smoke-p0.1.sh`; demo re-seed and resume gaps.
 - [ ] Low findings of the X10.3, X12, X13, X3, X5 and XR-2 reviews (design choices and small features).
 - [ ] Older W8–W11 items (FX and G lists), partly overtaken by X4, X6 and X7.
 
@@ -53,7 +52,7 @@ None of these blocks the checks. Items from earlier audits were **not all re-che
 - [x] Boot unit path, full nginx server block, `dscc` user, mobile checks, missing `.env.prod.example` variables, tag-key volume, `package.sh` and `dist/`, section numbers (X11).
 
 **System test (X18)**
-- [ ] Not every exit criterion was met: `docs/test/REPORT.md` §9.
+- [ ] One exit criterion is open: not every workflow was done in full **by hand** (`docs/test/REPORT.md` §9). The full browser run it also names belongs to the end of X11.
 
 **Found in the X11 walk, small, not fixed**
 - [ ] Two near-identical chassis search fields in the counter's vehicle step; ending a committee seat has no confirmation; the NID-verified buttons stay after use.

@@ -5,7 +5,7 @@
 that is not set up raises ``NotConfigured``; the caller then keeps the message and retries.
 
 **X8.2:** the contract now answers with a **result** instead of only raising. A provider that
-reaches the gateway but is refused (``Wrong username or API-Key``, ``Incorrect phone number``) is
+reaches the gateway but is refused (a wrong key, a wrong phone number) is
 not a programming error and must not be retried forever, so the outcome says which of the three
 things happened:
 

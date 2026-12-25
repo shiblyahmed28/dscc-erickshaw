@@ -2810,3 +2810,13 @@ The human decided each, one at a time:
 6. **Status words.** No new states. A driving application holding only the learner permit reads "Learner permit issued, exam to come"; a garage application waiting for its visit reads "Waiting for the site visit" (`citizen/next_actions.state_label`).
 
 **Consequences.** Tests that encoded the form refusal moved to the new rule (hard rule 14 kept). A lapsed rejection from before this change is voided by the next daily run.
+
+## ADR-X121 — CloudXino is the SMS provider (2026-12-25)
+
+**Decision (the human):** text messages go through CloudXino (`sms.cloudxino.com`); sendmysms.net is not used any more. The API key and the API secret come from `.env`.
+
+- `CloudXinoSender` replaces `SendMySmsSender`, which is **removed**, with its settings `SMS_API_USER` and `SMS_HTTP_METHOD`. New: `SMS_API_SECRET`, and `SMS_SENDER_ID` (optional, an approved sender id). An old `SMS_PROVIDER=sendmysms` stops a production start with a message instead of sending nothing in silence.
+- The outcomes of ADR-X64 stay, but they now follow the vendor's **error codes**, not its words. A used-up daily limit counts as the provider's fault (the administrator is told); a rate limit is tried again. An unknown code follows the HTTP status.
+- `202` means queued, not delivered. "Sent" in the SMS log keeps its meaning: the gateway accepted the message. The vendor's delivery reports (callbacks) are not used: no one asked for them and they need a public address.
+- The key goes only to an `https://` address of `cloudxino.com`, so a URL left over from the former provider is refused instead of receiving the new key.
+- The name shown on the phone is the sender id of the CloudXino account. The setting `SMS_SENDER_NAME` is only what the SMS log shows.

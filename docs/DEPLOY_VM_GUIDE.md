@@ -44,7 +44,7 @@ The existing site at `https://spectrumbd.net/` is not touched. Nothing new liste
 | VM size | 4 CPU, 8 GB RAM, 40 GB free disk, internet access |
 | Code | a GitHub deploy key (step 4) or the release zip |
 | Mail | an SMTP account (for Gmail: an app password) |
-| SMS | the sendmysms.net user and key (optional at first) |
+| SMS | the CloudXino SMS API key and secret (optional at first) |
 
 Put this in `~/.ssh/config` **on your computer**, then `ssh dscc-vm` is enough:
 
@@ -341,7 +341,7 @@ cat backups/demo-sheet.md
 
 **Not rehearsed:** needs your gateway key.
 
-In `.env.prod`: `SMS_PROVIDER=sendmysms`, `SMS_API_USER=`, `SMS_API_KEY=`, `SMS_ALLOW_MOCK=false`. Type the key only into this file.
+In `.env.prod`: `SMS_PROVIDER=cloudxino`, `SMS_API_KEY=`, `SMS_API_SECRET=`, `SMS_ALLOW_MOCK=false`. Type the key and the secret only into this file.
 
 ```bash
 docker compose --env-file .env.prod -f docker-compose.prod.yml up -d
@@ -425,5 +425,5 @@ Read `CHANGELOG.md` for new lines in `.env.prod.example`. **To go back:** `git c
 - The mock NID portal is for the demonstration. Before real citizens use the system, remove `COMPOSE_PROFILES=nidmock`, set `NID_VERIFY_PROVIDER=off` and run `up -d`.
 - `DEBUG` is off in the production compose file; keep it so.
 - The police setting that lets one officer inspect **and** countersign (a demo aid) must be off.
-- If the SMS key was ever pasted into a chat or a mail, ask sendmysms.net for a new one first.
+- If the SMS key was ever pasted into a chat or a mail, make a new one in the CloudXino portal first.
 - You log in as `root` through a jump host. Use SSH keys; turn password login off (`PasswordAuthentication no`) only after a key login has worked in a second window.

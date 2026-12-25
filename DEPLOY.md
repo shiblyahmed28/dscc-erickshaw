@@ -206,10 +206,11 @@ DJANGO_SECURE_COOKIES=true
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | The first administrator and a temporary password of 12+ characters |
 | `SEED_ADMIN_EMAILS` | Optional. Comma-separated emails that are created as DSCC administrators on every `docker compose up` (role `dscc_admin`, every DSCC permission, all zones, plus the DSCC work roles). Leave it unset to get `shiblyahmed28@gmail.com` and `sis.sumon@gmail.com`; set it empty (`SEED_ADMIN_EMAILS=`) for none. No password is needed here (see §6) |
 | `SUPER_ADMIN_EMAIL` (default `admin@dscc.local`), `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` | Optional (W1.1). The **super administrator** holds every permission of every organisation (DSCC, police, manufacturers) and is repaired after every migrate and start. Give it a password of 12+ characters only if you want to sign in as it (temporary, ADR-X97); leave the password empty to create no login. Change the default address to a real mailbox in production |
-| `SMS_PROVIDER` | `mock` (default): **no text message is really sent**; every SMS is stored on the officer page *Dev → SMS outbox*. `sendmysms`: the **real** gateway (sendmysms.net, X8.2) — then the three lines below are **required** and the app refuses to start without them |
+| `SMS_PROVIDER` | `mock` (default): **no text message is really sent**; every SMS is stored on the officer page *Dev → SMS outbox*. `cloudxino`: the **real** gateway (sms.cloudxino.com, ADR-X121); then the key and the secret below are **required** and the app refuses to start without them |
 | `SMS_ALLOW_MOCK` (`false`) | Production refuses to start with `SMS_PROVIDER=mock` (no text is sent and codes sit in a table); set `true` only for a demo install. `SMS_API_URL` must be `https://` (XR-4) |
-| `SMS_API_URL`, `SMS_API_USER`, `SMS_API_KEY` | The real gateway (X8.2). `SMS_API_URL=https://sendmysms.net/api.php`, `SMS_API_USER` is the account name, `SMS_API_KEY` is the **API key** from the sendmysms.net panel. The key is written **only** in `.env.prod` (`chmod 600`) — never in the code, the docs or a command line, and it never appears in a log or in an access log (the request is a POST body by default) |
-| `SMS_HTTP_METHOD` | `POST` (default) or `GET`. `POST` sends the key in the body, so it never lands in a URL or in an access log. Use `GET` only if the provider insists |
+| `SMS_API_KEY`, `SMS_API_SECRET` | The **API key** and the **API secret** from the CloudXino portal. Written **only** in `.env.prod` (`chmod 600`): never in the code, the docs or a command line. They are sent in headers, so they never appear in a URL, a log or an access log |
+| `SMS_API_URL` | `https://sms.cloudxino.com/api/v1/sms/send` (also the default). Only an `https://` address of `cloudxino.com` is accepted |
+| `SMS_SENDER_ID` | Empty: the account's default sender id. Set it only to use another sender id that CloudXino has **approved** for the account; any other is refused |
 | `SMS_LOW_CREDIT_ALERT_EMAIL` | The mailbox that is told when the gateway refuses our messages (a wrong key, or no credit left). **At most one alert an hour.** Set it to a real mailbox, or nobody is told |
 | `SMS_ONLY_TO` | Only for a live test: mobile numbers (comma separated); when set, no other number is texted. **Empty on a system in use** |
 | `SMS_MAX_CHARS`, `SMS_PHONE_FORMAT`, `SMS_SENDER_PREFIX`, `SMS_RETRY_MAX`, `SMS_TIMEOUT_SECONDS` | Optional. The text limit (default 60 characters), the number format (`LOCAL` = `01XXXXXXXXX`, `E164` = `8801XXXXXXXXX`), the sender prefix (`DSCC`), how many times a failed message is tried again (3) and the gateway timeout (10 s) |
@@ -387,14 +388,14 @@ The stack answers plain HTTP with a redirect to HTTPS, so the proxy speaks HTTPS
 | Approvals inbox is empty (Mine/Unclaimed), requests only under All | The admin has no role for the task's step: run the role script in §6 ("Give an admin full access…"), then sign out and in |
 | Registration step fails with 500 / encryption error | `PII_ENCRYPTION_KEY` or `PII_HASH_PEPPER` in `.env.prod` lost its trailing `=` padding (base64). Restore the exact generated value, then `up -d` to recreate backend, worker and beat |
 | Email codes do not arrive | Check the Gmail app password and `EMAIL_MODE=gmail`; `run --rm keycloak-config`, then `logs backend` |
-| No SMS arrives (the real gateway, X8.2) | Check `SMS_PROVIDER=sendmysms` and the three `SMS_API_*` values in `.env.prod`; `docker compose exec -T backend python manage.py sms_test 01XXXXXXXXX` prints the gateway's own answer (never the key). A wrong key or no credit shows as `FAILED_PROVIDER` in *Notifications → SMS log* and alerts `SMS_LOW_CREDIT_ALERT_EMAIL` (once an hour). The app refuses to start if the provider is `sendmysms` and one of the three values is empty |
+| No SMS arrives (the real gateway, X8.2) | Check `SMS_PROVIDER=cloudxino`, `SMS_API_KEY` and `SMS_API_SECRET` in `.env.prod`; `docker compose exec -T backend python manage.py sms_test 01XXXXXXXXX` prints the gateway's own answer (never the key). `ip_not_whitelisted`: add the server's public address in the CloudXino portal. A wrong key or no credit shows as `FAILED_PROVIDER` in *Notifications → SMS log* and alerts `SMS_LOW_CREDIT_ALERT_EMAIL` (once an hour). The app refuses to start if the provider is `cloudxino` and the key or the secret is empty |
 | Rotating the gateway key | Put the new key in `SMS_API_KEY` in `.env.prod` (never on a command line — a command line lands in the shell history and in `ps`), then `docker compose up -d` (the value is read at start-up) |
 
 ## 10. What is not covered yet
 
 Besides the points below (as of the Revision W release, W7): there is **no real payment channel** and **no real NID service** (mock adapters only: production refuses `PAYMENT_MODE=mock` unless `PAYMENT_ALLOW_MOCK=true`); the browser end-to-end tests (`make e2e`) have not been run for W5–W7; the police ward-to-division map and the inspection places are placeholders until the police confirm them; the Gazette Form-3 plate and Form-4 layouts are not yet compared with the printed Gazette.
 
-**The SMS gateway (X8.2).** A real gateway **is** available now: `SMS_PROVIDER=sendmysms` with sendmysms.net. It is **off by default** (`mock`), so nothing reaches a phone until an operator asks for it. Two things are still open: a **login** one-time code by SMS (the citizen sign-in uses Keycloak's email-only flow; an SMS option there needs a custom Keycloak provider) and a **Bangla** SMS text (the gateway texts are English for now).
+**The SMS gateway (X8.2).** A real gateway **is** available now: `SMS_PROVIDER=cloudxino` with sms.cloudxino.com. It is **off by default** (`mock`), so nothing reaches a phone until an operator asks for it. Two things are still open: a **login** one-time code by SMS (the citizen sign-in uses Keycloak's email-only flow; an SMS option there needs a custom Keycloak provider) and a **Bangla** SMS text (the gateway texts are English for now).
 
 A trusted certificate and renewal (§8), encrypted scheduled backups with a restore drill, monitoring and alerts, a high-availability setup and a replacement for the archived MinIO project are planned in **P7.1/P7.3**. The first deployment is suited to a pilot or demo; read `docs/SECURITY.md` before going live with real personal data.
 
@@ -782,3 +783,13 @@ $D exec backend python manage.py seed_roles --add-missing
 | `curl https://<address>/api/v1/mobile/health/` | `{"status":"ok","service":"dscc-mobile"}` |
 | Mobile sign-in (only when the app is used) | in the Keycloak realm the clients `citizen-mobile` and `officer-mobile` are enabled; sign in once with the app built with `make mobile-run FLAVOR=live` |
 | Officer portal → Approvals, Reports → an export | the list opens; the file downloads |
+
+## 27. Changing the SMS provider to CloudXino (2026-12-25)
+
+sendmysms.net is no longer supported: with `SMS_PROVIDER=sendmysms` the app refuses to start. In `.env.prod`, before the upgrade:
+
+1. Remove `SMS_API_USER` and `SMS_HTTP_METHOD`.
+2. Set `SMS_API_URL=https://sms.cloudxino.com/api/v1/sms/send`, or remove the line.
+3. Type `SMS_API_KEY` and `SMS_API_SECRET` (from the CloudXino portal) and set `SMS_PROVIDER=cloudxino`.
+
+After the upgrade `scripts/vm/set-keys.sh` does all three steps and hides what you type. If the CloudXino account uses the IP whitelist, add the server's public address there. Then run `sms_preflight` and `sms_test` ([checklist](docs/SMS_TEST_CHECKLIST.md)).

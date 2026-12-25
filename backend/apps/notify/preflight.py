@@ -1,7 +1,7 @@
 """X10.7: is the real SMS gateway ready for a live test? Reads only, sends nothing.
 
-The report never holds the API key: not the setting, not inside the URL (a query string or a
-user part is dropped) and not inside an answer of the gateway.
+The report never holds the API key or the secret: not the setting, not inside the URL (a query
+string or a user part is dropped) and not inside an answer of the gateway.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.core import health
+from integrations.sms.providers import cloudxino_url_fault
 
 from . import sms
 from .enums import SmsStatus
@@ -42,8 +43,11 @@ def _setting(name: str) -> str:
 
 
 def _redact(text: str) -> str:
-    key = _setting("SMS_API_KEY")
-    return text.replace(key, "[key]") if key else text
+    for name, mark in (("SMS_API_KEY", "[key]"), ("SMS_API_SECRET", "[secret]")):
+        value = _setting(name)
+        if value:
+            text = text.replace(value, mark)
+    return text
 
 
 def _safe_url(url: str) -> str:
@@ -69,15 +73,16 @@ def reach(host: str, port: int) -> str:
 
 def _configuration(report: Report) -> None:
     provider = _setting("SMS_PROVIDER") or "mock"
-    url, user, key = _setting("SMS_API_URL"), _setting("SMS_API_USER"), _setting("SMS_API_KEY")
+    url, sender_id = _setting("SMS_API_URL"), _setting("SMS_SENDER_ID")
+    secrets = {name: _setting(name) for name in ("SMS_API_KEY", "SMS_API_SECRET")}
     enabled = sms.enabled()
     report.add("SMS_PROVIDER", provider)
     report.add("SMS_API_URL", _redact(_safe_url(url)))
-    report.add("SMS_API_USER", _redact(user) or "(empty)")
-    report.add("SMS_API_KEY", "set (not shown)" if key else "(empty)")
+    for name, value in secrets.items():
+        report.add(name, "set (not shown)" if value else "(empty)")
+    report.add("SMS_SENDER_ID", _redact(sender_id) or "(the account's default)")
     report.add("SMS_ENABLED", "on" if enabled else "OFF")
     for name in (
-        "SMS_HTTP_METHOD",
         "SMS_PHONE_FORMAT",
         "SMS_MAX_CHARS",
         "SMS_RETRY_MAX",
@@ -89,13 +94,14 @@ def _configuration(report: Report) -> None:
         "OTP_MAX_SMS_PER_PHONE_PER_HOUR",
     ):
         report.add(name, getattr(settings, name, ""))
-    if provider != "sendmysms":
+    if provider != "cloudxino":
         report.problems.append(
-            f"SMS_PROVIDER is {provider!r}: no real message will be sent (set sendmysms)."
+            f"SMS_PROVIDER is {provider!r}: no real message will be sent (set cloudxino)."
         )
-    if not url.lower().startswith("https://"):
-        report.problems.append("SMS_API_URL must start with https://.")
-    for name, value in (("SMS_API_USER", user), ("SMS_API_KEY", key)):
+    fault = cloudxino_url_fault(url)
+    if fault:
+        report.problems.append(fault)
+    for name, value in secrets.items():
         if not value:
             report.problems.append(f"{name} is empty.")
     if not enabled:

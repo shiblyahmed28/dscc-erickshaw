@@ -253,7 +253,7 @@ A text message is a **short English sentence** (at most 60 characters, the `DSCC
 - **The SMS log** (Settings → SMS log; the permission `notification.sms_log_view`): the date, the event, the phone **in full**, the status and what the gateway answered. A one-time code shows as **"OTP (hidden)"**, never as the code. There is **no resend** button — the log is a record, not a control.
 - **The statuses:** *Waiting to send* · *Sent* · *Failed* (a temporary fault; it was tried again) · *Rejected* (the gateway will never take it — a wrong number) · *Gateway refused* (a wrong key or no credit left; **it is not retried** and the administrator is told **once an hour**).
 - **Switching the texts off:** the setting `SMS_ENABLED` (System settings) stops every text; `SMS_ENABLED_<EVENT>` stops one event (for example `SMS_ENABLED_APPLICATION_APPROVED`).
-- **The gateway:** sendmysms.net. Put `SMS_PROVIDER=sendmysms`, `SMS_API_URL`, `SMS_API_USER` and `SMS_API_KEY` in the local `.env` (**the key is typed by you; it is never written in the code, the logs or the chat**) and run `make sms-test PHONE=01XXXXXXXXX` to send one test text.
+- **The gateway:** CloudXino (sms.cloudxino.com). Put `SMS_PROVIDER=cloudxino`, `SMS_API_KEY` and `SMS_API_SECRET` in the local `.env` (**typed by you; they are never written in the code, the logs or the chat**) and run `make sms-test PHONE=01XXXXXXXXX` to send one test text.
 
 ---
 
@@ -431,7 +431,7 @@ both.
 | | `SUPER_ADMIN_EMAIL` | `admin@dscc.local` | the first administrator |
 | | `SEED_ADMIN_EMAILS` | `shiblyahmed28@gmail.com,sis.sumon@gmail.com` | the administrators `make seed-admins` creates |
 | | `DEV_SEED_PASSWORD` | `change-me-Dev-seed-1` | the password of every dev user below |
-| SMS | `SMS_API_USER` / `SMS_API_KEY` | *empty* | **the real gateway's credentials — the human types these in by hand, and they are never in a chat, a log or a commit** |
+| SMS | `SMS_API_KEY` / `SMS_API_SECRET` | *empty* | **the real gateway's credentials — the human types these in by hand, and they are never in a chat, a log or a commit** |
 
 **The demo users** — all of them are created by `make seed-dev-users` (the command refuses to run
 unless `DJANGO_DEBUG=true`, and it is safe to repeat). The **staff** users all have the password

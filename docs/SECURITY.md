@@ -81,12 +81,13 @@ Messages never contain a NID or a mobile number: each event has a whitelisted co
 
 ## 5c. Text messages (X8.2)
 
-**The gateway key is a secret.** `SMS_API_KEY` is read from the environment, sent **in the body**
-of the request (form-encoded `POST`, so it never appears in a URL and never in an access log;
-`SMS_HTTP_METHOD=GET` is possible but then the URL is not logged either) and **never logged**:
+**The gateway key and secret stay secret.** `SMS_API_KEY` and `SMS_API_SECRET` (CloudXino,
+ADR-X121) are read from the environment, sent in the **headers** `X-API-Key` and `X-API-Secret`
+(never in a URL, so never in an access log), only over `https://` to an address of
+`cloudxino.com`, never along a redirect, and **never logged**:
 the adapter logs the event, the outbox id and the status only. A test captures the logs while a
-message is sent and asserts the key is in none of them. The start-up **fails** when
-`SMS_PROVIDER=sendmysms` and the URL, the user or the key is empty — a half-configured gateway
+message is sent and asserts neither is in any of them. The start-up **fails** when
+`SMS_PROVIDER=cloudxino` and the key or the secret is empty — a half-configured gateway
 must not look like a working one.
 
 **A one-time code is never readable.** The code is stored **hashed** (`PII_HASH_PEPPER`, HMAC)
