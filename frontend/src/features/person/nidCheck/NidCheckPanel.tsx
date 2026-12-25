@@ -6,7 +6,7 @@ import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
-import { formatDateTime } from '@/shared/i18n/format'
+import { formatDate, formatDateTime } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 
 export type NidCheckOutcome = 'VERIFIED' | 'PARTIAL' | 'NOT_FOUND' | 'BLOCKED'
@@ -71,6 +71,8 @@ export function NidCheckPanel({ path, body, last, disabled }: Props) {
   })
   const shown = fresh ?? last ?? null
   const rows: NidCheckResult['mismatched'] = fresh?.mismatched ?? last?.mismatched ?? []
+  const shownValue = (field: string, value = '') =>
+    field === 'date_of_birth' && value ? formatDate(value, lang) : value
 
   return (
     <section className="grid gap-2" aria-label={t('nidCheck.title')}>
@@ -117,8 +119,8 @@ export function NidCheckPanel({ path, body, last, disabled }: Props) {
                 </td>
                 {fresh ? (
                   <>
-                    <td className="px-2 py-1">{r.submitted ?? ''}</td>
-                    <td className="px-2 py-1">{r.on_record ?? ''}</td>
+                    <td className="px-2 py-1">{shownValue(r.field, r.submitted)}</td>
+                    <td className="px-2 py-1">{shownValue(r.field, r.on_record)}</td>
                   </>
                 ) : null}
               </tr>

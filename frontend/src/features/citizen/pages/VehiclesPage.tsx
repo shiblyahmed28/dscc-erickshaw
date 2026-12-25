@@ -119,6 +119,14 @@ export default function VehiclesPage() {
                   {v.registration.fitness ? (
                     <FitnessBlock vehicleId={v.id} f={v.registration.fitness} />
                   ) : null}
+                  {v.registration.transfer_request ? (
+                    <p className="m-0 rounded-md bg-soft p-2 text-sm" data-testid="transfer-sent">
+                      {tr('citizen.transferSent', {
+                        no: v.registration.transfer_request.application_no,
+                        date: formatDate(v.registration.transfer_request.submitted_at, lang),
+                      })}
+                    </p>
+                  ) : null}
                   <p className="m-0 text-xs text-muted">{tr('citizen.qrHelp')}</p>
                   <div className="flex flex-wrap gap-2">
                     {v.registration.has_blue_book ? (
@@ -205,6 +213,7 @@ export default function VehiclesPage() {
           citizen
           endpoint={`/citizen/vehicles/${requesting.id}/requests/`}
           onClose={() => setRequesting(null)}
+          onDone={() => void q.refetch()}
         />
       ) : null}
     </div>

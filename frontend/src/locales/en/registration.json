@@ -55,7 +55,8 @@
     "qrHelp": "Show this QR to an officer to verify the registration.",
     "blueBook": "Download the Blue Book",
     "plateFile": "Download the plate",
-    "cardFile": "Download the card"
+    "cardFile": "Download the card",
+    "transferSent": "Ownership transfer {{no}} was sent on {{date}}. The new owner pays the fee from their own account; you will be told when the ownership changes."
   },
   "request": {
     "done": "Request {{no}} submitted",

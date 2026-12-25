@@ -5,7 +5,7 @@ import { Can } from '@/shared/auth/Can'
 import { useApiError } from '@/shared/api/useApiError'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { Button } from '@/shared/components/ui/button'
-import { useRegistrations, useRetryIssuance } from '../api/registrationApi'
+import { useRegistrationById, useRegistrations, useRetryIssuance } from '../api/registrationApi'
 import { RegistrationCard } from './RegistrationCard'
 
 interface Props {
@@ -18,7 +18,11 @@ export function RegistrationPanel({ application: app }: Props) {
   const apiError = useApiError()
   const issued = ISSUED_STATES.includes(app.state)
   const waiting = app.state === 'REGISTERED' && (app.type === 'NEW' || app.type === 'REGULARISE')
-  const q = useRegistrations({ application: app.id }, 1, issued)
+  // a request (transfer, new plate, renewal …) changes a registration another application made
+  const own = !app.registration_id
+  const made = useRegistrations({ application: app.id }, 1, issued && own)
+  const changed = useRegistrationById(app.registration_id, issued)
+  const reg = own ? made.data?.results[0] : changed.data
   const retry = useRetryIssuance(app.id)
   if (!issued && !waiting) return null
   return (
@@ -28,10 +32,10 @@ export function RegistrationPanel({ application: app }: Props) {
     >
       <h3 className="m-0 text-sm font-semibold">{t('panel.title')}</h3>
       {issued ? (
-        q.isLoading ? (
+        made.isLoading || changed.isLoading ? (
           <LoadingState />
-        ) : q.data?.results[0] ? (
-          <RegistrationCard reg={q.data.results[0]} />
+        ) : reg ? (
+          <RegistrationCard reg={reg} />
         ) : (
           <p className="m-0 text-sm text-muted">{t('panel.noAccess')}</p>
         )

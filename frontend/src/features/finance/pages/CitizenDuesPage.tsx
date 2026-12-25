@@ -30,9 +30,11 @@ export default function CitizenDuesPage() {
       <p className="m-0 text-3xl font-semibold" aria-label={t('citizen.total')}>
         {formatMoney(summary.open_total, lang)}
       </p>
-      <p className="m-0 rounded-xl border border-warn bg-warn/10 p-3 text-sm">
-        {t('citizen.mock')}
-      </p>
+      {items.some((i) => i.can_mock_pay) ? (
+        <p className="m-0 rounded-xl border border-warn bg-warn/10 p-3 text-sm">
+          {t('citizen.mock')}
+        </p>
+      ) : null}
       {items.length === 0 ? (
         <EmptyState title={t('citizen.none')} />
       ) : (
@@ -72,7 +74,11 @@ export default function CitizenDuesPage() {
                     {t('invoice.mushak')}
                   </Button>
                 ) : null}
-                {inv.status === 'UNPAID' || inv.status === 'PARTIAL' ? (
+                {inv.slip_pending ? (
+                  <p role="status" className="m-0 content-center text-sm text-good">
+                    {t('pay.bank.waiting')}
+                  </p>
+                ) : inv.status === 'UNPAID' || inv.status === 'PARTIAL' ? (
                   <Link
                     to={`/dues/${inv.id}/pay`}
                     className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 font-medium text-primary-foreground"

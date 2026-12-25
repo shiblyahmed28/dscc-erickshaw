@@ -7,7 +7,7 @@ import { Label } from '@/shared/components/ui/label'
 import { FileUpload } from '@/shared/files/FileUpload'
 import type { UploadedFile } from '@/shared/files/upload'
 import { useFileUrl } from '@/shared/files/useFileUrl'
-import type { FilePurpose } from '@/shared/files/validation'
+import { shortHash, type FilePurpose } from '@/shared/files/validation'
 
 const PURPOSES: FilePurpose[] = [
   'PERSON_DOC',
@@ -56,6 +56,9 @@ export default function DevUploadPage() {
       />
       {uploaded ? (
         <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-muted">
+            {t('upload.hash', { hash: shortHash(uploaded.sha256) })}
+          </span>
           {link.data ? (
             <Button asChild>
               <a href={link.data.url} target="_blank" rel="noreferrer">

@@ -56,7 +56,7 @@ function Row({ p }: { p: StaffPayment }) {
   const reverse = useReverse()
   const verify = useVerifyDeposit()
   const ask = useRequestRefund()
-  const [dialog, setDialog] = useState<'reverse' | 'reject' | null>(null)
+  const [dialog, setDialog] = useState<'reverse' | 'reject' | 'approve' | null>(null)
   const [askOpen, setAskOpen] = useState(false)
   const [amount, setAmount] = useState('')
   const [raw, setRaw] = useState(false)
@@ -118,9 +118,7 @@ function Row({ p }: { p: StaffPayment }) {
               size="sm"
               className="min-h-11"
               disabled={verify.isPending}
-              onClick={() =>
-                void run(verify.mutateAsync({ id: p.id, approve: true }), t('payments.verified'))
-              }
+              onClick={() => setDialog('approve')}
             >
               {t('payments.approve')}
             </Button>
@@ -198,7 +196,20 @@ function Row({ p }: { p: StaffPayment }) {
           </label>
         </ConfirmDialog>
       ) : null}
-      {dialog ? (
+      {dialog === 'approve' ? (
+        <ConfirmDialog
+          open
+          title={t('payments.approveTitle', { no: p.payment_no })}
+          description={t('payments.approveHelp', { amount: formatMoney(p.amount, lang) })}
+          confirmLabel={t('payments.approve')}
+          onCancel={() => setDialog(null)}
+          onConfirm={() => {
+            setDialog(null)
+            void run(verify.mutateAsync({ id: p.id, approve: true }), t('payments.verified'))
+          }}
+        />
+      ) : null}
+      {dialog === 'reverse' || dialog === 'reject' ? (
         <ConfirmDialog
           open
           requireReason

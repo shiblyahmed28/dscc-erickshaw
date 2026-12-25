@@ -30,8 +30,8 @@ export function ZoneMapCard({ zones, onSelect }: Props) {
     >
       <h3 className="m-0 text-sm font-semibold">{t('zones.map')}</h3>
       <BaseMap bounds={boundsOf(data)} label={t('zones.map')} className="h-72">
-        <ZoneLayer data={data} />
-        <ZoneBadgesLayer zones={badges} onSelect={(z) => onSelect(z.op_zone_id)} />
+        <ZoneLayer data={data} labels={false} />
+        <ZoneBadgesLayer compact zones={badges} onSelect={(z) => onSelect(z.op_zone_id)} />
       </BaseMap>
     </section>
   )

@@ -64,6 +64,8 @@ class PayRequestSerializer(s.Serializer[None]):
     # Every online channel of the enum (W3.1 added banks, EkPay and DBBL); which of them are
     # offered right now is checked by the view. MOCK is not something a payer picks.
     channel = s.ChoiceField(choices=[c.value for c in ONLINE_CHANNELS if c != PayChannel.MOCK])
+    # the mobile app: the browser tab ends on a page that needs no sign-in (M3.3)
+    from_app = s.BooleanField(default=False)
 
 
 class CashRequestSerializer(s.Serializer[None]):

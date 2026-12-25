@@ -107,6 +107,7 @@
     "by": {
       "you": "You",
       "office": "{{cityShort}} office",
+      "police": "Police",
       "system": "System"
     },
     "continue": "Continue the application",
@@ -198,6 +199,14 @@
     "mock": "Test mode: the button below takes no real money.",
     "mockButton": "Pay (test)",
     "done": "Form bought. Your application number is {{no}}."
+  },
+  "renewals": {
+    "title": "To renew",
+    "FITNESS": "Fitness renewal · {{no}}",
+    "LICENCE": "Licence renewal · {{no}}",
+    "ends": "It ends on {{date}}.",
+    "ended": "It ended on {{date}}.",
+    "open": "Go to renew"
   },
   "fitness": {
     "valid": "Fitness certificate valid until {{date}}.",

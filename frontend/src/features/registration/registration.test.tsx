@@ -243,6 +243,21 @@ describe('Registration panel on the application', () => {
   })
 })
 
+describe('Registration panel of a request', () => {
+  it('a finished transfer shows the registration it changed, not "no permission"', async () => {
+    mocks.apiFetch.mockResolvedValue(reg())
+    renderWithProviders(
+      <RegistrationPanel
+        application={{ id: 't1', state: 'COLLECTED', type: 'TRANSFER', registration_id: 'r9' }}
+      />,
+    )
+    expect(await screen.findByTestId('plate')).toBeInTheDocument()
+    const paths = mocks.apiFetch.mock.calls.map((c) => String(c[0]))
+    expect(paths.some((p) => p.endsWith('/r9/'))).toBe(true)
+    expect(paths.some((p) => p.includes('application='))).toBe(false)
+  })
+})
+
 describe('Registrations page', () => {
   it('lists plates with status and sends the search with the filters', async () => {
     mocks.apiFetch.mockResolvedValue({ count: 1, results: [reg()] })

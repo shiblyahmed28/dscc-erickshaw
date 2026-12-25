@@ -5,6 +5,7 @@ import {
   formatMoney,
   formatNumber,
   formatPlate,
+  formatZone,
   pickLang,
   toBnDigits,
 } from './format'
@@ -96,5 +97,14 @@ describe('pickLang', () => {
     expect(pickLang(obj, 'alt', 'bn')).toBe('Only EN')
     expect(pickLang({ x_bn: 'শুধু বাংলা', x_en: '' }, 'x', 'en')).toBe('শুধু বাংলা')
     expect(pickLang({}, 'missing', 'en')).toBe('')
+  })
+})
+
+describe('formatZone', () => {
+  it('writes a zone code in words and leaves any other code alone', () => {
+    expect(formatZone('Z2', 'bn')).toBe('অঞ্চল ২')
+    expect(formatZone('Z2', 'en')).toBe('Zone 2')
+    expect(formatZone('NORTH', 'bn')).toBe('NORTH')
+    expect(formatZone(null, 'bn')).toBe('')
   })
 })

@@ -1,6 +1,6 @@
 # STATUS.md — where the project stands
 
-Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, session log, decisions): [`docs/archive/STATUS-until-2026-12-24.md`](docs/archive/STATUS-until-2026-12-24.md). What is left: [`TODO.md`](TODO.md).
+Rewritten 2026-12-24, updated 2026-12-26. Earlier detail (completed sub-phases, session log, decisions): [`docs/archive/STATUS-until-2026-12-24.md`](docs/archive/STATUS-until-2026-12-24.md). What is left: [`TODO.md`](TODO.md).
 
 ## Now
 
@@ -8,23 +8,23 @@ Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, 
 | --- | --- |
 | Current phase | None open. Revision X (X0–X9) 38/38; X10, X12, X13, X14, X16, X17, X18 and X10.8 done |
 | SMS provider | CloudXino (ADR-X121); live check done by the human (confirmed 2026-12-25) |
-| Last work | 2026-12-25: independent review of X16 and X17 (10 findings fixed, `docs/reports/review-X16-X17.md`); mobile M2.2 built, app and server |
-| Next | mobile M3.1 (`/m-subphase M3.1`); phase M2 is audited |
+| Last work | 2026-12-26: walk of the workflows by hand (W05, W11, W17, W24, W25 done, 22 bugs fixed), the low findings of X16 and X17, mobile M3.1–M4.3 |
+| Next | the rest of the walk (`TODO.md` §1a), the browser suite, mobile M5.1 and the audits of M3–M5 |
 | Git | one branch, `master`; everything is committed and pushed |
-| `make ci` | **green in one run** on 2026-12-25: backend 5337 passed, 31 skipped, 94 %; frontend 1209; build |
+| `make ci` | its stages green on 2026-12-26, run apart on the QA stack: backend 5396 passed, 31 skipped, 94 %; frontend 1243; build; lint. In one run: 2026-12-25 |
 | Browser suite | 2026-12-25 on this code: 122 passed, 1 skipped, 1 time limit in `notifications.spec` (corrected, passed again). Before the review fixes: green twice in a row (123 passed) |
 | Demo server | `https://spectrumbd.net/erickshaw/` runs an older commit |
 | Left out | X15, RD1 and RD2 (the mobile app is back on the list since 2026-12-25: `TODO.md` §1) |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. Mobile: `/m-subphase M3.1` (`mobileapp/STATUS.md`).
-2. The low findings of the review of X16 and X17 (`TODO.md` §3).
+1. The walk of the remaining workflows by hand (`TODO.md` §1a), then the browser suite.
+2. Mobile: M5.1, the audits of M3, M4 and M5 (`mobileapp/STATUS.md`).
 3. The human: deploy to the VM (`DEPLOY.md` sections 26 and 27), the hand checks.
 
 ## In progress
 
-Nothing. X11 is done (`docs/reports/final-review.md`) and X16 and X17 are reviewed (`docs/reports/review-X16-X17.md`).
+The walk by hand on the QA stack: counter application APP-2026-000025 is at the vehicle step, licence renewal LRA-2026-000001 waits for verification. X11 is done (`docs/reports/final-review.md`) and X16 and X17 are reviewed (`docs/reports/review-X16-X17.md`).
 
 - **Watch:** one browser spec hung once because the browser's requests to the development server stalled (cause found on 2026-12-25: the browser shared the computer's network, and any container that starts or stops makes Chrome drop its requests, `ERR_NETWORK_CHANGED`; it now has its own network, `infra/e2e/forward.mjs`). Never edit a file while a browser run is on: the development server reloads.
 - 58 role grants left open on `e2e.officer@dscc.local` by aborted runs of 11–12 December were closed (the human agreed): only `dscc_admin` is open. After an aborted run, close what it left.
@@ -55,7 +55,7 @@ Nothing. X11 is done (`docs/reports/final-review.md`) and X16 and X17 are review
 | X10.8 (optional) | **done 2026-12-13** — homepage redesign and Homepage management (ADR-X119) | `docs/prompts/X10.8-homepage-redesign.md` |
 | X15 Local AI for officers (optional, 3; X15.2 ★) | **not started** — needs X14 | `docs/prompts/X15-local-ai-officer-assistant.md` |
 | X11 Final review (optional, F0–F6) | **done** 2026-12-25, tag `final-reviewed`; I-01…I-72 fixed. Open: the review of X16 and X17 (I-09), and two steps not walked by hand (the company's own sign-in, approving a second new model; browser tests cover both) | `docs/prompts/X11-final-review.md` |
-| **Mobile app (Phase M, citizens and officers)** | **in progress (7/17 built: M0.1–M1.3 audited, M2.1 closed; M2.2: app side built, server part left)** — M0–M7; built with Claude Code only; own memory in `mobileapp/STATUS.md` and `mobileapp/TODO.md`; on `master`, one session at a time, taking turns with the web track | `/m-audit M<n>` per phase; order in `docs/prompts/NEXT_ORDER.md` |
+| **Mobile app (Phase M, citizens and officers)** | **in progress (14/17 built, M0–M2 audited; M5.1 in progress)** — M0–M7; built with Claude Code only; own memory in `mobileapp/STATUS.md` and `mobileapp/TODO.md`; on `master`, one session at a time, taking turns with the web track | `/m-audit M<n>` per phase; order in `docs/prompts/NEXT_ORDER.md` |
 
 Earlier phases (0–5, R0–R5, W0–W8, W11): see the archive. Tags `phase-0`…`phase-3`, `phase-R2`…`phase-R5`, `phase-W1`…`phase-W7(-audited)`, `phase-W8-audited`, `pre-X`.
 

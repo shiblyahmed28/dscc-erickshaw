@@ -59,7 +59,12 @@
     "audience": "Audience",
     "value": "Value (role code, permission code or user id)",
     "add": "Add a rule",
-    "added": "Rule added"
+    "added": "Rule added",
+    "kind": {
+      "ZONE_ROLE": "Role in the zone",
+      "PERMISSION": "Permission",
+      "USER": "User"
+    }
   },
   "log": {
     "title": "Delivery log",
@@ -86,7 +91,40 @@
     "add": "Add",
     "event": "Event",
     "internal": "Internal (no message)",
-    "error": "The matrix could not be loaded."
+    "error": "The matrix could not be loaded.",
+    "module": {
+      "accident": "Accidents",
+      "appeal": "Appeals",
+      "application": "Applications",
+      "appointment": "Appointments",
+      "booking": "Inspection bookings",
+      "chassis": "Chassis",
+      "citizen_account": "Citizen accounts",
+      "committee": "Committees",
+      "driving": "Driving licences",
+      "enforcement": "Enforcement",
+      "export": "Exports",
+      "fine": "Fines",
+      "fitness": "Fitness",
+      "form": "Application form",
+      "garage": "Garages",
+      "invoice": "Invoices",
+      "issuance": "Issuance",
+      "licence": "Licences",
+      "manufacturer": "Manufacturers",
+      "nid_limit": "NID limit",
+      "notify": "Notifications",
+      "payment": "Payments",
+      "plate": "Plates",
+      "registration": "Registrations",
+      "rejection": "Rejections",
+      "renewal": "Renewals",
+      "scan": "Scans",
+      "sms": "SMS",
+      "tag": "Tags and chips",
+      "task": "Tasks",
+      "watch": "Watch list"
+    }
   },
   "outbox": {
     "title": "SMS outbox (test)",

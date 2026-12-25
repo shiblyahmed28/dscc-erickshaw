@@ -380,6 +380,15 @@ def _create_manual_vehicle(
     citizen)."""
     v = vehicle_data["vehicle"]
     extras = {k: v[k] for k in fleet_services.VEHICLE_FIELDS if k in v}
+    numbers = [fleet_services.normalise_serial(v[k]) for k in ("chassis_no", "motor_no")]
+    fleet_services.lock_serials(*numbers)  # a manufacturer may be entering the same number now
+    try:
+        chassis_services.check_numbers_free(chassis_no=numbers[0], motor_no=numbers[1])
+    except BusinessRuleError:
+        if app.channel != Channel.ONLINE:
+            raise
+        err = steps.neutral_issue("manual.chassis_no")
+        raise BusinessRuleError(err["code"], err["message_bn"], err["message_en"]) from None
     try:
         vehicle = fleet_services.create_vehicle(
             actor=actor,

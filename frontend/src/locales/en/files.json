@@ -6,6 +6,7 @@
     "uploading": "Uploading… {{percent}}",
     "done": "Upload complete",
     "hash": "SHA-256: {{hash}}",
+    "ok": "OK",
     "remove": "Remove",
     "failed": "Upload failed"
   },

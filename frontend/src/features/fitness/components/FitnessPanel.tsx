@@ -31,6 +31,7 @@ export function FitnessPanel({ task }: { task: ApprovalTaskDetail }) {
   const cert = f.certificate
   const open = task.status === 'PENDING' && task.can_act
   const redo = !!insp && !insp.open && (insp.result === 'FAIL' || insp.needs_reinspection)
+  const blocked = redo ? insp.reinspection_block : null
   const begin = () =>
     start
       .mutateAsync({
@@ -76,13 +77,19 @@ export function FitnessPanel({ task }: { task: ApprovalTaskDetail }) {
           <Link to={`/fitness/inspections/${insp.id}`}>{t('panel.continue')}</Link>
         </Button>
       ) : f.can_record && open && gates.includes('INSPECTION_PASSED') && (!insp || redo) ? (
-        <Button
-          className="min-h-11 justify-self-start"
-          disabled={start.isPending}
-          onClick={() => void begin()}
-        >
-          {redo ? t('panel.reinspect') : t('panel.start')}
-        </Button>
+        blocked ? (
+          <p role="status" className="m-0 text-sm text-warn">
+            {lang === 'bn' ? blocked.message_bn : blocked.message_en}
+          </p>
+        ) : (
+          <Button
+            className="min-h-11 justify-self-start"
+            disabled={start.isPending}
+            onClick={() => void begin()}
+          >
+            {redo ? t('panel.reinspect') : t('panel.start')}
+          </Button>
+        )
       ) : null}
       {cert ? (
         <div className="grid gap-2">

@@ -67,6 +67,15 @@ export function BookingPanel({ applicationId }: { applicationId: string }) {
             </span>
           ) : null}
           {b.status === 'REQUESTED' ? <span>{t('citizen.waiting')}</span> : null}
+          {b.status === 'REQUESTED' && b.scheduled_on ? (
+            <span>
+              {t('citizen.chosen', {
+                date: formatDate(b.scheduled_on, lang),
+                time: formatClock(b.start_time, lang),
+                place: lang === 'bn' ? b.place_name_bn : b.place_name_en,
+              })}
+            </span>
+          ) : null}
           {b.status === 'REQUESTED' && b.proposed_dates.length > 0 ? (
             <span>
               {t('citizen.proposedList', {

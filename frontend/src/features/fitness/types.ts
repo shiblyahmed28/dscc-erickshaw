@@ -116,6 +116,8 @@ export interface FitnessSummary {
     needs_reinspection: boolean
     has_defect_notice: boolean
     defects_summary: string
+    /** why a re-inspection would be refused now (Police settings), or null */
+    reinspection_block?: { code: string; message_bn: string; message_en: string } | null
   } | null
   certificate: Certificate | null
   can_record: boolean

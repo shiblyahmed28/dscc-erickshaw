@@ -149,6 +149,12 @@ function settingsApi(extra: Record<string, unknown> = {}) {
     const key = `${init?.method ?? 'GET'} ${url.split('?')[0]}`
     if (key in extra) return Promise.resolve(extra[key])
     if (key === 'GET /notify/meta/') return Promise.resolve(META)
+    if (key === 'GET /notify/matrix/')
+      return Promise.resolve({
+        channels: ['EMAIL'],
+        events: [{ code: 'application.approved', name_bn: 'আবেদন অনুমোদিত', name_en: 'Approved' }],
+        columns: [{ audience: 'APPLICANT', label: { bn: 'আবেদনকারী', en: 'Applicant' } }],
+      })
     if (key === 'GET /notify/templates/') return Promise.resolve([TEMPLATE])
     if (key === 'POST /notify/templates/preview/')
       return Promise.resolve({
@@ -180,6 +186,20 @@ describe('Settings → Notifications', () => {
     renderWithProviders(<NotificationSettingsPage />)
     expect(await screen.findByRole('tab', { name: 'প্রেরণের তালিকা' })).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'টেমপ্লেট' })).not.toBeInTheDocument()
+  })
+
+  it('names the events and the recipients in words, not by their codes', async () => {
+    as(['notification.templates_manage'])
+    settingsApi()
+    const user = userEvent.setup()
+    renderWithProviders(<NotificationSettingsPage />)
+    expect(
+      await screen.findByRole('option', { name: 'আবেদন অনুমোদিত (application.approved)' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'ইভেন্ট নিয়ম' }))
+    const list = await screen.findByRole('list', { name: 'নিয়ম' })
+    expect(list).toHaveTextContent('আবেদনকারী')
+    expect(list).not.toHaveTextContent('APPLICANT')
   })
 
   it('the editor previews the draft live and saves the template', async () => {

@@ -14,6 +14,7 @@ from .serializers import (
     AddContactConfirmSerializer,
     AddContactRequestSerializer,
     CitizenCodeRequestSerializer,
+    CitizenCodeRulesSerializer,
     CitizenPasswordResetSerializer,
     CitizenSignupSerializer,
     MeSerializer,
@@ -83,7 +84,18 @@ class _Public(APIView):
 
 class CitizenCodeView(_Public):
     """``POST /public/citizen/code/``: send a sign-up or reset code to a mobile number or email.
-    Always 202 with the contact as typed, whether or not an account exists."""
+    Always 202 with the contact as typed, whether or not an account exists.
+    ``GET``: the rules of a code and of a password, the same for everybody (M3.1, for the app)."""
+
+    def get_throttles(self) -> list[Any]:
+        if self.request.method == "GET":  # reading the rules does not use up the code requests
+            return [throttle() for throttle in APIView.throttle_classes]
+        return super().get_throttles()
+
+    @extend_schema(responses=CitizenCodeRulesSerializer)
+    def get(self, request: Request) -> Response:
+        rules: Any = citizen_accounts.code_rules()
+        return Response(CitizenCodeRulesSerializer(instance=rules).data)
 
     @extend_schema(request=CitizenCodeRequestSerializer, responses={202: dict})
     def post(self, request: Request) -> Response:

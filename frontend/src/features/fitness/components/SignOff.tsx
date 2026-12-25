@@ -10,6 +10,8 @@ interface Props {
   countersigner: BilingualName | null
   countersignerDesignation: BilingualName | null
   countersignedAt: string | null
+  /** a failed inspection is never countersigned: nothing is waited for */
+  noCountersign?: boolean
 }
 
 const pick = (v: BilingualName | null, lang: Lang) =>
@@ -30,6 +32,7 @@ export function SignOff({
   countersigner,
   countersignerDesignation,
   countersignedAt,
+  noCountersign = false,
 }: Props) {
   const { t } = useTranslation('fitness')
   const lang = useLang()
@@ -42,17 +45,19 @@ export function SignOff({
           <span className="block text-muted">{formatDate(inspectedAt, lang)}</span>
         </dd>
       </div>
-      <div>
-        <dt className="text-[12.5px] text-muted">{t('signoff.countersigner')}</dt>
-        <dd className="m-0">
-          {countersigner
-            ? line(countersigner, countersignerDesignation, lang)
-            : t('signoff.pending')}
-          {countersignedAt ? (
-            <span className="block text-muted">{formatDate(countersignedAt, lang)}</span>
-          ) : null}
-        </dd>
-      </div>
+      {noCountersign ? null : (
+        <div>
+          <dt className="text-[12.5px] text-muted">{t('signoff.countersigner')}</dt>
+          <dd className="m-0">
+            {countersigner
+              ? line(countersigner, countersignerDesignation, lang)
+              : t('signoff.pending')}
+            {countersignedAt ? (
+              <span className="block text-muted">{formatDate(countersignedAt, lang)}</span>
+            ) : null}
+          </dd>
+        </div>
+      )}
     </dl>
   )
 }

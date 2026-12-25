@@ -25,6 +25,26 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("applications/<str:pk>/submit/", views.ConfirmView.as_view(), name="citizen-submit"),
     path("applications/<str:pk>/withdraw/", views.WithdrawView.as_view(), name="citizen-withdraw"),
     path("applications/<str:pk>/form1/", views.Form1View.as_view(), name="citizen-form1"),
+    path("home/", views.HomeView.as_view(), name="citizen-home"),
+    path("my-applications/", views.MyApplicationsView.as_view(), name="citizen-my-applications"),
+    path(
+        "my-applications/<str:pk>/",
+        views.MyApplicationView.as_view(),
+        name="citizen-my-application",
+    ),
+    path(
+        "my-applications/<str:pk>/booking/",
+        views.MyApplicationBookingView.as_view(),
+        name="citizen-my-application-booking",
+    ),
+    path(
+        "my-applications/<str:pk>/form/", views.MyFormView.as_view(), name="citizen-my-form"
+    ),  # M4.1
+    path(
+        "my-licence-forms/<str:pk>/",
+        views.MyLicenceFormView.as_view(),
+        name="citizen-my-licence-form",
+    ),
     path("actions/", views.ActionsView.as_view(), name="citizen-actions"),
     path("applications/<str:pk>/timeline/", views.TimelineView.as_view(), name="citizen-timeline"),
     path("applications/<str:pk>/tracker/", views.TrackerView.as_view(), name="citizen-tracker"),
@@ -178,6 +198,37 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="citizen-manufacturer-options",
     ),
     # X3.1: "আমার লাইসেন্স" (own licences only)
+    path("my-payments/", payment_views.MyPaymentsView.as_view(), name="citizen-my-payments"),
+    path(
+        "my-payments/bills/<uuid:pk>/", payment_views.MyBillView.as_view(), name="citizen-my-bill"
+    ),
+    path(
+        "my-payments/bills/<uuid:pk>/pdf/",
+        payment_views.MyInvoiceView.as_view(),
+        name="citizen-my-bill-pdf",
+    ),
+    path(
+        "my-payments/<str:payment_no>/",
+        payment_views.MyPaymentView.as_view(),
+        name="citizen-my-payment",
+    ),
+    path(
+        "my-payments/<str:payment_no>/receipt/",
+        payment_views.MyReceiptView.as_view(),
+        name="citizen-my-receipt",
+    ),
+    path("mine/", views.MineView.as_view(), name="citizen-mine"),  # M4.3
+    path(
+        "mine/vehicles/<str:pk>/<str:kind>/",
+        views.MineVehiclePaperView.as_view(),
+        name="citizen-mine-vehicle-paper",
+    ),
+    path(
+        "mine/licences/<str:pk>/pdf/",
+        views.MineLicencePdfView.as_view(),
+        name="citizen-mine-licence-pdf",
+    ),
+    path("my-files/<uuid:pk>/", payment_views.MyFileView.as_view(), name="citizen-my-file"),
     path("cases/", case_views.CitizenCasesView.as_view(), name="citizen-cases"),  # X4.1
     path("licences/", licensing_views.CitizenLicencesView.as_view(), name="citizen-licences"),
     path(

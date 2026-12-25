@@ -171,12 +171,17 @@ class RegistrationHistorySerializer(s.Serializer[Any]):
     reason = s.CharField()
     at = s.DateTimeField()
     actor_name = s.SerializerMethodField()
+    actor_name_bn = s.SerializerMethodField()
 
     def get_actor_name(self, obj: Any) -> str:
         user = obj.actor
         if user is None:
             return ""  # the system (end of life)
         return user.full_name_en or user.full_name_bn  # never the email address
+
+    def get_actor_name_bn(self, obj: Any) -> str:
+        user = obj.actor
+        return (user.full_name_bn or user.full_name_en) if user else ""
 
 
 class ReasonSerializer(s.Serializer[None]):

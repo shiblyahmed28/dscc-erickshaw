@@ -10,6 +10,7 @@ from django.core import mail
 from apps.core import events
 from apps.core.models import AuditLog, EventLog
 from apps.notify import audiences, catalogue, matrix, registration, services
+from apps.notify.defaults import DEFAULTS
 from apps.notify.enums import MessageStatus
 from apps.notify.models import Device, Event, EventRule, Message, SmsOutbox, Template
 from apps.notify.tests.test_api import api
@@ -111,6 +112,16 @@ def test_an_event_that_left_the_code_is_switched_off_not_deleted():
 
 
 # ------------------------------------------------------------------ the matrix
+
+
+def test_every_recipient_of_the_seeded_rules_has_a_name():
+    """The page shows a name, never a code such as ``PERMISSION:appeal.decide``."""
+    used = {a for rules, _ in DEFAULTS.values() for a, _ in rules}
+    kinds = {
+        a for a in used | set(matrix.AUDIENCES) if a.partition(":")[0] not in ("ROLE", "ZONE_ROLE")
+    }
+    raw = sorted(a for a in kinds if matrix.column_label(a)["bn"] == a)
+    assert raw == []
 
 
 def test_the_matrix_needs_the_matrix_permission_not_just_the_template_one(person, admin):

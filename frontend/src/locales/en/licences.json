@@ -99,6 +99,8 @@
     "cancel": "The licence was cancelled."
   },
   "mine": {
+    "renew": "Renew the licence",
+    "renewing": "Renewal {{no}} in progress",
     "title": "My licences",
     "none": "You hold no licence yet.",
     "pdf": "Download the PDF",

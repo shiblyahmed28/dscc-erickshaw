@@ -418,6 +418,18 @@ def test_the_citizen_pays_the_fine_and_the_case_settles(
     assert [r["payment_no"] for r in row["receipts"]] == [started.json()["payment_no"]]
 
 
+def test_the_apps_home_asks_for_the_fine_by_its_case_number(
+    issued, case_officer, division, citizen
+):
+    """M3.1: a fine has no application, so the to-do list shows the bill itself."""
+    [case] = file(case_officer, division, SubjectType.VEHICLE, issued["reg"].vehicle_id)
+    todo = api(citizen(issued["owner"])).get("/api/v1/citizen/home/").json()["todo"]
+    [fine] = [item for item in todo if item["reference"] == case.case_no]
+    assert (fine["title_bn"], fine["title_en"]) == ("জরিমানা", "Fine")
+    assert fine["amount"] == str(case.fine_invoice.total)
+    assert fine["button"]["target"] == f"/dues/{case.fine_invoice_id}/pay"
+
+
 # ---------------------------------------------------------------------------- notices
 
 
@@ -690,3 +702,28 @@ def test_an_http_options_request_is_answered_as_one(case_officer):
     c = api(case_officer)
     out = c.options("/api/v1/enforcement/cases/")
     assert out.status_code < 500 and "offences" not in out.content.decode()
+
+
+def test_the_battery_offence_reads_without_approval():
+    from importlib import import_module
+
+    from django.apps import apps as registry
+
+    from apps.enforcement.management.commands.seed_offences import OFFENCES
+    from apps.enforcement.models import EnfOffenceType
+
+    title = next(bn for code, bn, _en, _fine in OFFENCES if code == "R19-BATTERY")
+    assert title.startswith("অনুমোদন ")
+    old = title.replace("অনুমোদন", "অনুমোদিত")
+    module = import_module("apps.enforcement.migrations.0012_battery_offence_wording")
+    row, _ = EnfOffenceType.objects.update_or_create(
+        offence_code="R19-BATTERY",
+        defaults={"title_bn": old, "title_en": "Unauthorised battery", "rule_ref": "Rule 19"},
+    )
+    module.forwards(registry, None)
+    row.refresh_from_db()
+    assert row.title_bn == title
+    EnfOffenceType.objects.filter(pk=row.pk).update(title_bn="প্রশাসকের লেখা")
+    module.forwards(registry, None)
+    row.refresh_from_db()
+    assert row.title_bn == "প্রশাসকের লেখা"  # an edited name is never touched

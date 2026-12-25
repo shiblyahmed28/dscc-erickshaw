@@ -102,6 +102,7 @@ SMS_TEXTS: dict[str, str] = {
     "chassis.batch_verified": "Batch {{ batch_no }}: {{ count }} chassis await approval.",
     "chassis.batch_reviewed": "Batch {{ batch_no }}: {{ decision }}.",
     "chassis.suspicious_attempt": "Chassis {{ chassis_no }} frozen. Please check.",
+    "chassis.duplicate_found": "Chassis {{ chassis_no }} is a duplicate. Please check.",
     "chassis.mismatch": "Chassis {{ chassis_no }} parts do not match.",
     "chassis.protection_changed": "Chassis protection settings changed. Please check.",
     "chassis.chip_mismatch": "Chassis {{ chassis_no }}: chip did not match. Check it.",

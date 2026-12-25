@@ -7,14 +7,7 @@ import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { cn } from '@/shared/utils/cn'
 import { uploadFile, type UploadedFile } from './upload'
-import {
-  acceptFor,
-  checkFile,
-  maxKbFor,
-  shortHash,
-  type FilePurpose,
-  type FileProblem,
-} from './validation'
+import { acceptFor, checkFile, maxKbFor, type FilePurpose, type FileProblem } from './validation'
 
 interface Props {
   purpose: FilePurpose
@@ -34,7 +27,7 @@ type State =
 
 /**
  * Drag-and-drop file field: checks type and size in the browser (mirroring the server), shows upload
- * progress, and on success the short SHA-256 of the stored file. The server stays the authority.
+ * progress and, on success, the name of the file. The server stays the authority.
  */
 export function FileUpload({ purpose, onUploaded, disabled, className, endpoint }: Props) {
   const { t } = useTranslation('files')
@@ -149,11 +142,8 @@ export function FileUpload({ purpose, onUploaded, disabled, className, endpoint 
         <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="font-semibold text-good">{t('upload.done')}</span>
           <span>{state.file.original_name}</span>
-          <span className="text-muted">
-            {t('upload.hash', { hash: shortHash(state.file.sha256) })}
-          </span>
           <Button type="button" variant="ghost" size="sm" onClick={reset}>
-            {t('upload.remove')}
+            {t('upload.ok')}
           </Button>
         </div>
       ) : null}

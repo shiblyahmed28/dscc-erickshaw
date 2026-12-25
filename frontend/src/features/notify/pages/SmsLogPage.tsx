@@ -6,7 +6,7 @@ import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
 import { DataTable } from '@/shared/components/DataTable'
 import { createColumns } from '@/shared/components/dataTableColumns'
 import { useApiError } from '@/shared/api/useApiError'
-import { formatDateTime } from '@/shared/i18n/format'
+import { formatDateTime, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useSmsLog } from '../api/notifyApi'
 import { SmsLogFilters } from '../components/SmsLogFilters'
@@ -67,7 +67,7 @@ export default function SmsLogPage() {
       id: 'text',
       header: t('smsLog.columns.text'),
       cell: ({ row }) => (
-        <span className="block max-w-[32ch] truncate" title={row.original.text}>
+        <span className="block min-w-[24ch] max-w-[44ch] whitespace-normal break-words">
           {row.original.text}
         </span>
       ),
@@ -84,7 +84,7 @@ export default function SmsLogPage() {
     col.display({
       id: 'attempts',
       header: t('smsLog.columns.attempts'),
-      cell: ({ row }) => String(row.original.attempts),
+      cell: ({ row }) => formatNumber(row.original.attempts, lang),
     }),
     col.display({
       id: 'provider_response',
@@ -92,11 +92,7 @@ export default function SmsLogPage() {
       cell: ({ row }) => {
         const answer = row.original.provider_response || row.original.error
         if (!answer) return '—'
-        return (
-          <span className="block max-w-[28ch] truncate" title={answer}>
-            {answer}
-          </span>
-        )
+        return <span className="block max-w-[32ch] whitespace-normal break-words">{answer}</span>
       },
     }),
   ])

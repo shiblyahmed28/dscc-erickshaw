@@ -597,6 +597,20 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "মালিকের ছবি পড়া যাচ্ছে না — নতুন ছবি আপলোড করুন।",
         "The owner's photo cannot be read. Upload a new photo.",
     ),
+    "PHOTO_STORE_UNAVAILABLE": (
+        "ফাইল ভান্ডার এখন সাড়া দিচ্ছে না। ছবিতে কোনো সমস্যা নেই; কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+        "The file store is not answering. Nothing is wrong with the photo: try again shortly.",
+    ),
+    "SIGNATURE_UNREADABLE": (
+        "স্বাক্ষরকারীর স্বাক্ষরের ছবি পড়া যাচ্ছে না; স্টাফ প্রোফাইলে নতুন ছবি আপলোড করুন।",
+        "The signatory's signature picture cannot be read. Upload a new one in the staff profile.",
+    ),
+    "MOTOR_EXISTS_IN_MASTER": (
+        "এই মোটর নম্বরটি তালিকার অন্য একটি চেসিসের। দুটি নম্বরই মিলিয়ে দেখুন, "
+        "অথবা তালিকা থেকে সেই চেসিসটি বেছে নিন।",
+        "This motor number belongs to another chassis in the master. Check both numbers, or pick "
+        "that chassis from the master.",
+    ),
     "CARD_REPRINT_NOTHING": (
         "এই বছরের জন্য কোনো কার্ড ছাপা হয়নি, তাই ত্রুটিপূর্ণ কার্ডের পুনর্মুদ্রণ চলবে না।",
         "No card was printed in the current cycle, so there is no defective card to re-print.",
@@ -1518,6 +1532,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "CLARIFY_QUESTION_REQUIRED": (
         "আবেদনকারীকে কী জানতে চান তা লিখুন।",
         "Write what you need to ask the applicant.",
+    ),
+    "CLARIFY_NOT_FOR_LICENCE": (
+        "লাইসেন্সের আবেদনে প্রশ্ন করা যায় না। কী ঠিক করতে হবে লিখে সংশোধনের জন্য ফেরত দিন।",
+        "A licence application takes no questions. Return it and say what to correct.",
     ),
     "CLARIFICATION_OPEN": (
         "এই কাজে একটি প্রশ্নের উত্তর এখনও বাকি।",

@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { EMPTY_TASK_FILTERS, useTasks } from '@/features/approvals/api/approvalApi'
 import { todayDhaka } from '@/features/settings/lib/dates'
 import { EmptyState } from '@/shared/components/EmptyState'
-import { formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatNumber, pickLang, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { cn } from '@/shared/utils/cn'
 
@@ -104,7 +104,7 @@ export function MyDesk() {
                       )}
                       {r.application.op_zone_code ? (
                         <small className="block text-[0.78rem] text-muted">
-                          {r.application.op_zone_code}
+                          {formatZone(r.application.op_zone_code, lang)}
                         </small>
                       ) : null}
                     </td>

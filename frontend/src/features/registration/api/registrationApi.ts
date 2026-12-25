@@ -30,6 +30,16 @@ export function useRegistrations(filters: RegistrationFilters, page = 1, enabled
   })
 }
 
+/** One registration by id. */
+export function useRegistrationById(id: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['registrations', 'one', id],
+    queryFn: () => apiFetch<Registration>(`${ROOT}/${id}/`),
+    enabled: enabled && Boolean(id),
+    retry: false,
+  })
+}
+
 function useInvalidate() {
   const qc = useQueryClient()
   return async () => {
@@ -44,6 +54,7 @@ export interface RegistrationHistoryRow {
   reason: string
   at: string
   actor_name: string
+  actor_name_bn?: string
 }
 
 export function useRegistrationHistory(id: string) {
@@ -121,7 +132,11 @@ export function usePrintStatus(id: string, kind: PrintKind) {
 
 export function usePrintActions(id: string, kind: PrintKind) {
   const qc = useQueryClient()
-  const done = () => qc.invalidateQueries({ queryKey: ['registrations'] })
+  const done = async () => {
+    await qc.invalidateQueries({ queryKey: ['registrations'] })
+    // a printed plate or card can be handed over from now on
+    await qc.invalidateQueries({ queryKey: ['approvals', 'handover', id] })
+  }
   const invoice = useMutation({
     mutationFn: () =>
       apiFetch<{ id: string; invoice_no: string }>(`${ROOT}/${id}/${PATHS[kind].invoice}/`, {

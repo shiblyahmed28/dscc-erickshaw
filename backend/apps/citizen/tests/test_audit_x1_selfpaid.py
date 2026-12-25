@@ -67,6 +67,17 @@ def test_a_citizen_receipt_number_pays_nothing(issued, owner_user, kind):
     assert bill.status == InvoiceStatus.UNPAID and bill.paid_total == 0
     assert not Payment.objects.filter(invoice=bill).exists()
     assert not ApplicationDocument.objects.filter(application=app, reference="FAKE-1").exists()
+    # the transfer belongs to the buyer and is not in the seller's list, so the seller's vehicle
+    # says that it was sent (by-hand walk of W17), without a word about the buyer
+    shown = client.get("/api/v1/citizen/vehicles/").json()[0]["registration"]
+    if kind == "TRANSFER":
+        assert set(shown["transfer_request"]) == {"application_no", "submitted_at"}
+        assert shown["transfer_request"]["application_no"] == app.application_no
+        Application.objects.filter(pk=app.pk).update(state="WITHDRAWN")
+        after = client.get("/api/v1/citizen/vehicles/").json()[0]["registration"]
+        assert after["transfer_request"] is None
+    else:
+        assert shown["transfer_request"] is None
 
 
 def test_the_finance_layer_refuses_a_citizen_actor(issued, owner_user):

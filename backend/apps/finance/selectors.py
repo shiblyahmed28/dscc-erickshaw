@@ -16,8 +16,8 @@ from apps.iam import contact
 from apps.iam.models import ScopeType, organisation_kind_of
 from apps.iam.selectors import effective_access
 
-from .enums import OPEN_INVOICE_STATUSES, PayeeCode
-from .models import Invoice
+from .enums import OPEN_INVOICE_STATUSES, PayChannel, PayeeCode, PaymentStatus
+from .models import Invoice, Payment
 
 REVENUE_PAGE = "page.revenue"
 _ZERO = Value(Decimal("0"), output_field=DecimalField(max_digits=14, decimal_places=2))
@@ -154,6 +154,16 @@ def own_invoices(user: Any) -> QuerySet[Invoice]:
     if person_id is None:
         return invoice_queryset().none()
     return invoice_queryset().filter(payer_person_id=person_id)
+
+
+def slip_pending_ids(invoices: Any) -> set[Any]:
+    """The invoices whose bank deposit slip waits to be verified: the payer has done their part, so
+    no page may ask them to pay again (B-071)."""
+    return set(
+        Payment.objects.filter(
+            invoice__in=invoices, channel=PayChannel.BANK, status=PaymentStatus.PENDING
+        ).values_list("invoice_id", flat=True)
+    )
 
 
 def due_summary(qs: QuerySet[Invoice], today: date | None = None) -> dict[str, Any]:

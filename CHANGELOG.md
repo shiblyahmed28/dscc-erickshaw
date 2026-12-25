@@ -13,6 +13,16 @@ Entry template:
 ### Known gaps
 ```
 
+## [Walk of the workflows, low findings, mobile endpoints] 2026-12-26
+Decisions: ADR-X123. Bugs: B-062 to B-083 (`docs/test/BUGS.md`).
+- **Added:** renewal of a licence from the citizen portal; handover of duplicate plates and Blue Books; the citizen's home names a fitness or a licence that is about to end; after a passed inspection the page names the next step and opens it; a maker filter in report 18; battery fields and a maker list for a typed vehicle; an announcement when a later-dated chassis switch starts.
+- **Added (mobile API):** `/citizen/home/`, `/citizen/my-applications/`, `/citizen/my-payments/`, `/citizen/my-licence-forms/`, `/citizen/mine/` (see `mobileapp/API.md`).
+- **Fixed:** the low findings of the review of X16 and X17; what the walk found: refused actions that were offered, a paid slip that still said "pay now", questions nobody could answer, one-click verification of a bank slip, codes and Latin digits on Bangla screens, covered map labels, seeded texts that named payment companies that are off.
+- **Tests changed:** a match on the motor number alone is `MOTOR_EXISTS_IN_MASTER`; the chassis policy answer has `makers`; 97 notification events; the upload box shows no SHA-256; Bangla digits in the settings lists; new wording of the NID limit buttons.
+- **Database:** `homepage.0002` (seeded texts), `enforcement.0012` (the wording of offence R19-BATTERY); both can be reversed. Run `seed_templates` after an upgrade: some message texts changed.
+- **Checks:** backend 5396 passed, 31 skipped, 94 %; after that suite only the homepage texts and the names in the notification matrix changed (225 targeted tests pass); frontend 1243, build, lint, hygiene; mobile 259. **Not run on this code:** the browser suite.
+- **Gaps:** G-019, G-020.
+
 ## [Review of X16 and X17] 2026-12-25
 Report: `docs/reports/review-X16-X17.md`.
 - **Security:** after a transfer the new owner can no longer download the previous owner's card (it was possible only with `CITIZEN_CAN_DOWNLOAD_CARD` on, default off). A file id is never enough to have somebody else's picture rewritten. A chassis check made without a sale code ends when the code is asked again.

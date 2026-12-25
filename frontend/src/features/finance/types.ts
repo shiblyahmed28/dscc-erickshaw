@@ -41,6 +41,8 @@ export interface Invoice {
   is_overdue: boolean
   can_mock_pay: boolean
   mushak_serial: string | null
+  /** citizen's own dues only: a bank slip was sent and waits to be verified */
+  slip_pending?: boolean
   lines: InvoiceLine[]
 }
 

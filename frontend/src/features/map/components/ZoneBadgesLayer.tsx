@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Marker, Popup } from 'react-leaflet'
 import { formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
-import { badgeIcon } from '../lib/badge'
+import { badgeIcon, compactBadgeIcon } from '../lib/badge'
 import type { MapZone } from '../types'
 
 interface Props {
@@ -12,11 +12,13 @@ interface Props {
   observedHours?: number
   /** The dashboard card filters by zone on click; the map page opens a popup. */
   onSelect?: (zone: MapZone) => void
+  /** Small badges for a small map. */
+  compact?: boolean
 }
 
 /** One badge per zone at its label point; the numbers come from `/reports/map-summary/`, the same
  * source as the dashboard. */
-export function ZoneBadgesLayer({ zones, observedHours, onSelect }: Props) {
+export function ZoneBadgesLayer({ zones, observedHours, onSelect, compact }: Props) {
   const { t } = useTranslation('map')
   const lang = useLang()
   const n = (v: number) => formatNumber(v, lang)
@@ -28,7 +30,11 @@ export function ZoneBadgesLayer({ zones, observedHours, onSelect }: Props) {
           <Marker
             key={z.op_zone_id}
             position={[z.label_point?.lat ?? 0, z.label_point?.lon ?? 0]}
-            icon={badgeIcon(z, lang, { observed: t('badge.observed') })}
+            icon={
+              compact
+                ? compactBadgeIcon(z, lang)
+                : badgeIcon(z, lang, { observed: t('badge.observed') })
+            }
             eventHandlers={onSelect ? { click: () => onSelect(z) } : undefined}
             keyboard
             title={`${z.code} ${pickLang(z as unknown as Record<string, unknown>, 'name', lang)}`}

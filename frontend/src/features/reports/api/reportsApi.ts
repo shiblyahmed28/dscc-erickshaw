@@ -103,6 +103,7 @@ export function fixedReportQuery(filters: FixedReportFilters): string {
   if (filters.ward) p.set('ward', filters.ward)
   if (filters.module) p.set('module', filters.module)
   if (filters.status) p.set('status', filters.status)
+  if (filters.maker) p.set('maker', filters.maker)
   return p.toString()
 }
 

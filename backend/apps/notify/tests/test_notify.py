@@ -2,7 +2,7 @@
 """P3.6: rules, audiences, rendering, dedup, channels, retries, rate guard, in-app inbox."""
 
 import re
-from datetime import timedelta
+from datetime import time, timedelta
 
 import pytest
 import time_machine
@@ -99,8 +99,24 @@ def test_rendering_picks_the_language_and_writes_dates_per_language():
     assert rendering.render("{{ x }} {{ d }} {{ n }}", values, "bn") == "বাংলা ২১ নভেম্বর ২০২৬ 5"
     assert rendering.render("{{ x }} {{ d }}", values, "en") == "English 21 November 2026"
     assert rendering.render("{{ nothing }}x", values, "en") == "x"  # unknown renders empty
+    clock = {"t": time(10, 5)}  # B-064: a time follows the language as a date does
+    assert rendering.render("{{ t }}", clock, "bn") == "১০:০৫"
+    assert rendering.render("{{ t }}", clock, "en") == "10:05"
     long = rendering.render_subject("a " * 200, values, "en")
     assert len(long) <= rendering.SUBJECT_MAX
+
+
+def test_a_failed_payment_says_why_in_words():
+    from apps.notify.catalogue import _failure
+
+    assert _failure("FAILED")["bn"] == "পেমেন্ট সেবা পরিশোধটি গ্রহণ করেনি"
+    assert _failure("DUPLICATE_TXN") == {"bn": "DUPLICATE_TXN", "en": "DUPLICATE_TXN"}
+
+
+def test_the_word_for_e_rickshaw_is_spelled_as_everywhere_else():
+    from apps.notify.defaults import DEFAULTS
+
+    assert "রিক্সা" not in str(DEFAULTS)
 
 
 def test_no_message_can_show_a_nid_or_a_mobile_number(world, app):

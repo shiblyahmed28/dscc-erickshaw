@@ -7,7 +7,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { PhotoThumb } from '@/features/chassis/components/PhotoThumb'
 import { DocumentGallery } from '@/shared/files/DocumentGallery'
-import { formatClock, formatDate, formatMoney } from '@/shared/i18n/format'
+import { formatClock, formatDate, formatMoney, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useInspectionContext, useSaveVerification } from '../api/fitnessApi'
 import { VERIFICATION_KEYS as KEYS } from '../lib/verification'
@@ -22,11 +22,16 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
   const { t } = useTranslation('fitness')
   const { t: ta } = useTranslation('applications')
   const lang = useLang()
+  // a count or a measure in the digits of the page; a serial number as it is stamped
+  const amount = (key: string, v: string) =>
+    lang === 'bn' && !/_no$|number/.test(key) && /^\d+(\.\d+)?$/.test(v) ? toBnDigits(v) : v || '—'
   const apiError = useApiError()
   const open = data.completed_at === null
   const q = useInspectionContext(data.id, data.application_id !== null)
   const save = useSaveVerification(data.id)
   const [notes, setNotes] = useState(data.notes ?? '')
+  // shown at once and saved in turn: on a slow line quick ticks one after another were lost
+  const [ticks, setTicks] = useState<Partial<Record<VerificationKey, boolean>>>({})
   const pick = (bn: string, en: string) => (lang === 'bn' ? bn : en || bn)
 
   if (data.application_id === null) return null
@@ -34,10 +39,13 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
   const ctx = q.data
   if (!ctx) return null
 
-  const tick = (key: VerificationKey, value: boolean) =>
-    save
-      .mutateAsync({ verification: { [key]: value } })
-      .catch((e: unknown) => toast.error(apiError(e)))
+  const tick = (key: VerificationKey, value: boolean) => {
+    setTicks((t) => ({ ...t, [key]: value }))
+    save.mutateAsync({ verification: { [key]: value } }).catch((e: unknown) => {
+      setTicks((t) => ({ ...t, [key]: !value }))
+      toast.error(apiError(e))
+    })
+  }
   const match = (key: string, value: boolean) =>
     void save
       .mutateAsync({ serial_matches: { [key]: value } })
@@ -117,10 +125,10 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
                   >
                     <td className="p-1">{pick(r.label_bn, r.label_en)}</td>
                     <td className="p-1" dir="ltr">
-                      {r.manufacturer || '—'}
+                      {amount(r.key, r.manufacturer)}
                     </td>
                     <td className="p-1" dir="ltr">
-                      {r.applicant || '—'}
+                      {amount(r.key, r.applicant)}
                     </td>
                     <td className="p-1">
                       {r.match === null ? (
@@ -237,9 +245,9 @@ export function InspectionContextPanel({ data }: { data: Inspection }) {
             <input
               type="checkbox"
               className="size-5"
-              checked={data.verification?.[k] === true}
-              disabled={!open || save.isPending}
-              onChange={(e) => void tick(k, e.target.checked)}
+              checked={ticks[k] ?? data.verification?.[k] === true}
+              disabled={!open}
+              onChange={(e) => tick(k, e.target.checked)}
             />
             {t(`context.tick.${k}`)}
           </label>

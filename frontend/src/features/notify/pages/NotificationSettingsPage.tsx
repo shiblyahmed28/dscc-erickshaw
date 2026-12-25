@@ -24,6 +24,7 @@ import {
   useTemplates,
   type LogFilters,
 } from '../api/notifyApi'
+import { useNotifyNames } from '../hooks/useNotifyNames'
 import type { Channel, EventRule, Meta, NotifyTemplate } from '../types'
 
 const CHANNELS: Channel[] = ['EMAIL', 'IN_APP', 'SMS', 'PUSH']
@@ -34,6 +35,7 @@ function TemplatesTab({ meta }: { meta: Meta }) {
   const lang = useLang()
   const apiError = useApiError()
   const templates = useTemplates()
+  const names = useNotifyNames()
   const save = useSaveTemplate()
   const preview = usePreview()
   const [event, setEvent] = useState(meta.events[0]?.code ?? '')
@@ -82,7 +84,7 @@ function TemplatesTab({ meta }: { meta: Meta }) {
               >
                 {meta.events.map((e) => (
                   <option key={e.code} value={e.code}>
-                    {e.code}
+                    {names.event(e.code)} ({e.code})
                   </option>
                 ))}
               </select>
@@ -215,6 +217,7 @@ function RulesTab({ meta }: { meta: Meta }) {
   const { t } = useTranslation('notify')
   const apiError = useApiError()
   const rules = useRules()
+  const names = useNotifyNames()
   const save = useSaveRule()
   const [event, setEvent] = useState(meta.events[0]?.code ?? '')
   const [audience, setAudience] = useState('APPLICANT')
@@ -241,7 +244,7 @@ function RulesTab({ meta }: { meta: Meta }) {
           >
             {meta.events.map((e) => (
               <option key={e.code} value={e.code}>
-                {e.code}
+                {names.event(e.code)} ({e.code})
               </option>
             ))}
           </select>
@@ -258,7 +261,7 @@ function RulesTab({ meta }: { meta: Meta }) {
               key={r.id}
               className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3"
             >
-              <span className="font-mono text-sm">{r.audience}</span>
+              <span className="text-sm font-medium">{names.audience(r.audience)}</span>
               {CHANNELS.map((c) => (
                 <label key={c} className="flex min-h-11 items-center gap-1 text-sm">
                   <input
@@ -305,12 +308,12 @@ function RulesTab({ meta }: { meta: Meta }) {
             >
               {meta.audiences.map((a) => (
                 <option key={a} value={a}>
-                  {a}
+                  {names.audience(a)}
                 </option>
               ))}
               {['ZONE_ROLE:', 'PERMISSION:', 'USER:'].map((a) => (
                 <option key={a} value={a}>
-                  {a}…
+                  {t(`rules.kind.${a.slice(0, -1)}`)}…
                 </option>
               ))}
             </select>
@@ -340,6 +343,7 @@ function LogTab() {
   const [filters, setFilters] = useState<LogFilters>(EMPTY_LOG)
   const [page, setPage] = useState(1)
   const q = useLog(filters, page)
+  const names = useNotifyNames()
   const resend = useResend()
   const rows = q.data?.results ?? []
   return (
@@ -411,7 +415,8 @@ function LogTab() {
           {rows.map((m) => (
             <li key={m.id} className="grid gap-1 rounded-xl border border-line bg-surface p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs">{m.event_code}</span>
+                <span className="text-sm">{names.event(m.event_code)}</span>
+                <span className="font-mono text-xs text-muted">{m.event_code}</span>
                 <StatusChip variant="neutral">{t(`channel.${m.channel}`)}</StatusChip>
                 <StatusChip
                   variant={

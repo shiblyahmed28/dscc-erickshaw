@@ -38,6 +38,7 @@ const ROW = {
   subject: { bn: '', en: '' },
   valid_now: true,
   has_pdf: true,
+  renewal: { can_start: false, application_id: null, application_no: '' },
   quota_total: null,
   quota_used: 0,
   ward: null,
@@ -164,6 +165,30 @@ describe('licence screens (X3.1)', () => {
     await screen.findByRole('button', { name: lic.action.suspend })
     expect(screen.getByRole('button', { name: lic.action.cancel })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: lic.action.reinstate })).toBeNull()
+  })
+
+  it('starts a renewal when the server offers it, and follows an open one (B-074)', async () => {
+    const user = userEvent.setup()
+    const open = { can_start: false, application_id: 'a9', application_no: 'LRN-2026-000009' }
+    const rows = [
+      { ...ROW, renewal: { ...ROW.renewal, can_start: true } },
+      { ...ROW, id: 'l2', licence_no: 'DSCC-GL-2026-000002', renewal: open },
+      { ...ROW, id: 'l3', licence_no: 'DSCC-GL-2026-000003' },
+    ]
+    mocks.apiFetch.mockImplementation((_: string, init?: { method?: string }) =>
+      Promise.resolve(init?.method === 'POST' ? { id: 'a1' } : rows),
+    )
+    renderWithProviders(<MyLicencesPage />)
+    expect(await screen.findByRole('link', { name: /LRN-2026-000009/ })).toHaveAttribute(
+      'href',
+      '/licence-applications/a9',
+    )
+    // one button only: the third licence is not due yet
+    await user.click(screen.getByRole('button', { name: lic.mine.renew }))
+    expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/licence-applications/', {
+      method: 'POST',
+      body: { type: 'LICENCE_RENEWAL', renews: 'l1' },
+    })
   })
 
   it('shows the citizen their own licences with a PDF button', async () => {

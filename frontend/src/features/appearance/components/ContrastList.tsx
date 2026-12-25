@@ -20,7 +20,7 @@ export function ContrastList({ rows }: { rows: ContrastRow[] }) {
           <span>{lang === 'bn' ? row.label_bn : row.label_en}</span>
           <span className={cn('font-semibold', row.ok ? 'text-good' : 'text-bad')}>
             {formatNumber(row.ratio, lang, { decimals: 2 })}
-            {' : 1 '}
+            {` : ${formatNumber(1, lang)} `}
             {row.ok ? '✓' : '✕'}
             <span className="ml-1 text-xs font-normal text-muted">
               {row.builtin

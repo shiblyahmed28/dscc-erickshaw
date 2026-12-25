@@ -72,7 +72,7 @@ describe('ApplicationsPage', () => {
     )
     expect(within(table).getByText('ডিএসসিসি যাচাই চলছে')).toBeInTheDocument()
     expect(within(table).getByText('এনআইডি সীমা ছাড়িয়েছে')).toBeInTheDocument()
-    expect(within(table).getByText('Z3')).toBeInTheDocument()
+    expect(within(table).getByText('অঞ্চল ৩')).toBeInTheDocument()
     expect(within(table).getByText('১২ জানুয়ারি ২০২৭')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'নতুন কাউন্টার আবেদন' })).toBeNull() // no create_counter
     expect(screen.queryByRole('tab', { name: 'আমার খসড়া' })).toBeNull()

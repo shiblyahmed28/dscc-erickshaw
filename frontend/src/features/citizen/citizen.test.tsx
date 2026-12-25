@@ -289,7 +289,9 @@ describe('Profile', () => {
     const nid = await screen.findByLabelText('এনআইডি নম্বর')
     await userEvent.type(nid, '৯৯৯১২৩৪৫৬৭')
     await userEvent.click(screen.getByRole('button', { name: 'এগিয়ে যান' }))
-    await userEvent.type(await screen.findByLabelText('নাম (বাংলা)'), 'রহিম উদ্দিন')
+    const name = await screen.findByLabelText('নাম (বাংলা)')
+    expect(name).toHaveValue('রহিম') // as given at sign-up
+    await userEvent.type(name, ' উদ্দিন')
     await userEvent.type(screen.getByLabelText('জন্ম তারিখ'), '1988-03-12')
     await userEvent.selectOptions(screen.getByLabelText('লিঙ্গ'), 'MALE')
     await userEvent.type(
@@ -330,7 +332,7 @@ describe('Profile', () => {
     renderWithProviders(<ProfilePage />)
     await userEvent.type(await screen.findByLabelText('এনআইডি নম্বর'), '9991234567')
     await userEvent.click(screen.getByRole('button', { name: 'এগিয়ে যান' }))
-    await userEvent.type(await screen.findByLabelText('নাম (বাংলা)'), 'রহিম')
+    await screen.findByLabelText('নাম (বাংলা)')
     await userEvent.type(screen.getByLabelText('জন্ম তারিখ'), '1988-03-12')
     await userEvent.selectOptions(screen.getByLabelText('লিঙ্গ'), 'MALE')
     await userEvent.type(
@@ -767,6 +769,25 @@ describe('Fitness renewal on My e-rickshaws', () => {
         method: 'POST',
       }),
     )
+  })
+
+  it('says that a transfer was sent, because the application is in the buyer’s list', async () => {
+    const plain = vehicle({})
+    const sent = {
+      ...plain,
+      registration: {
+        ...plain.registration,
+        transfer_request: {
+          application_no: 'TRF-2026-000001',
+          submitted_at: '2026-12-26T01:00:00+06:00',
+        },
+      },
+    }
+    routeApi({ 'GET /citizen/vehicles/': [sent] })
+    renderWithProviders(<VehiclesPage />)
+    const note = await screen.findByTestId('transfer-sent')
+    expect(note).toHaveTextContent('TRF-2026-000001')
+    expect(note).toHaveTextContent('নতুন মালিক নিজের অ্যাকাউন্ট থেকে ফি দেবেন')
   })
 
   it('warns that an expired vehicle may not operate', async () => {

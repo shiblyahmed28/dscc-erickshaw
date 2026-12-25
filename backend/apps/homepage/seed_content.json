@@ -76,8 +76,8 @@
         "actor": "you",
         "title_bn": "ফি দিন ও ফর্ম পূরণ করুন",
         "title_en": "Pay and fill in the form",
-        "text_bn": "বিকাশ, নগদ, রকেট বা কার্ড",
-        "text_en": "bKash, Nagad, Rocket or card",
+        "text_bn": "মোবাইল ব্যাংকিং বা কার্ড",
+        "text_en": "Mobile banking or card",
         "fee_code": "",
         "fee_codes": []
        }
@@ -101,8 +101,8 @@
      "data": {
       "title_bn": "বুঝতে সমস্যা হচ্ছে?",
       "title_en": "Having trouble?",
-      "text_bn": "ফোন করুন, আমরা ধাপে ধাপে সাহায্য করব। অথবা নিকটস্থ অঞ্চল অফিসে আসুন।",
-      "text_en": "Call us and we will help step by step. Or come to your nearest zone office."
+      "text_bn": "নিকটস্থ অঞ্চল অফিসে আসুন, আমরা ধাপে ধাপে সাহায্য করব।",
+      "text_en": "Come to your nearest zone office and we will help step by step."
      }
     }
    ]
@@ -166,8 +166,8 @@
         "actor": "you",
         "title_bn": "আবেদন ফি দিন",
         "title_en": "Pay the application fee",
-        "text_bn": "বিকাশ, নগদ, রকেট বা ব্যাংক কার্ড দিয়ে।",
-        "text_en": "By bKash, Nagad, Rocket or bank card.",
+        "text_bn": "মোবাইল ব্যাংকিং বা ব্যাংক কার্ড দিয়ে।",
+        "text_en": "By mobile banking or bank card.",
         "fee_code": "FORM",
         "fee_codes": []
        },
@@ -958,12 +958,12 @@
         "title_en": "Pay the application fee",
         "points_bn": [
          "মোট টাকা দেখে নিন।",
-         "বিকাশ, নগদ, রকেট বা কার্ড বেছে নিন।",
+         "মোবাইল ব্যাংকিং বা কার্ড বেছে নিন।",
          "নিজের মোবাইলে টাকা পাঠানো নিশ্চিত করুন।"
         ],
         "points_en": [
          "Check the total.",
-         "Choose bKash, Nagad, Rocket or card.",
+         "Choose mobile banking or card.",
          "Confirm the payment on your phone."
         ],
         "tip_bn": "টাকা কাটা গেলে কিন্তু পর্দায় না দেখালে ১০ মিনিট অপেক্ষা করুন, তারপর আবার দেখুন।",
@@ -1323,8 +1323,8 @@
        {
         "q_bn": "ফি কীভাবে দেব?",
         "q_en": "How do I pay?",
-        "a_bn": "<p>বিকাশ, নগদ, রকেট, ব্যাংক কার্ড বা অফিসের কাউন্টারে।</p>",
-        "a_en": "<p>By bKash, Nagad, Rocket, bank card or at the office counter.</p>"
+        "a_bn": "<p>মোবাইল ব্যাংকিং, ব্যাংক কার্ড বা অফিসের কাউন্টারে।</p>",
+        "a_en": "<p>By mobile banking, bank card or at the office counter.</p>"
        },
        {
         "q_bn": "আবেদন কোন পর্যায়ে আছে কীভাবে দেখব?",
@@ -1346,8 +1346,8 @@
      "data": {
       "title_bn": "বুঝতে সমস্যা হচ্ছে?",
       "title_en": "Having trouble?",
-      "text_bn": "ফোন করুন, আমরা ধাপে ধাপে সাহায্য করব। অথবা নিকটস্থ অঞ্চল অফিসে আসুন।",
-      "text_en": "Call us and we will help step by step. Or come to your nearest zone office."
+      "text_bn": "নিকটস্থ অঞ্চল অফিসে আসুন, আমরা ধাপে ধাপে সাহায্য করব।",
+      "text_en": "Come to your nearest zone office and we will help step by step."
      }
     }
    ]

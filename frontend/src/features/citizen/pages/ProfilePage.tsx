@@ -31,6 +31,7 @@ function Setup() {
   const apiError = useApiError()
   const navigate = useNavigate()
   const link = useLinkProfile()
+  const me = useCitizenMe()
   const [nid, setNid] = useState('')
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -60,6 +61,11 @@ function Setup() {
           mode="create"
           embedded
           requireAddress
+          // the name given at sign-up; it can be corrected here
+          prefill={{
+            name_bn: me.data?.full_name_bn ?? '',
+            name_en: me.data?.full_name_en ?? '',
+          }}
           submitLabel={t('profile.save')}
           submitting={link.isPending}
           error={error}

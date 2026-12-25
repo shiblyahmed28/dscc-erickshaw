@@ -133,7 +133,7 @@ export default function NotificationMatrixPage() {
                       scope="colgroup"
                       className="sticky left-0 p-2 text-left font-semibold"
                     >
-                      {e.module}
+                      {t(`matrix.module.${e.module}`, { defaultValue: e.module })}
                     </th>
                   </tr>
                 ) : null,

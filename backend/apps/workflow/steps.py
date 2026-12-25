@@ -28,7 +28,7 @@ from apps.core.models import File
 from apps.fleet import chassis_policy, chassis_services
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet import services as fleet_services
-from apps.fleet.enums import PhotoView
+from apps.fleet.enums import ChassisSource, PhotoView
 from apps.fleet.models import ChassisMaster
 from apps.fleet.serializers import VehicleUpdateSerializer
 from apps.geo import address as geo_address
@@ -449,7 +449,10 @@ def validate_vehicle(app: Application, raw: dict[str, Any]) -> StepResult:
                 "capacity": vehicle.passenger_capacity,
             },
         }
-        return StepResult(existing)
+        typed = (
+            vehicle.chassis_source == ChassisSource.MANUAL and vehicle.chassis_master_id is None
+        )  # X16: a typed chassis keeps its flag when the vehicle is used again
+        return StepResult(existing, [], [warning(Flag.CHASSIS_NOT_IN_MASTER)] if typed else [])
     if mode != "new":
         return StepResult({}, [issue("VEHICLE_REQUIRED", "mode")])
     if raw.get("chassis_master_id"):
@@ -604,14 +607,18 @@ MANUAL_TEXT = (
 )
 
 
-def _manual_refusal(app: Application, code: str = "CHASSIS_VEHICLE_EXISTS", **fmt: Any) -> Any:
+def _manual_refusal(
+    app: Application, code: str = "CHASSIS_VEHICLE_EXISTS", *, field: str = "chassis"
+) -> Any:
     """A citizen is told nothing about the record that stops a typed number (rule 19); staff see
-    why."""
+    why, at the number that is taken."""
+    fmt: dict[str, Any] = {}
     if app.channel == Channel.ONLINE:
         return neutral_issue("manual.chassis_no")
     if code == "CHASSIS_VEHICLE_EXISTS":
-        fmt = {"field_bn": "চেসিস বা মোটর", "field_en": "chassis or motor", **fmt}
-    return issue(code, "manual.chassis_no", **fmt)
+        bn, en = fleet_services.FIELD_LABELS[field]
+        fmt = {"field_bn": bn, "field_en": en}
+    return issue(code, f"manual.{field}_no", **fmt)
 
 
 def _validate_vehicle_manual(app: Application, raw: dict[str, Any], notes: str) -> StepResult:
@@ -648,11 +655,15 @@ def _validate_vehicle_manual(app: Application, raw: dict[str, Any], notes: str) 
             .order_by("created_at")
             .first()
         )
+        taken = fleet_services.find_duplicates(chassis_no=chassis_no, motor_no=motor_no)
         if held is not None:
+            field = "chassis" if held.chassis_no == chassis_no else "motor"
             reason = chassis_services.unselectable_reason(held)
             free = not reason
             sale_code_on = chassis_policy.active().sale_code
-            if free and (app.channel != Channel.ONLINE or not sale_code_on):
+            if free and field == "motor":  # the typed chassis number itself is not in the master
+                errors.append(_manual_refusal(app, "MOTOR_EXISTS_IN_MASTER", field="motor"))
+            elif free and (app.channel != Channel.ONLINE or not sale_code_on):
                 errors.append(issue("CHASSIS_EXISTS_PICK", "manual.chassis_no"))
             else:
                 # staff read the exact reason; ``_manual_refusal`` keeps it from a citizen
@@ -661,16 +672,20 @@ def _validate_vehicle_manual(app: Application, raw: dict[str, Any], notes: str) 
                     "CHASSIS_LICENCE_INVALID",
                     "CHASSIS_FROZEN",
                 )
-                errors.append(_manual_refusal(app, reason if said else "CHASSIS_NOT_AVAILABLE"))
+                code = reason if said else "CHASSIS_NOT_AVAILABLE"
+                errors.append(_manual_refusal(app, code, field=field))
             exists = True
-        elif fleet_services.find_duplicates(chassis_no=chassis_no, motor_no=motor_no):
-            errors.append(_manual_refusal(app))
+        elif taken:
+            errors.append(_manual_refusal(app, field=taken[0][0]))
             exists = True
         else:
             exists = False
-        if app.channel == Channel.ONLINE:
-            # a citizen's typed number is a lookup too (the review of X16): written down, with
-            # whether anything was found and never the number itself
+        saved = ((app.form_data or {}).get("vehicle") or {}).get("summary") or {}
+        looked_up = (saved.get("chassis_no"), saved.get("motor_no")) != (chassis_no, motor_no)
+        if app.channel == Channel.ONLINE and looked_up:
+            # a citizen's typed number is a lookup too (the review of X16): written down once per
+            # number (not again when the saved draft is only read or checked), with whether
+            # anything was found and never the number itself
             audit.record(
                 actor=app.created_by,
                 action=AuditAction.VIEW_SENSITIVE,

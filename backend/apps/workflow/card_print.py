@@ -212,13 +212,8 @@ def has_readable_photo(registration: Registration, person: Any) -> bool:
     """True when the card has a photo it can print; False shows the officer "Upload owner photo"."""
     for file_id, _source in workflow_selectors.card_photo_candidates(registration, person):
         file = File.objects.filter(pk=file_id).first()
-        if file is None:
-            continue
-        try:
-            photos.read_image(file)
-        except photos.PhotoUnreadable:
-            continue
-        return True
+        if file is not None and photos.printable(file):
+            return True
     return False
 
 

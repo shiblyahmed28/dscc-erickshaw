@@ -19,6 +19,7 @@ import { Button } from '@/shared/components/ui/button'
 import { formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useLicenceAppActions, useMyLicenceApp } from '../api/licenceAppApi'
+import { NextStepWork } from '@/features/citizen/components/NextStepBox'
 import { Tracker } from '@/features/citizen/components/Tracker'
 import { AppDocuments } from '../components/AppDocuments'
 import { AppHistory } from '../components/AppHistory'
@@ -109,6 +110,7 @@ export default function LicenceApplicationPage() {
         ) : null}
       </section>
 
+      <NextStepWork />
       {(app.state === 'APP_FEE_DUE' || app.state === 'LICENCE_FEE_DUE') && due ? (
         <section className="grid gap-2 rounded-xl border border-warn bg-warn/10 p-4">
           <h2 className="m-0 text-base font-semibold">

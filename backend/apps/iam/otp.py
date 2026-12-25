@@ -27,6 +27,7 @@ from django.utils import timezone
 from apps.core import audit, city
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
+from apps.core.i18n import bn_digits
 
 from .enums import OtpChannel, OtpPurpose
 from .models import Otp, User
@@ -266,7 +267,7 @@ def _issue_locked(
             _dispatch(
                 channel,
                 target,
-                bn.format(code=code, minutes=minutes, **_names()),
+                bn.format(code=code, minutes=bn_digits(minutes), **_names()),
                 en.format(code=code, minutes=minutes, **_names()),
                 lang,
                 purpose,

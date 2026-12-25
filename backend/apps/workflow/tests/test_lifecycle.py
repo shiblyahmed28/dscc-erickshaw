@@ -95,11 +95,13 @@ def test_the_citizen_tracker_shows_each_step_dates_and_the_next_action(world, ad
     assert body["steps"][2]["status"] == "ACTIVE" and body["steps"][2]["invoice_id"]
     assert {c["code"] for c in body["checks"]} >= {"AGE", "NID_LIMIT", "DOC_QUALITY"}
     assert body["history"][0]["state"] == S.FORM_BOUGHT and "actor" in body["history"][0]
+    assert "actor_bn" in body["history"][0]
     # the citizen sees the same steps without officer names, notes or the checks
     from apps.workflow import tracker
 
     mine = tracker.build(app, for_citizen=True)
     assert "checks" not in mine and "actor" not in mine["history"][0]
+    assert "actor_bn" not in mine["history"][0]
     assert "role_code" not in mine["steps"][4]
 
 

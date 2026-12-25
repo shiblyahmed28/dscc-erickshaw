@@ -311,3 +311,33 @@ def test_the_answer_is_the_same_whether_or_not_the_account_exists(api_client, kc
     assert set(known.json()) == set(unknown.json()) == {"contact_hint"}
     assert len(mail.outbox) == sent + 1  # only the unknown number got a code
     assert User.objects.filter(phone=PHONE_E164).count() == 1
+
+
+# --------------------------------------------------------------- the rules, for the app (M3.1)
+
+
+def test_the_rules_of_a_code_come_from_the_settings(client, settings):
+    settings.OTP_RESEND_SECONDS = 45
+    settings.OTP_TTL_MINUTES = 7
+    body = client.get(CODE).json()
+    assert body["code_length"] == settings.OTP_LENGTH
+    assert (body["resend_seconds"], body["valid_minutes"]) == (45, 7)
+    assert body["password_rule_bn"] and "12" in body["password_rule_en"]
+    assert not Otp.objects.exists()  # reading them sends nothing
+
+
+def test_reading_the_rules_does_not_use_up_the_code_requests(client, monkeypatch):
+    from apps.iam.throttles import SignupIPThrottle
+
+    def used(*args, **kwargs):
+        raise AssertionError("the sign-up limit was counted")
+
+    monkeypatch.setattr(SignupIPThrottle, "allow_request", used)
+    assert client.get(CODE).status_code == 200
+
+
+def test_the_bangla_text_writes_the_minutes_in_bangla_digits():
+    otp.issue(purpose="SIGNUP", channel="EMAIL", target="a@example.com")
+    body = str(mail.outbox[-1].body)
+    assert "১০ মিনিট" in body and "10 মিনিট" not in body
+    assert _code_in_mail()  # the code itself stays as it is typed

@@ -708,6 +708,7 @@ class WizardChassisView(_WizardView):
             if raw and _is_uuid(raw)
             else None
         )
+        manual = chassis_policy.read().allow_unknown
         return Response(
             {
                 "results": chassis_services.lookup_for_application(
@@ -716,7 +717,8 @@ class WizardChassisView(_WizardView):
                 ),
                 "fields_editable": chassis_services.fields_editable(),
                 # X16: the form for a chassis the master lacks may be offered
-                "manual_allowed": chassis_policy.read().allow_unknown,
+                "manual_allowed": manual,
+                "makers": fleet_selectors.maker_names() if manual else [],
             }
         )
 

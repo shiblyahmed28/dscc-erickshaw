@@ -106,7 +106,7 @@ test('a genuine chip passes the inspection; a swapped chip fails it and freezes 
     await expect(page.getByTestId('chip-check')).toContainText('ট্যাগটি অন্য কিছুর', {
       timeout: 20_000,
     })
-    await expect(page.getByText('অনুত্তীর্ণ হবে')).toBeVisible()
+    await expect(page.getByTestId('finish-result').getByText('অনুত্তীর্ণ হবে')).toBeVisible()
     await page.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' }).click()
     await expect(page.getByRole('button', { name: 'ত্রুটি নোটিশের পিডিএফ' })).toBeVisible({
       timeout: 20_000,

@@ -582,6 +582,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/citizen/home/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/home/`` (M3.1): the mobile app's home screen in one answer. */
+        get: operations["citizen_home_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/invoices/": {
         parameters: {
             query?: never;
@@ -897,6 +914,60 @@ export interface paths {
         patch: operations["citizen_me_profile_partial_update"];
         trace?: never;
     };
+    "/api/v1/citizen/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/mine/`` (M4.3): the app's "vehicles and licences" tab. */
+        get: operations["citizen_mine_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/mine/licences/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/mine/licences/{id}/pdf/``: the citizen's own licence PDF itself. */
+        get: operations["citizen_mine_licences_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/mine/vehicles/{id}/{kind}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/mine/vehicles/{id}/{kind}/``: the paper itself, by the same rules as the
+         *     web's link. A phone sends its sign-in with it and need not reach the file store.
+         */
+        get: operations["citizen_mine_vehicles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/citizen/models/": {
         parameters: {
             query?: never;
@@ -905,6 +976,211 @@ export interface paths {
             cookie?: never;
         };
         get: operations["citizen_models_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-applications/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/my-applications/`` (M3.2): every application, licences included. */
+        get: operations["citizen_my_applications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-applications/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/my-applications/{id}/`` (M3.2): the app's page of one application, with what
+         *     the citizen may do now.
+         */
+        get: operations["citizen_my_applications_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-applications/{id}/booking/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/my-applications/{id}/booking/`` (M3.2): the inspection time and what may be
+         *     asked for. Asking and cancelling are ``/citizen/applications/{id}/booking/``.
+         */
+        get: operations["citizen_my_applications_booking_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-applications/{id}/form/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/my-applications/{id}/form/`` (M4.1): the registration form of a draft: its
+         *     steps, the first one to do, what was saved, the papers wanted. 404 once it is submitted.
+         */
+        get: operations["citizen_my_applications_form_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-files/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/my-files/{id}/``: a file the citizen uploaded (the web's rule decides). */
+        get: operations["citizen_my_files_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-licence-forms/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/my-licence-forms/{id}/`` (M4.2): a driving or garage licence form still to
+         *     fill or to correct, part by part. 404 for any other application, as for an unknown one.
+         */
+        get: operations["citizen_my_licence_forms_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/my-payments/``: what is owed, what was paid, and the fines. */
+        get: operations["citizen_my_payments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-payments/{payment_no}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/my-payments/{payment_no}/``: how the payment stands, in words; the app asks
+         *     until it is settled.
+         */
+        get: operations["citizen_my_payments_retrieve_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-payments/{payment_no}/receipt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /citizen/my-payments/{payment_no}/receipt/``: the receipt PDF itself. A phone sends its
+         *     sign-in with it and need not reach the file store.
+         */
+        get: operations["citizen_my_payments_receipt_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-payments/bills/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/my-payments/bills/{id}/``: the pay screen of one own invoice. */
+        get: operations["citizen_my_payments_bills_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/citizen/my-payments/bills/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /citizen/my-payments/bills/{id}/pdf/``: the invoice PDF itself. */
+        get: operations["citizen_my_payments_bills_pdf_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9351,6 +9627,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/app/paid/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /public/app/paid/``: where the provider sends a payer who came from the mobile app
+         *     (M3.3). It says to go back and nothing about the payment: the app asks for that itself.
+         */
+        get: operations["public_app_paid_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/appearance.css": {
         parameters: {
             query?: never;
@@ -9398,11 +9694,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * @description ``POST /public/citizen/code/``: send a sign-up or reset code to a mobile number or email.
+         *     Always 202 with the contact as typed, whether or not an account exists.
+         *     ``GET``: the rules of a code and of a password, the same for everybody (M3.1, for the app).
+         */
+        get: operations["public_citizen_code_retrieve"];
         put?: never;
         /**
          * @description ``POST /public/citizen/code/``: send a sign-up or reset code to a mobile number or email.
          *     Always 202 with the contact as typed, whether or not an account exists.
+         *     ``GET``: the rules of a code and of a password, the same for everybody (M3.1, for the app).
          */
         post: operations["public_citizen_code_create"];
         delete?: never;
@@ -12958,6 +13260,7 @@ export interface components {
             /** Format: uuid */
             assigned_to?: string | null;
             readonly assigned_to_name: string;
+            readonly assigned_to_name_bn: string;
             readonly applicant_name_bn: string;
             reschedule_count?: number;
             reason?: string;
@@ -12993,10 +13296,11 @@ export interface components {
         /**
          * @description * `you` - you
          *     * `office` - office
+         *     * `police` - police
          *     * `system` - system
          * @enum {string}
          */
-        ByEnum: "you" | "office" | "system";
+        ByEnum: "you" | "office" | "police" | "system";
         CalendarDay: {
             is_working_day: boolean;
             /** @default  */
@@ -13899,6 +14203,21 @@ export interface components {
          * @enum {string}
          */
         CitizenCodeRequestPurposeEnum: "SIGNUP" | "RESET";
+        CitizenCodeRules: {
+            code_length: number;
+            resend_seconds: number;
+            valid_minutes: number;
+            password_rule_bn: string;
+            password_rule_en: string;
+        };
+        /** @description M3.1: the mobile app's home screen (``citizen.home``). */
+        CitizenHome: {
+            profile_complete: boolean;
+            unread: number;
+            hotline: string;
+            todo: components["schemas"]["HomeTodo"][];
+            current: components["schemas"]["HomeCurrent"][];
+        };
         CitizenLicence: {
             /** Format: uuid */
             readonly id: string;
@@ -13920,6 +14239,7 @@ export interface components {
             readonly has_pdf: boolean;
             readonly quota_total: number | null;
             readonly quota_used: number;
+            readonly renewal: components["schemas"]["_Renewal"];
         };
         CitizenPasswordReset: {
             contact: string;
@@ -15045,6 +15365,13 @@ export interface components {
             can_view_tasks: boolean;
         };
         /**
+         * @description * `` -
+         *     * `APP` - APP
+         *     * `PORTAL` - PORTAL
+         * @enum {string}
+         */
+        FormEnum: "APP" | "PORTAL";
+        /**
          * @description * `XLSX` - Excel (.xlsx)
          *     * `CSV` - Comma-separated values
          *     * `PDF` - PDF report
@@ -15152,6 +15479,33 @@ export interface components {
             case_count: number;
             accident_count: number;
             unpaid_total: string;
+        };
+        HomeCurrent: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            service_bn: string;
+            service_en: string;
+            title_bn: string;
+            title_en: string;
+            step: number;
+            steps: number;
+            target: string;
+        };
+        HomeTodo: {
+            code: string;
+            title_bn: string;
+            title_en: string;
+            text_bn: string;
+            text_en: string;
+            reference: string;
+            service_bn: string;
+            service_en: string;
+            amount: string | null;
+            /** Format: date */
+            due_at: string | null;
+            appointment: components["schemas"]["NextStepAppointment"] | null;
+            button: components["schemas"]["NextStepButton"] | null;
         };
         /**
          * @description * `NONE` - Not injured
@@ -15901,6 +16255,60 @@ export interface components {
          * @enum {string}
          */
         Method848Enum: "CODE" | "NID";
+        Mine: {
+            cards: components["schemas"]["MineCard"][];
+            services: components["schemas"]["MineService"][];
+        };
+        /** @description M4.3: a vehicle or a licence, the same kind of card. */
+        MineCard: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["MineCardKindEnum"];
+            title_bn: string;
+            title_en: string;
+            number_bn: string;
+            number_en: string;
+            subtitle_bn: string;
+            subtitle_en: string;
+            status_bn: string;
+            status_en: string;
+            colour: string;
+            lines: components["schemas"]["MineLine"][];
+            note_bn: string;
+            note_en: string;
+            warning_bn: string;
+            warning_en: string;
+            documents: components["schemas"]["MinePaper"][];
+            renewal: components["schemas"]["MineRenewal"] | null;
+            qr: string;
+        };
+        /**
+         * @description * `VEHICLE` - VEHICLE
+         *     * `LICENCE` - LICENCE
+         * @enum {string}
+         */
+        MineCardKindEnum: "VEHICLE" | "LICENCE";
+        MineLine: {
+            label_bn: string;
+            label_en: string;
+            text_bn: string;
+            text_en: string;
+        };
+        MinePaper: {
+            code: string;
+            name_bn: string;
+            name_en: string;
+        };
+        MineRenewal: {
+            label_bn: string;
+            label_en: string;
+            target: string;
+        };
+        MineService: {
+            name_bn: string;
+            name_en: string;
+            target: string;
+        };
         MobileMe: {
             /** @description STAFF or CITIZEN */
             user_type: string;
@@ -15988,6 +16396,363 @@ export interface components {
          * @enum {string}
          */
         MushakStatusEnum: "ISSUED" | "CANCELLED";
+        MyApplication: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            service_bn: string;
+            service_en: string;
+            status_bn: string;
+            status_en: string;
+            colour: string;
+            finished: boolean;
+            subject: string;
+            next_step: components["schemas"]["NextStep"];
+            target: string;
+        };
+        MyApplicationDetail: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            service_bn: string;
+            service_en: string;
+            status_bn: string;
+            status_en: string;
+            colour: string;
+            finished: boolean;
+            subject: string;
+            next_step: components["schemas"]["NextStep"];
+            target: string;
+            waiting_for_bn: string;
+            waiting_for_en: string;
+            /** Format: date-time */
+            waiting_since: string | null;
+            steps: components["schemas"]["MyStep"][];
+            events: components["schemas"]["MyEvent"][];
+            documents: components["schemas"]["MyDocument"][];
+            questions: components["schemas"]["MyQuestion"][];
+            return_reason: string;
+            can_resubmit: boolean;
+            can_withdraw: boolean;
+            has_booking: boolean;
+            licence: boolean;
+            form: components["schemas"]["FormEnum"] | components["schemas"]["BlankEnum"];
+            document_types: components["schemas"]["MyDocumentType"][];
+            upload: components["schemas"]["MyUploadRules"];
+        };
+        MyBill: {
+            /** Format: uuid */
+            id: string;
+            invoice_no: string;
+            title_bn: string;
+            title_en: string;
+            reference: string;
+            amount: string;
+            /** Format: date */
+            due_date: string;
+            is_overdue: boolean;
+            can_pay: boolean;
+            note_bn: string;
+            note_en: string;
+        };
+        MyBillDetail: {
+            /** Format: uuid */
+            id: string;
+            invoice_no: string;
+            title_bn: string;
+            title_en: string;
+            reference: string;
+            amount: string;
+            /** Format: date */
+            due_date: string;
+            is_overdue: boolean;
+            can_pay: boolean;
+            note_bn: string;
+            note_en: string;
+            payee_bn: string;
+            payee_en: string;
+            lines: components["schemas"]["MyBillLine"][];
+            channels: components["schemas"]["MyChannel"][];
+            bank_slip: string;
+        };
+        MyBillLine: {
+            label_bn: string;
+            label_en: string;
+            amount: string;
+        };
+        MyBooking: {
+            division_name_bn: string;
+            division_name_en: string;
+            notice_bn: string;
+            notice_en: string;
+            can_pick: boolean;
+            can_propose: boolean;
+            can_cancel: boolean;
+            max_dates: number;
+            slots: components["schemas"]["MySlot"][];
+            booking: components["schemas"]["MyMadeBooking"] | null;
+        };
+        MyChannel: {
+            code: string;
+            name_bn: string;
+            name_en: string;
+            online: boolean;
+            how_bn: string;
+            how_en: string;
+        };
+        MyDocument: {
+            /** Format: uuid */
+            file_id: string;
+            name_bn: string;
+            name_en: string;
+            status_bn: string;
+            status_en: string;
+            colour: string;
+        };
+        MyDocumentType: {
+            code: string;
+            label_bn: string;
+            label_en: string;
+        };
+        MyEvent: {
+            /** Format: date-time */
+            at: string;
+            title_bn: string;
+            title_en: string;
+            by_bn: string;
+            by_en: string;
+        };
+        MyFine: {
+            case_no: string;
+            offence_bn: string;
+            offence_en: string;
+            about_bn: string;
+            about_en: string;
+            place: string;
+            /** Format: date-time */
+            at: string;
+            amount: string;
+            status_bn: string;
+            status_en: string;
+            colour: string;
+            note_bn: string;
+            note_en: string;
+            bill: components["schemas"]["MyBill"] | null;
+            payment_no: string;
+        };
+        /** @description The registration form as the app draws it (M4.1). */
+        MyForm: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            service_bn: string;
+            service_en: string;
+            /** Format: uuid */
+            bill_id: string | null;
+            step: string;
+            steps: components["schemas"]["MyFormStep"][];
+            owner_errors: components["schemas"]["MyMessage"][];
+            sale_code_required: boolean;
+            manual_allowed: boolean;
+            vehicle: components["schemas"]["MyFormVehicle"] | null;
+            /** Format: uuid */
+            zone_id: string | null;
+            zone_fixed: boolean;
+            zone_name_bn: string;
+            zone_name_en: string;
+            garage: components["schemas"]["MyFormGarage"] | null;
+            drivers: {
+                [key: string]: unknown;
+            }[];
+            max_drivers: number;
+            shifts: components["schemas"]["MyDocumentType"][];
+            documents: components["schemas"]["MyFormDocument"][];
+            upload: components["schemas"]["MyUploadRules"];
+            declaration_bn: string;
+            declaration_en: string;
+            can_submit: boolean;
+        };
+        MyFormDocument: {
+            key: string;
+            name_bn: string;
+            name_en: string;
+            count: number;
+            required: boolean;
+            file_ids: string[];
+        };
+        MyFormGarage: {
+            /** Format: uuid */
+            id: string;
+            garage_no: string;
+            name_bn: string;
+            name_en: string;
+        };
+        MyFormStep: {
+            code: string;
+            name_bn: string;
+            name_en: string;
+            done: boolean;
+            errors: components["schemas"]["MyMessage"][];
+            warnings: components["schemas"]["MyMessage"][];
+        };
+        MyFormVehicle: {
+            chassis_no: string;
+            typed: boolean;
+            maker_bn: string;
+            maker_en: string;
+            model: string;
+            battery_serial: string;
+            battery_capacity: string;
+            body: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description A driving or garage licence form as the app draws it (M4.2). */
+        MyLicenceForm: {
+            /** Format: uuid */
+            id: string;
+            application_no: string;
+            service_bn: string;
+            service_en: string;
+            /** Format: uuid */
+            bill_id: string | null;
+            problem: components["schemas"]["MyLicenceFormProblem"] | null;
+            sections: components["schemas"]["MyLicenceFormSection"][];
+            documents: components["schemas"]["MyLicenceFormDocument"][];
+            upload: components["schemas"]["MyUploadRules"];
+            can_submit: boolean;
+        };
+        MyLicenceFormDocument: {
+            key: string;
+            name_bn: string;
+            name_en: string;
+            count: number;
+            required: boolean;
+            file_ids: string[];
+            missing: boolean;
+            remarks: string;
+        };
+        MyLicenceFormField: {
+            code: string;
+            label_bn: string;
+            label_en: string;
+            kind: components["schemas"]["MyLicenceFormFieldKindEnum"];
+            optional: boolean;
+            required_with: string;
+            options: components["schemas"]["MyLicenceFormOption"][];
+            value: unknown;
+        };
+        /**
+         * @description * `text` - text
+         *     * `long` - long
+         *     * `tel` - tel
+         *     * `email` - email
+         *     * `number` - number
+         *     * `decimal` - decimal
+         *     * `choice` - choice
+         *     * `tick` - tick
+         *     * `location` - location
+         * @enum {string}
+         */
+        MyLicenceFormFieldKindEnum: "text" | "long" | "tel" | "email" | "number" | "decimal" | "choice" | "tick" | "location";
+        MyLicenceFormOption: {
+            code: string;
+            label_bn: string;
+            label_en: string;
+        };
+        MyLicenceFormProblem: {
+            message_bn: string;
+            message_en: string;
+        };
+        MyLicenceFormSection: {
+            code: string;
+            name_bn: string;
+            name_en: string;
+            help_bn: string;
+            help_en: string;
+            done: boolean;
+            inputs: components["schemas"]["MyLicenceFormField"][];
+        };
+        MyMadeBooking: {
+            status_bn: string;
+            status_en: string;
+            text_bn: string;
+            text_en: string;
+            place_name_bn: string;
+            place_name_en: string;
+            /** Format: date */
+            scheduled_on: string | null;
+            /** Format: time */
+            start_time: string | null;
+            proposed_dates: string[];
+        };
+        MyMessage: {
+            field: string;
+            message_bn: string;
+            message_en: string;
+        };
+        MyPayment: {
+            payment_no: string;
+            invoice_no: string;
+            title_bn: string;
+            title_en: string;
+            amount: string;
+            /** Format: date-time */
+            at: string;
+            channel_bn: string;
+            channel_en: string;
+            status_bn: string;
+            status_en: string;
+            colour: string;
+            is_open: boolean;
+            is_paid: boolean;
+            outcome_bn: string;
+            outcome_en: string;
+            text_bn: string;
+            text_en: string;
+            has_receipt: boolean;
+        };
+        MyPayments: {
+            total_due: string;
+            due: components["schemas"]["MyBill"][];
+            paid: components["schemas"]["MyPayment"][];
+            fines: components["schemas"]["MyFine"][];
+        };
+        MyQuestion: {
+            /** Format: uuid */
+            id: string;
+            question: string;
+        };
+        MySlot: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            date: string;
+            /** Format: time */
+            start_time: string;
+            /** Format: time */
+            end_time: string;
+            place_name_bn: string;
+            place_name_en: string;
+        };
+        MyStep: {
+            name_bn: string;
+            name_en: string;
+            progress: components["schemas"]["MyStepProgressEnum"];
+            date: string | null;
+        };
+        /**
+         * @description * `DONE` - DONE
+         *     * `CURRENT` - CURRENT
+         *     * `FAILED` - FAILED
+         *     * `PENDING` - PENDING
+         * @enum {string}
+         */
+        MyStepProgressEnum: "DONE" | "CURRENT" | "FAILED" | "PENDING";
+        MyUploadRules: {
+            max_mb: number;
+            extensions: string[];
+        };
         /** @description X9.4: the one "what happens next" answer (``citizen.next_actions.next_action``). */
         NextStep: {
             code: string;
@@ -17409,6 +18174,8 @@ export interface components {
         };
         PayRequest: {
             channel: components["schemas"]["PayRequestChannelEnum"];
+            /** @default false */
+            from_app: boolean;
         };
         /**
          * @description * `BKASH` - BKASH
@@ -18286,15 +19053,6 @@ export interface components {
             /** @default false */
             owner: boolean;
         };
-        /**
-         * @description * `DONE` - DONE
-         *     * `CURRENT` - CURRENT
-         *     * `PENDING` - PENDING
-         *     * `SKIPPED` - SKIPPED
-         *     * `FAILED` - FAILED
-         * @enum {string}
-         */
-        ProgressEnum: "DONE" | "CURRENT" | "PENDING" | "SKIPPED" | "FAILED";
         PublicZone: {
             readonly code: string;
             readonly area_code_bn: string;
@@ -18469,6 +19227,7 @@ export interface components {
             /** Format: date-time */
             at: string;
             readonly actor_name: string;
+            readonly actor_name_bn: string;
         };
         /**
          * @description * `ACTIVE` - Active
@@ -20172,6 +20931,8 @@ export interface components {
             /** @description Staff tracker only */
             actor?: string;
             /** @description Staff tracker only */
+            actor_bn?: string;
+            /** @description Staff tracker only */
             note?: string;
         };
         TrackerStep: {
@@ -20182,7 +20943,7 @@ export interface components {
             stage_kind: components["schemas"]["TrackerStepStageKindEnum"];
             organisation_kind: components["schemas"]["TrackerStepOrganisationKindEnum"];
             status: components["schemas"]["TrackerStepStatusEnum"];
-            progress: components["schemas"]["ProgressEnum"];
+            progress: components["schemas"]["TrackerStepProgressEnum"];
             /** Format: date */
             activated_on: string | null;
             /** Format: date-time */
@@ -20204,6 +20965,15 @@ export interface components {
          * @enum {string}
          */
         TrackerStepOrganisationKindEnum: "DSCC" | "POLICE" | "CITIZEN" | "SYSTEM" | "COMMITTEE";
+        /**
+         * @description * `DONE` - DONE
+         *     * `CURRENT` - CURRENT
+         *     * `PENDING` - PENDING
+         *     * `SKIPPED` - SKIPPED
+         *     * `FAILED` - FAILED
+         * @enum {string}
+         */
+        TrackerStepProgressEnum: "DONE" | "CURRENT" | "PENDING" | "SKIPPED" | "FAILED";
         /**
          * @description * `TASK` - TASK
          *     * `PAYMENT` - PAYMENT
@@ -20865,6 +21635,12 @@ export interface components {
             /** Format: uuid */
             subject_id: string;
             label: components["schemas"]["CaseLabel"];
+        };
+        _Renewal: {
+            can_start: boolean;
+            /** Format: uuid */
+            application_id: string | null;
+            application_no: string;
         };
         _RoundApplication: {
             /** Format: uuid */
@@ -21839,6 +22615,25 @@ export interface operations {
             };
         };
     };
+    citizen_home_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenHome"];
+                };
+            };
+        };
+    };
     citizen_invoices_retrieve: {
         parameters: {
             query?: never;
@@ -22280,6 +23075,68 @@ export interface operations {
             };
         };
     };
+    citizen_mine_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Mine"];
+                };
+            };
+        };
+    };
+    citizen_mine_licences_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    citizen_mine_vehicles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     citizen_models_retrieve: {
         parameters: {
             query?: never;
@@ -22297,6 +23154,233 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    citizen_my_applications_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyApplication"][];
+                };
+            };
+        };
+    };
+    citizen_my_applications_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyApplicationDetail"];
+                };
+            };
+        };
+    };
+    citizen_my_applications_booking_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBooking"];
+                };
+            };
+        };
+    };
+    citizen_my_applications_form_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyForm"];
+                };
+            };
+        };
+    };
+    citizen_my_files_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    citizen_my_licence_forms_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyLicenceForm"];
+                };
+            };
+        };
+    };
+    citizen_my_payments_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPayments"];
+                };
+            };
+        };
+    };
+    citizen_my_payments_retrieve_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_no: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPayment"];
+                };
+            };
+        };
+    };
+    citizen_my_payments_receipt_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_no: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    citizen_my_payments_bills_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBillDetail"];
+                };
+            };
+        };
+    };
+    citizen_my_payments_bills_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };
@@ -36943,6 +38027,24 @@ export interface operations {
             };
         };
     };
+    public_app_paid_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     "public_appearance.css_retrieve": {
         parameters: {
             query?: never;
@@ -36985,6 +38087,25 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    public_citizen_code_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitizenCodeRules"];
                 };
             };
         };

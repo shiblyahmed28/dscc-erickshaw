@@ -5,7 +5,9 @@ import uuid
 from typing import Any, cast
 
 from django.conf import settings
+from django.http import HttpResponse
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
@@ -23,12 +25,23 @@ from apps.core.permissions import IsCitizenUser
 from apps.core.serializers import FileSerializer
 from apps.geo import selectors as geo_selectors
 from apps.iam.models import User
+from apps.licensing import views as licensing_views
 from apps.person.models import Person
 from apps.workflow import views as workflow_views
 from apps.workflow.models import Application
 from apps.workflow.serializers import TrackerSerializer
 
-from . import selectors, serializers, services
+from . import (
+    home,
+    mine,
+    my_applications,
+    my_files,
+    my_form,
+    my_licence_form,
+    selectors,
+    serializers,
+    services,
+)
 from .throttles import (
     ChassisLookupIPThrottle,
     ChassisLookupUserThrottle,
@@ -345,6 +358,65 @@ class ActionsView(_CitizenView):
         return Response(serializers.ActionItemSerializer(items, many=True).data)
 
 
+class HomeView(_CitizenView):
+    """``GET /citizen/home/`` (M3.1): the mobile app's home screen in one answer."""
+
+    @extend_schema(responses=serializers.CitizenHomeSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(serializers.CitizenHomeSerializer(home.build(_user(request))).data)
+
+
+class MyApplicationsView(_CitizenView):
+    """``GET /citizen/my-applications/`` (M3.2): every application, licences included."""
+
+    @extend_schema(responses=serializers.MyApplicationSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        rows = my_applications.rows(_user(request))
+        return Response(serializers.MyApplicationSerializer(rows, many=True).data)
+
+
+class MyApplicationView(_CitizenView):
+    """``GET /citizen/my-applications/{id}/`` (M3.2): the app's page of one application, with what
+    the citizen may do now."""
+
+    @extend_schema(responses=serializers.MyApplicationDetailSerializer)
+    def get(self, request: Request, pk: str) -> Response:
+        body = my_applications.detail(_appealable_app(request, pk), _user(request))
+        return Response(serializers.MyApplicationDetailSerializer(body).data)
+
+
+class MyApplicationBookingView(_CitizenView):
+    """``GET /citizen/my-applications/{id}/booking/`` (M3.2): the inspection time and what may be
+    asked for. Asking and cancelling are ``/citizen/applications/{id}/booking/``."""
+
+    @extend_schema(responses=serializers.MyBookingSerializer)
+    def get(self, request: Request, pk: str) -> Response:
+        body = my_applications.booking(_app(request, pk))
+        return Response(serializers.MyBookingSerializer(body).data)
+
+
+class MyFormView(_CitizenView):
+    """``GET /citizen/my-applications/{id}/form/`` (M4.1): the registration form of a draft: its
+    steps, the first one to do, what was saved, the papers wanted. 404 once it is submitted."""
+
+    @extend_schema(responses=serializers.MyFormSerializer)
+    def get(self, request: Request, pk: str) -> Response:
+        body = my_form.build(_draft(request, pk))
+        return Response(serializers.MyFormSerializer(body).data)
+
+
+class MyLicenceFormView(_CitizenView):
+    """``GET /citizen/my-licence-forms/{id}/`` (M4.2): a driving or garage licence form still to
+    fill or to correct, part by part. 404 for any other application, as for an unknown one."""
+
+    @extend_schema(responses=serializers.MyLicenceFormSerializer)
+    def get(self, request: Request, pk: str) -> Response:
+        app = _appealable_app(request, pk)
+        if not my_licence_form.has_form(app):
+            raise NotFound()
+        return Response(serializers.MyLicenceFormSerializer(my_licence_form.build(app)).data)
+
+
 class TimelineView(_CitizenView):
     @extend_schema(responses=serializers.TimelineEntrySerializer(many=True))
     def get(self, request: Request, pk: str) -> Response:
@@ -461,7 +533,6 @@ def _form4_visible(cert: Any) -> bool:
     """Form-4 is the citizen's to download only when the Police-DSCC setting says so (W6.2) and the
     certificate is valid and has its PDF."""
     from apps.compliance.enums import CertStatus
-    from apps.core import settings_store
 
     return bool(
         cert is not None
@@ -679,10 +750,15 @@ class DuesView(_CitizenView):
 
         own = finance_selectors.own_invoices(_user(request))
         open_rows = own.filter(status__in=OPEN_INVOICE_STATUSES).order_by("due_date")
+        slips = {str(pk) for pk in finance_selectors.slip_pending_ids(own)}
+        items = [
+            {**row, "slip_pending": str(row["id"]) in slips}
+            for row in InvoiceSerializer(open_rows, many=True).data
+        ]
         return Response(
             {
                 "summary": finance_selectors.due_summary(own),
-                "items": InvoiceSerializer(open_rows, many=True).data,
+                "items": items,
             }
         )
 
@@ -915,48 +991,59 @@ class VehicleDocumentView(_CitizenView):
 
     @extend_schema(responses={200: dict})
     def get(self, request: Request, pk: str, kind: str) -> Response:
-        from apps.core import audit
-        from apps.core.enums import AuditAction
-        from apps.fleet import selectors as fleet_selectors
-        from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
-
-        if kind not in ("blue-book", "plate", "card"):
-            raise NotFound()
-        # W7.2: the card and the Blue Book are handed over at the DSCC desk; a citizen downloads
-        # them only when the DSCC settings say so (off by default)
-        gate = {"blue-book": "CITIZEN_CAN_DOWNLOAD_BLUEBOOK", "card": "CITIZEN_CAN_DOWNLOAD_CARD"}
-        if kind in gate and not settings_store.get_value(gate[kind]):
-            raise BusinessRuleError.from_code("CITIZEN_DOWNLOAD_OFF")
-        vehicle = selectors.my_vehicles(_user(request)).filter(pk=pk).first()
-        reg = (
-            vehicle.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()
-            if vehicle
-            else None
-        )
-        book = reg.blue_books.filter(superseded_by__isnull=True).first() if reg else None
-        if reg is None:
-            raise NotFound()
-        if kind == "blue-book":
-            file = book.file if book else None
-        else:  # the latest plate/card DSCC printed (R5.2, R5.3); citizens never print themselves
-            last = (
-                fleet_selectors.owners_card(reg)
-                if kind == "card"
-                else reg.document_prints.filter(doc_type="PLATE").select_related("file").first()
-            )
-            file = last.file if last else None
-        if file is None:
-            raise NotFound()
+        file = _vehicle_paper(request, pk, kind)
         url, expires = storage.presign_get(file.object_key, file.original_name)
-        audit.record(
-            actor=_user(request),
-            action=AuditAction.EXPORT,
-            entity="fleet.registration",
-            entity_id=reg.pk,
-            after={"document": kind, "registration_no": reg.registration_no},
-            request=request,
-        )
         return Response({"url": url, "expires_at": expires.isoformat(), "kind": kind})
+
+
+def _vehicle_paper(request: Request, pk: str, kind: str) -> Any:
+    from apps.core import audit
+    from apps.core.enums import AuditAction
+
+    if kind not in ("blue-book", "plate", "card"):
+        raise NotFound()
+    # W7.2: the card and the Blue Book are handed over at the DSCC desk; a citizen downloads
+    # them only when the DSCC settings say so (off by default)
+    if not mine.may_download(kind):
+        raise BusinessRuleError.from_code("CITIZEN_DOWNLOAD_OFF")
+    reg = _my_live_registration(request, pk)
+    file = mine.vehicle_paper(reg, kind)
+    if file is None:
+        raise NotFound()
+    audit.record(
+        actor=_user(request),
+        action=AuditAction.EXPORT,
+        entity="fleet.registration",
+        entity_id=reg.pk,
+        after={"document": kind, "registration_no": reg.registration_no},
+        request=request,
+    )
+    return file
+
+
+class MineView(_CitizenView):
+    """``GET /citizen/mine/`` (M4.3): the app's "vehicles and licences" tab."""
+
+    @extend_schema(responses={200: serializers.MineSerializer})
+    def get(self, request: Request) -> Response:
+        return Response(serializers.MineSerializer(mine.build(_user(request))).data)
+
+
+class MineVehiclePaperView(_CitizenView):
+    """``GET /citizen/mine/vehicles/{id}/{kind}/``: the paper itself, by the same rules as the
+    web's link. A phone sends its sign-in with it and need not reach the file store."""
+
+    @extend_schema(responses={200: OpenApiTypes.BINARY})
+    def get(self, request: Request, pk: str, kind: str) -> HttpResponse:
+        return my_files.content(_vehicle_paper(request, pk, kind))
+
+
+class MineLicencePdfView(_CitizenView):
+    """``GET /citizen/mine/licences/{id}/pdf/``: the citizen's own licence PDF itself."""
+
+    @extend_schema(responses={200: OpenApiTypes.BINARY})
+    def get(self, request: Request, pk: str) -> HttpResponse:
+        return my_files.content(licensing_views.pdf_file(request, licensing_views.own(request, pk)))
 
 
 class ApprovedGaragesView(_CitizenView):
@@ -1072,10 +1159,15 @@ class ChassisPolicyView(_CitizenView):
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
         from apps.fleet import chassis_policy
+        from apps.fleet import selectors as fleet_selectors
 
         policy = chassis_policy.read()
         return Response(
-            {"sale_code_required": policy.sale_code, "manual_allowed": policy.allow_unknown}
+            {
+                "sale_code_required": policy.sale_code,
+                "manual_allowed": policy.allow_unknown,
+                "makers": fleet_selectors.maker_names() if policy.allow_unknown else [],
+            }
         )
 
 

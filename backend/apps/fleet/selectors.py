@@ -18,6 +18,7 @@ from .enums import LIVE_REGISTRATION_STATUSES, DocumentPrintType
 from .models import (
     DocumentPrint,
     DriverAssignment,
+    Manufacturer,
     Registration,
     Vehicle,
     VehicleGarage,
@@ -259,3 +260,13 @@ def registrations_of_owner(person: Any, on: date | None = None) -> int:
 
 def live_registrations_in_zone(zone: Any) -> int:
     return Registration.objects.filter(op_zone=zone, status__in=LIVE_REGISTRATION_STATUSES).count()
+
+
+def maker_names() -> list[dict[str, str]]:
+    """The names of the manufacturers DSCC knows, offered while a chassis is typed (X16)."""
+    return [
+        {"bn": bn, "en": en or bn}
+        for bn, en in Manufacturer.objects.filter(is_active=True)
+        .order_by("name_en")
+        .values_list("name_bn", "name_en")
+    ]

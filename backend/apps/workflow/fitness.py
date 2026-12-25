@@ -56,6 +56,7 @@ def summary(app: Application, user: Any) -> dict[str, Any] | None:
                 "needs_reinspection": insp.needs_reinspection,
                 "has_defect_notice": insp.defect_file_id is not None,
                 "defects_summary": insp.defects_summary,
+                "reinspection_block": compliance_serializers.reinspection_block(insp),
             }
             if insp
             else None

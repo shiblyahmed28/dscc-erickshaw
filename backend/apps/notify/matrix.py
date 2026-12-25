@@ -11,6 +11,7 @@ from apps.core import audit
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.iam.models import Organisation, Role
+from apps.iam.registry import PERMISSIONS
 
 from . import registration
 from .enums import AUDIENCE_PREFIXES, AUDIENCES, Channel, gets_sms
@@ -34,8 +35,12 @@ COLUMN_NAMES = {
     "COMMITTEE_MEMBERS": ("কমিটির সদস্য", "Committee members"),
     "ACCOUNT_HOLDER": ("অ্যাকাউন্টের মালিক", "Account holder"),
     "WATCH_DUTY": ("ডিউটি অফিসার (নজরদারি)", "Duty officers (watch list)"),
+    "DIVISION_STAFF": ("পুলিশ বিভাগের কর্মকর্তা", "Officers of the police division"),
+    "EVENT_ORGANISATION": ("সংশ্লিষ্ট প্রতিষ্ঠানের ব্যবহারকারী", "Users of the organisation concerned"),
+    "EVENT_REQUESTER": ("যিনি অনুরোধ করেছেন", "The person who asked"),
     "TAG_ALERT": ("চিপ সতর্কতার প্রাপক রোল", "Roles that receive tag alerts"),
 }
+PERMISSION_NAMES = {p.code: (p.name_bn, p.name_en) for p in PERMISSIONS}
 
 
 def is_valid_audience(value: str) -> bool:
@@ -58,6 +63,13 @@ def column_label(audience: str) -> dict[str, str]:
             "bn": org.name_bn if org else code,
             "en": org.name_en if org else code,
         }
+    if kind == "PERMISSION":
+        permission = PERMISSION_NAMES.get(code)
+        if permission:
+            return {
+                "bn": f"অনুমতি আছে যাঁদের: {permission[0]}",
+                "en": f"Everyone allowed to: {permission[1]}",
+            }
     return {"bn": audience, "en": audience}
 
 

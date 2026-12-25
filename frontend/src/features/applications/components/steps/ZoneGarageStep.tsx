@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/components/ui/button'
 import { StatusChip } from '@/shared/components/StatusChip'
-import { formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatNumber, pickLang, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { BaseMap } from '@/shared/map/BaseMap'
 import { boundsOf } from '@/shared/map/geo'
@@ -128,7 +128,7 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
                     <strong>{g.garage_no}</strong>
                     <span>{pickLang(g as unknown as Record<string, unknown>, 'name', lang)}</span>
                     <span className="text-xs text-muted">
-                      {g.op_zone_code} · {num(g.ward_number)}
+                      {formatZone(g.op_zone_code, lang)} · {num(g.ward_number)}
                     </span>
                     {/* X7.3: the licence number — what stands where the approval number was */}
                     {g.licence_no ? (

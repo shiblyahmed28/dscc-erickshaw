@@ -60,11 +60,15 @@ describe('NidCheckPanel', () => {
 
   it('shows what differs, entered against on the record, right after a partial match', async () => {
     mocks.apiFetch.mockResolvedValue(
-      done('PARTIAL', [{ field: 'name_en', submitted: 'Rahim', on_record: 'Karim' }]),
+      done('PARTIAL', [
+        { field: 'name_en', submitted: 'Rahim', on_record: 'Karim' },
+        { field: 'date_of_birth', submitted: '1991-08-14', on_record: '1991-08-13' },
+      ]),
     )
     renderWithProviders(<NidCheckPanel path="/x/" />)
     await userEvent.click(screen.getByRole('button', { name: bn.nidCheck.button }))
     const table = await screen.findByTestId('nid-differences')
+    expect(within(table).getByText('১৩ আগস্ট ১৯৯১')).toBeInTheDocument()
     expect(within(table).getByText(bn.nidCheck.fields.name_en)).toBeInTheDocument()
     expect(within(table).getByText('Rahim')).toBeInTheDocument()
     expect(within(table).getByText('Karim')).toBeInTheDocument()

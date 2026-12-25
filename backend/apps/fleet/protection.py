@@ -126,6 +126,13 @@ def freeze_for_duplicate(
         return False
     if not chassis_policy.active().freeze_on_duplicate:
         # X16: the duplicate stays flagged on the application and never creates a second vehicle;
-        # only the new freeze is not made (a freeze that exists stays until an officer lifts it)
+        # only the new freeze is not made (a freeze that exists stays until an officer lifts it).
+        # The officers are told all the same: they decide what to do
+        if chassis.frozen_at is None:
+            events.emit(
+                "chassis.duplicate_found",
+                payload={"chassis": str(chassis.pk), "reason": FreezeReason.DUPLICATE_SERIAL.value},
+                actor=_actor(actor),
+            )
         return False
     return freeze(chassis_id=chassis.pk, reason=FreezeReason.DUPLICATE_SERIAL, actor=actor)

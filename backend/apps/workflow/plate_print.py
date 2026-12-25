@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from apps.compliance import selectors as compliance_selectors
 from apps.compliance.models import AnnualCycle
-from apps.core import audit, bangla_calendar, city, settings_store, storage
+from apps.core import audit, bangla_calendar, city, photos, settings_store
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.i18n import bn_digits
@@ -39,7 +39,7 @@ from apps.iam import signatory
 from . import blocks
 from .enums import ApplicationType, Decision
 
-MAX_SIGNATURE_BYTES = 2_000_000
+MAX_SIGNATURE_BYTES = 5 * 1024 * 1024  # the upload limit
 
 
 @dataclass(frozen=True)
@@ -300,7 +300,12 @@ def _signature_uri(info: dict[str, Any] | None) -> str:
     file = File.objects.filter(pk=info["signature_file"]).first()
     if file is None:
         return ""
-    data = storage.read_object(file.object_key, max_bytes=MAX_SIGNATURE_BYTES)
+    try:  # read whole or not at all: a cut picture printed as a grey box before (X17)
+        data = photos.read_image(file, max_bytes=MAX_SIGNATURE_BYTES)
+    except photos.PhotoStoreDown:
+        raise BusinessRuleError.from_code(photos.STORE_DOWN, status=503) from None
+    except photos.PhotoUnreadable as exc:
+        raise BusinessRuleError.from_code("SIGNATURE_UNREADABLE") from exc
     return f"data:{file.mime_type};base64,{base64.b64encode(data).decode()}"
 
 

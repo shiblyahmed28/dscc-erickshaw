@@ -151,6 +151,7 @@ class BookingSerializer(serializers.ModelSerializer):
     place_name_bn = serializers.SerializerMethodField()
     place_name_en = serializers.SerializerMethodField()
     assigned_to_name = serializers.SerializerMethodField()
+    assigned_to_name_bn = serializers.SerializerMethodField()
     applicant_name_bn = serializers.SerializerMethodField()
 
     class Meta:
@@ -175,6 +176,7 @@ class BookingSerializer(serializers.ModelSerializer):
             "end_time",
             "assigned_to",
             "assigned_to_name",
+            "assigned_to_name_bn",
             "applicant_name_bn",
             "reschedule_count",
             "reason",
@@ -191,6 +193,10 @@ class BookingSerializer(serializers.ModelSerializer):
     def get_assigned_to_name(self, obj: InspectionBooking) -> str:
         user = obj.assigned_to
         return (user.full_name_en or user.full_name_bn or user.email) if user else ""
+
+    def get_assigned_to_name_bn(self, obj: InspectionBooking) -> str:
+        user = obj.assigned_to
+        return (user.full_name_bn or user.full_name_en or user.email) if user else ""
 
     def get_applicant_name_bn(self, obj: InspectionBooking) -> str:
         person = obj.application.applicant_person

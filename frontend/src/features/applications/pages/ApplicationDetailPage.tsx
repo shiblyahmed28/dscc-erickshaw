@@ -15,8 +15,9 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate, formatDateTime, toBnDigits } from '@/shared/i18n/format'
+import { formatDate, formatDateTime, toBnDigits, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { CollectionPanel } from '@/features/approvals/components/HandoverPanel'
 import { QuestionsPanel } from '@/features/approvals/components/QuestionsPanel'
 import { useWorkflowProgress } from '@/features/approvals/api/approvalApi'
 import { FileFolder, FileHead, NoteSheet, type Note } from '@/features/nothi/FileView'
@@ -25,7 +26,7 @@ import { useAccess } from '@/shared/auth/useAccess'
 import { useUiStyle } from '@/shared/style/context'
 import { useApplication, useTimeline, useWithdrawDraft } from '../api/applicationApi'
 import { ServiceRequestPanel } from '../components/ServiceRequestPanel'
-import { dueOn, hasForm1, stateLabelKey } from '../states'
+import { dueOn, hasForm1, ISSUED_STATES, stateLabelKey } from '../states'
 import { RejectionActions } from '@/features/appeals/components/RejectionActions'
 import { RegistrationPanel } from '@/features/registration/components/RegistrationPanel'
 import { FlagChips } from '../components/Messages'
@@ -38,6 +39,30 @@ export function Section({ title, children }: { title: string; children: React.Re
       <h3 className="m-0 text-sm font-semibold">{title}</h3>
       <div className="text-sm">{children}</div>
     </section>
+  )
+}
+
+const NOTHING_TO_COLLECT = ['TRANSFER', 'CANCEL']
+
+function CollectionSection({ app }: { app: ApplicationDetail }) {
+  const { t } = useTranslation('approvals')
+  if (
+    !app.registration_id ||
+    !ISSUED_STATES.includes(app.state) ||
+    NOTHING_TO_COLLECT.includes(app.type)
+  ) {
+    return null
+  }
+  return (
+    <Can perm="registration.handover">
+      <Section title={t('handover.title')}>
+        <CollectionPanel
+          applicationId={app.id}
+          registrationId={app.registration_id}
+          state={app.state}
+        />
+      </Section>
+    </Can>
   )
 }
 
@@ -79,8 +104,24 @@ export function ApplicationSections({
           <span className="text-muted">{t('detail.noFlags')}</span>
         )}
       </Section>
-      {/* a service request carries no Form-1: only what it asks to change is shown */}
-      {app.service_request ? null : (
+      {/* a request after registration carries no Form-1: whose it is, for which vehicle, and
+          what it asks to change are shown */}
+      {app.service_request || !hasForm1(app.type) ? (
+        <>
+          <Section title={t('detail.owner')}>
+            {name({ name_bn: app.owner_name_bn, name_en: app.owner_name_en }) || '—'}
+          </Section>
+          <Section title={t('detail.vehicle')}>
+            {app.vehicle_id ? (
+              <Link to={`/vehicles/${app.vehicle_id}`} dir="ltr">
+                {app.chassis_no}
+              </Link>
+            ) : (
+              '—'
+            )}
+          </Section>
+        </>
+      ) : (
         <>
           <Section title={t('detail.owner')}>
             {name(form.owner?.summary)} ·{' '}
@@ -212,7 +253,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
               label: t('detail.sla'),
               value: dueOn(app) ? formatDate(dueOn(app) as string, lang) : '—',
             },
-            { label: t('detail.zone'), value: app.op_zone_code ?? '—' },
+            { label: t('detail.zone'), value: formatZone(app.op_zone_code, lang) || '—' },
             { label: t('detail.assistedBy'), value: app.assisted_by_name || '—' },
           ]}
           actions={
@@ -251,6 +292,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
                 <>
                   <RegistrationAreaPanel app={app} />
                   <RegistrationPanel application={app} />
+                  <CollectionSection app={app} />
                   <RejectionActions application={app} />
                   <QuestionsPanel applicationId={app.id} />
                   <ApplicationSections app={app} documents={<></>} />
@@ -327,7 +369,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
                   className="size-3.5 rounded-full border border-line"
                   style={{ backgroundColor: app.colour_hex ?? 'transparent' }}
                 />
-                {app.op_zone_code}
+                {formatZone(app.op_zone_code, lang)}
               </>
             ) : (
               '—'
@@ -343,6 +385,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
       <WithdrawRequest app={app} />
       <RegistrationAreaPanel app={app} />
       <RegistrationPanel application={app} />
+      <CollectionSection app={app} />
       <RejectionActions application={app} />
       <ChassisReviewBanner review={app.chassis_review} />
       <QuestionsPanel applicationId={app.id} />

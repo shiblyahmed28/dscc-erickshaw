@@ -516,6 +516,9 @@ def test_a_returned_licence_application_is_resubmitted_and_issued(officer, perso
     licence_apps.save_form(actor=officer, application=app, sections={"dummy": {"ok": True}})
     licence_apps.submit(actor=officer, application=app)
     task = Task.objects.get(application=app, status=TaskStatus.PENDING)
+    with pytest.raises(BusinessRuleError) as question:  # nobody could answer it (X18 walk)
+        approvals.request_clarification(actor=officer, task=task, question="Which garage?")
+    assert question.value.code == "CLARIFY_NOT_FOR_LICENCE"
     approvals.return_for_correction(actor=officer, task=task, reason="add the trade licence")
     app.refresh_from_db()
     assert app.state == S.RETURNED

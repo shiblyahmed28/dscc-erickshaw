@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@/features/iam/components/fields'
 import { Button } from '@/shared/components/ui/button'
@@ -68,6 +68,18 @@ function CitizenCheck({
   // X16: while the sale code is not asked, the field is not drawn; the citizen sees a simpler step
   const askCode = policy.data?.sale_code_required !== false
   const result: ChassisClaim | undefined = check.data
+  const ready = !saving && !check.isPending && number.trim().length >= 4
+  const submit = () => check.mutate({ chassis_no: number.trim(), sale_code: code.trim() })
+  // an answer belongs to what was checked: it goes when the number or the code changes
+  const edit = (set: (value: string) => void) => (e: ChangeEvent<HTMLInputElement>) => {
+    set(e.target.value)
+    if (!check.isIdle) check.reset()
+  }
+  const onEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    if (ready) submit()
+  }
   return (
     <section
       className="grid gap-2 rounded-xl border border-line bg-surface p-4"
@@ -80,7 +92,8 @@ function CitizenCheck({
         value={number}
         autoComplete="off"
         dir="ltr"
-        onChange={(e) => setNumber(e.target.value)}
+        onChange={edit(setNumber)}
+        onKeyDown={onEnter}
       />
       {askCode ? (
         <TextField
@@ -89,15 +102,12 @@ function CitizenCheck({
           value={code}
           autoComplete="off"
           dir="ltr"
-          onChange={(e) => setCode(e.target.value)}
+          onChange={edit(setCode)}
+          onKeyDown={onEnter}
         />
       ) : null}
       <div>
-        <Button
-          size="sm"
-          disabled={saving || check.isPending || number.trim().length < 4}
-          onClick={() => check.mutate({ chassis_no: number.trim(), sale_code: code.trim() })}
-        >
+        <Button size="sm" disabled={!ready} onClick={submit}>
           {t('vehicle.chassis.claimCheck')}
         </Button>
       </div>
@@ -110,6 +120,7 @@ function CitizenCheck({
         <ManualChassisForm
           key={number.trim()}
           initialNumber={number.trim()}
+          makers={policy.data.makers ?? []}
           saving={saving}
           onSubmit={onManual}
         />
@@ -234,7 +245,12 @@ function OfficerSearch({
         <p className="m-0 text-sm text-muted">{t('vehicle.chassis.none')}</p>
       ) : null}
       {long && !known && !found.isFetching && found.data?.manual_allowed ? (
-        <ManualChassisForm initialNumber={term.trim()} saving={saving} onSubmit={onManual} />
+        <ManualChassisForm
+          initialNumber={term.trim()}
+          makers={found.data.makers ?? []}
+          saving={saving}
+          onSubmit={onManual}
+        />
       ) : null}
     </section>
   )

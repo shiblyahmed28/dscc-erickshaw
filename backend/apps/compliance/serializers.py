@@ -144,6 +144,20 @@ class SerialCheckSerializer(serializers.Serializer[Any]):
     matches = serializers.BooleanField(allow_null=True)
 
 
+def reinspection_block(insp: Inspection) -> dict[str, str] | None:
+    """For an inspection that calls for another one: why it cannot be started now, or None."""
+    if not (insp.completed_at and insp.needs_reinspection):
+        return None
+    refused = services.reinspection_block(insp)
+    if refused is None:
+        return None
+    return {
+        "code": refused.code,
+        "message_bn": refused.message_bn,
+        "message_en": refused.message_en,
+    }
+
+
 class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     vehicle_id = serializers.UUIDField(read_only=True)
     chassis_no = serializers.CharField(source="vehicle.chassis_no", read_only=True)
@@ -212,16 +226,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     @extend_schema_field(dict)
     def get_reinspection_block(self, obj: Inspection) -> dict[str, str] | None:
         """For an inspection that calls for another one: why it cannot be started now."""
-        if not (obj.completed_at and obj.needs_reinspection):
-            return None
-        refused = services.reinspection_block(obj)
-        if refused is None:
-            return None
-        return {
-            "code": refused.code,
-            "message_bn": refused.message_bn,
-            "message_en": refused.message_en,
-        }
+        return reinspection_block(obj)
 
     def get_inspector_designation(self, obj: Inspection) -> dict[str, str]:
         return {"bn": obj.inspector.designation_bn, "en": obj.inspector.designation_en}

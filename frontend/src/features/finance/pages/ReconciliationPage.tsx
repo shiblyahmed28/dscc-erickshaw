@@ -10,6 +10,7 @@ import { Pager } from '@/shared/components/Pager'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate, formatMoney } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { todayInDhaka } from '@/shared/i18n/today'
 import {
   type ReconLine,
   useBatch,
@@ -107,7 +108,7 @@ export default function ReconciliationPage() {
   const importer = useImportStatement()
   const [form, setForm] = useState({
     channel: 'BKASH',
-    statement_date: new Date().toISOString().slice(0, 10),
+    statement_date: todayInDhaka(),
   })
   const [open, setOpen] = useState<string | null>(null)
   const upload = async (file: File | undefined) => {

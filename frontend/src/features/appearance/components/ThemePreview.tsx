@@ -50,7 +50,7 @@ export function ThemePreview({
           <div className="grid gap-1 rounded-xl border border-line bg-surface p-3 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="font-num" style={{ fontFamily: 'var(--font-num)' }}>
-                AP-2026-004512
+                APP-2026-004512
               </span>
               <StatusChip variant="warning">{t('appearance.preview.review')}</StatusChip>
             </div>

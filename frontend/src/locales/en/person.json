@@ -205,7 +205,7 @@
   },
   "nidCheck": {
     "title": "NID check",
-    "button": "Verify NID",
+    "button": "Compare with the NID record",
     "checking": "Checking…",
     "differences": "Fields that differ",
     "field": "Field",
@@ -213,7 +213,7 @@
     "onRecord": "On the NID record",
     "advisory": "Advisory: the result never blocks an application by itself.",
     "result": {
-      "VERIFIED": "NID verified",
+      "VERIFIED": "Matches the NID record",
       "PARTIAL": "Partially matched",
       "NOT_FOUND": "NID not verified",
       "BLOCKED": "NID blocked at the source"

@@ -309,7 +309,7 @@ function DocPrint({ regId, kind }: { regId: string; kind: PrintKind }) {
         ) : null}
         <Button
           className="min-h-11"
-          disabled={!s.can_print || print.isPending}
+          disabled={!s.can_print || noPhoto || print.isPending}
           onClick={() => void run(print)}
         >
           {t(`${kind}.print`)}

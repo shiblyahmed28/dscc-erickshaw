@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isApiError } from '@/shared/api/errors'
 import { Button } from '@/shared/components/ui/button'
-import { formatNumber } from '@/shared/i18n/format'
+import { formatNumber, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useFindPlace, useLocate } from '../api/mapApi'
 import type { Located } from '../types'
@@ -47,7 +47,7 @@ export function MapSearch({ onFound, onPlace }: Props) {
       .mutateAsync(plate.trim())
       .then((found) => {
         if (found.garage) onFound(found)
-        else setMessage(t('search.noGarage', { zone: found.zone.code }))
+        else setMessage(t('search.noGarage', { zone: formatZone(found.zone.code, lang) }))
       })
       .catch((err: unknown) =>
         setMessage(

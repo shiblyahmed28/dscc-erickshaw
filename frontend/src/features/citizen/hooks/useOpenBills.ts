@@ -11,6 +11,9 @@ export function useOpenBills(): OpenBill[] {
   const dues = useCitizenDues()
   const asked = new Set((actions.data ?? []).map((a) => a.next_step.button?.target))
   return (dues.data?.items ?? []).filter(
-    (i) => (i.status === 'UNPAID' || i.status === 'PARTIAL') && !asked.has(`/dues/${i.id}/pay`),
+    (i) =>
+      (i.status === 'UNPAID' || i.status === 'PARTIAL') &&
+      !i.slip_pending &&
+      !asked.has(`/dues/${i.id}/pay`),
   )
 }

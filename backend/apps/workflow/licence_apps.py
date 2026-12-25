@@ -20,6 +20,7 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from django.db import transaction
@@ -241,6 +242,35 @@ def _renewed_licence(person: Any, licence_id: Any, organisation: Any = None) -> 
     if busy:
         raise _err("LICENCE_RENEWAL_INVALID")
     return licence
+
+
+def renewal_offer(licence: Any, today: date) -> dict[str, Any]:
+    """What the holder's page shows about a renewal (B-074): the open one, or whether one can be
+    started. It is offered from the first day of ``LICENCE_REMINDER_DAYS``, when the holder is
+    first told, and after the licence has ended; ``_renewed_licence`` still decides."""
+    from apps.licensing.enums import FINAL_STATUSES
+    from apps.licensing.jobs import reminder_days
+
+    open_app = (
+        Application.objects.filter(
+            type=T.LICENCE_RENEWAL,
+            form_data__licence__renews=str(licence.pk),
+            state__in=LICENCE_OPEN_STATES,
+        )
+        .only("pk", "application_no")
+        .first()
+    )
+    due = (
+        licence.kind in RENEW_FEE
+        and licence.status not in FINAL_STATUSES
+        and licence.valid_until is not None
+        and (licence.valid_until - today).days <= max(reminder_days(today), default=0)
+    )
+    return {
+        "can_start": due and open_app is None,
+        "application_id": str(open_app.pk) if open_app else None,
+        "application_no": (open_app.application_no or "") if open_app else "",
+    }
 
 
 def app_fee_code(app: Application) -> str:

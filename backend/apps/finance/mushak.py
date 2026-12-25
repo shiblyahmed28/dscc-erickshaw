@@ -23,7 +23,7 @@ from django.db.models import Count, DecimalField, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 
-from apps.core import audit, city, numbering, pdf, pii, settings_store, storage
+from apps.core import audit, city, numbering, pdf, photos, pii, settings_store, storage
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import File
@@ -272,7 +272,7 @@ def _signature_uri(info: dict[str, Any] | None) -> str:
     if file is None:
         return ""
     try:
-        data = storage.read_object(file.object_key, max_bytes=2 * 1024 * 1024)
+        data = photos.read_image(file)
     except Exception:
         logger.warning("signature image unreadable for Mushak-6.3")
         return ""

@@ -222,7 +222,7 @@ describe('Inspection form', () => {
     )
     await user.click(within(horn).getByRole('button', { name: 'উত্তীর্ণ' }))
     await user.type(within(horn).getByRole('textbox', { name: /পরিমাপকৃত মান/ }), '45')
-    expect(screen.getByText('অনুত্তীর্ণ হবে')).toBeInTheDocument() // 45 dB > 40 dB: fails although ticked
+    expect(screen.getAllByText('অনুত্তীর্ণ হবে')).toHaveLength(2) // 45 dB > 40 dB: fails although ticked
     expect(horn).toHaveTextContent('অনুত্তীর্ণ')
 
     const box = within(horn).getByRole('textbox', { name: /পরিমাপকৃত মান/ })
@@ -261,6 +261,31 @@ describe('Inspection form', () => {
     expect(put?.[1].body.results[0]).toMatchObject({ item: 'BRAKES', passed: true })
   })
 
+  it('after a pass, names the step that still waits for approval and links to its task', async () => {
+    const done = inspection({ completed_at: 'x', result: 'PASS', certificate: cert() })
+    openForm(done)
+    const answer = mocks.apiFetch.getMockImplementation() as (u: string) => Promise<unknown>
+    mocks.apiFetch.mockImplementation((url: string) =>
+      url === '/workflow/applications/a1/workflow/'
+        ? Promise.resolve({
+            steps: [
+              {
+                step_no: 3,
+                name_bn: 'কারিগরি পরিদর্শন',
+                name_en: 'Technical inspection',
+                tasks: [{ id: 't1', status: 'PENDING' }],
+              },
+            ],
+          })
+        : answer(url),
+    )
+    expect(await screen.findByText(/কারিগরি পরিদর্শন/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'অনুমোদনের কাজটি খুলুন' })).toHaveAttribute(
+      'href',
+      '/approvals/t1',
+    )
+  })
+
   it('shows the manufacturer data against the applicant, marks a mismatch and hides the full NID', async () => {
     openForm(inspection())
     const panel = await screen.findByTestId('inspection-context')
@@ -286,6 +311,22 @@ describe('Inspection form', () => {
     await user.click(nid as HTMLElement)
     const call = mocks.apiFetch.mock.calls.find((c) => String(c[0]).endsWith('/verification/'))
     expect(call?.[1]).toMatchObject({ method: 'PUT', body: { verification: { nid: true } } })
+  })
+
+  it('keeps ticks made quickly one after another on a slow line, and takes back one that fails', async () => {
+    const user = userEvent.setup()
+    openForm(inspection({ items: [BRAKES], verification: {} }))
+    const boxes = await screen.findAllByRole('checkbox')
+    const answers: { resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = []
+    mocks.apiFetch.mockImplementation(
+      () => new Promise((resolve, reject) => answers.push({ resolve, reject })),
+    )
+    for (const box of boxes) await user.click(box)
+    for (const box of boxes) expect(box).toBeChecked() // before the first answer came
+    expect(answers).toHaveLength(1) // saved in turn
+    answers[0]?.reject(new Error('no line'))
+    await waitFor(() => expect(boxes[0]).not.toBeChecked())
+    expect(boxes[1]).toBeChecked()
   })
 
   it('X5.4: a pass waits for every part number; one that differs fails the inspection', async () => {
@@ -336,7 +377,7 @@ describe('Inspection form', () => {
     await user.click(
       within(await screen.findByTestId('item-BRAKES')).getByRole('button', { name: 'উত্তীর্ণ' }),
     )
-    expect(screen.getByText('অনুত্তীর্ণ হবে')).toBeInTheDocument()
+    expect(screen.getAllByText('অনুত্তীর্ণ হবে')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).toBeEnabled()
   })
 
@@ -396,7 +437,7 @@ describe('Inspection form', () => {
     const panel = await screen.findByTestId('chip-check')
     expect(within(panel).getByText(new RegExp(tagsBn.reason.CLONE_BAD_CMAC))).toBeInTheDocument()
     expect(within(panel).queryByRole('button', { name: tagsBn.tap.run })).toBeNull()
-    expect(screen.getByText('অনুত্তীর্ণ হবে')).toBeInTheDocument()
+    expect(screen.getAllByText('অনুত্তীর্ণ হবে')).toHaveLength(2)
   })
 
   it('X16: with the check switched off a chip can still be tapped and nothing waits for it', async () => {
@@ -450,6 +491,10 @@ describe('Inspection form', () => {
     expect(screen.getByRole('button', { name: 'পুনঃপরিদর্শন শুরু করুন' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).not.toBeInTheDocument()
     expect(screen.getByTestId('item-HORN')).toHaveTextContent('পরিমাপকৃত: ৪৫ dB (সীমা ৪০ dB)')
+    const outcome = screen.getByRole('heading', { name: 'ফলাফল' }).parentElement as HTMLElement
+    expect(outcome).toHaveTextContent('হর্ন') // the failed item in the reader's language
+    expect(outcome).not.toHaveTextContent('Horn')
+    expect(outcome).not.toHaveTextContent('প্রতিস্বাক্ষর') // a failure is never countersigned
   })
 
   it('says why instead of offering a re-inspection that would be refused', async () => {
@@ -528,6 +573,29 @@ describe('Task screen: fitness panel', () => {
     await waitFor(() =>
       expect(mocks.apiFetch.mock.calls[0]?.[1].body).toMatchObject({ kind: 'REINSPECTION' }),
     )
+  })
+
+  it('says why on the task instead of offering a re-inspection the settings refuse', () => {
+    const failed = {
+      id: 'i1',
+      inspection_no: 'INS-1',
+      kind: 'INITIAL' as const,
+      result: 'FAIL' as const,
+      open: false,
+      needs_reinspection: true,
+      has_defect_notice: true,
+      defects_summary: 'Horn',
+      reinspection_block: {
+        code: 'REINSPECTION_NOT_ALLOWED',
+        message_bn: 'পুনঃপরিদর্শনের অনুমতি নেই।',
+        message_en: 'Re-inspection is not allowed.',
+      },
+    }
+    renderWithProviders(
+      <FitnessPanel task={taskWith({ inspection: failed }, ['INSPECTION_PASSED'])} />,
+    )
+    expect(screen.getByText('পুনঃপরিদর্শনের অনুমতি নেই।')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'পুনঃপরিদর্শন শুরু করুন' })).not.toBeInTheDocument()
   })
 
   it('the Traffic Division countersigns through the task, and can refuse with a reason', async () => {

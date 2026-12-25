@@ -26,6 +26,7 @@ from apps.core.models import File
 from apps.core.permissions import is_super_admin
 from apps.finance import invoices
 from apps.finance.enums import InvoiceKind, InvoiceStatus
+from apps.fleet import chassis_policy
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 from apps.fleet.models import Registration, Vehicle
@@ -402,6 +403,7 @@ def evaluate(item: ChecklistItem, result: InspectionResult | None, on: date) -> 
     return passed, limit
 
 
+@chassis_policy.pinned()  # X16: one reading of the switches for the whole completion
 def complete_inspection(*, actor: Any, inspection: Inspection) -> Inspection:
     """Compute the result. PASS → certificate waiting for countersignature; FAIL → defect notice."""
     with transaction.atomic():

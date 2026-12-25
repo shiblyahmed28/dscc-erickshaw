@@ -8,7 +8,7 @@ from typing import Any
 
 from django.utils import timezone
 
-from apps.core import pdf, storage
+from apps.core import pdf, photos
 from apps.core.i18n import bn_digits
 from apps.core.models import File
 
@@ -21,7 +21,6 @@ logger = logging.getLogger(__name__)
 # the five items Schedule IV prints, by checklist code (the checklist itself is editable and may
 # hold more; only these five are certified on the form)
 FORM4_ITEM_CODES = ("BRAKES", "LIGHTS", "HORN", "SPEED_CONTROLLER", "CHASSIS_BODY")
-_MAX_SIGNATURE_BYTES = 2 * 1024 * 1024
 
 BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 MONTHS_BN = [
@@ -59,7 +58,7 @@ def staff_signature_uri(user: Any) -> str:
     if file is None:
         return ""
     try:
-        data = storage.read_object(file.object_key, max_bytes=_MAX_SIGNATURE_BYTES)
+        data = photos.read_image(file)  # whole or not at all
         from PIL import Image
 
         with Image.open(io.BytesIO(data)) as picture:

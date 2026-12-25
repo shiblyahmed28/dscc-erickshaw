@@ -13,14 +13,19 @@ import { Field } from './CodeForms'
 
 /** Add the second contact (W2.1): the mobile number to an email account, or the email to a mobile
  * account. A code goes to the new contact and must be typed back. Hidden when both are set. */
-export function AddContactCard() {
+export function AddContactCard({
+  known,
+}: {
+  /** The contacts in the person's profile: offered, still confirmed with a code. */
+  known?: { email?: string; mobile?: string } | null | undefined
+}) {
   const { t } = useTranslation(['auth'])
   const me = useMe()
   const acting = useActAs('citizen')
   const lang = useLang()
   const apiError = useApiError()
   const queryClient = useQueryClient()
-  const [contact, setContact] = useState('')
+  const [typed, setContact] = useState<string | null>(null)
   const [code, setCode] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -31,6 +36,7 @@ export function AddContactCard() {
   if (acting) return null
   if (!contacts || (contacts.email && contacts.mobile)) return null
   const missing = contacts.mobile ? 'email' : 'mobile'
+  const contact = typed ?? known?.[missing] ?? ''
 
   const run = async (fn: () => Promise<void>) => {
     setError(null)
@@ -100,7 +106,7 @@ export function AddContactCard() {
                     body: { contact: contact.trim(), code: code.trim() },
                   })
                   setSentTo(null)
-                  setContact('')
+                  setContact(null)
                   setCode('')
                   await queryClient.invalidateQueries({ queryKey: ['iam', 'me'] })
                 })

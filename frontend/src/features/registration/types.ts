@@ -50,6 +50,8 @@ export interface CitizenRegistration {
   has_blue_book: boolean
   has_plate: boolean
   has_card: boolean
+  /** An ownership transfer the owner sent and that is not decided yet (the buyer pays for it). */
+  transfer_request?: { application_no: string; submitted_at: string } | null
   /** W6.3: the fitness certificate of this vehicle and its open renewal, if any. */
   fitness?: CitizenFitness
 }

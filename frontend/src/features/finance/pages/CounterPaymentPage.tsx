@@ -22,6 +22,7 @@ export default function CounterPaymentPage() {
   const apiError = useApiError()
   const [search, setSearch] = useState('')
   const [chosen, setChosen] = useState<PayableInvoice | null>(null)
+  const [payer, setPayer] = useState('') // who is paying, and for which request
   const [done, setDone] = useState<StaffPayment | 'paid' | null>(null)
   const nidSearch = useInvoiceNidSearch()
   const byNid = looksLikeNid(search)
@@ -34,7 +35,10 @@ export default function CounterPaymentPage() {
   })
   const textResults = !byNid && search.trim().length >= 3 ? (found.data?.results ?? []) : []
   const list: Invoice[] = byNid ? (nidSearch.data ?? []) : textResults
-  const choose = (inv: Invoice) =>
+  const nameOf = (inv: Invoice) =>
+    (lang === 'bn' ? inv.payer?.name_bn : inv.payer?.name_en || inv.payer?.name_bn) ?? ''
+  const choose = (inv: Invoice) => {
+    setPayer([nameOf(inv), inv.application_no].filter(Boolean).join(' · '))
     setChosen({
       id: inv.id,
       invoice_no: inv.invoice_no,
@@ -42,6 +46,7 @@ export default function CounterPaymentPage() {
       payee: inv.payee.code,
       can_mock_pay: inv.can_mock_pay,
     })
+  }
   return (
     <div className="grid gap-4">
       <PageHeader title={t('counter.title')} subtitle={t('counter.subtitle')} />
@@ -80,9 +85,7 @@ export default function CounterPaymentPage() {
                 {inv.application_no ? (
                   <span className="font-mono text-xs">{inv.application_no}</span>
                 ) : null}
-                <span className="text-sm">
-                  {lang === 'bn' ? inv.payer?.name_bn : inv.payer?.name_en || inv.payer?.name_bn}
-                </span>
+                <span className="text-sm">{nameOf(inv)}</span>
                 <InvoiceChip status={inv.status} />
                 <span>{formatMoney(inv.balance, lang)}</span>
               </Button>
@@ -101,6 +104,11 @@ export default function CounterPaymentPage() {
           <p className="m-0 text-lg font-semibold">
             {chosen.invoice_no} · {formatMoney(chosen.balance, lang)}
           </p>
+          {payer ? (
+            <p className="m-0 text-sm" data-testid="counter-payer">
+              {payer}
+            </p>
+          ) : null}
           <RecordPaymentForm invoice={chosen} onDone={(p) => setDone(p ?? 'paid')} />
         </section>
       ) : null}

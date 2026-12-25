@@ -145,6 +145,8 @@ export type FixedReportFilters = {
   ward: string
   module: string
   status: string
+  /** Part of a maker's name; only the reports that ask for it show the field. */
+  maker?: string
 }
 
 /** X8.1: one entry of the pre-built report catalogue. */

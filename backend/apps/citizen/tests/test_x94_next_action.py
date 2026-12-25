@@ -87,6 +87,44 @@ def test_paying_changes_the_next_step_at_once(make_citizen, world, django_user_m
     )
 
 
+def test_a_bank_slip_waiting_to_be_verified_is_not_asked_for_again(
+    make_citizen, world, django_user_model
+):
+    """B-071: after the slip was sent the to-do list still said "pay now"."""
+    from apps.finance import payments
+
+    citizen, app_id = submitted_online(make_citizen, world)
+    c = api(citizen)
+    invoice = Application.objects.get(pk=app_id).invoices.get(status="UNPAID")
+    sent = c.post(
+        f"{C}invoices/{invoice.pk}/bank-deposit/",
+        {
+            "bank_name": "Sonali Bank",
+            "bank_branch": "Motijheel",
+            "slip_no": "S-71",
+            "slip_date": "2026-11-01",
+            "amount": str(invoice.balance),
+        },
+        format="json",
+    )
+    assert sent.status_code == 201
+    step = c.get(f"{C}applications/{app_id}/tracker/").json()["next_step"]
+    assert step["code"] == "WAIT_POLICE" and step["button"] is None  # the treasury's fee
+    assert step["text_bn"] == next_actions.SLIP_SENT_TEXT["bn"] and step["amount"] is None
+    assert c.get(f"{C}actions/").json() == [] and c.get(f"{C}home/").json()["todo"] == []
+    due = c.get(f"{C}dues/").json()["items"]
+    assert [(i["id"], i["slip_pending"]) for i in due] == [(str(invoice.pk), True)]
+    # a slip the bank does not know: the fee is asked for again
+    payments.verify_bank_deposit(
+        actor=admin_officer(django_user_model),
+        payment_id=invoice.payments.get().pk,
+        approve=False,
+        reason="Not on the statement",
+    )
+    assert c.get(f"{C}applications/{app_id}/tracker/").json()["next_step"]["code"] == "PAY_FEE"
+    assert c.get(f"{C}dues/").json()["items"][0]["slip_pending"] is False
+
+
 def test_waiting_for_the_office_is_not_on_the_citizens_to_do_list(online):
     o = online
     c = api(o["citizen"])
@@ -177,6 +215,9 @@ def test_every_application_type_has_a_next_step_and_a_tracker_in_every_state(app
         # ADR-X53/X87: a driving application is ISSUED while only the learner permit exists
         if app_type == "DRIVING_LICENCE" and state == ApplicationState.ISSUED:
             code, party = "WAIT_DSCC", "DSCC"
+        # B-069: re-inspection is off by default, so booking again would be refused
+        if state == ApplicationState.FITNESS_FAILED:
+            code, party = "WAIT_POLICE", "POLICE"
         if state == ApplicationState.DRAFT:
             assert step["code"] == "FILL_FORM"
         elif code == "PAY_FEE":  # no invoice is open here: the answer waits for the office

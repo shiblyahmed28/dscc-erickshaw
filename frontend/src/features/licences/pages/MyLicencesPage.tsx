@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
@@ -9,6 +10,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { formatDate } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { useStartLicenceApp } from '@/features/licenceApps/api/licenceAppApi'
 import { openLicencePdf, useMyLicences } from '../api/licenceApi'
 import { LICENCE_STATUS_VARIANT } from '../status'
 
@@ -17,7 +19,9 @@ export default function MyLicencesPage() {
   const { t } = useTranslation('licences')
   const lang = useLang()
   const apiError = useApiError()
+  const navigate = useNavigate()
   const q = useMyLicences()
+  const start = useStartLicenceApp()
 
   if (q.isLoading) return <LoadingState />
   if (q.isError || !q.data)
@@ -48,7 +52,31 @@ export default function MyLicencesPage() {
                   {t('mine.reason')}: {l.status_reason}
                 </p>
               ) : null}
-              <div>
+              <div className="flex flex-wrap items-center gap-2">
+                {l.renewal.application_id ? (
+                  <Link
+                    to={`/licence-applications/${l.renewal.application_id}`}
+                    className="min-h-11 content-center"
+                  >
+                    {t('mine.renewing', { no: l.renewal.application_no })}
+                  </Link>
+                ) : l.renewal.can_start ? (
+                  <Button
+                    className="min-h-11"
+                    disabled={start.isPending}
+                    onClick={() =>
+                      start.mutate(
+                        { type: 'LICENCE_RENEWAL', renews: l.id },
+                        {
+                          onSuccess: (app) => void navigate(`/licence-applications/${app.id}`),
+                          onError: (e) => toast.error(apiError(e)),
+                        },
+                      )
+                    }
+                  >
+                    {t('mine.renew')}
+                  </Button>
+                ) : null}
                 <Button
                   variant="outline"
                   className="min-h-11"

@@ -100,14 +100,20 @@ CITIZEN_EVENTS: dict[str, tuple[str, str]] = {
     EventType.WITHDRAWN: ("আবেদন প্রত্যাহার করা হয়েছে", "Application withdrawn"),
 }
 
+FITNESS_FAILED_EVENT = ("ফিটনেস পরিদর্শনে উত্তীর্ণ হয়নি", "Fitness inspection not passed")
+
 
 def citizen_timeline(app: Application, user: Any) -> list[dict[str, Any]]:
-    """Visible events, oldest first. Who acted is only ``you``, ``office`` or ``system``."""
+    """Visible events, oldest first. Who acted is only ``you``, ``office``, ``police`` or
+    ``system``."""
     rows = ApplicationEvent.objects.filter(application=app, event__in=list(CITIZEN_EVENTS))
     out: list[dict[str, Any]] = []
     for ev in rows.order_by("at", "id"):
         bn, en = CITIZEN_EVENTS[ev.event]
         by = "system" if ev.actor_id is None else "you" if ev.actor_id == user.pk else "office"
+        if ev.event == EventType.REJECTED and ev.data.get("fitness_failed"):
+            # the police inspection failed; the application itself is not rejected
+            (bn, en), by = FITNESS_FAILED_EVENT, "police"
         item: dict[str, Any] = {
             "at": ev.at,
             "event": ev.event,
@@ -137,15 +143,25 @@ def return_reason(app: Application) -> str:
     return str(ev.data.get("reason", "")) if ev else ""
 
 
-def needs_action(user: Any) -> list[tuple[Application, dict[str, Any]]]:
-    """X9.4: the citizen's applications that wait for **them** (licence ones included), the
-    earliest due date first, then the longest waiting."""
-    from .next_actions import CITIZEN, next_action
+def with_next_step(user: Any) -> list[tuple[Application, dict[str, Any]]]:
+    """Each of the citizen's applications (licence ones included) with its next step."""
+    from .next_actions import next_action
 
-    rows: list[tuple[Application, dict[str, Any]]] = []
-    for app in my_appealable_applications(user).select_related("vehicle"):
-        step = next_action(app, user)
-        if step["blocking_party"] == CITIZEN:
-            rows.append((app, step))
-    rows.sort(key=lambda r: (r[1]["due_at"] is None, r[1]["due_at"] or "", r[0].updated_at))
-    return rows
+    apps = my_appealable_applications(user).select_related("vehicle")
+    return [(app, next_action(app, user)) for app in apps]
+
+
+def waiting_for_citizen(
+    rows: list[tuple[Application, dict[str, Any]]],
+) -> list[tuple[Application, dict[str, Any]]]:
+    """Those that wait for the citizen: the earliest due date first, then the longest waiting."""
+    from .next_actions import CITIZEN
+
+    mine = [r for r in rows if r[1]["blocking_party"] == CITIZEN]
+    mine.sort(key=lambda r: (r[1]["due_at"] is None, r[1]["due_at"] or "", r[0].updated_at))
+    return mine
+
+
+def needs_action(user: Any) -> list[tuple[Application, dict[str, Any]]]:
+    """X9.4: the citizen's applications that wait for **them** (licence ones included)."""
+    return waiting_for_citizen(with_next_step(user))

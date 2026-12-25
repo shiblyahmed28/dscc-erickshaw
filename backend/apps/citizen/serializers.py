@@ -14,7 +14,13 @@ from apps.person.serializers import PersonWriteSerializer
 from apps.workflow import billing, forms, tracker
 from apps.workflow.enums import ISSUING_TYPES, ApplicationState, ApplicationType, Flag
 from apps.workflow.models import Application
-from apps.workflow.serializers import DraftSerializer, NextStepSerializer, clean_form_data
+from apps.workflow.serializers import (
+    DraftSerializer,
+    NextStepAppointmentSerializer,
+    NextStepButtonSerializer,
+    NextStepSerializer,
+    clean_form_data,
+)
 
 from . import services
 from .next_actions import next_action
@@ -262,7 +268,7 @@ class TimelineEntrySerializer(s.Serializer[Any]):
     event = s.CharField()
     title_bn = s.CharField()
     title_en = s.CharField()
-    by = s.ChoiceField(choices=["you", "office", "system"])
+    by = s.ChoiceField(choices=["you", "office", "police", "system"])
     sla_due_on = s.CharField(required=False)
 
 
@@ -299,6 +305,18 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
             "renewal_application_no": open_app.application_no if open_app else None,
         }
 
+    @staticmethod
+    def _transfer(vehicle: Any) -> dict[str, Any] | None:
+        """The ownership transfer the owner has asked for and that is not decided yet: its number
+        and date only. The application belongs to the buyer, who pays for it, so the buyer's name
+        and its progress stay out (rule 19)."""
+        from apps.workflow import selectors as workflow_selectors
+
+        app = workflow_selectors.open_transfer(vehicle.pk)
+        if app is None:
+            return None
+        return {"application_no": app.application_no, "submitted_at": app.submitted_at}
+
     def get_registration(self, obj: Any) -> dict[str, Any] | None:
         """The live registration with what the owner may show or download (own vehicles only)."""
         from apps.compliance import eligibility
@@ -319,6 +337,7 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
             "plate_serial": reg.plate_serial,
             "status": reg.status,
             "status_word": eligibility.public_status(reg),
+            "transfer_request": self._transfer(obj),
             "valid_until": reg.valid_until,
             "fitness": self._fitness(obj, reg),
             "qr_svg": documents.qr_data_uri(reg),
@@ -392,3 +411,416 @@ class ActionItemSerializer(s.Serializer[Any]):
     type = s.CharField()
     state = s.CharField()
     next_step = NextStepSerializer()
+
+
+class HomeTodoSerializer(s.Serializer[Any]):
+    code = s.CharField()
+    title_bn = s.CharField()
+    title_en = s.CharField()
+    text_bn = s.CharField(allow_blank=True)
+    text_en = s.CharField(allow_blank=True)
+    reference = s.CharField(allow_blank=True)
+    service_bn = s.CharField(allow_blank=True)
+    service_en = s.CharField(allow_blank=True)
+    amount = s.CharField(allow_null=True)
+    due_at = s.DateField(allow_null=True)
+    appointment = NextStepAppointmentSerializer(allow_null=True)
+    button = NextStepButtonSerializer(allow_null=True)
+
+
+class HomeCurrentSerializer(s.Serializer[Any]):
+    id = s.UUIDField()
+    application_no = s.CharField(allow_blank=True)
+    service_bn = s.CharField()
+    service_en = s.CharField()
+    title_bn = s.CharField()
+    title_en = s.CharField()
+    step = s.IntegerField()
+    steps = s.IntegerField()
+    target = s.CharField()
+
+
+class CitizenHomeSerializer(s.Serializer[Any]):
+    """M3.1: the mobile app's home screen (``citizen.home``)."""
+
+    profile_complete = s.BooleanField()
+    unread = s.IntegerField()
+    hotline = s.CharField(allow_blank=True)
+    todo = HomeTodoSerializer(many=True)
+    current = HomeCurrentSerializer(many=True)
+
+
+# M3.2: the mobile app's application pages (``citizen.my_applications``)
+
+
+class MyApplicationSerializer(s.Serializer[Any]):
+    id = s.UUIDField()
+    application_no = s.CharField(allow_blank=True)
+    service_bn = s.CharField(allow_blank=True)
+    service_en = s.CharField(allow_blank=True)
+    status_bn = s.CharField(allow_blank=True)
+    status_en = s.CharField(allow_blank=True)
+    colour = s.CharField()
+    finished = s.BooleanField()
+    subject = s.CharField(allow_blank=True)
+    next_step = NextStepSerializer()
+    target = s.CharField()
+
+
+class MyStepSerializer(s.Serializer[Any]):
+    name_bn = s.CharField(allow_blank=True)
+    name_en = s.CharField(allow_blank=True)
+    progress = s.ChoiceField(choices=["DONE", "CURRENT", "FAILED", "PENDING"])
+    date = s.CharField(allow_null=True)
+
+
+class MyEventSerializer(s.Serializer[Any]):
+    at = s.DateTimeField()
+    title_bn = s.CharField(allow_blank=True)
+    title_en = s.CharField(allow_blank=True)
+    by_bn = s.CharField(allow_blank=True)
+    by_en = s.CharField(allow_blank=True)
+
+
+class MyDocumentSerializer(s.Serializer[Any]):
+    file_id = s.UUIDField()
+    name_bn = s.CharField(allow_blank=True)
+    name_en = s.CharField(allow_blank=True)
+    status_bn = s.CharField(allow_blank=True)
+    status_en = s.CharField(allow_blank=True)
+    colour = s.CharField()
+
+
+class MyQuestionSerializer(s.Serializer[Any]):
+    id = s.UUIDField()
+    question = s.CharField()
+
+
+class MyDocumentTypeSerializer(s.Serializer[Any]):
+    code = s.CharField()
+    label_bn = s.CharField(allow_blank=True)
+    label_en = s.CharField(allow_blank=True)
+
+
+class MyUploadRulesSerializer(s.Serializer[Any]):
+    max_mb = s.IntegerField()
+    extensions = s.ListField(child=s.CharField())
+
+
+class MyApplicationDetailSerializer(MyApplicationSerializer):
+    waiting_for_bn = s.CharField(allow_blank=True)
+    waiting_for_en = s.CharField(allow_blank=True)
+    waiting_since = s.DateTimeField(allow_null=True)
+    steps = MyStepSerializer(many=True)
+    events = MyEventSerializer(many=True)
+    documents = MyDocumentSerializer(many=True)
+    questions = MyQuestionSerializer(many=True)
+    return_reason = s.CharField(allow_blank=True)
+    can_resubmit = s.BooleanField()
+    can_withdraw = s.BooleanField()
+    has_booking = s.BooleanField()
+    licence = s.BooleanField()  # its calls are /citizen/licence-applications/{id}/
+    form = s.ChoiceField(choices=["", "APP", "PORTAL"], allow_blank=True)
+    document_types = MyDocumentTypeSerializer(many=True)
+    upload = MyUploadRulesSerializer()
+
+
+class MyMessageSerializer(s.Serializer[Any]):
+    field = s.CharField(allow_blank=True)
+    message_bn = s.CharField()
+    message_en = s.CharField()
+
+
+class MyFormStepSerializer(s.Serializer[Any]):
+    code = s.CharField()
+    name_bn = s.CharField()
+    name_en = s.CharField()
+    done = s.BooleanField()
+    errors = MyMessageSerializer(many=True)  # type: ignore[assignment]  # the API field is "errors"
+    warnings = MyMessageSerializer(many=True)
+
+
+class MyFormVehicleSerializer(s.Serializer[Any]):
+    chassis_no = s.CharField()
+    typed = s.BooleanField()
+    maker_bn = s.CharField(allow_blank=True)
+    maker_en = s.CharField(allow_blank=True)
+    model = s.CharField(allow_blank=True)
+    battery_serial = s.CharField(allow_blank=True)
+    battery_capacity = s.CharField(allow_blank=True)
+    body = s.DictField()
+
+
+class MyFormGarageSerializer(s.Serializer[Any]):
+    id = s.UUIDField()
+    garage_no = s.CharField(allow_blank=True)
+    name_bn = s.CharField(allow_blank=True)
+    name_en = s.CharField(allow_blank=True)
+
+
+class MyFormDocumentSerializer(s.Serializer[Any]):
+    key = s.CharField()
+    name_bn = s.CharField()
+    name_en = s.CharField()
+    count = s.IntegerField()
+    required = s.BooleanField()  # type: ignore[assignment]  # the API field is "required"
+    file_ids = s.ListField(child=s.UUIDField())
+
+
+class MyFormSerializer(s.Serializer[Any]):
+    """The registration form as the app draws it (M4.1)."""
+
+    id = s.UUIDField()
+    application_no = s.CharField(allow_blank=True)
+    service_bn = s.CharField()
+    service_en = s.CharField()
+    bill_id = s.UUIDField(allow_null=True)
+    step = s.CharField()
+    steps = MyFormStepSerializer(many=True)
+    owner_errors = MyMessageSerializer(many=True)
+    sale_code_required = s.BooleanField()
+    manual_allowed = s.BooleanField()
+    vehicle = MyFormVehicleSerializer(allow_null=True)
+    zone_id = s.UUIDField(allow_null=True)
+    zone_fixed = s.BooleanField()
+    zone_name_bn = s.CharField(allow_blank=True)
+    zone_name_en = s.CharField(allow_blank=True)
+    garage = MyFormGarageSerializer(allow_null=True)
+    drivers = s.ListField(child=s.DictField())
+    max_drivers = s.IntegerField()
+    shifts = MyDocumentTypeSerializer(many=True)
+    documents = MyFormDocumentSerializer(many=True)
+    upload = MyUploadRulesSerializer()
+    declaration_bn = s.CharField()
+    declaration_en = s.CharField()
+    can_submit = s.BooleanField()
+
+
+class MySlotSerializer(s.Serializer[Any]):
+    id = s.UUIDField()
+    date = s.DateField()
+    start_time = s.TimeField()
+    end_time = s.TimeField()
+    place_name_bn = s.CharField(allow_blank=True)
+    place_name_en = s.CharField(allow_blank=True)
+
+
+class MyMadeBookingSerializer(s.Serializer[Any]):
+    status_bn = s.CharField(allow_blank=True)
+    status_en = s.CharField(allow_blank=True)
+    text_bn = s.CharField(allow_blank=True)
+    text_en = s.CharField(allow_blank=True)
+    place_name_bn = s.CharField(allow_blank=True)
+    place_name_en = s.CharField(allow_blank=True)
+    scheduled_on = s.DateField(allow_null=True)
+    start_time = s.TimeField(allow_null=True)
+    proposed_dates = s.ListField(child=s.CharField())
+
+
+class MyBookingSerializer(s.Serializer[Any]):
+    division_name_bn = s.CharField(allow_blank=True)
+    division_name_en = s.CharField(allow_blank=True)
+    notice_bn = s.CharField(allow_blank=True)
+    notice_en = s.CharField(allow_blank=True)
+    can_pick = s.BooleanField()
+    can_propose = s.BooleanField()
+    can_cancel = s.BooleanField()
+    max_dates = s.IntegerField()
+    slots = MySlotSerializer(many=True)
+    booking = MyMadeBookingSerializer(allow_null=True)
+
+
+# M3.3: the mobile app's payments (``citizen.my_payments``)
+
+
+class MyBillSerializer(s.Serializer[Any]):
+    id = s.UUIDField()
+    invoice_no = s.CharField()
+    title_bn = s.CharField(allow_blank=True)
+    title_en = s.CharField(allow_blank=True)
+    reference = s.CharField(allow_blank=True)
+    amount = s.CharField()
+    due_date = s.DateField()
+    is_overdue = s.BooleanField()
+    can_pay = s.BooleanField()
+    note_bn = s.CharField(allow_blank=True)
+    note_en = s.CharField(allow_blank=True)
+
+
+class MyPaymentSerializer(s.Serializer[Any]):
+    payment_no = s.CharField()
+    invoice_no = s.CharField()
+    title_bn = s.CharField(allow_blank=True)
+    title_en = s.CharField(allow_blank=True)
+    amount = s.CharField()
+    at = s.DateTimeField()
+    channel_bn = s.CharField(allow_blank=True)
+    channel_en = s.CharField(allow_blank=True)
+    status_bn = s.CharField(allow_blank=True)
+    status_en = s.CharField(allow_blank=True)
+    colour = s.CharField()
+    is_open = s.BooleanField()
+    is_paid = s.BooleanField()
+    outcome_bn = s.CharField(allow_blank=True)
+    outcome_en = s.CharField(allow_blank=True)
+    text_bn = s.CharField(allow_blank=True)
+    text_en = s.CharField(allow_blank=True)
+    has_receipt = s.BooleanField()
+
+
+class MyFineSerializer(s.Serializer[Any]):
+    case_no = s.CharField()
+    offence_bn = s.CharField(allow_blank=True)
+    offence_en = s.CharField(allow_blank=True)
+    about_bn = s.CharField(allow_blank=True)
+    about_en = s.CharField(allow_blank=True)
+    place = s.CharField(allow_blank=True)
+    at = s.DateTimeField()
+    amount = s.CharField()
+    status_bn = s.CharField(allow_blank=True)
+    status_en = s.CharField(allow_blank=True)
+    colour = s.CharField()
+    note_bn = s.CharField(allow_blank=True)
+    note_en = s.CharField(allow_blank=True)
+    bill = MyBillSerializer(allow_null=True)
+    payment_no = s.CharField(allow_blank=True)
+
+
+class MyPaymentsSerializer(s.Serializer[Any]):
+    total_due = s.CharField()
+    due = MyBillSerializer(many=True)
+    paid = MyPaymentSerializer(many=True)
+    fines = MyFineSerializer(many=True)
+
+
+class MyBillLineSerializer(s.Serializer[Any]):
+    label_bn = s.CharField(allow_blank=True)
+    label_en = s.CharField(allow_blank=True)
+    amount = s.CharField()
+
+
+class MyChannelSerializer(s.Serializer[Any]):
+    code = s.CharField()
+    name_bn = s.CharField(allow_blank=True)
+    name_en = s.CharField(allow_blank=True)
+    online = s.BooleanField()
+    how_bn = s.CharField(allow_blank=True)
+    how_en = s.CharField(allow_blank=True)
+
+
+class MyBillDetailSerializer(MyBillSerializer):
+    payee_bn = s.CharField(allow_blank=True)
+    payee_en = s.CharField(allow_blank=True)
+    lines = MyBillLineSerializer(many=True)
+    channels = MyChannelSerializer(many=True)
+    bank_slip = s.CharField(allow_blank=True)
+
+
+class MyLicenceFormOptionSerializer(s.Serializer[Any]):
+    code = s.CharField()
+    label_bn = s.CharField()
+    label_en = s.CharField()
+
+
+class MyLicenceFormFieldSerializer(s.Serializer[Any]):
+    code = s.CharField()
+    label_bn = s.CharField()
+    label_en = s.CharField()
+    kind = s.ChoiceField(
+        choices=[
+            "text", "long", "tel", "email", "number", "decimal", "choice", "tick", "location",
+        ]
+    )  # fmt: skip
+    optional = s.BooleanField()
+    required_with = s.CharField(allow_blank=True)
+    options = MyLicenceFormOptionSerializer(many=True)
+    value = s.JSONField(allow_null=True)
+
+
+class MyLicenceFormSectionSerializer(s.Serializer[Any]):
+    code = s.CharField()
+    name_bn = s.CharField()
+    name_en = s.CharField()
+    help_bn = s.CharField(allow_blank=True)
+    help_en = s.CharField(allow_blank=True)
+    done = s.BooleanField()
+    inputs = MyLicenceFormFieldSerializer(many=True)
+
+
+class MyLicenceFormDocumentSerializer(MyFormDocumentSerializer):
+    missing = s.BooleanField()
+    remarks = s.CharField(allow_blank=True)
+
+
+class MyLicenceFormProblemSerializer(s.Serializer[Any]):
+    message_bn = s.CharField()
+    message_en = s.CharField()
+
+
+class MyLicenceFormSerializer(s.Serializer[Any]):
+    """A driving or garage licence form as the app draws it (M4.2)."""
+
+    id = s.UUIDField()
+    application_no = s.CharField(allow_blank=True)
+    service_bn = s.CharField()
+    service_en = s.CharField()
+    bill_id = s.UUIDField(allow_null=True)
+    problem = MyLicenceFormProblemSerializer(allow_null=True)
+    sections = MyLicenceFormSectionSerializer(many=True)
+    documents = MyLicenceFormDocumentSerializer(many=True)
+    upload = MyUploadRulesSerializer()
+    can_submit = s.BooleanField()
+
+
+class MineLineSerializer(s.Serializer[Any]):
+    label_bn = s.CharField()
+    label_en = s.CharField()
+    text_bn = s.CharField(allow_blank=True)
+    text_en = s.CharField(allow_blank=True)
+
+
+class MinePaperSerializer(s.Serializer[Any]):
+    code = s.CharField()
+    name_bn = s.CharField()
+    name_en = s.CharField()
+
+
+class MineRenewalSerializer(s.Serializer[Any]):
+    label_bn = s.CharField()
+    label_en = s.CharField()
+    target = s.CharField(allow_blank=True)
+
+
+class MineCardSerializer(s.Serializer[Any]):
+    """M4.3: a vehicle or a licence, the same kind of card."""
+
+    id = s.UUIDField()
+    kind = s.ChoiceField(choices=["VEHICLE", "LICENCE"])
+    title_bn = s.CharField()
+    title_en = s.CharField()
+    number_bn = s.CharField(allow_blank=True)
+    number_en = s.CharField(allow_blank=True)
+    subtitle_bn = s.CharField(allow_blank=True)
+    subtitle_en = s.CharField(allow_blank=True)
+    status_bn = s.CharField()
+    status_en = s.CharField()
+    colour = s.CharField()
+    lines = MineLineSerializer(many=True)
+    note_bn = s.CharField(allow_blank=True)
+    note_en = s.CharField(allow_blank=True)
+    warning_bn = s.CharField(allow_blank=True)
+    warning_en = s.CharField(allow_blank=True)
+    documents = MinePaperSerializer(many=True)
+    renewal = MineRenewalSerializer(allow_null=True)
+    qr = s.CharField(allow_blank=True)
+
+
+class MineServiceSerializer(s.Serializer[Any]):
+    name_bn = s.CharField()
+    name_en = s.CharField()
+    target = s.CharField()
+
+
+class MineSerializer(s.Serializer[Any]):
+    cards = MineCardSerializer(many=True)
+    services = MineServiceSerializer(many=True)

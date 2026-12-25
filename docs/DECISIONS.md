@@ -2830,3 +2830,18 @@ The human decided each, one at a time:
 - A chassis check says how it was passed. One that needed only the number is worth nothing once the sale code is required again: the switch is also DSCC's answer to abuse. Drafts already submitted are not touched.
 - The question "does the stamped number match" for a typed chassis is not one of the switches: nothing else checks that number.
 - A chip that is tapped counts, also with the chip switch off. The switch removes the duty to tap, not the meaning of a bad result (as at the inspection, ADR-X118).
+
+## ADR-X123 — What the walk of the workflows and the open items settled (2026-12-26)
+
+Decided by the agent on the human's instruction "use your best judgement"; each can be reversed.
+
+- **The quota of a chassis is counted when it is entered**, not again when a draft is submitted: a chassis entered while the quota was off can still be submitted.
+- **A match on the motor number alone** is reported as `MOTOR_EXISTS_IN_MASTER`, without naming the chassis.
+- **A duplicate plate or Blue Book is handed over like the first one**: at the desk, with the owner's code, to the present owner (B-073). If the first plate was never handed over, both handovers are needed (G-019).
+- **A licence renewal is offered from the first reminder day** (B-074), and the citizen's home names a fitness or a licence that is about to end.
+- **No question can be put to a licence applicant**: such an application has no page to answer on, so the officer returns it for correction instead.
+- **The fitness fee of a repeat inspection stays as raised** when the re-inspection starts.
+- **The seller sees only the number and the date of a transfer**, not the buyer.
+- **The SHA-256 of an upload is not shown** to people; it stays in the audit log.
+- **A renewed fitness certificate runs from the day of the countersignature.** Renewing early costs the days left on the old one (G-020: DSCC may want it to run from the old end date).
+- **The public pages say "mobile banking"**, not the names of payment companies: which ones are on is a setting.

@@ -2,6 +2,7 @@
 homepage's content."""
 
 import pytest
+from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleError
 from apps.core.models import AuditLog
@@ -240,3 +241,37 @@ def test_the_registration_steps_are_in_the_order_the_system_follows():
     fees = [i["fee_code"] or "+".join(i["fee_codes"]) for i in items]
     assert [i["actor"] for i in items[3:]] == ["you", "police", "you", "dscc", "dscc", "you"]
     assert fees[3:] == ["FITNESS", "", "REG_2P+REG_4P", "", "", ""]
+
+
+# ----------------------------------------------------------- the corrected texts (migration 0002)
+def test_the_payment_texts_are_corrected_and_an_edited_text_stays():
+    from importlib import import_module
+
+    from django.apps import apps as registry
+
+    mig = import_module("apps.homepage.migrations.0002_payment_and_help_texts")
+    old = "Mobile banking or card"
+    seeded = next(k for k, v in mig.TEXTS.items() if v == old)
+    page = HomePage.objects.create(slug="walk", title_bn="ক", title_en="A")
+    ours = HomeBlock.objects.create(
+        page=page, type="TEXT", position=90, data={"a": [{"b": seeded}]}
+    )
+    theirs = HomeBlock.objects.create(page=page, type="TEXT", position=91, data={"a": f"{seeded}!"})
+    live = HomeVersion.objects.create(
+        version=900, snapshot={"x": seeded}, published_at=timezone.now()
+    )
+
+    mig.forward(registry, None)
+    for row in (ours, theirs, live):
+        row.refresh_from_db()
+    assert ours.data == {"a": [{"b": old}]}
+    assert theirs.data == {"a": f"{seeded}!"}
+    assert live.snapshot == {"x": seeded}  # a published version is never edited
+    newest = HomeVersion.objects.latest("version")
+    assert (newest.version, newest.snapshot) == (live.version + 1, {"x": old})
+
+    mig.forward(registry, None)  # a second run changes nothing
+    assert HomeVersion.objects.latest("version") == newest
+    mig.backward(registry, None)
+    ours.refresh_from_db()
+    assert ours.data == {"a": [{"b": seeded}]}

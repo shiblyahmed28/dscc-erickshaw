@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
-import { formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatNumber, pickLang, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { cn } from '@/shared/utils/cn'
 import { useAreaById, useAreaSearch, useWardOptions, type AreaOption } from './addressApi'
@@ -273,7 +273,7 @@ export function AddressFields({
                         className="size-4 rounded-full border border-line"
                         style={{ backgroundColor: zoneOf.colour_hex }}
                       />
-                      {zoneOf.op_zone_code}
+                      {formatZone(zoneOf.op_zone_code, lang)}
                     </>
                   ) : (
                     '—'

@@ -37,6 +37,8 @@ const REQUEST = {
   form_data: {},
   vehicle_id: 'v1',
   chassis_no: 'CH-1',
+  owner_name_bn: 'করিম মিয়া',
+  owner_name_en: 'Karim Mia',
   op_zone_code: 'Z1',
   colour_hex: null,
   applicant_person_id: null,
@@ -73,6 +75,12 @@ function page() {
 }
 
 describe('A service request', () => {
+  it('says whose request it is and links to the vehicle', async () => {
+    page()
+    expect(await screen.findByText('করিম মিয়া')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'CH-1' })).toHaveAttribute('href', '/vehicles/v1')
+  })
+
   it('shows the current value beside the requested one, in words, and its fee as due', async () => {
     page()
     const panel = await screen.findByRole('region', { name: applications.requested.title })
@@ -90,6 +98,21 @@ describe('A service request', () => {
     expect(
       screen.queryByRole('region', { name: applications.detail.garage }),
     ).not.toBeInTheDocument()
+  })
+
+  it('a fitness renewal, which asks for no change, also names its owner and vehicle', async () => {
+    mocks.apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith('/timeline/')
+          ? []
+          : { ...REQUEST, type: 'FITNESS_RENEWAL', service_request: null },
+      ),
+    )
+    page()
+    expect(await screen.findByText('করিম মিয়া')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'CH-1' })).toHaveAttribute('href', '/vehicles/v1')
+    // the driver of the registration is not on this request: no "no driver"
+    expect(screen.queryByText(applications.detail.noDriver)).not.toBeInTheDocument()
   })
 
   it('can be withdrawn while the fee is unpaid', async () => {

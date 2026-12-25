@@ -10,7 +10,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-import { formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatNumber, pickLang, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useUiStyle } from '@/shared/style/context'
 import { PothInbox } from '@/features/poth/PothInbox'
@@ -26,6 +26,11 @@ const TYPES = [
   'DUPLICATE_PLATE',
   'DUPLICATE_BLUE_BOOK',
   'CANCEL',
+  // W6.3 and W8.1: the yearly fitness and the changes after registration
+  'FITNESS_RENEWAL',
+  'OWNER_CHANGE',
+  'VEHICLE_CHANGE',
+  'DRIVER_CHANGE',
   // X6.3: the driver card is retired for new work (ADR-X54); the old applications stay readable
   // but the type is not offered any more
   // X3.2: licence applications
@@ -141,10 +146,14 @@ function ClassicInbox() {
           {rows.map((r) => (
             <li
               key={r.id}
-              className="grid gap-1 rounded-xl border border-line bg-surface p-3 sm:grid-cols-[1fr_auto]"
+              className="relative grid gap-1 rounded-xl border border-line bg-surface p-3 hover:bg-soft sm:grid-cols-[1fr_auto]"
             >
               <div className="grid gap-0.5">
-                <Link to={`/approvals/${r.id}`} className="min-h-6 font-semibold">
+                {/* the link covers the whole card, so a click anywhere on it opens the task */}
+                <Link
+                  to={`/approvals/${r.id}`}
+                  className="min-h-6 font-semibold after:absolute after:inset-0 after:rounded-xl"
+                >
                   {r.application.application_no}
                 </Link>
                 <span className="text-sm">
@@ -154,7 +163,9 @@ function ClassicInbox() {
                     'owner_name',
                     lang,
                   ) || '—'}
-                  {r.application.op_zone_code ? ` · ${r.application.op_zone_code}` : ''}
+                  {r.application.op_zone_code
+                    ? ` · ${formatZone(r.application.op_zone_code, lang)}`
+                    : ''}
                 </span>
                 <span className="text-xs text-muted">
                   {n(r.step.step_no)}.{' '}

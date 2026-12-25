@@ -172,6 +172,14 @@ class CitizenCodeRequestSerializer(serializers.Serializer[None]):
     channel = serializers.ChoiceField(choices=["SMS", "EMAIL"], required=False)
 
 
+class CitizenCodeRulesSerializer(serializers.Serializer[None]):
+    code_length = serializers.IntegerField()
+    resend_seconds = serializers.IntegerField()
+    valid_minutes = serializers.IntegerField()
+    password_rule_bn = serializers.CharField()
+    password_rule_en = serializers.CharField()
+
+
 class CitizenSignupSerializer(serializers.Serializer[None]):
     contact = serializers.CharField(max_length=254)
     code = serializers.CharField(max_length=12)

@@ -674,8 +674,8 @@ def photo_data_uri(person: Person, *, box: tuple[float, float] = (20, 25)) -> st
 def _photo_data_uri(person: Person, box: tuple[float, float] = (20, 25)) -> str:
     """The person's newest PHOTO document, read safely and cropped to ``box`` (X17), or '' when
     there is none. One that cannot be read never hides an older good one; when none can be read,
-    or the file store does not answer, ``CARD_PHOTO_UNREADABLE``: a card with an empty box is no
-    card, and the licence task tries again."""
+    ``CARD_PHOTO_UNREADABLE``, and when the file store does not answer ``PHOTO_STORE_UNAVAILABLE``:
+    a card with an empty box is no card, and the licence task tries again."""
     docs = (
         PersonDocument.objects.filter(person=person, doc_type=DocumentType.PHOTO)
         .exclude(status=DocumentStatus.REJECTED)
@@ -689,6 +689,8 @@ def _photo_data_uri(person: Person, box: tuple[float, float] = (20, 25)) -> str:
         try:
             return photos.embed_jpeg_uri(doc.file, box_w=box[0], box_h=box[1])
         except BusinessRuleError as exc:
+            if exc.code == photos.STORE_DOWN:  # not an older photo because the store blinked
+                raise
             failure = failure or exc
     if failure is not None:
         raise failure

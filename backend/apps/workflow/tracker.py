@@ -37,6 +37,11 @@ def _state_text(app: Any, *, for_citizen: bool = False) -> dict[str, dict[str, s
     }
 
 
+def citizen_label(app: Any) -> dict[str, str]:
+    """The status in the words a citizen reads."""
+    return _state_text(app, for_citizen=True)["label"]
+
+
 # X9.4: one progress word per step for the screens: DONE, CURRENT, PENDING, SKIPPED or FAILED
 _PROGRESS = {
     StepStatus.DONE: "DONE",
@@ -92,6 +97,9 @@ def build(app: Application, *, for_citizen: bool) -> dict[str, Any]:
         if not for_citizen:
             item["previous_state"] = row.previous_state
             item["actor"] = row.actor.full_name_en if row.actor else ""
+            item["actor_bn"] = (
+                (row.actor.full_name_bn or row.actor.full_name_en) if row.actor else ""
+            )
             item["note"] = row.note
         history.append(item)
     from apps.citizen.next_actions import next_action as next_step

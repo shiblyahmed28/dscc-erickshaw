@@ -100,6 +100,14 @@ describe('register (W2.1)', () => {
     )
   })
 
+  it('shows every missing field of an empty form at once', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<RegisterPage />)
+    await user.click(screen.getByRole('button', { name: 'কোড পাঠান' }))
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2))
+    expect(mocks.apiFetch).not.toHaveBeenCalled()
+  })
+
   it('sends nothing when the name is missing', async () => {
     const user = userEvent.setup()
     renderWithProviders(<RegisterPage />)
@@ -237,5 +245,11 @@ describe('add the second contact', () => {
         body: { contact: '01712345678', code: '123456' },
       }),
     )
+  })
+  it('offers the number of the profile', () => {
+    mocks.me = { data: { contacts: { email: true, mobile: false } } }
+    renderWithProviders(<AddContactCard known={{ mobile: '+8801712345678', email: '' }} />)
+    expect(screen.getByLabelText('মোবাইল নম্বর')).toHaveValue('+8801712345678')
+    expect(screen.getByRole('button', { name: 'কোড পাঠান' })).toBeEnabled()
   })
 })

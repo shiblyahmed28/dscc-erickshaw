@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router'
 import common from '@/locales/bn/common.json'
@@ -163,6 +163,29 @@ describe('FixedReportPage', () => {
     expect(await screen.findByText(common.reports.columnLabels.breakdown)).toBeInTheDocument()
     // "refunded" is a column's label and a total's label — both are shown
     expect(screen.getAllByText(common.reports.columnLabels.refunded).length).toBeGreaterThan(0)
+  })
+
+  it('offers the maker only on a report that asks for it, and sends it', async () => {
+    const { unmount } = renderReport()
+    expect(await screen.findByText('BKASH')).toBeInTheDocument()
+    expect(screen.queryByLabelText(common.reports.maker)).toBeNull()
+    unmount()
+    const [first, ...rest] = CATALOG.reports
+    const withMaker = { ...first!, filters: [...first!.filters, 'maker'] }
+    mocks.apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.startsWith('/reports/fixed/reports/revenue-summary/')
+          ? RUN
+          : { reports: [withMaker, ...rest] },
+      ),
+    )
+    renderReport()
+    fireEvent.change(await screen.findByLabelText(common.reports.maker), {
+      target: { value: 'abc' },
+    })
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(expect.stringContaining('maker=abc')),
+    )
   })
 
   it('offers the common filters', async () => {

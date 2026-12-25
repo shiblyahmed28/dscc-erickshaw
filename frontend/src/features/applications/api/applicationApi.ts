@@ -262,7 +262,7 @@ export function useCitizenChassisPolicy() {
   return useQuery({
     queryKey: ['applications', 'wizard', 'citizen', 'chassis-policy'],
     queryFn: () =>
-      apiFetch<{ sale_code_required: boolean; manual_allowed: boolean }>(
+      apiFetch<{ sale_code_required: boolean; manual_allowed: boolean; makers?: string[] }>(
         '/citizen/chassis-policy/',
       ),
     staleTime: 30_000,
@@ -286,9 +286,12 @@ export function useWizardChassis(term: string, applicationId: string) {
   return useQuery({
     queryKey: ['applications', 'wizard', 'chassis', q, applicationId],
     queryFn: () =>
-      apiFetch<{ results: ChassisMatch[]; fields_editable: boolean; manual_allowed: boolean }>(
-        `${WIZARD_PATHS.counter.chassis}?${qs({ q, application: applicationId })}`,
-      ),
+      apiFetch<{
+        results: ChassisMatch[]
+        fields_editable: boolean
+        manual_allowed: boolean
+        makers?: string[]
+      }>(`${WIZARD_PATHS.counter.chassis}?${qs({ q, application: applicationId })}`),
     enabled: q.length >= 4,
   })
 }

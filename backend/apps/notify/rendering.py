@@ -3,10 +3,11 @@
 A template may contain text, ``{{ variables }}`` (only those the event offers), ``{% if %}`` and
 comments; anything else (``load``, ``include``, ``extends``, ``for`` ...) is refused when the
 template is saved. The context holds only the whitelisted values of the event, flattened to the
-recipient's language (a ``{"bn": .., "en": ..}`` pair picks one, a date is written per language).
+recipient's language (a ``{"bn": .., "en": ..}`` pair picks one, a date or a time is written per
+language).
 """
 
-from datetime import date
+from datetime import date, time
 from typing import Any
 
 from django.template import Context, Engine, TemplateSyntaxError
@@ -14,6 +15,7 @@ from django.template.base import Node, NodeList, TextNode, VariableNode
 from django.template.defaulttags import CommentNode, IfNode
 
 from apps.compliance.documents import date_bn, date_en
+from apps.core.i18n import bn_digits
 
 from . import catalogue
 
@@ -71,6 +73,9 @@ def flatten(values: dict[str, Any], lang: str) -> dict[str, Any]:
             out[key] = value[lang] or value["bn"]
         elif isinstance(value, date):
             out[key] = date_bn(value) if lang == "bn" else date_en(value)
+        elif isinstance(value, time):
+            clock = value.strftime("%H:%M")
+            out[key] = bn_digits(clock) if lang == "bn" else clock
         elif value is None:
             out[key] = ""
         else:

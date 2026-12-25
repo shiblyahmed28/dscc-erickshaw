@@ -8,6 +8,7 @@ at the last step where the person holds the code for that contact."""
 import logging
 from typing import Any
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 
@@ -71,6 +72,18 @@ def _kc(call: Any, /, *args: Any, **kwargs: Any) -> Any:
 
 
 # ------------------------------------------------------------------ sign-up and reset
+
+
+def code_rules() -> dict[str, Any]:
+    """What a sign-up form tells the person before they type (M3.1): from the settings."""
+    bn, en = _pair("PASSWORD_POLICY")
+    return {
+        "code_length": settings.OTP_LENGTH,
+        "resend_seconds": settings.OTP_RESEND_SECONDS,
+        "valid_minutes": settings.OTP_TTL_MINUTES,
+        "password_rule_bn": bn,
+        "password_rule_en": en,
+    }
 
 
 def request_code(

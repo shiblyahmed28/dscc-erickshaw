@@ -15,10 +15,10 @@ from apps.core.models import File
 
 
 def photo_file_ids() -> list[Any]:
-    """Files that are an application's PHOTO or SIGNATURE, or a person's PHOTO document."""
+    """Files that are an application's PHOTO or SIGNATURE, or a person's PHOTO (paper or own)."""
     from django.db.models import Q
 
-    from apps.person.models import PersonDocument
+    from apps.person.models import Person, PersonDocument
     from apps.workflow.models import ApplicationDocument
 
     ids: set[Any] = set(
@@ -27,6 +27,7 @@ def photo_file_ids() -> list[Any]:
         ).values_list("file_id", flat=True)
     )
     ids |= set(PersonDocument.objects.filter(doc_type="PHOTO").values_list("file_id", flat=True))
+    ids |= set(Person.objects.filter(photo_file__isnull=False).values_list("photo_file", flat=True))
     return sorted(ids, key=str)
 
 
@@ -41,7 +42,10 @@ def reason(file: File) -> str | None:
     if len(data) > photos.MAX_READ_BYTES:
         return "unreadable"
     try:
-        return "re-encode" if photos.needs_normalising(file, data) else None
+        if not photos.needs_normalising(file, data):
+            return None
+        photos.normalise(data)  # a damaged picture cannot be fixed: say so in the dry run too
+        return "re-encode"
     except Exception:
         return "unreadable"
 

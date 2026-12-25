@@ -88,7 +88,7 @@ export default function MapPage() {
       <BaseMap bounds={bounds} label={t('title')} className="h-full rounded-xl">
         <ViewportTracker onChange={setViewport} />
         <FlyTo target={fly} />
-        {layers.zones ? <ZoneLayer data={zoneData} /> : null}
+        {layers.zones ? <ZoneLayer data={zoneData} labels={!layers.badges} /> : null}
         {layers.wards ? (
           <WardChoroplethLayer
             data={wards.data}

@@ -6,6 +6,7 @@ import bnApprovals from '@/locales/bn/approvals.json'
 import { renderWithProviders } from '@/test/utils'
 import { DecisionPanel } from './components/DecisionPanel'
 import { SlaChip } from './components/SlaChip'
+import applicationWords from '@/locales/bn/applications.json'
 import InboxPage from './pages/InboxPage'
 import PolicyEditorPage from './pages/PolicyEditorPage'
 import TaskReviewPage from './pages/TaskReviewPage'
@@ -239,6 +240,20 @@ describe('Inbox', () => {
         expect.stringMatching(/view=unclaimed.*sla=RED|sla=RED.*view=unclaimed/),
       ),
     )
+  })
+
+  it('can be filtered by every kind of application that still comes in', async () => {
+    routeApi({
+      'GET /workflow/approval-tasks/': page([]),
+      'GET /workflow/approval-tasks/counts/': { mine: 0, unclaimed: 0, overdue: 0 },
+    })
+    renderWithProviders(<InboxPage />)
+    const kinds = within(await screen.findByLabelText('ধরন'))
+      .getAllByRole('option')
+      .map((o) => (o as HTMLOptionElement).value)
+    // the driver card is retired (ADR-X54)
+    const expected = Object.keys(applicationWords.type).filter((k) => k !== 'DRIVER_CARD')
+    expect(kinds).toEqual(expect.arrayContaining(expected))
   })
 
   it('shows the All tab only with approval.view_all, and an empty state', async () => {
@@ -518,6 +533,22 @@ describe('Policy editor', () => {
     )
   })
 
+  it('names the kind of a fitness or change policy instead of showing another one', async () => {
+    setup({ valid: true, issues: [] })
+    await userEvent.click(await screen.findByRole('button', { name: 'সম্পাদনা' }))
+    const type = within(await screen.findByRole('form', { name: 'নীতি সম্পাদনা' }))
+      .getAllByRole('option')
+      .map((o) => (o as HTMLOptionElement).value)
+    expect(type).toEqual(
+      expect.arrayContaining([
+        'FITNESS_RENEWAL',
+        'OWNER_CHANGE',
+        'VEHICLE_CHANGE',
+        'DRIVER_CHANGE',
+      ]),
+    )
+  })
+
   it('hides the write buttons without settings.policies_manage', async () => {
     as(['page.settings'])
     routeApi({ 'GET /workflow/policies/': [policy] })
@@ -551,6 +582,39 @@ describe('a task that is no longer open to the user', () => {
       'href',
       '/approvals',
     )
+  })
+
+  it('says the decision is recorded after the officer’s own decision', async () => {
+    as(['approval.act'])
+    let decided = false
+    const open = detail()
+    mocks.apiFetch.mockImplementation((path: string, opts?: { method?: string }) => {
+      if (opts?.method === 'POST') {
+        decided = true
+        return Promise.resolve(open)
+      }
+      if (!path.endsWith('/approval-tasks/t1/')) return new Promise(() => {}) // the side panels
+      if (!decided)
+        return Promise.resolve({ ...open, step: { ...open.step, gates: [] }, gates: [] })
+      return Promise.reject(
+        new ApiError({
+          status: 404,
+          type: 'not_found',
+          code: 'not_found',
+          messageBn: 'পাওয়া যায়নি।',
+          messageEn: 'Not found.',
+        }),
+      )
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/approvals/:id" element={<TaskReviewPage />} />
+      </Routes>,
+      { route: '/approvals/t1' },
+    )
+    await userEvent.click(await screen.findByRole('button', { name: bnApprovals.panel.claim }))
+    expect(await screen.findByText(bnApprovals.review.decided)).toBeInTheDocument()
+    expect(screen.queryByText(bnApprovals.review.closed)).toBeNull()
   })
 })
 

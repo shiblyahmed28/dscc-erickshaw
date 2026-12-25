@@ -1,10 +1,13 @@
 """Workflow background jobs."""
 
+import logging
 from typing import Any
 
 from celery import shared_task
 
 from . import engine, limits
+
+logger = logging.getLogger(__name__)
 
 
 @shared_task(name="workflow.refresh_sla")
@@ -41,7 +44,10 @@ def expire_forms() -> int:
     ``FORM_EXPIRY_DAYS``; nothing happens while it is 0)."""
     from . import forms, typed_vehicles
 
-    typed_vehicles.void_after_appeal_window()
+    try:
+        typed_vehicles.void_after_appeal_window()
+    except Exception:  # the forms expire tonight whatever happened to the typed vehicles
+        logger.exception("typed vehicles not given up tonight")
     return forms.expire_forms()
 
 

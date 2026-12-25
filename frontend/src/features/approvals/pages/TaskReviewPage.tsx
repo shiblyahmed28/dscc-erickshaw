@@ -12,11 +12,12 @@ import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { RegistrationAreaPanel } from '@/features/applications/components/RegistrationAreaPanel'
+import { hasForm1, ISSUED_STATES } from '@/features/applications/states'
 import { useApplication } from '@/features/applications/api/applicationApi'
 import { ChassisReviewBanner } from '@/features/applications/components/ChassisReviewBanner'
 import { ServiceRequestPanel } from '@/features/applications/components/ServiceRequestPanel'
 import { ApplicationSections, Section } from '@/features/applications/pages/ApplicationDetailPage'
-import { pickLang, formatNumber } from '@/shared/i18n/format'
+import { pickLang, formatNumber, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useStaffTracker, useTask, useWorkflowProgress } from '../api/approvalApi'
 import { DecisionBox, FileFolder, FileHead, NoteSheet, type Note } from '@/features/nothi/FileView'
@@ -60,7 +61,8 @@ export default function TaskReviewPage() {
   if (task.error instanceof ApiError && task.error.status === 404)
     return (
       <div className="grid justify-items-center gap-3">
-        <EmptyState title={t('review.closed')} />
+        {/* it was open here a moment ago: a decision was recorded */}
+        <EmptyState title={t(task.data ? 'review.decided' : 'review.closed')} />
         <Link to="/approvals" className="inline-flex min-h-11 content-center underline">
           {t('review.back')}
         </Link>
@@ -78,6 +80,16 @@ export default function TaskReviewPage() {
     // X3.2: a licence application has its own generic review page
     return <Navigate to={`/licence-applications/${d.application.id}`} replace />
   const flags = d.application.flags
+  // the garage belongs to a registration being asked for, not to a cancellation or a duplicate
+  const canChangeGarage =
+    d.can_verify &&
+    d.application.state === 'UNDER_DSCC_VERIFICATION' &&
+    (hasForm1(d.application.type) || d.application.type === 'TRANSFER')
+  // once the registration is issued the papers are decided: nothing is rejected at the handover
+  const canVerify =
+    Boolean(d.can_verify) && d.status === 'PENDING' && !ISSUED_STATES.includes(d.application.state)
+  // the area and the legal clock belong to a registration, not to a later service
+  const registration = hasForm1(d.application.type)
   if (style === 'nothi') {
     // the nothi file view (X12.4): the same panels and the same decision panel, set as a file
     const steps = progress.data?.steps ?? []
@@ -124,7 +136,10 @@ export default function TaskReviewPage() {
           stamp={stepOf(steps)}
           meta={[
             { label: ta('detail.state'), value: ta(`state.${d.application.state}`) },
-            { label: ta('detail.zone'), value: d.application.op_zone_code ?? '—' },
+            {
+              label: ta('detail.zone'),
+              value: formatZone(d.application.op_zone_code, lang) || '—',
+            },
             {
               label: ta('detail.sla'),
               value: <SlaChip state={d.sla_state} dueOn={d.due_on} paused={d.paused} />,
@@ -165,7 +180,7 @@ export default function TaskReviewPage() {
                 <>
                   {a.service_request ? <ServiceRequestPanel rows={a.service_request.rows} /> : null}
                   <QuestionsPanel applicationId={a.id} />
-                  <RegistrationAreaPanel app={a} />
+                  {registration ? <RegistrationAreaPanel app={a} /> : null}
                   <ApplicationSections app={a} documents={<></>} requestShownAbove />
                 </>
               ),
@@ -174,9 +189,7 @@ export default function TaskReviewPage() {
               id: 'documents',
               label: t('nothi.tabs.documents'),
               hidden: !a || a.documents.length === 0,
-              content: a ? (
-                <Documents app={a} canVerify={Boolean(d.can_verify) && d.status === 'PENDING'} />
-              ) : null,
+              content: a ? <Documents app={a} canVerify={canVerify} /> : null,
             },
             {
               id: 'checks',
@@ -190,9 +203,11 @@ export default function TaskReviewPage() {
                       <Section title={t('waiting.title')}>
                         <WaitingPanel tracker={tracker.data} />
                       </Section>
-                      <Section title={t('clock.title')}>
-                        <ClockPanel clock={tracker.data.clock} />
-                      </Section>
+                      {registration ? (
+                        <Section title={t('clock.title')}>
+                          <ClockPanel clock={tracker.data.clock} />
+                        </Section>
+                      ) : null}
                       <Section title={t('autochecks.title')}>
                         <ChecksPanel
                           applicationId={d.application.id}
@@ -200,7 +215,7 @@ export default function TaskReviewPage() {
                           canRerun={Boolean(d.can_verify) && d.status === 'PENDING'}
                         />
                       </Section>
-                      {d.can_verify && d.application.state === 'UNDER_DSCC_VERIFICATION' ? (
+                      {canChangeGarage ? (
                         <Can perm="application.change_garage">
                           <Section title={t('garage.title')}>
                             <GarageChange applicationId={d.application.id} />
@@ -306,12 +321,9 @@ export default function TaskReviewPage() {
                 <ServiceRequestPanel rows={app.data.service_request.rows} />
               ) : null}
               <QuestionsPanel applicationId={app.data.id} />
-              <Documents
-                app={app.data}
-                canVerify={Boolean(d.can_verify) && d.status === 'PENDING'}
-              />
+              <Documents app={app.data} canVerify={canVerify} />
               <ApplicantChecks app={app.data} task={d} />
-              <RegistrationAreaPanel app={app.data} />
+              {registration ? <RegistrationAreaPanel app={app.data} /> : null}
               <ApplicationSections app={app.data} documents={<></>} requestShownAbove />
             </>
           )}
@@ -342,9 +354,11 @@ export default function TaskReviewPage() {
               <Section title={t('waiting.title')}>
                 <WaitingPanel tracker={tracker.data} />
               </Section>
-              <Section title={t('clock.title')}>
-                <ClockPanel clock={tracker.data.clock} />
-              </Section>
+              {registration ? (
+                <Section title={t('clock.title')}>
+                  <ClockPanel clock={tracker.data.clock} />
+                </Section>
+              ) : null}
               <Section title={t('autochecks.title')}>
                 <ChecksPanel
                   applicationId={d.application.id}
@@ -352,7 +366,7 @@ export default function TaskReviewPage() {
                   canRerun={Boolean(d.can_verify) && d.status === 'PENDING'}
                 />
               </Section>
-              {d.can_verify && d.application.state === 'UNDER_DSCC_VERIFICATION' ? (
+              {canChangeGarage ? (
                 <Can perm="application.change_garage">
                   <Section title={t('garage.title')}>
                     <GarageChange applicationId={d.application.id} />

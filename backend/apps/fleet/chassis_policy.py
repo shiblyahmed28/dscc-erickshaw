@@ -16,7 +16,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Any
+
+from django.utils import timezone
 
 from apps.core import audit, events, settings_services, settings_store
 from apps.core.enums import AuditAction
@@ -128,7 +131,9 @@ def banner() -> dict[str, Any] | None:
     return {"off": labels(off)} if off else None
 
 
-def announce_change(*, actor: Any, key: str, before: Any, after: Any) -> None:
+def announce_change(
+    *, actor: Any, key: str, before: Any, after: Any, starts: date | None = None
+) -> None:
     """A switch changed: tell the super admins and the chassis officers (after the commit)."""
     from django.db import transaction
 
@@ -139,10 +144,39 @@ def announce_change(*, actor: Any, key: str, before: Any, after: Any) -> None:
         "after": bool(after),
         "off": now.switched_off,
         "allow_unknown": now.allow_unknown,
+        **({"starts": starts.isoformat()} if starts else {}),
     }
     transaction.on_commit(
         lambda: events.emit("chassis.protection_changed", payload=payload, actor=actor)
     )
+
+
+def announce_started(today: date | None = None) -> list[str]:
+    """Nightly: a switch change that was given a later date starts today, so it is announced today
+    (a change made for the same day was announced when it was made). Announced once."""
+    from apps.core.models import EventLog
+
+    day = today or timezone.localdate()
+    told: list[str] = []
+    for key in sorted(WATCHED_KEYS):
+        now_row = settings_store.row(key, day)
+        if now_row is None or now_row.effective_from != day:
+            continue
+        if timezone.localdate(now_row.created_at) >= day:  # made today: already announced
+            continue
+        before = settings_store.get_value(key, day - timedelta(days=1))
+        if bool(before) == bool(now_row.value):
+            continue
+        mark = {"key": key, "starts": day.isoformat()}
+        if EventLog.objects.filter(
+            code="chassis.protection_changed", payload__contains=mark
+        ).exists():
+            continue
+        announce_change(
+            actor=now_row.updated_by, key=key, before=before, after=now_row.value, starts=day
+        )
+        told.append(key)
+    return told
 
 
 def turn_all_off(*, actor: Any, reason: str = "", request: Any = None) -> list[str]:
@@ -185,6 +219,7 @@ __all__ = [
     "Policy",
     "active",
     "announce_change",
+    "announce_started",
     "banner",
     "labels",
     "pinned",

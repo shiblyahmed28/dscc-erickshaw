@@ -80,6 +80,11 @@ describe('Counter payment search (X2.3)', () => {
       expect.stringMatching(/\/finance\/invoices\/\?.*search=01811223344/),
     )
     expect(mocks.apiFetch).toHaveBeenCalledWith(expect.stringMatching(/status=OPEN/))
+    // the open invoice still says who pays and for which request (by-hand walk of W17)
+    await userEvent.click(row)
+    const payer = await screen.findByTestId('counter-payer')
+    expect(payer).toHaveTextContent('সুমি আক্তার')
+    expect(payer).toHaveTextContent('APP-2026-000007')
   })
 
   it('sends a NID in a POST body, never in a URL', async () => {

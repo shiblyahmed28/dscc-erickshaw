@@ -24,7 +24,11 @@ interface Policy {
 function route({ saleCode = true, manual = false }: Policy) {
   mocks.apiFetch.mockImplementation((url: string) => {
     if (url === '/citizen/chassis-policy/')
-      return Promise.resolve({ sale_code_required: saleCode, manual_allowed: manual })
+      return Promise.resolve({
+        sale_code_required: saleCode,
+        manual_allowed: manual,
+        makers: ['বাংলা মোটরস'],
+      })
     if (url === '/citizen/chassis/')
       return Promise.resolve({ found: false, message_bn: 'নিরপেক্ষ বার্তা', message_en: 'x' })
     return Promise.resolve({ results: [], fields_editable: false, manual_allowed: manual })
@@ -70,6 +74,9 @@ describe('the chassis step with the protections switched (X16)', () => {
     await userEvent.click(await screen.findByRole('button', { name: m.open }))
     const form = within(screen.getByTestId('manual-chassis-form'))
     expect(form.getByLabelText(m.chassisNo)).toHaveValue('NEW12345') // carried over
+    // the makers the system knows are offered while typing; another name may be typed
+    const offered = (form.getByLabelText(m.maker) as HTMLInputElement).list
+    expect(Array.from(offered?.options ?? [], (o) => o.value)).toEqual(['বাংলা মোটরস'])
     await userEvent.type(form.getByLabelText(m.motorNo), 'MOT-1')
     await userEvent.type(form.getByLabelText(m.maker), 'Local Maker')
     await userEvent.type(form.getByLabelText(m.model), 'LM-1')

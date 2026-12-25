@@ -89,7 +89,7 @@ export default function RegistrationsPage() {
           {rows.map((r) => (
             <li
               key={r.id}
-              className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3"
+              className="relative hover:bg-soft flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3"
             >
               <span
                 className="rounded px-2 py-0.5 text-sm font-semibold text-white"
@@ -97,7 +97,12 @@ export default function RegistrationsPage() {
               >
                 {lang === 'bn' ? r.plate_no_bn : r.plate_no_en}
               </span>
-              <Link to={`/vehicles/${r.vehicle_id}`} className="font-semibold" dir="ltr">
+              {/* the link covers the whole card */}
+              <Link
+                to={`/vehicles/${r.vehicle_id}`}
+                className="font-semibold after:absolute after:inset-0 after:rounded-xl"
+                dir="ltr"
+              >
                 {r.registration_no}
               </Link>
               <StatusWordChip status={r.status_word} />

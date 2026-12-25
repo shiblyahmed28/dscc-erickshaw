@@ -68,3 +68,9 @@ it('takes the legal date for the decision once that clock runs', () => {
   expect(dueOn({ sla_due_on: '2027-02-04', legal_due_on: null })).toBe('2027-02-04')
   expect(dueOn({ sla_due_on: '2027-02-04', legal_due_on: '2027-03-01' })).toBe('2027-03-01')
 })
+
+it('names no date for the decision once it is made', () => {
+  const due = { sla_due_on: '2027-02-04', legal_due_on: null }
+  expect(dueOn({ ...due, state: 'UNDER_DSCC_VERIFICATION' })).toBe('2027-02-04')
+  expect(dueOn({ ...due, state: 'COLLECTED' })).toBeNull()
+})

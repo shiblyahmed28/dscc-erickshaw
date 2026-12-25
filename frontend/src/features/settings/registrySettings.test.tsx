@@ -102,12 +102,37 @@ describe('draft conversion', () => {
 })
 
 describe('RegistrySettings', () => {
+  it('names the setting in the language of the page in the change window', async () => {
+    mocks.apiFetch.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/core/settings/'
+          ? {
+              owners: ['POLICE'],
+              settings: [
+                entry({
+                  key: 'FITNESS_VALIDITY_MONTHS',
+                  type: 'int',
+                  value: 12,
+                  label_bn: 'ফিটনেসের মেয়াদ',
+                  label_en: 'Fitness validity',
+                }),
+              ],
+            }
+          : [],
+      ),
+    )
+    renderWithProviders(<RegistrySettings module="police_fitness" />)
+    await userEvent.click(await screen.findByRole('button', { name: /বদলান/ }))
+    const title = await screen.findByRole('heading', { name: /ফিটনেসের মেয়াদ/ })
+    expect(title).not.toHaveTextContent('Fitness validity')
+  })
+
   it('renders the settings of one module from the registry, grouped, with their values', async () => {
     route(['POLICE'])
     renderWithProviders(<RegistrySettings module="police_fitness" />)
     expect(await screen.findByText('ফিটনেস ও পুনঃপরিদর্শন')).toBeInTheDocument()
     expect(screen.getByText('কাজ ও বুকিং')).toBeInTheDocument()
-    expect(screen.getByTestId('value-FITNESS_VALIDITY_MONTHS')).toHaveTextContent('12')
+    expect(screen.getByTestId('value-FITNESS_VALIDITY_MONTHS')).toHaveTextContent('১২')
     expect(screen.getByTestId('value-NID_AUTO_CHECK')).toHaveTextContent('হ্যাঁ')
     expect(screen.getByTestId('value-BOOKING_MODE')).toHaveTextContent('স্লট অথবা নাগরিকের প্রস্তাব')
     expect(screen.queryByTestId('value-CITIZEN_PORT')).not.toBeInTheDocument()

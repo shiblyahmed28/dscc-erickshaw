@@ -30,12 +30,16 @@ class Filters:
     # are part of the filter's identity — the cache key and the echo of the filters.
     module: str = ""
     status: str = ""
+    # X16: part of a manufacturer's name (report 18: what the applicant typed, or the maker the
+    # chassis was added under)
+    maker: str = ""
 
     def key(self) -> str:
         z = ",".join(sorted(self.op_zones))
         w = ",".join(sorted(self.wards))
         return (
-            f"z={z}|w={w}|c={self.capacity}|m={self.module}|s={self.status}|{self.start}:{self.end}"
+            f"z={z}|w={w}|c={self.capacity}|m={self.module}|s={self.status}|mk={self.maker}"
+            f"|{self.start}:{self.end}"
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -48,6 +52,7 @@ class Filters:
             "to": self.end.isoformat(),
             "module": self.module,
             "status": self.status,
+            "maker": self.maker,
         }
 
     @property
@@ -133,6 +138,7 @@ def parse(params: Mapping[str, Any], today: date | None = None) -> Filters:
         end=hi,
         module=module,
         status=str(params.get("status") or "").strip(),
+        maker=str(params.get("maker") or "").strip()[:150],
     )
 
 

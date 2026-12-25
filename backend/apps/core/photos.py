@@ -46,6 +46,26 @@ class PhotoMissing(PhotoUnreadable):
     """The stored object could not be fetched at all (missing, or the store is down)."""
 
 
+class PhotoStoreDown(PhotoMissing):
+    """The file store does not answer: nothing is known about the picture itself."""
+
+
+STORE_DOWN = "PHOTO_STORE_UNAVAILABLE"
+
+
+def _fetch_error(exc: Exception) -> PhotoMissing:
+    """A missing object, or a store that does not answer (the officer must not be told to upload
+    a new photo then: trying again later is enough)."""
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    if isinstance(exc, ClientError):
+        status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+        down = isinstance(status, int) and status >= 500
+    else:
+        down = isinstance(exc, BotoCoreError | OSError)
+    return (PhotoStoreDown if down else PhotoMissing)(type(exc).__name__)
+
+
 @dataclass(frozen=True)
 class Normalised:
     data: bytes
@@ -237,16 +257,34 @@ def _drop(key: str) -> None:
 def is_decodable(file: File) -> bool | None:
     """True or False when the stored picture can or cannot be decoded (cached by content), None
     when it cannot be fetched (not judged). Read-only: a GET never rewrites a file."""
+    try:
+        return _decodes(file)
+    except PhotoMissing:
+        return None
+
+
+def printable(file: File) -> bool:
+    """Whether a document can print this picture. A store that does not answer is no reason to ask
+    for a new photo, so it counts as printable; a missing or damaged picture does not."""
+    try:
+        return _decodes(file)
+    except PhotoStoreDown:
+        return True
+    except PhotoMissing:
+        return False
+
+
+def _decodes(file: File) -> bool:
     if file.mime_type not in IMAGE_MIMES:
         return False
-    cache_key = f"photo-decodes:{file.sha256}:{file.object_key}"
+    cache_key = f"photo-decodes:{file.sha256}:{file.size_bytes}:{file.object_key}"
     known = cache.get(cache_key)
     if known is not None:
         return bool(known)
     try:
         data = storage.read_object(file.object_key, max_bytes=MAX_READ_BYTES)
-    except Exception:
-        return None
+    except Exception as exc:
+        raise _fetch_error(exc) from exc
     ok = len(data) <= MAX_READ_BYTES
     if ok:
         try:
@@ -264,7 +302,7 @@ def read_image(file: File, *, max_bytes: int | None = None) -> bytes:
     try:
         data = storage.read_object(file.object_key, max_bytes=limit)
     except Exception as exc:
-        raise PhotoMissing(type(exc).__name__) from exc
+        raise _fetch_error(exc) from exc
     if len(data) > limit:
         raise PhotoUnreadable("picture larger than the read limit")
     _decode_upright(data)  # raises when it does not decode
@@ -299,14 +337,17 @@ def embed_jpeg_uri(file: File, *, box_w: float, box_h: float, missing_ok: bool =
     """``data:`` URI of the picture cropped to the box (mm) it is printed in, or
     ``CARD_PHOTO_UNREADABLE`` when it cannot be read. ``missing_ok``: an object that cannot be
     fetched at all gives ``""`` (a document that prints its own "photo" placeholder box then);
-    a cut-off or undecodable picture is always an error."""
+    a cut-off or undecodable picture is always an error. A store that does not answer is
+    ``PHOTO_STORE_UNAVAILABLE`` (503): the photo may be fine, so nobody is asked for another."""
     import base64
 
     try:
         data = crop_to_box(read_image(file), box_w=box_w, box_h=box_h)
-    except PhotoMissing:
+    except PhotoMissing as exc:
         if missing_ok:
             return ""
+        if isinstance(exc, PhotoStoreDown):
+            raise BusinessRuleError.from_code(STORE_DOWN, status=503) from None
         raise BusinessRuleError.from_code("CARD_PHOTO_UNREADABLE") from None
     except PhotoUnreadable as exc:
         raise BusinessRuleError.from_code("CARD_PHOTO_UNREADABLE") from exc

@@ -8,6 +8,7 @@ import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
+import { todayInDhaka } from '@/shared/i18n/today'
 import {
   type NumberFormat,
   useNumberFormat,
@@ -189,7 +190,7 @@ function Form({ initial }: { initial: NumberFormat }) {
             type="date"
             hint={t('numberFormat.effectiveHint')}
             value={from}
-            min={new Date().toISOString().slice(0, 10)}
+            min={todayInDhaka()}
             onChange={(e) => setFrom(e.target.value)}
           />
           <Button

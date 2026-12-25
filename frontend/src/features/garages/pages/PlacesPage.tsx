@@ -10,7 +10,7 @@ import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
-import { formatNumber, pickLang, toBnDigits } from '@/shared/i18n/format'
+import { formatNumber, pickLang, toBnDigits, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { BaseMap } from '@/shared/map/BaseMap'
 import { boundsOf } from '@/shared/map/geo'
@@ -86,7 +86,7 @@ export function PlacesPage({ kind }: { kind: PlaceKind }) {
             className="size-3.5 rounded-full border border-line"
             style={{ backgroundColor: row.original.colour_hex }}
           />
-          {row.original.op_zone_code}
+          {formatZone(row.original.op_zone_code, lang)}
         </span>
       ),
     }),

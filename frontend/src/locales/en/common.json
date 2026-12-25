@@ -496,6 +496,7 @@
     "ward": "Ward",
     "module": "Module",
     "statusPlaceholder": "Type a status",
+    "maker": "Manufacturer",
     "loading": "Loading…",
     "moduleOptions": {
       "registration": "Registration",

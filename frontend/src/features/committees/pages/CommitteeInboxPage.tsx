@@ -52,11 +52,14 @@ export default function CommitteeInboxPage() {
       ) : (
         <ul className="m-0 grid list-none gap-2 p-0">
           {(q.data ?? []).map((r) => (
-            <li key={r.id} className="grid gap-1 rounded-xl border border-line bg-surface p-3">
+            <li
+              key={r.id}
+              className="relative hover:bg-soft grid gap-1 rounded-xl border border-line bg-surface p-3"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link
                   to={`/committee/rounds/${r.id}`}
-                  className="inline-block min-h-11 content-center font-semibold underline"
+                  className="inline-block min-h-11 content-center font-semibold underline after:absolute after:inset-0 after:rounded-xl"
                 >
                   {r.application.application_no} ·{' '}
                   {lang === 'bn'

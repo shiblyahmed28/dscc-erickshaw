@@ -309,3 +309,37 @@ def test_normalise_photos_dry_run_changes_nothing_apply_converts_once(store, cap
     snapshot = dict(store)
     call_command("normalise_photos", "--apply")  # idempotent
     assert "changed 0" in capsys.readouterr().out and store == snapshot
+
+
+def _store_down(monkeypatch):
+    from botocore.exceptions import EndpointConnectionError
+
+    def down(key, *, max_bytes):
+        raise EndpointConnectionError(endpoint_url="http://store")
+
+    monkeypatch.setattr(storage, "read_object", down)
+
+
+def test_a_store_that_does_not_answer_is_not_a_bad_photo(store, monkeypatch):
+    good = stored(store, encode(noisy(300, 400), "JPEG"), "image/jpeg")
+    lost = stored(store, b"", "image/jpeg", "core/2026/12/lost.jpg")
+    del store[lost.object_key]
+    assert photos.printable(lost) is False  # the object is gone: a new photo is needed
+    _store_down(monkeypatch)
+    with pytest.raises(BusinessRuleError) as e:
+        photos.embed_jpeg_uri(good, box_w=24, box_h=30)
+    assert e.value.code == "PHOTO_STORE_UNAVAILABLE" and e.value.status_code == 503
+    assert photos.printable(good) is True and photos.is_decodable(good) is None
+
+
+def test_normalise_photos_says_in_the_dry_run_which_pictures_are_damaged(store, capsys):
+    whole = encode(noisy(300, 400), "JPEG")
+    cut = stored(store, whole[: len(whole) // 2], "image/jpeg", "core/2026/12/cut.jpg")
+    own = stored(store, exif_rotated(800, 600), "image/jpeg", "core/2026/12/own.jpg")
+    person = _document(cut, "1985123499").person
+    person.photo_file = own  # the person's own photo is one the card may print as well
+    person.save(update_fields=["photo_file"])
+    call_command("normalise_photos", "--dry-run")
+    lines = capsys.readouterr().out.splitlines()
+    assert any(x.startswith("SKIP") and str(cut.pk) in x and "unreadable" in x for x in lines)
+    assert any(x.startswith("WOULD") and str(own.pk) in x for x in lines)

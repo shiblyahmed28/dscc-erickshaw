@@ -127,6 +127,11 @@ CELERY_BEAT_SCHEDULE = {
     # X8.2: the queued text messages whose time has come (the retries of the real gateway)
     "notify-dispatch-due-sms": {"task": "notify.dispatch_due_sms", "schedule": 60.0},
     "fleet-expire-licences": {"task": "fleet.expire_licences", "schedule": 3600.0},  # W4.1
+    # X16: a chassis switch whose new value starts today is announced to the officers
+    "fleet-announce-chassis-switches": {
+        "task": "fleet.announce_chassis_switches",
+        "schedule": crontab(hour=0, minute=10),
+    },
     "finance-poll-payments": {"task": "finance.poll_payments", "schedule": 300.0},  # P4.2
     # W6.1 inspection booking reminders
     "police-booking-reminders": {

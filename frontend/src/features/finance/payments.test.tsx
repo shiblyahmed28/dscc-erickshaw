@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -194,6 +194,20 @@ describe('Citizen Pay page', () => {
     )
   })
 
+  it('a bank slip that waits to be verified is not asked for again, also after a reload', async () => {
+    serve(BUTTONS)
+    const plain = mocks.apiFetch.getMockImplementation()
+    mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) =>
+      url === '/citizen/dues/'
+        ? Promise.resolve({ summary: {}, items: [{ ...invoice, slip_pending: true }] })
+        : plain?.(url, init),
+    )
+    page()
+    expect(await screen.findByText(finance.pay.bank.waiting)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /বিকাশ/ })).toBeNull()
+    expect(screen.queryByLabelText(finance.pay.bank.slipNo)).toBeNull()
+  })
+
   it('says so when no channel is available and still offers the bank slip', async () => {
     serve([])
     page()
@@ -229,6 +243,10 @@ describe('Payment return page', () => {
     show(status, status === 'SUCCESS' ? 'r1' : null)
     expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
     expect(screen.queryByText(finance.pay.receipt) !== null).toBe(status === 'SUCCESS')
+    // a form fee is only the first step: a paid one leads on to the list of what waits
+    const next = screen.queryByRole('link', { name: finance.pay.return.next })
+    if (status === 'SUCCESS') expect(next).toHaveAttribute('href', '/home')
+    else expect(next).toBeNull()
   })
 
   it('keeps telling the payer not to pay again while it is undecided', async () => {
@@ -262,6 +280,16 @@ describe('Payments list', () => {
     expect(screen.getByRole('button', { name: finance.payments.approve })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: finance.payments.reverse })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: finance.payments.raw })).toBeInTheDocument()
+
+    // a slip is marked paid only after the officer confirms the money arrived
+    await userEvent.click(screen.getByRole('button', { name: finance.payments.approve }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('PAY-B')
+    expect(mocks.apiFetch.mock.calls.some(([u]) => String(u).includes('verify'))).toBe(false)
+    await userEvent.click(within(dialog).getByRole('button', { name: finance.payments.approve }))
+    await waitFor(() =>
+      expect(mocks.apiFetch.mock.calls.some(([u]) => String(u).includes('verify'))).toBe(true),
+    )
   })
 
   it('hides the sensitive actions from a reader', async () => {

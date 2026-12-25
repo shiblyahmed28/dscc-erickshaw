@@ -134,6 +134,52 @@ it.each(['classic', 'poth', 'nothi'] as const)(
   },
 )
 
+it.each(['classic', 'poth', 'nothi'] as const)(
+  'names what must be renewed soon in %s, instead of "nothing is waiting"',
+  async (style) => {
+    route(NEXT('PAY_FEE', 'CITIZEN'))
+    const answer = mocks.apiFetch.getMockImplementation() as (url: string) => Promise<unknown>
+    const fitness = {
+      state: 'EXPIRING',
+      valid_until: '2027-01-08',
+      days_left: 13,
+      legal_to_operate: true,
+      renewal_application_id: null,
+    }
+    mocks.apiFetch.mockImplementation((url: string) => {
+      if (url.includes('/citizen/actions/')) return Promise.resolve([])
+      if (url.includes('/citizen/vehicles/'))
+        return Promise.resolve([
+          { id: 'v1', chassis_no: 'CH-1', registration: { fitness } },
+          {
+            id: 'v2',
+            chassis_no: 'CH-2',
+            registration: { fitness: { ...fitness, renewal_application_id: 'a9' } },
+          },
+        ])
+      if (url.includes('/citizen/licences/'))
+        return Promise.resolve([
+          {
+            id: 'l1',
+            licence_no: 'DL-1',
+            status: 'EXPIRED',
+            valid_until: '2026-12-01',
+            renewal: { can_start: true, application_id: null },
+          },
+        ])
+      return answer(url)
+    })
+    inStyle(style, <HomePage />)
+    const due = await screen.findAllByTestId('renewal-due')
+    expect(due).toHaveLength(2) // the one whose renewal runs already is not asked again
+    expect(due[0]).toHaveTextContent('CH-1')
+    expect(due[0]).toHaveTextContent('৮ জানুয়ারি ২০২৭ তারিখে শেষ হবে')
+    expect(due[1]).toHaveTextContent('শেষ হয়েছে')
+    expect(screen.queryByText(i18n.t('citizen:home.todoEmpty'))).toBeNull()
+    expect(screen.queryByText(i18n.t('citizen:poth.nothingNow'))).toBeNull()
+  },
+)
+
 describe.each([
   ['poth', 'now-card'],
   ['nothi', 'ticket'],

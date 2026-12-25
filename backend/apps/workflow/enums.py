@@ -163,12 +163,12 @@ STATE_INFO: dict[str, tuple[str, str, bool, str, str]] = {
     ),
     S.REGISTERED: (
         "নিবন্ধিত", "Registered", True,
-        "অনুমোদিত: নিবন্ধন ইস্যু হচ্ছে।", "Approved: the registration is being issued.",
+        "অনুমোদিত: নথি প্রস্তুত হচ্ছে।", "Approved: the documents are being prepared.",
     ),
     S.READY_FOR_COLLECTION: (
         "সংগ্রহের জন্য প্রস্তুত", "Ready for collection", True,
-        "পাঠানো কোড নিয়ে {city_short_bn} ডেস্ক থেকে প্লেট ও কাগজ সংগ্রহ করুন।",
-        "Collect the plate and the papers at the {city_short_en} desk with the code sent to you.",
+        "পাঠানো কোড নিয়ে {city_short_bn} ডেস্ক থেকে আপনার প্লেট বা কাগজ সংগ্রহ করুন।",
+        "Collect your plate or papers at the {city_short_en} desk with the code sent to you.",
     ),
     S.COLLECTED: ("সম্পন্ন", "Completed", True, "সম্পন্ন।", "Done."),
     S.CANCELLED: (

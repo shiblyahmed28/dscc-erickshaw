@@ -137,7 +137,10 @@ def test_a_number_that_is_a_free_master_chassis_is_told_to_be_picked(world):
     allow_unknown()
     a_chassis(world, "FREE-1001", "FREE-M1001")
     assert codes(save(world, typed(chassis_no="free 1001"))) == ["CHASSIS_EXISTS_PICK"]
-    assert codes(save(world, typed(motor_no="free-m1001"))) == ["CHASSIS_EXISTS_PICK"]
+    # the typed chassis number is not the one in the master: the message names the motor number
+    motor = save(world, typed(motor_no="free-m1001"))
+    assert codes(motor) == ["MOTOR_EXISTS_IN_MASTER"]
+    assert motor.errors[0]["field"] == "manual.motor_no"
 
 
 def test_a_number_the_master_holds_for_someone_else_is_refused_and_staff_see_why(world):
@@ -156,7 +159,10 @@ def test_a_number_of_an_existing_vehicle_is_refused_whatever_the_setting(world):
     other = make_row_vehicle()
     Vehicle.objects.filter(pk=other.pk).update(chassis_no="TAKEN9", motor_no="TAKENM9")
     assert codes(save(world, typed(chassis_no="taken-9"))) == ["CHASSIS_VEHICLE_EXISTS"]
-    assert codes(save(world, typed(motor_no="TAKEN-M9"))) == ["CHASSIS_VEHICLE_EXISTS"]
+    motor = save(world, typed(motor_no="TAKEN-M9"))
+    assert codes(motor) == ["CHASSIS_VEHICLE_EXISTS"]
+    assert motor.errors[0]["field"] == "manual.motor_no"
+    assert "motor" in motor.errors[0]["message_en"]
     assert not Vehicle.objects.filter(chassis_no="NEW1001").exists()
 
 
@@ -348,6 +354,10 @@ def test_with_the_duplicate_switch_off_the_duplicate_is_flagged_but_nothing_is_f
     assert app.vehicle is None and "DUPLICATE_MOTOR" in app.flags  # flagged, no second vehicle
     assert chassis.frozen_at is None
     assert Vehicle.objects.filter(motor_no="DUPM5001").count() == 1
+    from apps.core.models import EventLog
+
+    told = EventLog.objects.get(code="chassis.duplicate_found")  # the officers hear of it
+    assert told.payload == {"chassis": str(chassis.pk), "reason": "DUPLICATE_SERIAL"}
 
 
 def test_a_submit_reads_the_policy_once(world, monkeypatch):
@@ -372,3 +382,114 @@ def test_staff_read_the_exact_reason_a_typed_number_is_refused(world):
     held = a_chassis(world, "NOTYET-1", "NOTYET-M1")
     ChassisMaster.objects.filter(pk=held.pk).update(approval_status="REJECTED")
     assert codes(save(world, typed(chassis_no="NOTYET-1"))) == ["CHASSIS_NOT_APPROVED"]
+
+
+# ------------------------------------------------------------------ follow-ups of the review
+
+
+def test_a_typed_vehicle_used_again_keeps_the_flag(world):
+    allow_unknown()
+    vehicle = submit(world, typed()).vehicle
+    draft = world.draft()
+    draft.form_data = {}
+    again = steps.validate_vehicle(draft, {"mode": "existing", "vehicle_id": str(vehicle.pk)})
+    assert [w["flag"] for w in again.warnings] == [Flag.CHASSIS_NOT_IN_MASTER]
+    plain = submit(world, pick(a_chassis(world, "OK-1002", "OK-M1002"))).vehicle
+    assert not steps.validate_vehicle(
+        draft, {"mode": "existing", "vehicle_id": str(plain.pk)}
+    ).warnings
+
+
+def test_a_typed_number_is_written_down_once_not_on_every_read(world):
+    from apps.core.models import AuditLog
+
+    allow_unknown()
+    app = world.draft()
+    Application.objects.filter(pk=app.pk).update(channel=Channel.ONLINE)
+    app.refresh_from_db()
+    lookups = AuditLog.objects.filter(entity="fleet.chassis_lookup")
+
+    def store(**over):
+        nonlocal app
+        app = services.save_step(
+            actor=world.actor, application=app, step="vehicle", data=typed(**over)
+        )[0]
+
+    store()
+    assert lookups.count() == 1
+    services.validate_all(app)  # what every read of the draft does
+    store(body_colour="Red")
+    assert lookups.count() == 1
+    store(chassis_no="NEW-1009")
+    assert lookups.count() == 2
+
+
+def test_one_failing_record_does_not_stop_the_night(
+    world, person, django_capture_on_commit_callbacks, monkeypatch
+):
+    from apps.workflow import forms, tasks
+
+    allow_unknown()
+    ended = []
+    for n in ("1", "2"):
+        app, approver = walk(
+            world,
+            person,
+            django_capture_on_commit_callbacks,
+            typed(chassis_no=f"NIGHT-{n}", motor_no=f"NIGHT-M{n}"),
+            last=False,
+        )
+        ended.append(
+            approvals.reject(
+                actor=approver,
+                task=open_task(app, "cro"),
+                reason_bn="চেসিস নম্বর প্রমাণ করা যায়নি",
+                reason_en="The chassis number could not be proven",
+            )
+        )
+    real = letters.appeal_deadline
+
+    def deadline(app):
+        if app.pk == ended[0].pk:
+            raise RuntimeError("a damaged record")
+        return real(app)
+
+    monkeypatch.setattr(letters, "appeal_deadline", deadline)
+    late = real(ended[1]) + timedelta(days=1)
+    assert typed_vehicles.void_after_appeal_window(late) == 1
+
+    def broken():
+        raise RuntimeError("no luck")
+
+    monkeypatch.setattr(typed_vehicles, "void_after_appeal_window", broken)
+    monkeypatch.setattr(forms, "expire_forms", lambda: 7)
+    assert tasks.expire_forms() == 7  # the forms still expire that night
+
+
+def test_a_number_the_master_took_after_the_step_was_saved_is_refused_at_submit(world):
+    allow_unknown()
+    draft = world.draft()
+    draft.channel = Channel.COUNTER
+    data = typed(chassis_no="RACE-1", motor_no="RACE-M1")
+    a_chassis(world, "RACE-1", "RACE-M1")  # a manufacturer entered it in the meantime
+    with pytest.raises(BusinessRuleError) as e:
+        services._create_manual_vehicle(
+            actor=world.actor,
+            app=draft,
+            owner=None,
+            zone=None,
+            vehicle_data={"vehicle": data["manual"]},
+            request=None,
+        )
+    assert e.value.code == "CHASSIS_DUPLICATE"
+    draft.channel = Channel.ONLINE
+    with pytest.raises(BusinessRuleError) as e:
+        services._create_manual_vehicle(
+            actor=world.actor,
+            app=draft,
+            owner=None,
+            zone=None,
+            vehicle_data={"vehicle": data["manual"]},
+            request=None,
+        )
+    assert e.value.code == "CITIZEN_NEUTRAL_REFUSAL"

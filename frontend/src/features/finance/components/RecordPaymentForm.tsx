@@ -5,6 +5,7 @@ import { TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
 import { FileUpload } from '@/shared/files/FileUpload'
 import { Button } from '@/shared/components/ui/button'
+import { todayInDhaka } from '@/shared/i18n/today'
 import { usePayees, useMockPay } from '../api/financeApi'
 import { type StaffPayment, useCounterBank, useCounterCash, usePayOrder } from '../api/paymentApi'
 
@@ -35,13 +36,13 @@ export function RecordPaymentForm({
     bank_name: '',
     bank_branch: '',
     slip_no: '',
-    slip_date: new Date().toISOString().slice(0, 10),
+    slip_date: todayInDhaka(),
   })
   const [order, setOrder] = useState({
     order_no: '',
     bank_name: '',
     bank_branch: '',
-    order_date: new Date().toISOString().slice(0, 10),
+    order_date: todayInDhaka(),
   })
   const [scan, setScan] = useState<string | null>(null)
   const cash = useCounterCash()

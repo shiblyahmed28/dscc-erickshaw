@@ -9,6 +9,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
+import { useWorkflowProgress } from '@/features/approvals/api/approvalApi'
 import { FeePanel } from '@/features/finance/components/FeePanel'
 import { FileUpload } from '@/shared/files/FileUpload'
 import { formatDateTime, formatNumber } from '@/shared/i18n/format'
@@ -269,6 +270,12 @@ function InspectionForm({ data }: { data: Inspection }) {
           >
             {t('inspection.complete')}
           </Button>
+          {/* the same words as at the top of this long page: the button cannot be undone */}
+          {preview.result === 'FAIL' ? (
+            <span className="self-center" data-testid="finish-result">
+              <StatusChip variant="critical">{t('preview.FAIL')}</StatusChip>
+            </span>
+          ) : null}
           {partsUnanswered ? (
             <span className="self-center text-sm text-muted">{t('parts.needed')}</span>
           ) : null}
@@ -296,11 +303,43 @@ function InspectionForm({ data }: { data: Inspection }) {
   )
 }
 
+/** A passed inspection still waits for a decision on its application (the inspector's own step,
+ * then the countersign): name the open step and link to its task. */
+function NextApproval({ applicationId }: { applicationId: string }) {
+  const { t } = useTranslation('fitness')
+  const lang = useLang()
+  const steps = useWorkflowProgress(applicationId).data?.steps ?? []
+  const step = steps.find((s) => s.tasks.some((task) => task.status === 'PENDING'))
+  const task = step?.tasks.find((x) => x.status === 'PENDING')
+  if (!step || !task) return null
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warn bg-warn/10 p-3 text-sm">
+      <span>{t('inspection.nextStep', { step: lang === 'bn' ? step.name_bn : step.name_en })}</span>
+      <Button asChild className="min-h-11">
+        <Link to={`/approvals/${task.id}`}>{t('inspection.openTask')}</Link>
+      </Button>
+    </div>
+  )
+}
+
 function Completed({ data, onReinspect }: { data: Inspection; onReinspect: () => void }) {
   const { t } = useTranslation('fitness')
   const lang = useLang()
   const apiError = useApiError()
   const cert = data.certificate
+  // the stored summary is English: in Bangla the same list is written from the answers
+  const defects =
+    lang === 'bn'
+      ? [
+          ...data.items.filter((i) => i.passed === false).map((i) => i.name_bn),
+          ...(data.serial_checks ?? [])
+            .filter((p) => p.matches === false)
+            .map((p) => `${p.label_bn} ${t('parts.differs')}`),
+          ...(data.chip_check?.result?.outcome === 'FAIL'
+            ? [`${t('chip.title')}: ${t('result.FAIL')}`]
+            : []),
+        ].join(', ')
+      : ''
   return (
     <section className="grid gap-3 rounded-xl border border-line bg-surface p-4">
       <h3 className="m-0 text-sm font-semibold">{t('inspection.outcome')}</h3>
@@ -311,6 +350,7 @@ function Completed({ data, onReinspect }: { data: Inspection; onReinspect: () =>
         countersigner={cert?.countersigned_by_name ?? null}
         countersignerDesignation={cert?.countersigned_by_designation ?? null}
         countersignedAt={cert?.countersigned_at ?? null}
+        noCountersign={!cert && data.result === 'FAIL'}
       />
       {cert ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -327,9 +367,12 @@ function Completed({ data, onReinspect }: { data: Inspection; onReinspect: () =>
           </Button>
         </div>
       ) : null}
+      {cert?.status === 'PENDING_COUNTERSIGN' && data.application_id ? (
+        <NextApproval applicationId={data.application_id} />
+      ) : null}
       {data.has_defect_notice ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm">{data.defects_summary}</span>
+          <span className="text-sm">{defects || data.defects_summary}</span>
           <Button
             variant="outline"
             className="min-h-11"

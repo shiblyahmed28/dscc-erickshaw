@@ -721,6 +721,12 @@ def report_chassis_not_in_system(user: Any, f: Filters) -> dict[str, Any]:
     )
     if f.status:
         qs = qs.filter(state=f.status)
+    if f.maker:
+        qs = qs.filter(
+            Q(vehicle__manufacturer_name_text__icontains=f.maker)
+            | Q(vehicle__chassis_master__manufacturer__name_bn__icontains=f.maker)
+            | Q(vehicle__chassis_master__manufacturer__name_en__icontains=f.maker)
+        )
     out = []
     for application in qs:
         vehicle = application.vehicle
@@ -1513,7 +1519,7 @@ REPORTS = (
             "what they typed and the approver's decision."
         ),
         permissions=("report.operations", "page.applications"),
-        filters=COMMON_FILTERS,
+        filters=(*COMMON_FILTERS, "maker"),
         builder=report_chassis_not_in_system,
         status_options=APPLICATION_STATES,
         columns=(

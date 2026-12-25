@@ -15,6 +15,7 @@ from .enums import (
     LICENCE_DRAFT_STATES,
     LIMIT_COUNTED_TYPES,
     LIMIT_COUNTING_STATES,
+    TERMINAL_STATES,
     ApplicationState,
     ApplicationType,
     DocStatus,
@@ -205,9 +206,36 @@ def documents_for_profile(*, vehicle: Any = None, person: Any = None) -> list[di
     return out
 
 
+def open_transfer(vehicle_id: Any) -> Application | None:
+    """The ownership transfer of this vehicle that is not decided yet."""
+    return (
+        Application.objects.filter(
+            vehicle_id=vehicle_id, type=ApplicationType.TRANSFER, submitted_at__isnull=False
+        )
+        .exclude(state__in=TERMINAL_STATES)
+        .order_by("-created_at")
+        .first()
+    )
+
+
 def photo_for_profile(person: Any) -> tuple[str, str] | None:
-    """The photo printed on the card: the PHOTO document of the latest issued application of this
-    owner (changes only through a later owner-information change, R6.1)."""
+    """The photo the owner's card shows (X17): the first printable candidate of the owner's newest
+    live registration, so the profile and the card never show two different faces. Without a live
+    registration: the PHOTO document of the latest issued application of this owner."""
+    from apps.core import photos
+    from apps.core.models import File
+    from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
+    from apps.fleet.models import Registration
+
+    reg = (
+        Registration.objects.filter(owner_person=person, status__in=LIVE_REGISTRATION_STATUSES)
+        .order_by("-created_at")
+        .first()
+    )
+    for file_id, source in card_photo_candidates(reg, person) if reg is not None else ():
+        file = File.objects.filter(pk=file_id).first()
+        if file is not None and photos.printable(file):
+            return file_id, "PERSON" if source.startswith("PERSON") else "APPLICATION"
     doc = (
         ApplicationDocument.objects.filter(
             application__applicant_person=person,

@@ -156,10 +156,10 @@ export default function ManufacturerModelsPage() {
         ) : (
           <ul className="m-0 grid list-none gap-2 p-0">
             {applications.map((a) => (
-              <li key={a.id} className={box}>
+              <li key={a.id} className={`${box} relative hover:bg-soft`}>
                 <Link
                   to={`/manufacturer/applications/${a.id}`}
-                  className="inline-block min-h-11 content-center underline"
+                  className="inline-block min-h-11 content-center underline after:absolute after:inset-0 after:rounded-xl"
                 >
                   {a.model_change
                     ? t(`apply.kind.${a.model_change}`, { defaultValue: a.model_change })

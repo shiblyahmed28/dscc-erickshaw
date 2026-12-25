@@ -259,7 +259,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "নিবন্ধন সম্পন্ন: {{ plate_no }}",
                 "Registration issued: {{ plate_no }}",
-                "প্রিয় {{ recipient_name }},\n\nআপনার ই-রিক্সার নিবন্ধন সম্পন্ন হয়েছে।\nনিবন্ধন নম্বর: {{ registration_no }}\nনম্বর প্লেট: {{ plate_no }}\nমেয়াদ: {{ valid_until }}\n\nব্লু-বুক ও প্লেট পোর্টাল থেকে ডাউনলোড করতে পারবেন।",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ই-রিকশার নিবন্ধন সম্পন্ন হয়েছে।\nনিবন্ধন নম্বর: {{ registration_no }}\nনম্বর প্লেট: {{ plate_no }}\nমেয়াদ: {{ valid_until }}\n\nব্লু-বুক ও প্লেট পোর্টাল থেকে ডাউনলোড করতে পারবেন।",
                 "Dear {{ recipient_name }},\n\nYour e-rickshaw is registered.\nRegistration no.: {{ registration_no }}\nPlate: {{ plate_no }}\nValid until: {{ valid_until }}\n\nYou can download the Blue Book and the plate from the portal.",
             ),
             "IN_APP": Text(
@@ -493,8 +493,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "ফিটনেস পরিদর্শনে ত্রুটি পাওয়া গেছে",
                 "Defects found at the fitness inspection",
-                "প্রিয় {{ recipient_name }},\n\nআপনার ই-রিক্সার ফিটনেস পরিদর্শনে ({{ inspection_no }}) ত্রুটি পাওয়া গেছে। ত্রুটি নোটিশ পোর্টালে আছে; মেরামতের পর পুনঃপরিদর্শনের জন্য জানান।",
-                "Dear {{ recipient_name }},\n\nDefects were found at the fitness inspection ({{ inspection_no }}) of your e-rickshaw. The defect notice is in the portal; ask for a re-inspection after the repair.",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ই-রিকশার ফিটনেস পরিদর্শনে ({{ inspection_no }}) ত্রুটি পাওয়া গেছে। ত্রুটি নোটিশ ও পরবর্তী ধাপ পোর্টালে আছে; আগে ত্রুটি মেরামত করুন।",
+                "Dear {{ recipient_name }},\n\nDefects were found at the fitness inspection ({{ inspection_no }}) of your e-rickshaw. The defect notice and the next step are in the portal; repair the defects first.",
             ),
             "IN_APP": Text(
                 "ফিটনেস পরিদর্শনে ত্রুটি",
@@ -521,7 +521,7 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "মালিকানা হস্তান্তর সম্পন্ন: {{ plate_no }}",
                 "Ownership transferred: {{ plate_no }}",
-                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} নম্বর প্লেটের ই-রিক্সার মালিকানা হস্তান্তর সম্পন্ন হয়েছে। নিবন্ধন নম্বর: {{ registration_no }}।",
+                "প্রিয় {{ recipient_name }},\n\n{{ plate_no }} নম্বর প্লেটের ই-রিকশার মালিকানা হস্তান্তর সম্পন্ন হয়েছে। নিবন্ধন নম্বর: {{ registration_no }}।",
                 "Dear {{ recipient_name }},\n\nThe ownership of the e-rickshaw with plate {{ plate_no }} has been transferred. Registration no.: {{ registration_no }}.",
             ),
             "IN_APP": Text(
@@ -788,6 +788,27 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
                 "Chassis frozen: {{ chassis_no }}",
                 "{{ manufacturer }} · {{ reason }}",
                 "{{ manufacturer }} · {{ reason }}",
+            ),
+        },
+    ),
+    # ---- X16: a duplicate number while the "freeze on a duplicate" protection is off
+    "chassis.duplicate_found": (
+        [
+            ("PERMISSION:chassis.unfreeze", ["EMAIL", "IN_APP"]),
+            ("PERMISSION:page.police_dashboard", ["EMAIL", "IN_APP"]),
+        ],
+        {
+            "EMAIL": Text(
+                "সদৃশ চেসিস নম্বর: {{ chassis_no }}",
+                "Duplicate chassis number: {{ chassis_no }}",
+                "প্রিয় {{ recipient_name }},\n\n{{ manufacturer }}-এর চেসিস {{ chassis_no }}: {{ reason }}। সুরক্ষাটি বন্ধ থাকায় চেসিসটি স্থগিত হয়নি। যাচাই করে ব্যবস্থা নিন।",
+                "Dear {{ recipient_name }},\n\nChassis {{ chassis_no }} of {{ manufacturer }}: {{ reason }}. It was not frozen, because that protection is switched off. Please check it.",
+            ),
+            "IN_APP": Text(
+                "সদৃশ চেসিস নম্বর: {{ chassis_no }}",
+                "Duplicate chassis number: {{ chassis_no }}",
+                "{{ manufacturer }} · {{ reason }} · স্থগিত হয়নি",
+                "{{ manufacturer }} · {{ reason }} · not frozen",
             ),
         },
     ),

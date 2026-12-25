@@ -17,7 +17,7 @@ import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
-import { formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatNumber, pickLang, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { cn } from '@/shared/utils/cn'
 import { ageDays } from './lib'
@@ -298,7 +298,7 @@ function TaskItem({ task, on, onPick }: { task: ApprovalTask; on: boolean; onPic
                 className="size-2.5 rounded-full border border-line"
                 style={{ backgroundColor: task.application.colour_hex ?? 'transparent' }}
               />
-              {task.application.op_zone_code}
+              {formatZone(task.application.op_zone_code, lang)}
             </span>
           ) : null}
           <span className="rounded-[2px] bg-soft px-1.5">

@@ -1,9 +1,11 @@
 """When the vehicle of a typed chassis is given up (decided 2026-12-24): at once on withdrawal or
 cancellation; after a rejection only once no appeal can bring the application back."""
 
+import logging
 from datetime import date
 from typing import Any
 
+from django.db import transaction
 from django.utils import timezone
 
 from apps.fleet import services as fleet_services
@@ -12,6 +14,8 @@ from . import letters
 from .enums import ISSUING_TYPES, TERMINAL_STATES, AppealDecision
 from .enums import ApplicationState as S
 from .models import Appeal, Application
+
+logger = logging.getLogger(__name__)
 
 
 def void(app: Application, actor: Any = None) -> bool:
@@ -41,12 +45,18 @@ def void_after_appeal_window(today: date | None = None) -> int:
         vehicle__status="DRAFT",
     )
     done = 0
-    for app in rows.iterator():
-        appeal = Appeal.objects.filter(application=app).first()
-        if appeal is not None:
-            final = appeal.decision == AppealDecision.UPHELD
-        else:
-            final = today > letters.appeal_deadline(app)
-        if final and void(app):
-            done += 1
+    for app in rows:
+        try:
+            with transaction.atomic():
+                if _is_final(app, today) and void(app):
+                    done += 1
+        except Exception:  # one record never stops the others of the night
+            logger.exception("typed vehicle of application %s not given up", app.pk)
     return done
+
+
+def _is_final(app: Application, today: date) -> bool:
+    appeal = Appeal.objects.filter(application=app).first()
+    if appeal is not None:
+        return appeal.decision == AppealDecision.UPHELD
+    return today > letters.appeal_deadline(app)

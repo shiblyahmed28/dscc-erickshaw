@@ -57,7 +57,7 @@
     "placeholder": "Plate, area or ward",
     "go": "Search",
     "notFound": "No such plate in your scope.",
-    "noGarage": "This vehicle has no garage (zone {{zone}}).",
+    "noGarage": "This vehicle has no garage ({{zone}}).",
     "error": "The search failed. Try again.",
     "areaFound": "{{name}} (ward {{ward}})",
     "areaNoPosition": "{{name}} is in ward {{ward}} but has no position on the map yet."

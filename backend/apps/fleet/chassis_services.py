@@ -43,7 +43,7 @@ from .models import (
     Vehicle,
     VehicleBattery,
 )
-from .services import FIELD_LABELS, _serial, normalise_serial
+from .services import FIELD_LABELS, _serial, lock_serials, normalise_serial
 
 CHASSIS_FIELDS = (
     "model",
@@ -196,6 +196,7 @@ def create_chassis(
     from apps.tags import chips  # X13.2: lazy, the tags app sits above fleet
 
     with transaction.atomic():
+        lock_serials(chassis_norm, motor_norm)
         check_numbers_free(chassis_no=chassis_norm, motor_no=motor_norm, vehicle=for_vehicle)
         if for_vehicle is None:  # every way a chassis enters the master (form, files, DSCC entry)
             chips.assert_number_not_reserved(maker=maker, chassis_no=chassis_norm)
@@ -292,6 +293,7 @@ def update_chassis(
             fields["seat_capacity"] = _seats(fields["seat_capacity"])
         for name, value in fields.items():
             setattr(locked, name, value)
+        lock_serials(locked.chassis_no, locked.motor_no)
         check_numbers_free(
             chassis_no=locked.chassis_no, motor_no=locked.motor_no, exclude=locked.pk
         )

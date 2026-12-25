@@ -146,7 +146,7 @@ function EditDialog({ entry, onClose }: { entry: SettingEntry; onClose: () => vo
   const actions = useSettingActions(entry.key)
   const [draft, setDraft] = useState(toDraft(entry))
   const value = fromDraft(entry, draft)
-  const label = entry.label_en
+  const label = useLang() === 'bn' ? entry.label_bn : entry.label_en
   return (
     <ChangeVersionDialog
       open
@@ -202,9 +202,11 @@ export function RegistrySettings({ module }: { module: ModuleCode }) {
                 >
                   <div className="grid gap-0.5">
                     <span className="font-medium">{lang === 'bn' ? e.label_bn : e.label_en}</span>
-                    <span className="text-[12.5px] text-muted">
-                      {(lang === 'bn' ? e.help_bn : e.help_en) || e.key}
-                    </span>
+                    {(lang === 'bn' ? e.help_bn : e.help_en) ? (
+                      <span className="text-[12.5px] text-muted">
+                        {lang === 'bn' ? e.help_bn : e.help_en}
+                      </span>
+                    ) : null}
                     <span className="flex flex-wrap items-center gap-2 text-sm">
                       <strong data-testid={`value-${e.key}`}>{show(e, e.value)}</strong>
                       {e.next ? (

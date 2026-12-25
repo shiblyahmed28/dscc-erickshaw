@@ -736,7 +736,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-798 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+815 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -780,6 +780,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/citizen/dues/` | GET | IsCitizenUser |
 | `/api/v1/citizen/files/` | POST | IsCitizenUser |
 | `/api/v1/citizen/garages/approved/` | GET | IsCitizenUser |
+| `/api/v1/citizen/home/` | GET | IsCitizenUser |
 | `/api/v1/citizen/invoices/` | GET | IsCitizenUser |
 | `/api/v1/citizen/invoices/{pk}/bank-deposit/` | POST | IsCitizenUser |
 | `/api/v1/citizen/invoices/{pk}/mock-pay/` | POST | IsCitizenUser |
@@ -799,7 +800,21 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/citizen/me/` | GET | IsCitizenUser |
 | `/api/v1/citizen/me/profile/` | PUT | IsCitizenUser |
 | `/api/v1/citizen/me/profile/` | PATCH | IsCitizenUser |
+| `/api/v1/citizen/mine/` | GET | IsCitizenUser |
+| `/api/v1/citizen/mine/licences/{pk}/pdf/` | GET | IsCitizenUser |
+| `/api/v1/citizen/mine/vehicles/{pk}/{kind}/` | GET | IsCitizenUser |
 | `/api/v1/citizen/models/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-applications/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-applications/{pk}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-applications/{pk}/booking/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-applications/{pk}/form/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-files/{pk}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-licence-forms/{pk}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-payments/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-payments/bills/{pk}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-payments/bills/{pk}/pdf/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-payments/{payment_no}/` | GET | IsCitizenUser |
+| `/api/v1/citizen/my-payments/{payment_no}/receipt/` | GET | IsCitizenUser |
 | `/api/v1/citizen/notifications/` | GET | IsCitizenUser |
 | `/api/v1/citizen/notifications/{pk}/read/` | POST | IsCitizenUser |
 | `/api/v1/citizen/pay/channels/` | GET | IsCitizenUser |
@@ -1479,8 +1494,10 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 | Path | Method | Access |
 | --- | --- | --- |
+| `/api/v1/public/app/paid/` | GET | public |
 | `/api/v1/public/appearance.css` | GET | public |
 | `/api/v1/public/application-status/` | POST | public |
+| `/api/v1/public/citizen/code/` | GET | public |
 | `/api/v1/public/citizen/code/` | POST | public |
 | `/api/v1/public/citizen/password-reset/` | POST | public |
 | `/api/v1/public/citizen/set-password/` | POST | public |

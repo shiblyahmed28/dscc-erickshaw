@@ -20,13 +20,23 @@ from apps.fleet import documents
 from apps.fleet.models import DocumentHandover
 from apps.fleet.tests.factories import make_ward, make_zone
 from apps.iam.models import Otp
-from apps.workflow import approvals, form1, handover, issuance, plate_print, simulation
+from apps.workflow import (
+    approvals,
+    effects,
+    form1,
+    handover,
+    issuance,
+    plate_print,
+    requests,
+    simulation,
+)
 from apps.workflow.enums import ApplicationState as S
 from apps.workflow.models import Application
 from apps.workflow.tests.test_engine import (  # noqa: F401  (fixtures and helpers)
     masters,
     open_task,
     person,
+    verify_docs,
     world,
 )
 from apps.workflow.tests.test_issuance import approved, object_store  # noqa: F401
@@ -433,3 +443,87 @@ def test_a_collection_of_all_three_is_complete_and_cannot_start_again(
     with pytest.raises(BusinessRuleError) as done:
         handover.start(actor=desk, registration=reg, channel="EMAIL")
     assert done.value.code == "HANDOVER_DONE"
+
+
+# ------------------------------------------------------------------ duplicates (W17 walk, B-073)
+
+
+def later_code_allowed() -> None:
+    Otp.objects.filter(purpose="HANDOVER").update(
+        created_at=timezone.now() - timezone.timedelta(minutes=5)
+    )
+
+
+def approved_request(kind, reg, world, person, callbacks) -> Application:
+    app = requests.create_request(
+        actor=world.actor,
+        type=kind,
+        registration=reg,
+        data={"reason": "LOST", "gd_number": "GD-1"},
+    )
+    verify_docs(app)
+    with callbacks(execute=True):
+        approvals.approve(actor=person("officer"), task=open_task(app, "officer"))
+    effects.apply_effect(application_id=app.pk)
+    app.refresh_from_db()
+    assert app.state == S.READY_FOR_COLLECTION
+    return app
+
+
+def test_a_duplicate_blue_book_is_handed_over_after_the_papers_of_the_registration(
+    issued, world, person, django_capture_on_commit_callbacks
+):
+    """Before, no desk could hand a duplicate over: it stayed "ready for collection" for ever."""
+    reg, desk = issued, person("collection_desk")
+    copy = approved_request(
+        "DUPLICATE_BLUE_BOOK", reg, world, person, django_capture_on_commit_callbacks
+    )
+    # the registration itself was not collected yet: that comes first
+    assert handover.status(reg)["application_id"] == str(reg.application_id)
+    first = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    handover.verify(actor=desk, handover=first, code=last_code(), items=["BLUE_BOOK"])
+    copy.refresh_from_db()
+    assert copy.state == S.READY_FOR_COLLECTION
+
+    status = handover.status(reg)
+    assert status["application_no"] == copy.application_no and status["can_start"]
+    assert status["items_available"] == ["BLUE_BOOK"]
+    later_code_allowed()
+    second = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    with pytest.raises(BusinessRuleError) as other:
+        handover.verify(actor=desk, handover=second, code=last_code(), items=["CARD"])
+    assert other.value.code == "HANDOVER_ITEMS_INVALID"
+    done = handover.verify(actor=desk, handover=second, code=last_code(), items=["BLUE_BOOK"])
+    assert done.application_id == copy.pk
+    copy.refresh_from_db()
+    assert copy.state == S.COLLECTED
+    assert not handover.status(reg)["can_start"]
+
+
+def test_a_duplicate_plate_waits_for_the_plate_printed_after_its_approval(
+    issued, world, person, signatory_set, object_store, django_capture_on_commit_callbacks
+):
+    reg, desk = issued, person("collection_desk")
+    plate_print.print_plate(actor=world.actor, registration=reg)
+    first = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    handover.verify(actor=desk, handover=first, code=last_code(), items=["PLATE", "BLUE_BOOK"])
+    copy = approved_request(
+        "DUPLICATE_PLATE", reg, world, person, django_capture_on_commit_callbacks
+    )
+    status = handover.status(reg)
+    assert status["application_id"] == str(copy.pk) and not status["can_start"]
+    assert status["collection"]["missing"] == ["PLATE"]  # the lost plate does not count
+    later_code_allowed()
+    with pytest.raises(BusinessRuleError) as early:
+        handover.start(actor=desk, registration=reg, channel="EMAIL")
+    assert early.value.code == "HANDOVER_NOT_READY"
+
+    old = reg.document_prints.get(doc_type="PLATE")
+    old.pk = None  # the new plate comes off the printer
+    old.invoice = None
+    old.printed_at = timezone.now()
+    old.save(force_insert=True)
+    second = handover.start(actor=desk, registration=reg, channel="EMAIL")
+    handover.verify(actor=desk, handover=second, code=last_code(), items=["PLATE"])
+    copy.refresh_from_db()
+    assert copy.state == S.COLLECTED

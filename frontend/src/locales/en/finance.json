@@ -179,15 +179,16 @@
     },
     "bank": {
       "title": "Pay by bank deposit",
-      "hint": "Deposit the exact amount at the bank, then enter the slip details. {{cityShort}} verifies the slip before your invoice is marked paid.",
+      "hint": "Deposit the exact amount at the bank, then enter the slip details. The slip is verified before your invoice is marked paid. Payee: {{payee}}.",
       "bank": "Bank name",
       "branch": "Branch",
       "slipNo": "Slip number",
       "date": "Deposit date",
       "submit": "Submit the slip",
-      "sent": "Slip received. We will verify it with the bank."
+      "waiting": "Slip received; it is being verified with the bank. Do not pay again."
     },
     "return": {
+      "next": "See what to do next",
       "unknown": "No payment to show.",
       "waiting": "Waiting for the provider to confirm. This page updates by itself.",
       "SUCCESS": {
@@ -248,6 +249,8 @@
     "reverse": "Reverse payment",
     "reverseTitle": "Reverse payment {{no}}?",
     "reverseHelp": "The invoice becomes unpaid again and its Mushak-6.3 is cancelled. A reason is required.",
+    "approveTitle": "Mark {{no}} as paid?",
+    "approveHelp": "Confirm only after you have seen {{amount}} in the bank account.",
     "rejectTitle": "Reject the slip of {{no}}?",
     "rejectHelp": "The invoice stays unpaid. Say why the slip was rejected.",
     "reversed": "Payment reversed",

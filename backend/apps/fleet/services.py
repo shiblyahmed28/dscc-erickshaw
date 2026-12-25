@@ -117,6 +117,17 @@ def _serial(raw: str, field: str) -> tuple[str, str]:
     return norm, ("" if raw.strip() == norm else raw.strip()[:60])
 
 
+def lock_serials(*numbers: str) -> None:
+    """Hold these normalised chassis and motor numbers to the end of the transaction. A typed
+    vehicle and a manufacturer's entry live in two tables, so no unique index stands between them:
+    whoever comes second waits here and then sees the other's row (X16)."""
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        for number in sorted({n for n in numbers if n}):
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [f"serial:{number}"])
+
+
 def find_duplicates(
     *, chassis_no: str = "", motor_no: str = "", exclude: Any = None
 ) -> list[tuple[str, Vehicle]]:
@@ -453,6 +464,7 @@ def create_vehicle(
         fields["manufacturer_name_text"] = model.manufacturer.name_en
 
     with transaction.atomic():
+        lock_serials(chassis, motor)
         for field, vehicle in find_duplicates(chassis_no=chassis, motor_no=motor):
             raise _duplicate_error(field, vehicle)
         person_services.ensure_owner_profile(actor=actor, person=owner, request=request)

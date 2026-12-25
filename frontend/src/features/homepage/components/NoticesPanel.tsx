@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
 import { useLang } from '@/shared/i18n/useLang'
 import { Button } from '@/shared/components/ui/button'
+import { todayInDhaka } from '@/shared/i18n/today'
 import {
   useCreateNotice,
   useDeleteNotice,
@@ -14,7 +15,7 @@ import type { HomeNotice, Overview } from '../types'
 import { BiField, Check, SelectField, TextField } from './fields'
 
 const blank = (): NoticeInput => ({
-  on_date: new Date().toISOString().slice(0, 10),
+  on_date: todayInDhaka(),
   title_bn: '',
   title_en: '',
   media_id: null,

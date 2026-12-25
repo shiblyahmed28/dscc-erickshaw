@@ -3,7 +3,7 @@
 Rewritten 2026-12-24. Everything finished, with its notes, gaps, bugs and manual-test steps, is in [`docs/archive/TODO-until-2026-12-24.md`](docs/archive/TODO-until-2026-12-24.md) (older still: [`TODO-before-X.md`](docs/archive/TODO-before-X.md)).
 Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
-**Current sub-phase:** **X11** final review, in progress: what is left, in order, is in `STATUS.md` "In progress".
+**Current work (2026-12-26, the human: "do everything"):** everything open in this file, in this order: A commit what is built → B the open code work (section 3) → C the walk of all 28 workflows by hand in Chrome (section 1a; closes X18 and the two open steps of X11) → D the mobile app, side by side with B and C.
 
 **Left out by the human (2026-12-24):** X15 (local AI assistant), RD1 and RD2 (ride server pages and ride app).
 
@@ -20,17 +20,37 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
   - [x] Clean-up of the dev database
   - [x] Full browser suite green twice in a row (123 passed each); tag `final-reviewed`
 - [x] Live SMS check with CloudXino (ADR-X121): done by the human, confirmed 2026-12-25.
-- [ ] **Mobile app** (the human put it back on the list, 2026-12-25; started the same day beside the X11 browser runs). 8 of 17 sub-phases are built. The details are in [`mobileapp/TODO.md`](mobileapp/TODO.md); build with `/m-subphase <ID>`, check with `/m-check <ID>`, audit a phase with `/m-audit M<n>`.
-  - [x] M2.1 officer files a case (closed 2026-12-25; its phone check is the human's)
-  - [x] M2.2 officer: home, search, my cases, tasks (2026-12-25)
-  - [x] M2 audit (2026-12-25; its 📱 items wait for the human)
-  - [ ] M3.1–M3.3 citizen: sign-up and home, applications, payments and fines
-  - [ ] M4.1–M4.3 citizen: registration, driving and garage applications, vehicles and services
-  - [ ] M5.1 release build and phone test
-  - [ ] M6.1 sync test with the live server
-  - [ ] M7.1 secure tags by NFC (needs the X13 hardware)
+- [ ] X11, two steps never walked by hand: the manufacturer company's own sign-in, and approving a second new model (browser tests cover both). In the walk below, W07 and W08.
+- [x] Commit gate for the work of 2026-12-25/26: backend 5396, frontend 1243, build, lint, hygiene, mobile 259 (2026-12-26).
+- [ ] The browser suite (`make qa-run T=e2e`) on this code; first put the QA settings `REINSPECTION_ALLOWED` and `REG_FEE_REMINDER_DAYS` back to off and 3.
+- [ ] **Mobile app**, 17 sub-phases. The details are in [`mobileapp/TODO.md`](mobileapp/TODO.md).
+  - [x] M0.1–M2.2 built, phases M0–M2 audited (their 📱 items wait for the human)
+  - [x] M3.1–M3.3 citizen: sign-up and home, applications, payments and fines: built
+  - [ ] M3 audit; the 📱 steps that an emulator can show
+  - [x] M4.1 e-rickshaw registration · [x] M4.2 driving and garage applications · [x] M4.3 vehicles, licences, documents, renewals · [ ] M4 audit
+  - [~] M5.1 icon, signed APKs, demo script, local test (built; the signing key is the human's) · [ ] M5 audit
+  - [ ] M6.1 test against the live server (the server must be upgraded first: the human) · [ ] M6 audit
+  - [ ] M7.1 plate and chip by NFC (simulator part can be built; a real chip needs the X13 hardware) · [ ] M7 audit
   - [ ] 📱 checks on a real phone (the human)
 - Skipped by the human (2026-12-25): the backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h). So order-independence is not proven; the parallel runs pass.
+
+## 1a. Walk of every workflow by hand in Chrome (X18's open exit criterion)
+
+`[x]` only when the whole workflow was done by hand from start to end on the QA stack; `[~]` = part of it. What each one contains: `docs/test/TRACE_MATRIX.md`.
+
+- [~] W01 officers, roles, first sign-in · [~] W02 citizen account · [~] W03 built-in roles · [~] W04 custom roles
+- [x] W05 notifications · [~] W06 committees · [~] W07 manufacturer licence · [~] W08 model licence and quota
+- [~] W09 chassis and chips · [~] W10 chassis protection · [x] W11 online registration, sign-up to collection (2026-12-25/26, APP-2026-000013)
+- [~] W12 counter registration · [~] W13 NID cases and limits (match, mismatch, duplicate, wrong length done; left: not found, blocked, the limit) · [~] W14 payments, refund, reconciliation, Mushak
+- [~] W15 police fitness · [~] W16 approvals and appeals
+- [x] W17 after registration: transfer, duplicates, driver change, fitness renewal, cancellation (2026-12-26)
+- [~] W18 driving licence · [~] W19 garage and charging licence · [~] W20 enforcement · [ ] W21 smart plates and chips (simulator)
+- [~] W22 assistant · [~] W23 dashboards, map, reports · [x] W24 audit, login and SMS logs · [x] W25 master settings and appearance
+- [~] W26 public pages · [~] W27 printed documents · [~] W28 Bangla and English on every page
+
+**Found in this walk:** B-062 to B-083 in `docs/test/BUGS.md`, all fixed. Still open:
+- [ ] Latin digits or Latin names on some Bangla screens: tags, enforcement, finance, the policy list; the owner's mobile number shows as +880….
+- [ ] For DSCC: a duplicate plate before the first was handed over (G-019); a fitness renewed early loses the days left (G-020).
 
 ## 2. Needs the human
 
@@ -63,24 +83,24 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [ ] Older W8–W11 items (FX and G lists), partly overtaken by X4, X6 and X7.
 
 **Texts**
-- [ ] Offence R19-BATTERY reads "অনুমোদিত ছাড়া ব্যাটেরি ব্যবহার"; "অনুমোদন ছাড়া ব্যাটারি ব্যবহার" is right (seed data and existing databases).
+- [x] Offence R19-BATTERY reads "অনুমোদিত ছাড়া ব্যাটেরি ব্যবহার"; "অনুমোদন ছাড়া ব্যাটারি ব্যবহার" is right (seed data and existing databases).
 
-**Review of X16 and X17: low findings**
-- [ ] X16: a draft chassis entered while the quota was off cannot be submitted once it is on again (decide: count at entry only?); entry and inspection read the switches one by one, not once.
-- [ ] X16: a typed vehicle used again as "existing" carries no `CHASSIS_NOT_IN_MASTER` flag; a match on the motor number alone names the chassis number in its message.
-- [ ] X16: a citizen's typed number writes a lookup row on every save and read, so the log counts too many.
-- [ ] X16: one failing record stops the nightly release of typed numbers and that day's form expiry (`typed_vehicles.void_after_appeal_window`).
-- [ ] X16: a typed chassis and the same number entered by a manufacturer at the same moment are not locked against each other.
-- [ ] X16, never built: battery fields and a maker list in the typed form, a maker filter in report 18, an alert for a duplicate while its switch is off, an announcement when a later-dated switch change starts.
-- [ ] X17: a file-store outage reads as "bad photo, upload a new one"; the card status decodes the photo at every call; the owner profile may show another photo than the card.
-- [ ] X17: `normalise_photos --dry-run` lists damaged files as fixable and does not look at `Person.photo_file`; three document pictures are still read with a silent size limit (`plate_print`, `mushak`, `checklist_documents`).
+**Review of X16 and X17: low findings** (done 2026-12-26 with tests; ADR-X123)
+- [x] X16: a draft chassis entered while the quota was off cannot be submitted once it is on again (decide: count at entry only?); entry and inspection read the switches one by one, not once.
+- [x] X16: a typed vehicle used again as "existing" carries no `CHASSIS_NOT_IN_MASTER` flag; a match on the motor number alone names the chassis number in its message.
+- [x] X16: a citizen's typed number writes a lookup row on every save and read, so the log counts too many.
+- [x] X16: one failing record stops the nightly release of typed numbers and that day's form expiry (`typed_vehicles.void_after_appeal_window`).
+- [x] X16: a typed chassis and the same number entered by a manufacturer at the same moment are not locked against each other.
+- [x] X16, never built: battery fields and a maker list in the typed form, a maker filter in report 18, an alert for a duplicate while its switch is off, an announcement when a later-dated switch change starts.
+- [x] X17: a file-store outage reads as "bad photo, upload a new one"; the card status decodes the photo at every call; the owner profile may show another photo than the card.
+- [x] X17: `normalise_photos --dry-run` lists damaged files as fixable and does not look at `Person.photo_file`; three document pictures are still read with a silent size limit (`plate_print`, `mushak`, `checklist_documents`).
 - [ ] X17: `card-photo.spec.ts` only looks for a picture on one demo card; the full path (upload, issue, print) has backend tests only.
 
 **Deployment guide**
 - [x] Boot unit path, full nginx server block, `dscc` user, mobile checks, missing `.env.prod.example` variables, tag-key volume, `package.sh` and `dist/`, section numbers (X11).
 
 **System test (X18)**
-- [ ] One exit criterion is open: not every workflow was done in full **by hand** (`docs/test/REPORT.md` §9). The full browser run it also names belongs to the end of X11.
+- [~] One exit criterion is open, in progress in section 1a: not every workflow was done in full **by hand** (`docs/test/REPORT.md` §9). The full browser run it also names belongs to the end of X11.
 
 **Found in the X11 walk**
 - [x] All fixed 2026-12-25 (CHANGELOG `[Open items]`).

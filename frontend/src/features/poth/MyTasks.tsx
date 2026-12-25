@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useTasks } from '@/features/approvals/api/approvalApi'
 import type { ApprovalTask } from '@/features/approvals/types'
 import { EmptyState } from '@/shared/components/EmptyState'
-import { formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatNumber, pickLang, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { cn } from '@/shared/utils/cn'
 import { ageDays, initials } from './lib'
@@ -39,7 +39,7 @@ export function TaskLine({ task, to }: { task: ApprovalTask; to: string }) {
                   className="size-2.5 rounded-full border border-line"
                   style={{ backgroundColor: task.application.colour_hex ?? 'transparent' }}
                 />
-                {task.application.op_zone_code}
+                {formatZone(task.application.op_zone_code, lang)}
               </span>
             ) : null}
             <span className="rounded-[2px] bg-soft px-1.5">

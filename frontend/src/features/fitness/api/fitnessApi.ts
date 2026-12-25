@@ -72,6 +72,8 @@ export function useInspectionContext(id: string | undefined, enabled: boolean) {
 export function useSaveVerification(id: string) {
   const qc = useQueryClient()
   return useMutation({
+    // one after another, so an older answer never overwrites a newer one
+    scope: { id: `inspection-verification-${id}` },
     mutationFn: (b: {
       verification?: Partial<Record<VerificationKey, boolean>>
       serial_matches?: Record<string, boolean>

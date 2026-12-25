@@ -46,7 +46,7 @@ describe('FileUpload', () => {
     expect(mocks.uploadFile).not.toHaveBeenCalled()
   })
 
-  it('uploads, shows progress, then the file name and the short hash', async () => {
+  it('uploads, shows progress, then the file name (no technical hash)', async () => {
     const uploaded = {
       id: 'f1',
       original_name: 'scan.pdf',
@@ -77,10 +77,10 @@ describe('FileUpload', () => {
     finish(uploaded)
     expect(await screen.findByText('আপলোড সম্পন্ন')).toBeInTheDocument()
     expect(screen.getByText('scan.pdf')).toBeInTheDocument()
-    expect(screen.getByText(/abcdef01/)).toBeInTheDocument()
+    expect(screen.queryByText(/abcdef01/)).toBeNull()
     expect(onUploaded).toHaveBeenCalledWith(uploaded)
 
-    await userEvent.click(screen.getByRole('button', { name: 'সরিয়ে ফেলুন' }))
+    await userEvent.click(screen.getByRole('button', { name: 'ঠিক আছে' }))
     expect(screen.queryByText('আপলোড সম্পন্ন')).toBeNull()
   })
 

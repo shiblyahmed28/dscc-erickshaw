@@ -68,6 +68,8 @@ def test_a_suspended_registration_can_be_reinstated_with_history(issued, person)
         ("ACTIVE", "Dues paid"),
     ]
     assert all("@" not in r["actor_name"] for r in rows)
+    assert all("@" not in r["actor_name_bn"] for r in rows)
+    assert all(bool(r["actor_name_bn"]) == bool(r["actor_name"]) for r in rows)
     assert EventLog.objects.filter(code="registration.reinstated").exists()
     actions = set(
         AuditLog.objects.filter(entity="fleet.registration", entity_id=str(reg.pk)).values_list(

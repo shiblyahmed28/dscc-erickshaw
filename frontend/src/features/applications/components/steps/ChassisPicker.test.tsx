@@ -45,6 +45,16 @@ describe('ChassisPicker (X2.2)', () => {
     expect(JSON.stringify(mocks.apiFetch.mock.calls)).not.toContain('?') // nothing in a URL
   })
 
+  it('checks with Enter, and an answer goes when the code is typed again', async () => {
+    show('citizen')
+    mocks.apiFetch.mockResolvedValue({ found: false, message_bn: 'নিরপেক্ষ বার্তা', message_en: 'x' })
+    await userEvent.type(screen.getByLabelText(c.claimNumber), 'ABCD1234')
+    await userEvent.type(screen.getByLabelText(c.claimCode), 'WRONG-1{Enter}')
+    expect(await screen.findByTestId('chassis-refused')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText(c.claimCode), '2')
+    expect(screen.queryByTestId('chassis-refused')).toBeNull()
+  })
+
   it('hands the chassis and the proof of the check to the form on a match', async () => {
     const onPick = vi.fn()
     show('citizen', onPick)

@@ -5,6 +5,8 @@ import { useCitizenMe, useMyActions, useMyApplications } from '@/features/citize
 import { NextStepBox } from '@/features/citizen/components/NextStepBox'
 import { OpenBills } from '@/features/citizen/components/OpenBills'
 import { useOpenBills } from '@/features/citizen/hooks/useOpenBills'
+import { RenewalsDue } from '@/features/citizen/components/RenewalsDue'
+import { useRenewalsDue } from '@/features/citizen/hooks/useRenewalsDue'
 import { useApiError } from '@/shared/api/useApiError'
 import { useActAs } from '@/shared/actAs/useActAs'
 import { displayName, useMe } from '@/shared/auth/useMe'
@@ -36,6 +38,7 @@ function ClassicHome() {
   const apps = useMyApplications()
   const actions = useMyActions()
   const bills = useOpenBills()
+  const renewals = useRenewalsDue()
   if (me.isPending || mine.isPending) return <LoadingState />
   // an account that cannot be read is not an empty one (X11, I-63)
   if (mine.isError)
@@ -46,7 +49,7 @@ function ClassicHome() {
   return (
     <div className="grid gap-4">
       <PageHeader title={t('auth:home.welcome', { name })} subtitle={t('auth:home.intro')} />
-      <AddContactCard />
+      <AddContactCard known={mine.data?.profile} />
       {complete ? (
         <Button asChild size="lg" className="min-h-12 w-full">
           <Link to="/apply">{t('citizen:home.newApplication')}</Link>
@@ -66,7 +69,7 @@ function ClassicHome() {
       <section aria-label={t('citizen:home.todo')} className="grid gap-2" data-testid="todo-card">
         <h3 className="m-0 text-sm font-semibold">{t('citizen:home.todo')}</h3>
         {(actions.data ?? []).length === 0 ? (
-          bills.length === 0 ? (
+          bills.length + renewals.length === 0 ? (
             <p className="m-0 text-sm text-muted">{t('citizen:home.todoEmpty')}</p>
           ) : null
         ) : (
@@ -80,6 +83,7 @@ function ClassicHome() {
           </ul>
         )}
         <OpenBills bills={bills} />
+        <RenewalsDue renewals={renewals} />
       </section>
       <Button asChild variant="outline" className="min-h-12 w-full">
         <Link to="/cases">{t('citizen:cases.title')}</Link>

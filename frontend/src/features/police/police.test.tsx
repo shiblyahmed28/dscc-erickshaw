@@ -101,6 +101,26 @@ describe('Citizen booking panel', () => {
     expect(screen.getByRole('button', { name: bn.citizen.cancel })).toBeInTheDocument()
   })
 
+  it('says which time the citizen chose while the police have not confirmed it', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      ...base,
+      can_book: false,
+      booking: {
+        id: 'b1',
+        status: 'REQUESTED',
+        scheduled_on: '2026-12-27',
+        start_time: '10:00:00',
+        place_name_bn: 'রমনা কেন্দ্র',
+        place_name_en: 'Ramna point',
+        proposed_dates: [],
+      },
+    })
+    renderWithProviders(<BookingPanel applicationId="a1" />)
+    const state = await screen.findByTestId('booking-state')
+    expect(state).toHaveTextContent('আপনার বেছে নেওয়া সময়: ২৭ ডিসেম্বর ২০২৬')
+    expect(state).toHaveTextContent('রমনা কেন্দ্র')
+  })
+
   it('says how many re-inspections are left after a failed inspection, and when none is', async () => {
     mocks.apiFetch.mockResolvedValue({ ...base, reinspection_left: 2 })
     const { unmount } = renderWithProviders(<BookingPanel applicationId="a1" />)

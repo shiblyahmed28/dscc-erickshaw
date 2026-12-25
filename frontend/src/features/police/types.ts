@@ -73,6 +73,7 @@ export interface Booking {
   end_time: string | null
   assigned_to: string | null
   assigned_to_name: string
+  assigned_to_name_bn?: string
   applicant_name_bn: string
   reschedule_count: number
   reason: string

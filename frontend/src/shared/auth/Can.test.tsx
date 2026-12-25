@@ -1,10 +1,13 @@
 import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/shared/api/errors'
 import { renderWithProviders } from '@/test/utils'
 import { Can } from './Can'
 import { RequirePermission } from './RequirePermission'
 
-const mocks = vi.hoisted(() => ({ me: { data: undefined as unknown, isError: false } }))
+const mocks = vi.hoisted(() => ({
+  me: { data: undefined as unknown, isError: false, error: null as unknown },
+}))
 vi.mock('./useMe', () => ({ useMe: () => mocks.me }))
 
 beforeEach(() => {
@@ -15,6 +18,7 @@ beforeEach(() => {
       all_scope_codes: ['page.users'],
     },
     isError: false,
+    error: null,
   }
 })
 
@@ -44,13 +48,32 @@ describe('Can', () => {
   })
 
   it('shows nothing while the permissions are unknown', () => {
-    mocks.me = { data: undefined, isError: false }
+    mocks.me = { data: undefined, isError: false, error: null }
     renderWithProviders(<Can perm="page.users">yes</Can>)
     expect(screen.queryByText('yes')).toBeNull()
   })
 })
 
 describe('RequirePermission', () => {
+  it('says why when the account belongs to the other portal', () => {
+    mocks.me = {
+      data: undefined,
+      isError: true,
+      error: new ApiError({
+        status: 403,
+        type: 'permission',
+        code: 'WRONG_PORTAL',
+        messageBn: 'এই অ্যাকাউন্ট দিয়ে এই পোর্টাল ব্যবহার করা যাবে না।',
+        messageEn: 'This account cannot be used for this portal.',
+      }),
+    }
+    renderWithProviders(<RequirePermission perm="page.users">users page</RequirePermission>)
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'এই অ্যাকাউন্ট দিয়ে এই পোর্টাল ব্যবহার করা যাবে না।',
+    )
+    expect(screen.queryByText('users page')).toBeNull()
+  })
+
   it('lets a permitted user through', () => {
     renderWithProviders(
       <RequirePermission perm="page.users">
@@ -71,7 +94,7 @@ describe('RequirePermission', () => {
   })
 
   it('shows an error (not 403) when the permissions could not be loaded', () => {
-    mocks.me = { data: undefined, isError: true }
+    mocks.me = { data: undefined, isError: true, error: null }
     renderWithProviders(
       <RequirePermission perm="page.users">
         <p>users page</p>

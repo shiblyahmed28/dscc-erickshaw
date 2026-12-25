@@ -239,6 +239,15 @@
   opacity: 0.92;
 }
 
+/* the assistant sits above the wizard's fixed row of buttons, not on its "save" button */
+body:has([data-slot='wizard-bar']) [data-slot='assistant-button'] {
+  bottom: 5.5rem;
+}
+body:has([data-slot='wizard-bar']) [data-slot='assistant-window'] {
+  bottom: 9.75rem;
+  height: min(60vh, 520px);
+}
+
 /* the assistant sits above poth's bottom tab bar on a phone (X12.4 follow-up) */
 @media (max-width: 640px) {
   body:has([data-slot='tab-bar']) [data-slot='assistant-button'] {
@@ -501,6 +510,9 @@
 @media (max-width: 640px) {
   body:has([data-slot='tab-bar']) [data-slot='wizard-bar'] {
     bottom: calc(3.5rem + 1px);
+  }
+  body:has([data-slot='tab-bar']):has([data-slot='wizard-bar']) [data-slot='assistant-button'] {
+    bottom: 9rem;
   }
   body:has([data-slot='tab-bar']) main {
     padding-bottom: 10rem;

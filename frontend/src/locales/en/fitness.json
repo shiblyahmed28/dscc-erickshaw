@@ -43,6 +43,8 @@
     "complete": "Complete inspection",
     "outcome": "Outcome",
     "reinspect": "Start a re-inspection",
+    "nextStep": "This step still waits for approval: {{step}}",
+    "openTask": "Open the approval task",
     "measuredShown": "Measured: {{value}} {{unit}} (limit {{limit}} {{unit}})",
     "verificationNeeded": "Tick documents, NID and chassis before you complete the inspection"
   },
@@ -54,7 +56,7 @@
   },
   "done": {
     "saved": "Progress saved",
-    "pass": "Inspection passed: the certificate is waiting for the Traffic Division",
+    "pass": "Inspection passed: now approve the inspection step",
     "fail": "Inspection failed: a defect notice has been issued"
   },
   "cert": {

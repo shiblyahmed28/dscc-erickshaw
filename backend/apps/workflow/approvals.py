@@ -25,6 +25,7 @@ from .enums import (
     IN_PROGRESS_STATES,
     ISSUING_TYPES,
     LICENCE_IN_PROGRESS_STATES,
+    LICENCE_TYPES,
     OPEN_TASK_STATUSES,
     ApplicationState,
     ApplicationType,
@@ -497,6 +498,8 @@ def request_clarification(
         raise BusinessRuleError.from_code("CLARIFY_QUESTION_REQUIRED")
     with transaction.atomic():
         app, task = _open(actor, task)
+        if app.type in LICENCE_TYPES:  # its pages have no place for the answer
+            raise BusinessRuleError.from_code("CLARIFY_NOT_FOR_LICENCE")
         if task.paused_at is not None:
             raise BusinessRuleError.from_code("CLARIFICATION_OPEN")
         _enter_review(app, actor)
@@ -725,7 +728,6 @@ def resubmit(
         if app.state != ApplicationState.RETURNED:
             raise BusinessRuleError.from_code("APPLICATION_NOT_RETURNED")
         from . import checks, licence_apps
-        from .enums import LICENCE_TYPES
 
         licence = app.type in LICENCE_TYPES
         if licence:  # whoever resubmits, the applicant or an office, under the row lock

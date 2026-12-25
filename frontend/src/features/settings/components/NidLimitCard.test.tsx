@@ -89,12 +89,12 @@ describe('NidLimitCard', () => {
   it('explains BLOCK and offers the switch back', async () => {
     setup(row('BLOCK'))
     expect(await screen.findByText(/সীমা পূর্ণ হলে আবেদন জমা দেওয়া যায় না/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /সতর্কতা-এ বদলান/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /পদ্ধতি “সতর্কতা” করুন/ })).toBeInTheDocument()
   })
 
   it('needs a reference and a typed reason, shows the plan, and posts the new version', async () => {
     setup(row('WARN'))
-    await userEvent.click(await screen.findByRole('button', { name: /বাধা-এ বদলান/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /পদ্ধতি “বাধা” করুন/ }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText('কার্যকর হবে')).toHaveValue('2026-11-20') // today is allowed
     await userEvent.click(within(dialog).getByRole('button', { name: 'পরিবর্তন যাচাই করুন' }))
@@ -125,7 +125,7 @@ describe('NidLimitCard', () => {
   it('a version that started today can only be changed from tomorrow', async () => {
     setup(row('BLOCK', '2026-11-20'))
     expect(await screen.findByText(/আগামীকাল থেকে শুরু হতে পারে/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /সতর্কতা-এ বদলান/ }))
+    await userEvent.click(screen.getByRole('button', { name: /পদ্ধতি “সতর্কতা” করুন/ }))
     expect(await screen.findByLabelText('কার্যকর হবে')).toHaveValue('2026-11-21')
   })
 

@@ -384,7 +384,7 @@ def test_events_go_out_for_set_moved_and_cancelled_only(boss, centre):
 
 
 def test_the_message_reaches_the_applicant_and_the_assigned_officers(boss, grant, centre):
-    from apps.notify import audiences, catalogue
+    from apps.notify import audiences, catalogue, rendering
 
     grant(boss, "page.appointments")
     appt = appointments.schedule(
@@ -396,7 +396,9 @@ def test_the_message_reaches_the_applicant_and_the_assigned_officers(boss, grant
     )
     ctx = catalogue.build("appointment.scheduled", {"appointment": str(appt.pk)})
     assert ctx is not None and ctx.applicant == appt.application.applicant_person
-    assert ctx.values["start_time"] == "10:00"
+    # the time is written in the reader's language (B-064)
+    assert rendering.render("{{ start_time }}", ctx.values, "bn") == "১০:০০"  # noqa: RUF001
+    assert rendering.render("{{ start_time }}", ctx.values, "en") == "10:00"
     assert ctx.values["place_name"] == {"bn": "পরীক্ষা কেন্দ্র", "en": "Exam Centre"}
     assert [r.user for r in audiences.resolve("ASSIGNED_OFFICERS", ctx)] == [boss]
 

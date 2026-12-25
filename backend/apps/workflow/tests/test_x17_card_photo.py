@@ -583,3 +583,30 @@ def test_a_renewals_fresh_photo_replaces_the_older_one(issued, object_store):
     assert copy().file_id == fresh.pk
     assert copy() is None  # a second run copies nothing
     assert PersonDocument.objects.filter(person=owner, doc_type="PHOTO").count() == 2
+
+
+def test_the_profile_shows_the_photo_the_card_prints(issued, object_store):
+    """The first photo is damaged, so the card prints the next one: the profile shows that one."""
+    from apps.person.models import PersonDocument
+
+    owner = owner_of(issued)
+    put_photos(issued, object_store, small_jpeg((30, 120, 200)))
+    printed_first = selectors.card_photo(issued, owner)
+    assert selectors.photo_for_profile(owner) == (printed_first[0], "APPLICATION")
+    put_photos(issued, object_store, b"damaged")
+    good = make_file(object_store, small_jpeg((10, 200, 10)))
+    PersonDocument.objects.create(person=owner, doc_type="PHOTO", file=good, status="VERIFIED")
+    assert selectors.photo_for_profile(owner) == (str(good.pk), "PERSON")
+
+
+def test_a_signature_that_cannot_be_read_stops_the_print(object_store, real_read):
+    from apps.workflow import plate_print
+
+    whole = small_jpeg((0, 0, 0))
+    file = make_file(object_store, whole)
+    info = {"signature_file": file.pk}
+    assert plate_print._signature_uri(info).startswith("data:image/jpeg;base64,")
+    object_store[file.object_key] = whole[: len(whole) // 2]
+    with pytest.raises(BusinessRuleError) as e:
+        plate_print._signature_uri(info)
+    assert e.value.code == "SIGNATURE_UNREADABLE"

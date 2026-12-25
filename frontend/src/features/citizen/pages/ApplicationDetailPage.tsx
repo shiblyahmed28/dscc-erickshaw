@@ -23,6 +23,7 @@ import { CitizenAppeal } from '@/features/appeals/components/CitizenAppeal'
 import { InspectionOutcome } from '@/features/fitness/components/InspectionOutcome'
 import { isEditableDraft } from '../drafts'
 import { ReturnedAndQuestions } from '../components/ReturnedAndQuestions'
+import { NextStepWork } from '../components/NextStepBox'
 import { StateChip } from '../components/StateChip'
 import { BookingPanel } from '@/features/police/components/BookingPanel'
 import { Tracker } from '../components/Tracker'
@@ -100,14 +101,12 @@ export default function ApplicationDetailPage() {
               {a.chassis_no || vehicle?.chassis_no || '—'}
             </dd>
           </div>
-          <div>
-            <dt className="text-xs text-muted">{t('detail.zone')}</dt>
-            <dd className="m-0">
-              {zone
-                ? `${zone.code} · ${pickLang(zone as unknown as Record<string, unknown>, 'name', lang)}`
-                : '—'}
-            </dd>
-          </div>
+          {zone ? (
+            <div>
+              <dt className="text-xs text-muted">{t('detail.zone')}</dt>
+              <dd className="m-0">{`${zone.code} · ${pickLang(zone as unknown as Record<string, unknown>, 'name', lang)}`}</dd>
+            </div>
+          ) : null}
           {a.form_fee ? (
             <div>
               <dt className="text-xs text-muted">{t('detail.fee')}</dt>
@@ -181,6 +180,7 @@ export default function ApplicationDetailPage() {
         ) : null}
       </section>
       {a.state === 'DRAFT' && !a.submitted_at ? null : <Tracker id={a.id} />}
+      <NextStepWork />
       {a.state === 'FITNESS_FEE_PAID' ||
       a.state === 'INSPECTION_SCHEDULED' ||
       a.state === 'FITNESS_FAILED' ? (

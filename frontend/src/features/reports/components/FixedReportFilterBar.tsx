@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useWards, useZones } from '@/features/geo/api/geoApi'
-import { Field, selectClass } from '@/features/iam/components/fields'
+import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import type { FixedReportFilters, ReportPeriod } from '../types'
@@ -193,6 +193,13 @@ export function FixedReportFilterBar({ filters, onChange, available, statusOptio
               )
             }
           </Field>
+        ) : null}
+        {shows('maker') ? (
+          <TextField
+            label={t('reports.maker')}
+            value={filters.maker ?? ''}
+            onChange={(event) => set({ maker: event.target.value })}
+          />
         ) : null}
       </div>
     </section>

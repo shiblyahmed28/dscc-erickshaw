@@ -13,6 +13,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { formatDate, formatClock } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { todayInDhaka } from '@/shared/i18n/today'
 import { useBookingAction, useBookings, usePlaces, useSlots } from '../api/policeApi'
 import type { Booking } from '../types'
 
@@ -32,7 +33,7 @@ function Mover({
   const apiError = useApiError()
   const act = useBookingAction()
   const places = usePlaces(booking.division)
-  const slots = useSlots({ from: new Date().toISOString().slice(0, 10) })
+  const slots = useSlots({ from: todayInDhaka() })
   const [slot, setSlot] = useState('')
   const [place, setPlace] = useState('')
   const [date, setDate] = useState(booking.proposed_dates[0] ?? '')
@@ -127,7 +128,7 @@ function Mover({
       )}
       {mode === 'reschedule' ? (
         <label className="grid gap-1 text-sm">
-          {t('bookings.reason')}
+          {t('bookings.reasonOptional')}
           <Input className="min-h-11" value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
       ) : null}
@@ -175,7 +176,8 @@ function Row({ b }: { b: Booking }) {
           {lang === 'bn' ? b.division_name_bn : b.division_name_en}
         </span>
         <span className="text-sm text-muted">
-          {t('bookings.by')}: {b.assigned_to_name || t('bookings.queue')}
+          {t('bookings.by')}:{' '}
+          {(lang === 'bn' && b.assigned_to_name_bn) || b.assigned_to_name || t('bookings.queue')}
         </span>
       </div>
       <div className="text-sm">

@@ -39,6 +39,7 @@
     "decision": "Decision",
     "escalations": "Escalations",
     "closed": "This task is finished, or it is no longer yours.",
+    "decided": "The decision is recorded. There is nothing more for you to do here.",
     "notFound": "Task not found.",
     "fitness": "Fitness inspection and certificate"
   },
@@ -168,6 +169,9 @@
     "inactiveChip": "Inactive",
     "snapshotNote": "Applications already in progress keep the steps they started with.",
     "types": {
+      "OWNER_CHANGE": "Owner data change",
+      "VEHICLE_CHANGE": "Battery change",
+      "DRIVER_CHANGE": "Driver change",
       "NEW": "New registration",
       "REGULARISE": "Regularisation",
       "TRANSFER": "Ownership transfer",
@@ -272,6 +276,8 @@
   },
   "handover": {
     "title": "Handover to the owner",
+    "otherFirst": "Hand over the papers of the registration itself first:",
+    "notPrinted": "Nothing is printed to hand over yet. Print the plate first.",
     "startHelp": "Choose where the one-time code goes. The owner tells it to you at the desk; then tick what you hand over.",
     "channelLabel": "Send the code by",
     "noContact": "no contact recorded",

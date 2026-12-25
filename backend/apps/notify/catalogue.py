@@ -246,7 +246,7 @@ def _booking(payload: dict[str, Any]) -> EventContext | None:
     place = booking.place
     ctx.values["place_name"] = pair(place.name_bn, place.name_en) if place else pair("", "")
     ctx.values["scheduled_on"] = booking.scheduled_on or ""
-    ctx.values["start_time"] = booking.start_time.strftime("%H:%M") if booking.start_time else ""
+    ctx.values["start_time"] = booking.start_time or ""
     ctx.values["division_id"] = str(booking.division_id)
     ctx.values["assigned_to_id"] = str(booking.assigned_to_id or "")
     ctx.officer_path = "/officer/police/bookings"
@@ -924,6 +924,21 @@ PAYMENT_VARS = {
 }
 
 
+# why a payment did not complete, in words; a code not listed here is for the finance office
+_FAILURES = {
+    "FAILED": ("পেমেন্ট সেবা পরিশোধটি গ্রহণ করেনি", "the payment service did not accept it"),
+    "CANCELLED": ("পরিশোধ বাতিল করা হয়েছে", "it was cancelled"),
+    "EXPIRED": ("সময় শেষ হয়ে গেছে", "the time ran out"),
+    "GATEWAY_ERROR": ("পেমেন্ট সেবা সাড়া দেয়নি", "the payment service did not answer"),
+    "SLIP_REJECTED": ("জমার স্লিপ গ্রহণ করা হয়নি", "the deposit slip was not accepted"),
+}
+
+
+def _failure(code: str) -> dict[str, str]:
+    bn, en = _FAILURES.get(code, (code, code))
+    return {"bn": bn, "en": en}
+
+
 def _payment_context(payload: dict[str, Any]) -> EventContext | None:
     from apps.finance.models import Payment
     from apps.finance.receipts import CHANNEL_LABELS
@@ -947,7 +962,9 @@ def _payment_context(payload: dict[str, Any]) -> EventContext | None:
             "payment_no": payment.payment_no,
             "amount": _money(payment.amount),
             "channel": {"bn": bn, "en": en},
-            "reason": payment.failure_code or payment.reverse_reason or "",
+            "reason": _failure(payment.failure_code)
+            if payment.failure_code
+            else payment.reverse_reason or "",
         },
         zone=invoice.registration.op_zone if invoice.registration else None,
         application=invoice.application,
@@ -977,7 +994,7 @@ def _payment_reversed(payload: dict[str, Any]) -> EventContext | None:
 def _payment_mismatch(payload: dict[str, Any]) -> EventContext | None:
     ctx = _payment_context(payload)
     if ctx is not None:
-        ctx.values["reason"] = str(payload.get("code", ctx.values["reason"]))[:40]
+        ctx.values["reason"] = str(payload.get("code", ""))[:40]
     return ctx
 
 
@@ -1130,6 +1147,7 @@ def _chassis_protection_context(payload: dict[str, Any]) -> EventContext | None:
 
 event("chassis.protection_changed", CHASSIS_POLICY_VARS)(_chassis_protection_context)
 event("chassis.suspicious_attempt", CHASSIS_ALERT_VARS)(_chassis_alert_context)
+event("chassis.duplicate_found", CHASSIS_ALERT_VARS)(_chassis_alert_context)
 event("chassis.mismatch", CHASSIS_ALERT_VARS)(_chassis_alert_context)
 
 
@@ -1197,7 +1215,7 @@ def _appointment_context(payload: dict[str, Any]) -> EventContext | None:
             "application_no": app.application_no,
             "purpose": {"bn": bn, "en": en},
             "scheduled_on": appt.date,
-            "start_time": f"{appt.start_time:%H:%M}" if appt.start_time else "",
+            "start_time": appt.start_time or "",
             "place_name": {"bn": place_bn, "en": place_en},
             "officer_ids": (
                 [str(i) for i in payload["only_officers"]]

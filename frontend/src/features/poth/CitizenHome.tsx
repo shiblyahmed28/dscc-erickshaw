@@ -7,6 +7,8 @@ import { NextStepBox } from '@/features/citizen/components/NextStepBox'
 import { dayPart, SERVICE_TILES, useCitizenHome } from '@/features/citizen/hooks/useCitizenHome'
 import { OpenBills } from '@/features/citizen/components/OpenBills'
 import { useOpenBills } from '@/features/citizen/hooks/useOpenBills'
+import { RenewalsDue } from '@/features/citizen/components/RenewalsDue'
+import { useRenewalsDue } from '@/features/citizen/hooks/useRenewalsDue'
 import { useCitizenMe } from '@/features/citizen/api/citizenApi'
 import { useApiError } from '@/shared/api/useApiError'
 import { useActAs } from '@/shared/actAs/useActAs'
@@ -31,6 +33,7 @@ export function PothCitizenHome() {
   const mine = useCitizenMe()
   const home = useCitizenHome()
   const bills = useOpenBills()
+  const renewals = useRenewalsDue()
   if (me.isPending || mine.isPending) return <LoadingState />
   // an account that cannot be read is not an empty one (X11, I-63)
   if (mine.isError)
@@ -45,7 +48,7 @@ export function PothCitizenHome() {
         title={t('dashboard:poth.greeting.' + dayPart(), { name })}
         subtitle={t('auth:home.intro')}
       />
-      <AddContactCard />
+      <AddContactCard known={mine.data?.profile} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="grid content-start gap-4">
           <section aria-label={t('citizen:poth.now')} data-testid="todo-card" data-slot="now-card">
@@ -65,12 +68,13 @@ export function PothCitizenHome() {
                 <p className="m-0 px-4 text-sm font-semibold">{home.first.application_no}</p>
                 <NextStepBox step={home.first.next_step} tone="now" />
               </>
-            ) : bills.length === 0 ? (
+            ) : bills.length + renewals.length === 0 ? (
               <p className="m-0 p-4 text-sm">{t('citizen:poth.nothingNow')}</p>
             ) : null}
-            {bills.length > 0 ? (
-              <div className="p-4">
+            {bills.length + renewals.length > 0 ? (
+              <div className="grid gap-3 p-4">
                 <OpenBills bills={bills} />
+                <RenewalsDue renewals={renewals} />
               </div>
             ) : null}
           </section>

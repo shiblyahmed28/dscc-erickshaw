@@ -20,9 +20,12 @@ export function ApplicationCard({ a }: { a: CitizenApplicationRow }) {
   const lang = useLang()
   const target = isEditableDraft(a) ? `/apply/${a.id}` : `/applications/${a.id}`
   return (
-    <li className="grid gap-1 rounded-xl border border-line bg-surface p-3">
+    <li className="relative grid gap-1 rounded-xl border border-line bg-surface p-3 hover:bg-soft">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to={target} className="min-h-11 content-center font-semibold">
+        <Link
+          to={target}
+          className="min-h-11 content-center font-semibold after:absolute after:inset-0 after:rounded-xl"
+        >
           {a.application_no || ta('list.noNumber')}
         </Link>
         <StateChip state={a.state} submittedAt={a.submitted_at} />
@@ -89,10 +92,13 @@ function MyLicenceApplications() {
       </h2>
       <ul className="m-0 grid list-none gap-2 p-0">
         {rows.map((a) => (
-          <li key={a.id} className="rounded-xl border border-line bg-surface p-3">
+          <li
+            key={a.id}
+            className="relative rounded-xl border border-line bg-surface p-3 hover:bg-soft"
+          >
             <Link
               to={`/licence-applications/${a.id}`}
-              className="inline-block min-h-11 content-center underline"
+              className="inline-block min-h-11 content-center underline after:absolute after:inset-0 after:rounded-xl"
             >
               {ta(`type.${a.type}`)}
               {a.application_no ? ` · ${a.application_no}` : ''}

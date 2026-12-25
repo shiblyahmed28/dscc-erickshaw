@@ -182,8 +182,13 @@ export function ContactStep({
       setServerError(apiError(e))
     }
   })
+  // an empty form shows every missing field at once, not the contact first and then the rest
+  const send = () => {
+    validate?.()
+    void submit()
+  }
   return (
-    <FormShell onSubmit={() => void submit()}>
+    <FormShell onSubmit={send}>
       {channel && onChannelChange ? (
         <ChannelChoice value={channel} onChange={onChannelChange} />
       ) : null}

@@ -9,6 +9,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { formatDate, formatNumber, formatClock } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { todayInDhaka } from '@/shared/i18n/today'
 import { useCloseSlot, usePlaces, usePublishSlots, useSlots } from '../api/policeApi'
 
 export default function SlotsPage() {
@@ -21,7 +22,7 @@ export default function SlotsPage() {
   const [start, setStart] = useState('10:00')
   const [end, setEnd] = useState('13:00')
   const [capacity, setCapacity] = useState(5)
-  const slots = useSlots({ from: new Date().toISOString().slice(0, 10) })
+  const slots = useSlots({ from: todayInDhaka() })
   const publish = usePublishSlots()
   const close = useCloseSlot()
   const list = (dates.match(/\d{4}-\d{2}-\d{2}/g) ?? []) as string[]

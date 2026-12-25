@@ -30,11 +30,13 @@ def switch(key: str, on: bool) -> None:
 
 def test_the_step_asks_for_the_code_only_while_it_is_protected(citizen):
     body = api(citizen).get(C + "chassis-policy/").json()
-    assert body == {"sale_code_required": True, "manual_allowed": False}
+    assert body == {"sale_code_required": True, "manual_allowed": False, "makers": []}
     switch("CHASSIS_PROTECT_SALE_CODE", False)
     switch("CHASSIS_ALLOW_UNKNOWN", True)
     body = api(citizen).get(C + "chassis-policy/").json()
-    assert body == {"sale_code_required": False, "manual_allowed": True}
+    # the names of the known makers come with the form for typing a chassis, and only then
+    assert [body["sale_code_required"], body["manual_allowed"]] == [False, True]
+    assert all(set(m) == {"bn", "en"} for m in body["makers"])
 
 
 def test_with_the_code_off_a_citizen_picks_by_number_and_every_lookup_is_written_down(

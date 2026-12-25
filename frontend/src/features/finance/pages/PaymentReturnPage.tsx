@@ -44,6 +44,11 @@ export default function PaymentReturnPage() {
             {t('pay.tryAgain')}
           </Link>
         ) : null}
+        {p.status === 'SUCCESS' ? (
+          <Link to="/home" className="inline-flex min-h-11 items-center underline">
+            {t('pay.return.next')}
+          </Link>
+        ) : null}
         <Link to="/payments" className="inline-flex min-h-11 items-center underline">
           {t('pay.myPayments')}
         </Link>

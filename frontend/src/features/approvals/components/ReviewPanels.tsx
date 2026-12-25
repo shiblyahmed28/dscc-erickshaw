@@ -149,7 +149,9 @@ export function HistoryPanel({ history }: { history: StaffTracker['history'] }) 
           <strong>{lang === 'bn' ? h.label.bn : h.label.en}</strong>
           <span className="text-xs text-muted">
             {formatDate(h.at, lang)} ·{' '}
-            {h.actor ? t('history.by', { name: h.actor }) : t('history.system')}
+            {h.actor
+              ? t('history.by', { name: (lang === 'bn' && h.actor_bn) || h.actor })
+              : t('history.system')}
           </span>
           {h.note ? <span className="text-xs">{historyNote(h.note, t)}</span> : null}
         </li>

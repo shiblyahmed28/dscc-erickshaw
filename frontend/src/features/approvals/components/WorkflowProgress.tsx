@@ -36,10 +36,13 @@ export function WorkflowProgress({ applicationId }: { applicationId: string }) {
               {t(`progress.status.${s.status}`)}
             </StatusChip>
           </div>
-          <span className="text-xs text-muted">
-            {pickLang(s as unknown as Record<string, unknown>, 'role_name', lang)} ·{' '}
-            {t(`progress.mode.${s.mode}`)}
-          </span>
+          {/* a step nobody decides (a fee, a booking) has no role */}
+          {s.role_code ? (
+            <span className="text-xs text-muted">
+              {pickLang(s as unknown as Record<string, unknown>, 'role_name', lang)} ·{' '}
+              {t(`progress.mode.${s.mode}`)}
+            </span>
+          ) : null}
           <ul className="m-0 list-none p-0 text-sm">
             {s.tasks.map((task) => (
               <li key={task.id}>

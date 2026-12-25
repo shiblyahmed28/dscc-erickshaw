@@ -147,6 +147,7 @@ describe('Status history', () => {
             label: { bn: 'ফেরত', en: 'Returned' },
             at: '2026-12-02T10:00:00Z',
             actor: 'Karim',
+            actor_bn: 'করিম',
             note: 'NID copy unclear',
           },
         ]}
@@ -154,7 +155,7 @@ describe('Status history', () => {
     )
     const panel = screen.getByTestId('history-panel')
     expect(panel).toHaveTextContent('সিস্টেম')
-    expect(panel).toHaveTextContent('Karim')
+    expect(panel).toHaveTextContent('করিম') // the page is in Bangla
     expect(panel).toHaveTextContent('NID copy unclear')
   })
 })

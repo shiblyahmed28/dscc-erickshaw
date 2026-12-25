@@ -6,6 +6,8 @@ import { NextStepBox } from '@/features/citizen/components/NextStepBox'
 import { SERVICE_TILES, useCitizenHome } from '@/features/citizen/hooks/useCitizenHome'
 import { OpenBills } from '@/features/citizen/components/OpenBills'
 import { useOpenBills } from '@/features/citizen/hooks/useOpenBills'
+import { RenewalsDue } from '@/features/citizen/components/RenewalsDue'
+import { useRenewalsDue } from '@/features/citizen/hooks/useRenewalsDue'
 import { useCitizenMe } from '@/features/citizen/api/citizenApi'
 import { useApiError } from '@/shared/api/useApiError'
 import { useActAs } from '@/shared/actAs/useActAs'
@@ -29,6 +31,7 @@ export function NothiCitizenHome() {
   const mine = useCitizenMe()
   const home = useCitizenHome()
   const bills = useOpenBills()
+  const renewals = useRenewalsDue()
   if (me.isPending || mine.isPending) return <LoadingState />
   // an account that cannot be read is not an empty one (X11, I-63)
   if (mine.isError)
@@ -40,7 +43,7 @@ export function NothiCitizenHome() {
   return (
     <div className="grid gap-4" data-slot="citizen-home" data-ui-home="nothi">
       <PageHeader title={t('auth:home.welcome', { name })} subtitle={t('auth:home.intro')} />
-      <AddContactCard />
+      <AddContactCard known={mine.data?.profile} />
       <section aria-label={t('citizen:nothi.ticket')} data-testid="todo-card" data-slot="ticket">
         <p className="m-0 text-xs font-bold tracking-wide uppercase">{t('citizen:nothi.ticket')}</p>
         {!complete ? (
@@ -58,12 +61,13 @@ export function NothiCitizenHome() {
             </p>
             <NextStepBox step={home.first.next_step} tone="ticket" />
           </>
-        ) : bills.length === 0 ? (
+        ) : bills.length + renewals.length === 0 ? (
           <p className="m-0 pt-2 text-sm">{t('citizen:poth.nothingNow')}</p>
         ) : null}
-        {bills.length > 0 ? (
-          <div className="pt-2">
+        {bills.length + renewals.length > 0 ? (
+          <div className="grid gap-3 pt-2">
             <OpenBills bills={bills} />
+            <RenewalsDue renewals={renewals} />
           </div>
         ) : null}
         {more.length > 0 ? (

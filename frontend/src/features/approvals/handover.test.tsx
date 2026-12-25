@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/utils'
-import { HandoverPanel } from './components/HandoverPanel'
+import { CollectionPanel, HandoverPanel } from './components/HandoverPanel'
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 vi.mock('@/shared/api/client', () => ({ apiFetch: mocks.apiFetch }))
@@ -138,6 +138,7 @@ describe('Handover panel', () => {
           other_items: 'চাবি',
           delivered_at: '2026-12-01T10:05:00Z',
           delivered_by: 'Desk',
+          delivered_by_bn: 'সাইফুল রহমান',
           wrong_tries: 1,
         },
       ],
@@ -145,6 +146,7 @@ describe('Handover panel', () => {
     renderWithProviders(<HandoverPanel registrationId="r1" />)
     const panel = await screen.findByTestId('handover-panel')
     expect(panel).toHaveTextContent('নথি হস্তান্তর করা হয়েছে।')
+    expect(panel).toHaveTextContent('· সাইফুল রহমান') // the page is in Bangla
     expect(within(panel).getByRole('list', { name: 'হস্তান্তরের নথি' })).toHaveTextContent(
       'নম্বর প্লেট, ব্লু-বুক, চাবি',
     )
@@ -164,5 +166,44 @@ describe('Handover panel', () => {
     expect(within(panel).getByRole('status')).toHaveTextContent('আংশিক সংগ্রহ')
     expect(within(panel).getByRole('status')).toHaveTextContent('নম্বর প্লেট')
     expect(within(panel).getByRole('button', { name: 'কোড পাঠান' })).toBeEnabled()
+  })
+})
+
+// B-073: a duplicate plate or Blue Book had no place where it could be handed over
+describe('Collection on the application page', () => {
+  const show = (state = 'READY_FOR_COLLECTION') =>
+    renderWithProviders(<CollectionPanel applicationId="a2" registrationId="r1" state={state} />)
+
+  it('hands over a duplicate from its own page', async () => {
+    mocks.apiFetch.mockResolvedValue({ ...base, application_id: 'a2' })
+    show()
+    expect(await screen.findByRole('button', { name: 'কোড পাঠান' })).toBeEnabled()
+  })
+
+  it('names the papers that go first', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      ...base,
+      application_id: 'a1',
+      application_no: 'APP-2026-000013',
+    })
+    show()
+    expect(await screen.findByRole('link', { name: 'APP-2026-000013' })).toHaveAttribute(
+      'href',
+      '/applications/a1',
+    )
+    expect(screen.queryByTestId('handover-panel')).toBeNull()
+  })
+
+  it('says that a finished request was handed over (never an empty box)', async () => {
+    mocks.apiFetch.mockResolvedValue({ ...base, application_id: 'a1' })
+    show('COLLECTED')
+    expect(await screen.findByText('হস্তান্তর সম্পন্ন')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('says that the plate must be printed first', async () => {
+    mocks.apiFetch.mockResolvedValue({ ...base, can_start: false, application_id: 'a2' })
+    show()
+    expect(await screen.findByText(/আগে প্লেট ছাপুন/)).toBeInTheDocument()
   })
 })

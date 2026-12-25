@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 from apps.core import audit, storage
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
+from apps.core.models import File
 from apps.core.permissions import HasPermission, IsCitizenUser
 from apps.iam.models import User
 
@@ -40,14 +41,13 @@ ACTIONS = {
 }
 
 
-def pdf_link(request: Request, licence: Licence) -> Response:
-    """A 5-minute link to the licence PDF (made now when it does not exist yet); audited."""
+def pdf_file(request: Request, licence: Licence) -> File:
+    """The licence PDF (made now when it does not exist yet); handing it out is audited."""
     file = licence.pdf_file
     if file is None:
         file = pdf_service.make_pdf(licence_id=licence.pk, actor=request.user)
     if file is None:
         raise NotFound()
-    url, expires = storage.presign_get(file.object_key, file.original_name)
     audit.record(
         actor=request.user,
         action=AuditAction.EXPORT,
@@ -56,6 +56,13 @@ def pdf_link(request: Request, licence: Licence) -> Response:
         after={"document": "licence_pdf", "licence_no": licence.licence_no},
         request=request,
     )
+    return file
+
+
+def pdf_link(request: Request, licence: Licence) -> Response:
+    """A 5-minute link to the licence PDF."""
+    file = pdf_file(request, licence)
+    url, expires = storage.presign_get(file.object_key, file.original_name)
     return Response({"url": url, "expires_at": expires.isoformat()})
 
 
@@ -129,7 +136,7 @@ class LicenceViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
 # ------------------------------------------------------------------ citizen ("আমার লাইসেন্স")
 
 
-def _own(request: Request, pk: str) -> Licence:
+def own(request: Request, pk: str) -> Licence:
     try:
         uuid.UUID(str(pk))
     except ValueError:
@@ -159,4 +166,4 @@ class CitizenLicencePdfView(APIView):
 
     @extend_schema(responses={200: FileLinkSerializer})
     def get(self, request: Request, pk: str) -> Response:
-        return pdf_link(request, _own(request, pk))
+        return pdf_link(request, own(request, pk))

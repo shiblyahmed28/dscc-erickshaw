@@ -53,6 +53,13 @@ export const STATE_VARIANT: Record<ApplicationState, ChipVariant> = {
 
 /** Registered, and the registration issued (plate, card, Blue Book exist). */
 export const ISSUED_STATES: readonly string[] = ['READY_FOR_COLLECTION', 'COLLECTED']
+const DECIDED_STATES: readonly string[] = [
+  ...ISSUED_STATES,
+  'REGISTERED',
+  'REJECTED',
+  'CANCELLED',
+  'WITHDRAWN',
+]
 /** On the way between submit and the decision (an officer can still act). */
 export const IN_PROGRESS_STATES: readonly string[] = [
   'FORM_BOUGHT',
@@ -77,6 +84,8 @@ export function stateLabelKey(a: { state: string; submitted_at?: string | null }
 export const hasForm1 = (type: string): boolean => type === 'NEW' || type === 'REGULARISE'
 
 /** The day a decision is due: the legal clock's once it runs, before that the estimate made at the
- * submit (the reports do the same; X11, I-50). */
-export const dueOn = (a: Pick<ApplicationRow, 'sla_due_on' | 'legal_due_on'>): string | null =>
-  a.legal_due_on ?? a.sla_due_on
+ * submit (the reports do the same; X11, I-50). None once it is decided: no date is waited for. */
+export const dueOn = (
+  a: Pick<ApplicationRow, 'sla_due_on' | 'legal_due_on'> & { state?: string },
+): string | null =>
+  a.state && DECIDED_STATES.includes(a.state) ? null : (a.legal_due_on ?? a.sla_due_on)

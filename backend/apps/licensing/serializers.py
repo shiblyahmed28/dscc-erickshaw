@@ -3,6 +3,7 @@ shape carries only what is on the citizen's own licence."""
 
 from typing import Any
 
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers as s
 
@@ -222,13 +223,27 @@ class LicenceDetailSerializer(LicenceListSerializer):
         }
 
 
+class _RenewalSerializer(s.Serializer):
+    can_start = s.BooleanField()
+    application_id = s.UUIDField(allow_null=True)
+    application_no = s.CharField(allow_blank=True)
+
+
 class CitizenLicenceSerializer(_Base):
     status_reason = s.SerializerMethodField()
+    renewal = s.SerializerMethodField()
 
     class Meta:
         model = Licence
-        fields = (*_COMMON, "status_reason")
+        fields = (*_COMMON, "renewal")
         read_only_fields = _COMMON
+
+    @extend_schema_field(_RenewalSerializer)
+    def get_renewal(self, obj: Licence) -> dict[str, Any]:
+        """The open renewal, or whether the holder can start one now (B-074)."""
+        from apps.workflow.licence_apps import renewal_offer
+
+        return renewal_offer(obj, timezone.localdate())
 
     def get_status_reason(self, obj: Licence) -> str:
         """Why the holder's licence is suspended or cancelled (they are told the same)."""

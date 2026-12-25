@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@/features/iam/components/fields'
 import { Button } from '@/shared/components/ui/button'
@@ -19,15 +19,19 @@ const EMPTY: ManualChassis = {
  * The application goes on with a red flag and the approver decides at the end. */
 export function ManualChassisForm({
   initialNumber,
+  makers = [],
   saving,
   onSubmit,
 }: {
   initialNumber: string
+  /** Names the system knows, offered while typing; any other name may be typed. */
+  makers?: string[]
   saving: boolean
   onSubmit: (value: ManualChassis) => void
 }) {
   const { t } = useTranslation('applications')
   const [open, setOpen] = useState(false)
+  const makerList = useId()
   const [v, setV] = useState<ManualChassis>({ ...EMPTY, chassis_no: initialNumber })
   const set = (k: keyof ManualChassis) => (e: { target: { value: string } }) =>
     setV({ ...v, [k]: e.target.value })
@@ -68,6 +72,8 @@ export function ManualChassisForm({
         <TextField
           label={t('vehicle.manual.maker')}
           value={v.manufacturer_name_text}
+          list={makerList}
+          autoComplete="off"
           onChange={set('manufacturer_name_text')}
         />
         <TextField
@@ -95,6 +101,11 @@ export function ManualChassisForm({
           onChange={set('passenger_capacity')}
         />
       </div>
+      <datalist id={makerList}>
+        {makers.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
       <div>
         <Button size="sm" disabled={saving || !complete} onClick={() => onSubmit(v)}>
           {t('vehicle.manual.use')}

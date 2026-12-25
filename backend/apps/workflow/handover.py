@@ -29,7 +29,7 @@ from apps.iam import contact, otp
 from apps.iam.enums import OtpChannel, OtpPurpose
 
 from . import engine
-from .enums import ApplicationState
+from .enums import ApplicationState, ApplicationType, EventType
 from .models import Application
 
 
@@ -38,6 +38,13 @@ def application_of(registration: Registration) -> Application | None:
         return None
     return Application.objects.filter(pk=registration.application_id).first()
 
+
+#: The requests that end with one thing to collect (the walk of W17, B-073: before, no desk could
+#: hand it over and the request stayed "ready for collection" for ever).
+REQUEST_ITEMS = {
+    ApplicationType.DUPLICATE_PLATE: HandoverItem.PLATE,
+    ApplicationType.DUPLICATE_BLUE_BOOK: HandoverItem.BLUE_BOOK,
+}
 
 #: What a new registration's owner is to receive (X18, the human 2026-12-22: a collection with only
 #: the Blue Book is allowed and is marked partly collected until the rest is handed over too).
@@ -63,6 +70,43 @@ def collection(registration: Registration) -> dict[str, Any]:
     if registration.handovers.filter(status=HandoverStatus.DELIVERED).exists():
         state = "PARTIAL" if missing else "COMPLETE"
     return {"state": state, "missing": missing, "delivered_items": sorted(done)}
+
+
+def request_to_collect(registration: Registration) -> Application | None:
+    """The oldest duplicate plate or Blue Book of this registration that waits at the desk. The
+    papers of the registration itself go first: while something of those can still be handed
+    over, that is the open collection."""
+    first = application_of(registration)
+    if first is not None:
+        if first.state == ApplicationState.READY_FOR_COLLECTION:
+            return None
+        coll = collection(registration)
+        if coll["state"] == "PARTIAL" and any(
+            i not in coll["delivered_items"] for i in available_items(registration)
+        ):
+            return None
+    return (
+        Application.objects.filter(
+            registration_id=str(registration.pk),
+            type__in=list(REQUEST_ITEMS),
+            state=ApplicationState.READY_FOR_COLLECTION,
+        )
+        .order_by("created_at")
+        .first()
+    )
+
+
+def request_items(app: Application, registration: Registration) -> list[str]:
+    """The thing the request is for, when it exists: the new Blue Book, or a plate printed since
+    the request was approved (the plate that was lost does not count)."""
+    item = REQUEST_ITEMS[ApplicationType(app.type)]
+    if item == HandoverItem.BLUE_BOOK:
+        return [item]
+    approved = app.events.filter(event=EventType.ISSUED).order_by("-at").first()
+    prints = registration.document_prints.filter(doc_type=DocumentPrintType.PLATE)
+    if approved is not None:
+        prints = prints.filter(printed_at__gte=approved.at)
+    return [item] if prints.exists() else []
 
 
 def available_items(registration: Registration) -> list[str]:
@@ -109,12 +153,16 @@ def _describe(row: DocumentHandover | None) -> dict[str, Any] | None:
         "target_hint": row.target_hint,
         "started_at": row.started_at,
         "started_by": row.started_by.full_name_en or row.started_by.email,
+        "started_by_bn": row.started_by.full_name_bn or row.started_by.full_name_en,
         "resend_count": row.resend_count,
         "wrong_tries": row.wrong_tries,
         "items": row.items,
         "other_items": row.other_items,
         "delivered_at": row.delivered_at,
         "delivered_by": (row.delivered_by.full_name_en or row.delivered_by.email)
+        if row.delivered_by
+        else "",
+        "delivered_by_bn": (row.delivered_by.full_name_bn or row.delivered_by.full_name_en)
         if row.delivered_by
         else "",
     }
@@ -132,6 +180,26 @@ def status(registration: Registration) -> dict[str, Any]:
         and app.state == ApplicationState.READY_FOR_COLLECTION
         and registration.status == RegistrationStatus.ACTIVE
     )
+    wanted = request_to_collect(registration)
+    if wanted is not None:
+        items = request_items(wanted, registration)
+        live = registration.status == RegistrationStatus.ACTIVE
+        return {
+            "ready": live and bool(items),
+            "can_start": live and bool(items) and current is None,
+            "delivered": False,
+            "collection": {
+                "state": "NONE",
+                "missing": [REQUEST_ITEMS[ApplicationType(wanted.type)]],
+                "delivered_items": [],
+            },
+            "contacts": _hints(registration),
+            "items_available": items,
+            "application_id": str(wanted.pk),
+            "application_no": wanted.application_no,
+            "current": _describe(current),
+            "log": [_describe(r) for r in rows],
+        }
     coll = collection(registration)
     remaining = [i for i in available_items(registration) if i not in coll["delivered_items"]]
     more = (
@@ -151,6 +219,8 @@ def status(registration: Registration) -> dict[str, Any]:
         "items_available": remaining
         if coll["state"] == "PARTIAL"
         else available_items(registration),
+        "application_id": str(app.pk) if app else None,
+        "application_no": app.application_no if app else "",
         "current": _describe(current),
         "log": [_describe(r) for r in rows],
     }
@@ -162,6 +232,11 @@ def _ready(registration: Registration) -> Application:
     app = application_of(registration)
     if app is None or registration.status != RegistrationStatus.ACTIVE:
         raise BusinessRuleError.from_code("HANDOVER_NOT_READY")
+    wanted = request_to_collect(registration)
+    if wanted is not None:
+        if request_items(wanted, registration):
+            return wanted
+        raise BusinessRuleError.from_code("HANDOVER_NOT_READY")  # its plate is not printed yet
     if app.state == ApplicationState.READY_FOR_COLLECTION:
         return app
     if app.state == ApplicationState.COLLECTED and collection(registration)["state"] == "PARTIAL":
@@ -184,7 +259,7 @@ def start(
             .select_related("owner_person")
             .get(pk=registration.pk)
         )
-        if collection(reg)["state"] == "COMPLETE":
+        if collection(reg)["state"] == "COMPLETE" and request_to_collect(reg) is None:
             raise BusinessRuleError.from_code("HANDOVER_DONE")
         app = _ready(reg)
         if reg.handovers.filter(status=HandoverStatus.STARTED).exists():
@@ -194,7 +269,8 @@ def start(
             raise BusinessRuleError.from_code("HANDOVER_NO_CONTACT")
         from apps.tags import plates  # X13.3: lazy, the tags app sits above workflow
 
-        plates.on_handover_start(actor=actor, registration=reg)  # tags drawn now, if so set
+        if app.type != ApplicationType.DUPLICATE_BLUE_BOOK:  # a book alone has no tags
+            plates.on_handover_start(actor=actor, registration=reg)  # drawn now, if so set
         code = otp.issue(purpose=OtpPurpose.HANDOVER, channel=channel, target=target, ip=ip)
         row = DocumentHandover(
             registration=reg,
@@ -248,15 +324,20 @@ def verify(
     row = DocumentHandover.objects.select_related("registration__owner_person").get(pk=handover.pk)
     if row.status != HandoverStatus.STARTED:
         raise BusinessRuleError.from_code("HANDOVER_NOT_OPEN")
-    done = delivered_items(row.registration)
-    allowed = [i for i in available_items(row.registration) if i not in done]
+    app = Application.objects.get(pk=str(row.application_id))
+    if app.type in REQUEST_ITEMS:
+        allowed = request_items(app, row.registration)
+    else:
+        done = delivered_items(row.registration)
+        allowed = [i for i in available_items(row.registration) if i not in done]
     if (not chosen and not other_items.strip()) or any(i not in allowed for i in chosen):
         raise BusinessRuleError.from_code("HANDOVER_ITEMS_INVALID")
     if row.wrong_tries >= settings.OTP_MAX_ATTEMPTS:
         raise BusinessRuleError.from_code("HANDOVER_LOCKED")
     from apps.tags import plates  # X13.3: lazy, the tags app sits above workflow
 
-    plates.gate(row.registration)  # a smart plate's three-way check comes before the code
+    if app.type != ApplicationType.DUPLICATE_BLUE_BOOK:
+        plates.gate(row.registration)  # a smart plate's three-way check comes before the code
     try:
         # this handover's own code: another code of the same owner is never touched or burnt
         otp.verify_id(otp_id=str(row.otp_id), purpose=OtpPurpose.HANDOVER, code=code)

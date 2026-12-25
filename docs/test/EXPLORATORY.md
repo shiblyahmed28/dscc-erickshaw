@@ -132,3 +132,14 @@ QA stack, desktop Chrome, demo staff accounts and the test citizen of Session 6.
 - Seen, not changed: a "fill in the checklist" button is still offered after the result is in.
 
 **Still not done by hand:** what needs a person or a real service (`HUMAN_CHECKLIST.md`).
+
+## Session 8 (2026-12-25/26): walk of the workflows by hand in Chrome
+
+QA stack, in Bangla, invented people. The state of each workflow is in the root `TODO.md` §1a.
+
+- **W11, complete:** sign-up, registration APP-2026-000013, inspection failed and passed again, fees, approval, plate and papers, collection.
+- **W17, complete:** transfer (sold to another owner), duplicate Blue Book and plate, both handed over; driver change; fitness renewal FTR-2026-000001 (a failed payment first, then paid; booking moved by the police; inspection; countersignature; new certificate for a year); cancellation CNL-2026-000001 (officer, then CRO): QR codes dead, driver's assignment ended, no more service buttons, SMS sent, dashboard count down by one.
+- **W24, complete:** audit log with search and details, sign-in history (a refused sign-in is there), SMS log (one-time codes hidden).
+- **W25, complete:** a setting changed with a date and a reason, its history; the regulated values; the appearance page refuses to publish unreadable colours.
+- **W05, in part:** the bell, templates, rules, matrix, dispatch list; SMS and e-mails seen arriving in the other walks.
+- Found: B-062 to B-081, G-019, G-020.

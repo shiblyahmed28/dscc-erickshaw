@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
@@ -23,8 +24,11 @@ function LogRow({ row }: { row: HandoverRow }) {
         {t(`handover.channel.${row.channel}`)} · {row.target_hint}
       </span>
       <span className="text-xs text-muted">
-        {formatDate(row.started_at, lang)} · {row.started_by}
-        {row.delivered_at ? ` → ${formatDate(row.delivered_at, lang)} · ${row.delivered_by}` : ''}
+        {formatDate(row.started_at, lang)} ·{' '}
+        {(lang === 'bn' && row.started_by_bn) || row.started_by}
+        {row.delivered_at
+          ? ` → ${formatDate(row.delivered_at, lang)} · ${(lang === 'bn' && row.delivered_by_bn) || row.delivered_by}`
+          : ''}
       </span>
       {row.status === 'DELIVERED' ? (
         <span className="text-xs">
@@ -183,5 +187,39 @@ export function HandoverPanel({ registrationId }: { registrationId: string }) {
         </ol>
       ) : null}
     </div>
+  )
+}
+
+/** The handover on the application's own page: a duplicate plate or Blue Book has no collection
+ * step (so no task to open), and the rest of a partly collected registration comes later. */
+export function CollectionPanel({
+  applicationId,
+  registrationId,
+  state,
+}: {
+  applicationId: string
+  registrationId: string
+  state: string
+}) {
+  const { t } = useTranslation('approvals')
+  const q = useHandover(registrationId)
+  const h = q.data
+  if (!h) return null
+  if (h.application_id === applicationId) {
+    if (!h.can_start && !h.current && !h.delivered) {
+      return <p className="m-0">{t('handover.notPrinted')}</p>
+    }
+    return <HandoverPanel registrationId={registrationId} />
+  }
+  if (state !== 'READY_FOR_COLLECTION')
+    return <p className="m-0">{t('handover.status.DELIVERED')}</p>
+  if (!h.application_id) return null
+  return (
+    <p className="m-0">
+      {t('handover.otherFirst')}{' '}
+      <Link className="font-semibold underline" to={`/applications/${h.application_id}`}>
+        {h.application_no}
+      </Link>
+    </p>
   )
 }

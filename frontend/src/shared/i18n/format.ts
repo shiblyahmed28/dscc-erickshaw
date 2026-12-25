@@ -48,6 +48,13 @@ export function toBnDigits(s: string | number): string {
   return String(s).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d)
 }
 
+/** A zone code in words: ``Z2`` → ``অঞ্চল ২`` / ``Zone 2``. Any other code is shown as it is. */
+export function formatZone(code: string | null | undefined, lang: Lang): string {
+  const n = /^Z(\d+)$/.exec(code ?? '')?.[1]
+  if (!n) return code ?? ''
+  return lang === 'bn' ? `অঞ্চল ${toBnDigits(n)}` : `Zone ${n}`
+}
+
 /** ``14:30:00`` → ``14:30``, in the digits of the language. */
 export function formatClock(time: string | null | undefined, lang: Lang): string {
   return digits((time ?? '').slice(0, 5), lang)

@@ -305,6 +305,7 @@ def test_a_failed_application_says_why_a_reinspection_cannot_start(
     """FX2 (2026-11-30): with re-inspection off (the default) the API answered "book a new
     inspection first" and the screen offered a button, though booking was refused too."""
     from apps.compliance.serializers import InspectionSerializer
+    from apps.workflow import fitness
 
     call_command("seed_checklist", verbosity=0)
     call_command("seed_inspection_centres", verbosity=0)
@@ -323,9 +324,42 @@ def test_a_failed_application_says_why_a_reinspection_cannot_start(
         assert refused.value.code == block["code"]
         return str(block["code"])
 
-    assert reason() == "REINSPECTION_NOT_ALLOWED"
+    def on_the_task() -> str:  # the task screen gives the same reason (B-066)
+        shown = fitness.summary(app, inspector)
+        assert shown is not None
+        return str(shown["inspection"]["reinspection_block"]["code"])
+
+    assert reason() == on_the_task() == "REINSPECTION_NOT_ALLOWED"
+    # B-069: the citizen is not sent to a booking that would be refused
+    step = next_actions.next_action(app)
+    assert (step["code"], step["button"]) == ("WAIT_POLICE", None)
+    assert "প্রত্যাহার করে আবার আবেদন" in step["text_bn"]  # what is left to do
     allow_reinspection()
-    assert reason() == "REINSPECTION_BOOKING_REQUIRED"
+    assert reason() == on_the_task() == "REINSPECTION_BOOKING_REQUIRED"
+    step = next_actions.next_action(app)
+    assert step["code"] == "BOOK_APPOINTMENT" and step["button"] is not None
+
+    # B-070: the timeline says what happened and who did it, never "application rejected"
+    from apps.citizen.selectors import citizen_timeline
+
+    last = citizen_timeline(app, world.actor)[-1]
+    assert last["event"] == "REJECTED" and last["by"] == "police"
+    assert last["title_bn"] == "ফিটনেস পরিদর্শনে উত্তীর্ণ হয়নি"
+
+
+def test_the_booking_names_the_officer_in_both_languages(world, division, place, django_user_model):
+    from apps.police.serializers import BookingSerializer
+
+    inspector = officer(django_user_model, "police_inspector", division)
+    type(inspector).objects.filter(pk=inspector.pk).update(
+        full_name_bn="তারেক আলম", full_name_en="Tareq Alam"
+    )
+    inspector.refresh_from_db()
+    _app, booking, _ = confirmed(world, division, place, inspector)
+    booking.assigned_to = inspector
+    data = BookingSerializer(booking).data
+    assert data["assigned_to_name"] == "Tareq Alam"
+    assert data["assigned_to_name_bn"] == "তারেক আলম"
 
 
 def test_the_demonstration_aid_allows_a_past_inspection_time(

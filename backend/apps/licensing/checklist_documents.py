@@ -8,7 +8,7 @@ from typing import Any
 
 from django.utils import timezone
 
-from apps.core import pdf, storage
+from apps.core import pdf, photos
 from apps.core.bangla_calendar import format_gregorian_bn
 from apps.core.i18n import bn_digits
 
@@ -17,7 +17,6 @@ from .models import ChecklistRun
 
 logger = logging.getLogger(__name__)
 TEMPLATE = "pdf/checklist.html"
-_MAX_PHOTO_BYTES = 8 * 1024 * 1024
 
 KIND_TITLES: dict[str, tuple[str, str]] = {
     ChecklistKind.FACTORY: ("কারখানা পরিদর্শন চেকলিস্ট", "Factory visit checklist"),
@@ -36,7 +35,7 @@ def _photo(file: Any) -> str:
     if file is None:
         return ""
     try:
-        data = storage.read_object(file.object_key, max_bytes=_MAX_PHOTO_BYTES)
+        data = photos.read_image(file)  # whole or not at all
     except Exception:  # a missing picture must not stop the paper
         logger.warning("checklist photo %s not readable", file.pk)
         return ""

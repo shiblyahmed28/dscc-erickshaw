@@ -9,6 +9,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { Button } from '@/shared/components/ui/button'
 import { formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
+import { todayInDhaka } from '@/shared/i18n/today'
 import { useCitizenDues } from '../api/financeApi'
 import {
   type ChannelButton,
@@ -17,6 +18,13 @@ import {
   usePayChannels,
   useStartPayment,
 } from '../api/paymentApi'
+
+/** Two letters a reader would call two letters: cutting code units broke conjuncts (ব্র → ব্). */
+function initials(text: string): string {
+  const letters = [...new Intl.Segmenter('bn', { granularity: 'grapheme' }).segment(text)]
+  const first = letters[0]?.segment ?? ''
+  return first.length > 1 ? first : first + (letters[1]?.segment ?? '')
+}
 
 /**
  * Citizen Pay page (W3.1): who gets the money, the amount broken down, one button per channel (the
@@ -36,7 +44,7 @@ export default function PayInvoicePage() {
     bank_name: '',
     bank_branch: '',
     slip_no: '',
-    slip_date: new Date().toISOString().slice(0, 10),
+    slip_date: todayInDhaka(),
   })
   const [sent, setSent] = useState(false)
   const [info, setInfo] = useState<ChannelButton | null>(null)
@@ -111,52 +119,57 @@ export default function PayInvoicePage() {
       <p className="m-0 text-3xl font-semibold" aria-label={t('pay.amount')}>
         {formatMoney(invoice.balance, lang)}
       </p>
-      {channels.data.mock ? (
-        <p className="m-0 rounded-xl border border-warn bg-warn/10 p-3 text-sm">
-          {t('citizen.mock')}
+      {sent || invoice.slip_pending ? (
+        <p role="status" className="m-0 rounded-xl border border-good bg-surface p-4 text-sm">
+          {t('pay.bank.waiting')}
         </p>
-      ) : null}
-      {buttons.length === 0 ? <p className="m-0 text-sm">{t('pay.noChannel')}</p> : null}
-      <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2" aria-label={t('pay.channels')}>
-        {buttons.map((c) => (
-          <li key={c.code}>
-            <Button
-              variant="outline"
-              data-logo={c.logo}
-              aria-pressed={info?.code === c.code}
-              className="min-h-14 w-full justify-start gap-3 text-base"
-              disabled={start.isPending}
-              onClick={() => (c.mode === 'CHECKOUT' ? void go(c.code) : setInfo(c))}
-            >
-              <span
-                aria-hidden
-                className="grid size-9 flex-none place-items-center rounded-lg bg-soft text-sm font-bold"
-              >
-                {name(c).slice(0, 2)}
-              </span>
-              {name(c)}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {info ? (
-        <p role="status" className="m-0 rounded-xl border border-line bg-soft p-3 text-sm">
-          {t(info.mode === 'COUNTER' ? 'pay.mode.counter' : 'pay.mode.payOrder', {
-            payee: name(invoice.payee),
-            invoice: invoice.invoice_no,
-          })}
-        </p>
-      ) : null}
-      {channels.data.bank_deposit ? (
-        <section className="grid gap-3 rounded-2xl border border-line bg-surface p-4">
-          <h3 className="m-0 text-base font-semibold">{t('pay.bank.title')}</h3>
-          <p className="m-0 text-sm text-muted">{t('pay.bank.hint')}</p>
-          {sent ? (
-            <p role="status" className="m-0 text-sm text-good">
-              {t('pay.bank.sent')}
+      ) : (
+        <>
+          {channels.data.mock ? (
+            <p className="m-0 rounded-xl border border-warn bg-warn/10 p-3 text-sm">
+              {t('citizen.mock')}
             </p>
-          ) : (
-            <>
+          ) : null}
+          {buttons.length === 0 ? <p className="m-0 text-sm">{t('pay.noChannel')}</p> : null}
+          <ul
+            className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2"
+            aria-label={t('pay.channels')}
+          >
+            {buttons.map((c) => (
+              <li key={c.code}>
+                <Button
+                  variant="outline"
+                  data-logo={c.logo}
+                  aria-pressed={info?.code === c.code}
+                  className="min-h-14 w-full justify-start gap-3 text-base"
+                  disabled={start.isPending}
+                  onClick={() => (c.mode === 'CHECKOUT' ? void go(c.code) : setInfo(c))}
+                >
+                  <span
+                    aria-hidden
+                    className="grid size-9 flex-none place-items-center rounded-lg bg-soft text-sm font-bold"
+                  >
+                    {initials(name(c))}
+                  </span>
+                  {name(c)}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {info ? (
+            <p role="status" className="m-0 rounded-xl border border-line bg-soft p-3 text-sm">
+              {t(info.mode === 'COUNTER' ? 'pay.mode.counter' : 'pay.mode.payOrder', {
+                payee: name(invoice.payee),
+                invoice: invoice.invoice_no,
+              })}
+            </p>
+          ) : null}
+          {channels.data.bank_deposit ? (
+            <section className="grid gap-3 rounded-2xl border border-line bg-surface p-4">
+              <h3 className="m-0 text-base font-semibold">{t('pay.bank.title')}</h3>
+              <p className="m-0 text-sm text-muted">
+                {t('pay.bank.hint', { payee: name(invoice.payee) })}
+              </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <TextField
                   label={t('pay.bank.bank')}
@@ -197,10 +210,10 @@ export default function PayInvoicePage() {
               >
                 {t('pay.bank.submit')}
               </Button>
-            </>
-          )}
-        </section>
-      ) : null}
+            </section>
+          ) : null}
+        </>
+      )}
       <Link to="/dues" className="text-sm underline">
         {t('pay.back')}
       </Link>

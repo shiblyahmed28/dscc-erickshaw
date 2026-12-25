@@ -469,6 +469,26 @@ border-radius:.5rem;font-size:1rem;cursor:pointer}}
         )
 
 
+class AppPaidView(APIView):
+    """``GET /public/app/paid/``: where the provider sends a payer who came from the mobile app
+    (M3.3). It says to go back and nothing about the payment: the app asks for that itself."""
+
+    authentication_classes: list[Any] = []
+    permission_classes = [AllowAny]
+    throttle_classes: list[Any] = []  # a fixed page: nothing is read and nothing is told
+
+    @extend_schema(responses={200: None})
+    def get(self, request: HttpRequest) -> HttpResponse:
+        page = """<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>অ্যাপে ফিরুন · Back to the app</title>
+<style>body{font-family:system-ui,sans-serif;max-width:30rem;margin:3rem auto;padding:0 1rem;
+text-align:center;font-size:1.1rem}</style></head>
+<body><h1>অ্যাপে ফিরুন</h1><p>এই পাতা বন্ধ করুন। পরিশোধের ফল অ্যাপে দেখা যাবে।</p>
+<p lang="en">Close this page. The app shows the result of your payment.</p></body></html>"""
+        return HttpResponse(page, content_type="text/html; charset=utf-8")
+
+
 class PublicReceiptView(APIView):
     """``GET /public/receipts/{token}/``: the summary a receipt QR opens (no login; the payer's
     name in full, ADR-X12)."""

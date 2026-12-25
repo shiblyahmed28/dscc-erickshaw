@@ -44,11 +44,11 @@ export default function AccidentsPage() {
           {rows.map((a) => (
             <li
               key={a.id}
-              className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 text-sm"
+              className="relative flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 text-sm hover:bg-soft"
             >
               <Link
                 to={`/enforcement/accidents/${a.id}`}
-                className="min-h-11 content-center font-mono font-semibold underline"
+                className="min-h-11 content-center font-mono font-semibold underline after:absolute after:inset-0 after:rounded-xl"
               >
                 {a.accident_no}
               </Link>

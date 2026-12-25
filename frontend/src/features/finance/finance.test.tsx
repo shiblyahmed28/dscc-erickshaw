@@ -310,4 +310,15 @@ describe('Citizen dues', () => {
     renderWithProviders(<CitizenDuesPage />)
     expect(await screen.findByText('আপনার কোনো বকেয়া নেই।')).toBeInTheDocument()
   })
+
+  it('a slip that waits has no pay button, and live payments show no test-mode notice', async () => {
+    mocks.apiFetch.mockResolvedValue({
+      summary: { open_count: 1, open_total: '5000.00', overdue_count: 0, overdue_total: '0.00' },
+      items: [{ ...invoice(), slip_pending: true, can_mock_pay: false }],
+    })
+    renderWithProviders(<CitizenDuesPage />)
+    expect(await screen.findByText(/আবার পরিশোধ করতে হবে না/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'পরিশোধ করুন' })).toBeNull()
+    expect(screen.queryByText(/পরীক্ষামূলক/)).toBeNull()
+  })
 })

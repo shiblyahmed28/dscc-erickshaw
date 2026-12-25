@@ -235,6 +235,7 @@ export interface StaffTracker {
     label: { bn: string; en: string }
     at: string
     actor?: string
+    actor_bn?: string
     note?: string
   }[]
   checks?: { code: string; status: 'PASS' | 'WARN' | 'FAIL' | 'SKIPPED'; run_at: string }[]
@@ -297,12 +298,14 @@ export interface HandoverRow {
   target_hint: string
   started_at: string
   started_by: string
+  started_by_bn?: string
   resend_count: number
   wrong_tries: number
   items: string[]
   other_items: string
   delivered_at: string | null
   delivered_by: string
+  delivered_by_bn?: string
 }
 
 export interface HandoverState {
@@ -316,6 +319,9 @@ export interface HandoverState {
   }
   contacts: { EMAIL: string | null; SMS: string | null }
   items_available: ('PLATE' | 'CARD' | 'BLUE_BOOK')[]
+  /** The application this collection belongs to: the registration's own, or a duplicate's. */
+  application_id?: string | null
+  application_no?: string
   current: HandoverRow | null
   log: HandoverRow[]
 }

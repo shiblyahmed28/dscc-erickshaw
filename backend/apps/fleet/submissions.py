@@ -212,6 +212,25 @@ def _count_against_quota(
         row.save(update_fields=["quota_licence_id", "updated_at"])
 
 
+def _count_at_submit(actor: Any, maker: Manufacturer, chassis: ChassisMaster) -> None:
+    """A draft with no place of its own (entered while the quota switch was off, or before X5.4).
+    The quota is checked when a chassis is entered, never a second time here: the draft takes a
+    place while there is one, and is not refused because the switch came on later. A model without
+    a valid licence is still refused while the switch is on."""
+    model = chassis.approved_model
+    if model is None:
+        raise BusinessRuleError.from_code("CHASSIS_MODEL_REQUIRED")
+    licence, placed = quota.count_without_limit(actor=actor, maker=maker, model=model, count=1)
+    if licence is None:
+        if chassis_policy.active().quota:
+            raise BusinessRuleError.from_code("CHASSIS_NO_MODEL_LICENCE", model=model.model_name)
+        return
+    if placed:
+        chassis.quota_licence_id = licence.pk
+        chassis.save(update_fields=["quota_licence_id", "updated_at"])
+
+
+@chassis_policy.pinned()
 def add_chassis(
     *,
     actor: Any,
@@ -266,6 +285,7 @@ def _editable(chassis: ChassisMaster) -> None:
         raise _err("CHASSIS_NOT_EDITABLE")
 
 
+@chassis_policy.pinned()
 def update_chassis(
     *,
     actor: Any,
@@ -372,6 +392,7 @@ def missing_for_submit(chassis: ChassisMaster) -> list[str]:
     return missing
 
 
+@chassis_policy.pinned()
 @transaction.atomic
 def submit(
     *,
@@ -408,10 +429,8 @@ def submit(
     for c in chosen:
         if quota.licence_blocked(c):
             raise BusinessRuleError.from_code("CHASSIS_NO_MODEL_LICENCE", model=c.model)
-        if c.quota_licence_id is None:  # a draft from before X5.4
-            if c.approved_model is None:
-                raise BusinessRuleError.from_code("CHASSIS_MODEL_REQUIRED")
-            _count_against_quota(actor, maker, [c], c.approved_model)
+        if c.quota_licence_id is None:
+            _count_at_submit(actor, maker, c)
     batch_ids = {c.batch_id for c in chosen if c.batch_id}
     for c in chosen:
         c.approval_status = ChassisApproval.SUBMITTED

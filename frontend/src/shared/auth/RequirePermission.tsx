@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useApiError } from '@/shared/api/useApiError'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { ForbiddenPage } from '@/shared/pages/ErrorPages'
@@ -15,9 +15,9 @@ export function RequirePermission({
   children: ReactNode
 }) {
   const access = useAccess()
-  const { t } = useTranslation('common')
+  const apiError = useApiError()
   if (access.hasAny(...(Array.isArray(perm) ? perm : [perm]))) return <>{children}</>
-  if (access.isError) return <ErrorState message={t('state.error')} />
+  if (access.isError) return <ErrorState title={apiError(access.error)} />
   if (!access.ready) return <LoadingState />
   return <ForbiddenPage />
 }

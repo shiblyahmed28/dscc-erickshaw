@@ -445,6 +445,7 @@ class TrackerHistorySerializer(s.Serializer[Any]):
     at = s.DateTimeField()
     previous_state = s.CharField(required=False, help_text="Staff tracker only")
     actor = s.CharField(required=False, help_text="Staff tracker only")
+    actor_bn = s.CharField(required=False, help_text="Staff tracker only")
     note = s.CharField(required=False, help_text="Staff tracker only")
 
 

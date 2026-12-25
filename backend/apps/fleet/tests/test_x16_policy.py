@@ -402,3 +402,82 @@ def test_staff_see_why_the_exact_number_cannot_be_used(user, acme, three):
     [hit] = chassis_services.lookup_for_application(chassis.chassis_no)
     assert (hit["selectable"], hit["reason"]) == (False, "CHASSIS_NOT_APPROVED")
     assert chassis_services.lookup_for_application(chassis.chassis_no[:-1]) == []
+
+
+def test_a_draft_entered_past_the_quota_can_be_submitted_when_the_switch_is_on_again(
+    user, acme, three, monkeypatch
+):
+    """The quota is checked at entry only: turning it on later must not strand a draft."""
+    from apps.fleet import submissions
+
+    monkeypatch.setattr(submissions, "missing_for_submit", lambda chassis: [])
+    switch("quota", False)
+    rows = [add(user, acme, n) for n in "1234"]
+    switch("quota", True)
+    done = submissions.submit(actor=user, maker=acme, chassis_ids=[r.pk for r in rows])
+    assert len(done) == 4 and used(three) == (3, "CLOSED")
+    assert [r.quota_licence_id for r in done].count(None) == 1  # counted once, never past the total
+
+
+def test_an_entry_reads_the_switches_once(user, acme, three, monkeypatch):
+    reads: list[int] = []
+    real = chassis_policy.read
+
+    def counted():
+        reads.append(1)
+        return real()
+
+    monkeypatch.setattr(chassis_policy, "read", counted)
+    add(user, acme, "1")
+    assert len(reads) == 1
+
+
+def test_a_vehicle_and_a_master_entry_of_one_number_wait_for_each_other(user, acme, three):
+    """Two tables, so no unique index: both writers take the same lock on the number."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.fleet import services as fleet_services
+
+    with CaptureQueriesContext(
+        connection,
+    ) as entry:
+        chassis = add(user, acme, "1")
+    with CaptureQueriesContext(connection) as typed:
+        fleet_services.lock_serials(chassis.chassis_no, chassis.motor_no)
+
+    def locks(queries):
+        return {q["sql"] for q in queries if "pg_advisory_xact_lock" in q["sql"]}
+
+    assert len(locks(typed)) == 2 and locks(typed) <= locks(entry)
+
+
+def test_a_later_dated_switch_is_announced_on_the_day_it_starts(
+    django_capture_on_commit_callbacks, admin
+):
+    from apps.core import settings_services
+
+    key = "CHASSIS_PROTECT_QUOTA"
+    start = timezone.localdate() + timedelta(days=3)
+    told = EventLog.objects.filter(code="chassis.protection_changed")
+    with django_capture_on_commit_callbacks(execute=True):
+        settings_services.change_setting(
+            actor=admin, key=key, value=False, effective_from=start, reason="from next week"
+        )
+    assert not told.exists()  # nothing has changed yet
+    with django_capture_on_commit_callbacks(execute=True):
+        assert chassis_policy.announce_started(start - timedelta(days=1)) == []
+        assert chassis_policy.announce_started(start) == [key]
+    assert told.get().payload["key"] == key and told.get().payload["after"] is False
+    assert chassis_policy.announce_started(start) == []  # once
+
+
+def test_a_change_made_for_today_is_not_announced_twice(django_capture_on_commit_callbacks, admin):
+    from apps.core import settings_services
+
+    with django_capture_on_commit_callbacks(execute=True):
+        settings_services.change_setting(
+            actor=admin, key="CHASSIS_PROTECT_QUOTA", value=False, reason="now"
+        )
+        assert chassis_policy.announce_started() == []
+    assert EventLog.objects.filter(code="chassis.protection_changed").count() == 1

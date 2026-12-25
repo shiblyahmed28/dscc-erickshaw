@@ -102,6 +102,20 @@ BOOKING_SENT_TEXT = {
     "en": "The police will confirm the time you asked for. You will be told when they do.",
 }
 
+# the Police settings allow no (further) re-inspection: "book a time" would be refused
+NO_REINSPECTION_TEXT = {
+    "bn": "পরিদর্শনে ই-রিকশা উত্তীর্ণ হয়নি। এখন অনলাইনে নতুন পরিদর্শনের সময় নেওয়া যাবে না; "
+    "আবেদনটি প্রত্যাহার করে আবার আবেদন করতে পারেন।",
+    "en": "The e-rickshaw did not pass the inspection. A new inspection cannot be booked online "
+    "now. You can withdraw this application and apply again.",
+}
+
+SLIP_SENT_TEXT = {
+    "bn": "ব্যাংকের স্লিপ পাওয়া গেছে। ব্যাংকের সাথে যাচাই হলে জানানো হবে; আবার পরিশোধ করতে হবে না।",
+    "en": "Your bank slip has arrived. You will be told when it is checked with the bank; do not "
+    "pay again.",
+}
+
 INSPECTED_TEXT = {
     "bn": "আপনার ই-রিকশার পরিদর্শন শুরু হয়েছে। পুলিশ ফল চূড়ান্ত করছে।",
     "en": "The inspection of your e-rickshaw has begun. The police are completing the result.",
@@ -117,6 +131,16 @@ def _open_invoice(app: Any) -> Any:
         .order_by("due_date", "created_at")
         .first()
     )
+
+
+def _slip_waits_for(invoice: Any) -> str | None:
+    """Who checks the bank slip the citizen sent for this invoice; ``None`` when none waits."""
+    from apps.finance import selectors as finance_selectors
+    from apps.finance.enums import PayeeCode
+
+    if invoice.pk not in finance_selectors.slip_pending_ids([invoice]):
+        return None
+    return POLICE if invoice.payee.code == PayeeCode.GOB_TREASURY else DSCC
 
 
 def _question_waiting(app: Any) -> bool:
@@ -137,6 +161,12 @@ def _inspected(app: Any) -> bool:
 
     booking = police_selectors.current_booking(app)
     return booking is not None and booking.status == BookingStatus.DONE
+
+
+def _may_reinspect(app: Any) -> bool:
+    from apps.compliance import services as compliance_services
+
+    return compliance_services.reinspection_left(app.vehicle_id, app.pk) > 0
 
 
 def _booking(app: Any) -> Any:
@@ -288,6 +318,10 @@ def next_action(app: Any, user: Any = None) -> dict[str, Any]:
         code, party = "WAIT_POLICE", POLICE
         title_bn, title_en, button_bn, button_en = CATALOGUE[code]
         text = dict(BOOKING_SENT_TEXT)
+    elif state == S.FITNESS_FAILED and not _may_reinspect(app):
+        code, party = "WAIT_POLICE", POLICE
+        title_bn, title_en, button_bn, button_en = CATALOGUE[code]
+        text = dict(NO_REINSPECTION_TEXT)
     elif state == S.INSPECTION_SCHEDULED and _inspected(app):
         code, party = "WAIT_POLICE", POLICE
         title_bn, title_en, button_bn, button_en = CATALOGUE[code]
@@ -306,6 +340,12 @@ def next_action(app: Any, user: Any = None) -> dict[str, Any]:
         # nothing is open to pay (paid a moment ago, or the fee is not raised yet): wait
         code, party = "WAIT_DSCC", DSCC
         title_bn, title_en, button_bn, button_en = CATALOGUE[code]
+    slip_with = _slip_waits_for(invoice) if invoice is not None else None
+    if slip_with is not None:
+        invoice = None
+        code, party = ("WAIT_POLICE" if slip_with == POLICE else "WAIT_DSCC"), slip_with
+        title_bn, title_en, button_bn, button_en = CATALOGUE[code]
+        text = dict(SLIP_SENT_TEXT)
     out: dict[str, Any] = {
         "code": code,
         "title_bn": city.fill(title_bn),

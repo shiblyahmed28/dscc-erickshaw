@@ -24,7 +24,7 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
-import { formatDate, formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatDate, formatNumber, pickLang, formatZone } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   EMPTY_FILTERS,
@@ -63,6 +63,20 @@ const EMPTY_BASIC: BasicDetails = { name_bn: '', name_en: '', mobile: '', email:
 /** W5.2: sell the form. The counter takes the fee (cash with the paper receipt number, or a pay
  * order) and the application number is issued; an officer with `form.mark_legacy_paid` may instead
  * mark a paper form sold before the system (remark required). Form-1 opens next. */
+/** The kinds an officer can look for: registrations and every service after one. */
+const LISTED_TYPES = [
+  'NEW',
+  'REGULARISE',
+  'TRANSFER',
+  'DRIVER_CHANGE',
+  'OWNER_CHANGE',
+  'VEHICLE_CHANGE',
+  'FITNESS_RENEWAL',
+  'DUPLICATE_PLATE',
+  'DUPLICATE_BLUE_BOOK',
+  'CANCEL',
+] as const
+
 function NewApplicationDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation('applications')
   const apiError = useApiError()
@@ -362,7 +376,7 @@ export default function ApplicationsPage() {
               className="size-3.5 rounded-full border border-line"
               style={{ backgroundColor: row.original.colour_hex ?? 'transparent' }}
             />
-            {row.original.op_zone_code}
+            {formatZone(row.original.op_zone_code, lang)}
           </span>
         ) : (
           '—'
@@ -456,8 +470,11 @@ export default function ApplicationsPage() {
                   onChange={(e) => setDraft({ ...draft, type: e.target.value })}
                 >
                   <option value="">{t('list.all')}</option>
-                  <option value="NEW">{t('type.NEW')}</option>
-                  <option value="REGULARISE">{t('type.REGULARISE')}</option>
+                  {LISTED_TYPES.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`type.${k}`)}
+                    </option>
+                  ))}
                 </select>
               )}
             </Field>

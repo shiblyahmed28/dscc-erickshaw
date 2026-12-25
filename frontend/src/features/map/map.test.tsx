@@ -8,7 +8,7 @@ import { LayerControl } from './components/LayerControl'
 import { Legend } from './components/Legend'
 import { MapSearch } from './components/MapSearch'
 import { ZoneBadgesLayer } from './components/ZoneBadgesLayer'
-import { badgeHtml } from './lib/badge'
+import { badgeHtml, compactBadgeHtml } from './lib/badge'
 import { bboxOf, loadLayers, saveLayers } from './lib/layers'
 import MapPage from './pages/MapPage'
 import { DEFAULT_LAYERS, type MapZone } from './types'
@@ -131,6 +131,7 @@ describe('badge', () => {
     expect(html).toContain('&lt;অঞ্চল&gt;')
     expect(html).not.toContain('<অঞ্চল>')
     expect(badgeHtml(ZONE, 'en', { observed: 'x' })).toContain('12 · 10 · 3')
+    expect(compactBadgeHtml(ZONE, 'bn')).toContain('Z1 · <b>১২</b>')
   })
 
   it('opens a popup with more numbers and a link to the zone dashboard', () => {
@@ -267,7 +268,7 @@ describe('MapSearch', () => {
     mocks.apiFetch.mockResolvedValueOnce({ ...found, garage: null })
     await user.click(screen.getByRole('button', { name: 'খুঁজুন' }))
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('এই গাড়ির কোনো গ্যারেজ নেই (অঞ্চল Z1)'),
+      expect(screen.getByRole('status')).toHaveTextContent('এই গাড়ির কোনো গ্যারেজ নেই (অঞ্চল ১)'),
     )
     mocks.apiFetch.mockResolvedValueOnce([])
     mocks.apiFetch.mockRejectedValueOnce(new Error('boom'))
