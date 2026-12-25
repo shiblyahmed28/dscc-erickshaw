@@ -34,6 +34,8 @@ export interface CitizenAppealState {
   can_appeal: boolean
   deadline: string | null
   has_rejection_letter: boolean
+  reason_bn?: string
+  reason_en?: string
   appeal: null | {
     appeal_no: string
     filed_on: string

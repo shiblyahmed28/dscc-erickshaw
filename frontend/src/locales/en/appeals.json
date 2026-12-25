@@ -46,7 +46,8 @@
     "decision": {
       "UPHELD": "Rejection upheld (final)",
       "OVERTURNED": "Rejection overturned"
-    }
+    },
+    "reason": "Reason for the rejection"
   },
   "officer": {
     "title": "Rejection and appeal",
@@ -56,5 +57,6 @@
     "fileTitle": "File an appeal for the applicant",
     "fileHelp": "Write the applicant's grounds as told at the counter.",
     "filed": "Appeal filed"
-  }
+  },
+  "paper": "Attached paper {{n}}"
 }

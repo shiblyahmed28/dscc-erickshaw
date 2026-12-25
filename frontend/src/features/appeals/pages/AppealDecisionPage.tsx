@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Eye } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Field } from '@/features/iam/components/fields'
@@ -10,7 +11,8 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate, formatDateTime } from '@/shared/i18n/format'
+import { DocumentViewer, type ViewerItem } from '@/shared/files/DocumentViewer'
+import { formatDate, formatDateTime, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useAppeal, useDecideAppeal } from '../api/appealApi'
 
@@ -24,12 +26,17 @@ export default function AppealDecisionPage() {
   const decide = useDecideAppeal(id ?? '')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState<number | null>(null)
   if (q.isLoading) return <LoadingState />
   if (q.isError || !q.data)
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
   const a = q.data
   const who = (n: { bn: string; en: string } | null) =>
     n ? (lang === 'bn' ? n.bn : n.en || n.bn) : '—'
+  const papers: ViewerItem[] = a.file_ids.map((fileId, i) => ({
+    fileId,
+    label: t('paper', { n: formatNumber(i + 1, lang) }),
+  }))
   const run = (decision: 'UPHELD' | 'OVERTURNED') => {
     setError(null)
     decide
@@ -59,6 +66,22 @@ export default function AppealDecisionPage() {
       <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
         <h3 className="m-0 text-sm font-semibold">{t('grounds')}</h3>
         <p className="m-0 whitespace-pre-wrap text-sm">{a.grounds}</p>
+        {papers.length > 0 ? (
+          <span className="flex flex-wrap gap-2">
+            {papers.map((p, i) => (
+              <Button
+                key={p.fileId}
+                size="sm"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => setOpen(i)}
+              >
+                <Eye aria-hidden /> {p.label}
+              </Button>
+            ))}
+          </span>
+        ) : null}
+        <DocumentViewer items={papers} index={open} onIndex={setOpen} />
         <p className="m-0 text-xs text-muted">
           {t('filedOn', { date: formatDate(a.filed_on, lang) })} ·{' '}
           {t('deadline', { date: formatDate(a.appeal_deadline, lang) })}

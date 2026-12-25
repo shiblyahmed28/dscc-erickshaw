@@ -44,7 +44,8 @@ export function NextStepBox({
           : `grid gap-1 rounded-lg border p-3 ${mine ? 'border-warn bg-warn/10' : 'border-line bg-soft'}`
       }
     >
-      {compact ? null : (
+      {/* a rejected application can be appealed: "nothing to do" would be wrong */}
+      {compact || step.code === 'REJECTED_APPEAL' ? null : (
         <p className="m-0 text-xs uppercase text-muted">
           {mine ? t('nextStep.you') : t(`nextStep.party.${step.blocking_party}`)}
         </p>

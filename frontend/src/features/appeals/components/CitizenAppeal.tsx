@@ -25,6 +25,7 @@ export function CitizenAppeal({ applicationId }: { applicationId: string }) {
   const s = q.data
   if (!s || (!s.deadline && !s.appeal)) return null
   const link = (path: string) => void openPdf(path).catch((e: unknown) => toast.error(apiError(e)))
+  const reason = (lang === 'bn' ? s.reason_bn : s.reason_en) || s.reason_bn || s.reason_en
   const left = s.deadline ? daysLeft(s.deadline) : 0
   return (
     <section
@@ -32,6 +33,11 @@ export function CitizenAppeal({ applicationId }: { applicationId: string }) {
       className="grid gap-3 rounded-xl border border-line bg-surface p-4"
     >
       <h3 className="m-0 text-sm font-semibold">{t('citizen.title')}</h3>
+      {reason ? (
+        <p className="m-0 whitespace-pre-wrap text-sm">
+          <span className="font-semibold">{t('citizen.reason')}:</span> {reason}
+        </p>
+      ) : null}
       {s.has_rejection_letter ? (
         <Button
           variant="outline"

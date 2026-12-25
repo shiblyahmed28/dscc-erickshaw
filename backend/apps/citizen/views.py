@@ -668,6 +668,9 @@ class AppealView(_CitizenView):
             ),
             "deadline": deadline,
             "has_rejection_letter": app.rejection_letter_file_id is not None,
+            # the same words as the letter: the applicant answers them in the appeal
+            "reason_bn": app.decision_reason_bn if rejected else "",
+            "reason_en": app.decision_reason_en if rejected else "",
             "appeal": (
                 {
                     "appeal_no": appeal.appeal_no,

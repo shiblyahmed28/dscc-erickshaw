@@ -87,6 +87,8 @@ describe('Citizen appeal', () => {
         can_appeal: true,
         deadline: '2999-01-01',
         has_rejection_letter: true,
+        reason_bn: 'এনআইডি মেলেনি।',
+        reason_en: 'The NID does not match.',
         appeal: null,
       })
     })
@@ -96,6 +98,7 @@ describe('Citizen appeal', () => {
       await screen.findByRole('button', { name: 'প্রত্যাখ্যানের নোটিশ ডাউনলোড' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/আপনি .* পর্যন্ত আপিল করতে পারবেন/)).toBeInTheDocument()
+    expect(screen.getByText('এনআইডি মেলেনি।', { exact: false })).toBeInTheDocument()
     const file = screen.getByRole('button', { name: 'আপিল করুন' })
     expect(file).toBeDisabled()
     await user.type(screen.getByLabelText('সিদ্ধান্তের সাথে আপনি কেন একমত নন?'), 'নথি সম্পূর্ণ ছিল')
@@ -166,6 +169,13 @@ describe('Appeals inbox and decision', () => {
         body: { decision: 'OVERTURNED', note: 'নথি সম্পূর্ণ' },
       }),
     )
+  })
+
+  it('opens the papers the applicant sent with the appeal', async () => {
+    const user = userEvent.setup()
+    open(appeal({ file_ids: ['f1', 'f2'] }))
+    await user.click(await screen.findByRole('button', { name: 'সংযুক্ত নথি ২' }))
+    await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledWith('/core/files/f2/url/?inline=1'))
   })
 
   it('someone who is not senior to the rejecter sees why they cannot decide', async () => {

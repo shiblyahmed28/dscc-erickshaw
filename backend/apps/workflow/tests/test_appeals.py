@@ -272,6 +272,9 @@ def test_the_citizen_sees_the_deadline_files_the_appeal_and_reads_the_outcome(
         and state["deadline"] == letters.appeal_deadline(case["app"]).isoformat()
     )
     assert state["appeal"] is None
+    case["app"].refresh_from_db()
+    assert state["reason_bn"] == case["app"].decision_reason_bn != ""
+    assert state["reason_en"] == case["app"].decision_reason_en != ""
     filed = api(owner_user).post(url, {"grounds": "Please reconsider."}, format="json")
     assert filed.status_code == 201 and filed.json()["appeal"]["appeal_no"].startswith("APL-")
     assert filed.json()["can_appeal"] is False
