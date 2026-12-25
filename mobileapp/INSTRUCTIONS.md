@@ -13,9 +13,8 @@
 - Phone app for the live server: `~/Downloads/dscc-erickshaw-live-m1.apk` (also `mobileapp/dist/`, git-ignored). Its "মামলা দিন" button says "coming soon".
 
 **To resume**, type in Claude Code: `Continue the mobile app from mobileapp/INSTRUCTIONS.md §0`. Then:
-1. Audit phase M2 (`/m-audit M2`).
+1. M3.1 onward to M6.1.
 2. Upgrade the live server when the human says so (back up first with `scripts/vm/backup.sh`; package from a commit, never from unfinished work; never `down -v`; leave `.env.prod` alone) and build a new live app file.
-3. M3.1 onward to M6.1.
 
 ## 1. When to start
 

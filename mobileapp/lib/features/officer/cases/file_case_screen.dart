@@ -154,6 +154,7 @@ class _FormState extends ConsumerState<_Form> {
           TextFormField(
             initialValue: _controller.place,
             maxLength: 200,
+            buildCounter: _counter,
             onChanged: (v) => _controller.place = v,
             decoration: InputDecoration(
               labelText: l.casePlace,
@@ -166,6 +167,7 @@ class _FormState extends ConsumerState<_Form> {
           TextFormField(
             initialValue: _controller.note,
             maxLength: 500,
+            buildCounter: _counter,
             maxLines: 3,
             onChanged: (v) => _controller.note = v,
             decoration: InputDecoration(labelText: l.caseNote),
@@ -232,6 +234,19 @@ class _FormState extends ConsumerState<_Form> {
       ),
     );
   }
+}
+
+/// "14/200" in the language's digits; Flutter's own counter knows only 0-9.
+Widget _counter(
+  BuildContext context, {
+  required int currentLength,
+  required bool isFocused,
+  required int? maxLength,
+}) {
+  final lang = Localizations.localeOf(context).languageCode;
+  return Text(
+    '${formatNumber(currentLength, lang)}/${formatNumber(maxLength!, lang)}',
+  );
 }
 
 class _Title extends StatelessWidget {

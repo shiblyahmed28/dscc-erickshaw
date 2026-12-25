@@ -211,6 +211,7 @@ class _Numbers extends StatelessWidget {
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s,
         children: [
           number(formatNumber(day.scans, lang), l.scansToday),
           number(formatNumber(day.cases, lang), l.casesToday),

@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M2.2 is built; next `/m-audit M2`, then M3.1. Order with the web track: `../docs/prompts/NEXT_ORDER.md`
+**Current sub-phase:** M3.1 (phase M2 is audited, its 📱 items wait for the human). Order with the web track: `../docs/prompts/NEXT_ORDER.md`
 
 ## Phase M0 Setup
 
@@ -160,15 +160,15 @@ Prompt: `docs/prompts/M2.2-officer-home-search-cases-tasks.md`
 - [x] **M2.2-5** Scope: no other zone's cases or tasks.
 - [x] **M2.2-6** `make test-be` and `make mobile-check` pass.
 
-- **Built / checked by:** Claude Opus 5.6, 2026-12-25 / waits for `/m-audit M2`
-- **Gaps:** the screens were not opened on an emulator or a phone yet; M2.2-4 waits for that (the server and widget tests pass).
+- **Built / checked by:** Claude Opus 5.6, 2026-12-25 / `/m-audit M2`, 2026-12-25
+- **Gaps:** the first task opened may ask for a second sign-in in the browser (cause not established).
 - **Bugs found / fixed / open:** a whole plate number in Bangla was not found, on the web too (fixed) / none open
-- **Manual test:** waiting
+- **Manual test:** seen by Claude on the emulator (all screens, a case with a photo, a task opened in the portal). **Waiting for the human:** the prompt's §10 on a phone
 - **Checks:** `make ci` green (backend 5337, frontend 1209), `make mobile-check` 126 tests, 2026-12-25.
 
 ### Phase M2 audit
 
-- [ ] `/m-audit M2` passed (`docs/audits/audit-M2.md`)
+- [ ] `/m-audit M2` passed (`docs/audits/audit-M2.md`) — audited 2026-12-25; waiting for the 📱 items
 - [ ] Phase M2 marked done in STATUS.md
 
 ## Phase M3 Citizen basics

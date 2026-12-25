@@ -9,7 +9,7 @@ Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, 
 | Current phase | None open. Revision X (X0–X9) 38/38; X10, X12, X13, X14, X16, X17, X18 and X10.8 done |
 | SMS provider | CloudXino (ADR-X121); live check done by the human (confirmed 2026-12-25) |
 | Last work | 2026-12-25: independent review of X16 and X17 (10 findings fixed, `docs/reports/review-X16-X17.md`); mobile M2.2 built, app and server |
-| Next | mobile: `/m-audit M2`, then M3.1 |
+| Next | mobile M3.1 (`/m-subphase M3.1`); phase M2 is audited |
 | Git | one branch, `master`; everything is committed and pushed |
 | `make ci` | **green in one run** on 2026-12-25: backend 5337 passed, 31 skipped, 94 %; frontend 1209; build |
 | Browser suite | 2026-12-25 on this code: 122 passed, 1 skipped, 1 time limit in `notifications.spec` (corrected, passed again). Before the review fixes: green twice in a row (123 passed) |
@@ -18,7 +18,7 @@ Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, 
 
 ## Next to-do (top 3, from TODO.md)
 
-1. Mobile: `/m-audit M2`, then M3.1 (`mobileapp/STATUS.md`).
+1. Mobile: `/m-subphase M3.1` (`mobileapp/STATUS.md`).
 2. The low findings of the review of X16 and X17 (`TODO.md` §3).
 3. The human: deploy to the VM (`DEPLOY.md` sections 26 and 27), the hand checks.
 

@@ -5,13 +5,13 @@
 | | |
 | --- | --- |
 | Phase | M2 Officer work |
-| Next sub-phase | `/m-audit M2`, then M3.1 — Citizen: sign-up and home |
+| Next sub-phase | M3.1 — Citizen: sign-up and home |
 | Progress | **8 of 17 built** — M0.1–M1.3 done and audited, M2.1 and M2.2 built (phone checks wait for the human); 9 not started (M3.1–M4.3, M5.1, M6.1, M7.1) |
-| Last commit | `feat(mobile): officer home, search, my cases and tasks` (M2.2) |
+| Last commit | `chore(mobile): audit M2` |
 | Starts after | Revision X Phase 9 (tag `revision-X`) |
 | In progress | nothing |
 
-## What works today (checked 2026-12-25: `make mobile-check` green, 126 tests; M2.2 not run on the emulator yet)
+## What works today (checked 2026-12-25: `make mobile-check` green, 129 tests; the officer screens seen on the emulator)
 
 | Area | Built | Not built yet |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 | --- | --- | --- | --- |
 | M0 Setup | M0.1, M0.2, M0.3 | audited 2026-12-09 (`docs/audits/audit-M0.md`); waiting for the 📱 items | — |
 | M1 Login and officer scan | M1.1, M1.2, M1.3 | audited 2026-12-09 (`docs/audits/audit-M1.md`); waiting for the 📱 items | — |
-| M2 Officer work | M2.1, M2.2 | built, audit due | — |
+| M2 Officer work | M2.1, M2.2 | built, audited; waiting for the 📱 items | 2026-12-25 |
 | M3 Citizen basics | M3.1, M3.2, M3.3 | not started | — |
 | M4 Citizen applications | M4.1, M4.2, M4.3 | not started | — |
 | M5 Release and local test | M5.1 | not started | — |
@@ -49,6 +49,7 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 
 ## Session log (newest first)
 
+- 2026-12-25 — Phase M2 audited: 3 small faults fixed, walked on the emulator, `make mobile-check` 129.
 - 2026-12-25 — M2.1 closed (backend suite and lint green on `4244064`, `make mobile-check` 108). M2.2 started beside the X11 browser runs: app side built (126 tests), then the server part; `make ci` and `make mobile-check` green. M2.2 built.
 - 2026-12-10 — Phase M7 (M7.1) added to the trackers; the new order with the web track is `../docs/prompts/NEXT_ORDER.md`. No code.
 - 2026-12-10 — Checked from the web side: the app is on `master` in `mobileapp/` (not on a branch named `mobile`; `origin/mobile` stops at X10.4, `origin/mobileapp` holds one docs commit that says to build on that branch and was **not** merged, ADR-M11 on `master` is a different decision). `make mobile-check` green (107 tests). Status tables above refreshed. Nothing else changed.

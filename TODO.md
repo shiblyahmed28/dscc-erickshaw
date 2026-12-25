@@ -22,8 +22,8 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [x] Live SMS check with CloudXino (ADR-X121): done by the human, confirmed 2026-12-25.
 - [ ] **Mobile app** (the human put it back on the list, 2026-12-25; started the same day beside the X11 browser runs). 8 of 17 sub-phases are built. The details are in [`mobileapp/TODO.md`](mobileapp/TODO.md); build with `/m-subphase <ID>`, check with `/m-check <ID>`, audit a phase with `/m-audit M<n>`.
   - [x] M2.1 officer files a case (closed 2026-12-25; its phone check is the human's)
-  - [x] M2.2 officer: home, search, my cases, tasks (2026-12-25; not yet seen on a phone)
-  - [ ] M2 audit (`/m-audit M2`)
+  - [x] M2.2 officer: home, search, my cases, tasks (2026-12-25)
+  - [x] M2 audit (2026-12-25; its 📱 items wait for the human)
   - [ ] M3.1–M3.3 citizen: sign-up and home, applications, payments and fines
   - [ ] M4.1–M4.3 citizen: registration, driving and garage applications, vehicles and services
   - [ ] M5.1 release build and phone test
@@ -61,6 +61,9 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [~] Demo data: an interrupted run resumes and a third run adds nothing (tested on `dscc-qa`, 2026-12-25). Seeding after `--reset` is not tested yet.
 - [~] Low findings of the X10.3, X12, X13, X3, X5 and XR-2 reviews: the real defects found are fixed (CHANGELOG `[Backlog fixes 3]`, `[Open items]`); the rest was read as design choices and small features, not each checked again in the code.
 - [ ] Older W8–W11 items (FX and G lists), partly overtaken by X4, X6 and X7.
+
+**Texts**
+- [ ] Offence R19-BATTERY reads "অনুমোদিত ছাড়া ব্যাটেরি ব্যবহার"; "অনুমোদন ছাড়া ব্যাটারি ব্যবহার" is right (seed data and existing databases).
 
 **Review of X16 and X17: low findings**
 - [ ] X16: a draft chassis entered while the quota was off cannot be submitted once it is on again (decide: count at entry only?); entry and inspection read the switches one by one, not once.

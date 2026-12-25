@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:dscc_erickshaw/features/officer/cases/cases_repository.dart';
 import 'package:dscc_erickshaw/features/officer/cases/file_case_controller.dart';
+import 'package:dscc_erickshaw/core/models/scan_result.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,5 +199,91 @@ void main() {
     await _fill(tester);
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('at most three photos; the counters use Bangla digits', (
+    tester,
+  ) async {
+    await _open(tester);
+    expect(find.text('০/২০০'), findsOneWidget);
+
+    for (var i = 0; i < maxCasePhotos; i++) {
+      await _tap(tester, find.text('ছবি তুলুন'));
+    }
+
+    expect(find.byTooltip('ছবি বাদ দিন'), findsNWidgets(3));
+    expect(find.text('ছবি তুলুন'), findsNothing);
+  });
+
+  test('a second send while the first is on its way does nothing', () async {
+    final server = _server();
+    final container = ProviderContainer(overrides: [serverOverride(server)]);
+    addTearDown(container.dispose);
+    final target = fileCaseProvider((ProfileType.vehicle, 'v-1'));
+    container.listen(target, (_, _) {});
+    final form = container.read(target.notifier)
+      ..toggle('R19-OVERSPEED')
+      ..setDivision('d-1')
+      ..place = 'গুলিস্তান';
+
+    final first = form.submit();
+    expect(container.read(target).busy, isTrue);
+    expect(await form.submit(), isNull);
+
+    expect((await first)?.cases.single.caseNumber, 'CASE-2026-000007');
+    expect(_filings(server), hasLength(1));
+  });
+
+  testWidgets('back on the profile the new warning is in view', (tester) async {
+    var filed = false;
+    final server = FakeServer((o) {
+      if (o.path == 'mobile/cases/') filed = true;
+      if (o.path != 'mobile/profile/vehicle/v-1/') return _server().answer(o);
+      return FakeReply(200, {
+        'type': 'vehicle',
+        'id': 'v-1',
+        'title_bn': 'গাড়ি',
+        'title_en': 'Vehicle',
+        'alerts': [
+          if (filed)
+            {
+              'level': 'red',
+              'text_bn': 'অপরিশোধিত জরিমানা ১টি',
+              'text_en': 'x',
+            },
+        ],
+        'sections': [
+          {
+            'key': 'vehicle',
+            'title_bn': 'যানবাহন',
+            'title_en': 'Vehicle',
+            'rows': [
+              for (var i = 0; i < 60; i++)
+                {
+                  'label_bn': 'সারি $i',
+                  'label_en': 'Row $i',
+                  'value_bn': '$i',
+                  'value_en': '$i',
+                },
+            ],
+          },
+        ],
+        'actions': {'file_case': true},
+      });
+    });
+    await pumpApp(
+      tester,
+      location: '/o/profile/vehicle/v-1',
+      overrides: [serverOverride(server), _camera()],
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.text('মামলা দিন'));
+    await _fill(tester);
+    await _tap(tester, find.widgetWithText(FilledButton, 'নিশ্চিত করুন'));
+    await _tap(tester, find.text('প্রোফাইলে ফিরুন'));
+
+    expect(find.text('অপরিশোধিত জরিমানা ১টি').hitTestable(), findsOneWidget);
   });
 }

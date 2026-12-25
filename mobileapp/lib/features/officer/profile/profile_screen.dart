@@ -40,6 +40,12 @@ class ProfileScreen extends ConsumerWidget {
     final key = (type, id);
     final profile = ref.watch(profileProvider(key));
     final loaded = profile.value;
+    // after a case is filed the new warning stands at the top: show it
+    ref.listen(profileProvider(key), (before, now) {
+      final scroll = PrimaryScrollController.maybeOf(context);
+      if (before?.value == null || now.isLoading || !now.hasValue) return;
+      if (scroll != null && scroll.hasClients) scroll.jumpTo(0);
+    });
     return Scaffold(
       appBar: AppBar(
         title: Text(switch (type) {

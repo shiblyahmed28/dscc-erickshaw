@@ -2,12 +2,16 @@
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
+## [M2 audit] 2026-12-25
+- **Fixed:** after filing a case the profile shows the new warning at once; Bangla digits in the character counters; space between the numbers on the home screen.
+- **Checks:** `make mobile-check` 129 tests; all officer screens seen on the emulator. Report: `docs/audits/audit-M2.md`.
+
 ## [M2.2] 2026-12-25
 - **Added (app):** officer home (scan button, today's numbers, recent scans and cases), search with recent searches, my cases by period with details and photos, tasks that open in the officer portal, the More page with language, server, sign-out and about.
 - **Changed:** sign-out also wipes the recent searches; a scan or a filed case refreshes the home numbers.
 - **Added (server):** `/mobile/dashboard/`, `/mobile/search/`, `/mobile/cases/` (list and one case), `/mobile/tasks/`, with tests in `backend/apps/mobile/tests/test_m22.py`. An NID is searched in the POST body only.
 - **Fixed (also on the web):** a whole plate number in Bangla was not found by any search.
-- **Gaps:** the new screens were not opened on an emulator or a phone yet.
+- **Gaps:** not tried on a real phone.
 
 ## [M2.1 closed] 2026-12-25
 - The backend suite, `make lint` and `make mobile-check` (108 tests) are green. The phone check M2.1-6 waits for the human.
