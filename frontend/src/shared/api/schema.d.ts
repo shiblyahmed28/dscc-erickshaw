@@ -8092,10 +8092,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * @description ``GET /mobile/cases/``: the officer's own cases, or with ``mine=0`` all they may read.
+         *     ``POST`` (multipart, ``Idempotency-Key``): file one case per offence.
+         */
+        get: operations["mobile_cases_retrieve"];
         put?: never;
-        /** @description ``POST /mobile/cases/`` (multipart, ``Idempotency-Key``): file one case per offence. */
+        /**
+         * @description ``GET /mobile/cases/``: the officer's own cases, or with ``mine=0`` all they may read.
+         *     ``POST`` (multipart, ``Idempotency-Key``): file one case per offence.
+         */
         post: operations["mobile_cases_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/cases/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /mobile/cases/<id>/``: a case the officer filed or may read on the web. */
+        get: operations["mobile_cases_retrieve_2"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8113,6 +8137,23 @@ export interface paths {
         put?: never;
         /** @description ``POST /mobile/cases/preview/``: who pays and how much, before anything is saved. */
         post: operations["mobile_cases_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/dashboard/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /mobile/dashboard/``: the signed-in officer's own scans, cases and fines today. */
+        get: operations["mobile_dashboard_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8221,6 +8262,40 @@ export interface paths {
          *     holds the permission), at the web resolver's rate.
          */
         post: operations["mobile_scan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /mobile/search/``: a POST, so that an NID never sits in an address. */
+        post: operations["mobile_search_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /mobile/tasks/``: open approval tasks; each is done in the officer portal. */
+        get: operations["mobile_tasks_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12992,6 +13067,29 @@ export interface components {
             /** @default  */
             resolution_note: string;
         };
+        CaseDetail: {
+            /** Format: uuid */
+            id: string;
+            case_number: string;
+            subject_bn: string;
+            subject_en: string;
+            offence_bn: string;
+            offence_en: string;
+            amount: string;
+            payment: components["schemas"]["Status"];
+            filed_at: string;
+            status_bn: string;
+            status_en: string;
+            place: string;
+            note: string;
+            is_repeat: boolean;
+            division_bn: string;
+            division_en: string;
+            payer_bn: string;
+            payer_en: string;
+            due_date: string | null;
+            photo_ids: string[];
+        };
         CaseFileInput: {
             profile_type: components["schemas"]["ProfileTypeEnum"];
             /** Format: uuid */
@@ -13028,6 +13126,12 @@ export interface components {
             offences: components["schemas"]["_OptionOffence"][];
             divisions: components["schemas"]["_OptionDivision"][];
             wards: components["schemas"]["_OptionWard"][];
+        };
+        CasePage: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["CaseRow"][];
         };
         CaseParty: {
             name_bn: string;
@@ -13066,6 +13170,18 @@ export interface components {
             informed_owner: components["schemas"]["CaseParty"] | null;
             lines: components["schemas"]["CaseLine"][];
             total: string;
+        };
+        CaseRow: {
+            /** Format: uuid */
+            id: string;
+            case_number: string;
+            subject_bn: string;
+            subject_en: string;
+            offence_bn: string;
+            offence_en: string;
+            amount: string;
+            payment: components["schemas"]["Status"];
+            filed_at: string;
         };
         CashRequest: {
             /** Format: uuid */
@@ -14109,6 +14225,12 @@ export interface components {
         CounterSubmitInput: {
             /** @default false */
             confirm: boolean;
+        };
+        Dashboard: {
+            scans_today: number;
+            cases_today: number;
+            fines_today: string;
+            recent_cases: components["schemas"]["CaseRow"][];
         };
         Dataset: {
             id: string;
@@ -18773,6 +18895,15 @@ export interface components {
         SearchBody: {
             q: string;
         };
+        SearchHit: {
+            /** @description vehicle, person or licence */
+            type: string;
+            /** Format: uuid */
+            id: string;
+            title_bn: string;
+            title_en: string;
+            subtitle: string;
+        };
         SearchInput: {
             q?: string;
             status?: components["schemas"]["SearchInputStatusEnum"] | components["schemas"]["BlankEnum"];
@@ -18796,6 +18927,11 @@ export interface components {
          * @enum {string}
          */
         SearchInputStatusEnum: "active" | "locked" | "unverified";
+        SearchResult: {
+            /** @description nid, mobile, registration, licence or text */
+            kind: string;
+            results: components["schemas"]["SearchHit"][];
+        };
         /** @description The counter takes the form fee: cash with the paper receipt number, or a pay order. */
         SellForm: {
             method: components["schemas"]["SellFormMethodEnum"];
@@ -19860,6 +19996,18 @@ export interface components {
             /** @default  */
             reason: string;
         };
+        Task: {
+            /** Format: uuid */
+            id: string;
+            title_bn: string;
+            title_en: string;
+            application_no: string | null;
+            step_no: number;
+            due_on: string | null;
+            overdue: boolean;
+            mine: boolean;
+            web_url: string;
+        };
         TaskApplication: {
             /** Format: uuid */
             id: string;
@@ -19878,6 +20026,9 @@ export interface components {
             chassis_no: string;
             /** Format: date */
             sla_due_on?: string;
+        };
+        TaskList: {
+            results: components["schemas"]["Task"][];
         };
         TaskStep: {
             step_no: number;
@@ -34562,6 +34713,31 @@ export interface operations {
             };
         };
     };
+    mobile_cases_retrieve: {
+        parameters: {
+            query?: {
+                /** @description 0: also colleagues' cases */
+                mine?: string;
+                page?: number;
+                page_size?: number;
+                period?: "30d" | "7d" | "today";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasePage"];
+                };
+            };
+        };
+    };
     mobile_cases_create: {
         parameters: {
             query?: never;
@@ -34582,6 +34758,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseFiled"];
+                };
+            };
+        };
+    };
+    mobile_cases_retrieve_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
                 };
             };
         };
@@ -34607,6 +34804,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CasePreviewResult"];
+                };
+            };
+        };
+    };
+    mobile_dashboard_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
                 };
             };
         };
@@ -34732,6 +34948,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScanResult"];
+                };
+            };
+        };
+    };
+    mobile_search_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SearchInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["SearchInput"];
+                "multipart/form-data": components["schemas"]["SearchInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"];
+                };
+            };
+        };
+    };
+    mobile_tasks_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskList"];
                 };
             };
         };

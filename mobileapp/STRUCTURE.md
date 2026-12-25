@@ -16,21 +16,21 @@ mobileapp/
 │   │   ├── auth/             Keycloak gateway, token store, session
 │   │   ├── api/              api_client.dart, api_error.dart
 │   │   ├── config/           app_config.dart
-│   │   ├── models/           me, scan_result, profile, offence, case_preview, case_item, search_result,
-│   │   │                     dashboard, task, next_action, application, tracker, timeline, slot,
+│   │   ├── models/           me, scan_result, profile, offence, case_preview, officer (day, case,
+│   │   │                     search and task of M2.2), next_action, application, tracker, timeline, slot,
 │   │   │                     invoice, payment, fine, vehicle, licence, notification, citizen_profile
 │   │   ├── router/           app_router.dart
 │   │   ├── theme/            app_colors.dart, app_theme.dart, spacing.dart
 │   │   ├── widgets/          app_scaffold, buttons, status_chip, todo_card, step_tracker, progress_dashes,
-│   │   │                     info_card, alert_banner, empty_state, error_state, loading_view, auth_image,
+│   │   │                     info_card, alert_banner, empty_state, error_state, load_error, loading_view, auth_image,
 │   │   │                     wizard_scaffold, field_error, document_picker
 │   │   ├── files/            pdf_download.dart
 │   │   ├── location/         location_helper.dart
-│   │   └── util/             bn_digits.dart, uuid.dart
+│   │   └── util/             bn_digits.dart, open_url.dart, uuid.dart
 │   └── features/
 │       ├── auth/             splash, wrong_role, auth_controller, auth_repository
 │       ├── role/             role_screen
-│       ├── settings/         settings_screen, server_settings_screen
+│       ├── settings/         settings_screen, server_settings_screen, language_card
 │       ├── citizen/
 │       │   ├── signup/  home/  notifications/  profile/
 │       │   ├── applications/ (list, detail, answer, booking)

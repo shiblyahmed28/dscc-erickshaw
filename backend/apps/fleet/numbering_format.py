@@ -10,6 +10,7 @@ formatting functions take the settings as an argument and touch no database.
 """
 
 import re
+import unicodedata
 from dataclasses import asdict, dataclass
 from datetime import date
 from typing import Any
@@ -245,4 +246,8 @@ def looks_like_number(text: str) -> bool:
     en, _ = search_tokens(text)
     if len(en) < 2 or len(en) > 5:
         return False
-    return any(t.isdigit() for t in en) and all(re.fullmatch(r"[^\W_]{1,12}", t) for t in en)
+    # a Bangla vowel sign (as in ঢাকা) is a mark, not a letter: ``isalnum`` alone refuses the word
+    return any(t.isdigit() for t in en) and all(
+        len(t) <= 12 and all(c.isalnum() or unicodedata.category(c)[0] == "M" for c in t)
+        for t in en
+    )

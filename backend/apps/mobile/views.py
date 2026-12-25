@@ -2,7 +2,7 @@ from typing import Any, cast
 
 from django.http import Http404, HttpResponse
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -11,22 +11,29 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.pagination import StandardPagination
 from apps.core.permissions import HasPermission
 from apps.fleet.qr_views import QrResolveThrottle, log_resolution
 from apps.iam.models import User
 
-from . import cases, files, profiles, scan, selectors
+from . import case_list, cases, dashboard, files, profiles, scan, search, selectors, tasks
 from .serializers import (
+    CaseDetailSerializer,
     CaseFiledSerializer,
     CaseFileInputSerializer,
     CaseOptionsSerializer,
+    CasePageSerializer,
     CasePreviewInputSerializer,
     CasePreviewResultSerializer,
+    DashboardSerializer,
     HealthSerializer,
     MobileMeSerializer,
     ProfileSerializer,
     ScanInputSerializer,
     ScanResultSerializer,
+    SearchInputSerializer,
+    SearchResultSerializer,
+    TaskListSerializer,
 )
 
 
@@ -91,7 +98,7 @@ class PhotoView(APIView):
     """``GET /mobile/files/<id>/``: the bytes of a photo the officer may see."""
 
     permission_classes = [HasPermission]
-    permission_map = {"get": (*profiles.PERMISSIONS, "document.view")}
+    permission_map = {"get": (*profiles.PERMISSIONS, "document.view", *case_list.PERMISSIONS)}
 
     @extend_schema(responses={200: OpenApiTypes.BINARY})
     def get(self, request: Request, pk: str) -> HttpResponse:
@@ -123,11 +130,31 @@ class CasePreviewView(APIView):
 
 
 class CasesView(APIView):
-    """``POST /mobile/cases/`` (multipart, ``Idempotency-Key``): file one case per offence."""
+    """``GET /mobile/cases/``: the officer's own cases, or with ``mine=0`` all they may read.
+    ``POST`` (multipart, ``Idempotency-Key``): file one case per offence."""
 
     permission_classes = [HasPermission]
-    permission_map = {"post": cases.PERMISSION}
+    permission_map = {"get": case_list.PERMISSIONS, "post": cases.PERMISSION}
     parser_classes = [MultiPartParser, FormParser]
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("mine", str, description="0: also colleagues' cases"),
+            OpenApiParameter("period", str, enum=list(case_list.PERIODS)),
+            OpenApiParameter("page", int),
+            OpenApiParameter("page_size", int),
+        ],
+        responses=CasePageSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        rows = case_list.listing(
+            request.user,
+            mine=request.query_params.get("mine", "1") != "0",
+            period=request.query_params.get("period", ""),
+        )
+        pages = StandardPagination()
+        page: list[Any] = pages.paginate_queryset(rows, request, view=self) or []
+        return pages.get_paginated_response([case_list.row(c) for c in page])
 
     @extend_schema(request=CaseFileInputSerializer, responses={201: CaseFiledSerializer})
     def post(self, request: Request) -> Response:
@@ -142,3 +169,56 @@ class CasesView(APIView):
             cases.result(filed),
             status=status.HTTP_200_OK if replayed else status.HTTP_201_CREATED,
         )
+
+
+class DashboardView(APIView):
+    """``GET /mobile/dashboard/``: the signed-in officer's own scans, cases and fines today."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": dashboard.PERMISSIONS}
+
+    @extend_schema(responses=DashboardSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(dashboard.build(request.user))
+
+
+class SearchThrottle(QrResolveThrottle):
+    """The same rate as the QR resolver, counted on its own."""
+
+    scope = "mobile_search"
+
+
+class SearchView(APIView):
+    """``POST /mobile/search/``: a POST, so that an NID never sits in an address."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": search.PERMISSIONS}
+    throttle_classes = [SearchThrottle]
+
+    @extend_schema(request=SearchInputSerializer, responses=SearchResultSerializer)
+    def post(self, request: Request) -> Response:
+        body = SearchInputSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        return Response(search.search(request.user, body.validated_data["q"]))
+
+
+class CaseDetailView(APIView):
+    """``GET /mobile/cases/<id>/``: a case the officer filed or may read on the web."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": case_list.PERMISSIONS}
+
+    @extend_schema(responses=CaseDetailSerializer)
+    def get(self, request: Request, pk: str) -> Response:
+        return Response(case_list.detail(request.user, pk))
+
+
+class TasksView(APIView):
+    """``GET /mobile/tasks/``: open approval tasks; each is done in the officer portal."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": tasks.PERMISSION}
+
+    @extend_schema(responses=TaskListSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(tasks.build(request.user))

@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/signed_in_client.dart';
 import '../../../core/models/case_preview.dart';
 import '../../../core/models/offence.dart';
+import '../../../core/models/officer.dart';
 import '../../../core/models/scan_result.dart';
 
 /// A photo taken for a case, held in memory only.
@@ -41,6 +42,24 @@ class CasesRepository {
       },
     );
     return CasePreview.fromJson((body as Map).cast<String, dynamic>());
+  }
+
+  /// The signed-in officer's own cases, newest first.
+  Future<CasePage> mine({required String period, required int page}) async {
+    final body = await _client.get(
+      'mobile/cases/',
+      query: {
+        'mine': '1',
+        if (period.isNotEmpty) 'period': period,
+        'page': '$page',
+      },
+    );
+    return CasePage.fromJson((body as Map).cast<String, dynamic>());
+  }
+
+  Future<CaseDetail> detail(String id) async {
+    final body = await _client.get('mobile/cases/$id/');
+    return CaseDetail.fromJson((body as Map).cast<String, dynamic>());
   }
 
   /// The same `key` sent twice files once.
@@ -86,3 +105,8 @@ final casesRepositoryProvider = Provider<CasesRepository>(
 final caseOptionsProvider = FutureProvider.autoDispose<CaseOptions>(
   (ref) => ref.watch(casesRepositoryProvider).options(),
 );
+
+final caseDetailProvider = FutureProvider.autoDispose
+    .family<CaseDetail, String>(
+      (ref, id) => ref.watch(casesRepositoryProvider).detail(id),
+    );

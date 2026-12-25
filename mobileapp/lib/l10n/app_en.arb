@@ -137,5 +137,52 @@
   "copy": "Copy the number",
   "copied": "Copied",
   "backToProfile": "Back to the profile",
-  "scanMore": "Scan another"
+  "scanMore": "Scan another",
+  "scanQr": "Scan a QR code",
+  "scansToday": "Scans today",
+  "casesToday": "Cases today",
+  "finesToday": "Fines today",
+  "recentScans": "Recent scans",
+  "recentCases": "Recent cases",
+  "searchLabel": "Number or name",
+  "searchHelp": "Registration number, NID, mobile or licence number; Bangla digits work too",
+  "searchNothing": "Nothing was found",
+  "recentSearches": "Recent searches",
+  "kindNid": "This looks like an NID",
+  "kindMobile": "This looks like a mobile number",
+  "kindRegistration": "This looks like a registration number",
+  "kindLicence": "This looks like a licence number",
+  "periodToday": "Today",
+  "periodWeek": "7 days",
+  "periodMonth": "30 days",
+  "periodAll": "All",
+  "noCases": "You have no cases in this period",
+  "showMore": "Show more",
+  "caseDetail": "Case details",
+  "caseSubject": "Against",
+  "caseOffence": "Offence",
+  "caseAmount": "Fine",
+  "casePayerLabel": "Pays",
+  "caseDue": "Pay by",
+  "caseStatus": "Status",
+  "caseFiledAt": "Filed at",
+  "caseNoteLabel": "Note",
+  "photos": "Photos",
+  "tasks": "My tasks",
+  "noTasks": "You have no open tasks",
+  "tasksHint": "Tap a task to open it in the officer portal",
+  "taskMine": "Taken by you",
+  "taskUnclaimed": "Not taken yet",
+  "cannotOpenPage": "The page could not be opened",
+  "about": "About",
+  "appLabel": "App",
+  "appVersionLabel": "Version",
+  "taskDue": "Due: {date}",
+  "@taskDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

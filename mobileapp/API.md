@@ -44,10 +44,19 @@
 | `GET /mobile/offences/` | M2.1 | REAL |
 | `POST /mobile/cases/preview/` | M2.1 | REAL |
 | `POST /mobile/cases/` (multipart, `Idempotency-Key`) | M2.1 | REAL |
-| `GET /mobile/dashboard/` | M2.2 | PLANNED |
-| `POST /mobile/search/` `{q}` | M2.2 | PLANNED |
-| `GET /mobile/cases/?mine=1&period=…`, `GET /mobile/cases/<id>/` | M2.2 | PLANNED |
-| `GET /mobile/tasks/` (with `web_url`) | M2.2 | PLANNED |
+| `GET /mobile/dashboard/` | M2.2 | REAL |
+| `POST /mobile/search/` `{q}` | M2.2 | REAL |
+| `GET /mobile/cases/?mine=1&period=…`, `GET /mobile/cases/<id>/` | M2.2 | REAL |
+| `GET /mobile/tasks/` (with `web_url`) | M2.2 | REAL |
+
+| Endpoint | Answer |
+| --- | --- |
+| dashboard | `scans_today`, `cases_today`, `fines_today` (decimal text), `recent_cases[]` (at most 3 case rows) |
+| search | `kind` (`nid`, `mobile`, `registration`, `licence`, `text`), `results[{type,id,title_bn,title_en,subtitle}]` (at most 20) |
+| cases | a page (`count`, `next`, `previous`, `results[]`); `period` = `today`, `7d`, `30d` or nothing |
+| case row | `id`, `case_number`, `subject_bn/en`, `offence_bn/en`, `amount`, `payment {code,label_bn,label_en,colour}`, `filed_at` |
+| one case | the row and `status_bn/en`, `place`, `note`, `is_repeat`, `division_bn/en`, `payer_bn/en`, `due_date`, `photo_ids[]` |
+| tasks | `results[{id,title_bn,title_en,application_no,step_no,due_on,overdue,mine,web_url}]` |
 
 ### Profile format (M1.3)
 

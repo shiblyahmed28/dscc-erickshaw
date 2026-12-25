@@ -2,14 +2,17 @@
 web's own searches decide what is found: the top-bar search for whoever has those pages, the
 file-case search for whoever files cases, the licence list for licence numbers."""
 
+import re
 from typing import Any
 
-from apps.core import pii
+from apps.core import city, pii
 from apps.core.exceptions import BusinessRuleError
 from apps.core.permissions import user_has_permission
 from apps.enforcement import filing
 from apps.enforcement.enums import SubjectType
+from apps.fleet import numbering_format
 from apps.licensing import selectors as licensing_selectors
+from apps.licensing.models import Licence
 from apps.person.models import DriverProfile
 from apps.workflow import search as web_search
 
@@ -21,6 +24,9 @@ PERMISSIONS = (
     "violation.record",
 )
 LIMIT = 20
+_BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+# what a driving or garage licence number is made of: a word part and digits (DSCC-DL-2026-00045)
+_LICENCE = re.compile(r"(?:[A-Z]+-)*(?:DL|GL|ML)-[0-9-]+")
 
 
 def _result(kind: str, pk: Any, title: tuple[str, str], subtitle: str = "") -> dict[str, str]:
@@ -83,20 +89,31 @@ def _licences(user: Any, term: str) -> list[dict[str, str]]:
 
 
 def kind_of(term: str) -> str:
-    """What was typed: ``nid``, ``mobile`` or ``text`` (numbers of records are text)."""
+    """What was typed: ``nid``, ``mobile``, ``registration``, ``licence`` or ``text``. Only the
+    first two change how it is looked for; the others are the hint the app shows."""
     if web_search.looks_like_nid(term):
         return "nid"
     digits = pii.normalise_nid(term)
     if digits.isdigit() and len(digits) == 11 and digits.startswith("01"):
         return "mobile"
+    text = term.strip().translate(_BANGLA_DIGITS).upper()
+    if _LICENCE.fullmatch(text) or Licence.objects.filter(licence_no__iexact=text).exists():
+        return "licence"
+    if text.startswith(city.registration_prefix()) or numbering_format.looks_like_number(term):
+        return "registration"
     return "text"
 
 
 def search(user: Any, text: str) -> dict[str, Any]:
     term = text.strip()
     kind = kind_of(term)
-    if kind != "text":
+    if kind in ("nid", "mobile"):
         term = pii.normalise_nid(term)
+    elif kind == "licence" or term.translate(_BANGLA_DIGITS).upper().startswith(
+        city.registration_prefix()
+    ):
+        # these numbers are stored with ASCII digits; a plate is searched in both by the web
+        term = term.translate(_BANGLA_DIGITS).upper()
     by_nid = kind == "nid"
     if not by_nid and len(term) < web_search.MIN_CHARS:
         raise BusinessRuleError.from_code("SEARCH_TOO_SHORT", min=web_search.MIN_CHARS)

@@ -9,6 +9,7 @@ import '../../core/config/app_config.dart';
 import '../../core/config/preferences.dart';
 import '../../core/models/me.dart';
 import '../officer/scan/recent_scans.dart';
+import '../officer/search/recent_searches.dart';
 
 String clientIdFor(AppRole role) =>
     role == AppRole.officer ? 'officer-mobile' : 'citizen-mobile';
@@ -64,10 +65,13 @@ class AuthRepository {
 
   Future<void> forget() => _session.clear();
 
-  /// On sign-out: what the officer scanned does not stay on the phone.
+  /// On sign-out: what the officer scanned or looked for does not stay on the phone.
   Future<void> forgetScans() async {
     for (final key in _prefs.getKeys().toList()) {
-      if (key.startsWith(recentScansPrefix)) await _prefs.remove(key);
+      if (key.startsWith(recentScansPrefix) ||
+          key.startsWith(recentSearchesPrefix)) {
+        await _prefs.remove(key);
+      }
     }
   }
 }

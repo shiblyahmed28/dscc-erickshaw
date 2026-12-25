@@ -13,10 +13,9 @@
 - Phone app for the live server: `~/Downloads/dscc-erickshaw-live-m1.apk` (also `mobileapp/dist/`, git-ignored). Its "মামলা দিন" button says "coming soon".
 
 **To resume**, type in Claude Code: `Continue the mobile app from mobileapp/INSTRUCTIONS.md §0`. Then:
-1. `make ci`, then `make e2e` (mains power). Watch the person test noted in `TODO.md` under M2.1.
-2. Green → mark M2.1 done in `TODO.md` and `STATUS.md`, commit.
-3. Upgrade the live server with that commit (back up first with `scripts/vm/backup.sh`; package from the commit, never from unfinished work; never `down -v`; leave `.env.prod` alone) and build a new live app file.
-4. M2.2 (drafts in `docs/drafts/M2.2/`), then audit M2, then M3.1 onward to M6.1.
+1. Audit phase M2 (`/m-audit M2`).
+2. Upgrade the live server when the human says so (back up first with `scripts/vm/backup.sh`; package from a commit, never from unfinished work; never `down -v`; leave `.env.prod` alone) and build a new live app file.
+3. M3.1 onward to M6.1.
 
 ## 1. When to start
 

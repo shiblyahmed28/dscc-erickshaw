@@ -7,12 +7,17 @@ import '../../features/auth/splash_screen.dart';
 import '../../features/auth/wrong_role_screen.dart';
 import '../../features/citizen/home/citizen_home_screen.dart';
 import '../../features/citizen/citizen_shell.dart';
+import '../../features/officer/cases/case_detail_screen.dart';
 import '../../features/officer/cases/case_success_screen.dart';
+import '../../features/officer/cases/cases_screen.dart';
 import '../../features/officer/cases/file_case_screen.dart';
 import '../../features/officer/home/officer_home_screen.dart';
+import '../../features/officer/more/more_screen.dart';
+import '../../features/officer/more/tasks_screen.dart';
 import '../../features/officer/officer_shell.dart';
 import '../../features/officer/profile/profile_screen.dart';
 import '../../features/officer/scan/scan_screen.dart';
+import '../../features/officer/search/search_screen.dart';
 import '../../features/placeholder_screen.dart';
 import '../../features/role/role_screen.dart';
 import '../../features/settings/server_settings_screen.dart';
@@ -85,6 +90,11 @@ GoRouter buildRouter({
           CaseSuccessScreen(result: state.extra! as CaseResult),
     ),
     GoRoute(
+      path: '/o/cases/:id',
+      builder: (_, state) => CaseDetailScreen(id: state.pathParameters['id']!),
+    ),
+    GoRoute(path: '/o/tasks', builder: (_, _) => const TasksScreen()),
+    GoRoute(
       path: '/signup',
       builder: (context, _) => PlaceholderScreen(
         title: AppLocalizations.of(context).signUp,
@@ -115,10 +125,10 @@ GoRouter buildRouter({
       builder: (_, _, shell) => OfficerShell(shell: shell),
       branches: [
         _screen('/o/home', const OfficerHomeScreen()),
-        _tab('/o/search', (l) => l.navSearch, Icons.search),
+        _screen('/o/search', const OfficerSearchScreen()),
         _screen('/o/scan', const ScanScreen()),
-        _tab('/o/cases', (l) => l.navCases, Icons.gavel),
-        _tab('/o/more', (l) => l.navMore, Icons.menu, settings: true),
+        _screen('/o/cases', const CasesScreen()),
+        _screen('/o/more', const MoreScreen()),
       ],
     ),
   ],

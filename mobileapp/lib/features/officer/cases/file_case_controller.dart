@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/models/case_preview.dart';
 import '../../../core/models/scan_result.dart';
+import '../home/dashboard_repository.dart';
+import 'case_list_controller.dart';
 import 'cases_repository.dart';
 
 const maxCasePhotos = 3;
@@ -137,7 +139,7 @@ class FileCaseController extends Notifier<FileCaseState> {
 
   Future<CaseResult?> submit() async {
     if (state.busy || state.divisionId == null) return null;
-    return _run(
+    final result = await _run(
       () => ref
           .read(casesRepositoryProvider)
           .file(
@@ -151,6 +153,12 @@ class FileCaseController extends Notifier<FileCaseState> {
             key: state.key,
           ),
     );
+    if (result != null && ref.mounted) {
+      // the home numbers and the case list now miss this case
+      ref.invalidate(dashboardProvider);
+      ref.invalidate(caseListProvider);
+    }
+    return result;
   }
 
   Future<T?> _run<T>(Future<T> Function() call) async {

@@ -5,7 +5,7 @@ from typing import Any
 from apps.notify import catalogue
 from apps.workflow import approval_selectors
 
-PERMISSIONS = ("page.approvals", "approval.act")
+PERMISSION = "page.approvals"  # the same as the ``can_view_tasks`` flag
 LIMIT = 50
 
 

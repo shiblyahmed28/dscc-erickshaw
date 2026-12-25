@@ -74,6 +74,9 @@ def test_search_tokens_ignore_script_case_and_separator():
     assert en == ["ক", "07", "00001"] and bn == ["ক", "০৭", "০০০০১"]
     assert nf.search_tokens("ga 07")[0] == ["GA", "07"]
     assert nf.looks_like_number("GA-07-00001") and nf.looks_like_number("০৭ ০০০০১")
+    # the whole number as printed on the plate, vowel signs included
+    assert nf.looks_like_number("ঢাকা দক্ষিণ-গ-০১-০০০০১")
+    assert not nf.looks_like_number("ঢাকা দক্ষিণ") and not nf.looks_like_number("GA-0001*")
     assert not nf.looks_like_number("DSCCER") and not nf.looks_like_number("12345")
 
 

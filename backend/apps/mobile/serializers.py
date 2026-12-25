@@ -183,3 +183,76 @@ class CaseFiledSerializer(serializers.Serializer):
     cases = FiledCaseSerializer(many=True)
     total = serializers.CharField()
     payer = CasePartySerializer(allow_null=True)
+
+
+class SearchInputSerializer(serializers.Serializer):
+    q = serializers.CharField(max_length=100)
+
+
+class SearchHitSerializer(serializers.Serializer):
+    type = serializers.CharField(help_text="vehicle, person or licence")
+    id = serializers.UUIDField()
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    subtitle = serializers.CharField(allow_blank=True)
+
+
+class SearchResultSerializer(serializers.Serializer):
+    kind = serializers.CharField(help_text="nid, mobile, registration, licence or text")
+    results = SearchHitSerializer(many=True)
+
+
+class CaseRowSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    case_number = serializers.CharField()
+    subject_bn = serializers.CharField(allow_blank=True)
+    subject_en = serializers.CharField(allow_blank=True)
+    offence_bn = serializers.CharField()
+    offence_en = serializers.CharField()
+    amount = serializers.CharField()
+    payment = StatusSerializer()
+    filed_at = serializers.CharField()
+
+
+class CasePageSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.CharField(allow_null=True)
+    previous = serializers.CharField(allow_null=True)
+    results = CaseRowSerializer(many=True)
+
+
+class CaseDetailSerializer(CaseRowSerializer):
+    status_bn = serializers.CharField()
+    status_en = serializers.CharField()
+    place = serializers.CharField(allow_blank=True)
+    note = serializers.CharField(allow_blank=True)
+    is_repeat = serializers.BooleanField()
+    division_bn = serializers.CharField(allow_blank=True)
+    division_en = serializers.CharField(allow_blank=True)
+    payer_bn = serializers.CharField(allow_blank=True)
+    payer_en = serializers.CharField(allow_blank=True)
+    due_date = serializers.CharField(allow_null=True)
+    photo_ids = serializers.ListField(child=serializers.UUIDField())
+
+
+class DashboardSerializer(serializers.Serializer):
+    scans_today = serializers.IntegerField()
+    cases_today = serializers.IntegerField()
+    fines_today = serializers.CharField()
+    recent_cases = CaseRowSerializer(many=True)
+
+
+class TaskSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    application_no = serializers.CharField(allow_null=True)
+    step_no = serializers.IntegerField()
+    due_on = serializers.CharField(allow_null=True)
+    overdue = serializers.BooleanField()
+    mine = serializers.BooleanField()
+    web_url = serializers.CharField()
+
+
+class TaskListSerializer(serializers.Serializer):
+    results = TaskSerializer(many=True)

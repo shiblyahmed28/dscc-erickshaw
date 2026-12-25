@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** M2.1 — close it (`make ci` and `make e2e` were green on `aece7cb`, which contains it; then `/m-check M2.1`), then M2.2. Order with the web track: `../docs/prompts/NEXT_ORDER.md`
+**Current sub-phase:** M2.2 is built; next `/m-audit M2`, then M3.1. Order with the web track: `../docs/prompts/NEXT_ORDER.md`
 
 ## Phase M0 Setup
 
@@ -126,7 +126,7 @@ Prompt: `docs/prompts/M1.3-officer-profiles.md`
 
 ## Phase M2 Officer work
 
-### [~] M2.1 — Officer: file a case and fine (Sonnet 5.5)
+### [x] M2.1 — Officer: file a case and fine (Sonnet 5.5)
 
 Prompt: `docs/prompts/M2.1-officer-file-case.md`
 
@@ -136,7 +136,7 @@ Prompt: `docs/prompts/M2.1-officer-file-case.md`
 - [x] **M2.1-4** Same Idempotency-Key → one case.
 - [x] **M2.1-5** No case permission → no button and 403.
 - [ ] **M2.1-6** 📱 After filing, the profile shows the open case and an unpaid-fine alert.
-- [ ] **M2.1-7** `make test-be` and `make mobile-check` pass.
+- [x] **M2.1-7** `make test-be` and `make mobile-check` pass.
 
 - **Built / checked by:** Claude Sonnet 5.5, 2026-12-09 / not yet (checked by `/m-audit M2`)
 - **Gaps:** no ward or time-of-offence field (the server takes now); a driver cannot be identified on a vehicle case (the owner pays unless the Police setting says otherwise; web only); no case list until M2.2.
@@ -145,25 +145,26 @@ Prompt: `docs/prompts/M2.1-officer-file-case.md`
 - **2026-12-10:** `make ci` (backend 3851 passed) and `make e2e` (79 passed) were green on `aece7cb`, which contains M2.1 (`306b7a6`); `make mobile-check` green (107). `/m-check M2.1` closes it.
 - **Open, not from M2.1:** `apps/person/tests/test_services.py::test_permanent_address_may_be_outside_but_present_may_not` failed once in the parallel run with "a plain NID reached the logs or the audit trail"; the file passed alone (27). Cause not established: watch the next full run.
 - **Check, 2026-12-21 (Claude Sonnet 5.5):** code read against the prompt: M2.1-1 to M2.1-5 hold; M2.1-6 code ok, waiting for the phone. Fixed: camera refusal or failure was not caught (test added). `dart format`, `flutter analyze` (no issues) and `flutter test` (108) passed. **Left before closing:** `make test-be` and `make lint` were not run (another session was using the machine).
+- **Closed, 2026-12-25 (Claude Opus 5.6):** the backend suite (5304 passed, 31 skipped) and `make lint` were green on `4244064`, whose backend is unchanged since; `make mobile-check` green (108 tests). Only the phone check M2.1-6 waits for the human.
 - **Open from the check (low):** editing the form after a send timed out but was saved gives a conflict, and filing again from a reopened form would make a second case; no app test for the disabled button, the profile reload or the three-photo limit; amounts sit under each offence and there is one add-photo button (mockup 15 differs).
 - **Manual test:** waiting: M2.1-6 and the prompt's §10 on a phone (the profile warning after filing is covered by a server test).
 
-### [ ] M2.2 — Officer: home, search, my cases, tasks (Sonnet 5.5)
+### [x] M2.2 — Officer: home, search, my cases, tasks (Sonnet 5.5)
 
 Prompt: `docs/prompts/M2.2-officer-home-search-cases-tasks.md`
 
-- [ ] **M2.2-1** Dashboard numbers match the database for the officer.
-- [ ] **M2.2-2** Search finds each kind; Bangla digits work; NID only in POST.
-- [ ] **M2.2-3** My cases with paging; detail shows payment status and photos.
+- [x] **M2.2-1** Dashboard numbers match the database for the officer.
+- [x] **M2.2-2** Search finds each kind; Bangla digits work; NID only in POST.
+- [x] **M2.2-3** My cases with paging; detail shows payment status and photos.
 - [ ] **M2.2-4** Tasks list shows open tasks; 📱 tapping opens the right officer portal page.
-- [ ] **M2.2-5** Scope: no other zone's cases or tasks.
-- [ ] **M2.2-6** `make test-be` and `make mobile-check` pass.
+- [x] **M2.2-5** Scope: no other zone's cases or tasks.
+- [x] **M2.2-6** `make test-be` and `make mobile-check` pass.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
+- **Built / checked by:** Claude Opus 5.6, 2026-12-25 / waits for `/m-audit M2`
+- **Gaps:** the screens were not opened on an emulator or a phone yet; M2.2-4 waits for that (the server and widget tests pass).
+- **Bugs found / fixed / open:** a whole plate number in Bangla was not found, on the web too (fixed) / none open
 - **Manual test:** waiting
-- **Drafts:** unrun server code in `docs/drafts/M2.2/`.
+- **Checks:** `make ci` green (backend 5337, frontend 1209), `make mobile-check` 126 tests, 2026-12-25.
 
 ### Phase M2 audit
 

@@ -21,6 +21,8 @@ const _routes = [
   '/o/scan',
   '/o/cases',
   '/o/more',
+  '/o/tasks',
+  '/o/cases/case-1',
 ];
 
 void main() {

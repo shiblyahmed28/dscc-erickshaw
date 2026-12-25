@@ -9,6 +9,10 @@ urlpatterns = [
     path("me/", views.MeView.as_view(), name="mobile-me"),
     path("scan/", views.ScanView.as_view(), name="mobile-scan"),
     path("offences/", views.OffencesView.as_view(), name="mobile-offences"),
+    path("dashboard/", views.DashboardView.as_view(), name="mobile-dashboard"),
+    path("search/", views.SearchView.as_view(), name="mobile-search"),
+    path("tasks/", views.TasksView.as_view(), name="mobile-tasks"),
+    path("cases/<uuid:pk>/", views.CaseDetailView.as_view(), name="mobile-case"),
     path("cases/preview/", views.CasePreviewView.as_view(), name="mobile-case-preview"),
     path("cases/", views.CasesView.as_view(), name="mobile-cases"),
     path(

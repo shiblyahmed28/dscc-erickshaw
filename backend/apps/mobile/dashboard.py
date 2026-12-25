@@ -10,8 +10,9 @@ from apps.enforcement.enums import CaseStatus
 from apps.enforcement.models import EnfCase
 from apps.ops.models import QrResolution
 
-from . import case_list
+from . import case_list, scan
 
+PERMISSIONS = (scan.PERMISSION, *case_list.PERMISSIONS)
 RECENT = 3
 
 

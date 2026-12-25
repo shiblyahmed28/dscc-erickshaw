@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_error.dart';
 import '../../../core/models/scan_result.dart';
+import '../home/dashboard_repository.dart';
 import 'qr_token.dart';
 import 'recent_scans.dart';
 import 'scan_repository.dart';
@@ -48,6 +49,7 @@ class ScanController extends Notifier<ScanState> {
     try {
       final result = await ref.read(scanRepositoryProvider).resolve(token);
       await ref.read(recentScansProvider.notifier).add(result);
+      ref.invalidate(dashboardProvider); // one scan more today
       state = ScanFound(result);
     } on ApiError catch (e) {
       state = ScanFailed(e);

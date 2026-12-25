@@ -7,7 +7,7 @@
 | secure storage | `refresh_token`, `id_token`, `client_id` | session | yes |
 | memory | access token, `me` | session | yes |
 | shared_preferences | `role_choice`, `language`, `api_base_url`, `kc_issuer` | preferences | no |
-| shared_preferences | `recent_scans`, `recent_searches` (officer, max 10 each) | lists | yes |
+| shared_preferences | `recent_scans`, `recent_searches` (per officer: 10 scans, 5 searches, never an NID) | lists | yes |
 | shared_preferences | `cache_mine` (citizen vehicles and licences, read-only cache) | offline view | yes |
 | app documents folder | downloaded PDFs | files the user opened | yes |
 

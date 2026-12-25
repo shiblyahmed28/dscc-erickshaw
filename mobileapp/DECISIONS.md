@@ -34,3 +34,6 @@
 | ADR-M30 | 2026-12-09 | The officer chooses the police division when more than one is allowed | The web's filing service requires it; the brief did not mention it |
 | ADR-M31 | 2026-12-09 | Several offences make several cases (the web's rule); the answer lists them all, with `case_id`/`case_number` of the first | Matches X4.1 |
 | ADR-M32 | 2026-12-09 | All active offences are offered, without a `subject_type` filter | Offences carry no subject type in the Police master |
+| ADR-M33 | 2026-12-25 | The app sends a search as typed; the server reads Bangla digits and says what the text looks like (`kind`) | A plate is stored in both digit forms, and the app holds no number rules |
+| ADR-M34 | 2026-12-25 | The last five searches stay on the phone per officer until sign-out; one the server calls an NID is never kept | The mockup shows recent searches; an NID must not stay on a phone |
+| ADR-M35 | 2026-12-25 | More holds tasks, server, language, about and sign-out directly; the separate settings page stays for citizens and signed-out users | Fewer taps for an officer; the mockup has no picture of this tab |

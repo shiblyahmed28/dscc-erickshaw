@@ -130,5 +130,52 @@
   "copy": "নম্বর কপি করুন",
   "copied": "কপি হয়েছে",
   "backToProfile": "প্রোফাইলে ফিরুন",
-  "scanMore": "আরও স্ক্যান"
+  "scanMore": "আরও স্ক্যান",
+  "scanQr": "QR স্ক্যান করুন",
+  "scansToday": "আজ স্ক্যান",
+  "casesToday": "আজ মামলা",
+  "finesToday": "আজ জরিমানা",
+  "recentScans": "সাম্প্রতিক স্ক্যান",
+  "recentCases": "সাম্প্রতিক মামলা",
+  "searchLabel": "নম্বর বা নাম",
+  "searchHelp": "নিবন্ধন নম্বর, এনআইডি, মোবাইল বা লাইসেন্স নম্বর; বাংলা অঙ্কও চলে",
+  "searchNothing": "কিছু পাওয়া যায়নি",
+  "recentSearches": "সাম্প্রতিক খোঁজ",
+  "kindNid": "এনআইডি মনে হচ্ছে",
+  "kindMobile": "মোবাইল নম্বর মনে হচ্ছে",
+  "kindRegistration": "নিবন্ধন নম্বর মনে হচ্ছে",
+  "kindLicence": "লাইসেন্স নম্বর মনে হচ্ছে",
+  "periodToday": "আজ",
+  "periodWeek": "৭ দিন",
+  "periodMonth": "৩০ দিন",
+  "periodAll": "সব",
+  "noCases": "এই সময়ে আপনার কোনো মামলা নেই",
+  "showMore": "আরও দেখুন",
+  "caseDetail": "মামলার বিবরণ",
+  "caseSubject": "যার বিরুদ্ধে",
+  "caseOffence": "অপরাধ",
+  "caseAmount": "জরিমানা",
+  "casePayerLabel": "পরিশোধ করবেন",
+  "caseDue": "পরিশোধের শেষ তারিখ",
+  "caseStatus": "অবস্থা",
+  "caseFiledAt": "দায়েরের সময়",
+  "caseNoteLabel": "মন্তব্য",
+  "photos": "ছবি",
+  "tasks": "আমার কাজ",
+  "noTasks": "এখন কোনো কাজ বাকি নেই",
+  "tasksHint": "কাজে চাপ দিলে অফিসার পোর্টালের পাতা খুলবে",
+  "taskMine": "আপনার নেওয়া",
+  "taskUnclaimed": "কেউ নেননি",
+  "cannotOpenPage": "পাতাটি খোলা গেল না",
+  "about": "অ্যাপ সম্পর্কে",
+  "appLabel": "অ্যাপ",
+  "appVersionLabel": "সংস্করণ",
+  "taskDue": "শেষ তারিখ: {date}",
+  "@taskDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

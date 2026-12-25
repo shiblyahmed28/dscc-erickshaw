@@ -14,10 +14,16 @@ final fileBytesProvider = FutureProvider.autoDispose.family<List<int>, String>(
 
 /// A photo that needs the sign-in token, so `Image.network` cannot load it.
 class AuthImage extends ConsumerWidget {
-  const AuthImage({super.key, required this.path, this.size = 96});
+  const AuthImage({
+    super.key,
+    required this.path,
+    this.size = 96,
+    this.fit = BoxFit.cover,
+  });
 
   final String path;
   final double size;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +40,7 @@ class AuthImage extends ConsumerWidget {
         child: bytes.when(
           data: (data) => Image.memory(
             Uint8List.fromList(data),
-            fit: BoxFit.cover,
+            fit: fit,
             errorBuilder: (_, _, _) => placeholder,
           ),
           loading: () => placeholder,

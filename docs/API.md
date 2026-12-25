@@ -736,7 +736,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-793 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+798 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -1370,14 +1370,19 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 | Path | Method | Access |
 | --- | --- | --- |
+| `/api/v1/mobile/cases/` | GET | `case.manage` or `case.view` or `violation.record` |
 | `/api/v1/mobile/cases/` | POST | `violation.record` |
 | `/api/v1/mobile/cases/preview/` | POST | `violation.record` |
-| `/api/v1/mobile/files/{pk}/` | GET | `page.vehicles` or `page.fitness` or `page.enforcement` or `page.owners` or `page.drivers` or `page.licences` or `violation.record` or `document.view` |
+| `/api/v1/mobile/cases/{pk}/` | GET | `case.manage` or `case.view` or `violation.record` |
+| `/api/v1/mobile/dashboard/` | GET | `profile.view_via_qr` or `case.manage` or `case.view` or `violation.record` |
+| `/api/v1/mobile/files/{pk}/` | GET | `page.vehicles` or `page.fitness` or `page.enforcement` or `page.owners` or `page.drivers` or `page.licences` or `violation.record` or `document.view` or `case.manage` or `case.view` or `violation.record` |
 | `/api/v1/mobile/health/` | GET | public |
 | `/api/v1/mobile/me/` | GET | IsAuthenticated |
 | `/api/v1/mobile/offences/` | GET | `violation.record` |
 | `/api/v1/mobile/profile/{kind}/{pk}/` | GET | `page.vehicles` or `page.fitness` or `page.enforcement` or `page.owners` or `page.drivers` or `page.licences` or `violation.record` |
 | `/api/v1/mobile/scan/` | POST | `profile.view_via_qr` |
+| `/api/v1/mobile/search/` | POST | `page.owners` or `page.drivers` or `page.vehicles` or `page.licences` or `violation.record` |
+| `/api/v1/mobile/tasks/` | GET | `page.approvals` |
 
 ### notify
 
