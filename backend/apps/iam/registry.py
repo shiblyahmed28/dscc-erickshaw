@@ -1930,7 +1930,8 @@ DEFAULT_ROLES = (
         30,
         "ড্রাইভিং লাইসেন্স অনুমোদন",
         "Approves or disapproves driving licences",
-        _LICENCE_STAFF | _DECIDER,
+        # reads the signed score sheet of the exam it decides on (walk 2026-12-26)
+        _LICENCE_STAFF | _DECIDER | {"page.checklists"},
     ),
     _role(
         "garage_inspector",

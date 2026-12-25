@@ -320,7 +320,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `dscc_admin` | DSCC administrator | DSCC | 80 | 173 |
 | `cro` | CRO | DSCC | 50 | 44 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 15 |
-| `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 10 |
+| `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 11 |
 | `finance_officer` | Finance officer | DSCC | 30 | 22 |
 | `garage_inspector` | Garage inspector | DSCC | 30 | 15 |
 | `licence_issuer` | Licence issuer | DSCC | 30 | 11 |
@@ -441,7 +441,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `licence.reinstate` | licensing | ACTION | Reinstate a licence | cro, dscc_admin |
 | `licence.suspend` | licensing | ACTION | Suspend a licence | cro, dscc_admin |
 | `page.appointments` | licensing | PAGE | Appointments | auditor, committee_chair, committee_member, cro, dl_examiner, dscc_admin, garage_inspector, officer |
-| `page.checklists` | licensing | PAGE | Checklists | auditor, committee_chair, committee_member, cro, dl_examiner, dscc_admin, garage_inspector, officer |
+| `page.checklists` | licensing | PAGE | Checklists | auditor, committee_chair, committee_member, cro, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, officer |
 | `page.committee` | licensing | PAGE | Committee work | auditor, committee_chair, committee_member, dscc_admin |
 | `page.licences` | licensing | PAGE | Licences | auditor, cro, dl_examiner, dl_issuing_officer, dscc_admin, garage_inspector, licence_issuer, licence_verification_officer |
 | `settings.dscc.licence` | licensing | ACTION | Licence settings | dscc_admin |

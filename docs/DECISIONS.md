@@ -2845,3 +2845,5 @@ Decided by the agent on the human's instruction "use your best judgement"; each 
 - **The SHA-256 of an upload is not shown** to people; it stays in the audit log.
 - **A renewed fitness certificate runs from the day of the countersignature.** Renewing early costs the days left on the old one (G-020: DSCC may want it to run from the old end date).
 - **The public pages say "mobile banking"**, not the names of payment companies: which ones are on is a setting.
+- **The driving licence issuing officer reads the signed score sheet** (`page.checklists`, read only; B-096): the officer decided without seeing the marks. An existing server gets it with `seed_roles --add-missing`.
+- **A statement row of another payee** (for example the treasury's fitness fee in a bKash statement a DSCC officer imports) is `OTHER_PAYEE`: named, nothing to resolve, and nothing of that payment is shown (B-094).

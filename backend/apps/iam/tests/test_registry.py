@@ -191,7 +191,8 @@ def test_the_licensing_roles_of_revision_x_are_dscc_roles_with_their_pages():
     needs = {
         "licence_verification_officer": {"application.verify_documents", "approval.act"},
         "dl_examiner": {"appointment.schedule", "checklist.fill", "approval.act"},
-        "dl_issuing_officer": {"approval.act", "page.licences"},
+        # decides on the exam, so it reads the signed score sheet, and only reads it
+        "dl_issuing_officer": {"approval.act", "page.licences", "page.checklists"},
         "garage_inspector": {
             "page.garages",
             "appointment.schedule",
