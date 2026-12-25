@@ -36,7 +36,7 @@ def _money(value: Any) -> str:
 def _page(request: Request, qs: Any, row: Any) -> Response:
     """One page of a list, with the total the page's pager shows."""
     paginator = StandardPagination()
-    rows = paginator.paginate_queryset(qs, request) or []
+    rows: list[Any] = paginator.paginate_queryset(qs, request) or []
     return paginator.get_paginated_response([row(x) for x in rows])
 
 
