@@ -120,7 +120,9 @@ function WardMap() {
                 )
               }
             >
-              <option value="" disabled />
+              <option value="" disabled>
+                {t('setup.chooseDivision')}
+              </option>
               {(divisions.data ?? []).map((d) => (
                 <option key={d.id} value={d.id}>
                   {lang === 'bn' ? d.name_bn : d.name_en}
@@ -228,7 +230,7 @@ function Places() {
           value={division}
           onChange={(e) => setDivision(e.target.value)}
         >
-          <option value="" />
+          <option value="">{t('setup.chooseDivision')}</option>
           {(divisions.data ?? []).map((d) => (
             <option key={d.id} value={d.id}>
               {lang === 'bn' ? d.name_bn : d.name_en}

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '@/test/utils'
 import {
+  ApplicantChecks,
   ChecksPanel,
   ClockPanel,
   Documents,
@@ -69,6 +70,34 @@ describe('Decision clock', () => {
       />,
     )
     expect(screen.getByTestId('clock-panel')).toHaveTextContent('২ কার্যদিবস পেরিয়ে গেছে')
+  })
+})
+
+describe('Applicant checks', () => {
+  const draw = (nid: boolean, link: boolean) =>
+    renderWithProviders(
+      <ApplicantChecks
+        app={
+          {
+            id: 'a1',
+            channel: 'ONLINE',
+            applicant_person_id: null,
+            applicant_verified: { nid, link },
+          } as never
+        }
+        task={{ can_verify: true } as never}
+      />,
+    )
+
+  it('offers the two buttons until each check is recorded, then says it is done', () => {
+    as(['person.verify_nid'])
+    const { unmount } = draw(false, false)
+    expect(screen.getAllByRole('button')).toHaveLength(2)
+    unmount()
+    draw(true, true)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByText('এনআইডি যাচাই করা হয়েছে')).toBeInTheDocument()
+    expect(screen.getByText('নাগরিকের সংযোগ নিশ্চিত করা হয়েছে')).toBeInTheDocument()
   })
 })
 

@@ -98,7 +98,9 @@
     "nid": "Mark the NID verified",
     "nidDone": "NID check recorded",
     "link": "Confirm the citizen link",
-    "linkDone": "Citizen link confirmed"
+    "linkDone": "Citizen link confirmed",
+    "nidIs": "NID verified",
+    "linkIs": "Citizen link confirmed"
   },
   "progress": {
     "title": "Approval chain",

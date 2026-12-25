@@ -316,3 +316,17 @@ def test_the_super_admin_reads_the_manufacturer_models_page_as_the_manufacturer(
     assert acting.status_code == 200, acting.content
     models = api(root, HTTP_X_ACT_AS_MANUFACTURER=str(maker.pk)).get("/api/v1/fleet/portal/models/")
     assert models.status_code == 200
+
+
+def test_acting_as_a_locked_citizen_says_why(
+    jwks, make_token, auth_client, root, django_user_model
+):
+    root.keycloak_sub = "root-sub"
+    root.save()
+    citizen = django_user_model.objects.create_user(
+        "locked@example.com", "pw-12345-test", user_type="CITIZEN", is_active=False
+    )
+    token = make_token(azp="citizen-portal", sub="root-sub", email=EMAIL)
+    refused = auth_client(token, HTTP_X_ACT_AS_CITIZEN=str(citizen.pk)).get("/api/v1/citizen/me/")
+    assert refused.status_code == 403
+    assert refused.json()["code"] == "ACT_AS_CITIZEN_UNAVAILABLE"

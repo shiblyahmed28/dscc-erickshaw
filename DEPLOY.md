@@ -576,7 +576,7 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml restart worker be
 | 07:00 `workflow.decision_clock` | the 30-working-day decision clock: warnings and escalation |
 | 07:30 `workflow.registration_fee_deadlines` | the registration-fee reminder and, if switched on, the automatic cancel |
 | every 15 min | `police.send_booking_reminders`, `workflow.resume_stalled_payments`, `finance.poll_payments`, `notify.dispatch_due`, `workflow.refresh_sla` |
-| daily | `workflow.expire_forms`, `workflow.nid_limit_scan`, `fleet.expire_licences` |
+| daily | `workflow.expire_forms`, `workflow.nid_limit_scan`, `person.hub_resync` (only with the hub on), `fleet.expire_licences` |
 
 Check that `beat` is healthy and that `logs --tail 50 beat` shows the schedule loading without an error.
 

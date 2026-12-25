@@ -1,5 +1,6 @@
 {
   "bookings": {
+    "chooseSlot": "Choose a time",
     "title": "Inspection bookings",
     "empty": "No bookings.",
     "filter": {
@@ -58,6 +59,7 @@
     "choosePlace": "Choose a place"
   },
   "setup": {
+    "chooseDivision": "Choose a division",
     "title": "Police divisions",
     "divisions": "Divisions",
     "code": "Code",

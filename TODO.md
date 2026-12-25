@@ -36,16 +36,16 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 
 **Tests**
 - [x] Browser specs (2026-12-24): every stage fee from the application screen (`counter-payments`); manufacturer → approval → sale code → citizen's chassis check (`manufacturer`); the counter set-password link and sign-in by the 01… number (`counter-account`); a QR scanned while signed out (`qr-sign-in`). A second account for the same NID being refused was already covered (`citizen-apply`).
-- [ ] No browser spec for setup from a fresh seed: it would wipe the dev database. It needs a throwaway stack.
+- [ ] No browser spec for setup from a fresh seed. The volumes of the test stack `dscc-qa` were deleted on 2026-12-25 (the human agreed): start it with `make qa-up` and write the spec there, never on the dev database.
 - [ ] Watch: `rbac-custom-role` was slow once; one unexplained `manufacturer.spec` hang (G-016).
 - [ ] Independent ★ reviews of X16 and X17: right after the tag `final-reviewed`, with the `phase-reviewer` agent (the human, 2026-12-25).
 
 **Behaviour**
 - [~] Zone-limited officers cannot handle licence applications: they carry no operating zone (decided: build later).
 - [~] Deferred by the human (D-03): inspection history on profiles; garage photos and occupancy on the list; a screen for a driver change that adds a new person; the driver card QR following the current vehicle; a screen for registrations declared in another city; the rest of that list.
-- [ ] SMS and push texts of older events are copies of the in-app text. The set-password link is not re-sent by itself after the delivery gives up (staff can send it from the citizen's account page).
-- [ ] X10 audit lows, not checked again: chassis claim token expiry; same-day garage link loses its dates; hub counts can go stale; mobile default ports; `smoke-p0.1.sh`; demo re-seed and resume gaps.
-- [ ] Low findings of the X10.3, X12, X13, X3, X5 and XR-2 reviews (design choices and small features).
+- [ ] SMS and push texts of older events are copies of the in-app text: the wording needs DSCC. (The set-password link: staff can send it again from the account page.)
+- [ ] Demo data: seeding again after a reset, and after an interrupted run, is not tested. Do it on the empty `dscc-qa` stack. The other X10 audit lows are fixed or closed (CHANGELOG `[Open items]`).
+- [~] Low findings of the X10.3, X12, X13, X3, X5 and XR-2 reviews: the real defects found are fixed (CHANGELOG `[Backlog fixes 3]`, `[Open items]`); the rest was read as design choices and small features, not each checked again in the code.
 - [ ] Older W8–W11 items (FX and G lists), partly overtaken by X4, X6 and X7.
 
 **Deployment guide**
@@ -54,11 +54,8 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 **System test (X18)**
 - [ ] One exit criterion is open: not every workflow was done in full **by hand** (`docs/test/REPORT.md` §9). The full browser run it also names belongs to the end of X11.
 
-**Found in the X11 walk, small, not fixed**
-- [ ] Two near-identical chassis search fields in the counter's vehicle step; ending a committee seat has no confirmation; the NID-verified buttons stay after use.
-- [ ] Latin digits in form summaries, report list numbers and attempt numbers on Bangla pages.
-- [ ] The driving licence status reads "licence fee due" at the learner fee; finished service requests read "collected"; the "chassis registrations" report takes about 3 s for 1,041 rows.
-- [ ] The chat bubble covers the edge of the wizard's save button; the "no permission" page a super admin sees when acting as a locked citizen could say why.
+**Found in the X11 walk**
+- [x] All fixed 2026-12-25 (CHANGELOG `[Open items]`).
 
 ## 4. Open questions for DSCC
 

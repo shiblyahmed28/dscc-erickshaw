@@ -647,3 +647,44 @@ def test_an_assignment_of_an_inactive_role_reads_ended_and_the_retired_role_is_n
     with pytest.raises(ConflictError) as e:
         svc.set_role_permissions(actor=make_actor("super_admin"), role=retired, codes=[])
     assert e.value.code == "ROLE_RETIRED"
+
+
+def test_a_role_an_approval_chain_waits_for_cannot_be_switched_off(make_actor):
+    from apps.workflow.models import ApprovalPolicy, ApprovalStep
+
+    boss = make_actor("super_admin")
+    role = svc.create_role(
+        actor=boss, code="chain_role", name_bn="ধাপ", name_en="Chain", rank=10, permission_codes=[]
+    )
+    policy = ApprovalPolicy.objects.create(
+        application_type="NEW", version=990, is_active=False, name_bn="প", name_en="P"
+    )
+    ApprovalStep.objects.create(policy=policy, step_no=1, name_bn="প", name_en="P", role=role)
+    svc.update_role(actor=boss, role=role, changes={"is_active": False})
+    svc.update_role(actor=boss, role=role, changes={"is_active": True})
+    ApprovalPolicy.objects.filter(application_type="NEW", op_zone=None).update(is_active=False)
+    ApprovalPolicy.objects.filter(pk=policy.pk).update(is_active=True)
+    with pytest.raises(ConflictError) as e:
+        svc.update_role(actor=boss, role=role, changes={"is_active": False})
+    assert e.value.code == "ROLE_HAS_WORK"
+
+
+@pytest.mark.parametrize("has_officer_rule", [True, False])
+def test_a_rule_for_the_retired_reviewer_role_goes_to_the_officer(has_officer_rule):
+    from apps.notify.models import EventRule
+
+    EventRule.objects.filter(event_code="task.assigned").delete()
+    old = EventRule.objects.create(
+        event_code="task.assigned", audience="ROLE:verification_officer", channels=["EMAIL"]
+    )
+    if has_officer_rule:
+        EventRule.objects.create(
+            event_code="task.assigned", audience="ROLE:officer", channels=["IN_APP"]
+        )
+    name = "apps.notify.migrations.0010_x11_role_audience_reviewer"
+    importlib.import_module(name).forward(django_apps, None)
+    live = EventRule.objects.get(event_code="task.assigned", is_active=True)
+    assert live.audience == "ROLE:officer"
+    assert live.channels == (["EMAIL", "IN_APP"] if has_officer_rule else ["EMAIL"])
+    old.refresh_from_db()
+    assert old.is_active is not has_officer_rule

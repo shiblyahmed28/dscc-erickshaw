@@ -145,6 +145,8 @@ export interface ApplicationDetail extends ApplicationRow {
     checked_at: string
     checked_by_name?: string
   } | null
+  /** what the officer has already recorded for the applicant (staff only) */
+  applicant_verified?: { nid: boolean; link: boolean } | null
   form_data: FormData
   documents: ApplicationDocument[]
   vehicle_id: string | null

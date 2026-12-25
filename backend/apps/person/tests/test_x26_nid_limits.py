@@ -489,3 +489,16 @@ def test_production_with_the_hub_off_says_so_in_the_system_checks():
         assert [w.id for w in hub_settings()] == ["person.W001"]
     with override_settings(HUB_ENABLED=False, SETTINGS_MODULE="config.settings.test"):
         assert hub_settings() == []
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_the_nightly_job_sends_every_count_again_only_while_the_hub_is_on(enabled):
+    from apps.person.tasks import hub_resync
+
+    person_with_nid()
+    with (
+        override_settings(HUB_ENABLED=enabled),
+        mock.patch.object(HttpInterCcRegistry, "report") as report,
+    ):
+        assert hub_resync() == {"sent": int(enabled), "failed": 0}
+    assert bool(report.call_count) is enabled

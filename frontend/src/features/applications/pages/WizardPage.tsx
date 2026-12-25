@@ -173,7 +173,8 @@ function Wizard({ draft, step }: { draft: Draft; step: StepName }) {
         {body}
       </section>
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* the right edge stays free for the assistant's round button on a narrow screen */}
+      <div className="flex flex-wrap items-center gap-2 max-sm:pe-16">
         {index > 0 ? (
           <Button variant="outline" onClick={() => go(STEP_ORDER[index - 1] as StepName)}>
             {t('wizard.back')}

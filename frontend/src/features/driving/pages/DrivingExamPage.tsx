@@ -152,7 +152,7 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
         <ul className="m-0 grid list-none gap-1 p-0 text-sm">
           {data.attempts.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2">
-              <span className="font-mono">#{a.attempt_no}</span>
+              <span className="font-mono">#{formatNumber(a.attempt_no, lang)}</span>
               <span>{formatDate(a.exam_date, lang)}</span>
               <StatusChip variant={a.outcome === 'PASS' ? 'good' : 'critical'}>
                 {t(`exam.outcome.${a.outcome}`, { defaultValue: a.outcome })}

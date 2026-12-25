@@ -67,7 +67,7 @@ function Mover({
               value={slot}
               onChange={(e) => setSlot(e.target.value)}
             >
-              <option value="" />
+              <option value="">{t('bookings.chooseSlot')}</option>
               {free.map((s) => (
                 <option key={s.id} value={s.id}>
                   {formatDate(s.date, lang)} {formatClock(s.start_time, lang)}–
@@ -86,7 +86,7 @@ function Mover({
                   value={place}
                   onChange={(e) => setPlace(e.target.value)}
                 >
-                  <option value="" />
+                  <option value="">{t('slots.choosePlace')}</option>
                   {(places.data ?? []).map((p) => (
                     <option key={p.id} value={p.id}>
                       {lang === 'bn' ? p.name_bn : p.name_en}

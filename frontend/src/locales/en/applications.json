@@ -103,7 +103,7 @@
     "APPEALED": "Appealed",
     "REGISTERED": "Registered",
     "READY_FOR_COLLECTION": "Ready for collection",
-    "COLLECTED": "Collected",
+    "COLLECTED": "Completed",
     "CANCELLED": "Cancelled",
     "WITHDRAWN": "Withdrawn",
     "APP_FEE_DUE": "Application fee due",
@@ -116,7 +116,7 @@
     "EXAM_PASSED": "Exam passed",
     "EXAM_FAILED": "Exam failed",
     "AWAITING_DECISION": "Awaiting decision",
-    "LICENCE_FEE_DUE": "Licence fee due",
+    "LICENCE_FEE_DUE": "Fee due",
     "AWAITING_ISSUE": "Awaiting issue",
     "ISSUED": "Licence issued"
   },
@@ -183,8 +183,8 @@
     "addNewNoNid": "No NID: the person is added without one and marked \"NID not recorded\"."
   },
   "vehicle": {
-    "findExisting": "Find an existing vehicle by chassis number",
-    "search": "Chassis number (at least 3 characters)",
+    "findExisting": "A vehicle already in this system (if there is one)",
+    "search": "Chassis number of a vehicle already in the system (at least 3 characters)",
     "none": "No vehicle found.",
     "useThis": "Use this vehicle",
     "orNew": "Or enter a new vehicle",

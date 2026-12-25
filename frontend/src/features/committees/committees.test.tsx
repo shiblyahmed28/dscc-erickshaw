@@ -305,6 +305,51 @@ describe('committees (X3.4)', () => {
     )
   })
 
+  it('ends a seat only after the confirmation', async () => {
+    as(['committee.manage'])
+    const seat = {
+      id: 's1',
+      user_id: 'u9',
+      name: 'Rahim',
+      email: 'rahim@dscc.local',
+      role: 'MEMBER',
+      organisation_kind: 'DSCC',
+    }
+    const committee = {
+      id: 'c1',
+      name_bn: 'মডেল কমিটি',
+      name_en: 'Model committee',
+      purpose: 'MODEL',
+      is_active: true,
+      members: [seat],
+    }
+    mocks.apiFetch.mockImplementation((path: string) =>
+      path === '/licensing/committee-candidates/'
+        ? Promise.resolve([])
+        : Promise.resolve({ results: [committee] }),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<CommitteesPage />)
+    await user.click(await screen.findByRole('button', { name: loc.admin.endSeat }))
+    const writes = () => mocks.apiFetch.mock.calls.filter((c) => c[1]?.method)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('Rahim')
+    expect(writes()).toHaveLength(0)
+    await user.click(within(dialog).getByRole('button', { name: loc.admin.endSeat }))
+    await waitFor(() => expect(writes()).toHaveLength(1))
+  })
+
+  it('shows an error, not the dashboard, when the rights cannot be read', async () => {
+    mocks.me = { data: undefined, isError: true }
+    renderWithProviders(
+      <HomeGate>
+        <p>dashboard</p>
+      </HomeGate>,
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(common.state.error)
+    expect(screen.queryByText('dashboard')).not.toBeInTheDocument()
+  })
+
   it('sends a member without the dashboard to the committee work', async () => {
     as(['page.committee'])
     renderWithProviders(

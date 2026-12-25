@@ -24,3 +24,17 @@ def report_nid_counts(self, person_id: str) -> dict[str, int]:
     if person is None or not person.has_nid:
         return {}
     return nid_limits.report_now(person)
+
+
+@shared_task(name="person.hub_resync")
+def hub_resync() -> dict[str, int]:
+    """Every night: send all per-NID counts again, so the hub never keeps an old one. Nothing to do
+    while the hub is off."""
+    from django.conf import settings
+
+    from . import nid_limits
+
+    if not settings.HUB_ENABLED:
+        return {"sent": 0, "failed": 0}
+    sent, failed = nid_limits.resync()
+    return {"sent": sent, "failed": failed}

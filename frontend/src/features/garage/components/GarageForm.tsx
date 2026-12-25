@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toBnDigits } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
 import { toast } from 'sonner'
 import { Field, selectClass } from '@/features/iam/components/fields'
 import { useSaveLicenceSection } from '@/features/licenceApps/api/licenceAppApi'
@@ -342,6 +344,7 @@ export function GarageForm({
  * submit. */
 export function GarageSections({ sections }: { sections: Sections }) {
   const { t } = useTranslation('garage')
+  const lang = useLang()
   const wants = (sections.request ?? {}) as Record<string, unknown>
   const rows = (values: Values, fields: FieldDef[]) =>
     fields.map((f): [string, string] => {
@@ -350,6 +353,7 @@ export function GarageSections({ sections }: { sections: Sections }) {
       if (raw && f.kind === 'select') shown = t(`options.${raw}`, { defaultValue: raw })
       if (raw && f.kind === 'check')
         shown = raw === 'true' ? t('application.yes') : t('application.no')
+      if (raw && f.kind === 'number' && lang === 'bn') shown = toBnDigits(raw)
       return [t(`application.field.${f.name}`), shown]
     })
   const block = (name: SectionName, fields: FieldDef[]) => {

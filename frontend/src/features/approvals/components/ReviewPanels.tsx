@@ -318,17 +318,23 @@ export function ApplicantChecks({
   return (
     <Section title={t('checks.title')}>
       <div className="flex flex-wrap gap-2">
-        <Can perm="person.verify_nid">
-          <Button
-            variant="outline"
-            className="min-h-11"
-            disabled={nid.isPending}
-            onClick={() => void run(nid, t('checks.nidDone'))}
-          >
-            {t('checks.nid')}
-          </Button>
-        </Can>
-        {app.channel === 'ONLINE' ? (
+        {app.applicant_verified?.nid ? (
+          <StatusChip variant="good">{t('checks.nidIs')}</StatusChip>
+        ) : (
+          <Can perm="person.verify_nid">
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={nid.isPending}
+              onClick={() => void run(nid, t('checks.nidDone'))}
+            >
+              {t('checks.nid')}
+            </Button>
+          </Can>
+        )}
+        {app.channel !== 'ONLINE' ? null : app.applicant_verified?.link ? (
+          <StatusChip variant="good">{t('checks.linkIs')}</StatusChip>
+        ) : (
           <Button
             variant="outline"
             className="min-h-11"
@@ -337,7 +343,7 @@ export function ApplicantChecks({
           >
             {t('checks.link')}
           </Button>
-        ) : null}
+        )}
       </div>
       {app.applicant_person_id ? (
         <NidCheckPanel

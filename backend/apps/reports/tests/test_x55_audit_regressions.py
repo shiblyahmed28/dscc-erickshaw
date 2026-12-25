@@ -489,3 +489,40 @@ def test_a_zone_filter_is_still_refused_for_the_production_rows(dscc_staff, make
 
     assert response.status_code == 422, response.content
     assert response.json()["code"] == "REPORT_FILTER_UNSUPPORTED"
+
+
+def test_the_chassis_registration_rows_cost_the_same_queries_for_one_or_many(admin, maker, model):
+    """The report took 3 s for 1,041 rows: owner, garage and ward were read once per row."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.fleet.models import ChassisMaster, Manufacturer, VehicleGarage
+    from apps.fleet.tests.factories import make_garage, make_ward, make_zone
+    from apps.manufacturing import selectors
+    from apps.person.tests.factories import make_person
+
+    from .conftest import make_registration
+
+    zone = make_zone()
+    ward = make_ward(1, zone)
+    garage = make_garage(ward)
+
+    def add(number: str) -> None:
+        chassis = add_chassis(admin, maker, model, number)
+        owner = make_person(admin, name_en=f"OWNER {number}")
+        vehicle = make_registration(owner, zone).vehicle
+        VehicleGarage.objects.create(vehicle=vehicle, garage=garage, period=("2026-01-01", None))
+        ChassisMaster.objects.filter(pk=chassis.pk).update(used_by_vehicle=vehicle, status="USED")
+
+    def cost() -> int:
+        with CaptureQueriesContext(connection) as seen:
+            rows = selectors.chassis_registrations(Manufacturer.objects.filter(pk=maker.pk))
+        assert all(r["ward"] == ward.number for r in rows)
+        assert all(r["owner_name"] == f"OWNER {r['chassis_no']}" for r in rows)
+        return len(seen)
+
+    add("CH-Q1")
+    one = cost()
+    add("CH-Q2")
+    add("CH-Q3")
+    assert cost() == one

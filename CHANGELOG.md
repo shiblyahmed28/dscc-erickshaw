@@ -13,6 +13,20 @@ Entry template:
 ### Known gaps
 ```
 
+## [Open items] 2026-12-25
+
+The open items of `TODO.md` §3 (the human: "fix all open due tasks first"), each checked against the code.
+- **Screens:** ending a committee seat asks first; "NID verified" and "link confirmed" replace their buttons once recorded (new field `applicant_verified` on the application, staff only); the two chassis searches of the counter's vehicle step say which list they search; the wizard's buttons keep clear of the chat button on a phone; empty choices in the police forms are labelled; "My profile" shows the roles and zones; Bangla digits in the garage form summary, the report list and the exam attempts.
+- **Status words:** "Fee due" (was "Licence fee due", wrong at the learner fee) and "Completed" (was "Collected", wrong for a service request).
+- **Errors that say why:** a super admin acting as a locked citizen reads that the account is locked (`ACT_AS_CITIZEN_UNAVAILABLE`); when the rights cannot be read the home page shows an error, not the dashboard.
+- **Rules:** a role that an approval chain in use or an open task waits for cannot be switched off (`ROLE_HAS_WORK`); a garage is never linked twice to one vehicle (as main and as extra garage); all per-NID counts go to the national hub every night while the hub is on (`person.hub_resync`, 03:30).
+- **Speed:** the chassis ↔ registration report reads owner, garage and ward in one query each instead of one per row.
+- **Migration:** `notify.0010` moves rules for `ROLE:verification_officer` (a retired role) to `ROLE:officer`; the reverse changes nothing.
+- **Closed, not faults:** a chassis claim token is tied to the person and to the sale, so a new sale ends it; a garage link closed on its first day keeps its end time (`ended_at`); the mobile default port is the citizen port of `.env.example`; `smoke-p0.1.sh` was fixed as I-18.
+- **Changed test:** `x81FixedReports.test.tsx` expects Bangla digits in the report list (the rule above).
+- **Checks (2026-12-25), stage by stage:** backend 5300 passed, 31 skipped, 93.97 %; frontend 1204; build; lint; migration forward and back. The report: 7 queries and about 1 s for 1,059 rows (3 s before). **Not checked in a browser yet:** the wizard buttons beside the chat button on a phone.
+- **Manual tests (the human):** end a committee seat; open a review task whose NID is verified; open "My profile" as a zone officer.
+
 ## [SMS provider: CloudXino] 2026-12-25
 
 - **Changed (the human's decision, ADR-X121):** text messages go through CloudXino (`SMS_PROVIDER=cloudxino`, `SMS_API_KEY`, `SMS_API_SECRET`, optional `SMS_SENDER_ID`). The key and the secret are sent in headers, only to `cloudxino.com`.

@@ -11,6 +11,7 @@ from datetime import date
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from psycopg.types.range import Range
 
@@ -767,6 +768,9 @@ def assign_garage(
         same = open_links.filter(garage=garage, is_primary=primary).first()
         if same is not None:
             return same  # nothing changes, so a full or closed garage does not matter
+        other = open_links.filter(garage=garage).first()
+        if other is not None and not primary:
+            return other  # already the primary garage: never a second link to the same place
         garage = geo_selectors.lock_garage(garage.pk)
         if garage.status in (GarageStatus.CLOSED, GarageStatus.SUSPENDED) or (
             require_approved and (garage.status != GarageStatus.APPROVED or not garage.is_active)
@@ -783,7 +787,8 @@ def assign_garage(
             raise _err("GARAGE_AT_CAPACITY")
         closed: list[str] = []
         if primary:
-            for old in open_links.filter(is_primary=True):
+            # the old primary garage, and this one where it was an extra garage until now
+            for old in open_links.filter(Q(is_primary=True) | Q(garage=garage)):
                 _end_link(actor, old, "GARAGE_CHANGED", start)
                 closed.append(str(old.garage_id))
         link = VehicleGarage(

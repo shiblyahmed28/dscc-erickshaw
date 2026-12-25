@@ -8,8 +8,6 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.person import nid_limits
-from apps.person.models import Person
-from integrations.intercc import HubUnavailable
 
 
 class Command(BaseCommand):
@@ -18,12 +16,5 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         if not settings.HUB_ENABLED:
             raise CommandError("HUB_ENABLED is off: there is no hub to report to.")
-        sent = failed = 0
-        for person in Person.objects.exclude(nid_hash__isnull=True).iterator():
-            try:
-                nid_limits.report_now(person)
-            except HubUnavailable:
-                failed += 1
-            else:
-                sent += 1
+        sent, failed = nid_limits.resync()
         self.stdout.write(f"hub_sync: {sent} persons reported, {failed} failed")

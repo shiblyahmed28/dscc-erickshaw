@@ -12,6 +12,7 @@ from apps.core import pii
 from apps.core.language import validate_bangla
 from apps.core.permissions import user_has_permission
 from apps.fleet import selectors as fleet_selectors
+from apps.person.enums import NidVerifyStatus
 from apps.person.models import NidCheck
 from apps.person.serializers import NidCheckSerializer
 
@@ -202,6 +203,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     can_edit = s.SerializerMethodField()
     chassis_review = s.SerializerMethodField()
     nid_check = s.SerializerMethodField()
+    applicant_verified = s.SerializerMethodField()
     root_application_no = s.CharField(
         source="root_application.application_no", default=None, read_only=True
     )
@@ -220,6 +222,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "checks",
             "chassis_review",
             "nid_check",
+            "applicant_verified",
             "garage",
             "form_data",
             "documents",
@@ -258,6 +261,20 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "name_bn": garage.name_bn,
             "name_en": garage.name_en,
             "status": garage.status,
+        }
+
+    @extend_schema_field(dict)
+    def get_applicant_verified(self, obj: Application) -> dict[str, bool] | None:
+        """Staff only: what the two "applicant checks" buttons have already recorded."""
+        user = self._user()
+        person = obj.applicant_person
+        if user is None or getattr(user, "user_type", "") == "CITIZEN" or person is None:
+            return None
+        account = getattr(person, "user", None)
+        return {
+            "nid": person.nid_verify_status
+            in (NidVerifyStatus.MANUAL_VERIFIED, NidVerifyStatus.API_VERIFIED),
+            "link": bool(account and account.person_link_verified),
         }
 
     @extend_schema_field(dict)

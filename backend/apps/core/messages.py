@@ -170,6 +170,11 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "রোলটি কাউকে দেওয়া হয়েছে, তাই মোছা যাবে না।",
         "The role has been assigned to users and cannot be deleted.",
     ),
+    "ROLE_HAS_WORK": (
+        "একটি চালু অনুমোদন-ধাপ বা খোলা কাজ এই রোলের অপেক্ষায় আছে। আগে সেটি অন্য রোলকে দিন।",
+        "An approval step in use or an open task waits for this role. Give it to another role "
+        "first.",
+    ),
     "ROLE_RETIRED": (
         "এই রোলটি অন্য রোলের সাথে একীভূত হয়েছে এবং আর চালু করা যায় না।",
         "This role was merged into another role and cannot be switched on again.",
@@ -205,6 +210,11 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "SUPER_ADMIN_PROTECTED": (
         "এটি নির্ধারিত সুপার অ্যাডমিন অ্যাকাউন্ট; এটি বন্ধ বা সীমিত করা যাবে না।",
         "This is the designated super administrator account; it cannot be disabled or limited.",
+    ),
+    "ACT_AS_CITIZEN_UNAVAILABLE": (
+        "যে নাগরিকের হয়ে কাজ করছেন তাঁর অ্যাকাউন্ট বন্ধ বা নেই। অন্য একজনকে বেছে নিন।",
+        "The account of the citizen you are acting as is locked or no longer exists. "
+        "Choose another citizen.",
     ),
     "ACT_AS_MANUFACTURER_REQUIRED": (
         "কোন প্রস্তুতকারক হিসেবে কাজ করবেন তা বেছে নিন।",

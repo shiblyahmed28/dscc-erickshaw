@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from django.apps import apps as django_apps
 from django.db import transaction
 
 from apps.core import audit
@@ -139,6 +140,17 @@ def create_role(
     return role
 
 
+def _has_work(role: Role) -> bool:
+    """An approval chain in use, or an open task, waits for this role: with the role switched off
+    nobody could decide it. (``get_model``: the workflow app stands above this one.)"""
+    step = django_apps.get_model("workflow", "ApprovalStep")
+    task = django_apps.get_model("workflow", "ApprovalTask")
+    return bool(
+        step.objects.filter(role=role, policy__is_active=True).exists()
+        or task.objects.filter(assignee_role=role, status="PENDING").exists()
+    )
+
+
 def update_role(*, actor: User, role: Role, changes: dict[str, Any]) -> Role:
     allowed = {
         "name_bn",
@@ -168,6 +180,8 @@ def update_role(*, actor: User, role: Role, changes: dict[str, Any]) -> Role:
         role = Role.objects.select_for_update().get(pk=role.pk)
         if role.is_system and "is_active" in changes and changes["is_active"] is not True:
             raise ConflictError.from_code("SYSTEM_ROLE_LOCKED")
+        if changes.get("is_active") is False and role.is_active and _has_work(role):
+            raise ConflictError.from_code("ROLE_HAS_WORK")
         if role.code in RETIRED_ROLES and changes.get("is_active") is True:
             # X10.1: the Reviewer was merged into the Officer; it never comes back
             raise ConflictError.from_code("ROLE_RETIRED")

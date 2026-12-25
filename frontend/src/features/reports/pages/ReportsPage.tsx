@@ -10,6 +10,7 @@ import { PageHeader } from '@/shared/components/PageHeader'
 import { apiFetch } from '@/shared/api/client'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { Button } from '@/shared/components/ui/button'
+import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { getFixedReportCatalog } from '../api/reportsApi'
 import { ExportPanel } from '../components/ExportPanel'
@@ -175,7 +176,8 @@ function FixedReportsLinks() {
                 to={`/reports/fixed/${entry.key}`}
               >
                 <span className="text-xs text-muted">
-                  {entry.number}. {lang === 'bn' ? entry.title_bn : entry.title_en}
+                  {formatNumber(entry.number, lang)}.{' '}
+                  {lang === 'bn' ? entry.title_bn : entry.title_en}
                 </span>
                 <span className="text-xs text-muted">
                   {lang === 'bn' ? entry.description_bn : entry.description_en}

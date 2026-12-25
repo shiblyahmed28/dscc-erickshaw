@@ -135,6 +135,10 @@ class KeycloakJWTAuthentication(authentication.BaseAuthentication):
             else None
         )
         if target is None:
-            raise exceptions.PermissionDenied("Unknown citizen.")
+            # local: core.exceptions loads DRF, whose settings load this module
+            from apps.core.exceptions import BusinessRuleError
+
+            # only a super admin reaches this line, so the reason may be named
+            raise BusinessRuleError.from_code("ACT_AS_CITIZEN_UNAVAILABLE", status=403)
         super_admin.audit_act_as(user, request, kind="citizen", target_id=target.pk)
         return target

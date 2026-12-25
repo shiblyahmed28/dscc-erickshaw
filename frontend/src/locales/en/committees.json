@@ -49,6 +49,8 @@
     "person": "Person",
     "addMember": "Add the member",
     "endSeat": "End the seat",
+    "endSeatTitle": "End the seat of {{name}}?",
+    "endSeatHelp": "They lose access to this committee's rounds, documents and minutes. Past decisions stay.",
     "nobody": "Nobody can take this seat. Create a user and give them a committee role first.",
     "retireHelp": "All its seats end: the members lose access to its rounds, documents and minutes. Using it again does not seat them again."
   },

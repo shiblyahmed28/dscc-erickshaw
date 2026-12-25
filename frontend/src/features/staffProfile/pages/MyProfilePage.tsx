@@ -5,6 +5,7 @@ import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { useStaffProfile, useUpdateProfile } from '../api/staffProfileApi'
+import { AccessSection } from '../components/AccessSection'
 import { PhotoSection } from '../components/PhotoSection'
 import { StaffProfileForm } from '../components/StaffProfileForm'
 
@@ -20,6 +21,7 @@ export default function MyProfilePage() {
   return (
     <div className="grid gap-4">
       <PageHeader title={t('staff.myTitle')} subtitle={q.data.email} />
+      <AccessSection />
       <PhotoSection profile={q.data} />
       <StaffProfileForm
         key={q.dataUpdatedAt}

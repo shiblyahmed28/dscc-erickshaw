@@ -621,7 +621,7 @@ Short step lists for seven roles. Each page named here is in the menu only when 
 *Bangla: সিআরও ও ইস্যুকারী কর্মকর্তা*
 1. **Approvals**: the final approval of a registration (zone quota and the per-owner limit are checked; a limit warning needs your reason) or the decision of a licence application.
 2. After the fee stands, the system issues the registration or licence; check the number and the PDF.
-3. **Handover**: the citizen collects with a one-time code; the application ends as *Collected*.
+3. **Handover**: the citizen collects with a one-time code; the application ends as *Completed*.
 4. **Appeals** and **Licences** (suspend, reinstate, cancel with a reason) are in the menu if your role holds them.
 
 ### 21.5 Police inspector

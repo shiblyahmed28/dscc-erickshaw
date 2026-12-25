@@ -94,6 +94,7 @@ function Seats({ committee, people }: { committee: Committee; people: CommitteeC
   const { addMember, endMember } = useCommitteeActions()
   const [user, setUser] = useState('')
   const [role, setRole] = useState<SeatRole>('MEMBER')
+  const [ending, setEnding] = useState<Committee['members'][number] | null>(null)
   const failed = (e: unknown) => toast.error(apiError(e))
   const seated = new Set(committee.members.map((m) => m.user_id))
   const fits = people.filter(
@@ -123,9 +124,7 @@ function Seats({ committee, people }: { committee: Committee; people: CommitteeC
                 variant="outline"
                 className="min-h-11"
                 disabled={endMember.isPending}
-                onClick={() =>
-                  endMember.mutate({ id: committee.id, seat: m.id }, { onError: failed })
-                }
+                onClick={() => setEnding(m)}
               >
                 {t('admin.endSeat')}
               </Button>
@@ -133,6 +132,18 @@ function Seats({ committee, people }: { committee: Committee; people: CommitteeC
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        open={ending !== null}
+        title={t('admin.endSeatTitle', { name: ending?.name ?? '' })}
+        description={t('admin.endSeatHelp')}
+        confirmLabel={t('admin.endSeat')}
+        destructive
+        onConfirm={() => {
+          if (ending) endMember.mutate({ id: committee.id, seat: ending.id }, { onError: failed })
+          setEnding(null)
+        }}
+        onCancel={() => setEnding(null)}
+      />
       {committee.is_active ? (
         <form
           className="grid gap-3 sm:grid-cols-3 sm:items-end"

@@ -9,16 +9,16 @@ Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, 
 | Current phase | None open. Revision X (X0–X9) 38/38; X10, X12, X13, X14, X16, X17, X18 and X10.8 done |
 | SMS provider | CloudXino (ADR-X121); no real message sent yet, the human tests it later |
 | Last work | 2026-12-25: CloudXino replaces sendmysms; X11 fixes I-01…I-68, all 17 workflows, the missing browser specs, deployment leftovers, documents |
-| Next | the open items of `TODO.md` §3 (the human: first); then **X11**, end: the full browser suite twice in a row, the tag `final-reviewed` |
+| Next | the two setup items on the empty `dscc-qa` stack (`TODO.md` §3); then **X11**, end: the full browser suite twice in a row, the tag `final-reviewed` |
 | Git | one branch, `master`; X11 parts 1 and 2 are committed and pushed |
-| `make ci` | code of the CloudXino change: every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5292 passed, 31 skipped, 93.96 %; frontend 1201; build) |
+| `make ci` | code of the open-items commit: every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5300 passed, 31 skipped, 93.97 %; frontend 1204; build) |
 | Browser suite | full classic run on the code of `dae8271` (2026-12-24): 115 passed, 1 skipped, 0 failed |
 | Demo server | `https://spectrumbd.net/erickshaw/` runs an older commit |
 | Left out | live SMS checks, X15, the rest of the mobile app, RD1 and RD2 |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. The open items of `TODO.md` §3; then X11: the full browser suite green twice in a row, clean up the dev database, tag `final-reviewed`.
+1. The two setup items on `dscc-qa` (fresh-seed browser spec, demo data seeded again); then X11: the full browser suite green twice in a row, clean up the dev database, tag `final-reviewed`.
 2. Backend suite on one worker (overnight, last).
 3. The human: deploy to the VM (`DEPLOY.md` section 26), the hand checks.
 
@@ -31,7 +31,7 @@ Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, 
 - **Left, in this order:**
   1. The full browser suite green twice in a row (`make e2e-style STYLE=classic FULL=1`), then tag `final-reviewed`.
   2. `make test-be PYTEST_WORKERS=0` (about 6 h), last.
-  3. The independent review of X16 and X17 (I-09) is still owed.
+  3. The independent review of X16 and X17 (I-09), right after the tag, with the `phase-reviewer` agent (the human, 2026-12-25). It comes before item 2.
 - **Watch:** one browser spec hung once because the browser's requests to the development server stalled (cause not found). Never edit a file while a browser run is on: the development server reloads.
 - 58 role grants left open on `e2e.officer@dscc.local` by aborted runs of 11–12 December were closed (the human agreed): only `dscc_admin` is open. After an aborted run, close what it left.
 - **Clean up in the dev database at the end:** disable the test officer `roletest.claude@dscc.local`; delete or switch off the role `x11_walk_driving_desk`; put the E2E officer back as chair of "Model committee c0b976".

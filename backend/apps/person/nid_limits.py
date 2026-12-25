@@ -332,6 +332,22 @@ def report_now(person: Person) -> dict[str, int]:
     return counts
 
 
+def resync() -> tuple[int, int]:
+    """Send the counts of every person with a NID: ``(sent, failed)``. Repairs what no event
+    reports (a licence that ran out on its date, a corrected NID, a long hub outage)."""
+    from integrations.intercc import HubUnavailable
+
+    sent = failed = 0
+    for person in Person.objects.exclude(nid_hash__isnull=True).iterator():
+        try:
+            report_now(person)
+        except HubUnavailable:
+            failed += 1
+        else:
+            sent += 1
+    return sent, failed
+
+
 def report_later(*person_ids: Any) -> None:
     """After the current transaction commits, queue a report for each person (a no-op unless the
     hub is enabled; nothing to do for a person without a NID)."""

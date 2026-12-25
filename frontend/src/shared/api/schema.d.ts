@@ -12299,6 +12299,10 @@ export interface components {
             readonly nid_check: {
                 [key: string]: unknown;
             };
+            /** @description Staff only: what the two "applicant checks" buttons have already recorded. */
+            readonly applicant_verified: {
+                [key: string]: unknown;
+            };
             /** @description The vehicle's current garage and its status (staff only, X1.2). */
             readonly garage: {
                 [key: string]: unknown;
@@ -13650,6 +13654,10 @@ export interface components {
             };
             /** @description Staff only: the latest "Verify NID" check of the applicant for this application. */
             readonly nid_check: {
+                [key: string]: unknown;
+            };
+            /** @description Staff only: what the two "applicant checks" buttons have already recorded. */
+            readonly applicant_verified: {
                 [key: string]: unknown;
             };
             /** @description The vehicle's current garage and its status (staff only, X1.2). */

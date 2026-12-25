@@ -551,3 +551,16 @@ def test_search_filters_and_scoping(actor, owner, django_user_model, grant):
         selectors.driver_vehicles(d, clerk)
     ) == {in_z1}
     assert set(selectors.driver_vehicles(d, warden)) == set()
+
+
+def test_one_garage_is_never_both_the_primary_and_an_extra_garage(actor, owner):
+    ward = make_ward(1, make_zone())
+    g1, g2 = make_garage(ward), make_garage(ward)
+    v = vehicle(actor, owner)
+    first = services.assign_garage(actor=actor, vehicle=v, garage_id=g1.pk)
+    again = services.assign_garage(actor=actor, vehicle=v, garage_id=g1.pk, primary=False)
+    assert again.pk == first.pk
+    services.assign_garage(actor=actor, vehicle=v, garage_id=g2.pk, primary=False)
+    services.assign_garage(actor=actor, vehicle=v, garage_id=g2.pk)
+    open_links = VehicleGarage.objects.filter(vehicle=v, period__upper_inf=True)
+    assert [(link.garage_id, link.is_primary) for link in open_links] == [(g2.pk, True)]

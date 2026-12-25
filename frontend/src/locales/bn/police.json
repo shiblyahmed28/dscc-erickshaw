@@ -1,5 +1,6 @@
 {
   "bookings": {
+    "chooseSlot": "সময় বেছে নিন",
     "title": "পরিদর্শনের বুকিং",
     "empty": "কোনো বুকিং নেই।",
     "filter": {
@@ -58,6 +59,7 @@
     "choosePlace": "স্থান বেছে নিন"
   },
   "setup": {
+    "chooseDivision": "বিভাগ বেছে নিন",
     "title": "পুলিশ বিভাগ",
     "divisions": "বিভাগসমূহ",
     "code": "কোড",

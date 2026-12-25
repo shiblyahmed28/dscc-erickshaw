@@ -170,7 +170,7 @@ STATE_INFO: dict[str, tuple[str, str, bool, str, str]] = {
         "পাঠানো কোড নিয়ে {city_short_bn} ডেস্ক থেকে প্লেট ও কাগজ সংগ্রহ করুন।",
         "Collect the plate and the papers at the {city_short_en} desk with the code sent to you.",
     ),
-    S.COLLECTED: ("সংগৃহীত", "Collected", True, "সম্পন্ন।", "Done."),
+    S.COLLECTED: ("সম্পন্ন", "Completed", True, "সম্পন্ন।", "Done."),
     S.CANCELLED: (
         "বাতিল", "Cancelled", True, "এই আবেদন বাতিল হয়েছে।", "This application was cancelled.",
     ),
@@ -223,7 +223,7 @@ STATE_INFO: dict[str, tuple[str, str, bool, str, str]] = {
         "আপনার কিছু করার নেই: সিদ্ধান্তের অপেক্ষা।", "Nothing to do: waiting for the decision.",
     ),
     S.LICENCE_FEE_DUE: (
-        "লাইসেন্স ফি বাকি", "Licence fee due", True,
+        "ফি বাকি", "Fee due", True,
         "অনুমোদিত: লাইসেন্স ফি পরিশোধ করুন।", "Approved: pay the licence fee.",
     ),
     S.AWAITING_ISSUE: (

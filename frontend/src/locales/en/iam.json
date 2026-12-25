@@ -265,6 +265,10 @@
   },
   "staff": {
     "myTitle": "My profile",
+    "access": "My access",
+    "roles": "Roles",
+    "zones": "Zones",
+    "allZones": "The whole city",
     "contact": "Contact",
     "emailHint": "A new email address must be confirmed with the link we send to it.",
     "emergencyName": "Emergency contact name",

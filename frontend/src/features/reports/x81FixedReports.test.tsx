@@ -103,9 +103,9 @@ function renderReport() {
 describe('the catalogue on the reports page', () => {
   it('lists the reports the caller may run', async () => {
     renderWithProviders(<ReportsPage />)
-    // the number and the title sit in one line
-    expect(await screen.findByText(/3\. আয়ের সারসংক্ষেপ/)).toBeInTheDocument()
-    expect(screen.getByText(/6\. জোন ও ওয়ার্ড অনুযায়ী নিবন্ধন/)).toBeInTheDocument()
+    // the number and the title sit in one line; Bangla digits on a Bangla page (X11)
+    expect(await screen.findByText(/৩\. আয়ের সারসংক্ষেপ/)).toBeInTheDocument()
+    expect(screen.getByText(/৬\. জোন ও ওয়ার্ড অনুযায়ী নিবন্ধন/)).toBeInTheDocument()
   })
 
   it('asks the backend for the catalogue', async () => {

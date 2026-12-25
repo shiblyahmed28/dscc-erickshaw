@@ -161,7 +161,11 @@ def chassis_registrations(makers: QuerySet[Manufacturer]) -> list[dict[str, Any]
     qs = (
         ChassisMaster.objects.filter(manufacturer__in=makers)
         .select_related("manufacturer", "approved_model", "used_by_vehicle__op_zone")
-        .prefetch_related("used_by_vehicle__registrations", "used_by_vehicle__garage_links")
+        .prefetch_related(
+            # the owner, garage and ward of every row in one query each, not one per row
+            "used_by_vehicle__registrations__owner_person",
+            "used_by_vehicle__garage_links__garage__ward",
+        )
         .order_by("chassis_no")
     )
     chassis_list = list(qs)

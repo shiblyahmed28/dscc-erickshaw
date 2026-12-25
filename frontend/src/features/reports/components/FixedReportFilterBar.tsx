@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useWards, useZones } from '@/features/geo/api/geoApi'
 import { Field, selectClass } from '@/features/iam/components/fields'
+import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import type { FixedReportFilters, ReportPeriod } from '../types'
 
@@ -134,7 +135,8 @@ export function FixedReportFilterBar({ filters, onChange, available, statusOptio
               >
                 {(wards.data ?? []).map((ward) => (
                   <option key={ward.id} value={ward.id}>
-                    {lang === 'bn' ? ward.name_bn : ward.name_en} ({ward.number})
+                    {lang === 'bn' ? ward.name_bn : ward.name_en} ({formatNumber(ward.number, lang)}
+                    )
                   </option>
                 ))}
               </select>
