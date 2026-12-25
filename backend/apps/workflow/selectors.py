@@ -244,6 +244,13 @@ def card_photo_candidates(registration: Any, person: Any) -> list[tuple[str, str
         if file_id and all(f != str(file_id) for f, _ in found):
             found.append((str(file_id), source))
 
+    # a verified photo of the person added after the registration corrects the one it was issued
+    # with (a wrong picture could not be replaced before; X17 review)
+    own_photos = PersonDocument.objects.filter(
+        person=person, doc_type=DocumentType.PHOTO, status=DocumentStatus.VERIFIED
+    ).order_by("-created_at")
+    for own in own_photos.filter(created_at__gt=registration.created_at):
+        add(own.file_id, "PERSON_DOCUMENT")
     app = (
         Application.objects.filter(pk=registration.application_id).first()
         if registration.application_id
@@ -269,9 +276,7 @@ def card_photo_candidates(registration: Any, person: Any) -> list[tuple[str, str
         .order_by("-application__created_at", "-created_at")
     ):
         add(doc.file_id, "ISSUED_APPLICATION")
-    for own in PersonDocument.objects.filter(
-        person=person, doc_type=DocumentType.PHOTO, status=DocumentStatus.VERIFIED
-    ).order_by("-created_at"):
+    for own in own_photos:
         add(own.file_id, "PERSON_DOCUMENT")
     add(person.photo_file_id, "PERSON")
     return found

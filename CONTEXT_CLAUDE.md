@@ -122,6 +122,12 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-25 — account unknown — X16 and X17 reviewed; mobile M2.2 built
+- **State:** all committed and pushed. The review found 1 high and 9 medium problems; all are fixed (`docs/reports/review-X16-X17.md`, ADR-X122). The low ones are in `TODO.md` §3. M2.2 has its server part.
+- **Checks:** `make ci` green in one run (backend 5337, frontend 1209); browser suite 122 passed and one time limit, corrected and passed again; `make mobile-check` 126.
+- **Next:** `/m-audit M2`, then M3.1. The M2.2 screens were not opened on an emulator or a phone yet.
+- **Watch out:** at most 20 notification e-mails leave in a minute (`EMAIL_MAX_PER_MINUTE`); a test that waits for a mail after a busy one must allow minutes.
+
 ### 2026-12-25 — account unknown — X11 done; mobile M2.2 begun
 - **State:** X11 is committed, pushed and tagged `final-reviewed`. **Uncommitted on purpose:** everything under `mobileapp/` (the app side of M2.2; its server part is not in yet).
 - **Checks:** full browser suite green twice in a row (123 passed, 1 skipped); frontend 1206, build, lint; backend 5304 (code of `4244064`, unchanged since); `make mobile-check` 126.

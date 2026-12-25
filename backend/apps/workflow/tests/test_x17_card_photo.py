@@ -283,7 +283,8 @@ def test_the_wizards_documents_step_normalises_a_photo_in_place(issued, object_s
     file = make_file(object_store, data)
     errors: list = []
     entry: dict = {}
-    steps.normalise_pictures([{"key": "photo", "file_id": str(file.pk)}], actor=None)  # a save
+    app = Application.objects.get(pk=issued.application_id)
+    steps.normalise_pictures(app, [{"key": "photo", "file_id": str(file.pk)}], actor=None)  # save
     steps._check_picture("photo", str(file.pk), 0, entry, errors)
     file.refresh_from_db()
     assert errors == [] and file.mime_type == "image/jpeg" and file.size_bytes < len(data) / 3
@@ -446,7 +447,7 @@ def test_reading_a_draft_never_rewrites_its_photos_but_saving_it_does(issued, ob
     steps.validate_documents(app, {"items": items})  # what a GET does
     file.refresh_from_db()
     assert file.object_key == key  # untouched
-    steps.normalise_pictures(items, actor=None)  # what a save does
+    steps.normalise_pictures(app, items, actor=None)  # what a save does
     file.refresh_from_db()
     assert file.object_key != key and file.size_bytes < 1_000_000
 
@@ -472,3 +473,113 @@ def test_a_reprint_with_an_unreadable_photo_makes_no_print(
     with pytest.raises(BusinessRuleError) as e:
         card_print.reprint_defective(actor=admin, registration=issued, reason="x")
     assert e.value.code == "CARD_PHOTO_UNREADABLE" and DocumentPrint.objects.count() == 1
+
+
+# ------------------------------------------------------------------ the independent review of X17
+
+
+def verified_photo(object_store, owner, colour) -> File:
+    from apps.person.models import PersonDocument
+
+    file = make_file(object_store, small_jpeg(colour))
+    PersonDocument.objects.create(person=owner, doc_type="PHOTO", file=file, status="VERIFIED")
+    return file
+
+
+def test_after_a_transfer_the_new_owner_never_downloads_the_old_owners_card(
+    issued, world, signatory_set, object_store, django_user_model
+):
+    from apps.core import pii, settings_store
+    from apps.fleet import services as fleet_services
+    from apps.person.models import Person
+
+    reg = issued
+    put_photos(reg, object_store, small_jpeg((30, 120, 200)))
+    card_print.print_card(actor=world.actor, registration=reg)
+    settings_store.save_current("CITIZEN_CAN_DOWNLOAD_CARD", True, group="citizen")
+    buyer = Person.objects.create(
+        name_bn="করিম", name_en="KARIM", gender="MALE", date_of_birth="1980-01-01",
+        nid_hash=pii.nid_hash("1980123456"), nid_last4="3456",
+        nid_encrypted=pii.encrypt("1980123456"),
+    )  # fmt: skip
+    me = api(
+        django_user_model.objects.create_user(
+            "b@example.com", None, user_type="CITIZEN", person=buyer
+        )
+    )
+    fleet_services.transfer_ownership(actor=world.actor, vehicle=reg.vehicle, new_owner_id=buyer.pk)
+    reg.owner_person = buyer
+    reg.save()
+
+    def has_card() -> bool:
+        return me.get("/api/v1/citizen/vehicles/").json()[0]["registration"]["has_card"]
+
+    url = f"/api/v1/citizen/vehicles/{reg.vehicle_id}/card/"
+    assert has_card() is False and me.get(url).status_code == 404
+
+    verified_photo(object_store, buyer, (200, 20, 20))
+    own = card_print.reprint_defective(actor=world.actor, registration=reg, reason="new owner")
+    assert has_card() is True and own.file.object_key in me.get(url).json()["url"]
+
+
+def test_a_draft_never_rewrites_a_file_that_is_not_its_own(issued, object_store):
+    from apps.workflow import steps
+
+    paper = ApplicationDocument.objects.filter(application_id=issued.application_id).first()
+    used = make_file(object_store, phone_photo())
+    ApplicationDocument.objects.filter(pk=paper.pk).update(file=used)
+    nid_scan = make_file(object_store, phone_photo())
+    File.objects.filter(pk=nid_scan.pk).update(purpose="PERSON_DOC")
+    draft = Application.objects.create(type="NEW")
+    for file in (used, nid_scan):
+        items = [{"key": "photo", "file_id": str(file.pk)}]
+        steps.normalise_pictures(draft, items, actor=None)
+        key = file.object_key
+        file.refresh_from_db()
+        assert file.object_key == key and key in object_store
+
+
+def test_a_wrong_photo_is_replaced_by_a_verified_one_given_after_the_registration(
+    issued, world, signatory_set, object_store
+):
+    put_photos(issued, object_store, small_jpeg((30, 120, 200)))
+    card_print.print_card(actor=world.actor, registration=issued)
+    right = verified_photo(object_store, owner_of(issued), (220, 10, 10))
+    assert selectors.card_photo(issued, owner_of(issued)) == (str(right.pk), "PERSON_DOCUMENT")
+    row = card_print.reprint_defective(actor=world.actor, registration=issued, reason="wrong face")
+    red, _green, blue = photo_box_image(object_store, row).convert("RGB").getpixel((20, 20))
+    assert red > 150 > blue
+
+
+def test_a_licence_takes_the_newest_readable_photo_and_never_an_empty_box(issued, object_store):
+    from apps.person import services as person_services
+
+    owner = owner_of(issued)
+    old = verified_photo(object_store, owner, (10, 200, 10))
+    new = verified_photo(object_store, owner, (200, 10, 10))
+    object_store[new.object_key] = b"not a picture"
+    assert person_services.photo_data_uri(owner)  # the older one still reads
+    del object_store[new.object_key], object_store[old.object_key]  # the store does not answer
+    with pytest.raises(BusinessRuleError) as e:
+        person_services.photo_data_uri(owner)
+    assert e.value.code == "CARD_PHOTO_UNREADABLE"
+
+
+def test_a_renewals_fresh_photo_replaces_the_older_one(issued, object_store):
+    from apps.person import services as person_services
+    from apps.person.models import PersonDocument
+
+    owner = owner_of(issued)
+    verified_photo(object_store, owner, (10, 200, 10))
+    fresh = make_file(object_store, small_jpeg((200, 10, 10)))
+    renewal = Application.objects.create(type="NEW", applicant_person=owner)
+    ApplicationDocument.objects.create(application=renewal, doc_type="PHOTO", file=fresh)
+
+    def copy():
+        return person_services.copy_photo_from_application(
+            actor=None, person=owner, application=renewal
+        )
+
+    assert copy().file_id == fresh.pk
+    assert copy() is None  # a second run copies nothing
+    assert PersonDocument.objects.filter(person=owner, doc_type="PHOTO").count() == 2

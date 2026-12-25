@@ -8,32 +8,26 @@ Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, 
 | --- | --- |
 | Current phase | None open. Revision X (X0–X9) 38/38; X10, X12, X13, X14, X16, X17, X18 and X10.8 done |
 | SMS provider | CloudXino (ADR-X121); live check done by the human (confirmed 2026-12-25) |
-| Last work | 2026-12-25: CloudXino, open items, DSCC's area list, first-day test (all committed); browser-test fixes, the tests' own network and the app side of mobile M2.2 (not committed yet) |
-| Next | the server part of mobile M2.2 (`mobileapp/docs/drafts/M2.2/README.md`) and the independent review of X16 and X17 |
-| Git | one branch, `master`; everything up to `4244064` is committed and pushed; the work after it is in the working tree |
-| `make ci` | code of the area-list commit: every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5304 passed, 31 skipped, 93.98 %; frontend 1205; build) |
-| Browser suite | **green twice in a row** on 2026-12-25 (classic look, 18:51 and 19:39): 123 passed, 1 skipped, 0 failed each time |
+| Last work | 2026-12-25: independent review of X16 and X17 (10 findings fixed, `docs/reports/review-X16-X17.md`); mobile M2.2 built, app and server |
+| Next | mobile: `/m-audit M2`, then M3.1 |
+| Git | one branch, `master`; everything is committed and pushed |
+| `make ci` | **green in one run** on 2026-12-25: backend 5337 passed, 31 skipped, 94 %; frontend 1209; build |
+| Browser suite | 2026-12-25 on this code: 122 passed, 1 skipped, 1 time limit in `notifications.spec` (corrected, passed again). Before the review fixes: green twice in a row (123 passed) |
 | Demo server | `https://spectrumbd.net/erickshaw/` runs an older commit |
 | Left out | X15, RD1 and RD2 (the mobile app is back on the list since 2026-12-25: `TODO.md` §1) |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. The independent review of X16 and X17 (closes I-09), then the server part of mobile M2.2.
-2. The independent review of X16 and X17 (`phase-reviewer`), then the mobile app (`TODO.md` §1; M2.2 is in progress, `mobileapp/STATUS.md`). The one-worker backend run is skipped (the human, 2026-12-25).
-3. The human: deploy to the VM (`DEPLOY.md` section 26), the hand checks.
+1. Mobile: `/m-audit M2`, then M3.1 (`mobileapp/STATUS.md`).
+2. The low findings of the review of X16 and X17 (`TODO.md` §3).
+3. The human: deploy to the VM (`DEPLOY.md` sections 26 and 27), the hand checks.
 
 ## In progress
 
-**X11** (the list and its state: `docs/reports/final-review.md`). Decisions D-01…D-05 are settled.
+Nothing. X11 is done (`docs/reports/final-review.md`) and X16 and X17 are reviewed (`docs/reports/review-X16-X17.md`).
 
-- **Done:** F0; the code fixes I-01…I-68 with tests; workflows 1–14, 16 and 17 walked in Chrome, 15 (the three looks) by browser specs and screenshots; the missing browser specs; tests of the three newer settings; deployment leftovers (F6); documents.
-- **Gate:** every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5304 passed, 31 skipped, 93.98 %, on `4244064`; frontend 1206 and build, with the later fixes).
-- **Left, in this order:**
-  1. ~~The full browser suite green twice in a row, tag `final-reviewed`~~ done 2026-12-25.
-  2. The independent review of X16 and X17 (I-09), right after the tag, with the `phase-reviewer` agent (the human, 2026-12-25).
 - **Watch:** one browser spec hung once because the browser's requests to the development server stalled (cause found on 2026-12-25: the browser shared the computer's network, and any container that starts or stops makes Chrome drop its requests, `ERR_NETWORK_CHANGED`; it now has its own network, `infra/e2e/forward.mjs`). Never edit a file while a browser run is on: the development server reloads.
 - 58 role grants left open on `e2e.officer@dscc.local` by aborted runs of 11–12 December were closed (the human agreed): only `dscc_admin` is open. After an aborted run, close what it left.
-- Clean-up of the dev database: **done** 2026-12-25 (three old notices deleted and the homepage published as version 27, test officer disabled, role `x11_walk_driving_desk` off, E2E officer chairs "Model committee c0b976" again and holds only `dscc_admin`).
 - The browser specs expect the classic look: run a single one with `make e2e-style STYLE=classic FULL=1 SPECS=e2e/<name>.spec.ts`.
 
 ## Temporary setting to change later

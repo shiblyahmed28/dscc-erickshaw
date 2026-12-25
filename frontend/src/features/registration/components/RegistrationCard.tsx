@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Can } from '@/shared/auth/Can'
+import { useAccess } from '@/shared/auth/useAccess'
 import { useApiError } from '@/shared/api/useApiError'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { Button } from '@/shared/components/ui/button'
@@ -223,9 +224,12 @@ function DocPrint({ regId, kind }: { regId: string; kind: PrintKind }) {
   const addPhoto = useCardOwnerPhoto(regId)
   const reprint = useCardReprintDefect(regId)
   const [reprinting, setReprinting] = useState(false)
+  const mayReprint = useAccess().hasAny('card.reprint_defect')
   const s = status.data
   if (!s) return null
   const noPhoto = kind === 'card' && s.has_photo === false
+  // a card printed with a wrong picture: a new photo, then the free re-print
+  const canReplace = kind === 'card' && mayReprint && Boolean(s.last_print)
   const pickPhoto = (file: File | undefined) => {
     if (!file) return
     void uploadFile({ file, purpose: 'PERSON_DOC' })
@@ -266,8 +270,11 @@ function DocPrint({ regId, kind }: { regId: string; kind: PrintKind }) {
           {t('card.noPhoto')}
         </p>
       ) : null}
+      {canReplace && !noPhoto ? (
+        <p className="m-0 text-sm text-muted">{t('card.replaceHint')}</p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
-        {noPhoto ? (
+        {noPhoto || canReplace ? (
           <>
             <input
               ref={photoPicker}
@@ -286,7 +293,7 @@ function DocPrint({ regId, kind }: { regId: string; kind: PrintKind }) {
               disabled={addPhoto.isPending}
               onClick={() => photoPicker.current?.click()}
             >
-              {t('card.uploadPhoto')}
+              {t(noPhoto ? 'card.uploadPhoto' : 'card.replacePhoto')}
             </Button>
           </>
         ) : null}

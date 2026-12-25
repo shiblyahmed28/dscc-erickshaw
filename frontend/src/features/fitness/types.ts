@@ -93,7 +93,7 @@ export interface Inspection {
   /** X5.4: the part numbers to match (the first inspection of a new vehicle). */
   serial_checks?: SerialCheck[]
   /** X13.2: a chassis with a chip needs its chip tapped; the server keeps the result. */
-  chip_check?: { required: boolean; result: ChipResultStored | null }
+  chip_check?: { required: boolean; present?: boolean; result: ChipResultStored | null }
   notes: string
   fee: {
     invoice_id: string

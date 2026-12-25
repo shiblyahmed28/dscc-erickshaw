@@ -2820,3 +2820,13 @@ The human decided each, one at a time:
 - `202` means queued, not delivered. "Sent" in the SMS log keeps its meaning: the gateway accepted the message. The vendor's delivery reports (callbacks) are not used: no one asked for them and they need a public address.
 - The key goes only to an `https://` address of `cloudxino.com`, so a URL left over from the former provider is refused instead of receiving the new key.
 - The name shown on the phone is the sender id of the CloudXino account. The setting `SMS_SENDER_NAME` is only what the SMS log shows.
+
+## ADR-X122 — What the review of X16 and X17 settled (2026-12-25)
+
+- A card belongs to the person it was printed for. A transfer keeps the registration, so only a print made after the present ownership began is given to the owner. (ADR-X117, X17 §3.8)
+- The card prefers a **verified photo of the person given after the registration**, then the application's photo as before. Without this a wrong picture could never be corrected.
+- A licence or driver card is not made when a photo exists but cannot be fetched. The brief of X17 (3.6 and 5) names the licence; the code had kept a placeholder box.
+- The newest photo counts on a licence: the photo sent with an application replaces an older one of the person, and one given after the application is kept. The card and the licence now choose alike (X17 brief, 3.6).
+- A chassis check says how it was passed. One that needed only the number is worth nothing once the sale code is required again: the switch is also DSCC's answer to abuse. Drafts already submitted are not touched.
+- The question "does the stamped number match" for a typed chassis is not one of the switches: nothing else checks that number.
+- A chip that is tapped counts, also with the chip switch off. The switch removes the duty to tap, not the meaning of a bad result (as at the inspection, ADR-X118).

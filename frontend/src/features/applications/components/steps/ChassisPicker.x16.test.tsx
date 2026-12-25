@@ -102,6 +102,38 @@ describe('the chassis step with the protections switched (X16)', () => {
     expect(await screen.findByTestId('manual-chassis-offer')).toBeInTheDocument()
   })
 
+  it('offers it beside similar numbers, but not once the exact number is known', async () => {
+    show('counter', { manual: true })
+    const hit = {
+      id: 'c1',
+      chassis_no: 'ZZZZ12',
+      motor_no: 'M1',
+      manufacturer_name_bn: 'ক',
+      manufacturer_name_en: 'K',
+      model: '',
+      manufacture_year: null,
+      colour: '',
+      passenger_capacity: 4,
+      status: 'AVAILABLE',
+      selectable: false,
+      reason: 'CHASSIS_NOT_APPROVED',
+      approval_status: 'REJECTED',
+      sold: false,
+      buyer: null,
+      registered: false,
+      vehicle_id: null,
+      frozen: false,
+    }
+    mocks.apiFetch.mockResolvedValue({ results: [hit], manual_allowed: true })
+    await userEvent.type(screen.getByLabelText(c.search), 'ZZZZ-1')
+    expect(await screen.findByTestId('chassis-c1')).toBeInTheDocument()
+    expect(screen.getByTestId('manual-chassis-offer')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText(c.search), '2')
+    await vi.waitFor(() => expect(screen.queryByTestId('manual-chassis-offer')).toBeNull())
+    expect(await screen.findByTestId('chassis-c1')).toBeInTheDocument()
+    expect(screen.queryByTestId('manual-chassis-offer')).toBeNull()
+  })
+
   it('does not offer it at the counter while the setting is off', async () => {
     show('counter', { manual: false })
     await userEvent.type(screen.getByLabelText(c.search), 'ZZZZ1')

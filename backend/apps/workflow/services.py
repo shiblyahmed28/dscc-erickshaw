@@ -210,7 +210,7 @@ def save_step(
         app = _lock_draft(application)
         data = _restore_nids((app.form_data or {}).get(step), data, step)
         if step == "documents":
-            steps.normalise_pictures(data.get("items"), actor=actor, request=request)
+            steps.normalise_pictures(app, data.get("items"), actor=actor, request=request)
         result = steps.validate_step(app, step, data)
         form = dict(app.form_data or {})
         form[step] = result.data
@@ -418,6 +418,7 @@ def submit_application(*, actor: Any, application: Application, request: Any = N
         app = _lock_draft(application)
         previous_state = app.state
         steps.normalise_pictures(
+            app,
             ((app.form_data or {}).get("documents") or {}).get("items"),
             actor=actor,
             request=request,

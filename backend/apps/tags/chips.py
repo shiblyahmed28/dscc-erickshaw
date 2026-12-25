@@ -728,12 +728,13 @@ def inspection_state(insp: Any) -> dict[str, Any]:
 
     stored = (insp.verification or {}).get(VERIFICATION_KEY)
     if stored:  # a recorded result stays visible after the inspection is complete
-        return {"required": True, "result": stored}
+        return {"required": True, "present": True, "result": stored}
     from apps.fleet import chassis_policy
 
     chassis = serials.chassis_of(insp)
-    required = chassis is not None and has_chip(chassis.pk) and chassis_policy.active().chip
-    return {"required": required, "result": None}
+    present = chassis is not None and has_chip(chassis.pk)
+    required = present and chassis_policy.active().chip
+    return {"required": required, "present": present, "result": None}
 
 
 def failed_in(insp: Any) -> bool:

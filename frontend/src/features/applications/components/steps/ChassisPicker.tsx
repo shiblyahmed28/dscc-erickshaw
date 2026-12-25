@@ -156,6 +156,9 @@ function OfficerSearch({
   const found = useWizardChassis(term, applicationId)
   const rows: ChassisMatch[] = found.data?.results ?? []
   const long = term.trim().length >= 4
+  // "A-12" and "a12" are the same number to the server
+  const norm = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const known = rows.some((c) => [c.chassis_no, c.motor_no].some((n) => norm(n) === norm(term)))
 
   return (
     <section
@@ -230,7 +233,7 @@ function OfficerSearch({
       {long && rows.length === 0 && !found.isFetching && found.isSuccess ? (
         <p className="m-0 text-sm text-muted">{t('vehicle.chassis.none')}</p>
       ) : null}
-      {long && rows.length === 0 && !found.isFetching && found.data?.manual_allowed ? (
+      {long && !known && !found.isFetching && found.data?.manual_allowed ? (
         <ManualChassisForm initialNumber={term.trim()} saving={saving} onSubmit={onManual} />
       ) : null}
     </section>

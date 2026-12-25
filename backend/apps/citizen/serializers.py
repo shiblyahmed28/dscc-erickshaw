@@ -303,6 +303,7 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
         """The live registration with what the owner may show or download (own vehicles only)."""
         from apps.compliance import eligibility
         from apps.fleet import documents
+        from apps.fleet import selectors as fleet_selectors
         from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 
         reg = obj.registrations.filter(status__in=LIVE_REGISTRATION_STATUSES).first()
@@ -328,7 +329,7 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
             "has_plate": reg.document_prints.filter(doc_type="PLATE").exists(),
             "has_card": bool(
                 settings_store.get_value("CITIZEN_CAN_DOWNLOAD_CARD")
-                and reg.document_prints.filter(doc_type="CARD").exists()
+                and fleet_selectors.owners_card(reg) is not None
             ),
         }
 

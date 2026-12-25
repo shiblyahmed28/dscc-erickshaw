@@ -264,7 +264,7 @@ One card per vehicle, printed on request with the same gate as the plate (ACTIVE
 
 **Which photo the card shows**: the first **readable** of, in order: (1) the owner's PHOTO of this registration's application, not rejected, verified first then newest, whatever the application's state, while the owner is still its applicant; (2) the latest such photo of an issued application of the same owner; (3) the owner's newest verified person photo document, then the person's own photo. The NID copy, a rejected document and any other document type are never chosen. A registration application carries owner photos only. Without any: `CARD_NO_PHOTO`, and an officer with `registration.print_card` may upload one (it becomes the owner's verified photo document, audited).
 
-**Defective card.** A super administrator (`card.reprint_defect`) re-prints the current cycle's card without a fee invoice: a reason is required, the print is audited and linked (`reprint_of`) to the one it replaces, and it is what the citizen then downloads. There must already be a card in the cycle (`CARD_REPRINT_NOTHING`).
+**Defective card.** A super administrator (`card.reprint_defect`) re-prints the current cycle's card without a fee invoice: a reason is required, the print is audited and linked (`reprint_of`) to the one it replaces, and it is what the citizen then downloads. There must already be a card in the cycle (`CARD_REPRINT_NOTHING`). A verified photo of the owner given after the registration is printed in place of the application's (ADR-X122). An owner downloads only a card printed for them, never the one of a previous owner.
 
 ## 11. Revision W rules (current; each applies from the sub-phase that builds it)
 
@@ -408,13 +408,13 @@ Master Settings → Chassis. Each row is one setting, read only through `fleet/c
 
 | Switch (`CHASSIS_PROTECT_…`) | When off |
 | --- | --- |
-| `SALE_CODE` | a citizen finds a chassis by its number alone; every lookup is audited; the sale-code length and the freeze on failed attempts do not apply |
+| `SALE_CODE` | a citizen finds a chassis by its number alone; every lookup is audited; the sale-code length and the freeze on failed attempts do not apply; a check passed this way ends when the code is asked for again |
 | `FREEZE_ON_FAILED_ATTEMPTS` | wrong checks are counted and refused but never freeze (shown under the sale-code switch) |
 | `FREEZE_ON_DUPLICATE` | a duplicate number is flagged on the application but the chassis is not frozen |
 | `QUOTA` | no place is taken on the model licence beyond what remains (see ADR-X118) |
 | `COMPONENTS` | motor, controller, battery, speedometer serial and the plate photo are optional at entry |
 | `MANUFACTURER_LICENCE` | a chassis can be picked while the manufacturer's licence is not valid |
-| `INSPECTION_SERIALS` | the inspection does not ask the match / differs question per part |
+| `INSPECTION_SERIALS` | the inspection does not ask the match / differs question per part; a chassis number the applicant typed is always asked for, because nothing else checks it |
 | `CHIP` | no chassis chip is required for the inspection, whatever `CHASSIS_CHIP_REQUIRED` says |
 | `CHASSIS_ALLOW_UNKNOWN` (default **off**) | a number the master does not have may be typed in, with the red flag `CHASSIS_NOT_IN_MASTER` |
 

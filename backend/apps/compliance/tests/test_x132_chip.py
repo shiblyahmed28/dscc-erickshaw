@@ -95,7 +95,7 @@ def test_a_chassis_without_a_chip_is_inspected_as_before(case, chassis):
 
 def test_the_authentic_chip_of_this_chassis_passes_the_inspection(case, chassis, chip):
     insp = ready(case)
-    assert state(insp) == {"required": True, "result": None}
+    assert state(insp) == {"required": True, "present": True, "result": None}
     with pytest.raises(BusinessRuleError) as e:  # a chip that was not tapped is not a pass
         finish(case, insp)
     assert e.value.code == "INSPECTION_CHIP_REQUIRED"
@@ -236,7 +236,7 @@ def test_the_inspector_taps_through_the_api_and_the_screen_shows_the_state(case,
     c = APIClient()
     c.force_authenticate(case["police_inspector"])
     url = f"/api/v1/compliance/inspections/{insp.pk}/"
-    assert c.get(url).data["chip_check"] == {"required": True, "result": None}
+    assert c.get(url).data["chip_check"] == {"required": True, "present": True, "result": None}
     got = c.post(f"{url}chip-check/", {"url": simulator.tap(chip)}, format="json")
     assert got.status_code == 200 and got.data["ok"] and got.data["recorded"]
     assert c.get(url).data["chip_check"]["result"]["outcome"] == "PASS"

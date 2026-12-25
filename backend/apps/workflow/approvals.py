@@ -812,12 +812,14 @@ def add_document(
     stays as history). The applicant may only do this while the application is returned."""
     from apps.core.models import File
 
-    from . import form1, upload_quality
+    from . import form1, steps, upload_quality
 
     app = Application.objects.get(pk=application.pk)
     if app.state != ApplicationState.RETURNED:
         raise BusinessRuleError.from_code("APPLICATION_NOT_RETURNED")
-    file = File.objects.get(pk=file_id)
+    file = File.objects.filter(pk=file_id).first() if steps.may_attach(app, file_id) else None
+    if file is None:  # unknown, of another kind, or a paper of another application
+        raise BusinessRuleError.from_code("DOCUMENT_FILE_INVALID")
     if photos.is_photo_slot(doc_type, subtype):
         photos.prepare(actor=actor, file=file)  # X17
     key = upload_quality.key_of(doc_type, subtype)

@@ -399,6 +399,23 @@ describe('Inspection form', () => {
     expect(screen.getByText('অনুত্তীর্ণ হবে')).toBeInTheDocument()
   })
 
+  it('X16: with the check switched off a chip can still be tapped and nothing waits for it', async () => {
+    const user = userEvent.setup()
+    openForm(
+      inspection({
+        items: [BRAKES],
+        chip_check: { required: false, present: true, result: null },
+      }),
+    )
+    await user.click(
+      within(await screen.findByTestId('item-BRAKES')).getByRole('button', { name: 'উত্তীর্ণ' }),
+    )
+    expect(
+      within(screen.getByTestId('chip-check')).getByText(fitnessBn.chip.optional),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'পরিদর্শন সম্পন্ন করুন' })).toBeEnabled()
+  })
+
   it('X13.2: a chassis without a chip shows no chip panel', async () => {
     openForm(inspection({ items: [BRAKES], chip_check: { required: false, result: null } }))
     await screen.findByTestId('item-BRAKES')

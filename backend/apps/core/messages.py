@@ -513,6 +513,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "ফেরতের অঙ্ক চালানের মোটের বেশি বা ঋণাত্মক হতে পারে না।",
         "A refund cannot be negative or more than the invoice total.",
     ),
+    "CHASSIS_NOT_APPROVED": (
+        "এই চেসিস এখনও অনুমোদিত হয়নি, তাই আবেদনে নেওয়া যাবে না।",
+        "This chassis has not been approved, so an application cannot use it.",
+    ),
+    "CHASSIS_LICENCE_INVALID": (
+        "চেসিসটির প্রস্তুতকারকের লাইসেন্স বৈধ নয়, তাই আবেদনে নেওয়া যাবে না।",
+        "The licence of this chassis's manufacturer is not valid, so an application cannot use it.",
+    ),
     "CHASSIS_NOT_AVAILABLE": (
         "এই চেসিসটি এখন পাওয়া যাচ্ছে না; অন্য আবেদনে সংরক্ষিত, ব্যবহৃত বা ব্লক করা।",
         "This chassis is not available: it is reserved by another application, used or blocked.",

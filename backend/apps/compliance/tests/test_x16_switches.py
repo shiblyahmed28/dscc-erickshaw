@@ -3,7 +3,7 @@
 
 import pytest
 
-from apps.compliance import services
+from apps.compliance import serials, services
 from apps.compliance.tests.helpers import all_parts_match
 from apps.compliance.tests.test_fitness import (  # noqa: F401  (fixtures and helpers)
     case,
@@ -80,3 +80,43 @@ def test_with_the_chip_switch_off_a_chip_that_was_read_and_failed_still_fails_it
     tap(case, insp, other)  # a chip of nothing here: the check fails and is recorded
     switch("CHASSIS_PROTECT_CHIP", False)
     assert finish(case, insp).result == "FAIL"
+
+
+@pytest.fixture
+def typed(case):
+    """The applicant typed the chassis number: the master does not know it."""
+    vehicle = case["vehicle"]
+    vehicle.chassis_master = None
+    vehicle.chassis_source = "MANUAL"
+    vehicle.save()
+    return vehicle
+
+
+@pytest.mark.parametrize("switched_on", [True, False])
+def test_a_typed_chassis_number_that_differs_fails_the_inspection(case, typed, switched_on):
+    switch("CHASSIS_PROTECT_INSPECTION_SERIALS", switched_on)
+    insp = ticked(case)
+    assert [r["key"] for r in serials.required(insp)] == ["chassis_no"]
+    with pytest.raises(BusinessRuleError) as e:  # the question must be answered
+        finish(case, insp)
+    assert e.value.code == "INSPECTION_SERIALS_REQUIRED"
+    answer(case, insp, {"chassis_no": False})
+    done = finish(case, insp)
+    assert done.result == "FAIL"
+    assert done.defects_summary == "Chassis number does not match the record"
+    assert EventLog.objects.filter(code="chassis.mismatch").exists()
+
+
+def test_a_typed_chassis_number_that_matches_passes(case, typed):
+    insp = ticked(case)
+    answer(case, insp, {"chassis_no": True})
+    assert finish(case, insp).result == "PASS"
+
+
+def test_with_the_chip_switch_off_the_page_still_offers_the_tap(case, chassis, chip):
+    from apps.tags import chips
+
+    insp = ready(case)
+    assert chips.inspection_state(insp) == {"required": True, "present": True, "result": None}
+    switch("CHASSIS_PROTECT_CHIP", False)
+    assert chips.inspection_state(insp) == {"required": False, "present": True, "result": None}

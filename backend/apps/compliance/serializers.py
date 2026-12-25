@@ -9,7 +9,6 @@ from rest_framework import serializers
 from apps.core import rules
 from apps.finance import selectors as finance_selectors
 from apps.finance.models import Invoice
-from apps.fleet import chassis_policy
 
 from . import serials, services
 from .enums import InspectionKind
@@ -195,9 +194,7 @@ class InspectionSerializer(serializers.ModelSerializer[Inspection]):
     def get_serial_checks(self, obj: Inspection) -> list[dict[str, Any]]:
         if getattr(self.context.get("view"), "action", "") == "list":
             return []  # the inspection page asks for one
-        if not chassis_policy.active().inspection_serials:
-            return []  # X16: switched off, the page asks for no part and previews no mismatch
-        return serials.checks(obj)
+        return serials.required(obj)  # X16: switched off, the page asks for no part
 
     @extend_schema_field(serializers.DictField())
     def get_chip_check(self, obj: Inspection) -> dict[str, Any]:

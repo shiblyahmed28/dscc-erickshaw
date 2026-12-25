@@ -235,8 +235,12 @@ def test_a_photo_document_is_printed_on_the_card(actor, driver, object_store):
     assert (
         PdfReader(io.BytesIO(object_store[card.file.object_key])).pages[0].images
     )  # the photo is in the PDF
-    object_store.pop("person/photo.png")  # a missing file must not stop the card
-    assert services._photo_data_uri(driver) == ""
+    # X17 (its prompt, 3.6 and 5): a photo that exists but cannot be fetched stops the document; it
+    # used to be made with an empty photo box (ADR-X122)
+    object_store.pop("person/photo.png")
+    with pytest.raises(BusinessRuleError) as e:
+        services._photo_data_uri(driver)
+    assert e.value.code == "CARD_PHOTO_UNREADABLE"
 
 
 def api(user):

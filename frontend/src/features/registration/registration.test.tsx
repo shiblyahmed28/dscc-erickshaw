@@ -173,6 +173,15 @@ describe('Registration card: the owner photo (X17)', () => {
     expect(screen.queryByRole('button', { name: 'মালিকের ছবি আপলোড করুন' })).not.toBeInTheDocument()
   })
 
+  it('a wrong photo on a printed card can be replaced by those who may re-print it', async () => {
+    const last = { id: 'p1', cycle_no: 1, printed_at: '2026-12-01T10:00:00+06:00', invoice_no: '' }
+    as(['page.vehicles', 'registration.print_card', 'card.reprint_defect'])
+    mocks.apiFetch.mockResolvedValue(status({ last_print: last }))
+    renderWithProviders(<RegistrationCard reg={reg()} />)
+    expect(await screen.findByRole('button', { name: 'মালিকের ছবি বদলান' })).toBeEnabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('re-printing a defective card is for the permitted, needs a reason and sends it', async () => {
     const last = { id: 'p1', cycle_no: 1, printed_at: '2026-12-01T10:00:00+06:00', invoice_no: '' }
     as(['page.vehicles', 'registration.print_card'])

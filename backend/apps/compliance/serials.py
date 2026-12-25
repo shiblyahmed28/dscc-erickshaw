@@ -7,6 +7,7 @@ inspections do not repeat it (parts are replaced in use)."""
 
 from typing import Any
 
+from apps.fleet import chassis_policy
 from apps.fleet.enums import ChassisPhotoView
 from apps.fleet.models import Battery, ChassisMaster, ChassisPhoto, Registration
 
@@ -20,6 +21,30 @@ PARTS: tuple[tuple[str, str, str], ...] = (
     ("speedometer", "স্পিডোমিটার নম্বর", "Speedometer serial"),
 )
 VERIFICATION_KEY = "serials"
+TYPED = ("chassis_no", "চেসিস নম্বর", "Chassis number")
+
+
+def _typed_row(inspection: Inspection) -> list[dict[str, Any]]:
+    """X16: a chassis the applicant typed is in no master, so the inspector answers whether the
+    number stamped on the vehicle is the typed one. Never switched off (the prompt, 3.5)."""
+    vehicle = inspection.vehicle
+    if (
+        inspection.application_id is None
+        or vehicle.chassis_source != "MANUAL"
+        or ChassisMaster.objects.filter(vehicles__pk=vehicle.pk).exists()
+    ):
+        return []
+    key, bn, en = TYPED
+    answer = ((inspection.verification or {}).get(VERIFICATION_KEY) or {}).get(key)
+    if inspection.completed_at is not None:
+        if answer is None:
+            return []
+    elif Registration.objects.filter(vehicle_id=vehicle.pk).exists():
+        return []
+    recorded_no = vehicle.chassis_no_raw or vehicle.chassis_no
+    return [
+        {"key": key, "label_bn": bn, "label_en": en, "recorded": recorded_no, "matches": answer}
+    ]
 
 
 def chassis_of(inspection: Inspection) -> ChassisMaster | None:
@@ -48,10 +73,11 @@ def recorded(chassis: ChassisMaster) -> dict[str, str]:
 
 
 def checks(inspection: Inspection) -> list[dict[str, Any]]:
-    """One row per recorded part: the number and the inspector's answer (null until given)."""
+    """One row per recorded part: the number and the inspector's answer (null until given); for a
+    typed chassis one row, its number."""
     chassis = chassis_of(inspection)
     if chassis is None:
-        return []
+        return _typed_row(inspection)
     values = recorded(chassis)
     answers = (inspection.verification or {}).get(VERIFICATION_KEY) or {}
     return [
@@ -65,6 +91,14 @@ def checks(inspection: Inspection) -> list[dict[str, Any]]:
         for key, bn, en in PARTS
         if key in values
     ]
+
+
+def required(inspection: Inspection) -> list[dict[str, Any]]:
+    """The rows the inspector must answer now: the parts while their switch is on (X16), a typed
+    chassis number always."""
+    if chassis_policy.active().inspection_serials:
+        return checks(inspection)
+    return _typed_row(inspection)
 
 
 def plate_photo_id(chassis: ChassisMaster) -> str | None:

@@ -5,7 +5,8 @@ import { useReason } from '@/features/tags/components/useReason'
 import { useChipCheck } from '../api/fitnessApi'
 import type { Inspection } from '../types'
 
-/** X13.2: the chassis chip check of a fitness inspection. Shown only when the chassis has a chip.
+/** X13.2: the chassis chip check of a fitness inspection. Shown when the chassis has a chip;
+ * while DSCC does not require the check (X16) the tap is optional.
  * The inspector taps the chip; the server decides and keeps the result (it is never typed in). A
  * failed chip fails the inspection and freezes the chassis, and the result is final. */
 export function ChipCheckPanel({ data }: { data: Inspection }) {
@@ -13,7 +14,7 @@ export function ChipCheckPanel({ data }: { data: Inspection }) {
   const reason = useReason()
   const check = useChipCheck(data.id)
   const chip = data.chip_check
-  if (!chip?.required) return null
+  if (!chip?.required && !chip?.present) return null
   const stored = chip.result
   const open = data.completed_at === null
   return (
@@ -36,7 +37,9 @@ export function ChipCheckPanel({ data }: { data: Inspection }) {
         </div>
       ) : open ? (
         <>
-          <p className="m-0 text-sm text-muted">{t('chip.hint')}</p>
+          <p className="m-0 text-sm text-muted">
+            {t(chip.required ? 'chip.hint' : 'chip.optional')}
+          </p>
           <ChipTapPanel run={(url) => check.mutateAsync(url)} />
         </>
       ) : (

@@ -571,27 +571,27 @@ def _lookup_for_application(q: str, *, application_id: Any = None, limit: int = 
     """The officer's search for the vehicle step: needs four characters of a chassis or motor
     number; every match is returned with whether it can be picked and the full status (approval,
     sale, buyer, registered, frozen), so the form can say why not. A citizen never uses this: they
-    find a chassis with its number and sale code (``claim``, X2.2)."""
+    find a chassis with its number and sale code (``claim``, X2.2). A chassis DSCC has not approved,
+    or of a maker without a valid licence, is listed for its exact number only, with the reason."""
     norm = normalise_serial(q)
     if len(norm) < 4:
         return []
     found = ChassisMaster.objects.filter(
         Q(chassis_no__icontains=norm) | Q(motor_no__icontains=norm)
-    ).filter(approval_status=ChassisApproval.APPROVED)  # W4.1/W4.2: only what DSCC approved
+    )
+    listed = Q(approval_status=ChassisApproval.APPROVED)  # W4.1/W4.2: only what DSCC approved
     if chassis_policy.active().manufacturer_licence:
         # an available one also needs a maker with a valid licence (reserved and used ones stay
         # listed so the form can say why they cannot be picked); X16: a switch
-        found = found.filter(
-            ~Q(status=ChassisStatus.AVAILABLE)
-            | (
-                Q(
-                    manufacturer__is_active=True,
-                    manufacturer__status=ManufacturerStatus.ACTIVE,
-                    manufacturer__licence_valid_to__gte=timezone.localdate(),
-                )
-                & ~Q(manufacturer__licence_no="")
+        listed &= ~Q(status=ChassisStatus.AVAILABLE) | (
+            Q(
+                manufacturer__is_active=True,
+                manufacturer__status=ManufacturerStatus.ACTIVE,
+                manufacturer__licence_valid_to__gte=timezone.localdate(),
             )
+            & ~Q(manufacturer__licence_no="")
         )
+    found = found.filter(listed | Q(chassis_no=norm) | Q(motor_no=norm))
     rows = found.select_related("manufacturer", "used_by_vehicle").order_by("chassis_no")[:limit]
     out = []
     for c in rows:
@@ -747,7 +747,14 @@ def claim_token(*, user_id: Any, chassis: ChassisMaster) -> str:
     """Proof that this citizen passed the check for this chassis; the vehicle step needs it. It
     holds for the sale it was given for: a new sale code, or another buyer, ends it."""
     return signing.dumps(
-        {"u": str(user_id), "c": str(chassis.pk), "s": _sale_mark(chassis)}, salt=CLAIM_SALT
+        {
+            "u": str(user_id),
+            "c": str(chassis.pk),
+            "s": _sale_mark(chassis),
+            # the number alone was enough: worth nothing once the sale code is asked again (X16)
+            "n": not chassis_policy.active().sale_code,
+        },
+        salt=CLAIM_SALT,
     )
 
 
@@ -762,6 +769,8 @@ def claim_valid(token: Any, *, user_id: Any, chassis: ChassisMaster) -> bool:
     try:
         data = signing.loads(str(token or ""), salt=CLAIM_SALT)
     except signing.BadSignature:
+        return False
+    if chassis_policy.active().sale_code and data.get("n", True):
         return False
     return (
         data.get("u") == str(user_id)

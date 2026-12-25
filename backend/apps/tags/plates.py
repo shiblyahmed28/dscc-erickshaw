@@ -425,9 +425,8 @@ def _run_legs(
     only when the vehicle's chassis has one (older chassis have none)."""
     out = _result(reg, CheckLevel.QR_ONLY)
     chassis_id = reg.vehicle.chassis_master_id
-    needs_chip = (
-        chassis_id is not None and chassis_policy.active().chip and chips.has_chip(chassis_id)
-    )
+    has_chip = chassis_id is not None and chips.has_chip(chassis_id)
+    needs_chip = has_chip and chassis_policy.active().chip
     out["smart"] = is_smart(reg)
     out["chip_required"] = needs_chip
     nfc_ok = chip_ok = False
@@ -443,7 +442,8 @@ def _run_legs(
             _alert(reg, reason, place, actor)
         if reason in chips.RETRY_REASONS:
             out["retry"] = True
-    if chassis_url and needs_chip and chassis_id is not None:
+    # X16: the switch decides whether a missing tap blocks; a chip that is tapped is always read
+    if chassis_url and has_chip and chassis_id is not None:
         check, reason = _nfc_leg(
             chassis_url,
             context=verification.Context(chassis_id=chassis_id),
@@ -459,7 +459,7 @@ def _run_legs(
             out["retry"] = True
     out["level"] = (
         CheckLevel.QR_NFC_CHIP
-        if nfc_ok and needs_chip and chip_ok
+        if nfc_ok and chip_ok
         else CheckLevel.QR_NFC
         if nfc_ok
         else CheckLevel.QR_ONLY

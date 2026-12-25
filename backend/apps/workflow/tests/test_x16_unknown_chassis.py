@@ -365,3 +365,10 @@ def test_a_submit_reads_the_policy_once(world, monkeypatch):
     monkeypatch.setattr(chassis_policy, "read", counting)
     services.submit_application(actor=world.actor, application=draft)
     assert reads == [1]
+
+
+def test_staff_read_the_exact_reason_a_typed_number_is_refused(world):
+    allow_unknown()
+    held = a_chassis(world, "NOTYET-1", "NOTYET-M1")
+    ChassisMaster.objects.filter(pk=held.pk).update(approval_status="REJECTED")
+    assert codes(save(world, typed(chassis_no="NOTYET-1"))) == ["CHASSIS_NOT_APPROVED"]

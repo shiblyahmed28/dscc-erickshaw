@@ -16,7 +16,7 @@ import {
 test('submitting an application emails the owner in Bangla and fills the bell', async ({
   page,
 }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(480_000)
   const tag = randomBytes(3).toString('hex')
   const email = `e9-${tag}@example.com`
   await page.goto('/officer/')
@@ -26,6 +26,7 @@ test('submitting an application emails the owner in Bangla and fills the bell', 
     const app = await submitCounterApplication(page, tag, email)
 
     // the owner's email arrives in Mailpit, in Bangla, with the application number
+    // (at most EMAIL_MAX_PER_MINUTE leave in a minute: after a busy test this one waits its turn)
     let subject = ''
     let text = ''
     await expect
@@ -42,7 +43,7 @@ test('submitting an application emails the owner in Bangla and fills the bell', 
           ).Text
           return true
         },
-        { timeout: 90_000, intervals: [1000] },
+        { timeout: 300_000, intervals: [1000] },
       )
       .toBe(true)
     expect(subject).toContain(app.no)

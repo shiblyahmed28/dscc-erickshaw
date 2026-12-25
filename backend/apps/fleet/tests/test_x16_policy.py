@@ -20,7 +20,11 @@ from .chassis_helpers import add
 from .test_manufacturer_portal import (  # noqa: F401  (fixtures and helpers)
     acme,
     admin,
+    do_import,
+    images_zip,
     maker_user,
+    row,
+    rows_xlsx,
     user,
 )
 from .test_x54_chassis import (  # noqa: F401  (fixtures and helpers)
@@ -356,3 +360,45 @@ def test_a_sale_by_the_manufacturer_still_works_with_the_sale_code_switch_off(
     assert sales.reprint(maker=acme, chassis=approved) is not None
     approved.refresh_from_db()
     assert approved.approval_status == ChassisApproval.APPROVED
+
+
+# ------------------------------------------------------------------ the independent review of X16
+
+
+def test_the_bulk_import_follows_the_quota_and_components_switches(user, acme, three):
+    content = rows_xlsx(
+        [row(n, controller_no="", battery_serial="", speedometer_serial="") for n in range(1, 5)]
+    )
+    said = str(do_import(user, content, dry_run=True).json()["errors"])
+    assert "controller_no: required" in said and "over the quota" not in said
+    whole = do_import(user, rows_xlsx([row(1)]), dry_run=True).json()["errors"]
+    assert "chassis plate photo: required" in str(whole)
+    switch("components", False)
+    said = str(do_import(user, content, dry_run=True).json()["errors"])
+    assert "required" not in said and "over the quota" in said  # four rows, three places
+    switch("quota", False)
+    assert do_import(user, content).status_code == 200
+    assert ChassisMaster.objects.count() == 4
+
+
+def test_a_check_by_number_alone_ends_when_the_sale_code_is_asked_again(sold):
+    chassis = sold.chassis
+    citizen = uuid.uuid4()
+
+    def valid(token) -> bool:
+        return chassis_services.claim_valid(token, user_id=citizen, chassis=chassis)
+
+    with_code = chassis_services.claim_token(user_id=citizen, chassis=chassis)
+    switch("sale_code", False)
+    by_number = chassis_services.claim_token(user_id=citizen, chassis=chassis)
+    assert valid(by_number) and valid(with_code)
+    switch("sale_code", True)
+    assert valid(with_code) and not valid(by_number)
+
+
+def test_staff_see_why_the_exact_number_cannot_be_used(user, acme, three):
+    chassis = add(user, acme, "1001")
+    ChassisMaster.objects.filter(pk=chassis.pk).update(approval_status=ChassisApproval.REJECTED)
+    [hit] = chassis_services.lookup_for_application(chassis.chassis_no)
+    assert (hit["selectable"], hit["reason"]) == (False, "CHASSIS_NOT_APPROVED")
+    assert chassis_services.lookup_for_application(chassis.chassis_no[:-1]) == []

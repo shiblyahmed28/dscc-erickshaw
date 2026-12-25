@@ -14,8 +14,9 @@ from apps.iam.enums import ScopeType
 from apps.iam.selectors import effective_access
 
 from . import numbering_format
-from .enums import LIVE_REGISTRATION_STATUSES
+from .enums import LIVE_REGISTRATION_STATUSES, DocumentPrintType
 from .models import (
+    DocumentPrint,
     DriverAssignment,
     Registration,
     Vehicle,
@@ -130,6 +131,22 @@ def current_owner(vehicle: Vehicle, on: date | None = None) -> VehicleOwnership 
     return (
         VehicleOwnership.objects.select_related("person")
         .filter(vehicle=vehicle, period__contains=on or _today())
+        .first()
+    )
+
+
+def owners_card(registration: Registration) -> DocumentPrint | None:
+    """The newest card printed for the vehicle's **present** owner. A transfer keeps the
+    registration, so its older cards show the previous owner's photo, NID and address: those are
+    never given to the new owner."""
+    owner = current_owner(registration.vehicle)
+    if owner is None:
+        return None
+    return (
+        registration.document_prints.filter(
+            doc_type=DocumentPrintType.CARD, printed_at__gte=owner.created_at
+        )
+        .select_related("file")
         .first()
     )
 

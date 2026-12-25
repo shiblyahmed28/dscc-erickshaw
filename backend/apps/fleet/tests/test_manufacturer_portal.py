@@ -291,9 +291,12 @@ def test_staff_chassis_selection_only_sees_approved_chassis(user, acme, rider):
     from apps.fleet import chassis_services
 
     c = add(user, acme, "7777")
-    assert chassis_services.lookup_for_application("CH7777") == []
+    # X16 review: the exact number is listed with the reason, never offered; a part of it is not
+    assert chassis_services.lookup_for_application("CH777") == []
+    [hit] = chassis_services.lookup_for_application("CH7777")
+    assert hit["selectable"] is False and hit["reason"] == "CHASSIS_NOT_APPROVED"
     ChassisMaster.objects.filter(pk=c.pk).update(approval_status=ChassisApproval.APPROVED)
-    assert len(chassis_services.lookup_for_application("CH7777")) == 1
+    assert chassis_services.lookup_for_application("CH7777")[0]["selectable"] is True
 
 
 # ------------------------------------------------------------------ import and submit

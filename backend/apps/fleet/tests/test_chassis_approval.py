@@ -70,10 +70,17 @@ def status_of(number):
     return ChassisMaster.objects.get(chassis_no=number).approval_status
 
 
+def reason_of(number):
+    """X16 review: staff read why the exact number cannot be picked."""
+    [hit] = chassis_services.lookup_for_application(number)
+    assert hit["selectable"] is False
+    return hit["reason"]
+
+
 def test_a_submitted_batch_goes_through_verification_and_the_cro_to_the_form1_search(
     user, acme, submitted, verifier, cro
 ):
-    assert chassis_services.lookup_for_application("CH0001") == []  # not approved yet
+    assert reason_of("CH0001") == "CHASSIS_NOT_APPROVED"  # not approved yet
     queue = client(verifier).get(REVIEW + "?stage=verify").json()["results"]
     assert len(queue) == 3
     batches = client(verifier).get(REVIEW + "batches/?stage=verify").json()["results"]
@@ -87,7 +94,7 @@ def test_a_submitted_batch_goes_through_verification_and_the_cro_to_the_form1_se
     assert ok.status_code == 200 and ok.json()["count"] == 3
     assert status_of("CH0001") == ChassisApproval.VERIFIED
     assert len(client(cro).get(REVIEW + "?stage=approve").json()["results"]) == 3
-    assert chassis_services.lookup_for_application("CH0001") == []  # still not approved
+    assert reason_of("CH0001") == "CHASSIS_NOT_APPROVED"  # still not approved
 
     done = client(cro).post(
         REVIEW + "decide/", {"approve": True, "batch": submitted}, format="json"

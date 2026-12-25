@@ -575,6 +575,29 @@ def import_file(
 ) -> Report:
     """Read a list (and its pictures), check every row and, when not a dry run and nothing is
     wrong, create all of it as DRAFT chassis of one new batch. Any error stops the whole import."""
+    with chassis_policy.pinned():  # X16: one reading of the switches for the whole file
+        return _import_file(
+            actor=actor,
+            maker=maker,
+            file_name=file_name,
+            content=content,
+            images_content=images_content,
+            dry_run=dry_run,
+            request=request,
+        )
+
+
+def _import_file(
+    *,
+    actor: Any,
+    maker: Manufacturer,
+    file_name: str,
+    content: bytes,
+    images_content: bytes | None,
+    dry_run: bool,
+    request: Any,
+) -> Report:
+    policy = chassis_policy.active()
     manufacturers.assert_licence_valid(maker)
     rows = chassis_import.read_rows(file_name, content)
     prepared = [
@@ -597,7 +620,7 @@ def import_file(
             ("battery_serial", serial),
             ("speedometer_serial", extras["speedometer_no"]),
         ):
-            if not value:
+            if not value and policy.components:
                 notes.append(f"{column}: required")
         try:
             values = check_values(maker, {**r.fields, **extras})
@@ -627,7 +650,7 @@ def import_file(
                 )
     for r, _values, _battery in plan:
         norm = normalise_serial(r.chassis_no)
-        if (norm, ChassisPhotoView.CHASSIS_PLATE.value) not in pictures:
+        if policy.components and (norm, ChassisPhotoView.CHASSIS_PLATE.value) not in pictures:
             problems.setdefault(r.number, []).append(
                 f"chassis plate photo: required ({r.chassis_no}_plate.jpg in the ZIP)"
             )
@@ -637,7 +660,7 @@ def import_file(
         model = values["approved_model"]
         models[model.pk] = model
         by_model.setdefault(model.pk, []).append(r.number)
-    for pk, numbers_ in by_model.items():
+    for pk, numbers_ in by_model.items() if policy.quota else ():
         for row_no, note in _quota_problems(maker, models[pk], numbers_):
             problems.setdefault(row_no, []).append(note)
     report = Report(

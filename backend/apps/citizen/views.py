@@ -917,6 +917,7 @@ class VehicleDocumentView(_CitizenView):
     def get(self, request: Request, pk: str, kind: str) -> Response:
         from apps.core import audit
         from apps.core.enums import AuditAction
+        from apps.fleet import selectors as fleet_selectors
         from apps.fleet.enums import LIVE_REGISTRATION_STATUSES
 
         if kind not in ("blue-book", "plate", "card"):
@@ -938,7 +939,11 @@ class VehicleDocumentView(_CitizenView):
         if kind == "blue-book":
             file = book.file if book else None
         else:  # the latest plate/card DSCC printed (R5.2, R5.3); citizens never print themselves
-            last = reg.document_prints.filter(doc_type=kind.upper()).select_related("file").first()
+            last = (
+                fleet_selectors.owners_card(reg)
+                if kind == "card"
+                else reg.document_prints.filter(doc_type="PLATE").select_related("file").first()
+            )
             file = last.file if last else None
         if file is None:
             raise NotFound()

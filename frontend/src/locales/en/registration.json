@@ -120,6 +120,8 @@
     },
     "noPhoto": "The owner's photo is missing or cannot be read, so the card cannot be printed. Upload a new photo.",
     "uploadPhoto": "Upload owner photo",
+    "replacePhoto": "Replace owner photo",
+    "replaceHint": "If the card shows a wrong picture, replace the owner's photo first, then print the card again.",
     "photoAdded": "Owner photo added.",
     "reprintDefect": "Re-print (defective card)",
     "reprintTitle": "Re-print the defective card",

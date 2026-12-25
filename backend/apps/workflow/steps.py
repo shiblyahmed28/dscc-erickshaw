@@ -39,7 +39,7 @@ from apps.person.serializers import PersonWriteSerializer
 
 from . import limits, upload_quality, zones
 from .enums import LIMIT_COUNTED_TYPES, SUBMITTED_OPEN_STATES, ApplicationType, Channel, Flag
-from .models import Application
+from .models import Application, ApplicationDocument
 from .required_documents import NAMES as DOCUMENT_NAMES
 from .required_documents import documents_of
 
@@ -655,7 +655,13 @@ def _validate_vehicle_manual(app: Application, raw: dict[str, Any], notes: str) 
             if free and (app.channel != Channel.ONLINE or not sale_code_on):
                 errors.append(issue("CHASSIS_EXISTS_PICK", "manual.chassis_no"))
             else:
-                errors.append(_manual_refusal(app, "CHASSIS_NOT_AVAILABLE"))
+                # staff read the exact reason; ``_manual_refusal`` keeps it from a citizen
+                said = reason in (
+                    "CHASSIS_NOT_APPROVED",
+                    "CHASSIS_LICENCE_INVALID",
+                    "CHASSIS_FROZEN",
+                )
+                errors.append(_manual_refusal(app, reason if said else "CHASSIS_NOT_AVAILABLE"))
             exists = True
         elif fleet_services.find_duplicates(chassis_no=chassis_no, motor_no=motor_no):
             errors.append(_manual_refusal(app))
@@ -914,7 +920,18 @@ def _check_picture(
     return found.blurred
 
 
-def normalise_pictures(items: Any, *, actor: Any, request: Any = None) -> None:
+def may_attach(app: Application, file_id: Any) -> bool:
+    """An application document that no other application uses. Asked before a picture is
+    rewritten: a file id alone is never enough to change somebody else's papers (ADR-X117)."""
+    return (
+        _file_ok(app, file_id, FilePurpose.APPLICATION_DOC)
+        and not ApplicationDocument.objects.filter(file_id=file_id)
+        .exclude(application=app)
+        .exists()
+    )
+
+
+def normalise_pictures(app: Application, items: Any, *, actor: Any, request: Any = None) -> None:
     """X17: make the photos and signatures among the saved document items upright, EXIF-free JPEGs
     within 1200 x 1500 (``core.photos``). Called where the draft is written (a step saved, the
     draft submitted), never by the validators, which also run on a GET. A picture that does not
@@ -922,9 +939,9 @@ def normalise_pictures(items: Any, *, actor: Any, request: Any = None) -> None:
     for item in items or []:
         if not isinstance(item, dict) or str(item.get("key", "")) not in ("photo", "signature"):
             continue
-        file_id = item.get("file_id")
-        file = File.objects.filter(pk=file_id).first() if file_id else None
-        if file is None:
+        file_id = str(item.get("file_id") or "")
+        file = File.objects.filter(pk=file_id).first() if may_attach(app, file_id) else None
+        if file is None:  # ``validate_documents`` reports it
             continue
         try:
             photos.normalise_stored(actor=actor, file=file, request=request)

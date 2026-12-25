@@ -8,7 +8,7 @@ Started 2026-12-24 at `dae8271`. This file is the resume point. Left out by the 
 | Block | State |
 | --- | --- |
 | F0 Inventory | done; decisions settled |
-| F1 Test health · F2 Security and money · F3 Workflows · F4 X0–X5 · F5 X6–X10, H1 · F6 Close | **done 2026-12-25**, tag `final-reviewed`; left: the review of X16 and X17 (I-09); the one-worker run is skipped (D-04) |
+| F1 Test health · F2 Security and money · F3 Workflows · F4 X0–X5 · F5 X6–X10, H1 · F6 Close | **done 2026-12-25**, tag `final-reviewed`; the review of X16 and X17 followed the same day (I-09); the one-worker run is skipped (D-04) |
 
 ## Inventory
 
@@ -24,7 +24,7 @@ Started 2026-12-24 at `dae8271`. This file is the resume point. Left out by the 
 | I-06 | Adding any person or vehicle by id to an accident from outside the officer's area | enforcement | low | lead | F2 | FIXED (`d157f5d`) |
 | I-07 | A refused account change still uses up one of the officer's daily changes; some audit rows are written after the Keycloak call | citizen | low | code: `account_admin._spend_change` | F2 | FIXED (`d157f5d`) |
 | I-08 | The company set-up e-mail goes out before the licence issue is committed | manufacturing | low | lead | F2 | FIXED (`d157f5d`) |
-| I-09 | Independent review of X16 and X17 owed | fleet, workflow | — | X16 has an audit, X17 has none | F2 | OPEN |
+| I-09 | Independent review of X16 and X17 owed | fleet, workflow | — | X16 has an audit, X17 has none | F2 | DONE 2026-12-25: 10 findings fixed ([report](review-X16-X17.md)) |
 | I-10 | Limits fixed in code against rule 21: shortest rejection reason (20), shortest sale code (6), export kept 24 h | core | low | code | F4 | FIXED (`d157f5d`) |
 | I-11 | The driving exam is checked against today, not the slot's day: it can be booked for a day after the learner permit ends | driving | medium | code: `driving/exam.book` | F5 | FIXED (`d157f5d`) |
 | I-12 | A charging point's operator is filled with the electricity provider | garage | low, wrong data | code: `garage/issue.py` | F5 | FIXED (`d157f5d`) |

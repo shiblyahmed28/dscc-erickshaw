@@ -619,3 +619,17 @@ def test_every_write_of_the_plate_flow_is_audited(issued, desk, tags):
     assert rows.count() == 3  # created, bound, fitted
     assert QrToken.objects.filter(registration=issued, token=order.qr_token).exists()
     assert chips.RETRY_REASONS  # the plate check shares the chassis chip's retry rules
+
+
+def test_a_chip_that_is_tapped_is_read_also_with_its_switch_off(issued, desk, tags):
+    """X16 review: the switch decides whether a tap is needed, never whether it is believed."""
+    chip = chassis_chip_of(issued, desk)
+    order = arrive(desk, plates.create_order(actor=desk, registration=issued))
+    settings_store.save_current("CHASSIS_PROTECT_CHIP", False, group="chassis", actor=None)
+    nfc = simulator.tap(Tag.objects.get(pk=order.nfc_tag_id))
+    good = plates.check(actor=desk, qr=qr_of(issued), nfc_url=nfc, chassis_url=simulator.tap(chip))
+    assert good["level"] == CheckLevel.QR_NFC_CHIP and good["ok"] and not good["chip_required"]
+    # the plate's own tag held up as the chassis chip
+    wrong = simulator.tap(Tag.objects.get(pk=order.nfc_tag_id))
+    bad = plates.check(actor=desk, qr=qr_of(issued), chassis_url=wrong)
+    assert bad["ok"] is False and bad["legs"]["chip"]["reason"]

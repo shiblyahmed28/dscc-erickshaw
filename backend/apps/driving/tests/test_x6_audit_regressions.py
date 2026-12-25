@@ -200,19 +200,20 @@ def test_the_driving_licence_carries_the_photo_the_applicant_sent(
     assert context["photo"].startswith("data:image/jpeg;base64,"), context["photo"][:40]
 
 
-def test_a_person_who_already_has_a_photo_keeps_it(officer, applicant, object_store):
-    """The copy never overwrites the person's own photo (their photo is the one that counts)."""
+def test_a_photo_given_after_the_application_is_kept(officer, applicant, object_store):
+    """The newest photo counts: the application's is not copied over a later one. (An older one no
+    longer wins over a renewal's fresh photo, ADR-X122.)"""
     from apps.person import services as person_services
 
+    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=applicant)
+    other = photo_file(officer)
+    object_store[other.object_key] = REAL_PNG
+    attach_photo(officer, app, other)
     own = photo_file(officer, purpose="PERSON_DOC")
     object_store[own.object_key] = REAL_PNG
     person_services.add_document(
         actor=officer, person=applicant, doc_type=DocumentType.PHOTO, file_id=own.pk
     )
-    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=applicant)
-    other = photo_file(officer)
-    object_store[other.object_key] = REAL_PNG
-    attach_photo(officer, app, other)
     app = start(app, officer)
     app = pay_learner_fee(app, officer)
     from apps.workflow import approvals

@@ -13,6 +13,17 @@ Entry template:
 ### Known gaps
 ```
 
+## [Review of X16 and X17] 2026-12-25
+Report: `docs/reports/review-X16-X17.md`.
+- **Security:** after a transfer the new owner can no longer download the previous owner's card (it was possible only with `CITIZEN_CAN_DOWNLOAD_CARD` on, default off). A file id is never enough to have somebody else's picture rewritten. A chassis check made without a sale code ends when the code is asked again.
+- **Fixed (photos):** a wrong photo on an issued card can be replaced (new photo, then the free re-print); a licence renewal prints the new photo; a damaged photo is passed over; no licence or driver card with an empty photo box.
+- **Fixed (chassis):** the bulk import follows the quota and component switches; a typed chassis number that differs from the vehicle fails the inspection; a tapped chip is always read; staff see why an exact number cannot be used.
+- **Fixed (search):** a whole plate number in Bangla (ঢাকা দক্ষিণ-গ-০১-০০০০১) is found; the vowel signs made the search refuse it. Found while building mobile M2.2.
+- **Tests changed:** two tests expected an empty search for a chassis that is not approved; they expect the reason now (X16 prompt 3.4). Two photo tests moved to the X17 brief: a photo that cannot be fetched stops the driver card (it printed an empty box), and an older photo no longer wins over the one sent with a new application (ADR-X122).
+- **Tests:** `notifications.spec.ts` waits up to 5 minutes for its e-mail: the limit of 20 notification e-mails a minute can hold it back after a busy test.
+- **Checks:** `make ci` green (backend 5337, frontend 1209); browser suite 122 passed and one time limit, corrected and passed again.
+- **Gaps:** the low findings are in `TODO.md` §3.
+
 ## [X11 browser tests and documents] 2026-12-25
 - **Changed:** the browser tests have a network of their own; `infra/e2e/forward.mjs` passes the localhost ports on to the services. Before, any container that started or stopped on the computer made Chrome drop its requests (`ERR_NETWORK_CHANGED`) and a test failed. Tried with 19 tests while containers were started and stopped on purpose: all passed.
 - **Changed:** time limits of the browser tests: 15 s for something to show (was 5 s), 90 s for a test (was 30 s). What is checked is the same.

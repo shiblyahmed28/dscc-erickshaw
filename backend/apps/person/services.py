@@ -379,6 +379,8 @@ def add_document(
     *, actor: Any, person: Person, doc_type: str, file_id: Any, request: Any = None
 ) -> PersonDocument:
     file = _person_file(file_id)
+    if PersonDocument.objects.filter(file=file).exclude(person=person).exists():
+        raise BusinessRuleError.from_code("DOCUMENT_NOT_FOUND")  # another person's paper
     if doc_type == DocumentType.PHOTO:
         photos.prepare(actor=actor, file=file, request=request)  # X17
     return _link_document(actor=actor, person=person, doc_type=doc_type, file=file, request=request)
@@ -391,8 +393,9 @@ def copy_photo_from_application(
     exists (the licence and the card PDFs print it).
 
     A licence application carries the photo as an **application** document; the person has no
-    photo document of their own until one is created here. The newest photo wins, and a person
-    who already has one is left alone (their own photo is the one that counts).
+    photo document of their own until one is created here. The newest photo wins: a renewal's
+    fresh photo is copied over an older one, a photo given after the application is kept (X17
+    review).
 
     The file is the **application's own** photo file, whose purpose is ``APPLICATION_DOC`` — the
     public ``add_document`` path only accepts a ``PERSON_DOC`` file, so the copy is made through
@@ -401,8 +404,6 @@ def copy_photo_from_application(
     the learner permit could never be issued (X9.1, ADR-X76).
     """
     doc_type = DocumentType.PHOTO
-    if PersonDocument.objects.filter(person=person, doc_type=doc_type).exists():
-        return None
     from apps.workflow.models import ApplicationDocument
 
     app_doc = (
@@ -415,6 +416,14 @@ def copy_photo_from_application(
         .first()
     )
     if app_doc is None or app_doc.file is None:  # the query excludes a missing file (mypy)
+        return None
+    own = PersonDocument.objects.filter(person=person, doc_type=doc_type)
+    if (
+        own.filter(file=app_doc.file).exists()
+        or own.exclude(status=DocumentStatus.REJECTED)
+        .filter(created_at__gte=app_doc.created_at)
+        .exists()
+    ):
         return None
     return _link_document(
         actor=actor,
@@ -664,20 +673,26 @@ def photo_data_uri(person: Person, *, box: tuple[float, float] = (20, 25)) -> st
 
 def _photo_data_uri(person: Person, box: tuple[float, float] = (20, 25)) -> str:
     """The person's newest PHOTO document, read safely and cropped to ``box`` (X17), or '' when
-    there is none. A photo that is there but cannot be read raises ``CARD_PHOTO_UNREADABLE``:
-    a card with an empty box is no card."""
-    doc = (
+    there is none. One that cannot be read never hides an older good one; when none can be read,
+    or the file store does not answer, ``CARD_PHOTO_UNREADABLE``: a card with an empty box is no
+    card, and the licence task tries again."""
+    docs = (
         PersonDocument.objects.filter(person=person, doc_type=DocumentType.PHOTO)
         .exclude(status=DocumentStatus.REJECTED)
         .select_related("file")
         .order_by("-created_at")
-        .first()
     )
-    if doc is None or not doc.file.mime_type.startswith("image/"):
-        return ""
-    # an object that cannot be fetched keeps the old rule (the card shows its "photo" placeholder
-    # box and is still issued); a cut-off or undecodable picture is an error
-    return photos.embed_jpeg_uri(doc.file, box_w=box[0], box_h=box[1], missing_ok=True)
+    failure: BusinessRuleError | None = None
+    for doc in docs:
+        if not doc.file.mime_type.startswith("image/"):
+            continue
+        try:
+            return photos.embed_jpeg_uri(doc.file, box_w=box[0], box_h=box[1])
+        except BusinessRuleError as exc:
+            failure = failure or exc
+    if failure is not None:
+        raise failure
+    return ""
 
 
 def issue_driver_card(
