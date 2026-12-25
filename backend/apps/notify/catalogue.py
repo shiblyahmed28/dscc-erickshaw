@@ -1675,6 +1675,13 @@ def _driving_licence_context(payload: dict[str, Any]) -> EventContext | None:
     return ctx
 
 
+_EXAM_WORDS = {
+    "PASS": {"bn": "উত্তীর্ণ", "en": "PASS"},
+    "FAIL": {"bn": "অনুত্তীর্ণ", "en": "FAIL"},
+    "ABSENT": {"bn": "অনুপস্থিত", "en": "ABSENT"},
+}
+
+
 def _exam_values(app: Any, payload: dict[str, Any]) -> dict[str, Any]:
     """X6.2: what the exam result message says — the outcome, the attempt and when the next one
     may be taken. Empty for the events that are not about the exam."""
@@ -1692,10 +1699,10 @@ def _exam_values(app: Any, payload: dict[str, Any]) -> dict[str, Any]:
     attempt_no = payload.get("attempt_no")
     next_on = exam.retake_available_on(app)
     return {
-        "exam_outcome": outcome,
+        "exam_outcome": _EXAM_WORDS.get(outcome, outcome),
         "attempt_no": str(attempt_no or ""),
         "exam_date": "",
-        "next_attempt_on": next_on.isoformat() if next_on else "",
+        "next_attempt_on": next_on or "",
         "attempts_left": str(exam.attempts_left(app)),
     }
 

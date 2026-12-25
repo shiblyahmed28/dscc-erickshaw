@@ -6,6 +6,7 @@ e-mail still hears what happened. The text is short enough for the gateway, it l
 ``Template`` row (an administrator can edit it), and the seed never overwrites an edited row.
 """
 
+import re
 from datetime import date
 
 import pytest
@@ -80,7 +81,7 @@ REAL_VALUES = {
 
 def _with_the_real_values(text: str) -> str:
     """The text with every placeholder replaced by the longest value the system writes."""
-    body = text
+    body = re.sub(r"{% (if \w+|endif) %}", "", text)  # every optional part is there
     for key, value in REAL_VALUES.items():
         body = body.replace("{{ " + key + " }}", value)
     return body

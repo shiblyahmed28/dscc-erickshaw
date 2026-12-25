@@ -347,7 +347,8 @@
       "MISSING_IN_SYSTEM": "স্টেটমেন্টে আছে, সিস্টেমে নেই",
       "MISSING_IN_STATEMENT": "সিস্টেমে আছে, স্টেটমেন্টে নেই",
       "AMOUNT_MISMATCH": "অঙ্ক আলাদা",
-      "DUPLICATE_IN_STATEMENT": "স্টেটমেন্টে দুইবার আছে"
+      "DUPLICATE_IN_STATEMENT": "স্টেটমেন্টে দুইবার আছে",
+      "OTHER_PAYEE": "অন্য প্রাপকের অর্থ (তাদের দপ্তর মেলাবে)"
     }
   },
   "day": {

@@ -143,8 +143,13 @@ def import_statement(
             paid_at__date__lte=statement_date + timedelta(days=1),
         )
     )
-    # the operator reconciles the money of the payees they work for
-    pool = [p for p in pool if payees.may_record(actor, p.invoice.payee)]
+    # the operator reconciles the money of the payees they work for; one statement may also carry
+    # another payee's payments (the fitness fee is the treasury's), which are known but not theirs
+    mine = {p.pk for p in pool if payees.may_record(actor, p.invoice.payee)}
+    others = [p for p in pool if p.pk not in mine]
+    pool = [p for p in pool if p.pk in mine]
+    others_by_txn = {p.gateway_txn_id: p for p in others if p.gateway_txn_id}
+    others_taken: set[Any] = set()
     batch = ReconBatch(
         channel=channel,
         statement_date=statement_date,
@@ -168,6 +173,11 @@ def import_statement(
             payment, status = _match(row, pool, by_txn, matched_ids)
             if payment is not None:
                 matched_ids.add(payment.pk)
+            else:
+                theirs, _status = _match(row, others, others_by_txn, others_taken)
+                if theirs is not None:
+                    others_taken.add(theirs.pk)
+                    status = LineStatus.OTHER_PAYEE
         lines.append(
             ReconLine(
                 batch=batch,
@@ -196,7 +206,7 @@ def import_statement(
         line.stamp(actor)
     ReconLine.objects.bulk_create(lines)
     batch.line_count = len(lines)
-    if all(line.status == LineStatus.MATCHED for line in lines):
+    if not any(line.status in UNRESOLVED for line in lines):
         batch.status, batch.closed_at = ReconStatus.RECONCILED, timezone.now()
     batch.save(update_fields=["line_count", "status", "closed_at", "updated_at"])
     audit.record(

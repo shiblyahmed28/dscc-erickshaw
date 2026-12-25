@@ -29,6 +29,7 @@ export type LineStatus =
   | 'MISSING_IN_STATEMENT'
   | 'AMOUNT_MISMATCH'
   | 'DUPLICATE_IN_STATEMENT'
+  | 'OTHER_PAYEE'
 
 export interface ReconBatch {
   id: string

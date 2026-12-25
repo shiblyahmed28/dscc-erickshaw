@@ -163,6 +163,20 @@ describe('Reconciliation page', () => {
     )
   })
 
+  it("names another payee's payment and leaves nothing to explain about it", async () => {
+    as(['reconciliation.manage'])
+    const theirs = { ...detail, lines: [{ ...detail.lines[1], status: 'OTHER_PAYEE' }] }
+    mocks.apiFetch.mockImplementation((url: string) =>
+      Promise.resolve(url.endsWith('/b1/') ? theirs : { count: 1, results: [batch] }),
+    )
+    renderWithProviders(<ReconciliationPage />)
+    await userEvent.click(await screen.findByRole('button', { name: finance.recon.show }))
+    expect(await screen.findByTestId('recon-line')).toHaveTextContent(
+      finance.recon.line.OTHER_PAYEE,
+    )
+    expect(screen.queryByRole('button', { name: finance.recon.explain })).toBeNull()
+  })
+
   it('sends the chosen channel, date and the file text to the import', async () => {
     as(['reconciliation.manage'])
     mocks.apiFetch.mockImplementation((_url: string, init?: { method?: string }) =>

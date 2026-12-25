@@ -492,6 +492,47 @@ def test_several_partial_refunds_that_add_up_make_the_invoice_refunded(ops, acto
         assert inv.status == (InvoiceStatus.REFUNDED if part == "3200.00" else InvoiceStatus.PAID)
 
 
+def test_a_payment_of_another_payee_is_named_as_such_not_as_unknown(ops, actor):
+    """Walk 2026-12-26 (B-094): the fitness fee is the treasury's; the DSCC officer's statement
+    called it "not in the system" although the payment is there."""
+    day = timezone.localdate()
+    _, theirs = paid(actor, "FITNESS")
+    _, ours = paid(actor, "REG_2P")
+    batch = reconciliation.import_statement(
+        actor=ops.recon,
+        channel="BKASH",
+        statement_date=day,
+        content=statement(
+            [
+                (theirs.gateway_txn_id, f"{theirs.amount}", day, theirs.payment_no),
+                (ours.gateway_txn_id, f"{ours.amount}", day, ours.payment_no),
+            ]
+        ).encode(),
+    )
+    line = batch.lines.get(txn_id=theirs.gateway_txn_id)
+    assert line.status == LineStatus.OTHER_PAYEE
+    assert line.payment is None  # nothing of the other payee's payment is shown
+    # nothing is left to resolve for this officer
+    assert reconciliation.unresolved(batch) == 0 and batch.status == ReconStatus.RECONCILED
+
+
+def test_the_lists_of_refunds_and_statements_say_their_total_and_turn_the_page(ops, actor):
+    day = timezone.localdate()
+    for i in range(3):
+        reconciliation.import_statement(
+            actor=ops.recon,
+            channel="BKASH",
+            statement_date=day,
+            content=statement([(f"LOST-{i}", "5.00", day, "x")]).encode(),
+        )
+    c = api(ops.recon)
+    first = c.get(F + "reconciliations/?page_size=2").json()
+    second = c.get(F + "reconciliations/?page_size=2&page=2").json()
+    assert (first["count"], len(first["results"]), len(second["results"])) == (3, 2, 1)
+    assert second["results"][0]["id"] not in {r["id"] for r in first["results"]}
+    assert c.get(F + "refunds/").json()["count"] == 0
+
+
 def test_statements_and_their_lines_belong_to_the_importing_organisation(
     ops, actor, police_operator
 ):

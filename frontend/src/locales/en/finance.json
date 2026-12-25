@@ -347,7 +347,8 @@
       "MISSING_IN_SYSTEM": "In the statement, not in the system",
       "MISSING_IN_STATEMENT": "In the system, not in the statement",
       "AMOUNT_MISMATCH": "Amount differs",
-      "DUPLICATE_IN_STATEMENT": "Listed twice in the statement"
+      "DUPLICATE_IN_STATEMENT": "Listed twice in the statement",
+      "OTHER_PAYEE": "Money of another payee (its own office reconciles it)"
     }
   },
   "day": {

@@ -445,6 +445,8 @@ def test_an_extreme_reading_is_a_refusal_not_a_server_error(boss, seeded, readin
             actor=boss, run=run, answers=[{"item": "premises.capacity", "number": reading}]
         )
     assert err.value.code == "CHECKLIST_VALUE_INVALID"
+    section = run.template.sections.get(code="premises")
+    assert section.name_en in err.value.message_en
 
 
 @pytest.mark.parametrize("weight", ["0.004", "1e1000000"])

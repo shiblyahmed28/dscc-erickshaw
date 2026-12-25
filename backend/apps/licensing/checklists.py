@@ -430,7 +430,12 @@ def _photo(actor: Any, answer: ChecklistAnswer | None, file_id: Any) -> File | N
 
 def _values(item: ChecklistTemplateItem, entry: Mapping[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {"value_yes": None, "value_number": None, "value_text": ""}
-    invalid = _err("CHECKLIST_VALUE_INVALID", item_bn=item.name_bn, item_en=item.name_en)
+    invalid = _err(
+        "CHECKLIST_VALUE_INVALID",
+        # an exam sheet has one "mark" in every section: the section tells them apart
+        item_bn=f"{item.section.name_bn} · {item.name_bn}",
+        item_en=f"{item.section.name_en} · {item.name_en}",
+    )
     if item.item_type == ChecklistItemType.YES_NO:
         value = entry.get("yes")
         if value is not None and not isinstance(value, bool):

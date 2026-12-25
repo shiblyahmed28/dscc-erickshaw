@@ -187,6 +187,7 @@ class LineStatus(models.TextChoices):
     MISSING_IN_STATEMENT = "MISSING_IN_STATEMENT", _("In the system, not in the statement")
     AMOUNT_MISMATCH = "AMOUNT_MISMATCH", _("Amount differs")
     DUPLICATE_IN_STATEMENT = "DUPLICATE_IN_STATEMENT", _("Listed twice in the statement")
+    OTHER_PAYEE = "OTHER_PAYEE", _("Money of another payee")
 
 
 class LineResolution(models.TextChoices):

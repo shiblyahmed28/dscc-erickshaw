@@ -10,6 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.pagination import StandardPagination
 from apps.core.permissions import HasPermission
 from apps.iam.models import User
 from apps.iam.selectors import is_super_admin
@@ -30,6 +31,13 @@ def _user(request: Request) -> User:
 
 def _money(value: Any) -> str:
     return f"{value:.2f}"
+
+
+def _page(request: Request, qs: Any, row: Any) -> Response:
+    """One page of a list, with the total the page's pager shows."""
+    paginator = StandardPagination()
+    rows = paginator.paginate_queryset(qs, request) or []
+    return paginator.get_paginated_response([row(x) for x in rows])
 
 
 def refund_row(r: Refund) -> dict[str, Any]:
@@ -71,7 +79,7 @@ class RefundsView(APIView):
         qs = visible_refunds(_user(request))
         if request.query_params.get("status"):
             qs = qs.filter(status=request.query_params["status"])
-        return Response({"results": [refund_row(r) for r in qs[:200]]})
+        return _page(request, qs, refund_row)
 
 
 class RefundRequestSerializer(s.Serializer[None]):
@@ -205,8 +213,7 @@ class ReconBatchesView(APIView):
 
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
-        rows = reconciliation.visible_batches(_user(request))[:100]
-        return Response({"results": [batch_row(b) for b in rows]})
+        return _page(request, reconciliation.visible_batches(_user(request)), batch_row)
 
     @extend_schema(request=ReconImportSerializer, responses={201: dict})
     def post(self, request: Request) -> Response:

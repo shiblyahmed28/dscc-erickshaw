@@ -119,7 +119,7 @@ SMS_TEXTS: dict[str, str] = {
     "driving.fee_due": "Pay the fee {{ fee_amount }} for app {{ application_no }}.",
     "driving.returned": "{{ application_no }} back: {{ reason }}",
     "driving.approved": "Permit {{ licence_no }} issued for learning only.",
-    "driving.exam_result": "{{ application_no }} exam {{ exam_outcome }}, next {{ next_attempt_on }}.",
+    "driving.exam_result": "{{ application_no }} exam {{ exam_outcome }}{% if next_attempt_on %}, next {{ next_attempt_on }}{% endif %}.",
     "driving.licence_fee_due": "Pay the fee {{ fee_amount }} for app {{ application_no }}.",
     "driving.licence_issued": "Licence {{ licence_no }} issued.",
     # ---- the garage and charging point licence

@@ -123,7 +123,32 @@ def test_the_exam_result_says_when_the_next_attempt_may_be_taken(
         attempt_no=attempt.attempt_no,
     )
     body = " ".join(m.body for m in msgs if m.channel == "SMS")
-    assert next_on.isoformat() in body, body
+    assert f"{next_on.day} {next_on:%b %Y}" in body, body  # the short date of a text (B-091)
+
+
+def test_who_passed_is_not_told_about_a_next_attempt():
+    """Walk 2026-12-26 (B-092): "exam PASS, next ." and "may be taken on ." with no date."""
+    from apps.notify import rendering
+    from apps.notify.models import Template
+
+    call_command("seed_templates", verbosity=0)
+    values = {
+        "application_no": "DLA-2026-000011",
+        "exam_outcome": {"bn": "উত্তীর্ণ", "en": "PASS"},
+        "attempt_no": "1",
+        "attempts_left": "2",
+        "next_attempt_on": "",
+        "recipient_name": "R",
+    }
+    rows = Template.objects.filter(event_code="driving.exam_result")
+    assert rows.count() >= 3
+    for row in rows:
+        for lang, body in (("bn", row.body_bn), ("en", row.body_en)):
+            text = rendering.render(body, values, lang)
+            assert "next attempt" not in text.lower(), (row.channel, text)
+            assert "পরবর্তী সুযোগ" not in text, (row.channel, text)
+    sms = rows.get(channel="SMS")
+    assert rendering.render(sms.body_en, values, "en") == "DLA-2026-000011 exam PASS."
 
 
 def test_the_exam_result_is_emitted_by_the_module_itself(examiner, templates, citizen, applicant):

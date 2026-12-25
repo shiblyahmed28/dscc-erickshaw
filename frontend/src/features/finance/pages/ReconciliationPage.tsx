@@ -8,7 +8,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Pager } from '@/shared/components/Pager'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate, formatMoney } from '@/shared/i18n/format'
+import { formatDate, formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { todayInDhaka } from '@/shared/i18n/today'
 import {
@@ -37,7 +37,8 @@ function Line({ line }: { line: ReconLine }) {
   const apiError = useApiError()
   const resolve = useResolveLine()
   const [note, setNote] = useState('')
-  const open = line.status !== 'MATCHED' && line.resolution === 'NONE'
+  const open =
+    line.status !== 'MATCHED' && line.status !== 'OTHER_PAYEE' && line.resolution === 'NONE'
   return (
     <li
       className="grid gap-2 rounded-xl border border-line bg-surface p-3"
@@ -176,7 +177,7 @@ export default function ReconciliationPage() {
               </div>
               <p className="m-0 text-sm">
                 {Object.entries(b.counts)
-                  .map(([k, n]) => `${t(`recon.line.${k}`)}: ${n}`)
+                  .map(([k, n]) => `${t(`recon.line.${k}`)}: ${formatNumber(n, lang)}`)
                   .join(' · ')}
               </p>
               <Button
