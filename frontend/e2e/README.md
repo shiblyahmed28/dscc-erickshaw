@@ -4,13 +4,18 @@ Run them with the stack up (`make up`, the frontend profile) after `make seed-de
 
 ```bash
 make e2e                                                   # every spec, one at a time
-docker compose --profile e2e run --rm e2e e2e/billing.spec.ts --retries=0   # one spec
+docker compose --profile e2e run --rm e2e e2e/billing.spec.ts   # one spec
 make e2e-style STYLE=poth                                  # the smoke walk in one UI style (e2e/style/)
 make e2e-style STYLE=poth FULL=1                           # the whole suite in that style (default look set for the run, then restored; ADR-X110)
 ```
 
 They run **one spec at a time**: they sign in as the same test officer and share one mailbox,
 Keycloak session and development database. They write synthetic data into that database.
+
+A failed test is not retried. The browser has a network of its own, and `infra/e2e/forward.mjs`
+passes the localhost ports on to the services: on the computer's own network, any container that
+starts or stops makes Chrome drop its requests (`net::ERR_NETWORK_CHANGED`). Do not edit files under
+`frontend/` or `backend/` during a run: the development servers reload.
 
 ## One development setting they need
 

@@ -1,6 +1,6 @@
 # X11 — Final review
 
-Started 2026-12-24 at `dae8271`. This file is the resume point. Left out by the human (2026-12-24): live SMS checks, X15, the rest of the mobile app, RD1 and RD2 (ride app).
+Started 2026-12-24 at `dae8271`. This file is the resume point. Left out by the human (2026-12-24): X15, RD1 and RD2 (ride app). The live SMS check was done by the human, and the mobile app is back on the list (both 2026-12-25).
 
 **Status words:** OPEN (to fix here) · DECIDE (the human) · FIXED (commit) · DEFERRED (decision, date) · CLOSED (already done or no longer true).
 **Evidence:** "code" = read in today's code on 2026-12-24; "lead" = from an older report, still to be confirmed before any fix.
@@ -8,7 +8,7 @@ Started 2026-12-24 at `dae8271`. This file is the resume point. Left out by the 
 | Block | State |
 | --- | --- |
 | F0 Inventory | done; decisions settled |
-| F1 Test health · F2 Security and money · F3 Workflows · F4 X0–X5 · F5 X6–X10, H1 · F6 Close | fixes and documents done; left: two full browser runs, the one-worker run, the review of X16 and X17 |
+| F1 Test health · F2 Security and money · F3 Workflows · F4 X0–X5 · F5 X6–X10, H1 · F6 Close | **done 2026-12-25**, tag `final-reviewed`; left: the review of X16 and X17 (I-09); the one-worker run is skipped (D-04) |
 
 ## Inventory
 
@@ -44,7 +44,7 @@ Started 2026-12-24 at `dae8271`. This file is the resume point. Left out by the 
 | D-01 | The vehicle page can link a garage of another zone without moving the operating zone (Rule 9(2)) | refuse it | LEFT AS IT IS (the human, 2026-12-24) |
 | D-02 | The same offence filed twice for one vehicle and one incident is billed as a repeat offence | warn, and let the officer confirm | DONE: warn and confirm (the human, 2026-12-24) |
 | D-03 | Features and design gaps never built (list below) | defer them all | DEFERRED, all (the human, 2026-12-24) |
-| D-04 | The backend suite on one worker takes about 6 hours and blocks other test runs | run it overnight, last | LAST, OVERNIGHT (the human, 2026-12-24) |
+| D-04 | The backend suite on one worker takes about 6 hours and blocks other test runs | run it overnight, last | LAST, OVERNIGHT (the human, 2026-12-24); **SKIPPED** (the human, 2026-12-25): order-independence stays unproven |
 | D-05 | Staff have no screen to book an inspection for a counter applicant without a phone (found in the walk) | the applicant uses the portal account made at the counter | DEFERRED (a new feature, as D-03) |
 
 **D-03 covers:** zone-limited officers for licence applications; a citizen Renew screen; map pin and ward pickers; a screen for a driver change that adds a new person; the driver card QR following the current vehicle; a screen for registrations declared in another city; inspection history on profiles; garage photos and occupancy on the list; portal transfer seen by the seller; handover of a duplicate plate; retry of a rejection letter; report grouping, paging and filters; the design gaps of the City File and Path looks; e-mail and SMS for more tag alarms; plate-desk browser spec; full Bangla manuals; the demo data gaps.
@@ -118,6 +118,21 @@ The low findings of older reviews that are neither above nor in D-03 are design 
 | I-66 | A menu page that lies under another one marked both as the current page (File a case and the list of cases; also payments, reports, settings), in all three looks | FIXED (the longest menu path wins); `shells.test.tsx` |
 | I-67 | City File, citizen portal on a phone: the bell lay over the portal's name and the language switch was squeezed | FIXED (the name has its own row, as in Classic); `e2e/style/smoke.spec.ts` |
 | I-68 | Browser specs: (a) `citizen-apply` expected a legal deadline before Form-1 is complete (rule of I-50) and `driving-exam` could pick an exam day after the permit ends (rule of I-11); (b) `poth-process` pressed the approve key before the task had loaded and then waited 10 minutes; (c) a stuck click was reported only as a time-out of the whole test | FIXED (new rule expected; a day inside the permit; waits for the task's buttons; 60 s limit per action) |
+| I-69 | Phone, Path look: the account button in the top bar was squeezed to 5 px at 360 px | FIXED (`PothOfficerLayout.tsx`, `UserMenu.tsx`); `wizard-phone.spec.ts` |
+| I-70 | An application withdrawn before it got a number was an empty link in the lists | FIXED ("No number yet" in all lists and profiles); `ApplicationsPage.test.tsx` |
+| I-71 | Browser tests failed or hung now and then without a fault in the system: the browser shared the computer's network, and a container that starts or stops anywhere makes Chrome drop its requests (seen 2026-12-25 16:15:33, `ERR_NETWORK_CHANGED`) | Changed: the browser has its own network (`infra/e2e/forward.mjs`). Tried: 19 tests passed while containers were started and stopped on purpose; earlier hangs probably had the same cause, not proven |
+| I-72 | Five browser specs were out of date or too impatient: the first menu wait (5 s), the decision date of I-50, a notice title in the other language, the whole-test limit of the appearance editor | FIXED; 12 tests of the changed specs passed |
+
+### The two full browser runs
+
+| Run | Result |
+| --- | --- |
+| 2026-12-25 14:49 | 113 passed, 7 failed, 1 skipped: I-72, and one page load that hung (I-71) |
+| 2026-12-25 15:36 | 119 passed, 1 failed (I-71), 1 skipped; it does not count |
+| 2026-12-25 16:26 | **120 passed**, 1 skipped, on the tests' own network |
+| 2026-12-25 17:23 | 119 passed, 1 failed, 1 skipped: the sideways-scroll test reached its own 15-minute limit (8.6 minutes in the run before) while another project's tests used much of the computer. It is now four tests, one per width, with the same checks |
+| 2026-12-25 18:51 | **123 passed**, 1 skipped |
+| 2026-12-25 19:39 | **123 passed**, 1 skipped: green twice in a row |
 
 Walked in Chrome: sign-up → profile → form purchase → manufacturer adds, submits, DSCC verifies and approves a chassis → sale code → wrong code refused neutrally, right code accepted → zone, garage, driver, documents → submitted (APP-2026-001086).
 

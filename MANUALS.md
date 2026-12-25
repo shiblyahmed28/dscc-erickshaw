@@ -369,8 +369,8 @@ Scanning a plate's or card's QR opens a link that asks you to sign in. Staff are
 
 | Area | What is missing |
 | --- | --- |
-| Real integrations | payment providers, push provider, real NID service (mocks today); the SMS gateway is built and its live checks are open |
-| Later phases | local AI assistant for officers (X15), the rest of the mobile app, optional GPS |
+| Real integrations | payment providers, push provider, real NID service (mocks today); the SMS gateway (CloudXino) is built and was checked live by the human on 25 Dec 2026 |
+| Later phases | local AI assistant for officers (X15), the rest of the mobile app (in progress), optional GPS |
 
 Open defects and questions: `TODO.md`. Sections elsewhere in this manual that still describe older plans (field app, complaints) were replaced by Revision W (`docs/REVISION_W.md`).
 
@@ -569,7 +569,7 @@ token and do not depend on a key).
 | The public homepage | `homepage/` (the content in `homepage/content/*.json`) |
 | The officer portal | `frontend/` — `src/apps/officer/` |
 | The citizen portal | `frontend/` — `src/apps/citizen/` |
-| The mobile app | `mobileapp/` — partly built and **left out of this delivery** (the human, 2026-12-24) |
+| The mobile app | `mobileapp/` — partly built (7 of 17 parts), in progress again since 2026-12-25; its state: `mobileapp/STATUS.md` |
 | The nginx configuration | `infra/nginx/` (`prefix-proxy.conf` for the `/erickshaw/` simulation) |
 | The deployment | `DEPLOY.md`, `docker-compose.prod.yml`, `.env.prod.example` |
 | The prefix spectrum | `docs/DEPLOY_SPECTRUMBD.md` |

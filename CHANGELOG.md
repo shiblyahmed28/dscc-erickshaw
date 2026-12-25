@@ -13,10 +13,21 @@ Entry template:
 ### Known gaps
 ```
 
+## [X11 browser tests and documents] 2026-12-25
+- **Changed:** the browser tests have a network of their own; `infra/e2e/forward.mjs` passes the localhost ports on to the services. Before, any container that started or stopped on the computer made Chrome drop its requests (`ERR_NETWORK_CHANGED`) and a test failed. Tried with 19 tests while containers were started and stopped on purpose: all passed.
+- **Changed:** time limits of the browser tests: 15 s for something to show (was 5 s), 90 s for a test (was 30 s). What is checked is the same.
+- **Changed (tests):** the sideways-scroll check is one test per screen width instead of one long test; same pages, same checks.
+- **Fixed (tests):** specs that still expected an older rule or text (`applications`, `homepage-editor`), first menu waits, `appearance-editor` puts the colours back also after a failure, the set-password page is opened again when its form does not appear.
+- **Mobile app:** M2.1 closed; the app side of M2.2 is built (`mobileapp/CHANGELOG.md`).
+- **Docs:** README, ABOUT, MANUALS, TESTING, PROJECT_STRUCTURE, SMS and test reports, the shared memory and the trackers brought up to date.
+- **Checks:** the full browser suite green twice in a row (123 passed, 1 skipped each); frontend 1206, build, lint; backend 5304 reused from `4244064` (no backend change). **Gap:** the backend suite on one worker is skipped (the human).
+
 ## [Area list and first-day test] 2026-12-25
 - **Added:** DSCC's list of areas (mahallas) as seed data: 775 areas in all 75 wards, from its document of February 2021 (`docs/geo/README.md`). `seed_areas` runs in `seed_all`, loads a list once and never changes what an administrator edited. Before this a fresh installation had none.
 - **Changed:** the area field of an address opens the whole list when nothing is typed (it showed 20) and the 100 best matches while typing; "Other" stays at the foot of the list; the arrow keys keep the row in view.
 - **Added:** `make qa-fresh`: browser tests of the first day of a new installation (`fresh-setup.spec.ts`), on the empty `dscc-qa` stack only.
+- **Fixed:** on a phone the account button in the top bar of the Path look was squeezed to a sliver (5 px wide at 360 px). A browser test (`wizard-phone.spec.ts`) checks it, and that the chat button covers none of the wizard's buttons.
+- **Fixed:** an application without a number (a draft withdrawn before the form was bought) was an empty link in the lists and an empty title on its page; it reads "No number yet". Found by the accessibility spec.
 - **Tested:** the demo data after an interrupted run: the second run completes it, the third adds nothing.
 - **Gaps:** the document is from 2021, so places renamed since keep the old name; the English spellings are ours. Seeding the demo data after `--reset` is not tested.
 - **Manual test (the human):** open any address form and scroll or search the area list.
@@ -32,7 +43,7 @@ The open items of `TODO.md` §3 (the human: "fix all open due tasks first"), eac
 - **Migration:** `notify.0010` moves rules for `ROLE:verification_officer` (a retired role) to `ROLE:officer`; the reverse changes nothing.
 - **Closed, not faults:** a chassis claim token is tied to the person and to the sale, so a new sale ends it; a garage link closed on its first day keeps its end time (`ended_at`); the mobile default port is the citizen port of `.env.example`; `smoke-p0.1.sh` was fixed as I-18.
 - **Changed test:** `x81FixedReports.test.tsx` expects Bangla digits in the report list (the rule above).
-- **Checks (2026-12-25), stage by stage:** backend 5300 passed, 31 skipped, 93.97 %; frontend 1204; build; lint; migration forward and back. The report: 7 queries and about 1 s for 1,059 rows (3 s before). **Not checked in a browser yet:** the wizard buttons beside the chat button on a phone.
+- **Checks (2026-12-25), stage by stage:** backend 5300 passed, 31 skipped, 93.97 %; frontend 1204; build; lint; migration forward and back. The report: 7 queries and about 1 s for 1,059 rows (3 s before).
 - **Manual tests (the human):** end a committee seat; open a review task whose NID is verified; open "My profile" as a zone officer.
 
 ## [SMS provider: CloudXino] 2026-12-25

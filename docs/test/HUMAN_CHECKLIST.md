@@ -18,7 +18,7 @@ What a person must do or decide. A browser run by Claude on the QA stack covered
 
 - [ ] **Real NID access.** Contract, keys and the production adapter (`NID_VERIFY_PROVIDER`, `NID_ALLOW_MOCK` off).
 - [ ] **Real payment gateway.** Merchant account, callback URL, `PAYMENT_MODE` not `mock`, `PAYMENT_ALLOW_MOCK` off; one live payment and one refund by a person.
-- [ ] **Real SMS.** X10.7 live checks (one real message to a number you own), **rotate the SMS key** that was shared during development, and keep it out of the repository.
+- [~] **Real SMS.** Live check with CloudXino on the laptop done (the human, 2026-12-25). Left: the same on the VM, and **rotate the SMS key** that was shared during development, and keep it out of the repository.
 - [ ] **Production settings check.** Run `ENV=production python manage.py check --deploy` on the VM (G-014); it must print no `dscc.P0xx` error.
 - [ ] **Backups on the VM.** Run `scripts/vm/backup.sh` and `restore.sh` once on a copy and compare row counts (the drill so far ran on the QA stack with its own script).
 - [ ] **HTTPS.** Certificates, hostnames, HSTS; then the signed-in WebKit smoke (G-011) on the HTTPS stack.

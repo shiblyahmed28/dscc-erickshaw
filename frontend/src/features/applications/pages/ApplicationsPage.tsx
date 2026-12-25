@@ -327,7 +327,7 @@ export default function ApplicationsPage() {
       header: t('list.columns.no'),
       cell: ({ row }) => (
         <Link to={`/applications/${row.original.id}`} className="font-semibold">
-          {row.original.application_no}
+          {row.original.application_no || t('list.noNumber')}
         </Link>
       ),
     }),

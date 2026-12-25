@@ -249,7 +249,7 @@ No override file. Host ports bind to `${BIND_HOST:-127.0.0.1}`; Postgres is alwa
 | seed-admins | dscc/backend:dev (one-shot) | – | app, backend | db, keycloak-config |
 | worker / beat | dscc/backend:dev (Celery) | – | app, backend | db, redis |
 | frontend | dscc/frontend:dev (Vite :5173) | – | app, frontend | – |
-| e2e | mcr.microsoft.com/playwright:v1.65.1-noble, host network | – | e2e | nginx |
+| e2e | mcr.microsoft.com/playwright:v1.65.1-noble, stack network with forwarded localhost ports | – | e2e | nginx |
 
 **Production (`docker-compose.prod.yml`):** db, keycloak-db, redis, minio, minio-init, keycloak (`start --import-realm`, `KC_HTTP_RELATIVE_PATH=/auth`), keycloak-config, one-shot `migrate` → `seed` (`seed_all`) → `bootstrap-admin` / `seed-admins`, backend, worker, beat, mailpit (profile `mailtest`), `web` (dscc/web, built SPA + Nginx). Only `web` publishes ports: 80, 443, 8090, 8453. No nidmock in production. Production refuses `PAYMENT_MODE=mock` unless `PAYMENT_ALLOW_MOCK`.
 

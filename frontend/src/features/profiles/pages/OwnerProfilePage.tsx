@@ -191,7 +191,7 @@ function Profile({ s }: { s: OwnerSummary }) {
             {s.applications.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2">
                 <Link to={a.link} className="font-semibold">
-                  {a.application_no}
+                  {a.application_no || ta('list.noNumber')}
                 </Link>
                 <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
                 <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>

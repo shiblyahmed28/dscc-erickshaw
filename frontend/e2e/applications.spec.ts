@@ -183,7 +183,8 @@ test('counter application: owner, vehicle, zone & garage, two drivers, documents
     await submit.click()
     await expect(page).toHaveURL(/\/officer\/applications\/[0-9a-f-]{36}\/submitted$/)
     await expect(page.getByTestId('application-no')).toContainText('APP-')
-    await expect(page.getByText(/সিদ্ধান্তের সময়সীমা/)).toBeVisible()
+    // X11: no date yet, the clock of Rule 4(3) starts with the registration fee
+    await expect(page.getByText(/নিবন্ধন ফি পরিশোধের দিন থেকে সিদ্ধান্তের সময় গোনা হবে/)).toBeVisible()
 
     // 9) the application exists, waiting for the fitness fee (W5.1), with its records created at submit
     const app = (await apiJson(page, 'GET', `/workflow/applications/${draftId}/`)).data as {

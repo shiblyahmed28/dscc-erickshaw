@@ -23,7 +23,7 @@ export function ApplicationCard({ a }: { a: CitizenApplicationRow }) {
     <li className="grid gap-1 rounded-xl border border-line bg-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link to={target} className="min-h-11 content-center font-semibold">
-          {a.application_no}
+          {a.application_no || ta('list.noNumber')}
         </Link>
         <StateChip state={a.state} submittedAt={a.submitted_at} />
       </div>

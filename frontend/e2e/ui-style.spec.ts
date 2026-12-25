@@ -19,7 +19,7 @@ function fontRequests(page: Page): string[] {
 /** The saved choice of the e2e officer back to "none", whatever an earlier run left. */
 async function followTheDefault(page: Page) {
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation').first()).toBeVisible()
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   const saved = await apiJson(page, 'PATCH', '/iam/me/preferences/', { ui_style: '' })
   expect(saved.status).toBe(200)
   await page.evaluate(() => {

@@ -10,7 +10,8 @@ dscc-erickshaw/
 ├── AGENTS.md                       # rules for all AI agents (source of truth)
 ├── CLAUDE.md                       # Claude Code specifics; imports AGENTS.md
 ├── DATABASE.md                     # schema contract
-├── TODO.md                         # build tracker
+├── TODO.md · STATUS.md             # what is left · where the project stands
+├── CONTEXT_CLAUDE.md               # shared memory of the sessions, handoff log
 ├── CHANGELOG.md
 ├── .env.example                    # every env var with safe placeholder            [P0.1]
 ├── .editorconfig  .gitignore  .gitattributes  .pre-commit-config.yaml            [P0.1]
@@ -25,6 +26,7 @@ dscc-erickshaw/
 ├── docs/
 │   ├── WORKPLAN.md  PROJECT_STRUCTURE.md  ARCHITECTURE.md  BUSINESS_RULES.md
 │   ├── RBAC.md  API.md  UI_GUIDE.md  SECURITY.md  TESTING.md  DECISIONS.md  GLOSSARY.md
+│   ├── geo/                        # wards, zones and DSCC's area list, with their sources
 │   ├── legal/                      # Gazette PDFs (S.R.O. 384, 392) + English translation
 │   ├── ai/                         # assistant docs (TOOLS, LEXICON, RUNTIME, EVALUATION) + eval/ (200 bn/en questions) [P8]
 │   ├── design/                     # approved mockups (dashboard HTML), ERD exports
@@ -33,6 +35,7 @@ dscc-erickshaw/
 │   └── uat/                        # UAT scripts, training material (bn)            [P7.4]
 │
 ├── infra/
+│   ├── e2e/forward.mjs             # the browser tests' network: localhost ports passed on to the services [X11]
 │   ├── nginx/
 │   │   ├── nginx.prod.conf.template # production entry point: built apps, /api, /auth (Keycloak), /<bucket>/ (files)
 │   │   ├── nginx.conf              # routes /officer /citizen /field /verify /api /auth (P0.1: /healthz + placeholder only)

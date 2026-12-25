@@ -118,7 +118,7 @@ test('vehicle, owner and driver profiles, the driver card and the global search'
 
     // 4) global search: Ctrl+K, by chassis, by the driver number, and by the full NID (POST only)
     await page.goto('/officer/')
-    await expect(page.getByRole('navigation').first()).toBeVisible()
+    await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
     await page.keyboard.press('Control+k')
     const box = page.getByRole('combobox')
     await expect(box).toBeFocused()

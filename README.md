@@ -2,7 +2,7 @@
 
 Digital registration, revenue and zone-wise monitoring of battery-operated rickshaws (e-rickshaws) for **Dhaka South City Corporation (DSCC)**, built on the *Three-Wheeled Low-Speed Battery-Operated Rickshaw (E-Rickshaw) Operation Rules, 2026* (S.R.O. 384-Law/2026, amended by S.R.O. 392-Law/2026).
 
-> Status (6 Dec 2026): **demo build, not for production**. **Revision X** (`docs/REVISION_X.md`) is 34 of its 36 sub-phases built: **X0–X8.2** are done, and the last two — **X9.1** (the end-to-end check of every module) and **X9.2** (the starter data, the manuals and the final documents) — are still owed, together with the X8 phase audit and the independent X8.2 review. **H1**, the **public homepage**, is built: a static, government-portal site in Bangla and English, served at `/` on the citizen port and under `/erickshaw/` in production. All work is on the **`puku`** branch. Details: [`ABOUT.md`](ABOUT.md), [`STATUS.md`](STATUS.md), [`TODO.md`](TODO.md), [`CHANGELOG.md`](CHANGELOG.md).
+> Status (25 Dec 2026): **demo build, not for production**. **Revision X is complete (38 of 38 sub-phases), and so are X10 (hardening, demo data, deployment), X12 (three looks), X13 (secure plates, tested with the simulator only), X14, X16, X17 and X18 (the system test).** The final review (X11) is done: every stage of the gate has passed and the full browser suite passed twice in a row on 25 December. Text messages go through CloudXino. The mobile app is 7 of 17 parts built and being worked on. Left out for now: X15 (local AI) and the ride app. What is left before real use: [`TODO.md`](TODO.md) and [`docs/test/HUMAN_CHECKLIST.md`](docs/test/HUMAN_CHECKLIST.md).
 >
 > **Known open issue (6 Dec 2026):** the full backend suite passes in pieces and **fails when the apps run together** — 28 failures in `apps/person`, `apps/iam` and `apps/workflow`, every one of which passes in isolation. The cause is shared state leaking between the apps, and it is X9.1's first task to fix. The e2e suite is also thin (19 of its 30 spec files hold a single test). `make ci` and `make e2e` have never been run green by a human and remain the gate.
 
@@ -89,7 +89,7 @@ Keycloak admin console: http://localhost:8081 (bootstrap admin from `.env`). Aft
 
 **Gmail instead of Mailpit:** set `EMAIL_MODE=gmail` plus the app password in `.env`, then run `make kc-config` (Keycloak) and restart the backend (Django); `make mail-test TO=you@example.com` checks Django's side. Switch back with `EMAIL_MODE=mailpit` and `make kc-config`. `make e2e` and `make smoke` expect Keycloak on **Mailpit**.
 
-`make e2e` runs Playwright in Docker with **host networking** (the browser must reach Keycloak at `http://localhost:8081`, the token issuer): Linux dev machines only.
+`make e2e` runs Playwright in Docker on the stack's own network. The browser must reach Keycloak at `http://localhost:8081` (the token issuer), so `infra/e2e/forward.mjs` passes the localhost ports on to the services.
 
 ### Frontend (React shell, P0.3)
 

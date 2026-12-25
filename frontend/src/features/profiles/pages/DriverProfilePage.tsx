@@ -201,7 +201,7 @@ function Profile({ s }: { s: DriverSummary }) {
                   <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
                     <Can perm={['page.applications', 'page.approvals']} fallback={a.application_no}>
                       <Link to={`/licence-applications/${a.id}`} className="font-semibold">
-                        {a.application_no}
+                        {a.application_no || ta('list.noNumber')}
                       </Link>
                     </Can>
                     <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
@@ -251,7 +251,7 @@ function Profile({ s }: { s: DriverSummary }) {
             {otherApplications.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2">
                 <Link to={a.link} className="font-semibold">
-                  {a.application_no}
+                  {a.application_no || ta('list.noNumber')}
                 </Link>
                 <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
                 <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>

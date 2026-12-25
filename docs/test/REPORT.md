@@ -110,7 +110,7 @@ From T8: migration from zero 2 min 38 s; backup and restore drill on QA with ide
 | Every workflow has API, E2E and by-hand ✅ | **no**: by hand is done in full for few workflows |
 | Permission matrix without mismatch | yes (GET routes) |
 | `check_integrity` clean | yes |
-| `make ci` and `make e2e` green | `make ci` yes, as one command (2026-12-23, after B-061); `make e2e` 111 passed and 2 failed, the two fixed and rerun alone (no full run since) |
+| `make ci` and `make e2e` green | `make ci` yes, as one command (2026-12-23, after B-061); the full browser suite 115 passed, 1 skipped, 0 failed on 2026-12-24 (`dae8271`); the last two runs in a row belong to X11 |
 | Coverage not lower than at the start | yes |
 
 ## 10. Before production

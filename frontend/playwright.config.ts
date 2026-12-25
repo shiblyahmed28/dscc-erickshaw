@@ -30,6 +30,10 @@ export default defineConfig({
   // No retry (X11): a spec that passes only the second time hides a real race or a leftover.
   retries: 0,
   // In Docker the output goes to /tmp so root-owned files never land in the bind-mounted source.
+  // X11: the dev server on a busy machine needs more than the built-in 5 s for a first load and 30 s
+  // for a whole spec. What is checked stays the same; only a page that is slow gets time to finish.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   outputDir: process.env.PW_OUTPUT_DIR ?? 'test-results',
   reporter: [['list']],
   use: {

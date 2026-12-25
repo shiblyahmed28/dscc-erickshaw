@@ -1,5 +1,7 @@
 # Order of the remaining work (12 December, after X12.6)
 
+> **History since 2026-12-25.** Track A is done except X11 (at its end), X15 and RD1 (left out). The human put the mobile app (Track M) back on the list: M2.1 is closed, M2.2 in progress. The live position is in `STATUS.md`, `TODO.md` and `mobileapp/STATUS.md`.
+
 ★ means: after the sub-phase, `/clear`, then an independent check in a new session.
 
 ## Track A — web system (`master`)

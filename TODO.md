@@ -5,7 +5,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
 **Current sub-phase:** **X11** final review, in progress: what is left, in order, is in `STATUS.md` "In progress".
 
-**Left out by the human (2026-12-24):** live SMS checks (X10.7), X15 (local AI assistant), the rest of the mobile app, RD1 and RD2 (ride server pages and ride app).
+**Left out by the human (2026-12-24):** X15 (local AI assistant), RD1 and RD2 (ride server pages and ride app).
 
 ## 1. Next
 
@@ -15,15 +15,27 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
   - [x] Walk of all workflows in Chrome; 15 (the three looks) by browser specs and screenshots
   - [x] Browser specs: services after registration, renewal, SMS log
   - [x] Tests for the three new settings; F6 deployment leftovers; documents
-  - [ ] Full browser suite green twice in a row; tag `final-reviewed`
+  - [x] Two more fixes: the phone top bar, applications without a number (I-69, I-70); five browser specs corrected (I-72)
+  - [x] The browser tests' own network (I-71): 19 tests passed while containers were started and stopped on purpose
+  - [x] Clean-up of the dev database
+  - [x] Full browser suite green twice in a row (123 passed each); tag `final-reviewed`
 - [x] Live SMS check with CloudXino (ADR-X121): done by the human, confirmed 2026-12-25.
-- [ ] Backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h): order-independence is not proven; parallel runs pass.
+- [ ] **Mobile app** (the human put it back on the list, 2026-12-25; started the same day beside the X11 browser runs). 7 of 17 sub-phases are built. The details are in [`mobileapp/TODO.md`](mobileapp/TODO.md); build with `/m-subphase <ID>`, check with `/m-check <ID>`, audit a phase with `/m-audit M<n>`.
+  - [x] M2.1 officer files a case (closed 2026-12-25; its phone check is the human's)
+  - [~] M2.2 officer: home, search, my cases, tasks: the app side is built, the server part is left; then the M2 audit
+  - [ ] M3.1–M3.3 citizen: sign-up and home, applications, payments and fines
+  - [ ] M4.1–M4.3 citizen: registration, driving and garage applications, vehicles and services
+  - [ ] M5.1 release build and phone test
+  - [ ] M6.1 sync test with the live server
+  - [ ] M7.1 secure tags by NFC (needs the X13 hardware)
+  - [ ] 📱 checks on a real phone (the human)
+- Skipped by the human (2026-12-25): the backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h). So order-independence is not proven; the parallel runs pass.
 
 ## 2. Needs the human
 
 - [x] **Rule:** linking a garage of another zone on the vehicle page stays as it is (the human, 2026-12-24).
 - [ ] Deploy `master` to the VM (`DEPLOY.md`); then on the server: `make migrate`, `seed_roles --add-missing`, `seed_templates`, `seed_settings`, `manage.py remake_pdfs`; run the X12–X17 manual tests there.
-- [~] Push `master` and the tags: pushed up to X11 part 2; the tag `final-reviewed` follows at the end of X11.
+- [x] Push `master` and the tags: pushed with the tag `final-reviewed`.
 - [ ] By hand: scan a QR with a phone, the home page's read-aloud button, a printout on paper (also `docs/test/HUMAN_CHECKLIST.md`).
 - [ ] **Before go-live:** switch off the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`, ON in the dev database, ADR-X93; the production settings ignore it).
 - [x] Area (mahalla) list: DSCC's list of February 2021 is seed data now (775 areas, `seed_areas`).
@@ -38,7 +50,7 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 **Tests**
 - [x] Browser specs (2026-12-24): every stage fee from the application screen (`counter-payments`); manufacturer → approval → sale code → citizen's chassis check (`manufacturer`); the counter set-password link and sign-in by the 01… number (`counter-account`); a QR scanned while signed out (`qr-sign-in`). A second account for the same NID being refused was already covered (`citizen-apply`).
 - [x] Browser spec for setup from a fresh seed: `frontend/e2e/fresh-setup.spec.ts`, run with `make qa-fresh` on the empty `dscc-qa` stack only (2 passed, 2026-12-25).
-- [ ] Watch: `rbac-custom-role` was slow once; one unexplained `manufacturer.spec` hang (G-016).
+- [ ] Watch: `rbac-custom-role` was slow once; one unexplained `manufacturer.spec` hang (G-016), perhaps the network fault I-71.
 - [ ] Independent ★ reviews of X16 and X17: right after the tag `final-reviewed`, with the `phase-reviewer` agent (the human, 2026-12-25).
 
 **Behaviour**
@@ -80,6 +92,6 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [x] X8.1 · [x] X8.2 · [x] H1
 - [x] XR-0 · [x] XR-1 · [x] XR-2 · [x] XR-3 · [x] XR-4 · [x] XR-5 · [x] XR-6
 - [x] X9.1 · [x] X9.3 · [x] X9.4 · [x] X9.2
-- [x] X10.1 · [x] X10.2 · [x] X10.3 · [x] X10.4 · [x] X10.5 · [x] X10.6 · [~] X10.7 (live checks left out) · [x] X10.8
+- [x] X10.1 · [x] X10.2 · [x] X10.3 · [x] X10.4 · [x] X10.5 · [x] X10.6 · [x] X10.7 (live check by the human, 2026-12-25) · [x] X10.8
 - [x] X12.1–X12.7 · [x] X13.1–X13.5 · [x] X14 · [x] X16 · [x] X17 · [x] X18
-- Left out: X15.1–X15.3, RD1.1–RD1.5, RD2, mobile M2.1–M6.1 (its own list: `mobileapp/TODO.md`)
+- Left out: X15.1–X15.3, RD1.1–RD1.5, RD2

@@ -80,7 +80,7 @@ export default function ApplicationDetailPage() {
 
   return (
     <div className="grid gap-4">
-      <PageHeader title={a.application_no} subtitle={ta(`type.${a.type}`)} />
+      <PageHeader title={a.application_no || ta('list.noNumber')} subtitle={ta(`type.${a.type}`)} />
       <section
         aria-label={t('detail.status')}
         className="grid gap-2 rounded-xl border border-line bg-surface p-4"

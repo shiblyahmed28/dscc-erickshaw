@@ -41,14 +41,17 @@ function SignedIn({
     // the poth bar: the initial in a yellow circle (opens the profile), the style and the sign-out
     const initial = Array.from(name.trim())[0] ?? ''
     return (
-      <div className="flex items-center gap-1 text-[13.5px]" aria-label={t('userMenu.label')}>
+      <div
+        className="flex shrink-0 items-center gap-1 text-[13.5px] max-[420px]:gap-0"
+        aria-label={t('userMenu.label')}
+      >
         <Link
           to={profileHref ?? '/profile'}
           data-testid={avatarTestId ?? 'user-name'}
           data-slot="avatar"
           aria-label={name}
           title={name}
-          className="grid size-9 place-items-center rounded-full bg-signal font-bold text-signal-ink no-underline"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-signal font-bold text-signal-ink no-underline"
         >
           {initial}
         </Link>

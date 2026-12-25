@@ -83,8 +83,10 @@ Targeted: `docker compose exec backend python -m pytest <paths> -q -p no:cachepr
 ### Known traps
 - Production (`docker-compose.prod.yml`) passes settings one by one: a new setting the backend reads must be added there (`scripts/check_prod_env.py` fails `make ci` otherwise). On a server set `COMPOSE_PROJECT_NAME`: the file's default is `dscc-prod`. The VM cannot reach its own public address (test with `curl --resolve`).
 - One pytest session at a time. Tell review and audit subagents not to run tests.
-- **The backend suite is order-dependent (found 2026-12-06).** The whole suite gave `28 failed, 3353 passed, 11 errors`; every failing file **passes in isolation**. The failures are in `apps/person` (16), `apps/iam` (12) and `apps/workflow` (1) — shared state leaking between the apps. **Do not trust a red result until the leak is found** (bisect with `-p no:randomly`), and **never edit a source file while a suite runs**: `apps/reports` was edited mid-run on 2026-12-06 and its result had to be thrown away. This is X9.1's first task.
-- **The e2e suite is thin**: 30 spec files, but 19 hold a single test. The deep chains (the manufacturer's committee stage, the driving exam's fail/retake/pass, a case filed by QR, the licensing engine's committees) have **no** coverage. The homepage (H1) is the exception — 11 specs.
+- The backend suite was order-dependent on 2026-12-06 (28 failures, each passing alone). Since then the parallel runs are green (5304 passed, 2026-12-25). A run on one worker was skipped by the human, so order-independence is not proven. **Never edit a source file while a suite runs.**
+- **Browser tests (X11):** 60 spec files, about 121 tests in a full run, one at a time, no retry. They have their own network (`infra/e2e/forward.mjs`); before that, any container starting or stopping on the computer could break a test (`ERR_NETWORK_CHANGED`). They expect the classic look: `make e2e-style STYLE=classic FULL=1 [SPECS=…]`.
+- **SMS:** CloudXino (ADR-X121). `.env` holds the real key, so automated runs start with `SMS_PROVIDER=mock` in the environment; `make e2e` refuses otherwise.
+- **Areas:** DSCC's list of 2021 is seed data (`seed_areas`, `docs/geo/README.md`); it loads once and never overrides an administrator's edit.
 - Which checks to run: `AGENTS.md` §10a (documents only → `make hygiene` + link check; reuse green results; `make ci` once; e2e only when the app or test setup changed).
 - Do not commit while tests run: temporary `backend/.coverage.*` files were once committed (now ignored).
 - `make e2e` is one spec at a time and writes to the dev database; it needs `COUNTERSIGN_SAME_OFFICER_ALLOWED` on locally (never on a server). Sign-up routes allow 60 an hour per address (`OTP_MAX_PER_IP_PER_HOUR` does not raise this), so space full runs out.
@@ -119,6 +121,13 @@ Entry template (written by `/handoff`):
 ```
 
 <!-- newest entry goes directly below this line -->
+
+### 2026-12-25 — account unknown — X11 done; mobile M2.2 begun
+- **State:** X11 is committed, pushed and tagged `final-reviewed`. **Uncommitted on purpose:** everything under `mobileapp/` (the app side of M2.2; its server part is not in yet).
+- **Checks:** full browser suite green twice in a row (123 passed, 1 skipped); frontend 1206, build, lint; backend 5304 (code of `4244064`, unchanged since); `make mobile-check` 126.
+- **Next:** the independent review of X16 and X17 (closes I-09); the server part of M2.2 (`mobileapp/docs/drafts/M2.2/README.md`); then the rest of the mobile app.
+- **The human decided:** the one-worker backend run is skipped; the mobile app is back on the list.
+- **Watch out:** no edits under `frontend/` or `backend/` during a browser run; heavy work of another project on this computer can push the long tests over their time limits.
 
 ### 2026-12-25 — account unknown — X11 part 2 (I-65…I-68, browser specs, deployment, documents)
 - **State:** committed and pushed; every gate stage green (backend 5280, frontend 1201).

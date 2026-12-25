@@ -23,7 +23,8 @@ test('add a notice, publish it, see it on the public page, then remove it', asyn
   await form.getByLabel('বাংলা').first().fill(TITLE_BN)
   await form.getByLabel('English').first().fill(TITLE_EN)
   await form.getByRole('button', { name: 'নোটিশ যোগ করুন' }).click()
-  await expect(page.getByText(TITLE_EN).first()).toBeVisible()
+  // the list shows the title in the language of the page (X11)
+  await expect(page.getByText(TITLE_BN).first()).toBeVisible()
 
   // an unpublished change is flagged, and the public page does not show it yet
   await expect(page.getByText('খসড়ায় এমন পরিবর্তন আছে')).toBeVisible()
@@ -46,7 +47,7 @@ test('add a notice, publish it, see it on the public page, then remove it', asyn
   await expect(pub.locator('main')).toContainText(TITLE_EN)
 
   // remove it again and publish, so the dev site is as it was
-  const row = page.locator('li', { hasText: TITLE_EN }).first()
+  const row = page.locator('li', { hasText: TITLE_BN }).first()
   await row.getByRole('button', { name: 'সরান' }).click()
   await page.getByRole('button', { name: 'প্রকাশ করুন' }).click()
   await expect(page.getByText('খসড়া ও চালু সংস্করণ একই।')).toBeVisible()

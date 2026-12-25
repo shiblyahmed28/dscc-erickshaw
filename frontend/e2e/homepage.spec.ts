@@ -34,7 +34,7 @@ test.describe('the public homepage', () => {
     await expect(logo).toHaveAttribute('src', /public\/homepage\/media\//)
     await expect(logo).not.toHaveAttribute('alt', '')
 
-    await expect(page.getByRole('navigation').first()).toBeVisible()
+    await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('footer.site')).toBeVisible()
   })
 

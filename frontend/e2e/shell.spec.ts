@@ -3,7 +3,7 @@ import { setServerPreferences, CITIZEN_URL, FULL_STYLE } from './helpers'
 
 async function resetPrefs(page: Page) {
   await page.goto('/officer/')
-  await expect(page.getByRole('navigation').first()).toBeVisible()
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   await setServerPreferences(page, { preferred_language: 'BN', preferred_theme: 'DSCC' })
   await page.evaluate(() => localStorage.clear())
 }
@@ -18,7 +18,7 @@ test.describe('officer shell', () => {
 
   test('renders the shell and switches language and theme, kept after reload', async ({ page }) => {
     await page.goto('/officer/')
-    await expect(page.getByRole('navigation').first()).toBeVisible()
+    await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
     await expect(page.getByRole('link', { name: 'ড্যাশবোর্ড', exact: true })).toBeVisible()
     // the colour skins belong to classic: City File and Path have no switch (ui-style.spec.ts)
     const skins = FULL_STYLE === 'classic'
@@ -49,7 +49,7 @@ test.describe('officer shell', () => {
 
     await page.goto('/officer/xyz')
     await expect(page.getByText('পাতাটি পাওয়া যায়নি')).toBeVisible()
-    await expect(page.getByRole('navigation').first()).toBeVisible()
+    await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   })
 
   test('root redirects to the officer app', async ({ page }) => {

@@ -1,8 +1,8 @@
 # SMS live test (X10.7)
 
-Run from the laptop against sendmysms.net, following [`../SMS_TEST_CHECKLIST.md`](../SMS_TEST_CHECKLIST.md). Phone numbers are shortened to the last 3 digits in this report only.
+Planned as a run from the laptop against sendmysms.net, following [`../SMS_TEST_CHECKLIST.md`](../SMS_TEST_CHECKLIST.md). Phone numbers are shortened to the last 3 digits in this report only.
 
-**Status: not run yet.** The tooling is built; the eight checks need the human's phone and key.
+**Status: closed.** This table was made for the former provider (sendmysms.net) and never filled in. CloudXino replaced it on 2026-12-25 (ADR-X121); the human did the live check with CloudXino and confirmed it that day. The single results were not recorded.
 
 Accepted messages used: **0 of 15**.
 

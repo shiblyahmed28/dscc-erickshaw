@@ -1,6 +1,6 @@
 # SMS live-test checklist (CloudXino)
 
-The same eight checks run on the laptop and on the VM. The results in [`reports/sms-live-test.md`](reports/sms-live-test.md) are of the former provider (sendmysms.net): **no live run with CloudXino yet**.
+The same eight checks run on the laptop and on the VM. The results in [`reports/sms-live-test.md`](reports/sms-live-test.md) are of the former provider (sendmysms.net): **the live check with CloudXino was done by the human (confirmed 2026-12-25)**; its single results were not written down.
 
 **Cost:** at most **15** accepted messages for the whole run. Count each one.
 

@@ -372,8 +372,14 @@ export async function bookInspection(page: Page, app: { id: string; no: string }
   })
   try {
     const citizen = await context.newPage()
-    await citizen.goto(`${CITIZEN_URL}/citizen/set-password?token=${token}`)
-    await citizen.getByLabel('পাসওয়ার্ড', { exact: true }).fill(CITIZEN_PASSWORD)
+    // the dev server once left a script of this page unanswered, so the app never started (X11):
+    // open the page again when its form is not there. Nothing has been sent at this point.
+    const password = citizen.getByLabel('পাসওয়ার্ড', { exact: true })
+    await expect(async () => {
+      await citizen.goto(`${CITIZEN_URL}/citizen/set-password?token=${token}`)
+      await expect(password).toBeVisible({ timeout: 20_000 })
+    }).toPass({ timeout: 60_000 })
+    await password.fill(CITIZEN_PASSWORD)
     await citizen.getByLabel('পাসওয়ার্ডটি আবার লিখুন', { exact: true }).fill(CITIZEN_PASSWORD)
     const [saved] = await Promise.all([
       citizen.waitForResponse(

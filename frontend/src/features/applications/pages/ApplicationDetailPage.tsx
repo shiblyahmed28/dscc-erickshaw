@@ -203,7 +203,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
     return (
       <div className="grid gap-4">
         <FileHead
-          fileNo={app.application_no}
+          fileNo={app.application_no || t('list.noNumber')}
           line={t(`type.${app.type}`)}
           stamp={stepOf(progress.data?.steps)}
           meta={[
@@ -278,7 +278,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
   return (
     <div className="grid max-w-5xl gap-4">
       <PageHeader
-        title={app.application_no}
+        title={app.application_no || t('list.noNumber')}
         subtitle={t(`type.${app.type}`)}
         actions={
           <>

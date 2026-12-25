@@ -32,14 +32,14 @@ const ROW = {
   updated_at: '',
 }
 
-function setup(perms: string[]) {
+function setup(perms: string[], rows: unknown[] = [ROW]) {
   mocks.me = {
     data: { permissions: perms, scopes: {}, all_scope_codes: perms, is_super_admin: false },
     isError: false,
   }
   mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
     if (url.startsWith('/workflow/applications/'))
-      return Promise.resolve({ count: 1, next: null, previous: null, results: [ROW] })
+      return Promise.resolve({ count: 1, next: null, previous: null, results: rows })
     if (url.startsWith('/workflow/drafts/?mine'))
       return Promise.resolve([makeDraft(['owner'], { form_data: FULL_FORM })])
     if (url === '/workflow/drafts/' && init?.method === 'POST') return Promise.resolve(makeDraft())
@@ -76,6 +76,12 @@ describe('ApplicationsPage', () => {
     expect(within(table).getByText('১২ জানুয়ারি ২০২৭')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'নতুন কাউন্টার আবেদন' })).toBeNull() // no create_counter
     expect(screen.queryByRole('tab', { name: 'আমার খসড়া' })).toBeNull()
+  })
+
+  it('names the link of an application that has no number yet', async () => {
+    setup(['page.applications'], [{ ...ROW, application_no: '', state: 'WITHDRAWN' }])
+    const link = await screen.findByRole('link', { name: 'এখনও নম্বর হয়নি' })
+    expect(link).toHaveAttribute('href', '/applications/a1')
   })
 
   it('starts a draft of the chosen type and opens the wizard', async () => {

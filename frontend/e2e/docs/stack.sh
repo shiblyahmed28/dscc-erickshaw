@@ -105,12 +105,13 @@ prepare() {
   [ -s "$OUT/context.json" ] || { printf '%s\n' "$log" | tail -40 >&2; return 1; }
 }
 
-# the browser runs in the Playwright image of the compose file, on the host network
+# the browser runs in the Playwright image of the compose file; forward.mjs passes the localhost ports on
 browse() {
   local only="$1" not="$2" status=0
   dc --profile e2e run --rm -T --no-deps -e "SHOTS=$only" -e "SHOT_NOT=$not" \
     -e "SHOT_LANGS=${LANGS:-en bn}" -e "SHOT_UID=$(id -u):$(id -g)" --entrypoint sh e2e -c '
       (npm ls @playwright/test >/dev/null 2>&1 || npm ci --no-audit --no-fund) || exit 1
+      node /e2e/forward.mjs &
       npx playwright test -c e2e/docs/playwright.config.ts
       status=$?
       chown -R "$SHOT_UID" /app/e2e/docs/out

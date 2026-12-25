@@ -50,7 +50,7 @@ export function PothOfficerLayout() {
     <div className="flex min-h-screen flex-col">
       <header
         data-shell="poth-bar"
-        className="print:hidden sticky top-0 z-20 flex h-[58px] items-center gap-3 bg-top px-4 text-top-ink"
+        className="print:hidden sticky top-0 z-20 flex h-[58px] items-center gap-3 bg-top px-4 text-top-ink max-[420px]:gap-1 max-[420px]:px-2"
       >
         <ShellDrawer breakpoint={820}>
           <OfficerNav groups={groups} label={t('common:menu.main')} />
@@ -82,10 +82,10 @@ export function PothOfficerLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2 max-[420px]:gap-1">
           <GlobalSearch pages={pages} variant="bar" />
           <NotificationBell portal="officer" />
-          <LanguageSwitch />
+          <LanguageSwitch className="shrink-0 max-[420px]:[&>button]:px-2" />
           <UserMenu profileHref="/profile" compact />
         </div>
       </header>

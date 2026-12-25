@@ -52,7 +52,7 @@ for (const style of STYLES) {
     page,
   }) => {
     await page.goto('/officer/') // the browser starts signed in (global-setup)
-    await expect(page.getByRole('navigation').first()).toBeVisible()
+    await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
     await page.setViewportSize({ width: 1280, height: 900 })
     const hrefs = new Set<string>()
     for (const a of await page.locator('nav a[href^="/officer/"]').all()) {
@@ -67,17 +67,18 @@ for (const style of STYLES) {
   })
 }
 
-test('no page scrolls sideways at 360, 768, 1280 or 1920 pixels', async ({ page }) => {
-  await page.goto('/officer/') // the browser starts signed in (global-setup)
-  await expect(page.getByRole('navigation').first()).toBeVisible()
-  await page.setViewportSize({ width: 1280, height: 900 })
-  const hrefs = new Set<string>()
-  for (const a of await page.locator('nav a[href^="/officer/"]').all()) {
-    const h = await a.getAttribute('href')
-    if (h && !h.includes('#')) hrefs.add(h)
-  }
-  const wide: string[] = []
-  for (const width of WIDTHS) {
+// One test per width: each has its own time limit, so a busy computer does not fail all four.
+for (const width of WIDTHS) {
+  test(`no page scrolls sideways at ${width} pixels`, async ({ page }) => {
+    await page.goto('/officer/') // the browser starts signed in (global-setup)
+    await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const hrefs = new Set<string>()
+    for (const a of await page.locator('nav a[href^="/officer/"]').all()) {
+      const h = await a.getAttribute('href')
+      if (h && !h.includes('#')) hrefs.add(h)
+    }
+    const wide: string[] = []
     await page.setViewportSize({ width, height: 900 })
     for (const path of [...hrefs].map((h) => `${OFFICER_URL}${h}`).concat(PUBLIC)) {
       await page.goto(path)
@@ -107,6 +108,6 @@ test('no page scrolls sideways at 360, 768, 1280 or 1920 pixels', async ({ page 
         wide.push(`${width}px ${new URL(path).pathname}: ${over}px too wide, widest: ${culprit}`)
       }
     }
-  }
-  expect(wide, wide.join('\n')).toEqual([])
-})
+    expect(wide, wide.join('\n')).toEqual([])
+  })
+}

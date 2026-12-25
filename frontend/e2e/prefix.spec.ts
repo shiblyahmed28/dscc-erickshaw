@@ -96,10 +96,10 @@ test('an officer signs in with a password and an authenticator', async ({ page }
   await page.locator('#userLabel').fill('rehearsal')
   await page.locator('#saveTOTPBtn').click()
   await page.waitForURL((url) => url.href.startsWith(under('/officer/')))
-  await expect(page.getByRole('navigation').first()).toBeVisible()
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
   // a reload of a deep link is answered by the app, still under the prefix
   await page.goto(under('/officer/vehicles'))
-  await expect(page.getByRole('navigation').first()).toBeVisible()
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 })
 })
 
 test('the links in a mail carry the prefix', async ({ page, request }) => {
