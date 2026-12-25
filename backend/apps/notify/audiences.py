@@ -8,7 +8,7 @@ from typing import Any
 
 from apps.core import settings_store
 from apps.fleet import selectors as fleet_selectors
-from apps.iam.enums import UserType
+from apps.iam.enums import OrganisationKind, UserType
 from apps.iam.models import Role, User
 from apps.person.models import Person
 from apps.workflow import engine
@@ -35,6 +35,12 @@ class Recipient:
     @property
     def is_staff(self) -> bool:
         return bool(self.user and self.user.user_type == UserType.STAFF)
+
+    @property
+    def is_company(self) -> bool:
+        """A user of a manufacturer: staff, but with the company's own pages only."""
+        org = self.user.organisation if self.user else None
+        return bool(org and org.kind == OrganisationKind.MANUFACTURER)
 
 
 def for_user(user: User) -> Recipient:

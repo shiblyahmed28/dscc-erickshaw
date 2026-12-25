@@ -48,6 +48,8 @@ def _copy_sms_status(message: Message, row: Any) -> None:
 
 def _recipient_values(ctx: catalogue.EventContext, rec: audiences.Recipient) -> dict[str, Any]:
     path = ctx.officer_path if rec.is_staff else ctx.citizen_path
+    if ctx.company_path and rec.is_company:
+        path = ctx.company_path
     values = dict(ctx.values)
     values["recipient_name"] = {"bn": rec.name_bn, "en": rec.name_en}
     values["link"] = catalogue.absolute(path or (ctx.officer_path if rec.is_staff else ""))

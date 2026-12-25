@@ -48,6 +48,8 @@ class EventContext:
     # path of the page the message links to, per portal (joined with PUBLIC_BASE_URL)
     officer_path: str = ""
     citizen_path: str = ""
+    # the same page for a user of a company, who cannot open the officers' own pages
+    company_path: str = ""
 
 
 # variable name → (English description, Bangla description), shown in the template editor
@@ -1049,7 +1051,8 @@ def _manufacturer_context(payload: dict[str, Any]) -> EventContext | None:
     # the maker gets the portal page, the reviewers the review page
     maker_side = bool(payload.get("decision")) and payload.get("decision") != "VERIFIED"
     return EventContext(
-        values=values, officer_path="/manufacturer/chassis" if maker_side else "/chassis-review"
+        values=values,
+        officer_path=("/officer/manufacturer/chassis" if maker_side else "/officer/chassis-review"),
     )
 
 
@@ -1105,7 +1108,7 @@ def _chassis_alert_context(payload: dict[str, Any]) -> EventContext | None:
             "reason": {"bn": pair[0], "en": pair[1]} if pair else "",
             "inspection_no": str(payload.get("inspection_no", "")),
         },
-        officer_path=f"/settings/chassis/{chassis.pk}",
+        officer_path=f"/officer/settings/chassis/{chassis.pk}",
     )
 
 
@@ -1141,7 +1144,7 @@ def _chassis_protection_context(payload: dict[str, Any]) -> EventContext | None:
                 "en": ", ".join(o["en"] for o in off) or "none",
             },
         },
-        officer_path="/settings/chassis",
+        officer_path="/officer/settings/chassis",
     )
 
 
@@ -1227,7 +1230,7 @@ def _appointment_context(payload: dict[str, Any]) -> EventContext | None:
         application=app,
         # officers newly put on it: only they are told
         applicant=None if "only_officers" in payload else app.applicant_person,
-        officer_path="/appointments",
+        officer_path="/officer/appointments",
         citizen_path=f"/citizen/licence-applications/{app.pk}",
     )
 
@@ -1351,7 +1354,8 @@ def _licence_context(payload: dict[str, Any]) -> EventContext | None:
         },
         zone=licence.ward.op_zone if licence.ward else None,
         applicant=licence.holder_person,
-        officer_path=f"/licences/{licence.pk}",
+        officer_path=f"/officer/licences/{licence.pk}",
+        company_path="/officer/manufacturer/models",
         citizen_path="/citizen/licences",
     )
 
@@ -1807,7 +1811,8 @@ def _garage_expiry_context(payload: dict[str, Any]) -> EventContext | None:
         },
         zone=licence.ward.op_zone if licence.ward else None,
         applicant=licence.holder_person,
-        officer_path=f"/licences/{licence.pk}",
+        officer_path=f"/officer/licences/{licence.pk}",
+        company_path="/officer/manufacturer/models",
         citizen_path="/citizen/licences",
     )
 
@@ -1839,7 +1844,7 @@ def _tag_alarm_context(payload: dict[str, Any]) -> EventContext | None:
             "reason": str(payload.get("reason", "") or ""),
             "blocked": {"bn": "হ্যাঁ" if blocked else "না", "en": "yes" if blocked else "no"},
         },
-        officer_path="/tags",
+        officer_path="/officer/tags",
     )
 
 
@@ -1867,7 +1872,7 @@ def _plate_mismatch_context(payload: dict[str, Any]) -> EventContext | None:
             "reason": {"bn": bn, "en": en},
             "place": str(payload.get("place", "") or ""),
         },
-        officer_path="/tags",
+        officer_path="/officer/tags",
     )
 
 
@@ -1911,7 +1916,7 @@ def _watch_hit_context(payload: dict[str, Any]) -> EventContext | None:
         },
         zone=reg.op_zone if reg is not None else None,
         registration=reg,
-        officer_path="/watch",
+        officer_path="/officer/watch",
     )
 
 
