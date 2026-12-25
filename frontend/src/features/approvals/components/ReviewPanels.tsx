@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { Can } from '@/shared/auth/Can'
 import { useApiError } from '@/shared/api/useApiError'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { Section } from '@/features/applications/pages/ApplicationDetailPage'
@@ -248,8 +249,9 @@ export function Documents({ app, canVerify }: { app: ApplicationDetail; canVerif
   const { t: ta } = useTranslation('applications')
   const apiError = useApiError()
   const verify = useVerifyDocument(app.id)
-  const set = (docId: string, status: 'VERIFIED' | 'REJECTED') =>
-    verify.mutateAsync({ docId, status }).catch((e: unknown) => toast.error(apiError(e)))
+  const [rejecting, setRejecting] = useState<string | null>(null)
+  const set = (docId: string, status: 'VERIFIED' | 'REJECTED', remarks = '') =>
+    verify.mutateAsync({ docId, status, remarks }).catch((e: unknown) => toast.error(apiError(e)))
   return (
     <Section title={ta('detail.documents')}>
       {app.documents.length === 0 ? (
@@ -270,6 +272,9 @@ export function Documents({ app, canVerify }: { app: ApplicationDetail; canVerif
               >
                 {t(`docs.${d.status}`)}
               </StatusChip>
+              {d.status === 'REJECTED' && d.remarks ? (
+                <span className="text-sm text-muted">{d.remarks}</span>
+              ) : null}
               {canVerify && d.file ? (
                 <span className="ms-auto flex gap-1">
                   <Button
@@ -286,7 +291,7 @@ export function Documents({ app, canVerify }: { app: ApplicationDetail; canVerif
                     variant="ghost"
                     className="min-h-11"
                     disabled={verify.isPending || d.status === 'REJECTED'}
-                    onClick={() => void set(d.id, 'REJECTED')}
+                    onClick={() => setRejecting(d.id)}
                   >
                     {t('docs.reject')}
                   </Button>
@@ -296,6 +301,19 @@ export function Documents({ app, canVerify }: { app: ApplicationDetail; canVerif
           )}
         />
       )}
+      <ConfirmDialog
+        open={rejecting !== null}
+        title={t('docs.rejectTitle')}
+        description={t('docs.rejectHint')}
+        requireReason
+        destructive
+        confirmLabel={t('docs.reject')}
+        onCancel={() => setRejecting(null)}
+        onConfirm={(remarks) => {
+          void set(rejecting ?? '', 'REJECTED', remarks)
+          setRejecting(null)
+        }}
+      />
     </Section>
   )
 }

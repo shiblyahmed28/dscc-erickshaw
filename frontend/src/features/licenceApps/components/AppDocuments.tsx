@@ -34,6 +34,7 @@ export function AppDocuments({
               {added.map((x) => (
                 <span key={x.id} className="text-sm">
                   {x.file_name} · {t(`apps.docStatus.${x.status}`)}
+                  {x.status === 'REJECTED' && x.remarks ? `: ${x.remarks}` : ''}
                 </span>
               ))}
               <FileUpload

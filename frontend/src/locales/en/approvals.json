@@ -92,7 +92,9 @@
     "VERIFIED": "Verified",
     "REJECTED": "Rejected",
     "verify": "Verify",
-    "reject": "Reject"
+    "reject": "Reject",
+    "rejectTitle": "Reject the document",
+    "rejectHint": "Write what has to be corrected. The applicant may see these words."
   },
   "checks": {
     "title": "Applicant checks",

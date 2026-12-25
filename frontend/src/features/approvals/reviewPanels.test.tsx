@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import ap from '@/locales/bn/approvals.json'
 import { renderWithProviders } from '@/test/utils'
 import {
   ApplicantChecks,
@@ -241,5 +242,38 @@ describe('Documents', () => {
     const verify = screen.getAllByRole('button', { name: /^(Verify|যাচাই করুন)$/ })
     expect(verify[0]).toBeDisabled()
     expect(verify[1]).toBeEnabled()
+  })
+
+  it('asks why a paper is rejected, sends the reason and shows it', async () => {
+    const user = userEvent.setup()
+    mocks.apiFetch.mockResolvedValue({})
+    const doc = (id: string, status: string, remarks = '') => ({
+      id,
+      type: 'NID_COPY',
+      status,
+      remarks,
+      file: { id: `f${id}`, original_name: `${id}.png`, mime: 'image/png' },
+    })
+    renderWithProviders(
+      <Documents
+        canVerify
+        app={
+          { id: 'a1', documents: [doc('1', 'PENDING'), doc('2', 'REJECTED', 'ছবি ঝাপসা')] } as never
+        }
+      />,
+    )
+    expect(screen.getByText('ছবি ঝাপসা')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: ap.docs.reject })[0] as HTMLElement)
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: ap.docs.reject })
+    expect(confirm).toBeDisabled()
+    await user.type(within(dialog).getByRole('textbox'), 'স্বাক্ষর নেই')
+    await user.click(confirm)
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/applications/a1/documents/1/verify/', {
+        method: 'POST',
+        body: { status: 'REJECTED', remarks: 'স্বাক্ষর নেই' },
+      }),
+    )
   })
 })

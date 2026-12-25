@@ -28,7 +28,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import type { FileUrl } from '@/shared/files/useFileUrl'
-import { formatDateTime } from '@/shared/i18n/format'
+import { formatDate, formatDateTime } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useUiStyle } from '@/shared/style/context'
 import { DecisionBox, FileFolder, FileHead } from '@/features/nothi/FileView'
@@ -53,6 +53,7 @@ export default function LicenceAppReviewPage() {
   const [asking, setAsking] = useState<Asking>(null)
   const [reasonBn, setReasonBn] = useState('')
   const [reasonEn, setReasonEn] = useState('')
+  const [rejecting, setRejecting] = useState<string | null>(null)
 
   if (q.isLoading) return <LoadingState />
   if (q.isError || !q.data)
@@ -131,7 +132,18 @@ export default function LicenceAppReviewPage() {
               : ''}
           </p>
         ) : null}
-        {sections.length === 0 ? (
+        {app.type === 'LICENCE_RENEWAL' && app.licence ? (
+          <p className="m-0" data-testid="renewed-licence">
+            {t('apps.review.renews')}: {t(`kinds.${app.licence.kind}`)} ·{' '}
+            <span className="font-mono">{app.licence.licence_no}</span>
+            {app.licence.subject && pick(app.licence.subject)
+              ? ` · ${pick(app.licence.subject)}`
+              : ''}
+            {app.licence.valid_until
+              ? ` · ${t('field.validUntil')} ${formatDate(app.licence.valid_until, lang)}`
+              : ''}
+          </p>
+        ) : sections.length === 0 ? (
           <p className="m-0 text-sm text-muted">{t('apps.review.noForm')}</p>
         ) : app.type === 'MANUFACTURER_LICENCE' || app.model_change ? (
           <ManufacturerSections sections={app.sections} />
@@ -177,6 +189,7 @@ export default function LicenceAppReviewPage() {
                   {d.key ? t(`apps.docs.${d.key}`) : d.doc_type} · {d.file_name}
                   <span className="block text-xs text-muted">
                     {t(`apps.docStatus.${d.status}`)}
+                    {d.status === 'REJECTED' && d.remarks ? `: ${d.remarks}` : ''}
                   </span>
                 </span>
                 <span className="flex flex-wrap gap-2">
@@ -208,12 +221,7 @@ export default function LicenceAppReviewPage() {
                         variant="outline"
                         className="min-h-11"
                         disabled={verify.isPending || d.status === 'REJECTED'}
-                        onClick={() =>
-                          verify.mutate(
-                            { docId: d.id, status: 'REJECTED' },
-                            { onSuccess: ok, onError: failed },
-                          )
-                        }
+                        onClick={() => setRejecting(d.id)}
                       >
                         {t('apps.review.rejectDoc')}
                       </Button>
@@ -224,6 +232,22 @@ export default function LicenceAppReviewPage() {
             ))}
           </ul>
         )}
+        <ConfirmDialog
+          open={rejecting !== null}
+          title={t('apps.review.rejectDocTitle')}
+          description={t('apps.review.rejectDocHint')}
+          requireReason
+          destructive
+          confirmLabel={t('apps.review.rejectDoc')}
+          onCancel={() => setRejecting(null)}
+          onConfirm={(remarks) => {
+            verify.mutate(
+              { docId: rejecting ?? '', status: 'REJECTED', remarks },
+              { onSuccess: ok, onError: failed },
+            )
+            setRejecting(null)
+          }}
+        />
       </section>
     </>
   )

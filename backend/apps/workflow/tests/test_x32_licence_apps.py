@@ -240,6 +240,19 @@ def test_a_renewal_extends_the_licence_it_renews(officer, person):
     assert other.value.code == "LICENCE_RENEWAL_INVALID"
 
 
+def test_the_officer_reads_which_licence_is_renewed(officer, person):
+    from apps.licensing import services as licensing
+    from apps.workflow.licence_views import review_payload
+
+    licence = licensing.issue(actor=officer, kind="GARAGE", holder_person=person)
+    app = licence_apps.create(
+        actor=officer, type=T.LICENCE_RENEWAL, applicant=person, renews=licence.pk
+    )
+    shown = review_payload(app)["licence"]
+    assert (shown["licence_no"], shown["kind"]) == (licence.licence_no, licence.kind)
+    assert shown["valid_until"] == licence.valid_until.isoformat()
+
+
 def test_one_open_renewal_per_licence(officer, person):
     from apps.licensing import services as licensing
 

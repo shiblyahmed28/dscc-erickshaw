@@ -11,6 +11,8 @@ it('makes the application, its visit, checklists and committee rounds fresh (X11
     ['checklists', 'runs', 'a1'],
     ['appointments', 'application=a1'],
     ['licensing-options', 'a1'],
+    ['driving', 'verification', 'a1'],
+    ['garage', 'verification', 'a1'],
   ]
   for (const key of [...moved, ['geo', 'zones']]) qc.setQueryData(key, {})
   await refreshLicenceWork(qc)

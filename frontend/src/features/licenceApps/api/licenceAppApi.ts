@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/shared/api/client'
 import type { components } from '@/shared/api/schema'
+import { refreshLicenceWork } from './refresh'
 
 /** X3.2: what the licence application endpoints return (the OpenAPI shape is loose JSON). */
 export type LicenceAppType =
@@ -52,7 +53,14 @@ export interface LicenceApp {
   required_documents: RequiredDoc[]
   documents: LicenceAppDocument[]
   history: { state: string; label: Bilingual; at: string; note: string }[]
-  licence: { id: string; licence_no: string; status: string } | null
+  licence: {
+    id: string
+    licence_no: string
+    status: string
+    kind?: string
+    valid_until?: string | null
+    subject?: Bilingual
+  } | null
   /** The e-mail the company's portal login was sent to (a manufacturer, once issued). */
   company_login?: string
   /** X5.3: what a company's model approval asks for (empty otherwise). */
@@ -170,10 +178,7 @@ export type TaskMove =
 /** The officer's moves go through the existing task and document endpoints. */
 export function useLicenceAppReviewActions(applicationId: string) {
   const qc = useQueryClient()
-  const done = async () => {
-    await qc.invalidateQueries({ queryKey: ['licence-apps'] })
-    await qc.invalidateQueries({ queryKey: ['approvals'] })
-  }
+  const done = () => refreshLicenceWork(qc)
   const move = useMutation({
     mutationFn: ({ taskId, move }: { taskId: string; move: TaskMove }) => {
       const { kind, ...body } = move
@@ -182,10 +187,18 @@ export function useLicenceAppReviewActions(applicationId: string) {
     onSuccess: done,
   })
   const verify = useMutation({
-    mutationFn: ({ docId, status }: { docId: string; status: 'VERIFIED' | 'REJECTED' }) =>
+    mutationFn: ({
+      docId,
+      status,
+      remarks = '',
+    }: {
+      docId: string
+      status: 'VERIFIED' | 'REJECTED'
+      remarks?: string
+    }) =>
       apiFetch(`/workflow/applications/${applicationId}/documents/${docId}/verify/`, {
         method: 'POST',
-        body: { status, remarks: '' },
+        body: { status, remarks },
       }),
     onSuccess: done,
   })

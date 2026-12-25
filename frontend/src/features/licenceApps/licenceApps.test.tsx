@@ -316,6 +316,33 @@ describe('licence applications (X3.2)', () => {
     )
   })
 
+  it('tells the officer which licence a renewal is for', async () => {
+    as(['page.approvals', 'approval.act'])
+    mocks.apiFetch.mockResolvedValue({
+      ...STAFF,
+      type: 'LICENCE_RENEWAL',
+      sections: {},
+      licence: {
+        id: 'l1',
+        licence_no: 'DSCC-GRL-2026-00005',
+        status: 'ACTIVE',
+        kind: 'GARAGE',
+        valid_until: '2027-01-08',
+        subject: { bn: 'আল-আমিন গ্যারেজ', en: 'Al-Amin Garage' },
+      },
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceAppReviewPage />} />
+      </Routes>,
+      { route: '/licence-applications/a1' },
+    )
+    const line = await screen.findByTestId('renewed-licence')
+    expect(line).toHaveTextContent('DSCC-GRL-2026-00005')
+    expect(line).toHaveTextContent('আল-আমিন গ্যারেজ')
+    expect(line).toHaveTextContent('৮ জানুয়ারি ২০২৭')
+  })
+
   it('in nothi: the same review as a file, with the moves in the decision box (X12.4)', async () => {
     as(['page.approvals', 'approval.act'])
     const user = userEvent.setup()

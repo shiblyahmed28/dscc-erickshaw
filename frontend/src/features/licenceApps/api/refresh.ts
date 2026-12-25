@@ -11,6 +11,10 @@ const MOVED_TOGETHER = [
   ['appointment-slots'],
   ['licensing-options'],
   ['driving', 'exam'],
+  ['driving', 'verification'],
+  ['driving', 'permit'],
+  ['garage', 'verification'],
+  ['garage', 'site-visit'],
   ['finance'],
 ]
 

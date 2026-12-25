@@ -137,10 +137,10 @@ export function useAnswerForApplicant(applicationId: string) {
 export function useVerifyDocument(applicationId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (b: { docId: string; status: 'VERIFIED' | 'REJECTED' }) =>
+    mutationFn: (b: { docId: string; status: 'VERIFIED' | 'REJECTED'; remarks?: string }) =>
       apiFetch(`${ROOT}/applications/${applicationId}/documents/${b.docId}/verify/`, {
         method: 'POST',
-        body: { status: b.status },
+        body: { status: b.status, remarks: b.remarks ?? '' },
       }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ['applications'] })

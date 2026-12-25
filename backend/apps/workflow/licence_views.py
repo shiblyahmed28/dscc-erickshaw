@@ -87,6 +87,7 @@ def _history(app: Application) -> list[dict[str, Any]]:
 
 
 def _licence(app: Application) -> dict[str, Any] | None:
+    from apps.licensing import selectors as licensing_selectors
     from apps.licensing.models import Licence
 
     # a manufacturer application issues two (X5.2): the company's, which has no parent, first
@@ -101,7 +102,14 @@ def _licence(app: Application) -> dict[str, Any] | None:
         licence = Licence.objects.filter(pk=about).first() if about else None
     if licence is None:
         return None
-    return {"id": str(licence.pk), "licence_no": licence.licence_no, "status": licence.status}
+    return {
+        "id": str(licence.pk),
+        "licence_no": licence.licence_no,
+        "status": licence.status,
+        "kind": licence.kind,
+        "valid_until": licence.valid_until.isoformat() if licence.valid_until else None,
+        "subject": licensing_selectors.subject_label(licence),
+    }
 
 
 def _company(app: Application) -> dict[str, Any] | None:

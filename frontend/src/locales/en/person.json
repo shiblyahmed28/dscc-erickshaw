@@ -215,7 +215,7 @@
     "result": {
       "VERIFIED": "Matches the NID record",
       "PARTIAL": "Partially matched",
-      "NOT_FOUND": "NID not verified",
+      "NOT_FOUND": "NID not found in the record",
       "BLOCKED": "NID blocked at the source"
     },
     "fields": {

@@ -187,7 +187,10 @@
       "reasonEn": "Reason (English)",
       "done": "Done.",
       "back": "Back to applications",
-      "openFile": "Open file"
+      "openFile": "Open file",
+      "rejectDocTitle": "Reject the document",
+      "rejectDocHint": "Write what has to be corrected. The applicant may see these words.",
+      "renews": "Licence to renew"
     },
     "docs": {
       "nid_copy": "NID copy",
