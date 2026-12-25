@@ -7,6 +7,7 @@ import pytest
 from apps.assistant import engine
 from apps.assistant.intents_officer import looks_like_vehicle_number, vehicle_term
 from apps.citizen.tests.test_clarification import chain, submitted_online  # noqa: F401
+from apps.core import settings_store
 from apps.workflow.tests.test_issuance import approved, object_store  # noqa: F401
 from apps.workflow.tests.test_registration_api import issued  # noqa: F401
 
@@ -112,9 +113,14 @@ def test_expiry_lists_the_registration_and_certificate_dates_earliest_first(
 
 
 def test_the_office_answer_is_the_head_office_and_the_hotline(make_citizen):
-    reply = ask("where is the nearest office", make_citizen())
+    user = make_citizen()
+    settings_store.save_current("CITY_HOTLINE", "16999", group="city")
+    reply = ask("where is the nearest office", user)
     assert reply.intent == "task:citizen.office"
-    assert "Head office" in reply.text and "Hotline" in reply.text
+    assert "Head office" in reply.text and "Hotline: 16999" in reply.text
+    settings_store.save_current("CITY_HOTLINE", "", group="city")  # X11 I-65: optional
+    reply = ask("where is the nearest office", user)
+    assert "Head office" in reply.text and "Hotline" not in reply.text
 
 
 # ------------------------------------------------------------------------------ officer

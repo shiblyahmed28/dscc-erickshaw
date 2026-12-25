@@ -241,11 +241,14 @@ test('the driving chain: the permit, a failed exam, the retake, the pass and the
       capacity: 5,
       skip_holidays: true,
     })
-    const open = (
-      await apiJson(page, 'GET', '/licensing/appointment-slots/?open=1&purpose=DL_EXAM')
-    ).data as { results?: Row[] }
-    const openList = Array.isArray(open) ? open : (open.results ?? [])
-    const slot = openList.find((s) => s.place === centre?.id) ?? openList[0]
+    // one of the days published above: an exam after the learner permit ends is refused (X11, I-11).
+    // Not `open=1`: with the demonstration setting on it also lists days that have passed.
+    const window = `place=${centre.id}&from=${day(1)}&to=${day(7)}&page_size=100`
+    const listed = (await apiJson(page, 'GET', `/licensing/appointment-slots/?${window}`)).data as {
+      results?: Row[]
+    }
+    const slots = Array.isArray(listed) ? (listed as Row[]) : (listed.results ?? [])
+    const slot = slots.find((s) => s.is_open && Number(s.booked) < Number(s.capacity))
     expect(slot, 'an open exam slot').toBeTruthy()
 
     // ---- the examiner books the exam

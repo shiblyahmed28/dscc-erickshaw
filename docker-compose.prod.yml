@@ -153,6 +153,10 @@ x-backend: &backend
     args:
       REQS: prod
   image: dscc/backend:${IMAGE_TAG:-prod}
+  # X13.1/X11: the tag master keys. TAG_KEYS_HOST_FILE is the file on the server (owner 1000, mode
+  # 0400), TAG_KEYS_FILE the path the containers read it at. Unset: an empty device, no keys.
+  volumes:
+    - ${TAG_KEYS_HOST_FILE:-/dev/null}:/run/secrets/tag-keys.json:ro
 
 services:
   db:

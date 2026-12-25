@@ -130,6 +130,15 @@ sudo apt-get install -y unzip
 exit
 ```
 
+**A user of its own (recommended on a new server).** So that nobody works as `root`, make one user for the system, who owns the folder. Members of the `docker` group can control the whole machine: add nobody else to it.
+```bash
+sudo adduser --disabled-password --gecos "" dscc
+sudo usermod -aG docker dscc
+sudo install -d -o dscc -g dscc -m 750 /opt/dscc
+sudo -iu dscc                         # then follow the guide from section 3
+```
+The boot unit (`infra/vm/dscc-erickshaw.service`) runs from `/opt/dscc`; add `User=dscc` under `[Service]` to run it as this user.
+
 ## 1. Make the zip (on your computer)
 
 ```bash
@@ -204,7 +213,7 @@ DJANGO_SECURE_COOKIES=true
 | `SMS_LOW_CREDIT_ALERT_EMAIL` | The mailbox that is told when the gateway refuses our messages (a wrong key, or no credit left). **At most one alert an hour.** Set it to a real mailbox, or nobody is told |
 | `SMS_ONLY_TO` | Only for a live test: mobile numbers (comma separated); when set, no other number is texted. **Empty on a system in use** |
 | `SMS_MAX_CHARS`, `SMS_PHONE_FORMAT`, `SMS_SENDER_PREFIX`, `SMS_RETRY_MAX`, `SMS_TIMEOUT_SECONDS` | Optional. The text limit (default 60 characters), the number format (`LOCAL` = `01XXXXXXXXX`, `E164` = `8801XXXXXXXXX`), the sender prefix (`DSCC`), how many times a failed message is tried again (3) and the gateway timeout (10 s) |
-| `TAG_KEYS_FILE`, `TAG_SIMULATOR_ENABLED`, `TAG_ALLOW_SIMULATOR` | Smart plates and chips (X13). `TAG_KEYS_FILE` is the path of the secrets file that holds the chip master keys (key ids, never in the database or the repository; mode `0400`, readable only by the backend container; the key ceremony is in `docs/SECURITY.md`). `TAG_SIMULATOR_ENABLED` turns on the tag and reader simulators (`false` on a system in use); production **refuses to start** with it on unless `TAG_ALLOW_SIMULATOR=true`, which is for the demonstration VM only |
+| `TAG_KEYS_HOST_FILE`, `TAG_KEYS_FILE`, `TAG_SIMULATOR_ENABLED`, `TAG_ALLOW_SIMULATOR` | Smart plates and chips (X13). `TAG_KEYS_HOST_FILE` is the key file on the server (`chown 1000`, `chmod 0400`; Compose mounts it read-only at `/run/secrets/tag-keys.json`), and `TAG_KEYS_FILE=/run/secrets/tag-keys.json` tells the backend to read it; leave both empty without real chips. It is the secrets file that holds the chip master keys (key ids, never in the database or the repository; mode `0400`, readable only by the backend container; the key ceremony is in `docs/SECURITY.md`). `TAG_SIMULATOR_ENABLED` turns on the tag and reader simulators (`false` on a system in use); production **refuses to start** with it on unless `TAG_ALLOW_SIMULATOR=true`, which is for the demonstration VM only |
 | `OTP_TTL_MINUTES`, `OTP_LENGTH`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_SECONDS`, `OTP_MAX_PER_HOUR`, `OTP_MAX_SMS_PER_PHONE_PER_HOUR` | Optional. The one-time code's own rules: it lives ten minutes, is six digits, may be tried five times, may be asked for again after a minute, and at most five codes go to one phone (or one contact) in an hour |
 | `CITIZEN_BASE_URL`, `OFFICER_BASE_URL`, `OFFICER_PORT`, `OFFICER_HTTPS_PORT` | Optional (W1.3). Leave the two URLs empty for **one address** (default). For the citizen and officer portals on two addresses set both, open `OFFICER_PORT` (default 8090) and `OFFICER_HTTPS_PORT` (8453) in the firewall, and add both addresses to `DJANGO_CSRF_TRUSTED_ORIGINS` and `DJANGO_CORS_ALLOWED_ORIGINS` (see the comments in `.env.prod.example`) |
 | `POSTGRES_PASSWORD`, `KC_DB_PASSWORD`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `KEYCLOAK_ADMIN_CLIENT_SECRET`, `MINIO_ROOT_PASSWORD`, `S3_SECRET_KEY`, `DJANGO_SECRET_KEY` | From `gen-secrets.sh` |
@@ -287,7 +296,7 @@ After the first sign-in you can clear `BOOTSTRAP_ADMIN_PASSWORD` from `.env.prod
 
 ### Give an admin full access and let them act on approvals
 
-The first admin is created as `super_admin`. That role sees and manages everything (users, roles, masters, the **All** tab of Approvals) but is **not** an approver: a task is actionable only by a user who holds the role of its step (`reviewer` → `inspector` → `traffic_countersigner` → `approver`, in the default chain) and covers the zone. Without those roles the Approvals inbox shows nothing under **Mine** / **Unclaimed**, and requests only appear under **All**.
+The first admin is created as `super_admin`. That role sees and manages everything (users, roles, masters, the **All** tab of Approvals) but is **not** an approver: a task is actionable only by a user who holds the role of its step (in the default chain `police_inspector` → `police_countersigner` → `officer` → `cro`) and covers the zone. Without those roles the Approvals inbox shows nothing under **Mine** / **Unclaimed**, and requests only appear under **All**.
 
 **The seeded administrators above already hold all of these roles**, so this script is only for *other* people. Give each of them the approval-chain roles (scope ALL = every zone). Run on the VM, once per person, in `/opt/dscc`:
 ```bash
@@ -297,8 +306,9 @@ from apps.iam import access
 from apps.iam.models import Role, User, UserRole
 
 EMAILS = ["admin@example.com", "second.admin@example.com"]   # <- the admins to empower
-ROLES = ["super_admin", "reviewer", "inspector", "traffic_countersigner", "approver",
-         "officer", "operator", "tax_officer", "enforcement_officer"]
+# DSCC roles only: police steps belong to police accounts (a DSCC user may not hold a police role;
+# an administrator can still act on such a step through the administrator override)
+ROLES = ["super_admin", "officer", "cro", "data_entry_operator", "finance_officer"]
 
 for email in EMAILS:
     user = User.objects.get(email__iexact=email)           # the person must have signed in once
@@ -311,7 +321,7 @@ PY
 Then the admin signs out and in (permissions are cached for up to 60 seconds) and opens **Approvals**: a submitted application shows under **Unclaimed**, and can be claimed and approved step by step.
 
 Notes:
-- The same person can now act at every step. That is fine for a pilot or test; for real use give each role to a different person (*Users → Roles*), and keep `super_admin` for one or two administrators. Escalation needs a higher-ranked role than the acting one, and only `super_admin` can reassign tasks.
+- The same person can now act at every DSCC step. That is fine for a pilot or test; for real use give each role to a different person (*Users → Roles*), and keep `super_admin` for one or two administrators. Escalation needs a higher-ranked role than the acting one, and only `super_admin` can reassign tasks.
 - The user must already exist in the application (created by `bootstrap-admin` or by *Users*, and signed in once). Add a second administrator by creating the user under *Users* with the `super_admin` role, then run the script for that email.
 - The script is safe to run again (`get_or_create`). Remove a role from *Users → Roles* in the UI, not from the database.
 - Applications still in **My drafts** are not in the inbox until submitted. A draft that failed on submit because of a missing encryption key (see Troubleshooting) must be submitted again.
@@ -355,7 +365,7 @@ YOUR.DOMAIN {
     }
 }
 ```
-The stack answers plain HTTP with a redirect to HTTPS, so the proxy speaks HTTPS to it (use the HTTPS port of your `.env.prod`). For nginx, proxy to `https://127.0.0.1:8443` with `proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto https;` and `client_max_body_size 20m;`.
+The stack answers plain HTTP with a redirect to HTTPS, so the proxy speaks HTTPS to it (use the HTTPS port of your `.env.prod`). For nginx use the complete site file [`infra/vm/nginx-new-server.conf`](infra/vm/nginx-new-server.conf) (port 80 and 443, the certificate, closed admin pages, the 210 MB upload limit), and set `TRUSTED_PROXY_COUNT=2`. On a server that already has a site for the domain add the snippet `infra/vm/nginx-spectrumbd.conf` instead.
 
 ## 9. Troubleshooting
 
@@ -748,3 +758,27 @@ No migration and no seed step. The one new item is a DSCC setting, **End-of-life
 ## 25. Upgrading to the X18 code (performance, production settings check)
 
 `up -d --build`, then `docker compose exec backend python manage.py migrate` (three new indexes: `workflow.0021`, `finance.0020`, `fleet.0029`; each takes seconds on a table of 100,000 rows). Before going live run `docker compose exec -e ENV=production backend python manage.py check --deploy`: it fails (`dscc.P001` to `dscc.P009`) when DEBUG is on, the secret key is the default or short, the allowed hosts are not set, `DEMO_ANY_INSPECTION_DATE` or `COUNTERSIGN_SAME_OFFICER_ALLOWED` is on, or the mock payment or the mock NID check is on. A demonstration server keeps the mocks only by saying so: `PAYMENT_ALLOW_MOCK=true` and `NID_ALLOW_MOCK=true` in `.env.prod`. New master settings (no action needed): `CITIZEN_HIDDEN_STATES` (statuses a citizen does not see; empty), `SECURITY_CSP_MODE` and `SMS_SEND_BANGLA` from X18-T7.
+
+## 26. Upgrading to the X11 code (final review)
+
+```bash
+scripts/vm/backup.sh
+$D up -d --build                       # runs migrate (notify.0009), the seeds and the settings
+$D exec backend python manage.py seed_roles --add-missing
+```
+
+- **Migration** `notify.0009` corrects the stored text of the approval SMS; a text an administrator edited is left alone.
+- **New settings** (seeded with today's values, no action needed): `REJECT_REASON_MIN_CHARS` (20), `CHASSIS_SALE_CODE_MIN_LENGTH` (6), `EXPORT_KEPT_HOURS` (24).
+- **Homepage:** an existing site keeps its own text. Correct the order of the registration steps in *Master settings → Homepage management* (inspection, registration fee, DSCC's check, decision) and publish.
+- **Chip keys:** with real chips set `TAG_KEYS_HOST_FILE` as well as `TAG_KEYS_FILE` (§4). The production check (`check --deploy`, `dscc.P009`) refuses a key file that other users can read: `chown 1000` and `chmod 0400`.
+- **Your own nginx:** nothing to change. Do not cache the homepage's `js` and `css` in it: they are sent with `no-cache` and an ETag, so an upgrade shows at once.
+
+### Check after the upgrade
+
+| Check | Expected |
+| --- | --- |
+| `$D ps -a` | long-running services `healthy`, one-time services `exited (0)` |
+| `curl https://<address>/api/v1/health/` | HTTP 200 |
+| `curl https://<address>/api/v1/mobile/health/` | `{"status":"ok","service":"dscc-mobile"}` |
+| Mobile sign-in (only when the app is used) | in the Keycloak realm the clients `citizen-mobile` and `officer-mobile` are enabled; sign in once with the app built with `make mobile-run FLAVOR=live` |
+| Officer portal → Approvals, Reports → an export | the list opens; the file downloads |

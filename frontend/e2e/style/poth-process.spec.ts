@@ -69,7 +69,10 @@ test('two applications are approved from the split inbox with the keyboard', asy
     await search.fill('a')
     await expect(page.getByRole('button', { name: 'নিশ্চিত করুন' })).toHaveCount(0)
 
+    const approve = page.locator('[data-slot="action-bar"] [data-action="approve"]')
     const decide = async () => {
+      // the key does nothing until the task has arrived with its buttons
+      await expect(approve).toBeVisible({ timeout: 30_000 })
       await page.locator('body').click({ position: { x: 5, y: 5 } })
       await page.keyboard.press('a')
       await page.getByLabel('মন্তব্য (ঐচ্ছিক)').fill('পরীক্ষা অনুমোদন')

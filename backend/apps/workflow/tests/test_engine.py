@@ -10,6 +10,7 @@ from apps.compliance.tests.helpers import all_parts_match
 from apps.core import calendar
 from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.core.models import EventLog
+from apps.core.settings_services import change_setting
 from apps.fleet.tests.factories import make_zone
 from apps.iam import access
 from apps.iam.enums import ScopeType
@@ -404,6 +405,26 @@ def test_only_holders_of_the_role_in_the_zone_with_the_permission_may_act(
 
 
 # ------------------------------------------------------------------ reject / return / resubmit
+
+
+def test_the_shortest_rejection_reason_is_a_setting(world, person, legacy_chain, admin_user):
+    """X11 I-10: REJECT_REASON_MIN_CHARS decides, not a number in the code."""
+    officer = person("officer")
+    task = open_task(submitted(world))
+
+    def code_for(length: int) -> str:
+        with pytest.raises(BusinessRuleError) as e:
+            approvals.reject(
+                actor=officer, task=task, reason_bn="ক" * length, reason_en="x" * length
+            )
+        return e.value.code
+
+    # the length is checked first; a reason that is long enough meets the next rule (this step)
+    assert (code_for(19), code_for(20)) == ("REJECT_REASON_REQUIRED", "REJECT_NOT_ALLOWED")
+    change_setting(actor=admin_user, key="REJECT_REASON_MIN_CHARS", value=30)
+    assert (code_for(29), code_for(30)) == ("REJECT_REASON_REQUIRED", "REJECT_NOT_ALLOWED")
+    change_setting(actor=admin_user, key="REJECT_REASON_MIN_CHARS", value=5)
+    assert (code_for(4), code_for(5)) == ("REJECT_REASON_REQUIRED", "REJECT_NOT_ALLOWED")
 
 
 def test_reject_is_only_for_the_final_step_unless_the_step_allows_it(world, person, legacy_chain):

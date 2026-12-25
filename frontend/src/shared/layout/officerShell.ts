@@ -31,21 +31,31 @@ export function useOfficerGroups(): MenuGroup[] {
   )
 }
 
-/** The page's own module: the group of the longest menu path the address starts with, or of the
- * module landing page (`/modules/<code>`). `null` is the ungrouped top (dashboards, map). */
+/** The menu page an address belongs to: the longest menu path it is, or lies under. So
+ * `/enforcement/new` is "File a case" alone, and `/enforcement/<id>` is the list of cases. */
+export function activeMenuPath(pathname: string, groups: MenuGroup[]): string | undefined {
+  return flatItems(groups)
+    .map((item) => item.path)
+    .filter((path) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`)))
+    .sort((a, b) => b.length - a.length)[0]
+}
+
+/** For the menu links: `end` for every page but the active one, so that only one is marked as the
+ * current page (a link marks itself by its beginning, and some pages lie under another). */
+export function useMenuLinkEnd(groups: MenuGroup[]): (path: string) => boolean {
+  const { pathname } = useLocation()
+  const active = activeMenuPath(pathname, groups)
+  return (path) => path === '/' || path !== active
+}
+
+/** The page's own module: the group of the active menu page, or of the module landing page
+ * (`/modules/<code>`). `null` is the ungrouped top (dashboards, map). */
 export function useActiveModule(groups: MenuGroup[]): MenuGroup['key'] | undefined {
   const { pathname } = useLocation()
   const landing = /^\/modules\/([a-z_]+)/.exec(pathname)?.[1]
   if (landing) return groups.find((g) => g.key === landing)?.key
-  let best: { key: MenuGroup['key']; length: number } | undefined
-  for (const group of groups) {
-    for (const item of group.items) {
-      const hit = item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)
-      if (hit && item.path.length >= (best?.length ?? -1))
-        best = { key: group.key, length: item.path.length }
-    }
-  }
-  return best?.key
+  const active = activeMenuPath(pathname, groups)
+  return groups.find((g) => g.items.some((item) => item.path === active))?.key
 }
 
 /** Every page of the menu as a flat list (for the command palette). */

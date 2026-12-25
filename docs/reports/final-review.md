@@ -7,8 +7,8 @@ Started 2026-12-24 at `dae8271`. This file is the resume point. Left out by the 
 
 | Block | State |
 | --- | --- |
-| F0 Inventory | done; decisions asked |
-| F1 Test health · F2 Security and money · F3 Workflows · F4 X0–X5 · F5 X6–X10, H1 · F6 Close | not started |
+| F0 Inventory | done; decisions settled |
+| F1 Test health · F2 Security and money · F3 Workflows · F4 X0–X5 · F5 X6–X10, H1 · F6 Close | fixes and documents done; left: two full browser runs, the one-worker run, the review of X16 and X17 |
 
 ## Inventory
 
@@ -16,26 +16,26 @@ Started 2026-12-24 at `dae8271`. This file is the resume point. Left out by the 
 
 | Id | Item | Area | Severity | Evidence | Block | State |
 | --- | --- | --- | --- | --- | --- | --- |
-| I-01 | A citizen's chassis claim is not tied to the sale and never expires: it stays good after the sale code is replaced or the chassis is sold to somebody else | fleet, citizen | medium, security | code: `chassis_services.claim_token`, `claim_valid` | F2 | OPEN |
-| I-02 | A driver change locks the vehicle before the person, against the lock order (rule 16): possible deadlock with issuance | workflow, fleet | medium | code: `service_requests._apply_driver_change`, `fleet.services.assign_driver` | F2 | OPEN |
-| I-03 | A NID or vehicle that becomes known between the step check and the submit may answer a citizen with that record's data | workflow | medium, privacy | lead | F2 | OPEN |
-| I-04 | A tag key file that other users can read only logs a warning, also in production | tags | medium, security | code: `tags/keys.py` | F2 | OPEN |
-| I-05 | Inspection actions are scoped by the page right, not by the right for the action | compliance | low | code: `compliance/selectors.scope_inspections` | F2 | OPEN |
-| I-06 | Adding any person or vehicle by id to an accident from outside the officer's area | enforcement | low | lead | F2 | OPEN |
-| I-07 | A refused account change still uses up one of the officer's daily changes; some audit rows are written after the Keycloak call | citizen | low | code: `account_admin._spend_change` | F2 | OPEN |
-| I-08 | The company set-up e-mail goes out before the licence issue is committed | manufacturing | low | lead | F2 | OPEN |
+| I-01 | A citizen's chassis claim is not tied to the sale and never expires: it stays good after the sale code is replaced or the chassis is sold to somebody else | fleet, citizen | medium, security | code: `chassis_services.claim_token`, `claim_valid` | F2 | FIXED (`d157f5d`) |
+| I-02 | A driver change locks the vehicle before the person, against the lock order (rule 16): possible deadlock with issuance | workflow, fleet | medium | code: `service_requests._apply_driver_change`, `fleet.services.assign_driver` | F2 | FIXED (`d157f5d`) |
+| I-03 | A NID or vehicle that becomes known between the step check and the submit may answer a citizen with that record's data | workflow | medium, privacy | lead | F2 | FIXED (`d157f5d`) |
+| I-04 | A tag key file that other users can read only logs a warning, also in production | tags | medium, security | code: `tags/keys.py` | F2 | FIXED (`d157f5d`) |
+| I-05 | Inspection actions are scoped by the page right, not by the right for the action | compliance | low | code: `compliance/selectors.scope_inspections` | F2 | FIXED (`d157f5d`) |
+| I-06 | Adding any person or vehicle by id to an accident from outside the officer's area | enforcement | low | lead | F2 | FIXED (`d157f5d`) |
+| I-07 | A refused account change still uses up one of the officer's daily changes; some audit rows are written after the Keycloak call | citizen | low | code: `account_admin._spend_change` | F2 | FIXED (`d157f5d`) |
+| I-08 | The company set-up e-mail goes out before the licence issue is committed | manufacturing | low | lead | F2 | FIXED (`d157f5d`) |
 | I-09 | Independent review of X16 and X17 owed | fleet, workflow | — | X16 has an audit, X17 has none | F2 | OPEN |
-| I-10 | Limits fixed in code against rule 21: shortest rejection reason (20), shortest sale code (6), export kept 24 h | core | low | code | F4 | OPEN |
-| I-11 | The driving exam is checked against today, not the slot's day: it can be booked for a day after the learner permit ends | driving | medium | code: `driving/exam.book` | F5 | OPEN |
-| I-12 | A charging point's operator is filled with the electricity provider | garage | low, wrong data | code: `garage/issue.py` | F5 | OPEN |
-| I-13 | The browser suite retries a failed test once, which can hide a flaky one | tests | medium | code: `playwright.config.ts` | F1 | OPEN |
-| I-14 | Frontend unit tests time out at 5 s in a loaded full run | tests | medium | seen 2026-12-24, three runs | F1 | OPEN |
-| I-15 | `make nidmock-test` is not part of `make ci` | tests | low | code: `Makefile` | F1 | OPEN |
-| I-16 | Known flakes: a random foreign key in `test_x132_chip`, fixed 999 NIDs that can collide, the reader rate test | tests | low | lead | F1 | OPEN |
-| I-17 | Unused Keycloak flow `dscc-citizen-email-otp` in the realm file | infra | low | code | F6 | OPEN |
-| I-18 | `smoke-p0.1.sh` expects `/` to lead to the officer portal; it is the homepage now | infra | low | code | F6 | OPEN |
-| I-19 | `DEPLOY.md` has two sections 20; the boot unit names another folder than the server uses; other guide gaps of the X10.6 audit | docs, infra | low | code | F6 | OPEN |
-| I-20 | `docs/RBAC.md` still names the retired role `verification_officer` | docs | low | code | F6 | OPEN |
+| I-10 | Limits fixed in code against rule 21: shortest rejection reason (20), shortest sale code (6), export kept 24 h | core | low | code | F4 | FIXED (`d157f5d`) |
+| I-11 | The driving exam is checked against today, not the slot's day: it can be booked for a day after the learner permit ends | driving | medium | code: `driving/exam.book` | F5 | FIXED (`d157f5d`) |
+| I-12 | A charging point's operator is filled with the electricity provider | garage | low, wrong data | code: `garage/issue.py` | F5 | FIXED (`d157f5d`) |
+| I-13 | The browser suite retries a failed test once, which can hide a flaky one | tests | medium | code: `playwright.config.ts` | F1 | FIXED (`d157f5d`) |
+| I-14 | Frontend unit tests time out at 5 s in a loaded full run | tests | medium | seen 2026-12-24, three runs | F1 | FIXED (`d157f5d`) |
+| I-15 | `make nidmock-test` is not part of `make ci` | tests | low | code: `Makefile` | F1 | FIXED (`d157f5d`) |
+| I-16 | Known flakes: a random foreign key in `test_x132_chip`, fixed 999 NIDs that can collide, the reader rate test | tests | low | lead | F1 | FIXED (`d157f5d`) |
+| I-17 | Unused Keycloak flow `dscc-citizen-email-otp` in the realm file | infra | low | code | F6 | CLOSED: kept on purpose, no client uses it (`configure.sh`) |
+| I-18 | `smoke-p0.1.sh` expects `/` to lead to the officer portal; it is the homepage now | infra | low | code | F6 | FIXED (`d157f5d`) |
+| I-19 | `DEPLOY.md` has two sections 20; the boot unit names another folder than the server uses; other guide gaps of the X10.6 audit | docs, infra | low | code | F6 | FIXED (this block) |
+| I-20 | `docs/RBAC.md` still names the retired role `verification_officer` | docs | low | code | F6 | FIXED (this block) |
 
 ### Needs the human
 
@@ -114,7 +114,10 @@ The low findings of older reviews that are neither above nor in D-03 are design 
 | I-62 | The citizen account page showed raw codes (type, state, step, licence, invoice, payment, message) and the history as raw JSON with the sealed NID blob; its tab labels overlapped | FIXED (the words of the other pages, event and step names from the API, named actions with a field-by-field change, the NID opened as on the audit page); `citizenAccounts.test.tsx`, `test_x93_account_admin.py`, `citizen-accounts.spec.ts` |
 | I-63 | (a) A confirmation dialog kept a cancelled reason and offered it for the next record (reasons go to the audit log); (b) when the citizen's account could not be read, the home page said "complete your profile" instead of showing an error | FIXED (all dialogs through the shared one; all three looks); `ConfirmDialog.test.tsx`, `citizenStyles.test.tsx` |
 | I-64 | The public homepage told citizens the wrong order of the registration steps (DSCC's check before the inspection, the registration fee after the decision, the fitness fee before submitting); the homepage editor listed English titles on a Bangla screen | FIXED in the shipped content and, on the dev site, through the editor (version 18). **An existing site keeps its own text: correct it in the editor**; `test_x108_content.py`, `homepage.test.tsx` |
-| I-65 | The assistant's "I did not understand" answer prints an empty "(hotline )" when no hotline is set | OPEN (small) |
+| I-65 | The assistant's "I did not understand" answer prints an empty "(hotline )" when no hotline is set | FIXED (the fallback and the office answer leave the hotline out, other answers say it is not published yet); `test_engine.py`, `test_intents.py` |
+| I-66 | A menu page that lies under another one marked both as the current page (File a case and the list of cases; also payments, reports, settings), in all three looks | FIXED (the longest menu path wins); `shells.test.tsx` |
+| I-67 | City File, citizen portal on a phone: the bell lay over the portal's name and the language switch was squeezed | FIXED (the name has its own row, as in Classic); `e2e/style/smoke.spec.ts` |
+| I-68 | Browser specs: (a) `citizen-apply` expected a legal deadline before Form-1 is complete (rule of I-50) and `driving-exam` could pick an exam day after the permit ends (rule of I-11); (b) `poth-process` pressed the approve key before the task had loaded and then waited 10 minutes; (c) a stuck click was reported only as a time-out of the whole test | FIXED (new rule expected; a day inside the permit; waits for the task's buttons; 60 s limit per action) |
 
 Walked in Chrome: sign-up → profile → form purchase → manufacturer adds, submits, DSCC verifies and approves a chassis → sale code → wrong code refused neutrally, right code accepted → zone, garage, driver, documents → submitted (APP-2026-001086).
 
@@ -128,7 +131,7 @@ Walked in Chrome: sign-up → profile → form purchase → manufacturer adds, s
 | 12 Custom role with a zone | walked: a role with no zone chosen is refused, the zone is pre-filled for the user, the old role ended; signing in as that user by `rbac-custom-role.spec.ts` |
 | 13 Homepage → login → application, publish | walked: homepage, service page, login, the form with the citizen's data; a steps block edited, saved as draft and published |
 | 14 Chatbot | walked: the next step and the dues of the citizen are right |
-| 15 The three looks for workflows 1, 4 and 8, and the Appearance editor | **not walked yet** |
+| 15 The three looks for workflows 1, 4 and 8, and the Appearance editor | done by browser specs in City File and Path, not by hand (`citizen-apply`, `driving-exam`, `enforcement-qr`, `appearance-editor`; Classic: the full suite), and screenshots of ten pages per look looked at; what was wrong is I-66 to I-68 |
 | 16 Assistant limits | walked: another person's application, a NID and "all applicants" get the same neutral refusal; the officer's look-up shows the record with a link. Roles and zones: backend tests |
 | 17 Chips and plates (simulator) | walked: every tab, a genuine tap, a replay and an altered tap (blocks the chip by design, ADR-X111; unblocked with a reason). The inspection with a swapped chip and the readers: `chassis-chip.spec.ts`, `tag-readers.spec.ts` |
 

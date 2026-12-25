@@ -526,6 +526,12 @@ export async function reachRegistrationFee(
   page: Page,
   app: { id: string; no: string },
 ): Promise<void> {
+  await passInspection(page, app)
+  await waitForState(page, app.id, 'REGISTRATION_FEE_DUE')
+}
+
+/** A passing inspection and the Traffic countersign (of a registration or a yearly renewal). */
+export async function passInspection(page: Page, app: { id: string; no: string }): Promise<void> {
   const { vehicle_id } = await applicationDetail(page, app.id)
   const started = (
     await apiJson(page, 'POST', '/compliance/inspections/', {
@@ -565,7 +571,6 @@ export async function reachRegistrationFee(
       : JSON.stringify(signed.data)
   expect(signed.status, hint).toBe(200)
   await approveTask(page, app.no, 'police_countersigner')
-  await waitForState(page, app.id, 'REGISTRATION_FEE_DUE')
 }
 
 async function waitForRegistration(page: Page, app: { id: string; no: string }): Promise<string> {

@@ -57,10 +57,23 @@ def test_greetings_and_thanks_get_a_greeting_and_the_default_questions():
 def test_below_the_threshold_it_says_it_did_not_understand_with_three_questions_and_a_hotline(
     message,
 ):
+    settings_store.save_current("CITY_HOTLINE", "16999", group="city")
     reply = ask(message)
     assert reply.intent == "fallback"
     assert len(reply.quick_replies) == 3
-    assert "{" not in reply.text and ("hotline" in reply.text or "হটলাইন" in reply.text)
+    assert "hotline 16999" in reply.text or "হটলাইন ১৬৯৯৯" in reply.text
+
+
+@pytest.mark.parametrize("lang", ["bn", "en"])
+def test_without_a_hotline_no_answer_prints_an_empty_one(lang):
+    """X11 I-65: the hotline is optional; "(hotline )" was printed when it was not set."""
+    settings_store.save_current("CITY_HOTLINE", "", group="city")
+    reply = ask("asdf qwer zxcv", lang=lang)
+    assert reply.intent == "fallback"
+    assert "hotline" not in reply.text and "হটলাইন" not in reply.text and "()" not in reply.text
+    contact = ask("hotline number" if lang == "en" else "হটলাইন নম্বর", lang=lang)
+    assert contact.intent == "bank:contact.how"
+    assert engine.bank.NOT_PUBLISHED[lang] in contact.text
 
 
 @pytest.mark.parametrize(("lang", "label"), [("bn", "যোগাযোগ"), ("en", "Contact")])

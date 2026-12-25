@@ -213,6 +213,24 @@ def test_a_technical_error_keeps_no_exception_text(actor, monkeypatch):
     assert (export.status, export.error) == (ExportStatus.FAILED, "REPORT_EXPORT_FAILED")
 
 
+def test_how_long_an_export_is_kept_is_a_setting(
+    actor, fleet, object_store, django_capture_on_commit_callbacks
+):
+    """X11 I-10: EXPORT_KEPT_HOURS decides, not a number in the code."""
+    from apps.core.settings_services import change_setting
+
+    change_setting(actor=actor, key="EXPORT_KEPT_HOURS", value=2)
+    definition = saved(actor, "VEHICLES", ["registration_no"])
+    with django_capture_on_commit_callbacks(execute=True):
+        made = api(actor).post(
+            R + "exports/", {"definition_id": str(definition.pk), "format": "CSV"}, format="json"
+        )
+    export = ReportExport.objects.get(pk=made.json()["id"])
+    assert export.status == ExportStatus.READY
+    left = export.expires_at - timezone.now()
+    assert timedelta(hours=1, minutes=55) < left <= timedelta(hours=2)
+
+
 def test_a_ready_export_lasts_a_day_is_audited_and_then_expires_and_is_purged(
     actor, fleet, object_store, django_capture_on_commit_callbacks
 ):

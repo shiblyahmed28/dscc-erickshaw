@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next'
 import type { MenuGroup } from '@/apps/officer/menu'
 import { ApprovalBadge } from '@/features/approvals/components/ApprovalBadge'
 import { cn } from '@/shared/utils/cn'
+import { useMenuLinkEnd } from './officerShell'
 
 /** The whole menu as text: each module's name (a link to its landing page) over its pages. Used by
  * the nothi rail and by the drawers of both new shells; the groups come from `useOfficerGroups`. */
 export function OfficerNav({ groups, label }: { groups: MenuGroup[]; label: string }) {
   const { t } = useTranslation('nav')
+  const linkEnd = useMenuLinkEnd(groups)
   return (
     <nav aria-label={label} className="grid gap-4">
       {groups.map((group) => (
@@ -25,7 +27,7 @@ export function OfficerNav({ groups, label }: { groups: MenuGroup[]; label: stri
             <NavLink
               key={item.key}
               to={item.path}
-              end={item.path === '/'}
+              end={linkEnd(item.path)}
               data-slot="nav-item"
               className={({ isActive }) =>
                 cn(

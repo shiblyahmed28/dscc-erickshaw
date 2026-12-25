@@ -33,6 +33,14 @@ To turn it off again, run the same with `value=False`. The two-officer rule itse
 the backend (`apps/compliance/tests/test_w62.py`). Re-inspection stays at its default (off); the
 path with it on is tested in `apps/police/tests/test_w6_audit.py`.
 
+## The Police test account
+
+`workflows/service-changes` opens the fitness renewal window, which is a **Police** setting. It signs
+in as `e2e.police@dscc.local` (`police_admin`, no TOTP, same `DEV_SEED_PASSWORD`), changes
+`FITNESS_RENEWAL_REMINDER_DAYS` and puts the old value back at the end. On a database made before
+2026-12-25 create the account once with `make seed-dev-users`. If a run was killed in the middle,
+look at that setting (default 60, 30, 7).
+
 ## Limits that can make a repeated run fail
 
 The daily e-mail cap (`EMAIL_MAX_PER_DAY`) does not apply with `EMAIL_MODE=mailpit` (ADR-X15), so a

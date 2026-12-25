@@ -16,7 +16,13 @@ import { GlobalSearch } from './GlobalSearch'
 import { Logo } from './Logo'
 import { OfficerNav } from './OfficerNav'
 import { ShellDrawer } from './ShellDrawer'
-import { flatItems, useActiveModule, useOfficerGroups, usePageTitle } from './officerShell'
+import {
+  flatItems,
+  useActiveModule,
+  useMenuLinkEnd,
+  useOfficerGroups,
+  usePageTitle,
+} from './officerShell'
 import { useDocumentTitle } from './useDocumentTitle'
 
 /** The poth frame (X12.3): a charcoal bar with the modules as tabs, the command search and the
@@ -30,6 +36,7 @@ export function PothOfficerLayout() {
   useDocumentTitle(title)
   const groups = useOfficerGroups()
   const active = useActiveModule(groups)
+  const linkEnd = useMenuLinkEnd(groups)
   const current = groups.find((g) => g.key === active) ?? groups[0]
   const pages = useMemo(
     () =>
@@ -101,7 +108,7 @@ export function PothOfficerLayout() {
               <NavLink
                 key={item.key}
                 to={item.path}
-                end={item.path === '/'}
+                end={linkEnd(item.path)}
                 data-slot="page-tab"
                 className={({ isActive }) =>
                   cn(

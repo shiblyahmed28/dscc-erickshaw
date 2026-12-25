@@ -71,6 +71,7 @@ The whole system is deployed from `docker-compose.yml`. The first `make up` **bu
 | --- | --- | --- |
 | `admin@dscc.local` (Django superuser), `officer@dscc.local` | `/officer/`, `/field/` | password = `DEV_SEED_PASSWORD` from `.env`, then **TOTP**: (app roles: `admin@` = `super_admin`, `officer@` = `officer` for the head office; other dev users include `police@`, `police.admin@`, `inspector@`, `traffic@`, `manufacturer.admin@` and the DSCC work roles, see `seed_dev_users`) at the first login Keycloak shows a QR code; scan it with an authenticator app (Google Authenticator, Aegis, FreeOTP) and enter the code |
 | `e2e.officer@dscc.local` | `/officer/` | same password, **no TOTP** (realm role `mfa-exempt-e2e`: dev/test only; used by `make e2e`); app role `dscc_admin` |
+| `e2e.police@dscc.local` | `/officer/` | as above, **no TOTP**; the Police side of the browser tests (X11); app role `police_admin` |
 | `operator@dscc.local` | `/officer/` | same password and TOTP; app role `operator` limited to the head office |
 | `citizen@example.com` or anyone who registers at `/citizen/` | `/citizen/` | email address, then a **6-digit code sent by email** (no password). In dev, open Mailpit at http://localhost:8025 |
 

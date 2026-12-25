@@ -18,18 +18,18 @@ import { GlobalSearch } from './GlobalSearch'
 import { visibleGroups } from './menuFilter'
 import { PothOfficerLayout } from './PothOfficerLayout'
 import { NothiOfficerLayout } from './NothiOfficerLayout'
-import { usePageTitle, type RouteHandle } from './officerShell'
+import { useMenuLinkEnd, usePageTitle, type RouteHandle } from './officerShell'
 import { useDocumentTitle } from './useDocumentTitle'
 import { useUiStyle } from '@/shared/style/context'
 
 export type { RouteHandle }
 
-function MenuLink({ item: { key, path, icon: Icon } }: { item: MenuItem }) {
+function MenuLink({ item: { key, path, icon: Icon }, end }: { item: MenuItem; end: boolean }) {
   const { t } = useTranslation(['nav', 'common'])
   return (
     <NavLink
       to={path}
-      end={path === '/'}
+      end={end}
       className={({ isActive }) =>
         cn(
           'flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14.5px] whitespace-nowrap text-inherit no-underline hover:bg-side-active/60',
@@ -55,6 +55,7 @@ function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
     me.data?.organisation?.kind,
     me.data?.is_super_admin === true,
   )
+  const linkEnd = useMenuLinkEnd(groups)
   return (
     <aside className="print:hidden sticky top-0 h-screen overflow-auto border-r border-line bg-side px-3 py-[18px] text-side-ink max-[820px]:static max-[820px]:h-auto max-[820px]:border-r-0">
       <Brand />
@@ -63,7 +64,9 @@ function Sidebar({ groups: allGroups }: { groups: MenuGroup[] }) {
         className="max-[820px]:flex max-[820px]:gap-1 max-[820px]:overflow-x-auto"
       >
         {groups.map((group) => {
-          const links = group.items.map((item) => <MenuLink key={item.key} item={item} />)
+          const links = group.items.map((item) => (
+            <MenuLink key={item.key} item={item} end={linkEnd(item.path)} />
+          ))
           return group.key ? (
             <MenuModule
               key={group.key}

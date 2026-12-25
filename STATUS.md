@@ -7,34 +7,32 @@ Rewritten 2026-12-24, updated 2026-12-25. Earlier detail (completed sub-phases, 
 | | |
 | --- | --- |
 | Current phase | None open. Revision X (X0–X9) 38/38; X10, X12, X13, X14, X16, X17, X18 and X10.8 done |
-| Last work | 2026-12-25: X11 fixes I-01…I-64 and the Chrome walk of workflows 1–14, 16 and 17 |
-| Next | **X11**, continued: Chrome walk of workflow 15, then the rest listed under "In progress" |
-| Git | one branch, `master`; X11 part 1 is committed and pushed |
-| `make ci` | code of X11 part 1: every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5274 passed, 31 skipped, 93.95 %; frontend 1198; build) |
+| Last work | 2026-12-25: X11 fixes I-01…I-68, all 17 workflows, the missing browser specs, deployment leftovers, documents |
+| Next | **X11**, end: the full browser suite twice in a row, the tag `final-reviewed` |
+| Git | one branch, `master`; X11 parts 1 and 2 are committed and pushed |
+| `make ci` | code of X11 part 2: every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5280 passed, 31 skipped, 93.95 %; frontend 1201; build) |
 | Browser suite | full classic run on the code of `dae8271` (2026-12-24): 115 passed, 1 skipped, 0 failed |
 | Demo server | `https://spectrumbd.net/erickshaw/` runs an older commit |
 | Left out | live SMS checks, X15, the rest of the mobile app, RD1 and RD2 |
 
 ## Next to-do (top 3, from TODO.md)
 
-1. X11: finish the Chrome walk (workflow 15).
-2. X11: the missing browser specs, deployment guide leftovers, documents, full browser suite twice, tag `final-reviewed`.
-3. Backend suite on one worker (overnight, last); the human: deploy to the VM.
+1. X11: the full browser suite green twice in a row, clean up the dev database, tag `final-reviewed`.
+2. Backend suite on one worker (overnight, last).
+3. The human: deploy to the VM (`DEPLOY.md` section 26), the hand checks.
 
 ## In progress
 
 **X11** (the list and its state: `docs/reports/final-review.md`). Decisions D-01…D-05 are settled.
 
-- **Done:** F0; the code fixes I-01…I-64 with tests; the Chrome walk of workflows 1–14, 16 and 17.
-- **Gate:** every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5274 passed, 31 skipped, 93.95 %; frontend 1198; build). The red test of the first run was a test fault: a counted test NID ending in 0001 is also in application number …-000001 (driving and garage notification tests; both now use a fixed NID).
+- **Done:** F0; the code fixes I-01…I-68 with tests; workflows 1–14, 16 and 17 walked in Chrome, 15 (the three looks) by browser specs and screenshots; the missing browser specs; tests of the three newer settings; deployment leftovers (F6); documents.
+- **Gate:** every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5280 passed, 31 skipped, 93.95 %; frontend 1201; build).
 - **Left, in this order:**
-  1. Chrome walk: 15 the three looks for workflows 1, 4 and 8 (the contrast gate of the Appearance editor is checked); then I-65 (empty hotline in the assistant's answer).
-  2. Browser specs: services after registration (driver change, owner data change), renewal, the SMS log.
-  3. Tests that the new settings `REJECT_REASON_MIN_CHARS`, `CHASSIS_SALE_CODE_MIN_LENGTH` and `EXPORT_KEPT_HOURS` take effect.
-  4. Deployment leftovers (F6): the missing `.env.prod.example` variables, `package.sh` and `dist/`, the tag-key file, the nginx block, a `DEPLOY.md` section "Upgrading to X11" (`migrate` includes `notify.0009`; `seed_settings`).
-  5. Documents: API, DATABASE, RBAC (three lines still name `verification_officer`), BUSINESS_RULES, SECURITY, MANUALS, ABOUT.
-  6. The full browser suite green twice in a row (`make e2e-style STYLE=classic FULL=1`), then tag `final-reviewed`.
-  7. `make test-be PYTEST_WORKERS=0` (about 6 h), last.
+  1. The full browser suite green twice in a row (`make e2e-style STYLE=classic FULL=1`), then tag `final-reviewed`.
+  2. `make test-be PYTEST_WORKERS=0` (about 6 h), last.
+  3. The independent review of X16 and X17 (I-09) is still owed.
+- **Watch:** one browser spec hung once because the browser's requests to the development server stalled (cause not found). Never edit a file while a browser run is on: the development server reloads.
+- 58 role grants left open on `e2e.officer@dscc.local` by aborted runs of 11–12 December were closed (the human agreed): only `dscc_admin` is open. After an aborted run, close what it left.
 - **Clean up in the dev database at the end:** disable the test officer `roletest.claude@dscc.local`; delete or switch off the role `x11_walk_driving_desk`; put the E2E officer back as chair of "Model committee c0b976".
 - The browser specs expect the classic look: run a single one with `make e2e-style STYLE=classic FULL=1 SPECS=e2e/<name>.spec.ts`.
 

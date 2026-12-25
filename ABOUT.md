@@ -176,6 +176,10 @@ Everything below changes behaviour without a code change. "Where" is the Setting
 | Ward → colour zone; area → colour zone override | map-based | Settings → Geography | built [R1.1, R1.2] |
 | Who pays a vehicle case when a driver is identified (`ENF_DRIVER_PAYS_WHEN_IDENTIFIED`) | off (the owner) | Settings → Police → Traffic enforcement | built [X4.1] |
 | An unpaid fine blocks new service requests and renewals (`ENF_UNPAID_FINE_BLOCKS_SERVICES`) | off | Settings → Police → Traffic enforcement | built [X4.1] |
+| Same-incident warning when a case is filed twice (`ENF_DUPLICATE_WINDOW_MINUTES`) | 60 minutes | Settings → Police → Traffic enforcement | built [X11] |
+| Shortest rejection reason (`REJECT_REASON_MIN_CHARS`) | 20 characters | Settings → DSCC | built [X11] |
+| Shortest sale code typed by hand (`CHASSIS_SALE_CODE_MIN_LENGTH`) | 6 | Settings → DSCC | built [X11] |
+| How long a report file is kept (`EXPORT_KEPT_HOURS`) | 24 hours | Settings → System | built [X11] |
 | Days to pay a fine; reminders before and after (`ENF_FINE_DUE_DAYS`, `ENF_FINE_REMINDER_DAYS`, `ENF_FINE_OVERDUE_REMINDER_DAYS`) | 7; 3 and 0; 1 and 7 | Settings → Police → Traffic enforcement | built [X4.1] |
 | Neutral refusal shown to a citizen (`CITIZEN_NEUTRAL_REFUSAL_TEXT_BN/EN`) | a fixed Bangla and English sentence | Settings → DSCC settings | built [X1.1] |
 | Area list per ward (Bangla + English, "Other") | from the map | Settings → Geography → Areas | built [R1.2] |

@@ -68,5 +68,22 @@ test.describe('citizen', () => {
     await healthy(page, errors)
     await page.setViewportSize({ width: 360, height: 780 })
     await healthy(page, errors)
+    // on a phone the bell does not lie over the portal's name (X11, I-67)
+    const name = await page.locator('header h1').evaluate((h1) => {
+      const range = document.createRange()
+      range.selectNodeContents(h1)
+      const { left, right, top, bottom } = range.getBoundingClientRect()
+      return { left, right, top, bottom }
+    })
+    for (const button of await page.locator('header button').all()) {
+      const box = await button.boundingBox()
+      if (!box) continue
+      const apart =
+        box.x >= name.right ||
+        box.x + box.width <= name.left ||
+        box.y >= name.bottom ||
+        box.y + box.height <= name.top
+      expect(apart, `"${await button.getAttribute('aria-label')}" covers the name`).toBe(true)
+    }
   })
 })

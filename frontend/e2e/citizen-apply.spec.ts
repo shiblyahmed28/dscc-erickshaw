@@ -181,10 +181,11 @@ test('citizen: sign up, profile from NID, apply online, mock-pay, track; neutral
   const detail = (await apiJson(page, 'GET', `/citizen/applications/${appId}/`)).data as {
     application_no: string
     state: string
-    sla_due_on: string
+    sla_due_on: string | null
   }
   expect(detail.state).toBe('FITNESS_FEE_DUE')
-  expect(detail.sla_due_on).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  // the legal clock starts with the registration fee: no decision date is promised before (X11, I-50)
+  expect(detail.sla_due_on).toBeNull()
   const staff = await browser.newContext({ storageState: OFFICER_STATE })
   const sp = await staff.newPage()
   let assignmentId = ''

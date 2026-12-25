@@ -33,6 +33,9 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8090', // default port
     trace: 'retain-on-failure',
+    // X11: a click or a fill that never finds its target fails here and names the step; without a
+    // limit it waited for the whole test's time and only the clean-up after it was reported.
+    actionTimeout: 60_000,
     // Keycloak SSO cookies of the e2e officer (written by global-setup); specs opt out with an empty state.
     storageState: process.env.E2E_AUTH_STATE ?? '/tmp/pw-auth/officer.json',
   },

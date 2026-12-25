@@ -11,10 +11,10 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
 - [~] **X11** final review, blocks F0–F6 (`docs/prompts/X11-final-review.md`). The inventory and its state are in [`docs/reports/final-review.md`](docs/reports/final-review.md).
   - [x] F0 inventory; the human's decisions D-01…D-05
-  - [x] Code fixes I-01…I-64, each with a test: committed, all gate stages green (I-65 is open)
-  - [~] Walk of all workflows in Chrome: all done except 15 (the three looks, Appearance editor)
-  - [ ] Browser specs: services after registration, renewal, SMS log
-  - [ ] Tests for the three new settings; F6 deployment leftovers; documents
+  - [x] Code fixes I-01…I-68, each with a test: committed, all gate stages green
+  - [x] Walk of all workflows in Chrome; 15 (the three looks) by browser specs and screenshots
+  - [x] Browser specs: services after registration, renewal, SMS log
+  - [x] Tests for the three new settings; F6 deployment leftovers; documents
   - [ ] Full browser suite green twice in a row; tag `final-reviewed`
 - [ ] Backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h): order-independence is not proven; parallel runs pass.
 
@@ -22,7 +22,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
 - [x] **Rule:** linking a garage of another zone on the vehicle page stays as it is (the human, 2026-12-24).
 - [ ] Deploy `master` to the VM (`DEPLOY.md`); then on the server: `make migrate`, `seed_roles --add-missing`, `seed_templates`, `seed_settings`, `manage.py remake_pdfs`; run the X12–X17 manual tests there.
-- [~] Push `master` and the tags: pushed up to X11 part 1; the tag `final-reviewed` follows at the end of X11.
+- [~] Push `master` and the tags: pushed up to X11 part 2; the tag `final-reviewed` follows at the end of X11.
 - [ ] By hand: scan a QR with a phone, the home page's read-aloud button, a printout on paper (also `docs/test/HUMAN_CHECKLIST.md`).
 - [ ] **Before go-live:** switch off the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`, ON in the dev database, ADR-X93; the production settings ignore it).
 - [ ] Before go-live: load the area (mahalla) list; a fresh installation has none. Imported areas also need Bangla names.
@@ -50,7 +50,7 @@ None of these blocks the checks. Items from earlier audits were **not all re-che
 - [ ] Older W8–W11 items (FX and G lists), partly overtaken by X4, X6 and X7.
 
 **Deployment guide**
-- [ ] Boot unit path, full nginx server block, `dscc` user, mobile checks, missing `.env.prod.example` variables, tag-key volume, `package.sh` keeps `dist/`, two sections numbered 20 in `DEPLOY.md`.
+- [x] Boot unit path, full nginx server block, `dscc` user, mobile checks, missing `.env.prod.example` variables, tag-key volume, `package.sh` and `dist/`, section numbers (X11).
 
 **System test (X18)**
 - [ ] Not every exit criterion was met: `docs/test/REPORT.md` §9.

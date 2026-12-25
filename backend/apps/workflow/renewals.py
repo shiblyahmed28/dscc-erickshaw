@@ -1,6 +1,6 @@
 """Fitness renewal (W6.3): the yearly fitness inspection of a registered vehicle.
 
-It is an application of its own (``FIT-…`` number, linked to the vehicle's original application)
+It is an application of its own (``FTR-…`` number, linked to the vehicle's original application)
 that follows the FITNESS_RENEWAL chain: fitness fee → inspection booking → inspection → Traffic
 countersign → Form-4. There is no DSCC step and no decision: the countersigned certificate is the
 result, and the application ends when its Form-4 is made. It never counts against the owner's NID

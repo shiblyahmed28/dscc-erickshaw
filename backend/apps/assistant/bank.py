@@ -32,6 +32,8 @@ AUDIENCES = ("all", "citizen", "officer")
 _PLACEHOLDER = re.compile(
     r"\{(fee|rule|setting|env):([A-Z0-9_]+)\}|\{(nid_limit|city|city_name|hotline|address|website)\}"
 )
+# an optional city detail (hotline, address, website) that nobody has filled in
+NOT_PUBLISHED = {"bn": "(এখনো প্রকাশ করা হয়নি)", "en": "(not published yet)"}
 UNKNOWN = {"bn": "(ফি ও সীমার তালিকা দেখুন)", "en": "(see the fee table)"}
 
 
@@ -114,11 +116,11 @@ def _fill_one(kind: str | None, key: str | None, plain: str | None, lang: str) -
         if plain == "city_name":
             return c.name_bn if lang == "bn" else c.name_en
         if plain == "hotline":
-            return bn_digits(c.hotline) if lang == "bn" else c.hotline
+            return (bn_digits(c.hotline) if lang == "bn" else c.hotline) or NOT_PUBLISHED[lang]
         if plain == "address":
-            return c.address_bn if lang == "bn" else c.address_en
+            return (c.address_bn if lang == "bn" else c.address_en) or NOT_PUBLISHED[lang]
         if plain == "website":
-            return c.website
+            return c.website or NOT_PUBLISHED[lang]
     except Exception:  # a fee not set yet, a missing rule: say so instead of failing the answer
         logger.info("assistant placeholder %s:%s could not be filled", kind or plain, key)
     return UNKNOWN[lang]

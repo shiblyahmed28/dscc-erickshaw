@@ -361,11 +361,12 @@ def office(user: Any, lang: str, message: str) -> Reply:
         for o in offices
     ]
     head_office = _t(lang, f"প্রধান কার্যালয়: {c.address_bn}", f"Head office: {c.address_en}")
-    hotline = _t(lang, f"হটলাইন: {bn_digits(c.hotline)}", f"Hotline: {c.hotline}")
     parts: list[str] = []
     if lines:
         parts += [_t(lang, "আপনার জোনের অফিস:", "Your zone's offices:"), *lines]
-    parts += [head_office, hotline]
+    parts.append(head_office)
+    if c.hotline:
+        parts.append(_t(lang, f"হটলাইন: {bn_digits(c.hotline)}", f"Hotline: {c.hotline}"))
     text = "\n".join(parts)
     return Reply(text)
 

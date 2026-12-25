@@ -36,10 +36,20 @@ export function CitizenShell({ style }: { style: Exclude<UiStyle, 'classic'> }) 
     <div className="flex min-h-screen flex-col pb-20 print:pb-0" data-portal="citizen">
       <header
         data-shell={`${style}-citizen-bar`}
-        className="flex items-center gap-3 border-b border-line bg-top px-4 py-2.5 text-top-ink"
+        className={cn(
+          'flex items-center gap-3 border-b border-line bg-top px-4 py-2.5 text-top-ink',
+          // on a phone the title fills the first row, so the bell cannot cover it (as in classic)
+          !poth && 'max-sm:flex-wrap max-sm:justify-end',
+        )}
       >
         <Logo className="size-10" />
-        <h1 className="m-0 flex-1 text-lg font-semibold" style={{ fontFamily: 'var(--font-head)' }}>
+        <h1
+          className={cn(
+            'm-0 flex-1 text-lg font-semibold',
+            !poth && 'max-sm:basis-[calc(100%-3.25rem)]',
+          )}
+          style={{ fontFamily: 'var(--font-head)' }}
+        >
           {t('portal.citizen')}
         </h1>
         {poth && signedIn ? (

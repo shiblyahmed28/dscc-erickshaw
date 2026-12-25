@@ -124,6 +124,21 @@ def test_the_staff_can_record_a_sale_and_the_response_never_returns_the_code(wor
     assert cleared.json()["sold"] is False
 
 
+def test_the_shortest_sale_code_is_a_setting(world, person, admin_user):
+    """X11 I-10: CHASSIS_SALE_CODE_MIN_LENGTH decides, not a number in the code."""
+    from apps.core.settings_services import change_setting
+
+    client = APIClient()
+    client.force_authenticate(person("dscc_admin"))
+    url = f"/api/v1/fleet/chassis/{a_chassis(world, 'SALE-1002', 'SALEM-1002').pk}/"
+    assert client.patch(url, {"sale_code": "ABCD-1234"}, format="json").status_code == 200
+    change_setting(actor=admin_user, key="CHASSIS_SALE_CODE_MIN_LENGTH", value=9)
+    short = client.patch(url, {"sale_code": "ABCD-1234"}, format="json")  # 8 without the dash
+    assert short.status_code == 422 and short.json()["code"] == "SALE_CODE_INVALID"
+    assert "9" in short.json()["message_en"]
+    assert client.patch(url, {"sale_code": "ABCD-12345"}, format="json").status_code == 200
+
+
 def test_a_refused_sale_code_leaves_no_chassis_behind(world, person):
     """X2 audit: the chassis and its sale code are one write; a code that is refused (422) must
     not leave the chassis created."""

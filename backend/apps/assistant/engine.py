@@ -10,7 +10,7 @@ sentence, the same whether that record exists or not (hard rule 19)."""
 import re
 from typing import Any
 
-from apps.core import settings_store
+from apps.core import city, settings_store
 from apps.core.permissions import CITIZEN as USER_CITIZEN
 from apps.core.permissions import STAFF as USER_STAFF
 
@@ -43,6 +43,10 @@ TEXT = {
     "fallback": (
         "দুঃখিত, বুঝতে পারিনি। নিচের প্রশ্নগুলোর একটি চেষ্টা করুন, অথবা সরাসরি যোগাযোগ করুন (হটলাইন {hotline})।",
         "Sorry, I did not understand. Try one of the questions below, or contact the office (hotline {hotline}).",
+    ),
+    "fallback_no_hotline": (
+        "দুঃখিত, বুঝতে পারিনি। নিচের প্রশ্নগুলোর একটি চেষ্টা করুন, অথবা সরাসরি যোগাযোগ করুন।",
+        "Sorry, I did not understand. Try one of the questions below, or contact the office.",
     ),
     "signin": (
         "এই উত্তরটি আপনার নিজের তথ্য থেকে দেওয়া হয়। সাইন ইন করে আবার জিজ্ঞাসা করুন।",
@@ -225,8 +229,10 @@ class RuleEngine(Engine):
     def _fallback(
         self, language: str, audience: str, ranked: list[matcher.Candidate] | None = None
     ) -> Reply:
+        # I-65: the hotline is optional (CITY_HOTLINE); without one the sentence leaves it out
+        key = "fallback" if city.get_city().hotline else "fallback_no_hotline"
         return Reply(
-            bank.fill(_text("fallback", language), language),
+            bank.fill(_text(key, language), language),
             quick_replies=self._picks(language, audience, ranked)[:SUGGESTIONS],
             links=[{"label": _text("contact_label", language), "path": CONTACT_PATH}],
             intent="fallback",

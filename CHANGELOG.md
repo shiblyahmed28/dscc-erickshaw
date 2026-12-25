@@ -5,6 +5,28 @@ All notable changes, one entry per completed sub-phase. Format based on [Keep a 
 Entry template:
 
 ```
+## [P<n.m>] — YYYY-MM-DD — <sub-phase name>
+### Added
+### Changed
+### Database (migrations: app/0003_…, app/0004_…)
+### Docs
+### Known gaps
+```
+
+## [X11, part 2] 2026-12-25
+
+The final review, continued. Findings I-65 to I-68: `docs/reports/final-review.md`.
+
+- **Fixed:** the assistant no longer prints an empty hotline, address or website; a menu page that lies under another one (File a case, Counter payments, and so on) is now the only one marked as current, in all three looks; in City File on a phone the bell no longer covers the portal's name.
+- **Tests added:** the three newer settings take effect (`REJECT_REASON_MIN_CHARS`, `CHASSIS_SALE_CODE_MIN_LENGTH`, `EXPORT_KEPT_HOURS`); browser specs for the SMS log (`sms-log`) and for the services after registration with the owner's fitness renewal (`workflows/service-changes`).
+- **Test account added (dev only):** `e2e.police@dscc.local`, a Police administrator without a one-time code, for the browser specs. The seeder's test expects 14 users and two such accounts for that reason.
+- **Expectations moved to a changed rule:** `citizen-apply` expects no legal deadline before Form-1 is complete (I-50); `driving-exam` takes an exam day inside the learner permit (I-11).
+- **Test faults fixed:** `poth-process` pressed the approve key before the task had loaded and waited 10 minutes; every browser action now has a limit of 60 s, so a stuck step is named.
+- **Deployment:** the tag-key file is mounted in the production stack (`TAG_KEYS_HOST_FILE`), the missing variables are in `.env.prod.example`, `package.sh` leaves out `dist/`, a full nginx site is in `infra/vm/nginx-new-server.conf`, and `DEPLOY.md` section 26 describes the upgrade to X11.
+- **Documents:** API, BUSINESS_RULES, RBAC, SECURITY, MANUALS, ABOUT and README brought up to date.
+- **Checks:** every stage of the gate passed on 2026-12-25, run one by one and not as one `make ci` (backend 5280 passed, 31 skipped, 93.95 %; frontend 1201; build).
+- **Open:** one browser run hung once because the browser's requests for about 18 page modules never reached nginx (development server only; cause not found, not seen again).
+
 ## [X11, part 1] 2026-12-25
 
 The final review, in progress. Every finding with its fix and test: `docs/reports/final-review.md` (I-01…I-64).
@@ -180,14 +202,6 @@ Races, time, accessibility, browsers, and the human's decisions of 2026-12-22.
 - Added: isolated QA stack (`make qa-*`), `seed_qa`, `manage.py check_integrity`, `docs/test/`.
 - Bugs fixed: from-zero `migrate` failed at `licensing.0008` (B-001); `seed-dev-users` stopped on a bracketed name (B-002); one env-dependent test (B-003).
 - Browser suite on QA: 90 passed first run; the 13 that did not pass were rerun, 16 passed, 1 left (B-006). Open: B-004, B-006. Gaps G-002 to G-004.
-
-## [P<n.m>] — YYYY-MM-DD — <sub-phase name>
-### Added
-### Changed
-### Database (migrations: app/0003_…, app/0004_…)
-### Docs
-### Known gaps
-```
 
 ## [X10.8] — 2026-12-13 — Homepage redesign and Homepage management
 **What changed (one line):** the public homepage is drawn from content that DSCC staff edit in Master settings → Homepage management (draft, preview, publish, history), in the mockup's design, with fees read from the fee table by code.

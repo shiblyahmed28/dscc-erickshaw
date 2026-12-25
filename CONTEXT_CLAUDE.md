@@ -120,6 +120,12 @@ Entry template (written by `/handoff`):
 
 <!-- newest entry goes directly below this line -->
 
+### 2026-12-25 — account unknown — X11 part 2 (I-65…I-68, browser specs, deployment, documents)
+- **State:** committed and pushed; every gate stage green (backend 5280, frontend 1201).
+- Next: `STATUS.md` "In progress": the full browser suite twice in a row in the classic look, clean-up of the dev database, tag `final-reviewed`; then the one-worker backend run.
+- New: dev account `e2e.police@dscc.local` (Police administrator without a one-time code; `make seed-dev-users` creates it); every browser action has a 60 s limit.
+- Watch out: do not edit files during a browser run; an aborted run leaves role grants open on the E2E officer, which can hide a missing permission.
+
 ### 2026-12-25 — account unknown — X11 in progress (fixes I-01…I-64, workflows 1–14, 16 and 17 walked)
 - Done: the human's decisions D-01…D-05; the code fixes with tests (`docs/reports/final-review.md`); Chrome walk of workflows 1–14, 16 and 17.
 - **State: committed and pushed; all gate stages green.** The red test was a fault in two notification tests (counted NID 0001 inside application number …-000001), fixed.

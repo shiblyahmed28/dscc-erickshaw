@@ -49,14 +49,16 @@ export const PORTAL_ORIGINS = new RegExp(`^(${literal(OFFICER_URL)}|${literal(CI
 /** Where download links point (MinIO's published API port). */
 export const S3_ORIGIN = process.env.E2E_S3_URL ?? 'http://localhost:9002' // default port
 export const E2E_OFFICER = 'e2e.officer@dscc.local'
+/** The Police administrator of the tests: Police settings are not the DSCC's to change (rule 21). */
+export const E2E_POLICE = 'e2e.police@dscc.local'
 export const E2E_PASSWORD = process.env.DEV_SEED_PASSWORD ?? ''
 
 /** Signs in through the real Keycloak page as the TOTP-exempt e2e officer. */
-export async function loginAsOfficer(page: Page, path = '/officer/') {
+export async function loginAsOfficer(page: Page, path = '/officer/', username = E2E_OFFICER) {
   expect(E2E_PASSWORD, 'DEV_SEED_PASSWORD must be set (make seed-dev-users)').not.toBe('')
   await page.goto(path)
   await page.waitForURL(KEYCLOAK_LOGIN)
-  await page.locator('input[name=username]').fill(E2E_OFFICER)
+  await page.locator('input[name=username]').fill(username)
   await page.locator('input[name=password]').fill(E2E_PASSWORD)
   await page.locator('#kc-login').click()
   await page.waitForURL(OFFICER_APP)

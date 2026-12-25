@@ -125,9 +125,9 @@ Draft → Submitted → In review → Approved → Issued. Other paths: Returned
 
 ## 6. Approvals (Available, P3.2)
 
-**Who:** reviewers, inspectors, traffic countersigners, approvers (each for their own step). **Where:** *My approvals*. A licence that waits to be issued by hand (a manufacturer's) is listed at the top for whoever may issue it.
+**Who:** police inspectors, police countersigners, DSCC officers and the CRO (each for their own step). **Where:** *My approvals*. A licence that waits to be issued by hand (a manufacturer's) is listed at the top for whoever may issue it.
 
-**How steps work.** On submit, the active approval policy for the application's type and zone is copied onto it. The default chain is **Reviewer → Inspector → Traffic countersigner → Approver**. The next step opens when the previous one is done. Later changes to the policy never alter applications already in flight.
+**How steps work.** On submit, the active approval policy for the application's type and zone is copied onto it. For a new registration the chain is **fitness fee → inspection booking → Inspector → Traffic countersigner → registration fee → DSCC officer (documents) → CRO (decision)**. The next step opens when the previous one is done. Later changes to the policy never alter applications already in flight.
 
 **The inbox.** Tabs: *Unclaimed* (for your role), *Mine* (claimed by you), *All* (if you may see all), *Done*. Search by application number. Open a task to see the application, documents, flags, limit breakdown and history.
 
@@ -135,19 +135,21 @@ Draft → Submitted → In review → Approved → Issued. Other paths: Returned
 - **Claim** it (so colleagues don't duplicate work), or just act.
 - **Approve** (optional comment) — moves to the next step.
 - **Return** — sends it back with a reason; the applicant/operator fixes and resubmits, and it restarts at the step that returned it.
-- **Reject** — final step; needs a reason in **both** Bangla and English (20+ characters each).
+- **Reject** — final step; needs a reason in **both** Bangla and English (20 or more characters each; the number is a DSCC setting).
 - **Escalate / reassign** — for users with those permissions.
 
 **Gates (the system blocks approval until true):**
-- *Reviewer:* every document marked **Verified** (use *Verify* / *Reject document* on each).
+- *DSCC officer:* every document marked **Verified** (use *Verify* / *Reject document* on each).
 - *Inspector:* a **passing** fitness inspection exists (start it from the task; see §10).
 - *Traffic:* the certificate is **countersigned** — the *Countersign and approve* button does both.
-- *Approver:* documents verified, fee paid, per-owner limit acknowledged if flagged, zone quota available.
+- *CRO:* documents verified, fee paid, per-owner limit acknowledged if flagged, zone quota available.
 A red message under **Approve** explains exactly what is missing.
 
 The chains in force today (with the licence applications) are listed in [MANUAL_TESTING.md §17](MANUAL_TESTING.md); long inboxes need the search box.
 
-**Deadlines.** 30 working days from submission (holidays and weekends excluded). Overdue applications are counted on the dashboard.
+**Questions to the applicant (X11).** A question stops the clock. The answer and its files show in the *Questions* panel of the task and of the application. For an applicant without an online account the counter records the answer there; the clock then runs again.
+
+**Deadlines.** 30 working days (holidays and weekends excluded). For a registration they are counted from the day the registration fee is paid, not from the submission. Overdue applications are counted on the dashboard.
 
 ---
 
@@ -363,12 +365,12 @@ Scanning a plate's or card's QR opens a link that asks you to sign in. Staff are
 
 ---
 
-## 18. Not built yet (8 Dec 2026)
+## 18. Not built yet (25 Dec 2026)
 
 | Area | What is missing |
 | --- | --- |
-| Real integrations | payment providers, SMS and push providers, real NID service (all are mocks today) |
-| Later phases | security and performance hardening, deployment pipeline, AI assistant, optional GPS |
+| Real integrations | payment providers, push provider, real NID service (mocks today); the SMS gateway is built and its live checks are open |
+| Later phases | local AI assistant for officers (X15), the rest of the mobile app, optional GPS |
 
 Open defects and questions: `TODO.md`. Sections elsewhere in this manual that still describe older plans (field app, complaints) were replaced by Revision W (`docs/REVISION_W.md`).
 

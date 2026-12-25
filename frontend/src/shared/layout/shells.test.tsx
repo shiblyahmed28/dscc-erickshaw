@@ -46,6 +46,8 @@ const officerRoutes: RouteObject[] = [
         handle: { titleKey: 'nav:item.applications' },
       },
       { path: 'modules/:code', element: <p>module page</p> },
+      { path: 'enforcement/new', element: <p>file a case</p> },
+      { path: 'enforcement/:id', element: <p>one case</p> },
     ],
   },
 ]
@@ -135,6 +137,22 @@ describe('the officer frame in each style', () => {
       }
       view.unmount()
     }
+  })
+
+  it.each(STYLES)('%s marks one page as the current one', async (style) => {
+    // /enforcement/new lies under /enforcement, and both are pages of the menu
+    const marked = () =>
+      [...document.querySelectorAll("a[aria-current='page']")]
+        .map((a) => a.getAttribute('href'))
+        .filter((href) => href?.startsWith('/enforcement'))
+    const own = renderAs(style, officerRoutes, '/enforcement/new')
+    await screen.findByText('file a case')
+    expect(marked()).toEqual(['/enforcement/new'])
+    own.unmount()
+    // a page that is not in the menu itself belongs to the list above it
+    renderAs(style, officerRoutes, '/enforcement/0b6f')
+    await screen.findByText('one case')
+    expect(marked()).toEqual(['/enforcement'])
   })
 
   it('poth: the pages of the active module are the sub-header tabs', async () => {

@@ -49,7 +49,7 @@ def test_requires_a_strong_seed_password(kc):
 def test_creates_users_once_and_is_idempotent(kc):
     call_command("seed_dev_users")
     call_command("seed_dev_users")
-    assert len(kc["created"]) == 13  # second run creates nothing new in Keycloak
+    assert len(kc["created"]) == 14  # second run creates nothing new in Keycloak
     admin = User.objects.get(email="admin@dscc.local")
     assert admin.is_superuser and admin.is_staff and admin.keycloak_sub
     assert User.objects.get(email="citizen@example.com").user_type == "CITIZEN"
@@ -58,11 +58,13 @@ def test_creates_users_once_and_is_idempotent(kc):
     assert by_email["admin@dscc.local"]["required_actions"] == ["CONFIGURE_TOTP"]
     assert by_email["e2e.officer@dscc.local"]["required_actions"] == []
     assert by_email["citizen@example.com"]["password"] is None  # passwordless
-    # only the e2e user holds the exempt role; ADR-W-033: citizen logins get the citizen role
+    # only the two e2e users hold the exempt role (the Police one since X11);
+    # ADR-W-033: citizen logins get the citizen role
     holders = {role: {uid for uid, r in kc["roles"] if r == role} for _, role in kc["roles"]}
     assert set(holders) == {"mfa-exempt-e2e", "citizen"}
     e2e = kc["users"]["e2e.officer@dscc.local"]["id"]
-    assert holders["mfa-exempt-e2e"] == {e2e}
+    e2e_police = kc["users"]["e2e.police@dscc.local"]["id"]
+    assert holders["mfa-exempt-e2e"] == {e2e, e2e_police}
     citizens = {str(u.keycloak_sub) for u in User.objects.filter(user_type="CITIZEN")}
     assert holders["citizen"] == citizens
     # a reused staff login loses the citizen mark on the second run
@@ -85,6 +87,7 @@ def test_dev_users_get_their_roles_once(kc):
         "officer@dscc.local": [("officer", "ALL")],
         "approver.z1@dscc.local": [("cro", "OP_ZONE")],
         "e2e.officer@dscc.local": [("dscc_admin", "ALL")],
+        "e2e.police@dscc.local": [("police_admin", "ALL")],
         "operator@dscc.local": [("data_entry_operator", "OFFICE")],
         # the approval chain users (P3.2): all zones by default (ADR-X91); only
         # approver.z1@ is limited to a zone, the example of the optional limit

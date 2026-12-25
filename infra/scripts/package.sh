@@ -10,7 +10,7 @@ mkdir -p dist-release
 rm -f "$OUT"
 zip -r -q "$OUT" . \
   -x '.git/*' '*/.git/*' '.env' '.env.*' '!.env.prod.example' \
-  -x '*/node_modules/*' 'node_modules/*' 'frontend/dist/*' 'frontend/coverage/*' \
+  -x '*/node_modules/*' 'node_modules/*' 'dist/*' 'frontend/dist/*' 'frontend/coverage/*' \
   -x 'frontend/pw-shots/*' 'frontend/pw-out/*' 'frontend/playwright-report/*' 'frontend/test-results/*' \
   -x 'backend/htmlcov/*' 'backend/coverage.xml' 'backend/staticfiles/*' '*/__pycache__/*' \
   -x '*.pyc' '.mypy_cache/*' '.ruff_cache/*' '.pytest_cache/*' '*/.pytest_cache/*' \
