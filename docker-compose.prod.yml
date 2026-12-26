@@ -79,6 +79,9 @@ x-backend-env: &backend-env
   OSRM_URL: ${OSRM_URL:-}
   # RD1.2: signs the ride app's tokens (openssl rand -hex 32; DEPLOY.md §28)
   RIDE_JWT_SIGNING_KEY: ${RIDE_JWT_SIGNING_KEY:?set RIDE_JWT_SIGNING_KEY}
+  # RD1.3: the push of the ride app (Firebase); the file is mounted read-only (FCM_CREDENTIALS_HOST_FILE)
+  FCM_ENABLED: ${FCM_ENABLED:-false}
+  FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
   RIDE_ACCESS_TOKEN_SECONDS: ${RIDE_ACCESS_TOKEN_SECONDS:-900}
   RIDE_REFRESH_TOKEN_DAYS: ${RIDE_REFRESH_TOKEN_DAYS:-60}
   RIDE_STEP_TRIES: ${RIDE_STEP_TRIES:-5}
@@ -168,6 +171,7 @@ x-backend: &backend
   # 0400), TAG_KEYS_FILE the path the containers read it at. Unset: an empty device, no keys.
   volumes:
     - ${TAG_KEYS_HOST_FILE:-/dev/null}:/run/secrets/tag-keys.json:ro
+    - ${FCM_CREDENTIALS_HOST_FILE:-/dev/null}:/run/secrets/fcm.json:ro
 
 services:
   db:
@@ -414,6 +418,24 @@ services:
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8000/api/v1/health/live/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # RD1.3: the web sockets of the ride app (ADR-RD-02)
+  ride-rt:
+    <<: [*restart, *backend]
+    command: ["uvicorn", "config.asgi_rt:application", "--host", "0.0.0.0", "--port", "8001", "--workers", "${RIDE_RT_WORKERS:-2}", "--no-access-log", "--ws-max-size", "16384", "--ws-ping-interval", "0"]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    environment: *backend-env
+    # every telephone is an open file; the default of 1024 a process is too few
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8001/health >/dev/null || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10

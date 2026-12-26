@@ -427,3 +427,7 @@ Read `CHANGELOG.md` for new lines in `.env.prod.example`. **To go back:** `git c
 - The police setting that lets one officer inspect **and** countersign (a demo aid) must be off.
 - If the SMS key was ever pasted into a chat or a mail, make a new one in the CloudXino portal first.
 - You log in as `root` through a jump host. Use SSH keys; turn password login off (`PasswordAuthentication no`) only after a key login has worked in a second window.
+
+## DSCC Ride on the VM (RD1.3)
+
+`DEPLOY.md` §28: the secret, the service `ride-rt`, the nginx block `/erickshaw/ride/ws/` (in `infra/vm/nginx-spectrumbd.conf`) and the optional routing server.

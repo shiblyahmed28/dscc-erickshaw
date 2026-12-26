@@ -37,3 +37,39 @@ class ConsentMethod(models.TextChoices):
     OWNER_SELF = "OWNER_SELF", _("The driver is the owner")
     REGISTERED_DRIVER = "REGISTERED_DRIVER", _("Registered driver")
     OFFICER = "OFFICER", _("Officer")
+
+
+class TripState(models.TextChoices):
+    """Spec §5.1. ``QUOTED`` is the quote itself: a trip begins when it is asked for."""
+
+    SCHEDULED = "SCHEDULED", _("Booked")
+    REQUESTED = "REQUESTED", _("Asked for")
+    SEARCHING = "SEARCHING", _("Looking for a driver")
+    ACCEPTED = "ACCEPTED", _("A driver accepted")
+    ARRIVING = "ARRIVING", _("The driver is coming")
+    ARRIVED = "ARRIVED", _("The driver is there")
+    ON_TRIP = "ON_TRIP", _("On the way")
+    COMPLETED = "COMPLETED", _("Completed")
+    NO_DRIVER = "NO_DRIVER", _("No driver found")
+    CANCELLED_RIDER = "CANCELLED_RIDER", _("Cancelled by the rider")
+    CANCELLED_DRIVER = "CANCELLED_DRIVER", _("Cancelled by the driver")
+    CANCELLED_DSCC = "CANCELLED_DSCC", _("Cancelled by the office")
+
+
+class TripBy(models.TextChoices):
+    RIDER = "RIDER", _("Rider")
+    DRIVER = "DRIVER", _("Driver")
+    OFFICE = "OFFICE", _("Office")
+    SYSTEM = "SYSTEM", _("System")
+
+
+class OfferAnswer(models.TextChoices):
+    OPEN = "OPEN", _("Open")
+    ACCEPTED = "ACCEPTED", _("Accepted")
+    DECLINED = "DECLINED", _("Declined")
+    EXPIRED = "EXPIRED", _("Expired")
+    TAKEN = "TAKEN", _("Taken by another driver")
+
+
+class PaymentMethod(models.TextChoices):
+    CASH = "CASH", _("Cash")

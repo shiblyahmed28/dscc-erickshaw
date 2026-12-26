@@ -30,7 +30,7 @@ FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: osrm-prepare qa-fresh qa-up qa-reset qa-down qa-seed qa-run demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates check-theme check-realm check-nginx-headers simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
+.PHONY: ride-sim ride-load osrm-prepare qa-fresh qa-up qa-reset qa-down qa-seed qa-run demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates check-theme check-realm check-nginx-headers simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e e2e-style lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check \
 	mobile-get mobile-check mobile-run mobile-apk-debug mobile-devices mobile-reverse mobile-logs docs-shots
@@ -289,6 +289,10 @@ nidmock-admin: ## Create the mock portal's own admin login (asks for a password)
 	$(DC) --profile nidmock exec nidmock python manage.py createsuperuser
 seed: ## Load masters (rules, calendar; safe to run again)
 	$(FULL_SPEED_RUN) $(BEX) python manage.py seed_all
+ride-sim: ## Dev only (RD1.3): one rider and three drivers of the ride app, from the request to the payment (ARGS="--lose-first" drops the nearest driver)
+	$(BEX) python manage.py ride_sim $(ARGS)
+ride-load: ## Dev only (RD1.3): 2,000 drivers send their position every 5 s for 2 minutes (DRIVERS=, LOAD_SECONDS=)
+	$(FULL_SPEED_RUN) $(BEX) python manage.py ride_load --drivers $(or $(DRIVERS),2000) --seconds $(or $(LOAD_SECONDS),120)
 simulate-days: ## Dev only: run the nightly compliance jobs for the next DAYS days (writes to the DB!)
 	$(BEX) python manage.py simulate_days --days $(DAYS)
 refresh-kpis: ## Refresh the KPI materialised view now

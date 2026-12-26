@@ -1,3 +1,5 @@
+import os
+
 from .base import *
 from .base import INSTALLED_APPS, MIDDLEWARE
 
@@ -55,3 +57,9 @@ SMS_PROVIDER = "mock"
 SMS_API_URL = SMS_API_KEY = SMS_API_SECRET = SMS_SENDER_ID = ""
 SMS_ONLY_TO = ""
 SMS_LOW_CREDIT_ALERT_EMAIL = ""
+
+# RD1.3: one place in Redis per test worker, and sockets in memory
+RIDE_LIVE_PREFIX = f"test-{os.environ.get('PYTEST_XDIST_WORKER', 'one')}"
+CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+FCM_ENABLED = False
+FCM_CREDENTIALS_FILE = ""

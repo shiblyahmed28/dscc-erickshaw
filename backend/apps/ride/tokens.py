@@ -78,6 +78,9 @@ def revoke(tokens: Any) -> int:
 
 
 def revoke_account(account: RideAccount) -> int:
+    from . import signals_out
+
+    signals_out.signed_out(account.pk)
     return revoke(RideRefreshToken.objects.filter(device__account=account))
 
 
@@ -146,8 +149,12 @@ def close(token: str) -> None:
 
 
 def account_of(token: str) -> RideAccount:
-    """The account of an access token. Its session must still be open, so a block or a sign-out
-    counts at once and not after the token's quarter of an hour."""
+    return session_of(token)[0]
+
+
+def session_of(token: str) -> tuple[RideAccount, float]:
+    """The account of an access token, and when the token ends. Its session must still be
+    open, so a block or a sign-out counts at once and not after the token's quarter of an hour."""
     try:
         claims = jwt.decode(
             token,
@@ -172,4 +179,4 @@ def account_of(token: str) -> RideAccount:
     )
     if row is None:
         raise TokenInvalid
-    return row.device.account
+    return row.device.account, float(claims["exp"])

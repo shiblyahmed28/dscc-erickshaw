@@ -730,13 +730,35 @@ All under `/api/v1`. "Screen" says whether a page uses it.
 | `/fleet/registrations/{id}/suspend/` body `{reason, case_id?}` | POST | `registration.suspend`; with `case_id` `registration.suspend_for_case` and the case must be about this vehicle (X1.3) | case page "Suspend registration for this case" |
 | `/enforcement/accidents/`, `/{id}/` | GET POST | accident permissions (X4.2) | list, record and detail pages |
 
+## Ride web socket (RD1.3, ADR-RD-02)
+
+`wss://<host>/erickshaw/ride/ws/` (locally `ws://localhost:<citizen port>/ride/ws/`). Sign in with the header `Authorization: Bearer <ride token>` or a first message `{"type":"auth","token":"…"}` within 10 s; send `auth` again with a new token before the old one ends. Every message has a `type`.
+
+| From the app | Body |
+| --- | --- |
+| `pong` | the answer to `ping` (every 25 s; silent for 80 s = closed) |
+| `resume` | `after`: the last `event_id` seen → `state` with the missed `events` |
+| `location` | `lat`, `lng`, `accuracy`, optional number `id` → `location.ok` with it |
+| `offer.accept`, `offer.decline` | `offer_id` |
+
+| From the server | Body |
+| --- | --- |
+| `state` | as `GET /ride/now/`; sent after the sign-in and for `resume` |
+| `offer` / `offer.taken` | `offer` / `offer_id` |
+| `trip.update`, `booking.reminder` | `role` (`RIDER`, `DRIVER`), `trip` |
+| `trip.left` | `trip_id`: the trip looks for another driver |
+| `driver.location` | `trip_id`, `lat`, `lng`, `eta_s` |
+| `error` | `code`, `about`, `id`, `message_bn`, `message_en` |
+
+Closed with 4401 (sign in again), 4408 (silent), 4429 (too many messages). Without a socket the same is available over HTTP: `GET /ride/now/?after=` every few seconds, `POST /ride/driver/location/`, `/ride/driver/offers/…`.
+
 ## Every endpoint (generated)
 
 From the URL patterns and each view's permission map (`make docs-gen`; `make ci` fails when it is out of date). Request and response bodies: the OpenAPI schema at `/api/schema/`. This list wins over any older list above.
 
 <!-- BEGIN GENERATED: api -->
 
-866 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+889 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -1586,25 +1608,48 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/ride/admin/tariffs/{pk}/` | PATCH | `ride.tariff.edit` |
 | `/api/v1/ride/admin/tariffs/{pk}/approve/` | POST | `ride.tariff.approve` |
 | `/api/v1/ride/admin/tariffs/{pk}/retire/` | POST | `ride.tariff.edit` or `ride.tariff.approve` |
+| `/api/v1/ride/admin/trips/{pk}/cancel/` | POST | `ride.monitor` |
 | `/api/v1/ride/admin/vehicles/{pk}/drivers/` | GET | `ride.view` or `ride.manage_drivers` or `application.create_counter` |
 | `/api/v1/ride/admin/vehicles/{pk}/drivers/` | POST | `ride.manage_drivers` or `application.create_counter` |
 | `/api/v1/ride/auth/logout/` | POST | public |
 | `/api/v1/ride/auth/otp/start/` | POST | public |
 | `/api/v1/ride/auth/otp/verify/` | POST | public |
 | `/api/v1/ride/auth/refresh/` | POST | public |
+| `/api/v1/ride/driver/location/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/offers/` | GET | HasRideAccount |
+| `/api/v1/ride/driver/offers/{pk}/accept/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/offers/{pk}/decline/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/offline/` | POST | HasRideAccount |
 | `/api/v1/ride/driver/onboard/licence/` | POST | HasRideAccount |
 | `/api/v1/ride/driver/onboard/licence/verify/` | POST | HasRideAccount |
 | `/api/v1/ride/driver/onboard/vehicle/` | POST | HasRideAccount |
 | `/api/v1/ride/driver/onboard/vehicle/verify/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/online/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/prebookings/` | GET | HasRideAccount |
+| `/api/v1/ride/driver/prebookings/{pk}/claim/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/prebookings/{pk}/release/` | POST | HasRideAccount |
 | `/api/v1/ride/driver/status/` | GET | HasRideAccount |
+| `/api/v1/ride/driver/trips/` | GET | HasRideAccount |
+| `/api/v1/ride/driver/trips/{pk}/` | GET | HasRideAccount |
+| `/api/v1/ride/driver/trips/{pk}/arrived/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/trips/{pk}/cancel/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/trips/{pk}/collected/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/trips/{pk}/coming/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/trips/{pk}/end/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/trips/{pk}/start/` | POST | HasRideAccount |
 | `/api/v1/ride/me/` | GET | HasRideAccount |
 | `/api/v1/ride/me/` | PATCH | HasRideAccount |
 | `/api/v1/ride/me/` | DELETE | HasRideAccount |
 | `/api/v1/ride/me/emergency-contacts/` | POST | HasRideAccount |
 | `/api/v1/ride/me/emergency-contacts/{pk}/` | DELETE | HasRideAccount |
+| `/api/v1/ride/now/` | GET | HasRideAccount |
 | `/api/v1/ride/places/` | GET | HasRideAccount |
 | `/api/v1/ride/quotes/` | POST | HasRideAccount |
 | `/api/v1/ride/reverse/` | GET | HasRideAccount |
+| `/api/v1/ride/trips/` | GET | HasRideAccount |
+| `/api/v1/ride/trips/` | POST | HasRideAccount |
+| `/api/v1/ride/trips/{pk}/` | GET | HasRideAccount |
+| `/api/v1/ride/trips/{pk}/cancel/` | POST | HasRideAccount |
 
 ### schema
 

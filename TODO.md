@@ -155,5 +155,5 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [x] X9.1 · [x] X9.3 · [x] X9.4 · [x] X9.2
 - [x] X10.1 · [x] X10.2 · [x] X10.3 · [x] X10.4 · [x] X10.5 · [x] X10.6 · [x] X10.7 (live check by the human, 2026-12-25) · [x] X10.8
 - [x] X12.1–X12.7 · [x] X13.1–X13.5 · [x] X14 · [x] X16 · [x] X17 · [x] X18
-- [x] RD1.1 · [x] RD1.2 · [ ] RD1.3 · [ ] RD1.4 · [ ] RD1.5 · [ ] RD2.1–RD2.6 (`rideapp/TODO.md`)
+- [x] RD1.1 · [x] RD1.2 · [~] RD1.3 (built; the full backend suite and the ★ review are still to do) · [ ] RD1.4 · [ ] RD1.5 · [ ] RD2.1–RD2.6 (`rideapp/TODO.md`)
 - Left out: X15.1–X15.3

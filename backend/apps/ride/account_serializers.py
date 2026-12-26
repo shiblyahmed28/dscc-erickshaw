@@ -95,6 +95,7 @@ class RideLinkSerializer(s.ModelSerializer[DriverVehicleLink]):
         model = DriverVehicleLink
         fields = (
             "id",
+            "vehicle_id",
             "registration_no",
             "plate_no_bn",
             "plate_no_en",

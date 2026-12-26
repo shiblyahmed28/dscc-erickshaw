@@ -435,7 +435,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-166 managed tables in 20 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+170 managed tables in 20 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### assistant
 
@@ -668,6 +668,10 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `ride_riderefreshtoken` | RideRefreshToken | device_id → ride_ridedevice, family, token_hash, expires_at, rotated_at, revoked_at | — |
 | `ride_servicearea` | ServiceArea | is_active, code, name_bn, name_en, boundary | — |
 | `ride_tariff` | Tariff | version_no, status, effective_from, base_fare, base_km, per_km, per_wait_min, free_wait_min, min_fare, booking_fee, prebook_fee, night_start, night_end, night_multiplier, zone_multiplier, rounding, cancel_fee_after_arrival, note, approved_by_id → iam_user, approved_at | ride_tariff_one_per_start, ride_tariff_rounding_known, ride_tariff_night_not_below_1, ride_tariff_approved_has_time |
+| `ride_trip` | Trip | rider_id → ride_rideaccount, driver_id → ride_ridedriver, vehicle_id → fleet_vehicle, quote_id → ride_quote, state, state_at, party_size, pickup, drop, pickup_label, drop_label, pickup_zone_id → geo_opzone, scheduled_for, claimed_at, reminded_at, search_from, pin_hash, pin_sealed, pin_tries, accepted_at, arrived_at, started_at, ended_at, collected_at, fare_quoted, fare_waiting, fare_final, cancel_fee, cancel_reason, payment_method | ride_trip_one_per_rider, ride_trip_one_per_driver, ride_trip_one_per_vehicle, ride_trip_has_driver, ride_trip_done_has_fare |
+| `ride_tripevent` | TripEvent | trip_id → ride_trip, from_state, to_state, by, actor_id → iam_user, note, at, location | — |
+| `ride_tripoffer` | TripOffer | trip_id → ride_trip, driver_id → ride_ridedriver, vehicle_id → fleet_vehicle, away_m, sent_at, expires_at, answer, answered_at | ride_offer_once, ride_offer_one_open |
+| `ride_trippoint` | TripPoint | trip_id → ride_trip, location, at | — |
 
 ### tags
 
@@ -828,8 +832,12 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | ride | ConsentMethod | OWNER_OTP, OWNER_SELF, REGISTERED_DRIVER, OFFICER |
 | ride | DriverStatus | PENDING, APPROVED, SUSPENDED, REFUSED, CLOSED |
 | ride | Language | bn, en |
+| ride | OfferAnswer | OPEN, ACCEPTED, DECLINED, EXPIRED, TAKEN |
+| ride | PaymentMethod | CASH |
 | ride | Platform | ANDROID, IOS |
 | ride | TariffStatus | DRAFT, APPROVED, RETIRED |
+| ride | TripBy | RIDER, DRIVER, OFFICE, SYSTEM |
+| ride | TripState | SCHEDULED, REQUESTED, SEARCHING, ACCEPTED, ARRIVING, ARRIVED, ON_TRIP, COMPLETED, NO_DRIVER, CANCELLED_RIDER, CANCELLED_DRIVER, CANCELLED_DSCC |
 | tags | AllocationStatus | PREPARED, HANDED_OVER, RECEIVED, CLOSED |
 | tags | BatchStatus | ORDERED, ENCODED, RECEIVED, CLOSED |
 | tags | BoundType | CHASSIS, PLATE, BODY |

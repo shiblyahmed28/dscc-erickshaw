@@ -125,6 +125,10 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {
     "iam-sync-login-events": {"task": "iam.sync_login_events", "schedule": 60.0},
     "workflow-refresh-sla": {"task": "workflow.refresh_sla", "schedule": 3600.0},
+    "ride-sweep-searches": {"task": "ride.sweep_searches", "schedule": 30.0},
+    "ride-dispatch-bookings": {"task": "ride.dispatch_bookings", "schedule": 60.0},
+    "ride-remind-riders": {"task": "ride.remind_riders", "schedule": 300.0},
+    "ride-purge-routes": {"task": "ride.purge_routes", "schedule": crontab(hour=3, minute=50)},
     "notify-dispatch-due": {"task": "notify.dispatch_due", "schedule": 60.0},
     # X8.2: the queued text messages whose time has come (the retries of the real gateway)
     "notify-dispatch-due-sms": {"task": "notify.dispatch_due_sms", "schedule": 60.0},
@@ -395,6 +399,23 @@ RIDE_JWT_SIGNING_KEY = env.str("RIDE_JWT_SIGNING_KEY", default="")
 RIDE_JWT_KEY_IS_SET = bool(RIDE_JWT_SIGNING_KEY)
 if not RIDE_JWT_KEY_IS_SET:
     RIDE_JWT_SIGNING_KEY = hashlib.sha256(f"ride:{SECRET_KEY}".encode()).hexdigest()
+# RD1.3: live positions and sockets (Redis), and the optional push (Firebase, ADR-RD-03)
+RIDE_LIVE_PREFIX = "live"  # the tests use another place
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            # Channels waits up to 5 s for a message, and the Redis client stops reading after 5 s
+            # by itself: without a longer limit quiet sockets were dropped at random
+            "hosts": [{"address": REDIS_URL, "socket_timeout": 30}],
+            "prefix": "ride-ws",
+            "expiry": 30,
+            "capacity": 200,
+        },
+    }
+}
+FCM_ENABLED = env.bool("FCM_ENABLED", default=False)
+FCM_CREDENTIALS_FILE = env.str("FCM_CREDENTIALS_FILE", default="")
 RIDE_ACCESS_TOKEN_SECONDS = env.int("RIDE_ACCESS_TOKEN_SECONDS", default=900)
 RIDE_REFRESH_TOKEN_DAYS = env.int("RIDE_REFRESH_TOKEN_DAYS", default=60)
 # wrong answers in one step of joining (licence, code, e-rickshaw), then how long it is closed

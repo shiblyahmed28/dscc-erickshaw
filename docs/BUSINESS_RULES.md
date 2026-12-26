@@ -703,3 +703,15 @@ Hiring an e-rickshaw at the fare DSCC sets. Spec: `rideapp/docs/RIDE_SPEC.md`. T
 6. **Before every shift** the same checks run again (`onboarding.problems`).
 7. **The owner ends the consent** in the citizen portal (My e-rickshaws) or at the counter; it counts at once.
 8. **A suspension follows the person** when the account is deleted and opened again.
+
+## DSCC Ride: trips (RD1.3, ADR-RD-02)
+
+Seconds, distances and switches are settings (Master settings → Ride); fees come from the quote's tariff.
+
+- **States** change only in `ride/transitions.py` (`NEXT`), each with a history row. One trip under way per rider, driver and e-rickshaw.
+- **Search:** the nearest free drivers with enough seats who pass every check of RD1.2, several at the same time; the first accept wins. Then farther out, nobody twice, until the time is over: no driver.
+- **Positions** are refused when rougher than 100 m, faster than 60 km/h or outside the service area; older than 30 s, a driver is asked nothing.
+- **Arrived** within 150 m of the pickup. **Start** with the rider's PIN, five tries. **Waiting** is charged per whole minute after the free ones; quote and waiting together are rounded up as the tariff says. The trip is complete with "fare collected".
+- **Cancelling:** the rider pays only after the driver arrived and waited the free minutes (shown as owed, never blocks a hire). A driver within 60 s of accepting sends the trip back to the search; later it ends. The office may cancel with a reason.
+- **Bookings:** a driver may take one beforehand, never two within an hour; giving one back in the last hour is recorded. At its time it goes to that driver, or to a search.
+- **Routes** are deleted after `RIDE_ROUTE_RETENTION_DAYS`, unused quotes after a day (nightly).

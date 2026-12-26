@@ -795,13 +795,15 @@ sendmysms.net is no longer supported: with `SMS_PROVIDER=sendmysms` the app refu
 
 After the upgrade `scripts/vm/set-keys.sh` does all three steps and hides what you type. If the CloudXino account uses the IP whitelist, add the server's public address there. Then run `sms_preflight` and `sms_test` ([checklist](docs/SMS_TEST_CHECKLIST.md)).
 
-## 28. Upgrading to the DSCC Ride code (RD1.1, RD1.2)
+## 28. Upgrading to the DSCC Ride code (RD1.1 to RD1.3)
 
 **Before the upgrade:** add `RIDE_JWT_SIGNING_KEY` to `.env.prod`, a random secret of 32 characters or more (for example from `openssl rand -hex 32`). Without it Compose and the API refuse to start, also while the module is off.
 
 The upgrade adds tables, permissions and settings; `migrate` and `seed` do it. The module stays off: `RIDE_ENABLED` is off, there is no tariff, and nothing changes for citizens until an administrator switches it on (Master settings → DSCC → Ride).
 
 **Before it is switched on:** a tariff that a second person approved (Ride → Ride tariff), and at least one service area and some landmarks (Ride → Places and service areas).
+
+**The web socket service** `ride-rt` starts with the stack (`$D up -d`). Behind another nginx (the VM), add the block `/erickshaw/ride/ws/` of `infra/vm/nginx-spectrumbd.conf`, then `nginx -t` and reload. Push is optional: `FCM_*` in `.env.prod.example`.
 
 **The routing server** (optional). Without it every distance is the straight line times a setting, and the fare is shown as "about". To have road distances (about 300 MB to download, 2 GB of disk, 4 GB of RAM while building):
 

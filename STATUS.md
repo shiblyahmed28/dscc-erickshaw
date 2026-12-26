@@ -8,8 +8,8 @@ Rewritten 2026-12-24, updated 2026-12-26. Earlier detail (completed sub-phases, 
 | --- | --- |
 | Current phase | None open. Revision X (X0–X9) 38/38; X10, X12, X13, X14, X16, X17, X18 and X10.8 done |
 | SMS provider | CloudXino (ADR-X121); live check done by the human (confirmed 2026-12-25) |
-| Last work | 2026-12-26: the mobile app is built and its phases M3 to M7 are audited (`mobileapp/docs/audits/`); RD1.1 (ride tariff and fares) and RD1.2 (phone sign-in, riders, driver onboarding) are built and reviewed; the walk of the web workflows and of the app found B-062 to B-162, all fixed |
-| Next | DSCC Ride, server part: RD1.3, then RD1.4 and RD1.5 (`TODO.md`, task list of the human) |
+| Last work | 2026-12-26: the mobile app is built and its phases M3 to M7 are audited (`mobileapp/docs/audits/`); RD1.1 (ride tariff and fares) and RD1.2 (phone sign-in, riders, driver onboarding) are built and reviewed; RD1.3 (trips, realtime) is built, its review waits; the walk of the web workflows and of the app found B-062 to B-162, all fixed |
+| Next | DSCC Ride, server part: check RD1.3 (full backend suite, ★ review), then RD1.4 and RD1.5 (`TODO.md`, task list of the human) |
 | Git | one branch, `master`; everything is committed and pushed |
 | `make ci` | its stages, run apart on the QA stack on 2026-12-26 for RD1.2: backend 5720 passed, 36 skipped, 94 %; frontend 1297, build, lint, hygiene; `ride-tariff` and `ride-drivers` in the browser. In one run: 2026-12-25 |
 | Browser suite | 2026-12-26 on this code: 124 tests; 111 passed at once, 13 failed from one cause (B-157) and passed after the fix |
@@ -18,13 +18,13 @@ Rewritten 2026-12-24, updated 2026-12-26. Earlier detail (completed sub-phases, 
 
 ## Next to-do (top 3, from TODO.md)
 
-1. DSCC Ride: RD1.3 (`docs/prompts/RD1.3*.md`), then RD1.4 and RD1.5; close and audit the phase without asking.
+1. DSCC Ride: the full backend suite (`make qa-run T=test-be`) and the ★ review of RD1.3, then RD1.4 (`docs/prompts/RD1.4*.md`) and RD1.5; close and audit the phase without asking.
 2. The due items of `TODO.md` that need no live server.
 3. The ride app RD2.1 to RD2.6 (`rideapp/`).
 
 ## In progress
 
-Nothing. RD1.2 is done; RD1.3 is next.
+RD1.3 (trips, search for a driver, bookings, web socket) is built and committed; the human stopped the session. **Not run on it:** the full backend suite, the frontend suite, the browser specs, the ★ review. Run and green: `apps/ride`, `apps/iam`, `apps/core/tests`, lint, types, `make ride-sim`, `make ride-load`. Nothing is known to be red.
 
 - **Watch:** one browser spec hung once because the browser's requests to the development server stalled (cause found on 2026-12-25: the browser shared the computer's network, and any container that starts or stops makes Chrome drop its requests, `ERR_NETWORK_CHANGED`; it now has its own network, `infra/e2e/forward.mjs`). Never edit a file while a browser run is on: the development server reloads.
 - 58 role grants left open on `e2e.officer@dscc.local` by aborted runs of 11–12 December were closed (the human agreed): only `dscc_admin` is open. After an aborted run, close what it left.
@@ -67,6 +67,7 @@ See `TODO.md` §2 and §4.
 
 | Date | Sub-phase | What happened |
 | --- | --- | --- |
+| 2026-12-26 | RD1.3 | trips, search for a driver, bookings, web socket service `ride-rt`; full suite and review still to do |
 | 2026-12-26 | RD1.2 | phone sign-in, riders, driver onboarding with the owner's code; three high review findings fixed; B-162 |
 | 2026-12-26 | Mobile M3–M7 audits, RD1.1 | mobile app closed and audited (`ddac67b6`); ride tariff, fares, settings and homepage fare box built, reviewed and fixed; B-161 |
 | 2026-12-25 | X11 (end), M2.1, M2.2 | DSCC's area list and the first-day test (`4244064`); first full browser runs read and fixed; the tests' own network; M2.1 closed, app side of M2.2 built; all documents brought up to date |

@@ -13,6 +13,28 @@ Entry template:
 ### Known gaps
 ```
 
+## [RD1.3] — 2026-12-26 — E-rickshaw rides: trips, search for a driver, bookings, realtime
+### Added
+- Trips from the request to "fare collected" with a history row for every step; the search for a driver in rounds; bookings that drivers may take beforehand; PIN, waiting fee, cancelling by all three sides; positions in Redis only; the nightly deletion of old routes and unused quotes.
+- The service **`ride-rt`** (web sockets, `/ride/ws/`) in both Compose files and nginx; the same over HTTP; push through Firebase, off by default.
+- `make ride-sim` (one rider, three drivers) and `make ride-load`.
+### Changed
+- A suspended driver, or one whose consent ended, goes offline at once. An account with a trip under way cannot be deleted.
+- The development and QA database has a larger lock table: eight parallel test databases ran out of it.
+- New dependencies: `channels`, `channels-redis`, `uvicorn`, `websockets`.
+### Database (migrations: ride/0003_trips)
+### Docs
+- ADR-RD-02, ADR-RD-03; `docs/API.md` (web socket), `docs/BUSINESS_RULES.md`, `docs/ARCHITECTURE.md`, `DEPLOY.md` §28.
+### Bugs (found while testing, fixed)
+- Quiet sockets were dropped at random: the Redis client's read limit equalled the wait for a message.
+- A process could hold only 1,024 telephones (open files).
+- `purge_demo_data` did not know the trip tables and stopped.
+### Tests
+- Load check on the development laptop: 2,000 drivers, one position every 5 s for 120 s: 47,992 positions, p50 2 ms, p95 7 ms, p99 66 ms, no line lost.
+- Backend: `apps/ride`, `apps/iam`, `apps/core/tests` green (the last two in a run that shared the machine; its failures were fixed and run again). **Not run:** the full backend suite, the frontend suite, the browser specs and the ★ review (the human stopped the session).
+### Known gaps
+- `RIDE_FARE_FIXED_AT_REQUEST` = off has no effect. Push was tested only against a stand-in. The officer pages for trips are RD1.5.
+
 ## [RD1.2] — 2026-12-26 — E-rickshaw rides: phone sign-in, riders, driver onboarding
 ### Added
 - The app's API: sign-in with a code, tokens of its own, profile, emergency contacts, deleting the account; joining as a driver with the driving licence and the owner's code; the check before every shift.

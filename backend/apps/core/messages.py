@@ -2843,6 +2843,95 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই ঘটনার সঙ্গে কোনো গাড়ি যুক্ত নেই, তাই মামলা খোলা যায় না।",
         "This event names no vehicle, so no case can be opened from it.",
     ),
+    # ---- RD1.3: trips
+    "RIDE_TRIP_STATE": (
+        "যাত্রার বর্তমান অবস্থায় এটি করা যায় না। পাতাটি আবার দেখুন।",
+        "This cannot be done at this stage of the trip. Please look again.",
+    ),
+    "RIDE_TRIP_UNKNOWN": (
+        "যাত্রাটি পাওয়া যায়নি।",
+        "The trip was not found.",
+    ),
+    "RIDE_TRIP_OPEN": (
+        "একটি যাত্রা চলছে। আগে সেটি শেষ করুন।",
+        "A trip is under way. Please finish it first.",
+    ),
+    "RIDE_QUOTE_UNKNOWN": (
+        "ভাড়ার হিসাবটি পাওয়া যায়নি। আবার ভাড়া দেখুন।",
+        "The fare was not found. Please check the fare again.",
+    ),
+    "RIDE_QUOTE_OVER": (
+        "ভাড়ার হিসাবের সময় শেষ। আবার ভাড়া দেখুন।",
+        "The fare is no longer valid. Please check it again.",
+    ),
+    "RIDE_RIDER_BUSY": (
+        "আপনার একটি যাত্রা চলছে।",
+        "You already have a trip under way.",
+    ),
+    "RIDE_OFFER_GONE": (
+        "অনুরোধটি পাওয়া যায়নি।",
+        "The request was not found.",
+    ),
+    "RIDE_OFFER_TAKEN": (
+        "অন্য একজন চালক আগে নিয়েছেন।",
+        "Another driver was first.",
+    ),
+    "RIDE_OFFER_OVER": (
+        "সময় শেষ হয়ে গেছে।",
+        "The time to answer is over.",
+    ),
+    "RIDE_DRIVER_NOT_READY": (
+        "আপনি এখন এই যাত্রা নিতে পারবেন না। চালকের পাতায় কারণ দেখুন।",
+        "You cannot take this trip now. See the reason on your driver page.",
+    ),
+    "RIDE_DRIVER_BUSY": (
+        "আপনার বা এই ই-রিকশার একটি যাত্রা চলছে।",
+        "You or this e-rickshaw already have a trip.",
+    ),
+    "RIDE_VEHICLE_BUSY": (
+        "অন্য একজন চালক এখন এই ই-রিকশায় যাত্রায় আছেন।",
+        "Another driver is on a trip with this e-rickshaw now.",
+    ),
+    "RIDE_CLAIM_OFF": (
+        "আগাম বুকিং এখন চালকেরা নিতে পারেন না।",
+        "Drivers cannot take bookings beforehand at the moment.",
+    ),
+    "RIDE_CLAIM_OVERLAP": (
+        "এক ঘণ্টার মধ্যে আপনার আরেকটি বুকিং আছে।",
+        "You have another booking within an hour of this one.",
+    ),
+    "RIDE_LOCATION_NEEDED": (
+        "আপনার অবস্থান পাওয়া যাচ্ছে না। লোকেশন চালু করুন।",
+        "Your position is not known. Please switch on location.",
+    ),
+    "RIDE_LOCATION_ROUGH": (
+        "অবস্থান যথেষ্ট নির্ভুল নয়।",
+        "The position is not exact enough.",
+    ),
+    "RIDE_LOCATION_JUMP": (
+        "অবস্থানটি বিশ্বাসযোগ্য নয়।",
+        "The position is not believable.",
+    ),
+    "RIDE_LOCATION_OUTSIDE": (
+        "আপনি সেবা এলাকার বাইরে।",
+        "You are outside the service area.",
+    ),
+    "RIDE_OFFLINE": (
+        "আপনি অফলাইনে আছেন।",
+        "You are offline.",
+    ),
+    "RIDE_NOT_AT_PICKUP": (
+        "আপনি এখনও ওঠার জায়গা থেকে {metres} মিটারের বেশি দূরে।",
+        "You are still more than {metres} metres from the pickup.",
+    ),
+    "RIDE_PIN_WRONG": (
+        "পিন মেলেনি। আর {left} বার চেষ্টা করতে পারবেন।",
+        "The PIN is wrong. {left} tries left.",
+    ),
+    "RIDE_PIN_LOCKED": (
+        "পিন পাঁচবার ভুল হয়েছে। যাত্রা বাতিল করুন বা অফিসে জানান।",
+        "The PIN was wrong five times. Cancel the trip or call the office.",
+    ),
     # ---- RD1.1: DSCC Ride
     "RIDE_OFF": (
         "ই-রিকশা যাত্রা এখন চালু নেই।",

@@ -44,7 +44,7 @@ def straight_line_m(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 2 * EARTH_M * math.asin(math.sqrt(h))
 
 
-def _estimate(a: tuple[float, float], b: tuple[float, float]) -> Distance:
+def estimate(a: tuple[float, float], b: tuple[float, float]) -> Distance:
     factor = Decimal(str(settings_store.get_value("RIDE_ROAD_FACTOR")))
     speed = int(settings_store.get_value("RIDE_AVERAGE_SPEED_KMH"))
     metres = round(Decimal(str(straight_line_m(a, b))) * factor)
@@ -70,7 +70,7 @@ def distance(a: tuple[float, float], b: tuple[float, float]) -> Distance:
             if isinstance(exc, RoutingDown):  # the next trips do not wait for it as well
                 cache.set(DOWN, True, APPROXIMATE_CACHE_SECONDS)
             logger.warning("Routing server gave no route (%s): straight line used", exc)
-    result = result or _estimate(a, b)
+    result = result or estimate(a, b)
     seconds = APPROXIMATE_CACHE_SECONDS if result.approximate else CACHE_SECONDS
     cache.set(key, asdict(result), seconds)
     return result

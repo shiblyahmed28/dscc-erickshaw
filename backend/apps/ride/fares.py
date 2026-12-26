@@ -58,7 +58,7 @@ def _cents(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def _round_up(value: Decimal, step: int) -> Decimal:
+def round_up(value: Decimal, step: int) -> Decimal:
     return ((value / step).to_integral_value(rounding=ROUND_CEILING) * step).quantize(CENT)
 
 
@@ -81,7 +81,7 @@ def quote(
     prebook_fee = tariff.prebook_fee if prebook else Decimal("0.00")
     # not rounded before the last step: a part of a paisa counts for the rounding up too
     exact = floored * night_by * zone_by + tariff.booking_fee + prebook_fee
-    fare = _round_up(exact, tariff.rounding)
+    fare = round_up(exact, tariff.rounding)
     return Fare(
         fare=fare,
         base_fare=tariff.base_fare,

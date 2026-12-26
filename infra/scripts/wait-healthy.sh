@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 DCA="docker compose --profile backend --profile frontend"
-SERVICES=(db keycloak-db redis minio mailpit keycloak nginx backend worker beat frontend)
+SERVICES=(db keycloak-db redis minio mailpit keycloak nginx backend ride-rt worker beat frontend)
 deadline=$(( $(date +%s) + ${WAIT_TIMEOUT:-300} ))
 
 status_of() { $DCA ps --format '{{.Service}} {{.State}} {{.Health}}' | awk -v s="$1" '$1==s{print $2" "$3; exit}'; }

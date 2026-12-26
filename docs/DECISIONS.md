@@ -2861,6 +2861,21 @@ Decided by the agent on the human's instruction "use your best judgement"; each 
 - **Zones:** an officer limited to some zones sees and decides on a driver who has an open consent for an e-rickshaw there (any such zone may suspend), and sees and ends only the consents of these zones. Riders belong to no zone, so only a permission for the whole city shows them.
 - **Kept after a deletion:** the licence of a former driver, the consents and the audit log (hard rule 6). Mobile, name, e-mail, contacts, phones and sessions go.
 
+## ADR-RD-02 — DSCC Ride: trips, the search for a driver, and the realtime service (2026-12-26, RD1.3)
+
+- **The search runs in Celery tasks, not in a loop inside the socket service.** A round locks the trip, offers it, and orders the next round; a decline by the last one asked orders it at once. A sweep every 30 seconds picks up a search whose task was lost. So a restart of any service loses nothing, and a round that runs twice does no harm.
+- **The database decides who gets a trip:** the row lock of the trip, and unique constraints (one trip under way per rider, driver and e-rickshaw; one open offer per driver; nobody asked twice for a trip). The extra Redis lock of the specification is left out: it would add a second truth without closing a gap.
+- **An accepted trip goes to ARRIVING by itself.** For a booking the driver taps "on my way".
+- **`ride-rt` is the same code served by uvicorn** (Channels, Redis between processes): one group per account, which hears about its trips as a rider and as a driver.
+- **The token comes in the `Authorization` header or the first message, never in the address** (the specification had `?token=`): addresses are written into the logs of every server on the way.
+- **Positions touch Redis only;** the database gets one point in ten seconds during the ride. The number of the other side is shown from acceptance to the end of the ride, the PIN only to the rider.
+- **The fare of a quote is always fixed;** `RIDE_FARE_FIXED_AT_REQUEST` = off has no effect yet (`rideapp/TODO.md`).
+- New dependencies: `channels`, `channels-redis`, `uvicorn`, `websockets` (no web socket server was in the stack).
+
+## ADR-RD-03 — DSCC Ride: push (2026-12-26, RD1.3)
+
+- Firebase, off by default (`FCM_ENABLED`), only while the account has no open socket. The message names what to fetch (kind, ids, state): never a person, a place or a number. A token Firebase no longer knows is removed. With push off, the reminder of a booking is a text message.
+
 ## ADR-RD-04 — DSCC Ride: maps and distance (2026-12-26, RD1.1)
 
 - **Road distance comes from our own OSRM server** (Compose profile `ride`, road data built once by `make osrm-prepare` from the public OpenStreetMap extract of Bangladesh). No start or destination of a person goes to an outside company. The bicycle profile is used: the nearest to the roads and the speed of an e-rickshaw.

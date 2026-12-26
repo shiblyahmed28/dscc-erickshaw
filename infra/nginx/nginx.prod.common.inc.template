@@ -53,6 +53,16 @@ location /api/ {
   include /etc/nginx/proxy_params.conf;
 }
 
+# RD1.3: the web socket of the ride app. The server sends a ping every 25 seconds,
+# within the read timeout of proxy_params.conf.
+location ^~ /ride/ws/ {
+  set $rt http://ride-rt:8001;
+  proxy_pass $rt;
+  include /etc/nginx/proxy_params.conf;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection $connection_upgrade;
+}
+
 location /admin/ {
   set $be http://backend:8000;
   proxy_pass $be;

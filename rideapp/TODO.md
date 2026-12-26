@@ -13,7 +13,11 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done. For each, write "B
   - Gaps: no "stolen" record in the system, so only a held chassis is refused; the owner's text `RIDE STOP <registration>` needs a gateway that receives texts
   - To confirm with DSCC: the words of the texts to owners and drivers; whether an officer of any zone of a driver may suspend them (built so)
   - Manual test: sign in and join on a phone when RD2.1 and RD2.3 exist; the owner's text on a real phone
-- [ ] RD1.3 ★ Dispatch, trips, pre-booking, realtime — Built by: – · Checked by: –
+- [x] RD1.3 ★ Dispatch, trips, pre-booking, realtime — Built by: Opus 5.6 · Checked by: **waiting** (independent review and the full backend suite were not run: the human stopped the session) · Manual test: `make ride-sim` ok
+  - [ ] First thing next session: the full backend suite, then the ★ review (`phase-reviewer`), then fixes
+  - [ ] `RIDE_FARE_FIXED_AT_REQUEST` = off has no effect: build it or remove the setting (RD1.5)
+  - [ ] Push was tested only against a stand-in: it needs the human's Firebase project
+  - [ ] No officer page for trips yet: `POST /ride/admin/trips/{id}/cancel/` is there, the pages are RD1.5
 - [ ] RD1.4 Safety, ratings, complaints, enforcement link — Built by: – · Checked by: –
 - [ ] RD1.5 Live monitoring, trips, SOS, reports — Built by: – · Checked by: –
 - [ ] RD1 audit (`/audit-phase RD1`)

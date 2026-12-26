@@ -10912,6 +10912,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ride/admin/trips/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description An officer ends a trip, with a reason. The pages of the trips come with RD1.5. */
+        post: operations["ride_admin_trips_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ride/admin/vehicles/{id}/drivers/": {
         parameters: {
             query?: never;
@@ -11004,6 +11021,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ride/driver/location/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_driver_location_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/offers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        get: operations["ride_driver_offers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/offers/{id}/accept/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_driver_offers_accept_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/offers/{id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_driver_offers_decline_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/offline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_driver_offline_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ride/driver/onboard/licence/": {
         parameters: {
             query?: never;
@@ -11072,6 +11174,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ride/driver/online/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_driver_online_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/prebookings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        get: operations["ride_driver_prebookings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/prebookings/{id}/claim/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_driver_prebookings_claim_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/prebookings/{id}/release/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_driver_prebookings_release_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ride/driver/status/": {
         parameters: {
             query?: never;
@@ -11083,6 +11253,142 @@ export interface paths {
         get: operations["ride_driver_status_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/trips/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        get: operations["ride_driver_trips_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/trips/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        get: operations["ride_driver_trips_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/trips/{id}/arrived/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description One tap of the driver on their trip; ``do`` comes with the address. */
+        post: operations["ride_driver_trips_arrived_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/trips/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 204: the trip looks for another driver. */
+        post: operations["ride_driver_trips_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/trips/{id}/collected/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description One tap of the driver on their trip; ``do`` comes with the address. */
+        post: operations["ride_driver_trips_collected_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/trips/{id}/coming/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description One tap of the driver on their trip; ``do`` comes with the address. */
+        post: operations["ride_driver_trips_coming_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/trips/{id}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description One tap of the driver on their trip; ``do`` comes with the address. */
+        post: operations["ride_driver_trips_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/driver/trips/{id}/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_driver_trips_start_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11142,6 +11448,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ride/now/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        get: operations["ride_now_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ride/places/": {
         parameters: {
             query?: never;
@@ -11187,6 +11510,58 @@ export interface paths {
         get: operations["ride_reverse_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/trips/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        get: operations["ride_trips_list"];
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_trips_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/trips/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        get: operations["ride_trips_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/trips/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The ride endpoints read the ride token only, never a portal's (spec §3.1). */
+        post: operations["ride_trips_cancel_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13376,6 +13751,15 @@ export interface components {
             answer: string;
             file_ids?: string[];
         };
+        /**
+         * @description * `OPEN` - Open
+         *     * `ACCEPTED` - Accepted
+         *     * `DECLINED` - Declined
+         *     * `EXPIRED` - Expired
+         *     * `TAKEN` - Taken by another driver
+         * @enum {string}
+         */
+        AnswerEnum: "OPEN" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "TAKEN";
         Appeal: {
             /** Format: uuid */
             readonly id: string;
@@ -14113,14 +14497,6 @@ export interface components {
          * @enum {string}
          */
         BoundarySourceEnum: "OFFICIAL" | "OSM" | "DSCC_MAP_TRACED" | "SAMPLE";
-        /**
-         * @description * `you` - you
-         *     * `office` - office
-         *     * `police` - police
-         *     * `system` - system
-         * @enum {string}
-         */
-        ByEnum: "you" | "office" | "police" | "system";
         CalendarDay: {
             is_working_day: boolean;
             /** @default  */
@@ -19218,6 +19594,11 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * @description * `CASH` - Cash
+         * @enum {string}
+         */
+        PaymentMethodEnum: "CASH";
         Permission: {
             /** Format: uuid */
             readonly id: string;
@@ -20425,9 +20806,22 @@ export interface components {
         Results: {
             results: components["schemas"]["ResultInput"][];
         };
+        /** @description Everything an app needs after it was away: as a rider and as a driver. */
+        RideActive: {
+            trip: components["schemas"]["RideRiderTrip"] | null;
+            driving: components["schemas"]["RideDriverTrip"] | null;
+            offer: components["schemas"]["RideOffer"] | null;
+            /** Format: decimal */
+            owed: string;
+            events: components["schemas"]["RideTripEvent"][];
+            /** Format: uuid */
+            online_with: string | null;
+        };
         RideAdminLink: {
             /** Format: uuid */
             readonly id: string;
+            /** Format: uuid */
+            readonly vehicle_id: string;
             readonly registration_no: string;
             readonly plate_no_bn: string;
             readonly plate_no_en: string;
@@ -20438,8 +20832,6 @@ export interface components {
             readonly problems: {
                 [key: string]: string;
             }[];
-            /** Format: uuid */
-            readonly vehicle_id: string;
             readonly owner_name_bn: string;
             readonly owner_name_en: string;
             /** Format: date-time */
@@ -20466,6 +20858,24 @@ export interface components {
             boundary: unknown;
             /** @default true */
             is_active: boolean;
+        };
+        /** @description An open booking a driver may take. The exact spot is shown once it is theirs. */
+        RideBooking: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly scheduled_for: string | null;
+            readonly pickup_label: string;
+            readonly drop_label: string;
+            /** @default  */
+            readonly zone_bn: string;
+            /** @default  */
+            readonly zone_en: string;
+            readonly party_size: number;
+            readonly distance_m: number;
+            /** Format: decimal */
+            readonly fare_quoted: string;
+            readonly mine: boolean;
         };
         RideCalculation: {
             distance_m: number;
@@ -20542,6 +20952,13 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        RideDriverSpot: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+            eta_s: number | null;
+        };
         /** @description Where the driver stands, for the app: null status = not begun. */
         RideDriverStatus: {
             status: (components["schemas"]["Status756Enum"] | components["schemas"]["NullEnum"]) | null;
@@ -20553,6 +20970,48 @@ export interface components {
             licence_valid_until: string | null;
             missing: components["schemas"]["RideReason"][];
             vehicles: components["schemas"]["RideLink"][];
+        };
+        /** @description The trip as its driver sees it. */
+        RideDriverTrip: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly state: components["schemas"]["StateE49Enum"];
+            /** Format: date-time */
+            state_at?: string;
+            /** @description The last thing that happened: the app sends it back to hear what it missed. */
+            readonly event_id: number;
+            party_size?: number;
+            readonly pickup: components["schemas"]["RidePlacePoint"];
+            readonly drop: components["schemas"]["RidePlacePoint"];
+            pickup_label?: string;
+            drop_label?: string;
+            readonly distance_m: number;
+            readonly duration_s: number;
+            /** Format: date-time */
+            scheduled_for?: string | null;
+            /** Format: date-time */
+            accepted_at?: string | null;
+            /** Format: date-time */
+            arrived_at?: string | null;
+            /** Format: date-time */
+            started_at?: string | null;
+            /** Format: date-time */
+            ended_at?: string | null;
+            /** Format: date-time */
+            collected_at?: string | null;
+            /** Format: decimal */
+            fare_quoted: string;
+            /** Format: decimal */
+            fare_waiting?: string;
+            /** Format: decimal */
+            fare_final?: string | null;
+            /** Format: decimal */
+            cancel_fee?: string;
+            cancel_reason?: string;
+            readonly payment_method: components["schemas"]["PaymentMethodEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly rider: components["schemas"]["RideTripRider"];
         };
         /** @description The steps to a fare (``fares.Fare.as_dict``). */
         RideFare: {
@@ -20579,6 +21038,8 @@ export interface components {
         RideLink: {
             /** Format: uuid */
             readonly id: string;
+            /** Format: uuid */
+            readonly vehicle_id: string;
             readonly registration_no: string;
             readonly plate_no_bn: string;
             readonly plate_no_en: string;
@@ -20589,6 +21050,19 @@ export interface components {
             readonly problems: {
                 [key: string]: string;
             }[];
+        };
+        RideLocation: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+            /** Format: double */
+            accuracy: number;
+        };
+        RideLocationAnswer: {
+            online: boolean;
+            /** @description Why the position was not used, or empty */
+            problem: string;
         };
         RideLogout: {
             refresh_token: string;
@@ -20616,6 +21090,34 @@ export interface components {
          * @enum {string}
          */
         RideNameKindEnum: "PLACE" | "STREET" | "WARD" | "NONE";
+        /** @description A question to a driver: enough to decide, nothing about who asks. */
+        RideOffer: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly trip_id: string;
+            readonly answer: components["schemas"]["AnswerEnum"];
+            away_m: number;
+            readonly pickup: components["schemas"]["RidePlacePoint"];
+            readonly drop: components["schemas"]["RidePlacePoint"];
+            readonly pickup_label: string;
+            readonly drop_label: string;
+            readonly party_size: number;
+            /** Format: decimal */
+            readonly fare: string;
+            readonly distance_m: number;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description The telephone's own clock may be wrong: count down from this. */
+            readonly seconds_left: number;
+        };
+        RideOnline: {
+            /**
+             * Format: uuid
+             * @description ``vehicle_id`` of ``GET /ride/driver/status/``
+             */
+            vehicle_id: string;
+        };
         RideOtpStart: {
             mobile: string;
         };
@@ -20646,6 +21148,10 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        RidePin: {
+            /** @default  */
+            pin: string;
+        };
         RidePlace: {
             /** Format: uuid */
             readonly id: string;
@@ -20671,6 +21177,12 @@ export interface components {
             sort: number;
             /** @default true */
             is_active: boolean;
+        };
+        RidePlacePoint: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
         };
         RidePoint: {
             /** Format: double */
@@ -20749,6 +21261,50 @@ export interface components {
         RideRiderSearch: {
             mobile?: string;
             status?: components["schemas"]["Status515Enum"];
+        };
+        /** @description The trip as its rider sees it. */
+        RideRiderTrip: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly state: components["schemas"]["StateE49Enum"];
+            /** Format: date-time */
+            state_at?: string;
+            /** @description The last thing that happened: the app sends it back to hear what it missed. */
+            readonly event_id: number;
+            party_size?: number;
+            readonly pickup: components["schemas"]["RidePlacePoint"];
+            readonly drop: components["schemas"]["RidePlacePoint"];
+            pickup_label?: string;
+            drop_label?: string;
+            readonly distance_m: number;
+            readonly duration_s: number;
+            /** Format: date-time */
+            scheduled_for?: string | null;
+            /** Format: date-time */
+            accepted_at?: string | null;
+            /** Format: date-time */
+            arrived_at?: string | null;
+            /** Format: date-time */
+            started_at?: string | null;
+            /** Format: date-time */
+            ended_at?: string | null;
+            /** Format: date-time */
+            collected_at?: string | null;
+            /** Format: decimal */
+            fare_quoted: string;
+            /** Format: decimal */
+            fare_waiting?: string;
+            /** Format: decimal */
+            fare_final?: string | null;
+            /** Format: decimal */
+            cancel_fee?: string;
+            cancel_reason?: string;
+            readonly payment_method: components["schemas"]["PaymentMethodEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly pin: string;
+            readonly driver: components["schemas"]["RideTripDriver"] | null;
+            readonly driver_at: components["schemas"]["RideDriverSpot"] | null;
         };
         RideSession: {
             access_token: string;
@@ -20875,6 +21431,46 @@ export interface components {
          * @enum {string}
          */
         RideTariffStatusEnum: "DRAFT" | "APPROVED" | "RETIRED";
+        RideTripDriver: {
+            name_bn: string;
+            name_en: string;
+            mobile: string;
+            registration_no: string;
+            plate_no_bn: string;
+            plate_no_en: string;
+        };
+        RideTripEvent: {
+            readonly id: number;
+            from_state?: string;
+            to_state: components["schemas"]["ToStateEnum"];
+            by: components["schemas"]["RideTripEventByEnum"];
+            /** Format: date-time */
+            at?: string;
+        };
+        /**
+         * @description * `RIDER` - Rider
+         *     * `DRIVER` - Driver
+         *     * `OFFICE` - Office
+         *     * `SYSTEM` - System
+         * @enum {string}
+         */
+        RideTripEventByEnum: "RIDER" | "DRIVER" | "OFFICE" | "SYSTEM";
+        RideTripInput: {
+            /** Format: uuid */
+            quote_id: string;
+            /** @default  */
+            pickup_label: string;
+            /** @default  */
+            drop_label: string;
+        };
+        RideTripReason: {
+            /** @default  */
+            reason: string;
+        };
+        RideTripRider: {
+            name: string;
+            mobile: string;
+        };
         RideUnlinkInput: {
             reason: string;
             /** Format: uuid */
@@ -21459,6 +22055,22 @@ export interface components {
          * @enum {string}
          */
         State807Enum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN" | "APP_FEE_DUE" | "FORM_OPEN" | "SUBMITTED" | "UNDER_VERIFICATION" | "UNDER_COMMITTEE_REVIEW" | "VISIT_SCHEDULED" | "EXAM_SCHEDULED" | "EXAM_PASSED" | "EXAM_FAILED" | "AWAITING_DECISION" | "LICENCE_FEE_DUE" | "AWAITING_ISSUE" | "ISSUED";
+        /**
+         * @description * `SCHEDULED` - Booked
+         *     * `REQUESTED` - Asked for
+         *     * `SEARCHING` - Looking for a driver
+         *     * `ACCEPTED` - A driver accepted
+         *     * `ARRIVING` - The driver is coming
+         *     * `ARRIVED` - The driver is there
+         *     * `ON_TRIP` - On the way
+         *     * `COMPLETED` - Completed
+         *     * `NO_DRIVER` - No driver found
+         *     * `CANCELLED_RIDER` - Cancelled by the rider
+         *     * `CANCELLED_DRIVER` - Cancelled by the driver
+         *     * `CANCELLED_DSCC` - Cancelled by the office
+         * @enum {string}
+         */
+        StateE49Enum: "SCHEDULED" | "REQUESTED" | "SEARCHING" | "ACCEPTED" | "ARRIVING" | "ARRIVED" | "ON_TRIP" | "COMPLETED" | "NO_DRIVER" | "CANCELLED_RIDER" | "CANCELLED_DRIVER" | "CANCELLED_DSCC";
         Status: {
             code: string;
             label_bn: string;
@@ -22354,9 +22966,17 @@ export interface components {
             event: string;
             title_bn: string;
             title_en: string;
-            by: components["schemas"]["ByEnum"];
+            by: components["schemas"]["TimelineEntryByEnum"];
             sla_due_on?: string;
         };
+        /**
+         * @description * `you` - you
+         *     * `office` - office
+         *     * `police` - police
+         *     * `system` - system
+         * @enum {string}
+         */
+        TimelineEntryByEnum: "you" | "office" | "police" | "system";
         TimelineItemOut: {
             /** Format: date-time */
             at: string;
@@ -22371,6 +22991,22 @@ export interface components {
             /** Format: date-time */
             next_before: string | null;
         };
+        /**
+         * @description * `SCHEDULED` - Booked
+         *     * `REQUESTED` - Asked for
+         *     * `SEARCHING` - Looking for a driver
+         *     * `ACCEPTED` - A driver accepted
+         *     * `ARRIVING` - The driver is coming
+         *     * `ARRIVED` - The driver is there
+         *     * `ON_TRIP` - On the way
+         *     * `COMPLETED` - Completed
+         *     * `NO_DRIVER` - No driver found
+         *     * `CANCELLED_RIDER` - Cancelled by the rider
+         *     * `CANCELLED_DRIVER` - Cancelled by the driver
+         *     * `CANCELLED_DSCC` - Cancelled by the office
+         * @enum {string}
+         */
+        ToStateEnum: "SCHEDULED" | "REQUESTED" | "SEARCHING" | "ACCEPTED" | "ARRIVING" | "ARRIVED" | "ON_TRIP" | "COMPLETED" | "NO_DRIVER" | "CANCELLED_RIDER" | "CANCELLED_DRIVER" | "CANCELLED_DSCC";
         Tracker: {
             application_no: string;
             kind: string;
@@ -41711,6 +42347,32 @@ export interface operations {
             };
         };
     };
+    ride_admin_trips_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RideTripReason"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideTripReason"];
+                "multipart/form-data": components["schemas"]["RideTripReason"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ride_admin_vehicles_drivers_list: {
         parameters: {
             query?: never;
@@ -41857,6 +42519,109 @@ export interface operations {
             };
         };
     };
+    ride_driver_location_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RideLocation"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideLocation"];
+                "multipart/form-data": components["schemas"]["RideLocation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideLocationAnswer"];
+                };
+            };
+        };
+    };
+    ride_driver_offers_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideOffer"][];
+                };
+            };
+        };
+    };
+    ride_driver_offers_accept_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"];
+                };
+            };
+        };
+    };
+    ride_driver_offers_decline_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ride_driver_offline_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ride_driver_onboard_licence_create: {
         parameters: {
             query?: never;
@@ -41963,6 +42728,96 @@ export interface operations {
             };
         };
     };
+    ride_driver_online_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RideOnline"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideOnline"];
+                "multipart/form-data": components["schemas"]["RideOnline"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ride_driver_prebookings_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideBooking"][];
+                };
+            };
+        };
+    };
+    ride_driver_prebookings_claim_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"];
+                };
+            };
+        };
+    };
+    ride_driver_prebookings_release_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RideTripReason"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideTripReason"];
+                "multipart/form-data": components["schemas"]["RideTripReason"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ride_driver_status_retrieve: {
         parameters: {
             query?: never;
@@ -41978,6 +42833,191 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RideDriverStatus"];
+                };
+            };
+        };
+    };
+    ride_driver_trips_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"][];
+                };
+            };
+        };
+    };
+    ride_driver_trips_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"];
+                };
+            };
+        };
+    };
+    ride_driver_trips_arrived_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"];
+                };
+            };
+        };
+    };
+    ride_driver_trips_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RideTripReason"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideTripReason"];
+                "multipart/form-data": components["schemas"]["RideTripReason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ride_driver_trips_collected_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"];
+                };
+            };
+        };
+    };
+    ride_driver_trips_coming_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"];
+                };
+            };
+        };
+    };
+    ride_driver_trips_end_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"];
+                };
+            };
+        };
+    };
+    ride_driver_trips_start_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RidePin"];
+                "application/x-www-form-urlencoded": components["schemas"]["RidePin"];
+                "multipart/form-data": components["schemas"]["RidePin"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideDriverTrip"];
                 };
             };
         };
@@ -42089,6 +43129,28 @@ export interface operations {
             };
         };
     };
+    ride_now_retrieve: {
+        parameters: {
+            query?: {
+                /** @description The last ``event_id`` seen */
+                after?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideActive"];
+                };
+            };
+        };
+    };
     ride_places_list: {
         parameters: {
             query?: {
@@ -42153,6 +43215,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RideName"];
+                };
+            };
+        };
+    };
+    ride_trips_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideRiderTrip"][];
+                };
+            };
+        };
+    };
+    ride_trips_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RideTripInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideTripInput"];
+                "multipart/form-data": components["schemas"]["RideTripInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideRiderTrip"];
+                };
+            };
+        };
+    };
+    ride_trips_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideRiderTrip"];
+                };
+            };
+        };
+    };
+    ride_trips_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RideTripReason"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideTripReason"];
+                "multipart/form-data": components["schemas"]["RideTripReason"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideRiderTrip"];
                 };
             };
         };

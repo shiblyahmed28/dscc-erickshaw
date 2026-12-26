@@ -160,6 +160,7 @@ from .account_models import (  # noqa: E402
     RideDriver,
     RideRefreshToken,
 )
+from .trip_models import Trip, TripEvent, TripOffer, TripPoint  # noqa: E402
 
 __all__ = [
     "DriverVehicleLink",
@@ -172,4 +173,8 @@ __all__ = [
     "RideRefreshToken",
     "ServiceArea",
     "Tariff",
+    "Trip",
+    "TripEvent",
+    "TripOffer",
+    "TripPoint",
 ]

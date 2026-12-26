@@ -196,11 +196,12 @@ def remove_contact(*, account: RideAccount, contact_id: Any) -> bool:
 def delete_account(*, account: RideAccount) -> None:
     """The person leaves (spec §12): the profile is emptied and the sessions end; trips keep no
     name. The number can sign up again as somebody new."""
-    from . import onboarding
+    from . import onboarding, trips
 
     account = RideAccount.objects.select_for_update().get(pk=account.pk)
-    tokens.revoke_account(account)
     driver = getattr(account, "driver", None)
+    trips.leave_all(account, driver)
+    tokens.revoke_account(account)
     if driver is not None:
         onboarding.close_driver(driver, reason="account deleted by its holder")
     account.contacts.all().delete()

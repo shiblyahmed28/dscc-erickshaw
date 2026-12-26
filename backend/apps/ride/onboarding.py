@@ -373,6 +373,8 @@ def _set_status(
     driver.status, driver.reason = status, reason
     driver.decided_by, driver.decided_at = actor, timezone.now()
     driver.save()
+    if status != DriverStatus.APPROVED:
+        _offline(driver.pk)
     audit.record(
         actor=actor,
         action={
@@ -454,6 +456,7 @@ def revoke_link(
         },
         request=request,
     )
+    _offline(link.driver_id, link.vehicle_id)
     accounts.text_to(
         link.driver.account.mobile,
         f"You may no longer drive an e-rickshaw in {city.get_city().short_en} Ride: its owner's "
@@ -519,3 +522,11 @@ def link_problems(link: DriverVehicleLink) -> list[Reason]:
     if registration is None:
         return [_reason("RIDE_VEHICLE_NOT_ACTIVE")]
     return vehicle_problems(registration)
+
+
+def _offline(driver_id: Any, vehicle_id: Any = None) -> None:
+    """A suspended driver, or one who lost this e-rickshaw, takes no more trips from now on."""
+    from . import live, positions
+
+    if vehicle_id is None or live.duty(driver_id) == str(vehicle_id):
+        positions.take_offline(driver_id)

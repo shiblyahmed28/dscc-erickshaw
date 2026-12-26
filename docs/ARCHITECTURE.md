@@ -174,3 +174,9 @@ Same pattern for `SmsSender.send(to, text, lang)`, `NidVerifier.verify(nid, dob,
 ## 10. Scaling path (not needed for M1)
 
 Gunicorn workers + more Celery workers first; read replica for reports; partitioned scans/GPS; tile server for maps; extract `telematics` into its own service only if GPS volume demands it.
+
+## Realtime service of DSCC Ride (RD1.3, ADR-RD-02)
+
+`ride-rt` (uvicorn, `config/asgi_rt.py`, port 8001 inside the network) holds the web sockets of the ride app; nginx passes `/ride/ws/` to it. It shares the code, the database and Redis with `backend`. Redis also holds the live positions (GEO set per service area, 60 s) and who is on duty; Celery (`ride.dispatch_round`, `sweep_searches`, `dispatch_bookings`, `remind_riders`, `purge_routes`) turns the clock.
+
+Load check (`make ride-load`, development laptop, 2 processes): see `CHANGELOG.md` [RD1.3].
