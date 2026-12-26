@@ -23,8 +23,8 @@
 
 | Item | Value |
 | --- | --- |
-| API base | `https://spectrumbd.net/erickshaw/api/v1` (answered 2026-12-09; app sign-in not tested yet) |
-| Keycloak issuer | `https://spectrumbd.net/erickshaw/auth/realms/dscc` (read from `.well-known` 2026-12-09; app sign-in not tested yet) |
+| API base | `https://spectrumbd.net/erickshaw/api/v1` (answered 2026-12-26; the endpoints of M2.2 to M4.3 answer 404 until the server is upgraded) |
+| Keycloak issuer | `https://spectrumbd.net/erickshaw/auth/realms/dscc` (read from `.well-known` 2026-12-26; the sign-in page opens for both mobile clients) |
 | QR URL form | `https://spectrumbd.net/erickshaw/officer/q/<token>` (to confirm) |
 
 ## Shared
@@ -48,6 +48,8 @@
 | `POST /mobile/search/` `{q}` | M2.2 | REAL |
 | `GET /mobile/cases/?mine=1&period=…`, `GET /mobile/cases/<id>/` | M2.2 | REAL |
 | `GET /mobile/tasks/` (with `web_url`) | M2.2 | REAL |
+| `GET /mobile/vehicles/<id>/tags/`, `POST` `{step: plate\|chassis, url}` | M7.1 | REAL |
+| `POST /mobile/vehicles/<id>/tags/simulate/` `{step, tap: good\|replay\|other}` (only with `TAG_SIMULATOR_ENABLED`) | M7.1 | REAL |
 
 | Endpoint | Answer |
 | --- | --- |

@@ -121,7 +121,7 @@ def test_police_get_the_plate_and_the_case_button_only(issued, person):
 
     assert body["title_en"] == reg.plate_no_en
     assert body["sections"] == [] and body["status"] is None
-    assert body["actions"] == {"file_case": True}
+    assert body["actions"] == {"file_case": True, "check_tags": False}
     assert reg.owner_person.name_en not in str(body)
 
 
@@ -129,10 +129,12 @@ def test_the_case_button_needs_the_right_to_file(issued, person):
     reg = issued["reg"]
 
     assert get(person("officer"), "vehicle", reg.vehicle_id).json()["actions"] == {
-        "file_case": False
+        "file_case": False,
+        "check_tags": False,
     }
     assert get(person("dscc_admin"), "vehicle", reg.vehicle_id).json()["actions"] == {
-        "file_case": True
+        "file_case": True,
+        "check_tags": False,
     }
 
 
@@ -271,7 +273,7 @@ def test_a_driving_licence_profile(issued, person):
     assert body["title_en"] == "DL-TEST-0001"
     assert body["subtitle_en"] == "E-rickshaw Driving Licence"
     assert alerts(body) == ["Not valid: Expired"]
-    assert body["actions"] == {"file_case": True}
+    assert body["actions"] == {"file_case": True, "check_tags": False}
     holder = sections(body)["licence"]["Holder"]
     assert holder["link"] == {"type": "person", "id": str(owner.pk)}
 

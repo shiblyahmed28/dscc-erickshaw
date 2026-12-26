@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/spacing.dart';
 import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/auth_image.dart';
+import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/info_card.dart';
 import '../../../core/widgets/loading_view.dart';
@@ -120,6 +121,14 @@ class ProfileScreen extends ConsumerWidget {
       AlertBanner(
         message: alert.text(lang),
         tone: alert.level == 'red' ? AlertTone.danger : AlertTone.warning,
+      ),
+    ],
+    if (p.canCheckTags) ...[
+      const SizedBox(height: Space.s),
+      OutlineButton(
+        label: AppLocalizations.of(context).tagCheck,
+        icon: Icons.nfc,
+        onPressed: () => context.push('/o/profile/vehicle/$id/tags'),
       ),
     ],
     for (final section in p.sections) ...[

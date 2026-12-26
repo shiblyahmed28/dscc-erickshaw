@@ -36,7 +36,7 @@ from apps.licensing.enums import LicenceKind, LicenceStatus
 from apps.licensing.models import Licence
 from apps.person.models import Person
 
-from . import scan
+from . import scan, tags
 
 VEHICLE_PAGES = ("page.vehicles", "page.fitness", "page.enforcement")
 PERMISSIONS = (
@@ -123,6 +123,7 @@ def _document(
     alerts: list[Any] | None = None,
     sections: list[Any] | None = None,
     file_case: bool = False,
+    check_tags: bool = False,
 ) -> dict[str, Any]:
     return {
         "type": kind,
@@ -135,7 +136,7 @@ def _document(
         "status": status,
         "alerts": alerts or [],
         "sections": [s for s in (sections or []) if s],
-        "actions": {"file_case": file_case},
+        "actions": {"file_case": file_case, "check_tags": check_tags},
     }
 
 
@@ -396,6 +397,7 @@ def vehicle(user: Any, pk: str) -> dict[str, Any]:
         alerts=alerts,
         sections=sections,
         file_case=files_cases and reg is not None,
+        check_tags=tags.may_check(user, found),
     )
 
 

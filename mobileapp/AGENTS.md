@@ -43,6 +43,7 @@ Read this file at the start of every task, then `STATUS.md` and the current part
 
 - Dev packages: `flutter_lints`, `mocktail`.
 - In M5.1 only: `flutter_launcher_icons`, `flutter_native_splash`.
+- From M7.1: `nfc_manager`.
 - Add packages with `flutter pub add` and never type versions by hand. Any other package: ask first.
 
 ## 6. Texts

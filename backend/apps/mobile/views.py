@@ -16,7 +16,7 @@ from apps.core.permissions import HasPermission
 from apps.fleet.qr_views import QrResolveThrottle, log_resolution
 from apps.iam.models import User
 
-from . import case_list, cases, dashboard, files, profiles, scan, search, selectors, tasks
+from . import case_list, cases, dashboard, files, profiles, scan, search, selectors, tags, tasks
 from .serializers import (
     CaseDetailSerializer,
     CaseFiledSerializer,
@@ -28,11 +28,15 @@ from .serializers import (
     DashboardSerializer,
     HealthSerializer,
     MobileMeSerializer,
+    MobileTagCheckSerializer,
     ProfileSerializer,
     ScanInputSerializer,
     ScanResultSerializer,
     SearchInputSerializer,
     SearchResultSerializer,
+    TagSimulateInputSerializer,
+    TagSimulateResultSerializer,
+    TagTapInputSerializer,
     TaskListSerializer,
 )
 
@@ -222,3 +226,38 @@ class TasksView(APIView):
     @extend_schema(responses=TaskListSerializer)
     def get(self, request: Request) -> Response:
         return Response(tasks.build(request.user))
+
+
+class TagsView(APIView):
+    """``/mobile/vehicles/<id>/tags/`` (M7.1): ``GET`` starts a check of the plate and the chassis
+    chip, ``POST {step, url}`` judges one tap. The address goes in the body, never in a URL."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"get": tags.PERMISSION, "post": tags.PERMISSION}
+
+    @extend_schema(responses=MobileTagCheckSerializer)
+    def get(self, request: Request, pk: str) -> Response:
+        return Response(tags.start(user=request.user, pk=pk))
+
+    @extend_schema(request=TagTapInputSerializer, responses={200: MobileTagCheckSerializer})
+    def post(self, request: Request, pk: str) -> Response:
+        body = TagTapInputSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        return Response(tags.tap(user=request.user, pk=pk, **body.validated_data))
+
+
+class TagSimulatorView(APIView):
+    """``POST {step, tap}``: a test tap for the demo without chips. Refused unless
+    ``TAG_SIMULATOR_ENABLED`` (hard rule 18)."""
+
+    permission_classes = [HasPermission]
+    permission_map = {"post": tags.PERMISSION}
+
+    @extend_schema(request=TagSimulateInputSerializer, responses={200: TagSimulateResultSerializer})
+    def post(self, request: Request, pk: str) -> Response:
+        body = TagSimulateInputSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        return Response(
+            {"url": tags.simulate(user=request.user, pk=pk, step=d["step"], kind=d["tap"])}
+        )

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dscc_erickshaw/core/config/app_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,5 +51,26 @@ void main() {
     expect(cleanAddress('a.test'), isNull);
     expect(isIpAddress('192.168.1.5'), isTrue);
     expect(isIpAddress('192.168.1'), isFalse);
+  });
+
+  test('the live app speaks HTTPS only and trusts no extra certificate', () {
+    expect(AppConfig.live.isSecure, isTrue);
+
+    final main = File(
+      'android/app/src/main/res/xml/network_security_config.xml',
+    ).readAsStringSync();
+    expect(main, contains('cleartextTrafficPermitted="false"'));
+    expect(main, isNot(contains('trust-anchors')));
+    // the live flavor has no settings of its own that could loosen them
+    expect(Directory('android/app/src/live/res/xml').existsSync(), isFalse);
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is File && file.path.endsWith('.dart')) {
+        expect(
+          file.readAsStringSync(),
+          isNot(contains('badCertificateCallback')),
+          reason: file.path,
+        );
+      }
+    }
   });
 }

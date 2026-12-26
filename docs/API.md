@@ -736,7 +736,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-815 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+818 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -1398,6 +1398,9 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/mobile/scan/` | POST | `profile.view_via_qr` |
 | `/api/v1/mobile/search/` | POST | `page.owners` or `page.drivers` or `page.vehicles` or `page.licences` or `violation.record` |
 | `/api/v1/mobile/tasks/` | GET | `page.approvals` |
+| `/api/v1/mobile/vehicles/{pk}/tags/` | GET | `tags.verify` |
+| `/api/v1/mobile/vehicles/{pk}/tags/` | POST | `tags.verify` |
+| `/api/v1/mobile/vehicles/{pk}/tags/simulate/` | POST | `tags.verify` |
 
 ### notify
 

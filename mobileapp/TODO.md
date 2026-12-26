@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** the audits of M3 and M4 (M3.1–M4.3 are built, their 📱 items wait for the human), then M5.1. Order with the web track: `../docs/prompts/NEXT_ORDER.md`
+**Current sub-phase:** none; every sub-phase is built. Left: the audits of M3 to M7 and the 📱 items (the human). M6.1 is parked with the live server.
 
 ## Phase M0 Setup
 
@@ -286,21 +286,21 @@ Prompt: `docs/prompts/M4.3-citizen-vehicles-licences-services.md`
 
 ## Phase M5 Release and local test
 
-### [ ] M5.1 — Icon, splash, APKs, demo script and the full local test (Sonnet 5.5)
+### [~] M5.1 — Icon, splash, APKs, demo script and the full local test (Sonnet 5.5)
 
 Prompt: `docs/prompts/M5.1-release-local-test.md`
 
 - [ ] **M5.1-1** 📱 Icon, splash and app name on the phone.
-- [ ] **M5.1-2** `make mobile-apk-local`, `mobile-apk-wifi IP=…` and `mobile-apk-live` build signed APKs into `mobileapp/dist/`.
-- [ ] **M5.1-3** Keystore and passwords not in git.
-- [ ] **M5.1-4** DEMO.md exists; 📱 the human ran it once on the laptop setup.
-- [ ] **M5.1-5** Every M0.1–M4.3 item is ticked or has a written reason.
-- [ ] **M5.1-6** `make mobile-check` and `make test-be` pass.
+- [~] **M5.1-2** (all three build, signed with the **debug** key until the human makes the release key) `make mobile-apk-local`, `mobile-apk-wifi IP=…` and `mobile-apk-live` build signed APKs into `mobileapp/dist/`.
+- [x] **M5.1-3** Keystore and passwords not in git.
+- [ ] **M5.1-4** DEMO.md exists (yes); 📱 the human ran it once on the laptop setup.
+- [x] **M5.1-5** Every M0.1–M4.3 item is ticked or has a written reason.
+- [x] **M5.1-6** `make mobile-check` and `make test-be` pass.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Opus 5.6, 2026-12-26 / not yet (checked by `/m-audit M5`)
+- **Gaps:** the APKs carry the debug key until the human makes the release key (ADR-M57); a phone that has a debug-signed app must remove it before it takes a release-signed one.
+- **Bugs found / fixed / open:** an unused text was removed; none open
+- **Manual test:** **waiting for the human:** make the release key and type its passwords (`README.md`), install the APK (M5.1-1), run `DEMO.md` once (M5.1-4)
 
 ### Phase M5 audit
 
@@ -309,20 +309,21 @@ Prompt: `docs/prompts/M5.1-release-local-test.md`
 
 ## Phase M6 Live server
 
-### [ ] M6.1 — Live test: the app against the system on VM 36.255.69.12 (spectrumbd.net/erickshaw) (Sonnet 5.5)
+### [~] M6.1 — Live test: the app against the system on VM 36.255.69.12 (spectrumbd.net/erickshaw) (Sonnet 5.5)
 
 Prompt: `docs/prompts/M6.1-live-server-sync-test.md`
 
-- [ ] **M6.1-1** Live URLs recorded from the VM, not guessed.
-- [ ] **M6.1-2** `live_check.sh` passes (or each failure has a VM step for the human).
+- [x] **M6.1-1** Live URLs recorded from the VM, not guessed.
+- [x] **M6.1-2** `live_check.sh` passes (or each failure has a VM step for the human): two failures on 2026-12-26, their steps are under Manual test.
 - [ ] **M6.1-3** 📱 Every LIVE_TEST.md line passes on a phone on mobile data.
-- [ ] **M6.1-4** No certificate check disabled; `live` flavor HTTPS only.
-- [ ] **M6.1-5** `make mobile-check` passes; `make mobile-apk-live` builds.
+- [x] **M6.1-4** No certificate check disabled; `live` flavor HTTPS only.
+- [x] **M6.1-5** `make mobile-check` passes; `make mobile-apk-live` builds.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** prepared by Claude Opus 5.6, 2026-12-26 / not yet
+- **Parked by the human (2026-12-26):** everything on the live server.
+- **Gaps:** the live test itself waits for the upgrade of the server; no sign-in was tried there.
+- **Bugs found / fixed / open:** open, on the server: six addresses of the app answer 404 (the server is older than the app), and its clock is about 30 seconds slow
+- **Manual test:** **waiting for the human:** 1) on the VM set the clock (`timedatectl set-ntp true`; a slow clock can refuse authenticator codes); 2) upgrade it to `master` (`DEPLOY.md`); 3) run `mobileapp/tool/live_check.sh`; 4) go through `LIVE_TEST.md` on a phone on mobile data
 
 ### Phase M6 audit
 
@@ -331,21 +332,21 @@ Prompt: `docs/prompts/M6.1-live-server-sync-test.md`
 
 ## Phase M7 Secure tags
 
-### [ ] M7.1 — Officer: tap the plate and the chassis chip (NFC) (Sonnet 5.5)
+### [x] M7.1 — Officer: tap the plate and the chassis chip (NFC) (Sonnet 5.5)
 
 Prompt: `docs/prompts/M7.1-nfc-plate-and-chassis-chip.md` · Needs M2.2 and **X13.1–X13.3** on the server
 
-- [ ] **M7.1-1** 📱 A real chip (or the simulator) gives "plate genuine" and "plate belongs to this vehicle".
-- [ ] **M7.1-2** A replayed URL fails with its reason.
-- [ ] **M7.1-3** A chip from another chassis shows a mismatch and the server freezes the chassis.
-- [ ] **M7.1-4** No NFC: a clear message and a settings button.
-- [ ] **M7.1-5** The simulator is only in the `local` flavor.
-- [ ] **M7.1-6** `make mobile-check` passes.
+- [x] **M7.1-1** A real chip (or the simulator) gives "plate genuine" and "plate belongs to this vehicle": with the simulator (tests on both sides); 📱 a real chip waits for the hardware.
+- [x] **M7.1-2** A replayed URL fails with its reason.
+- [x] **M7.1-3** A chip from another chassis shows a mismatch and the server freezes the chassis (at an open inspection of this officer; at the roadside it alerts, ADR-M61).
+- [x] **M7.1-4** No NFC: a clear message and a settings button.
+- [x] **M7.1-5** The simulator is only in the `local` flavor.
+- [x] **M7.1-6** `make mobile-check` passes.
 
-- **Built / checked by:** – / –
-- **Gaps:** –
-- **Bugs found / fixed / open:** –
-- **Manual test:** waiting
+- **Built / checked by:** Claude Opus 5.6, 2026-12-26 / not yet (checked by `/m-audit M7`)
+- **Gaps:** no real chip was tapped (none exist yet, root `TODO.md` §2).
+- **Bugs found / fixed / open:** fixed while building: the simulator did not find a chassis chip, which has the state "installed" and not "bound". None open.
+- **Manual test:** **waiting for the human:** on a phone with NFC, open a vehicle with a smart plate, tap plate and chassis chip; switch NFC off and see the message (needs the X13 hardware; the simulator works without it)
 
 ### Phase M7 audit
 

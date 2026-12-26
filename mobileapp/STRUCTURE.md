@@ -5,7 +5,7 @@ mobileapp/
 ├── *.md                      documents (INDEX_FILE.md lists them)
 ├── docs/prompts/             M0.1 … M7.1, M_README.md
 ├── docs/audits/              audit-M0.md …
-├── tool/live_check.sh        (M6.1)
+├── tool/build_apk.sh         release APKs (`make mobile-apk-*`); live_check.sh (M6.1)
 ├── dist/                     built APKs (git-ignored)
 ├── pubspec.yaml  analysis_options.yaml  l10n.yaml
 ├── assets/fonts/  assets/icon/
@@ -24,6 +24,7 @@ mobileapp/
 │   │   ├── widgets/          app_scaffold, buttons, status_chip, todo_card, step_tracker, progress_dashes,
 │   │   │                     info_card, alert_banner, empty_state, error_state, load_error, loading_view, auth_image,
 │   │   │                     wizard_scaffold, field_error, document_picker
+│   │   ├── nfc/              tag_reader.dart, ndef_uri.dart
 │   │   ├── files/            pdf_download.dart
 │   │   ├── location/         location_helper.dart
 │   │   └── util/             bn_digits.dart, open_url.dart, random_key.dart
@@ -39,7 +40,7 @@ mobileapp/
 │       │   ├── mine/         (vehicles, licences, qr)
 │       │   └── services/     (in-app browser list)
 │       └── officer/
-│           ├── home/  scan/  profile/  cases/  search/  more/ (tasks, settings)
+│           ├── home/  scan/  profile/  tags/  cases/  search/  more/ (tasks, settings)
 ├── test/                     same tree as lib/
 └── android/                  flavors local and live
 
@@ -52,7 +53,7 @@ backend/apps/mobile/          officer endpoints (M0.3 onward)
 | --- | --- |
 | `/splash`, `/role`, `/signup`, `/wrong-role` | start (the role screen opens the sign-in page itself) |
 | `/c/home`, `/c/apps`, `/c/pay`, `/c/mine`, `/c/profile` | citizen tabs |
-| `/c/apps/:id`, `/c/apply`, `/c/apply/erickshaw/:draftId`, `/c/apply/driving/:draftId`, `/c/apply/garage/:draftId`, `/c/pay/:invoiceId`, `/c/notifications`, `/c/services` | citizen pages |
+| `/c/applications/:id`, `/c/apply` (the chooser), `/c/apply/new`, `/c/apply/:id`, `/c/apply/:id/done`, `/c/licences/driving`, `/c/licences/garage`, `/c/licence-forms/:id`, `/c/bills/:id`, `/c/notifications` | citizen pages; the other services are a list on the tab `/c/mine` |
 | `/o/home`, `/o/search`, `/o/scan`, `/o/cases`, `/o/more` | officer tabs |
-| `/o/profile/:type/:id`, `/o/profile/:type/:id/case`, `/o/cases/:id`, `/o/tasks` | officer pages |
+| `/o/profile/:type/:id`, `/o/profile/:type/:id/case`, `/o/profile/:type/:id/case/done`, `/o/profile/vehicle/:id/tags`, `/o/cases/:id`, `/o/tasks` | officer pages |
 | `/settings`, `/settings/server` | settings |

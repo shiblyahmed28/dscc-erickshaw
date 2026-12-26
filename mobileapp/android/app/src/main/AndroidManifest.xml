@@ -3,6 +3,9 @@
     <!-- asked for only when the citizen taps "take my location" in the garage form -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- an officer taps a plate or a chassis chip; phones without NFC can use the app too -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <application
         android:label="@string/app_name"

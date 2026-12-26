@@ -48,6 +48,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   geolocator: ^14.0.1
+  nfc_manager: ^4.4.0
 
 dev_dependencies:
   flutter_test:

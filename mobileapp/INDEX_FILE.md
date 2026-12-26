@@ -6,8 +6,8 @@
 | `ABOUT.md` | purpose, how it works, native vs. in-app browser, what is left out |
 | `INSTRUCTIONS.md` | how to build it with Claude Code; models; order; routine |
 | `LOCAL_TEST_MANUAL.md` | testing on the Ubuntu laptop (emulator, USB phone, Wi-Fi, APK, logs, screenshots) |
-| `LIVE_TEST.md` | testing against the VM (written in M6.1) |
-| `DEMO.md` | demo script (written in M5.1) |
+| `LIVE_TEST.md` | testing against the VM; run `tool/live_check.sh` first |
+| `DEMO.md` | the 10-minute demo |
 | `AGENTS.md` | rules for Claude Code |
 | `ARCHITECTURE.md` | layers, login, flows, backend part, flavors, network setups |
 | `STRUCTURE.md` | folder tree and routes |

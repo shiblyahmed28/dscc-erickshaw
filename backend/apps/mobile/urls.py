@@ -20,5 +20,11 @@ urlpatterns = [
         views.ProfileView.as_view(),
         name="mobile-profile",
     ),
+    path("vehicles/<uuid:pk>/tags/", views.TagsView.as_view(), name="mobile-tags"),
+    path(
+        "vehicles/<uuid:pk>/tags/simulate/",
+        views.TagSimulatorView.as_view(),
+        name="mobile-tags-simulate",
+    ),
     path("files/<uuid:pk>/", views.PhotoView.as_view(), name="mobile-file"),
 ]

@@ -2661,6 +2661,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "নিবন্ধনটি সচল নয়; প্লেটের ট্যাগ বরাদ্দ করা যায় না।",
         "The registration is not live; plate tags cannot be drawn.",
     ),
+    "PLATE_NOT_SMART": (
+        "এই প্লেটে এনএফসি ট্যাগ নেই।",
+        "This plate has no NFC tag.",
+    ),
     "PLATE_QR_INVALID": (
         "কিউআর কোডটি এই প্লেটের নয় বা চেনা যায়নি।",
         "The QR code is not this plate's or was not recognised.",

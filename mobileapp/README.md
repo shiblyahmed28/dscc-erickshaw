@@ -56,6 +56,25 @@ keyPassword=<the password you typed>
 
 Both files are git-ignored. Keep a copy of the keystore and the password in a safe place: without them the app cannot be updated.
 
+## Live server
+
+```bash
+bash mobileapp/tool/live_check.sh     # read-only, no sign-in
+make mobile-apk-live
+```
+
+The script says for each failed line what is missing. The person who runs the server does this on it:
+
+| Failed line | On the server |
+| --- | --- |
+| an address answers 404 | upgrade to the current version (`../DEPLOY.md` §7) |
+| sign-in page of a client | run the `keycloak-config` service again (`../DEPLOY.md` §21) |
+| sign-in address | `KEYCLOAK_PUBLIC_URL` in `.env.prod` |
+| certificate chain | nginx serves `fullchain.pem` |
+| server clock | `timedatectl set-ntp true`; `timedatectl` then says "System clock synchronized: yes" |
+
+Then the test with two phones: [`LIVE_TEST.md`](LIVE_TEST.md).
+
 ## Icon and splash
 
 They come from `docs/images/logo.png` through `assets/icon/`. After a change: `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create` in `mobileapp/`.

@@ -494,6 +494,13 @@ def check(*, actor: Any, qr: str, nfc_url: str = "", chassis_url: str = "") -> d
     return result
 
 
+def check_registration(*, actor: Any, registration: Registration, nfc_url: str) -> dict[str, Any]:
+    """The plate's NFC against a registration the officer has open (the mobile app, M7.1)."""
+    return _run_legs(
+        registration, nfc_url=nfc_url, chassis_url="", actor=actor, place="officer app"
+    )
+
+
 # ------------------------------------------------------------------ fitting: the three-way check
 
 

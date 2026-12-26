@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from . import tags
+
 
 class HealthSerializer(serializers.Serializer):
     status = serializers.CharField()
@@ -91,6 +93,7 @@ class SectionSerializer(serializers.Serializer):
 
 class ProfileActionsSerializer(serializers.Serializer):
     file_case = serializers.BooleanField()
+    check_tags = serializers.BooleanField()
 
 
 class ProfileSerializer(serializers.Serializer):
@@ -256,3 +259,36 @@ class TaskSerializer(serializers.Serializer):
 
 class TaskListSerializer(serializers.Serializer):
     results = TaskSerializer(many=True)
+
+
+class TagStepSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    status = StatusSerializer()
+    can_tap = serializers.BooleanField()
+    text_bn = serializers.CharField(allow_blank=True)
+    text_en = serializers.CharField(allow_blank=True)
+
+
+class MobileTagCheckSerializer(serializers.Serializer):
+    title_bn = serializers.CharField()
+    title_en = serializers.CharField()
+    level = StatusSerializer()
+    steps = TagStepSerializer(many=True)
+    simulator = serializers.BooleanField()
+    can_file_case = serializers.BooleanField()
+
+
+class TagTapInputSerializer(serializers.Serializer):
+    step = serializers.ChoiceField(choices=tags.STEPS)
+    url = serializers.CharField(max_length=400)
+
+
+class TagSimulateInputSerializer(serializers.Serializer):
+    step = serializers.ChoiceField(choices=tags.STEPS)
+    tap = serializers.ChoiceField(choices=tags.TAPS)
+
+
+class TagSimulateResultSerializer(serializers.Serializer):
+    url = serializers.CharField()

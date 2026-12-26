@@ -87,6 +87,7 @@ class Profile {
     this.alerts = const [],
     this.sections = const [],
     this.canFileCase = false,
+    this.canCheckTags = false,
   });
 
   final ProfileType type;
@@ -100,6 +101,9 @@ class Profile {
   final List<ProfileAlert> alerts;
   final List<ProfileSection> sections;
   final bool canFileCase;
+
+  /// The plate or the chassis has a tag this officer may check.
+  final bool canCheckTags;
 
   String title(String lang) => _pick(lang, titleBn, titleEn);
   String subtitle(String lang) => _pick(lang, subtitleBn, subtitleEn);
@@ -144,5 +148,6 @@ class Profile {
         ),
     ],
     canFileCase: (json['actions'] as Map?)?['file_case'] == true,
+    canCheckTags: (json['actions'] as Map?)?['check_tags'] == true,
   );
 }

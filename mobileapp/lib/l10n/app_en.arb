@@ -25,7 +25,6 @@
   "navScan": "Scan",
   "navCases": "Cases",
   "navMore": "More",
-  "comingSoon": "Coming soon",
   "loading": "Please wait…",
   "retry": "Try again",
   "save": "Save",
@@ -647,5 +646,16 @@
   "qrShowOfficer": "Show this QR to an officer to check it.",
   "qrBrightness": "If it does not scan, make the screen brighter.",
   "otherServices": "Other services",
-  "opensOnWeb": "These open on the web."
+  "opensOnWeb": "These open on the web.",
+  "tagCheck": "Check plate and chip",
+  "tapTag": "Tap with the phone",
+  "holdPhone": "Hold the back of the phone against the tag.",
+  "nfcNone": "This phone has no NFC. Use a phone that has it.",
+  "nfcOff": "NFC is switched off on this phone. Switch it on and try again.",
+  "openNfcSettings": "Open NFC settings",
+  "tagNotOurs": "This tag holds no address: it is not a plate or chassis tag.",
+  "simulator": "Simulator (test)",
+  "simulateGood": "A genuine tap",
+  "simulateReplay": "The same tap again",
+  "simulateOther": "Another vehicle's tag"
 }

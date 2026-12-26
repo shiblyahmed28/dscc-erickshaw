@@ -8578,6 +8578,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mobile/vehicles/{id}/tags/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``/mobile/vehicles/<id>/tags/`` (M7.1): ``GET`` starts a check of the plate and the chassis
+         *     chip, ``POST {step, url}`` judges one tap. The address goes in the body, never in a URL.
+         */
+        get: operations["mobile_vehicles_tags_retrieve"];
+        put?: never;
+        /**
+         * @description ``/mobile/vehicles/<id>/tags/`` (M7.1): ``GET`` starts a check of the plate and the chassis
+         *     chip, ``POST {step, url}`` judges one tap. The address goes in the body, never in a URL.
+         */
+        post: operations["mobile_vehicles_tags_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mobile/vehicles/{id}/tags/simulate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description ``POST {step, tap}``: a test tap for the demo without chips. Refused unless
+         *     ``TAG_SIMULATOR_ENABLED`` (hard rule 18).
+         */
+        post: operations["mobile_vehicles_tags_simulate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notify/dev/sms-outbox/": {
         parameters: {
             query?: never;
@@ -16340,6 +16384,14 @@ export interface components {
             roles: components["schemas"]["Role"][];
             flags: components["schemas"]["Flags"];
         };
+        MobileTagCheck: {
+            title_bn: string;
+            title_en: string;
+            level: components["schemas"]["Status"];
+            steps: components["schemas"]["TagStep"][];
+            simulator: boolean;
+            can_file_case: boolean;
+        };
         /**
          * @description * `temporary` - temporary
          *     * `email_link` - email_link
@@ -20161,6 +20213,12 @@ export interface components {
          * @enum {string}
          */
         StatusF8eEnum: "FILED" | "SETTLED" | "FORWARDED_TO_COURT" | "WITHDRAWN";
+        /**
+         * @description * `plate` - plate
+         *     * `chassis` - chassis
+         * @enum {string}
+         */
+        StepEnum: "plate" | "chassis";
         SubjectHit: {
             subject_type: components["schemas"]["SubjectTypeEnum"];
             /** Format: uuid */
@@ -20654,6 +20712,13 @@ export interface components {
          * @enum {string}
          */
         TagReplacementStatusEnum: "REQUESTED" | "APPROVED" | "REJECTED";
+        TagSimulateInput: {
+            step: components["schemas"]["StepEnum"];
+            tap: components["schemas"]["TapEnum"];
+        };
+        TagSimulateResult: {
+            url: string;
+        };
         /** @description The development simulator (X13.2; refused unless ``TAG_SIMULATOR_ENABLED``). */
         TagSimulatorInput: {
             action: components["schemas"]["TagSimulatorInputActionEnum"];
@@ -20673,6 +20738,19 @@ export interface components {
          * @enum {string}
          */
         TagSimulatorInputActionEnum: "batch" | "tap" | "install";
+        TagStep: {
+            key: string;
+            title_bn: string;
+            title_en: string;
+            status: components["schemas"]["Status"];
+            can_tap: boolean;
+            text_bn: string;
+            text_en: string;
+        };
+        TagTapInput: {
+            step: components["schemas"]["StepEnum"];
+            url: string;
+        };
         TagUhfReadInput: {
             /** @default  */
             tid: string;
@@ -20775,6 +20853,13 @@ export interface components {
          * @enum {string}
          */
         TamperStateEnum: "CLOSED" | "OPEN" | "UNKNOWN";
+        /**
+         * @description * `good` - good
+         *     * `replay` - replay
+         *     * `other` - other
+         * @enum {string}
+         */
+        TapEnum: "good" | "replay" | "other";
         Target: {
             /** Format: uuid */
             to_user_id: string;
@@ -36106,6 +36191,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskList"];
+                };
+            };
+        };
+    };
+    mobile_vehicles_tags_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileTagCheck"];
+                };
+            };
+        };
+    };
+    mobile_vehicles_tags_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagTapInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagTapInput"];
+                "multipart/form-data": components["schemas"]["TagTapInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileTagCheck"];
+                };
+            };
+        };
+    };
+    mobile_vehicles_tags_simulate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagSimulateInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["TagSimulateInput"];
+                "multipart/form-data": components["schemas"]["TagSimulateInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagSimulateResult"];
                 };
             };
         };

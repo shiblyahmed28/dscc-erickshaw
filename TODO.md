@@ -38,8 +38,8 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
   - [ ] M3 audit; the 📱 steps that an emulator can show
   - [x] M4.1 e-rickshaw registration · [x] M4.2 driving and garage applications · [x] M4.3 vehicles, licences, documents, renewals · [ ] M4 audit
   - [~] M5.1 icon, signed APKs, demo script, local test (built; the signing key is the human's) · [ ] M5 audit
-  - [ ] M6.1 test against the live server (the server must be upgraded first: the human) · [ ] M6 audit
-  - [ ] M7.1 plate and chip by NFC (simulator part can be built; a real chip needs the X13 hardware) · [ ] M7 audit
+  - [~] M6.1 test against the live server (prepared; parked by the human) · [ ] M6 audit
+  - [x] M7.1 plate and chip by NFC (with the simulator; a real chip needs the X13 hardware) · [ ] M7 audit
   - [ ] 📱 checks on a real phone (the human)
 - Skipped by the human (2026-12-25): the backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h). So order-independence is not proven; the parallel runs pass.
 
@@ -58,7 +58,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [x] W26 public pages · [x] W27 printed documents (all 34 kinds on the screen) · [x] W28 Bangla and English on every page
 
 **Found in this walk:** B-062 to B-156 in `docs/test/BUGS.md`, all fixed. Still open:
-- [ ] Latin digits or Latin names on some Bangla screens: tags, enforcement, finance, the policy list; the mobile number of an owner who signed up online shows as +880… (stored so; searches accept both forms).
+- [x] Latin digits on some Bangla screens (2026-12-26): policy versions and steps, homepage history, ward list, seats of a model, refund amount; other numbers were already converted by the translation layer. Record numbers (APP-…, plates' Latin form) stay as they are printed. The mobile number of an owner who signed up online shows as +880… (stored so; searches accept both forms).
 - [ ] For DSCC: a duplicate plate before the first was handed over (G-019); a fitness renewed early loses the days left (G-020).
 
 ## 2. Needs the human

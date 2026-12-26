@@ -13,6 +13,12 @@ Entry template:
 ### Known gaps
 ```
 
+## [Plate and chip taps for the officer app] 2026-12-26
+### Added
+- `/mobile/vehicles/<id>/tags/` and `…/simulate/` (M7.1, `tags.verify`), `check_tags` in the mobile profile, the message `PLATE_NOT_SMART`. No migration. Details: `mobileapp/CHANGELOG.md`.
+### Changed
+- Policy versions and steps, homepage history, ward list, seats of a model and the refund amount follow the language's digits (the policy test expects Bangla digits now).
+
 ## [Walk of the workflows, low findings, mobile endpoints] 2026-12-26
 Changed rule: a payment the payer cancels no longer sends "payment failed" (B-116; `test_fail_and_cancel_leave_the_invoice_unpaid` follows it: only a failure is announced).
 

@@ -2,6 +2,20 @@
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
+## [M7.1] 2026-12-26
+- **Added (app):** "check plate and chip" on a vehicle's profile: the officer taps the plate and the chassis chip with the phone; the level reached and the reason of a mismatch in words; "file a case" there; a clear message without NFC and a button to its settings; a simulator in the `local` app.
+- **Added (server):** `/mobile/vehicles/<id>/tags/` and `…/simulate/`; `check_tags` in the profile's actions.
+- **Gaps:** no real chip was tapped (none exist yet); see `TODO.md` M7.1.
+
+## [M6.1, prepared] 2026-12-26
+- **Added:** `tool/live_check.sh` (read-only), `LIVE_TEST.md`, "Live server" in `README.md`, a test that the live app speaks HTTPS only.
+- **Open:** the live server is older than the app (six addresses answer 404) and its clock is 30 seconds slow; the test itself waits for its upgrade.
+
+## [M5.1] 2026-12-26
+- **Added:** app icon and green splash with the DSCC logo; `make mobile-apk-local`, `mobile-apk-wifi IP=…` and `mobile-apk-live` (release APKs in `mobileapp/dist/`); release signing from a git-ignored key file, with the debug key as fallback; `DEMO.md`; install and signing steps in `README.md`.
+- **Removed:** the unused text "coming soon".
+- **Gaps:** the release key does not exist yet (the human makes it); see `TODO.md` M5.1.
+
 ## [M4.3] 2026-12-26
 - **Added (app):** the tab "vehicles and licences": every e-rickshaw and licence with its state, papers, QR on the full screen and renewal when it is due; other services open in the portal; the last answer is kept on the phone and shown with a banner when there is no internet, until sign-out.
 - **Added (server):** `GET /citizen/mine/`, `…/vehicles/<id>/<kind>/` and `…/licences/<id>/pdf/`; `renewal` in `GET /citizen/licences/`.

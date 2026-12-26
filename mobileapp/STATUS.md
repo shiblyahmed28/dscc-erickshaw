@@ -4,22 +4,22 @@
 
 | | |
 | --- | --- |
-| Phase | M4 Citizen applications |
-| Next sub-phase | the audits of M3 and M4, then M5.1 — Release build and phone test |
-| Progress | **14 of 17 built** — M0.1–M2.2 done and audited, M3.1–M4.3 built (phone checks wait for the human); 3 not started (M5.1, M6.1, M7.1) |
-| Last commit | `feat(mobile): citizen basics and application forms` |
+| Phase | all built; audits of M3 to M7 |
+| Next sub-phase | none; the audits, then the 📱 checks of the human |
+| Progress | **17 of 17 built**; M6.1 is only prepared: the live test is parked with the live server (the human, 2026-12-26). M0–M2 audited |
+| Last commit | `feat(mobile): release builds, live check, plate and chip taps` |
 | Starts after | Revision X Phase 9 (tag `revision-X`) |
 | In progress | – |
 
-## What works today (checked 2026-12-26: `flutter analyze` clean, 258 tests; the officer screens seen on the emulator, the citizen screens not yet)
+## What works today (checked 2026-12-26: `flutter analyze` clean, 271 tests; the officer screens seen on the emulator, the citizen screens not yet)
 
 | Area | Built | Not built yet |
 | --- | --- | --- |
 | Both roles | Theme, Bangla and English, server settings (`local` and `live` flavors), sign-in through Keycloak, session, sign-out, wrong-role screen | — |
-| Officer | QR scan and typed token, recent scans, vehicle/owner/driver profiles with photos, offences and filing a case with photos (M2.1), home, search, my cases, tasks (M2.2) | NFC tap on plate and chassis chip (M7.1) |
+| Officer | QR scan and typed token, recent scans, vehicle/owner/driver profiles with photos, offences and filing a case with photos (M2.1), home, search, my cases, tasks (M2.2), plate and chassis chip by NFC or simulator (M7.1) | a real chip (hardware) |
 | Citizen | Sign-in, sign-up with a code, home with আপনার করণীয়, notifications, profile and contacts (M3.1); applications, tracker, answers, booking (M3.2); payments, fines, receipts (M3.3); e-rickshaw registration (M4.1); driving, garage and charging applications (M4.2); vehicles, licences, QR, renewals and other services (M4.3) | — |
-| Release | Debug APKs (`local`, `live`) | Release build and phone test (M5.1), live-server sync test (M6.1) |
-| Server side (`backend/apps/mobile/`) | `/mobile/health/`, `/me/`, `/scan/`, `/profile/…`, `/files/…`, offences and case filing, `/dashboard/`, `/search/`, `/cases/`, `/tasks/` | `/citizen/home/`, `/citizen/my-applications/`, `/citizen/my-payments/`, `/citizen/my-licence-forms/` and the sign-up settings are in `apps/citizen` and `apps/iam`; the rest of the citizen API is the web's |
+| Release | APKs `local`, `wifi`, `live` with a debug key (M5.1); live check script (M6.1) | the release key (the human); the live test (parked) |
+| Server side (`backend/apps/mobile/`) | `/mobile/health/`, `/me/`, `/scan/`, `/profile/…`, `/files/…`, offences and case filing, `/dashboard/`, `/search/`, `/cases/`, `/tasks/`, `/vehicles/<id>/tags/` | `/citizen/home/`, `/citizen/my-applications/`, `/citizen/my-payments/`, `/citizen/my-licence-forms/` and the sign-up settings are in `apps/citizen` and `apps/iam`; the rest of the citizen API is the web's |
 
 ## Standing instruction (the human, 2026-12-09)
 
@@ -34,9 +34,9 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 | M2 Officer work | M2.1, M2.2 | built, audited; waiting for the 📱 items | 2026-12-25 |
 | M3 Citizen basics | M3.1, M3.2, M3.3 | M3.1–M3.3 built | — |
 | M4 Citizen applications | M4.1, M4.2, M4.3 | built | — |
-| M5 Release and local test | M5.1 | not started | — |
-| M6 Live server | M6.1 | not started | — |
-| M7 Secure tags | M7.1 | not started; needs X13.1–X13.3 on the server | — |
+| M5 Release and local test | M5.1 | built; waiting for the 📱 items | — |
+| M6 Live server | M6.1 | prepared; parked with the live server | — |
+| M7 Secure tags | M7.1 | built; a real chip waits for the hardware | — |
 
 ## Tools (filled in M0.1)
 
@@ -49,6 +49,7 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 
 ## Session log (newest first)
 
+- 2026-12-26 — M7.1 built: taps of plate and chassis chip, `/mobile/vehicles/<id>/tags/`, the simulator; M5.1 built and M6.1 prepared; `flutter test` 271.
 - 2026-12-26 — M4.3 built: `GET /citizen/mine/` and the papers, the tab "vehicles and licences", QR, renewals, a copy for no internet; `flutter test` 258.
 - 2026-12-26 — M4.2 built: `GET /citizen/my-licence-forms/<id>/`, one form screen for driving, garage and charging, the phone's location; `flutter test` 246.
 - 2026-12-26 — M4.1 built: `GET /citizen/my-applications/<id>/form/`, the chooser and the registration form in steps; `flutter test` 225.

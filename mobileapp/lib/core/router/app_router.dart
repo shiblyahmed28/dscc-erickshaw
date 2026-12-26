@@ -32,6 +32,7 @@ import '../../features/officer/officer_shell.dart';
 import '../../features/officer/profile/profile_screen.dart';
 import '../../features/officer/scan/scan_screen.dart';
 import '../../features/officer/search/search_screen.dart';
+import '../../features/officer/tags/tag_check_screen.dart';
 import '../../features/role/role_screen.dart';
 import '../../features/settings/server_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
@@ -72,6 +73,11 @@ GoRouter buildRouter({
         type: ProfileType.values.byName(state.pathParameters['type']!),
         id: state.pathParameters['id']!,
       ),
+    ),
+    GoRoute(
+      path: '/o/profile/vehicle/:id/tags',
+      builder: (_, state) =>
+          TagCheckScreen(vehicle: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/o/profile/:type/:id/case/done',
