@@ -71,10 +71,12 @@ const _keptKey = '${savedAnswersPrefix}c-1.mine';
 void main() {
   final opened = <String>[];
   final downloads = <String>[];
+  final names = <String>[];
 
   setUp(() {
     opened.clear();
     downloads.clear();
+    names.clear();
   });
 
   Future<FakeServer> open(
@@ -100,8 +102,9 @@ void main() {
           opened.add(url);
           return true;
         }),
-        downloadProvider.overrideWithValue((path, _) async {
+        downloadProvider.overrideWithValue((path, name) async {
           downloads.add(path);
+          names.add(name);
           return true;
         }),
       ],
@@ -144,6 +147,7 @@ void main() {
       'citizen/mine/vehicles/v-1/card/',
       'citizen/mine/licences/l-1/pdf/',
     ]);
+    expect(names, ['card-en-title', 'pdf-en-number']); // not an internal id
   });
 
   testWidgets('the QR fills the screen; without one there is no button', (

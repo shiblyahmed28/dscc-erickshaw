@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'field_node.dart';
 import '../../l10n/app_localizations.dart';
 import '../models/code_rules.dart';
 import '../theme/app_colors.dart';
@@ -65,7 +66,12 @@ class CodeStep extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.m,
       children: [
-        Text(l.codeSentTo(localDigits(sentTo, lang))),
+        // an email address keeps its digits: with others it is another address
+        Text(
+          l.codeSentTo(
+            sentTo.contains('@') ? sentTo : localDigits(sentTo, lang),
+          ),
+        ),
         CodeField(
           length: rules.codeLength,
           controller: controller,
@@ -154,23 +160,25 @@ class _CodeFieldState extends State<CodeField> {
           child: Opacity(
             opacity: 0,
             alwaysIncludeSemantics: true,
-            child: TextField(
-              controller: widget.controller,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              enableInteractiveSelection: true,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp('[0-9০-৯]')),
-                LengthLimitingTextInputFormatter(widget.length),
-              ],
-              decoration: InputDecoration(
-                labelText: l.codeLabel(localDigits('${widget.length}', lang)),
+            child: FieldNode(
+              child: TextField(
+                controller: widget.controller,
+                keyboardType: TextInputType.number,
+                autofocus: true,
+                enableInteractiveSelection: true,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp('[0-9০-৯]')),
+                  LengthLimitingTextInputFormatter(widget.length),
+                ],
+                decoration: InputDecoration(
+                  labelText: l.codeLabel(localDigits('${widget.length}', lang)),
+                ),
+                onChanged: (_) {
+                  setState(() {});
+                  widget.onChanged?.call();
+                },
               ),
-              onChanged: (_) {
-                setState(() {});
-                widget.onChanged?.call();
-              },
             ),
           ),
         ),

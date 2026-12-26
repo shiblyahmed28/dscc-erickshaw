@@ -4,7 +4,7 @@ The memory of this project. Every sub-phase: tick checklist items that pass (`- 
 
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked
 
-**Current sub-phase:** none; every sub-phase is built. Left: the audits of M3 to M7 and the 📱 items (the human). M6.1 is parked with the live server.
+**Current sub-phase:** none; every sub-phase is built. The audits of M3 to M7 are written. Left: the 📱 items (the human). M6.1 is parked with the live server.
 
 ## Phase M0 Setup
 
@@ -185,8 +185,8 @@ Prompt: `docs/prompts/M3.1-citizen-signup-home.md`
 - [x] **M3.1-6** Profile shows the citizen's data; add contact works.
 - [x] **M3.1-7** `make mobile-check` passes.
 
-- **Built / checked by:** Claude Opus 5.6 / –
-- **Gaps:** the new screens were not walked on the emulator (it crashed while the web suites ran); buttons for flows that are not built natively yet open the citizen portal in the in-app browser (M3.2–M4.3 replace them).
+- **Built / checked by:** Claude Opus 5.6 / audited in the building session, 2026-12-26
+- **Gaps:** buttons for flows that are not built natively yet open the citizen portal in the in-app browser (M3.2–M4.3 replace them).
 - **Bugs found / fixed / open:** fixed while building: a bill whose bank slip waits to be verified was still in the to-do list (B-071, found on the web, same source). None open.
 - **Manual test:** waiting for the human: open an account by SMS code and by e-mail code, sign in, look at the home, a to-do button, the notifications and the profile (M3.1-1).
 
@@ -202,8 +202,8 @@ Prompt: `docs/prompts/M3.2-citizen-applications-tracker.md`
 - [x] **M3.2-6** Only actions the server allows are shown.
 - [x] **M3.2-7** `make mobile-check` passes.
 
-- **Built / checked by:** Claude Opus 5.6 / –
-- **Gaps:** an appeal is made in the portal; the free-time list has no calendar view; not walked on the emulator yet.
+- **Built / checked by:** Claude Opus 5.6 / audited in the building session, 2026-12-26
+- **Gaps:** an appeal is made in the portal; the free-time list has no calendar view.
 - **Bugs found / fixed / open:** none open.
 - **Manual test:** waiting for the human: answer a returned application with a new photo and see the next step change (M3.2-3); book an inspection time and see it on the page (M3.2-4).
 
@@ -218,15 +218,15 @@ Prompt: `docs/prompts/M3.3-citizen-payments-fines.md`
 - [x] **M3.3-5** Amounts never computed in the app.
 - [x] **M3.3-6** `make mobile-check` passes.
 
-- **Built / checked by:** Claude Opus 5.6 / –
-- **Gaps:** the bank deposit slip opens the portal; no share button (the PDF viewer has one); the Payments tab always opens on "due"; not walked on the emulator yet.
+- **Built / checked by:** Claude Opus 5.6 / audited in the building session, 2026-12-26
+- **Gaps:** the bank deposit slip opens the portal; no share button (the PDF viewer has one); the Payments tab always opens on "due".
 - **Bugs found / fixed / open:** fixed while building: application documents opened by a link to the file store, which a phone cannot always reach. None open.
 - **Manual test:** waiting for the human: pay a due fee and see the next step change (M3.3-2); pay the fine filed in M2.1 and see the case settled in the officer app (M3.3-3); open a receipt (M3.3-4).
 
 ### Phase M3 audit
 
-- [ ] `/m-audit M3` passed (`docs/audits/audit-M3.md`)
-- [ ] Phase M3 marked done in STATUS.md
+- [x] `/m-audit M3` passed on what the AI can check (`docs/audits/audit-M3.md`, 2026-12-26)
+- [ ] Phase M3 marked done in STATUS.md: waits for the 📱 items
 
 ## Phase M4 Citizen applications
 
@@ -243,8 +243,8 @@ Prompt: `docs/prompts/M4.1-citizen-erickshaw-registration.md`
 - [x] **M4.1-7** No business rules or amounts in Dart.
 - [x] **M4.1-8** `make mobile-check` passes.
 
-- **Built / checked by:** Claude Opus 5.6 / –
-- **Gaps:** vehicle photos and the condition notes of a regularisation are not offered (the portal has them); the applicant's own data comes from the profile and is changed there; not walked on the emulator yet.
+- **Built / checked by:** Claude Opus 5.6 / audited in the building session, 2026-12-26
+- **Gaps:** vehicle photos and the condition notes of a regularisation are not offered (the portal has them); the applicant's own data comes from the profile and is changed there.
 - **Bugs found / fixed / open:** fixed while building: the battery card kept offering "save" after a save, because the server writes 120 as 120.00. None open.
 - **Manual test:** waiting for the human: register an e-rickshaw end to end on the phone and see it on the web (M4.1-1).
 
@@ -257,8 +257,8 @@ Prompt: `docs/prompts/M4.2-citizen-driving-garage-applications.md`
 - [x] **M4.2-3** Per-NID limit refusals shown as the server sends them.
 - [x] **M4.2-4** `make mobile-check` passes.
 
-- **Built / checked by:** Claude Opus 5.6 / –
-- **Gaps:** a manufacturer's application stays in the portal; the learner permit is downloaded in M4.3; no map, the ward is worked out by the server; a sent file is replaced, not removed (as on the web); not walked on the emulator yet.
+- **Built / checked by:** Claude Opus 5.6 / audited in the building session, 2026-12-26
+- **Gaps:** a manufacturer's application stays in the portal; the learner permit is downloaded in M4.3; no map, the ward is worked out by the server; a sent file is replaced, not removed (as on the web).
 - **Bugs found / fixed / open:** none open.
 - **Manual test:** waiting for the human: send a driving licence application and pay the learner fee (M4.2-1); send a garage and charging application with the phone's location and photos (M4.2-2).
 
@@ -274,15 +274,15 @@ Prompt: `docs/prompts/M4.3-citizen-vehicles-licences-services.md`
 - [x] **M4.3-6** Cached view with a banner when offline.
 - [x] **M4.3-7** `make mobile-check` passes.
 
-- **Built / checked by:** Claude Opus 5.6 / –
-- **Gaps:** the services after registration open in the portal (as the prompt says); a licence renewal's form opens in the portal; the plate, card and Blue Book are offered only when DSCC's settings allow it; not walked on the emulator yet.
+- **Built / checked by:** Claude Opus 5.6 / audited in the building session, 2026-12-26
+- **Gaps:** the services after registration open in the portal (as the prompt says); a licence renewal's form opens in the portal; the plate, card and Blue Book are offered only when DSCC's settings allow it.
 - **Bugs found / fixed / open:** fixed: no page of the web portal let a citizen renew a licence although they are told to (B-074). None open.
 - **Manual test:** waiting for the human: open the papers (M4.3-2), scan the QR on one phone with the officer app on another (M4.3-3), open another service signed in (M4.3-5).
 
 ### Phase M4 audit
 
-- [ ] `/m-audit M4` passed (`docs/audits/audit-M4.md`)
-- [ ] Phase M4 marked done in STATUS.md
+- [x] `/m-audit M4` passed on what the AI can check (`docs/audits/audit-M4.md`, 2026-12-26)
+- [ ] Phase M4 marked done in STATUS.md: waits for the 📱 items
 
 ## Phase M5 Release and local test
 
@@ -297,15 +297,15 @@ Prompt: `docs/prompts/M5.1-release-local-test.md`
 - [x] **M5.1-5** Every M0.1–M4.3 item is ticked or has a written reason.
 - [x] **M5.1-6** `make mobile-check` and `make test-be` pass.
 
-- **Built / checked by:** Claude Opus 5.6, 2026-12-26 / not yet (checked by `/m-audit M5`)
+- **Built / checked by:** Claude Opus 5.6, 2026-12-26 / not yet (audit-M5.md)
 - **Gaps:** the APKs carry the debug key until the human makes the release key (ADR-M57); a phone that has a debug-signed app must remove it before it takes a release-signed one.
 - **Bugs found / fixed / open:** an unused text was removed; none open
 - **Manual test:** **waiting for the human:** make the release key and type its passwords (`README.md`), install the APK (M5.1-1), run `DEMO.md` once (M5.1-4)
 
 ### Phase M5 audit
 
-- [ ] `/m-audit M5` passed (`docs/audits/audit-M5.md`)
-- [ ] Phase M5 marked done in STATUS.md
+- [x] `/m-audit M5` passed on what the AI can check (`docs/audits/audit-M5.md`, 2026-12-26)
+- [ ] Phase M5 marked done in STATUS.md: waits for the 📱 items
 
 ## Phase M6 Live server
 
@@ -327,8 +327,8 @@ Prompt: `docs/prompts/M6.1-live-server-sync-test.md`
 
 ### Phase M6 audit
 
-- [ ] `/m-audit M6` passed (`docs/audits/audit-M6.md`)
-- [ ] Phase M6 marked done in STATUS.md
+- [x] `/m-audit M6` passed on what the AI can check (`docs/audits/audit-M6.md`, 2026-12-26)
+- [ ] Phase M6 marked done in STATUS.md: waits for the 📱 items (parked)
 
 ## Phase M7 Secure tags
 
@@ -343,19 +343,19 @@ Prompt: `docs/prompts/M7.1-nfc-plate-and-chassis-chip.md` · Needs M2.2 and **X1
 - [x] **M7.1-5** The simulator is only in the `local` flavor.
 - [x] **M7.1-6** `make mobile-check` passes.
 
-- **Built / checked by:** Claude Opus 5.6, 2026-12-26 / not yet (checked by `/m-audit M7`)
+- **Built / checked by:** Claude Opus 5.6, 2026-12-26 / not yet (audit-M7.md)
 - **Gaps:** no real chip was tapped (none exist yet, root `TODO.md` §2).
 - **Bugs found / fixed / open:** fixed while building: the simulator did not find a chassis chip, which has the state "installed" and not "bound". None open.
 - **Manual test:** **waiting for the human:** on a phone with NFC, open a vehicle with a smart plate, tap plate and chassis chip; switch NFC off and see the message (needs the X13 hardware; the simulator works without it)
 
 ### Phase M7 audit
 
-- [ ] `/m-audit M7` passed (`docs/audits/audit-M7.md`)
-- [ ] Phase M7 marked done in STATUS.md
+- [x] `/m-audit M7` passed on what the AI can check (`docs/audits/audit-M7.md`, 2026-12-26)
+- [ ] Phase M7 marked done in STATUS.md: waits for the 📱 items
 
 ## Follow-ups
 
-- none yet
+- [ ] Low, from the audits: fill in the mobile number on the login page after a sign-up; open a licence form directly from the home screen; try "answer a return with a new photo" on the emulator.
 
 ## Later
 

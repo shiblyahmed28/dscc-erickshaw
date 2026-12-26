@@ -59,7 +59,7 @@ def _invoices(app: Application) -> list[dict[str, Any]]:
 
 def _documents(app: Application) -> list[dict[str, Any]]:
     rows = app.documents.select_related("file").order_by("created_at")
-    keys = {(str(d.doc_type), d.subtype): d.key for d in required_documents.documents_of(app)}
+    keys = required_documents.all_keys()
     return [
         {
             "id": str(d.pk),

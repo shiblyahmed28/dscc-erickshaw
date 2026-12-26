@@ -64,6 +64,31 @@ void main() {
       server.requests.where((r) => r.path == path && r.method == 'GET').length;
 
   group('the list', () {
+    testWidgets('a failed refresh keeps the list and says why', (tester) async {
+      var online = true;
+      await open(
+        tester,
+        detail,
+        location: '/c/apps',
+        over: {
+          'citizen/my-applications/': (_) => online
+              ? FakeReply(200, [row(), row()])
+              : FakeReply(503, <String, Object?>{}),
+        },
+      );
+      final cards = find.byType(Card, skipOffstage: false);
+      expect(cards, findsNWidgets(2));
+      expect(
+        tester.getRect(cards.first).bottom,
+        lessThan(tester.getRect(cards.last).top),
+      );
+      online = false;
+      await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(cards, findsNWidgets(2));
+      expect(find.textContaining('সার্ভারে সমস্যা'), findsOneWidget);
+    });
+
     testWidgets('shows what is under way, and the finished ones on request', (
       tester,
     ) async {

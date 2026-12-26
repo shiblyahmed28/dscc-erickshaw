@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/field_node.dart';
 import '../../../core/theme/spacing.dart';
 import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/buttons.dart';
@@ -81,18 +82,20 @@ class _AddContactCardState extends ConsumerState<AddContactCard> {
                 const LoadingView()
             else if (sentTo == null) ...[
               Text(mobile ? l.addMobileHint : l.addEmailHint),
-              TextField(
-                controller: _contact,
-                keyboardType: mobile
-                    ? TextInputType.phone
-                    : TextInputType.emailAddress,
-                autocorrect: false,
-                inputFormatters: [LengthLimitingTextInputFormatter(254)],
-                decoration: InputDecoration(
-                  labelText: mobile ? l.mobileLabel : l.emailLabel,
-                  helperText: mobile ? l.mobileExample : l.emailExample,
+              FieldNode(
+                child: TextField(
+                  controller: _contact,
+                  keyboardType: mobile
+                      ? TextInputType.phone
+                      : TextInputType.emailAddress,
+                  autocorrect: false,
+                  inputFormatters: [LengthLimitingTextInputFormatter(254)],
+                  decoration: InputDecoration(
+                    labelText: mobile ? l.mobileLabel : l.emailLabel,
+                    helperText: mobile ? l.mobileExample : l.emailExample,
+                  ),
+                  onChanged: (_) => setState(() {}),
                 ),
-                onChanged: (_) => setState(() {}),
               ),
               OutlineButton(
                 label: l.sendCode,

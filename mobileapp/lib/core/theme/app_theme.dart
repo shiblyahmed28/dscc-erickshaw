@@ -57,6 +57,16 @@ ThemeData buildAppTheme() {
         color: Colors.white,
       ),
     ),
+    // the tabs stand on the green bar, where Material's own colours are not readable
+    tabBarTheme: TabBarThemeData(
+      labelColor: Colors.white,
+      unselectedLabelColor: Colors.white.withValues(alpha: 0.8),
+      indicatorColor: AppColors.gold,
+      indicatorSize: TabBarIndicatorSize.tab,
+      dividerColor: Colors.transparent,
+      labelStyle: buttonText,
+      unselectedLabelStyle: buttonText.copyWith(fontWeight: FontWeight.w500),
+    ),
     cardTheme: CardThemeData(
       color: AppColors.card,
       elevation: 0,

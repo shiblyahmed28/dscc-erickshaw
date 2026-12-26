@@ -22,3 +22,18 @@ class LoadError extends StatelessWidget {
     );
   }
 }
+
+/// Pull to refresh over a page that already shows something: when it fails the
+/// page keeps what it had, so the reason is said at the bottom.
+Future<void> refreshOrSay(BuildContext context, Future<Object?> answer) async {
+  final l = AppLocalizations.of(context);
+  final lang = Localizations.localeOf(context).languageCode;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await answer;
+  } on ApiError catch (e) {
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(e.text(l, lang))));
+  }
+}

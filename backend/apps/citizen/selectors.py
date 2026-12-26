@@ -100,6 +100,8 @@ CITIZEN_EVENTS: dict[str, tuple[str, str]] = {
     EventType.WITHDRAWN: ("আবেদন প্রত্যাহার করা হয়েছে", "Application withdrawn"),
 }
 
+# a licence form is not bought: it opens when the application fee is paid, or at once without one
+FORM_OPENED_EVENT = ("ফরম খোলা হয়েছে", "Form opened")
 FITNESS_FAILED_EVENT = ("ফিটনেস পরিদর্শনে উত্তীর্ণ হয়নি", "Fitness inspection not passed")
 
 
@@ -110,6 +112,8 @@ def citizen_timeline(app: Application, user: Any) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for ev in rows.order_by("at", "id"):
         bn, en = CITIZEN_EVENTS[ev.event]
+        if ev.event == EventType.FORM_BOUGHT and app.type in LICENCE_TYPES:
+            bn, en = FORM_OPENED_EVENT
         by = "system" if ev.actor_id is None else "you" if ev.actor_id == user.pk else "office"
         if ev.event == EventType.REJECTED and ev.data.get("fitness_failed"):
             # the police inspection failed; the application itself is not rejected

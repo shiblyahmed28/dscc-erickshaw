@@ -116,6 +116,25 @@ def test_the_driving_form_offers_the_profile_and_ends_complete(citizen, seeds): 
     assert c.get(f"{C}my-applications/{pk}/").json()["form"] == ""
 
 
+def test_the_papers_and_the_history_of_a_licence_have_their_own_names(citizen, seeds):  # noqa: F811
+    """B-159: a medical certificate was "Other", and the free form was "bought"."""
+    c = api(citizen)
+    pk = start(c, "DRIVING_LICENCE")
+    for key in ("medical_certificate", "training_certificate"):
+        file = my_file(citizen)
+        r = c.post(f"{L}{pk}/documents/", {"documents": {key: [str(file.pk)]}}, format="json")
+        assert r.status_code == 200, r.content
+    detail = c.get(f"{C}my-applications/{pk}/").json()
+    assert [d["name_bn"] for d in detail["documents"]] == ["মেডিকেল সনদ", "প্রশিক্ষণ সনদ"]
+    assert [e["title_en"] for e in detail["events"]] == ["Application started", "Form opened"]
+
+
+def test_every_licence_paper_has_a_name():
+    from apps.workflow import required_documents
+
+    assert set(required_documents.all_keys().values()) == set(my_licence_form.DOCUMENT_NAMES)
+
+
 def test_the_garage_form_follows_the_ticks_after_its_fee(citizen, seeds):  # noqa: F811
     setting.change_setting(actor=seeds, key="LICENCE_DOCS_GARAGE_LICENCE", value=[])
     c = api(citizen)

@@ -106,6 +106,16 @@ def test_rendering_picks_the_language_and_writes_dates_per_language():
     assert len(long) <= rendering.SUBJECT_MAX
 
 
+def test_a_separator_with_nothing_beside_it_is_left_out():
+    """B-159: "Driving licence ·": a licence has no zone."""
+    text = "{{ kind }} · {{ zone }}"
+    both = {"kind": "Licence", "zone": "Zone 3"}
+    assert rendering.render(text, both, "en") == "Licence · Zone 3"
+    assert rendering.render(text, {"kind": "Licence", "zone": ""}, "en") == "Licence"
+    assert rendering.render(text, {"kind": "", "zone": "Zone 3"}, "en") == "Zone 3"
+    assert rendering.render(text + "\nx", {"kind": "Licence"}, "en") == "Licence\nx"
+
+
 def test_a_failed_payment_says_why_in_words():
     from apps.notify.catalogue import _failure
 

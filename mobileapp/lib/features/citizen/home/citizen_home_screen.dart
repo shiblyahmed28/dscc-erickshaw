@@ -36,7 +36,8 @@ class CitizenHomeScreen extends ConsumerWidget {
         actions: [_Bell(unread: loaded?.unread ?? 0)],
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(citizenHomeProvider.future),
+        onRefresh: () =>
+            refreshOrSay(context, ref.refresh(citizenHomeProvider.future)),
         child: ListView(
           padding: const EdgeInsets.all(Space.m),
           physics: const AlwaysScrollableScrollPhysics(),

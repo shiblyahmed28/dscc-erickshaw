@@ -8,10 +8,10 @@ Rewritten 2026-12-24, updated 2026-12-26. Earlier detail (completed sub-phases, 
 | --- | --- |
 | Current phase | None open. Revision X (X0–X9) 38/38; X10, X12, X13, X14, X16, X17, X18 and X10.8 done |
 | SMS provider | CloudXino (ADR-X121); live check done by the human (confirmed 2026-12-25) |
-| Last work | 2026-12-26: the walk of all 28 workflows by hand is complete (B-062 to B-156 fixed); mobile M5.1 and M6.1 prepared, M7.1 begun. Mobile M5.1 and M7.1 built, M6.1 prepared |
-| Next | the emulator walk; the mobile audits M3–M7; then DSCC Ride from RD1.1 (`TODO.md`, task list of the human) |
+| Last work | 2026-12-26: the mobile app is built and its phases M3 to M7 are audited (`mobileapp/docs/audits/`); the walk of the web workflows and of the app found B-062 to B-160, all fixed |
+| Next | DSCC Ride, server part: RD1.1 (in progress), then RD1.2 to RD1.5 (`TODO.md`, task list of the human) |
 | Git | one branch, `master`; everything is committed and pushed |
-| `make ci` | its stages green on 2026-12-26, run apart on the QA stack: backend 5467 passed, 31 skipped, 94 %; frontend 1277; build; lint; hygiene. In one run: 2026-12-25 |
+| `make ci` | its stages, run apart on the QA stack on 2026-12-26: backend 5472 passed, 31 skipped, 94 %, and its lint, on the state of the mobile audits; frontend 1277, build and hygiene on `85869605`. In one run: 2026-12-25 |
 | Browser suite | 2026-12-26 on this code: 124 tests; 111 passed at once, 13 failed from one cause (B-157) and passed after the fix |
 | Demo server | `https://spectrumbd.net/erickshaw/` runs an older commit |
 | Left out | X15. RD1 and RD2 are back on the list since 2026-12-26. Everything on the live server is parked by the human |
@@ -19,12 +19,12 @@ Rewritten 2026-12-24, updated 2026-12-26. Earlier detail (completed sub-phases, 
 ## Next to-do (top 3, from TODO.md)
 
 1. Walk the citizen screens of the mobile app on the emulator.
-2. Audit the mobile phases M3 to M7 (`mobileapp/STATUS.md`); from now on every phase is closed and audited without asking (`/phase-done`, `/audit-phase`).
+2. Every phase is closed and audited without asking (`/phase-done`, `/audit-phase`).
 3. DSCC Ride: RD1.1 (`docs/prompts/RD1.1-ride-core-tariff-settings.md`).
 
 ## In progress
 
-The audits of the mobile phases M3 to M7 (first the walk of the citizen screens on the emulator).
+RD1.1 DSCC Ride: tariff, fares, settings, homepage fare box. Web pages and texts are drafted in the working tree; the backend comes next.
 
 - **Watch:** one browser spec hung once because the browser's requests to the development server stalled (cause found on 2026-12-25: the browser shared the computer's network, and any container that starts or stops makes Chrome drop its requests, `ERR_NETWORK_CHANGED`; it now has its own network, `infra/e2e/forward.mjs`). Never edit a file while a browser run is on: the development server reloads.
 - 58 role grants left open on `e2e.officer@dscc.local` by aborted runs of 11–12 December were closed (the human agreed): only `dscc_admin` is open. After an aborted run, close what it left.

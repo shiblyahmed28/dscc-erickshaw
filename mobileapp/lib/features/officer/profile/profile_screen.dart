@@ -9,6 +9,7 @@ import '../../../core/models/server_status.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/spacing.dart';
 import '../../../core/widgets/alert_banner.dart';
+import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/auth_image.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/error_state.dart';
@@ -57,7 +58,8 @@ class ProfileScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(profileProvider(key).future),
+          onRefresh: () =>
+              refreshOrSay(context, ref.refresh(profileProvider(key).future)),
           child: ListView(
             padding: const EdgeInsets.all(Space.m),
             physics: const AlwaysScrollableScrollPhysics(),

@@ -2,6 +2,12 @@
 
 One entry per sub-phase: `[M1.2] YYYY-MM-DD`, then Added / Changed / Fixed / Gaps.
 
+## [Audits M3 to M7] 2026-12-26
+- **Fixed:** the tab names on the Payments screen; an e-mail address keeps its digits in Bangla; single text fields have their own name for a screen reader and the step count is read in Bangla digits; the position without Google's "location accuracy"; the name of a saved paper; the phone's signs on the first page; space between cards.
+- **Changed:** a pull to refresh that fails says why, on every page.
+- **Fixed (server):** B-158 to B-160, see the root `CHANGELOG.md`.
+- **Reports:** `docs/audits/audit-M3.md` to `audit-M7.md`. The citizen screens were walked on the emulator.
+
 ## [M7.1] 2026-12-26
 - **Added (app):** "check plate and chip" on a vehicle's profile: the officer taps the plate and the chassis chip with the phone; the level reached and the reason of a mismatch in words; "file a case" there; a clear message without NFC and a button to its settings; a simulator in the `local` app.
 - **Added (server):** `/mobile/vehicles/<id>/tags/` and `…/simulate/`; `check_tags` in the profile's actions.

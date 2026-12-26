@@ -27,7 +27,8 @@ class CaseDetailScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l.caseDetail)),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(caseDetailProvider(id).future),
+          onRefresh: () =>
+              refreshOrSay(context, ref.refresh(caseDetailProvider(id).future)),
           child: ListView(
             padding: const EdgeInsets.all(Space.m),
             physics: const AlwaysScrollableScrollPhysics(),

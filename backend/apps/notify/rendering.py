@@ -7,6 +7,7 @@ recipient's language (a ``{"bn": .., "en": ..}`` pair picks one, a date or a tim
 language).
 """
 
+import re
 from datetime import date, time
 from typing import Any
 
@@ -93,15 +94,18 @@ def flatten(values: dict[str, Any], lang: str) -> dict[str, Any]:
     return out
 
 
+_LOOSE_SEPARATOR = re.compile(r"^[ \t]*·[ \t]*|[ \t]*·[ \t]*$", re.MULTILINE)
+
+
 def render(text: str, values: dict[str, Any], lang: str) -> str:
     """Render ``text`` with ``values`` flattened to ``lang``. Unknown variables render empty."""
     from apps.core import city
 
     # the city's name is always available to a template (X2.5); an event's own value wins
     merged = {**city.message_values(), **values}
-    return (
-        _ENGINE.from_string(text).render(Context(flatten(merged, lang), autoescape=False)).strip()
-    )
+    out = _ENGINE.from_string(text).render(Context(flatten(merged, lang), autoescape=False))
+    # "{{ type }} · {{ zone }}": a licence has no zone, and the separator stayed at the end
+    return _LOOSE_SEPARATOR.sub("", out).strip()
 
 
 def render_subject(text: str, values: dict[str, Any], lang: str) -> str:

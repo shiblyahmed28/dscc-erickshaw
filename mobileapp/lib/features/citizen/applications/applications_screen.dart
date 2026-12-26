@@ -41,7 +41,8 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l.navApplications)),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myApplicationsProvider.future),
+        onRefresh: () =>
+            refreshOrSay(context, ref.refresh(myApplicationsProvider.future)),
         child: ListView(
           padding: const EdgeInsets.all(Space.m),
           physics: const AlwaysScrollableScrollPhysics(),
@@ -76,7 +77,11 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
                 icon: Icons.description_outlined,
               )
             else
-              for (final row in rows) _Tile(row: row),
+              for (final row in rows)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s),
+                  child: _Tile(row: row),
+                ),
           ],
         ),
       ),

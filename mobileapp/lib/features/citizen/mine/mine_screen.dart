@@ -35,7 +35,8 @@ class MineScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.mineTitle)),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(mineProvider.future),
+        onRefresh: () =>
+            refreshOrSay(context, ref.refresh(mineProvider.future)),
         child: ListView(
           padding: const EdgeInsets.all(Space.m),
           physics: const AlwaysScrollableScrollPhysics(),
@@ -56,10 +57,10 @@ class MineScreen extends ConsumerWidget {
                   icon: Icons.electric_rickshaw_outlined,
                 ),
               for (final card in mine.cards)
-                _MineCard(
+                Padding(
                   key: ValueKey(card.id),
-                  card: card,
-                  readOnly: mine.isSaved,
+                  padding: const EdgeInsets.only(bottom: Space.s),
+                  child: _MineCard(card: card, readOnly: mine.isSaved),
                 ),
               if (!mine.isSaved && mine.services.isNotEmpty)
                 ServicesCard(mine.services),
@@ -77,8 +78,18 @@ class MineScreen extends ConsumerWidget {
   }
 }
 
+/// The licence number or the plate names the file; a slash would be a folder.
+String _fileName(MineCard card, Paper paper) {
+  final number = [
+    card.number.en,
+    card.title.en,
+    card.id,
+  ].firstWhere((text) => text.isNotEmpty);
+  return '${paper.code}-$number'.replaceAll(RegExp(r'[^A-Za-z0-9\-]+'), '-');
+}
+
 class _MineCard extends ConsumerStatefulWidget {
-  const _MineCard({super.key, required this.card, required this.readOnly});
+  const _MineCard({required this.card, required this.readOnly});
 
   final MineCard card;
 
@@ -224,7 +235,7 @@ class _MineCardState extends ConsumerState<_MineCard> {
                     context,
                     ref,
                     MineRepository.paper(card, paper),
-                    '${paper.code}-${card.id}',
+                    _fileName(card, paper),
                   ),
                 ),
           ],

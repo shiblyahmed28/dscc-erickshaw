@@ -342,6 +342,35 @@ def test_the_required_papers_are_the_setting_and_education_and_training_come_wit
     assert keys["education_certificate"] and keys["training_certificate"]
 
 
+def test_only_the_papers_of_a_driver_are_offered(officer):
+    """B-158: a driver was offered a trade licence, a fire clearance and a model specification."""
+    from apps.workflow import required_documents
+
+    def keys(type_, kind=""):
+        return {d.key for d in required_documents.documents_for(type_, kind)}
+
+    driver = {
+        "nid_copy",
+        "photo",
+        "medical_certificate",
+        "training_certificate",
+        "education_certificate",
+    }
+    assert keys(T.DRIVING_LICENCE) == driver
+    assert keys(T.LICENCE_RENEWAL, "DRIVING") == driver
+    garage = keys(T.GARAGE_LICENCE)
+    assert {"trade_licence", "electricity", "garage_photo_front"} <= garage
+    assert not garage & {"photo", "medical_certificate", "model_specification"}
+    assert keys(T.MODEL_APPROVAL) == {"model_specification", "buet_clearance"}
+    # what DSCC requires is always asked for
+    setting.change_setting(
+        actor=officer, key="LICENCE_DOCS_DRIVING_LICENCE", value=["nid_copy", "tin_certificate"]
+    )
+    papers = required_documents.documents_for(T.DRIVING_LICENCE)
+    assert {d.key for d in papers} == driver | {"tin_certificate"}
+    assert {d.key for d in papers if d.required} == {"nid_copy", "tin_certificate"}
+
+
 def test_the_submit_is_refused_while_a_required_paper_is_missing(officer, applicant):
     setting.change_setting(
         actor=officer,

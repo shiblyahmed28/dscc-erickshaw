@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/field_node.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/models/code_rules.dart';
 import '../../../core/theme/app_colors.dart';
@@ -166,21 +167,23 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           ref.read(signUpProvider.notifier).choose(v.first);
         },
       ),
-      TextField(
-        key: ValueKey(state.channel),
-        controller: _contact,
-        keyboardType: sms ? TextInputType.phone : TextInputType.emailAddress,
-        autofillHints: [
-          sms ? AutofillHints.telephoneNumber : AutofillHints.email,
-        ],
-        autocorrect: false,
-        inputFormatters: [LengthLimitingTextInputFormatter(254)],
-        decoration: InputDecoration(
-          labelText: sms ? l.mobileLabel : l.emailLabel,
-          helperText: sms ? l.mobileExample : l.emailExample,
+      FieldNode(
+        child: TextField(
+          key: ValueKey(state.channel),
+          controller: _contact,
+          keyboardType: sms ? TextInputType.phone : TextInputType.emailAddress,
+          autofillHints: [
+            sms ? AutofillHints.telephoneNumber : AutofillHints.email,
+          ],
+          autocorrect: false,
+          inputFormatters: [LengthLimitingTextInputFormatter(254)],
+          decoration: InputDecoration(
+            labelText: sms ? l.mobileLabel : l.emailLabel,
+            helperText: sms ? l.mobileExample : l.emailExample,
+          ),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => send?.call(),
         ),
-        onChanged: (_) => setState(() {}),
-        onSubmitted: (_) => send?.call(),
       ),
       PrimaryButton(label: l.sendCode, loading: state.busy, onPressed: send),
     ];

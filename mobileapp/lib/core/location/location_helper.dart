@@ -48,12 +48,27 @@ class LocationHelper {
       case LocationPermission.always:
     }
     try {
-      final found = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(timeLimit: _wait),
-      );
+      final found = await _position();
       return PlacePoint(found.latitude, found.longitude);
     } on Exception {
       throw const LocationException(LocationProblem.notFound);
+    }
+  }
+
+  static Future<Position> _position() async {
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(timeLimit: _wait),
+      );
+    } on LocationServiceDisabledException {
+      // Google's "location accuracy" was offered and declined: that is the
+      // owner's right, and the phone's own GPS does without it.
+      return Geolocator.getCurrentPosition(
+        locationSettings: AndroidSettings(
+          forceLocationManager: true,
+          timeLimit: _wait,
+        ),
+      );
     }
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/field_node.dart';
 import '../../../core/models/application.dart';
 import '../../../core/util/bn_digits.dart';
 import '../../../core/widgets/alert_banner.dart';
@@ -70,13 +71,15 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
       title: l.questionTitle,
       children: [
         Text(widget.question.question),
-        TextField(
-          controller: _answer,
-          minLines: 2,
-          maxLines: 5,
-          decoration: InputDecoration(
-            labelText: l.answerLabel,
-            errorText: _missing ? l.answerRequired : null,
+        FieldNode(
+          child: TextField(
+            controller: _answer,
+            minLines: 2,
+            maxLines: 5,
+            decoration: InputDecoration(
+              labelText: l.answerLabel,
+              errorText: _missing ? l.answerRequired : null,
+            ),
           ),
         ),
         DocumentPicker(

@@ -26,7 +26,8 @@ class TasksScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l.tasks)),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(tasksProvider.future),
+          onRefresh: () =>
+              refreshOrSay(context, ref.refresh(tasksProvider.future)),
           child: ListView(
             padding: const EdgeInsets.all(Space.m),
             physics: const AlwaysScrollableScrollPhysics(),
@@ -47,7 +48,11 @@ class TasksScreen extends ConsumerWidget {
                   style: const TextStyle(color: AppColors.ink2),
                 ),
                 const SizedBox(height: Space.s),
-                for (final task in loaded) _TaskCard(task: task),
+                for (final task in loaded)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Space.s),
+                    child: _TaskCard(task: task),
+                  ),
               ],
             ],
           ),

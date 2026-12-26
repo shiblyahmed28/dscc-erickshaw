@@ -33,7 +33,8 @@ class CitizenProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.navProfile)),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(citizenProfileProvider.future),
+        onRefresh: () =>
+            refreshOrSay(context, ref.refresh(citizenProfileProvider.future)),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(Space.m),
           physics: const AlwaysScrollableScrollPhysics(),

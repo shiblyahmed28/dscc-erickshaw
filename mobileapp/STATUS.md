@@ -4,14 +4,14 @@
 
 | | |
 | --- | --- |
-| Phase | all built; audits of M3 to M7 |
-| Next sub-phase | none; the audits, then the 📱 checks of the human |
-| Progress | **17 of 17 built**; M6.1 is only prepared: the live test is parked with the live server (the human, 2026-12-26). M0–M2 audited |
+| Phase | all built and audited |
+| Next sub-phase | none; the 📱 checks of the human |
+| Progress | **17 of 17 built**; M6.1 is only prepared: the live test is parked with the live server (the human, 2026-12-26). M0–M7 audited |
 | Last commit | `feat(mobile): release builds, live check, plate and chip taps` |
 | Starts after | Revision X Phase 9 (tag `revision-X`) |
 | In progress | – |
 
-## What works today (checked 2026-12-26: `flutter analyze` clean, 271 tests; the officer screens seen on the emulator, the citizen screens not yet)
+## What works today (checked 2026-12-26: `flutter analyze` clean, 275 tests; officer and citizen screens seen on the emulator)
 
 | Area | Built | Not built yet |
 | --- | --- | --- |
@@ -32,11 +32,11 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 | M0 Setup | M0.1, M0.2, M0.3 | audited 2026-12-09 (`docs/audits/audit-M0.md`); waiting for the 📱 items | — |
 | M1 Login and officer scan | M1.1, M1.2, M1.3 | audited 2026-12-09 (`docs/audits/audit-M1.md`); waiting for the 📱 items | — |
 | M2 Officer work | M2.1, M2.2 | built, audited; waiting for the 📱 items | 2026-12-25 |
-| M3 Citizen basics | M3.1, M3.2, M3.3 | M3.1–M3.3 built | — |
-| M4 Citizen applications | M4.1, M4.2, M4.3 | built | — |
-| M5 Release and local test | M5.1 | built; waiting for the 📱 items | — |
-| M6 Live server | M6.1 | prepared; parked with the live server | — |
-| M7 Secure tags | M7.1 | built; a real chip waits for the hardware | — |
+| M3 Citizen basics | M3.1, M3.2, M3.3 | built, audited; waiting for the 📱 items | 2026-12-26 |
+| M4 Citizen applications | M4.1, M4.2, M4.3 | built, audited; waiting for the 📱 items | 2026-12-26 |
+| M5 Release and local test | M5.1 | built, audited; waiting for the release key and the 📱 items | 2026-12-26 |
+| M6 Live server | M6.1 | built, audited; parked with the live server | 2026-12-26 |
+| M7 Secure tags | M7.1 | built, audited; a real chip waits for the hardware | 2026-12-26 |
 
 ## Tools (filled in M0.1)
 
@@ -49,6 +49,7 @@ Build every sub-phase from M0.1 to M6.1 in one run: after a phase, audit it and 
 
 ## Session log (newest first)
 
+- 2026-12-26 — Phases M3 to M7 audited after a walk of the citizen screens on the emulator: 9 faults of the app and 3 of the server fixed with tests.
 - 2026-12-26 — M7.1 built: taps of plate and chassis chip, `/mobile/vehicles/<id>/tags/`, the simulator; M5.1 built and M6.1 prepared; `flutter test` 271.
 - 2026-12-26 — M4.3 built: `GET /citizen/mine/` and the papers, the tab "vehicles and licences", QR, renewals, a copy for no internet; `flutter test` 258.
 - 2026-12-26 — M4.2 built: `GET /citizen/my-licence-forms/<id>/`, one form screen for driving, garage and charging, the phone's location; `flutter test` 246.

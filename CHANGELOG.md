@@ -13,6 +13,13 @@ Entry template:
 ### Known gaps
 ```
 
+## [Walk of the mobile app: server fixes] 2026-12-26
+### Changed
+- A licence application offers only the papers that belong to that licence, and always those DSCC's setting requires (B-158). A paper added earlier keeps its name.
+- Licence papers carry their own names on the citizen's page, a licence form is "opened" and not "bought", and a message drops a separator with nothing beside it (B-159).
+- The app's home screen asks for an unpaid form fee once (B-160).
+- No migration. The app's own fixes: `mobileapp/CHANGELOG.md`.
+
 ## [Plate and chip taps for the officer app] 2026-12-26
 ### Added
 - `/mobile/vehicles/<id>/tags/` and `…/simulate/` (M7.1, `tags.verify`), `check_tags` in the mobile profile, the message `PLATE_NOT_SMART`. No migration. Details: `mobileapp/CHANGELOG.md`.

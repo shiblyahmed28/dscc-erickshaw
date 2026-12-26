@@ -10,7 +10,7 @@ from apps.finance import selectors as finance_selectors
 from apps.finance.enums import OPEN_INVOICE_STATUSES
 from apps.notify import labels
 from apps.notify import services as notify_services
-from apps.workflow.enums import StepStatus
+from apps.workflow.enums import ApplicationState, StepStatus
 
 from . import selectors
 from .next_actions import CATALOGUE, NONE, target_for
@@ -103,8 +103,8 @@ def _current_item(app: Any, step: dict[str, Any]) -> dict[str, Any]:
 
 def build(user: Any) -> dict[str, Any]:
     rows = selectors.with_next_step(user)
-    todo = [_application_item(app, step) for app, step in selectors.waiting_for_citizen(rows)]
-    asked = {item["button"]["target"] for item in todo if item["button"]}
+    waiting = selectors.waiting_for_citizen(rows)
+    asked = {step["button"]["target"] for _, step in waiting if step["button"]}
     own = finance_selectors.own_invoices(user)
     slips = finance_selectors.slip_pending_ids(own)  # paid at the bank, waiting to be verified
     bills = [
@@ -113,6 +113,13 @@ def build(user: Any) -> dict[str, Any]:
             "due_date", "created_at"
         )
         if invoice.pk not in slips and _pay_target(invoice) not in asked
+    ]
+    # the form opens when its fee is paid: until then the bill is the one thing to do, not both
+    billed = {bill.application_id for bill in bills}
+    todo = [
+        _application_item(app, step)
+        for app, step in waiting
+        if not (app.state == ApplicationState.DRAFT and app.pk in billed)
     ]
     cases = _case_numbers(bills)
     todo += [_bill_item(bill, cases.get(bill.pk, bill.invoice_no)) for bill in bills]

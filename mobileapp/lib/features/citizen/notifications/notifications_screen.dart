@@ -39,7 +39,8 @@ class NotificationsScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(notificationsProvider.future),
+          onRefresh: () =>
+              refreshOrSay(context, ref.refresh(notificationsProvider.future)),
           child: ListView(
             padding: const EdgeInsets.all(Space.m),
             physics: const AlwaysScrollableScrollPhysics(),

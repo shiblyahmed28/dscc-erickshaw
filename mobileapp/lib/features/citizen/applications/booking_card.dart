@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/field_node.dart';
 import '../../../core/models/slot.dart';
 import '../../../core/theme/spacing.dart';
 import '../../../core/util/bn_digits.dart';
@@ -210,12 +211,14 @@ class _BookingState extends ConsumerState<_Booking> {
             ],
           ),
           if (_dates.isNotEmpty) ...[
-            TextField(
-              controller: _note,
-              maxLength: 300,
-              decoration: InputDecoration(
-                labelText: l.bookingNote,
-                counterText: '',
+            FieldNode(
+              child: TextField(
+                controller: _note,
+                maxLength: 300,
+                decoration: InputDecoration(
+                  labelText: l.bookingNote,
+                  counterText: '',
+                ),
               ),
             ),
             PrimaryButton(

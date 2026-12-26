@@ -40,7 +40,8 @@ class OfficerHomeScreen extends ConsumerWidget {
       body: me == null
           ? EmptyState(message: l.sessionEnded, icon: Icons.home_outlined)
           : RefreshIndicator(
-              onRefresh: () => ref.refresh(dashboardProvider.future),
+              onRefresh: () =>
+                  refreshOrSay(context, ref.refresh(dashboardProvider.future)),
               child: ListView(
                 padding: const EdgeInsets.all(Space.m),
                 physics: const AlwaysScrollableScrollPhysics(),

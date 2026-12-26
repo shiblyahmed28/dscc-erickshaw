@@ -15,7 +15,7 @@ from apps.notify import labels
 from apps.police import selectors as police_selectors
 from apps.police import services as police_services
 from apps.police.enums import MAX_PROPOSED_DATES, OPEN_STATUSES, BookingMode, BookingStatus
-from apps.workflow import licence_apps, tracker, transitions
+from apps.workflow import licence_apps, required_documents, tracker, transitions
 from apps.workflow.enums import LICENCE_TYPES, DocStatus, DocType
 from apps.workflow.enums import ApplicationState as S
 
@@ -131,10 +131,14 @@ def _steps(app: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
 def _documents(app: Any) -> list[dict[str, Any]]:
     out = []
+    # a licence paper carries the name its form gave it (a medical certificate was "Other")
+    keys = required_documents.all_keys() if app.type in LICENCE_TYPES else {}
     for doc in app.documents.filter(file__isnull=False).order_by("created_at", "id"):
         name = DOCUMENT_NAMES.get(doc.doc_type, DOCUMENT_NAMES[DocType.OTHER])
         if doc.subtype == "SIGNATURE":
             name = _SIGNATURE
+        if key := keys.get((doc.doc_type, doc.subtype)):
+            name = my_licence_form.DOCUMENT_NAMES[key]
         bn, en, colour = _DOC_STATUS[doc.status]
         out.append(
             {"file_id": doc.file_id, **_pair("name", name), **_pair("status", (bn, en)),

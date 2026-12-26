@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../util/bn_digits.dart';
 
 /// The dashes at the top of a wizard: `current` counts from 1.
 class ProgressDashes extends StatelessWidget {
@@ -11,7 +12,11 @@ class ProgressDashes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    value: '$current / $total',
+    container: true, // its own words, not the value of a field beside it
+    value: localDigits(
+      '$current / $total',
+      Localizations.localeOf(context).languageCode,
+    ),
     child: Row(
       children: [
         for (var i = 1; i <= total; i++)

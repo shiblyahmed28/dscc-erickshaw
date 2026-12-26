@@ -107,7 +107,11 @@ FakeServer citizenServer([
     }),
     'public/citizen/code/': (o) => o.method == 'GET'
         ? FakeReply(200, rules)
-        : FakeReply(202, {'contact_hint': '+8801712345678'}),
+        : FakeReply(202, {
+            'contact_hint': (o.data as Map)['channel'] == 'EMAIL'
+                ? 'karim2@example.com'
+                : '+8801712345678',
+          }),
     'public/citizen/signup/': (_) => FakeReply(201, {'login': '01712345678'}),
     'iam/me/contact/code/': (_) =>
         FakeReply(202, {'contact_hint': 'karim@example.com'}),

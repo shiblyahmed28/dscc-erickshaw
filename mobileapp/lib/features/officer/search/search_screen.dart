@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/field_node.dart';
 import '../../../core/models/officer.dart';
 import '../../../core/models/scan_result.dart';
 import '../../../core/theme/app_colors.dart';
@@ -48,20 +49,22 @@ class _SearchScreenState extends ConsumerState<OfficerSearchScreen> {
       body: ListView(
         padding: const EdgeInsets.all(Space.m),
         children: [
-          TextField(
-            controller: _text,
-            textInputAction: TextInputAction.search,
-            autocorrect: false,
-            enableSuggestions: false,
-            onSubmitted: (_) => _find(),
-            decoration: InputDecoration(
-              labelText: l.searchLabel,
-              helperText: l.searchHelp,
-              helperMaxLines: 4,
-              suffixIcon: IconButton(
-                tooltip: l.navSearch,
-                icon: const Icon(Icons.search),
-                onPressed: _find,
+          FieldNode(
+            child: TextField(
+              controller: _text,
+              textInputAction: TextInputAction.search,
+              autocorrect: false,
+              enableSuggestions: false,
+              onSubmitted: (_) => _find(),
+              decoration: InputDecoration(
+                labelText: l.searchLabel,
+                helperText: l.searchHelp,
+                helperMaxLines: 4,
+                suffixIcon: IconButton(
+                  tooltip: l.navSearch,
+                  icon: const Icon(Icons.search),
+                  onPressed: _find,
+                ),
               ),
             ),
           ),

@@ -149,6 +149,26 @@ CHARGING_ONLY_DOCUMENTS = (
     "electricity_meter",
     "government_approval",
 )
+# X18 (B-158): the papers each kind of licence can use. The others are not offered (a driver was
+# asked for a trade licence), unless the DSCC setting of the type makes one of them required.
+_DRIVER_PAPERS = ("nid_copy", *DRIVER_ONLY_DOCUMENTS)
+_BUSINESS_PAPERS = (
+    "nid_copy",
+    "trade_licence",
+    "company_registration",
+    "tin_certificate",
+    "premises_deed",
+    "fire_safety",
+    "electricity",
+)
+PAPERS_OF_KIND: dict[str, tuple[str, ...]] = {
+    "LEARNER": _DRIVER_PAPERS,
+    "DRIVING": _DRIVER_PAPERS,
+    "GARAGE": _BUSINESS_PAPERS,
+    "CHARGING": _BUSINESS_PAPERS,
+    "MANUFACTURER": (*_BUSINESS_PAPERS, "model_specification", "buet_clearance"),
+    "MODEL": ("model_specification", "buet_clearance"),
+}
 LICENCE_DOC_TYPES = (
     ApplicationType.MANUFACTURER_LICENCE,
     ApplicationType.MODEL_APPROVAL,
@@ -201,6 +221,16 @@ def _licence_documents(
         and settings_store.get_value("DL_RENEWAL_REQUIRES_MEDICAL")
     ):
         wanted.add("medical_certificate")
+    from .licence_apps import LICENCE_KIND
+
+    # a renewal says its kind; one that does not yet may still use every paper
+    useful = PAPERS_OF_KIND.get(kind or LICENCE_KIND.get(application_type, ""))
+    if useful is not None:
+        papers = {
+            key: paper
+            for key, paper in papers.items()
+            if key in useful or key in wanted or key not in LICENCE_DOCUMENTS
+        }
     return tuple(replace(d, required=d.key in wanted) for d in papers.values())
 
 
@@ -210,6 +240,13 @@ def documents_for(
     if application_type in LICENCE_DOC_TYPES:
         return _licence_documents(application_type, kind, wants_charging)
     return REQUIRED.get(application_type, ())
+
+
+def all_keys() -> dict[tuple[str, str], str]:
+    """The key of every paper a licence application can hold, by document type and subtype: a
+    paper added before its type stopped being offered keeps its name."""
+    papers = (LICENCE_DOCUMENTS, MANUFACTURER_DOCUMENTS, GARAGE_DOCUMENTS)
+    return {(str(d.doc_type), d.subtype): d.key for part in papers for d in part.values()}
 
 
 def kind_of(application: Any) -> str:

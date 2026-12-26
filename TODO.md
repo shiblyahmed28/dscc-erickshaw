@@ -6,11 +6,11 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 **Earlier order (2026-12-26, the human: "do everything"; A to C are done):** everything open in this file, in this order: A commit what is built → B the open code work (section 3) → C the walk of all 28 workflows by hand in Chrome (section 1a; closes X18 and the two open steps of X11) → D the mobile app, side by side with B and C.
 
 **Task list of the human (2026-12-26, newest), in this order:**
-1. [ ] **Finish the mobile app** (`mobileapp/`).
+1. [x] **Finish the mobile app** (`mobileapp/`).
    - [x] M5.1, M6.1 (prepared) and M7.1 built, committed (`03bd4a86`); the three APKs rebuilt
    - [x] The full browser suite on this code (2026-12-26): 124 tests, 111 passed at once; the other 13 failed from one cause (B-157, fixed) and passed again. `check_integrity` is clean
-   - [ ] Walk the citizen screens on the emulator
-   - [ ] Audits M3, M4, M5, M6, M7 with their reports (`mobileapp/docs/audits/`)
+   - [x] Walk the citizen screens on the emulator (2026-12-26; B-158 to B-160 found)
+   - [x] Audits M3, M4, M5, M6, M7 with their reports (`mobileapp/docs/audits/`)
 2. [ ] **Read this whole file, check what is due and fix it.**
 3. [ ] **DSCC Ride, as its own track:** the server part RD1.1–RD1.5, then the app `rideapp/` RD2.1–RD2.6 ([`rideapp/README.md`](rideapp/README.md) "Build order"; the app can start after RD1.2).
 4. [ ] **Update every `.md` file** whose facts changed.
@@ -47,14 +47,14 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [x] X11, two steps never walked by hand: the manufacturer company's own sign-in, and approving a second new model. Both done on 2026-12-26: maker's administrator signed in, renewed the licence and applied for "Dhaka Bahon 5"; committee vote, visit, two checklists, chair's decision; licence DSCC-MDL-2026-00002, quota 50.
 - [x] Commit gate for the work of 2026-12-25/26: backend 5396, frontend 1243, build, lint, hygiene, mobile 259 (2026-12-26).
 - [x] The browser suite (`make qa-run T=e2e`) on this code (2026-12-26, see the task list above).
-- [ ] **Mobile app**, 17 sub-phases. The details are in [`mobileapp/TODO.md`](mobileapp/TODO.md).
+- [~] **Mobile app**, 17 sub-phases. The details are in [`mobileapp/TODO.md`](mobileapp/TODO.md).
   - [x] M0.1–M2.2 built, phases M0–M2 audited (their 📱 items wait for the human)
   - [x] M3.1–M3.3 citizen: sign-up and home, applications, payments and fines: built
-  - [ ] M3 audit; the 📱 steps that an emulator can show
-  - [x] M4.1 e-rickshaw registration · [x] M4.2 driving and garage applications · [x] M4.3 vehicles, licences, documents, renewals · [ ] M4 audit
-  - [~] M5.1 icon, signed APKs, demo script, local test (built; the signing key is the human's) · [ ] M5 audit
-  - [~] M6.1 test against the live server (prepared; parked by the human) · [ ] M6 audit
-  - [x] M7.1 plate and chip by NFC (with the simulator; a real chip needs the X13 hardware) · [ ] M7 audit
+  - [x] M3 audit; the 📱 steps that an emulator can show
+  - [x] M4.1 e-rickshaw registration · [x] M4.2 driving and garage applications · [x] M4.3 vehicles, licences, documents, renewals · [x] M4 audit
+  - [~] M5.1 icon, signed APKs, demo script, local test (built; the signing key is the human's) · [x] M5 audit
+  - [~] M6.1 test against the live server (prepared; parked by the human) · [x] M6 audit (the live test is parked)
+  - [x] M7.1 plate and chip by NFC (with the simulator; a real chip needs the X13 hardware) · [x] M7 audit
   - [ ] 📱 checks on a real phone (the human)
 - Skipped by the human (2026-12-25): the backend suite on one worker (`make test-be PYTEST_WORKERS=0`, about 6 h). So order-independence is not proven; the parallel runs pass.
 
@@ -72,7 +72,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [x] W22 assistant · [x] W23 dashboards, map, reports · [x] W24 audit, login and SMS logs · [x] W25 master settings and appearance
 - [x] W26 public pages · [x] W27 printed documents (all 34 kinds on the screen) · [x] W28 Bangla and English on every page
 
-**Found in this walk:** B-062 to B-156 in `docs/test/BUGS.md`, all fixed. Still open:
+**Found in this walk:** B-062 to B-160 in `docs/test/BUGS.md`, all fixed. Still open:
 - [x] Latin digits on some Bangla screens (2026-12-26): policy versions and steps, homepage history, ward list, seats of a model, refund amount; other numbers were already converted by the translation layer. Record numbers (APP-…, plates' Latin form) stay as they are printed. The mobile number of an owner who signed up online shows as +880… (stored so; searches accept both forms).
 - [ ] For DSCC: a duplicate plate before the first was handed over (G-019); a fitness renewed early loses the days left (G-020).
 
@@ -155,5 +155,5 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [x] X9.1 · [x] X9.3 · [x] X9.4 · [x] X9.2
 - [x] X10.1 · [x] X10.2 · [x] X10.3 · [x] X10.4 · [x] X10.5 · [x] X10.6 · [x] X10.7 (live check by the human, 2026-12-25) · [x] X10.8
 - [x] X12.1–X12.7 · [x] X13.1–X13.5 · [x] X14 · [x] X16 · [x] X17 · [x] X18
-- [ ] RD1.1 · [ ] RD1.2 · [ ] RD1.3 · [ ] RD1.4 · [ ] RD1.5 · [ ] RD2.1–RD2.6 (`rideapp/TODO.md`)
+- [~] RD1.1 · [ ] RD1.2 · [ ] RD1.3 · [ ] RD1.4 · [ ] RD1.5 · [ ] RD2.1–RD2.6 (`rideapp/TODO.md`)
 - Left out: X15.1–X15.3

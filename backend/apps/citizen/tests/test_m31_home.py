@@ -9,7 +9,7 @@ from apps.workflow import simulation
 from apps.workflow.models import Application
 
 from .conftest import api
-from .test_application import C
+from .test_application import C, citizen, start  # noqa: F401  (fixture)
 from .test_clarification import (  # noqa: F401  (fixtures)
     admin_officer,
     chain,
@@ -44,6 +44,17 @@ def test_a_fee_due_is_one_to_do_item_and_not_a_second_bill(make_citizen, world):
     assert row["id"] == app_id and row["target"] == f"/applications/{app_id}"
     assert 1 <= row["step"] <= row["steps"]
     assert body["profile_complete"] is True
+
+
+def test_an_unpaid_form_is_one_thing_to_do(citizen):
+    """B-160: "fill in the form" and "pay" stood side by side; the form opens with the payment."""
+    c = api(citizen)
+    app_id, _ = start(citizen, buy=False)
+    (item,) = c.get(HOME).json()["todo"]
+    assert item["code"] == "PAY_BILL"
+    assert c.post(f"{C}applications/{app_id}/mock-pay-form-fee/").status_code == 200
+    (item,) = c.get(HOME).json()["todo"]
+    assert item["code"] == "FILL_FORM"
 
 
 def test_the_step_number_is_the_trackers(online):

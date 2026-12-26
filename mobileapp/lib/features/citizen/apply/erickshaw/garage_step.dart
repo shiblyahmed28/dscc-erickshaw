@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/widgets/field_node.dart';
 import '../../../../core/models/registration_form.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/spacing.dart';
@@ -151,12 +152,14 @@ class _GaragesState extends ConsumerState<_Garages> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          decoration: InputDecoration(
-            labelText: l.garageSearch,
-            prefixIcon: const Icon(Icons.search),
+        FieldNode(
+          child: TextField(
+            decoration: InputDecoration(
+              labelText: l.garageSearch,
+              prefixIcon: const Icon(Icons.search),
+            ),
+            onChanged: (value) => setState(() => _search = value),
           ),
-          onChanged: (value) => setState(() => _search = value),
         ),
         if (rows.isEmpty)
           Padding(

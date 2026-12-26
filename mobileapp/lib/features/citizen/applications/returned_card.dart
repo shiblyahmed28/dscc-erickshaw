@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/field_node.dart';
 import '../../../core/models/application.dart';
 import '../../../core/util/bn_digits.dart';
 import '../../../core/widgets/alert_banner.dart';
@@ -83,11 +84,13 @@ class _ReturnedCardState extends ConsumerState<ReturnedCard> {
           onPicked: _add,
         ),
         if (_added > 0) Text(l.documentsAdded(formatNumber(_added, lang))),
-        TextField(
-          controller: _note,
-          minLines: 1,
-          maxLines: 4,
-          decoration: InputDecoration(labelText: l.resubmitNote),
+        FieldNode(
+          child: TextField(
+            controller: _note,
+            minLines: 1,
+            maxLines: 4,
+            decoration: InputDecoration(labelText: l.resubmitNote),
+          ),
         ),
         if (error != null)
           AlertBanner(message: error.text(l, lang), tone: AlertTone.danger),

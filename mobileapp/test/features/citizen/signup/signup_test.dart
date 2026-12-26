@@ -112,10 +112,18 @@ void main() {
       overrides: [serverOverride(server)],
     );
     await _tap(tester, 'ইমেইল');
+    // a screen reader hears the field's own name, not the headings around it
+    final semantics = tester.ensureSemantics();
+    final node = tester.getSemantics(find.byType(EditableText));
+    expect(node.label, startsWith('ইমেইল ঠিকানা'));
+    expect(node.value, isNot(contains('৩')));
+    semantics.dispose();
     await _type(tester, 'ইমেইল ঠিকানা', ' karim@example.com ');
     await _tap(tester, 'কোড পাঠান');
     expect(last(server).data, containsPair('channel', 'EMAIL'));
     expect(last(server).data, containsPair('contact', 'karim@example.com'));
+    // an address keeps its digits, in Bangla too
+    expect(find.textContaining('karim2@example.com'), findsOneWidget);
 
     await _type(tester, '৬ সংখ্যার কোড', '482913');
     await _tap(tester, 'নিশ্চিত করুন');

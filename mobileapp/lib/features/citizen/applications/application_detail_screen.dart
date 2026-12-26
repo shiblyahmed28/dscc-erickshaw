@@ -45,7 +45,10 @@ class ApplicationDetailScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () {
             ref.invalidate(bookingOptionsProvider(id));
-            return ref.refresh(applicationDetailProvider(id).future);
+            return refreshOrSay(
+              context,
+              ref.refresh(applicationDetailProvider(id).future),
+            );
           },
           child: SingleChildScrollView(
             // one column, so nothing typed is lost by scrolling

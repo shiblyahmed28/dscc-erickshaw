@@ -94,6 +94,17 @@ DOCUMENT_NAMES: dict[str, tuple[str, str]] = {
     "garage_photo_meter": ("মিটারের ছবি", "Photo of the meter"),
     "electricity_meter": ("বিদ্যুৎ মিটারের কপি", "Copy of the electricity meter papers"),
     "government_approval": ("সরকারি অনুমোদন", "Government approval"),
+    # a company fills its form on the portal; the app shows the papers it added
+    "model_specification": ("মডেলের বিবরণ", "Model specification"),
+    "bin_certificate": ("বিআইএন সনদ", "BIN certificate"),
+    "environment_clearance": ("পরিবেশ ছাড়পত্র", "Environment clearance"),
+    "product_brochure": ("পণ্যের ব্রোশিওর", "Product brochure"),
+    "quality_control_plan": ("মান নিয়ন্ত্রণ পরিকল্পনা", "Quality control plan"),
+    "battery_takeback": ("ব্যাটারি ফেরত নেওয়ার ব্যবস্থা", "Battery take-back arrangement"),
+    "model_photo_front": ("মডেলের ছবি: সামনে", "Model photo: front"),
+    "model_photo_back": ("মডেলের ছবি: পেছনে", "Model photo: back"),
+    "model_photo_left": ("মডেলের ছবি: বাম পাশ", "Model photo: left side"),
+    "model_photo_right": ("মডেলের ছবি: ডান পাশ", "Model photo: right side"),
 }
 
 _CHOICES: dict[str, list[tuple[str, tuple[str, str]]]] = {

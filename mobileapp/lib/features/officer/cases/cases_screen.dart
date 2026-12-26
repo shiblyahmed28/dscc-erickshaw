@@ -45,9 +45,12 @@ class CasesScreen extends ConsumerWidget {
             ),
             const SizedBox(height: Space.s),
             for (final row in list.rows)
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: CaseTile(row: row),
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.s),
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: CaseTile(row: row),
+                ),
               ),
             const SizedBox(height: Space.s),
             if (list.loading)

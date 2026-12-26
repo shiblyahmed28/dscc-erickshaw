@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/field_node.dart';
 import '../../../core/theme/spacing.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../l10n/app_localizations.dart';
@@ -52,20 +53,22 @@ class _WithdrawSheetState extends State<WithdrawSheet> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             Text(l.withdrawHint),
-            TextField(
-              controller: _reason,
-              maxLength: 300,
-              maxLines: 3,
-              minLines: 1,
-              buildCounter: (
-                _, {
-                required currentLength,
-                required isFocused,
-                required maxLength,
-              }) => null,
-              decoration: InputDecoration(
-                labelText: l.withdrawReason,
-                errorText: _missing ? l.withdrawReasonRequired : null,
+            FieldNode(
+              child: TextField(
+                controller: _reason,
+                maxLength: 300,
+                maxLines: 3,
+                minLines: 1,
+                buildCounter: (
+                  _, {
+                  required currentLength,
+                  required isFocused,
+                  required maxLength,
+                }) => null,
+                decoration: InputDecoration(
+                  labelText: l.withdrawReason,
+                  errorText: _missing ? l.withdrawReasonRequired : null,
+                ),
               ),
             ),
             PrimaryButton(label: l.withdrawConfirm, onPressed: _confirm),

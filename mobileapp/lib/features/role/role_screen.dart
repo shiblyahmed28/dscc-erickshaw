@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/preferences.dart';
@@ -25,90 +26,98 @@ class RoleScreen extends ConsumerWidget {
     final choose = ref.read(roleProvider.notifier).set;
     final auth = ref.watch(authProvider);
     final notice = authNotice(auth, l, lang);
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(Space.l),
-          children: [
-            const SizedBox(height: Space.xl),
-            Text(
-              l.whoAreYou,
-              textAlign: TextAlign.center,
-              style: screenTitleStyle.copyWith(fontSize: 26),
-            ),
-            Text(
-              l.chooseOne,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.ink2),
-            ),
-            const SizedBox(height: Space.xl),
-            if (notice != null) ...[
-              AlertBanner(message: notice),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // no green bar here: the phone's clock and signs are dark on the light page
+      value: const SystemUiOverlayStyle(
+        statusBarColor: AppColors.paper,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(Space.l),
+            children: [
+              const SizedBox(height: Space.xl),
+              Text(
+                l.whoAreYou,
+                textAlign: TextAlign.center,
+                style: screenTitleStyle.copyWith(fontSize: 26),
+              ),
+              Text(
+                l.chooseOne,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.ink2),
+              ),
+              const SizedBox(height: Space.xl),
+              if (notice != null) ...[
+                AlertBanner(message: notice),
+                const SizedBox(height: Space.m),
+              ],
+              _RoleCard(
+                title: l.citizenTitle,
+                subtitle: l.citizenSubtitle,
+                icon: Icons.person,
+                selected: role == AppRole.citizen,
+                onTap: () => choose(AppRole.citizen),
+              ),
               const SizedBox(height: Space.m),
-            ],
-            _RoleCard(
-              title: l.citizenTitle,
-              subtitle: l.citizenSubtitle,
-              icon: Icons.person,
-              selected: role == AppRole.citizen,
-              onTap: () => choose(AppRole.citizen),
-            ),
-            const SizedBox(height: Space.m),
-            _RoleCard(
-              title: l.officerTitle,
-              subtitle: l.officerSubtitle,
-              icon: Icons.badge,
-              selected: role == AppRole.officer,
-              onTap: () => choose(AppRole.officer),
-            ),
-            const SizedBox(height: Space.xl),
-            PrimaryButton(
-              label: l.login,
-              icon: Icons.login,
-              loading: auth is AuthSigningIn,
-              onPressed: role == null
-                  ? null
-                  : ref.read(authProvider.notifier).signIn,
-            ),
-            if (role == AppRole.citizen) ...[
-              const SizedBox(height: Space.s),
-              OutlineButton(
-                label: l.signUp,
-                onPressed: () => context.push('/signup'),
+              _RoleCard(
+                title: l.officerTitle,
+                subtitle: l.officerSubtitle,
+                icon: Icons.badge,
+                selected: role == AppRole.officer,
+                onTap: () => choose(AppRole.officer),
               ),
-              TextButton(
-                onPressed: () =>
-                    openPortalPage(context, ref, '/forgot-password'),
-                child: Text(l.forgotPassword),
+              const SizedBox(height: Space.xl),
+              PrimaryButton(
+                label: l.login,
+                icon: Icons.login,
+                loading: auth is AuthSigningIn,
+                onPressed: role == null
+                    ? null
+                    : ref.read(authProvider.notifier).signIn,
               ),
-            ],
-            const SizedBox(height: Space.l),
-            Wrap(
-              alignment: WrapAlignment.center,
-              children: [
-                for (final (code, name) in [
-                  ('bn', l.languageBangla),
-                  ('en', l.languageEnglish),
-                ])
-                  TextButton(
-                    onPressed: () =>
-                        ref.read(localeProvider.notifier).set(code),
-                    child: Text(
-                      name,
-                      style: TextStyle(
-                        decoration: lang == code
-                            ? TextDecoration.underline
-                            : null,
-                      ),
-                    ),
-                  ),
+              if (role == AppRole.citizen) ...[
+                const SizedBox(height: Space.s),
+                OutlineButton(
+                  label: l.signUp,
+                  onPressed: () => context.push('/signup'),
+                ),
                 TextButton(
-                  onPressed: () => context.push('/settings/server'),
-                  child: Text(l.serverSettings),
+                  onPressed: () =>
+                      openPortalPage(context, ref, '/forgot-password'),
+                  child: Text(l.forgotPassword),
                 ),
               ],
-            ),
-          ],
+              const SizedBox(height: Space.l),
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final (code, name) in [
+                    ('bn', l.languageBangla),
+                    ('en', l.languageEnglish),
+                  ])
+                    TextButton(
+                      onPressed: () =>
+                          ref.read(localeProvider.notifier).set(code),
+                      child: Text(
+                        name,
+                        style: TextStyle(
+                          decoration: lang == code
+                              ? TextDecoration.underline
+                              : null,
+                        ),
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: () => context.push('/settings/server'),
+                    child: Text(l.serverSettings),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -84,7 +84,8 @@ class _TabList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => RefreshIndicator(
-    onRefresh: () => ref.refresh(myPaymentsProvider.future),
+    onRefresh: () =>
+        refreshOrSay(context, ref.refresh(myPaymentsProvider.future)),
     child: ListView(
       padding: const EdgeInsets.all(Space.m),
       physics: const AlwaysScrollableScrollPhysics(),

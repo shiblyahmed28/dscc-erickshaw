@@ -5,6 +5,7 @@ from typing import Any
 
 from apps.core.timeline import MAX_LIMIT, TimelineItem, register_timeline_source
 
+from .enums import LICENCE_TYPES
 from .models import ApplicationEvent
 from .selectors import scope_applications
 
@@ -40,6 +41,8 @@ def _items(events: Any, *, before: datetime | None, limit: int) -> list[Timeline
         : min(limit, MAX_LIMIT + 1)
     ]:
         bn, en = EVENT_TITLES.get(ev.event, (ev.event, ev.event))
+        if ev.event == "FORM_BOUGHT" and ev.application.type in LICENCE_TYPES:
+            bn, en = "ফরম খোলা হয়েছে", "Form opened"  # a licence form is not bought
         actor = ev.actor
         out.append(
             {
