@@ -69,10 +69,7 @@ export function WaitingPanel({ tracker }: { tracker: StaffTracker }) {
       <span>
         {t('waiting.for')}: <strong>{t(`waiting.party.${who}`)}</strong>
         {tracker.waiting_for.since ? (
-          <>
-            {' '}
-            · {t('waiting.since')} {formatDate(tracker.waiting_for.since, lang)}
-          </>
+          <> · {t('waiting.since', { date: formatDate(tracker.waiting_for.since, lang) })}</>
         ) : null}
       </span>
       <span className="text-muted">

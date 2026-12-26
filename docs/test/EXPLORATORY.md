@@ -147,4 +147,8 @@ QA stack, in Bangla, invented people. The state of each workflow is in the root 
 - **W07, complete:** MLA-2026-000003 (Lalbagh Bahon Industries): an 11-digit director NID refused, 15 papers, documents round, a failed and a repeated model test, factory visit, quota 30, fee ৳57,500, licence DSCC-MFL-2026-00002, the company's own link: authenticator, password, first sign-in.
 - **W08, complete:** larger quota MDA-2026-000002: fee, papers, chair's vote and decision by hand (the second vote cast through the service), quota 30 to 50.
 - **W13, the limit:** set to 1 and "refuse" from today: the owner is refused with the neutral text before paying. The page does not change a rule twice on one day, so the QA row was set back to 5 and "warn" in the shell.
-- Found: B-062 to B-116, G-019, G-020.
+- **W09, complete:** Lalbagh Bahon Industries entered one chassis by hand and two by CSV and pictures; the officer verified two and returned one with a reason; the CRO approved; a sale dated in the future refused; the sale code; the buyer (Jasim) refused with one and the same text for a wrong code, an unknown, an unsold and a returned chassis, then accepted (APP-2026-000026).
+- **W21, chips:** 500 chips refused (quota leaves 50), 3 allocated, handed over, received; a wrong chassis number, a reused tap and a forged tap refused, one installed; replacement asked and approved; the check page: passed, same tap, tamper loop open, counter jump, counter back (blocks the chip).
+- **W13, complete:** a blocked NID (red for the officer, nothing shown to the citizen) and one that is not in the record; the application rejected with a reason, the chassis free again.
+- **W14, in part:** failed, cancelled and delayed payments of one invoice (the poller found the late one). The fitness and registration stages of APP-2026-000025 and -26 were moved on with the simulator.
+- Found: B-062 to B-117, G-019, G-020.

@@ -320,7 +320,7 @@
   "waiting": {
     "title": "Waiting for",
     "for": "Waiting for",
-    "since": "since",
+    "since": "since {{date}}",
     "citizenSees": "The citizen sees",
     "party": {
       "CITIZEN": "the citizen",

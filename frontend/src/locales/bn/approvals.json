@@ -320,7 +320,7 @@
   "waiting": {
     "title": "কার অপেক্ষায়",
     "for": "অপেক্ষায়",
-    "since": "থেকে",
+    "since": "{{date}} থেকে",
     "citizenSees": "নাগরিক দেখছেন",
     "party": {
       "CITIZEN": "নাগরিকের",
