@@ -344,6 +344,31 @@ describe('licence applications (X3.2)', () => {
     )
   })
 
+  it('tells an officer without a task here who it waits for (B-151)', async () => {
+    as(['page.applications'])
+    mocks.apiFetch.mockResolvedValue({
+      ...STAFF,
+      task: null,
+      waiting_for: [
+        {
+          step_bn: 'গ্যারেজ লাইসেন্স সিদ্ধান্ত',
+          step_en: 'Decision',
+          role_bn: 'সিআরও',
+          role_en: 'CRO',
+        },
+      ],
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceAppReviewPage />} />
+      </Routes>,
+      { route: '/licence-applications/a1' },
+    )
+    expect(
+      await screen.findByText('এখন অপেক্ষা: গ্যারেজ লাইসেন্স সিদ্ধান্ত (সিআরও)'),
+    ).toBeInTheDocument()
+  })
+
   it('shows the officer the quota a larger quota is added to', async () => {
     as(['page.approvals', 'approval.act'])
     mocks.apiFetch.mockResolvedValue({

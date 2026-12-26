@@ -8,7 +8,14 @@ import { Button } from '@/shared/components/ui/button'
 import { type ChecklistKind, useRuns, useStartRun } from '../api/checklistApi'
 
 /** The checklists of one licence application (X3.3). */
-export function ChecklistPanel({ applicationId }: { applicationId: string }) {
+export function ChecklistPanel({
+  applicationId,
+  closed = [],
+}: {
+  applicationId: string
+  /** Kinds that cannot be started now (the exam after a pass, or during the wait). */
+  closed?: ChecklistKind[]
+}) {
   const { t } = useTranslation('appointments')
   const apiError = useApiError()
   const navigate = useNavigate()
@@ -49,7 +56,7 @@ export function ChecklistPanel({ applicationId }: { applicationId: string }) {
         {options.data?.open ? (
           <div className="flex flex-wrap gap-2">
             {kinds
-              .filter((k) => !drafts.has(k))
+              .filter((k) => !drafts.has(k) && !closed.includes(k))
               .map((kind) => (
                 <Button
                   key={kind}

@@ -119,6 +119,14 @@ def _licence(app: Application) -> dict[str, Any] | None:
     }
 
 
+def _issued(app: Application) -> list[dict[str, str]]:
+    """Every licence the application issued: garage and charging are two papers (B-152)."""
+    from apps.licensing.models import Licence
+
+    rows = Licence.objects.filter(source_application=app).order_by("created_at", "licence_no")
+    return [{"id": str(x.pk), "licence_no": x.licence_no, "kind": x.kind} for x in rows]
+
+
 def _company(app: Application) -> dict[str, Any] | None:
     """X5.3: the company an application of the manufacturer portal is about, and for a larger
     quota the model licence it is asked for."""
@@ -175,6 +183,7 @@ def common_payload(app: Application) -> dict[str, Any]:
         "documents": _documents(app),
         "history": _history(app),
         "licence": _licence(app),
+        "licences": _issued(app),
         # X5.2: where the company login of an issued manufacturer licence was sent
         "company_login": (form.get("issue") or {}).get("login_email", ""),
     }
@@ -228,6 +237,7 @@ class LicenceApplicationSerializer(s.Serializer):
     documents = s.ListField(child=s.DictField())
     history = s.ListField(child=s.DictField())
     licence = s.DictField(allow_null=True)
+    licences = s.ListField(child=s.DictField())
     company_login = s.CharField(allow_blank=True)
     model_change = s.CharField(allow_blank=True)
     company = s.DictField(allow_null=True)
@@ -236,6 +246,7 @@ class LicenceApplicationSerializer(s.Serializer):
 class StaffLicenceApplicationSerializer(LicenceApplicationSerializer):
     applicant = s.DictField(allow_null=True)
     task = s.DictField(allow_null=True)
+    waiting_for = s.ListField(child=s.DictField(), required=False)
 
 
 # what a citizen may start here (REVISION_X §8): a model approval comes from the manufacturer
@@ -443,4 +454,6 @@ class LicenceApplicationReviewView(APIView):
             if task
             else None
         )
+        # who it waits for, when it is not this officer (B-151)
+        data["waiting_for"] = approval_selectors.waiting_for(app)
         return Response(data)

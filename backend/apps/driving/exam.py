@@ -188,6 +188,31 @@ def can_attempt(app: Any, on: date | None = None) -> bool:
 # ------------------------------------------------------------------ the appointment
 
 
+def waiting_sheet(app: Any) -> Any:
+    """The oldest signed score sheet whose result is not recorded yet, else None.
+
+    The marks are final once signed. Without this an examiner could leave a failed sheet
+    unrecorded and cancel the exam, write an absence or fill in a second, better sheet: the
+    failed sitting never counted (B-153)."""
+    from apps.licensing.enums import ChecklistRunStatus
+    from apps.licensing.models import ChecklistRun
+
+    recorded = DrivingExamAttempt.objects.filter(application=app, run__isnull=False)
+    return (
+        ChecklistRun.objects.filter(
+            application=app, template__kind=CHECKLIST, status=ChecklistRunStatus.SIGNED
+        )
+        .exclude(pk__in=recorded.values("run_id"))
+        .order_by("signed_at", "created_at")
+        .first()
+    )
+
+
+def _assert_no_waiting_sheet(app: Any) -> None:
+    if waiting_sheet(app) is not None:
+        raise ConflictError.from_code("DL_EXAM_SHEET_WAITS")
+
+
 def booked_appointment(app: Any) -> Any:
     """The exam appointment of an application, when one is booked."""
     from apps.licensing.models import Appointment
@@ -255,6 +280,7 @@ def cancel_booking(*, actor: Any, app: Any, reason: str, request: Any = None) ->
     appointment = booked_appointment(app)
     if appointment is None:
         raise ConflictError.from_code("DL_EXAM_NOT_BOOKED")
+    _assert_no_waiting_sheet(app)
     cancelled = appointments.cancel(actor=actor, appointment=appointment, reason=reason)
     sync_state(app, actor=actor)
     audit_record(
@@ -338,6 +364,9 @@ def record_attempt(
         raise BusinessRuleError.from_code("CHECKLIST_INCOMPLETE")
     if run.template.kind != CHECKLIST:
         raise BusinessRuleError.from_code("CHECKLIST_KIND_INVALID")
+    first = waiting_sheet(app)
+    if first is not None and first.pk != run.pk:
+        raise ConflictError.from_code("DL_EXAM_SHEET_WAITS")
     # the booking the sitting was held at: the score sheet's own, or the one booked for that day
     appointment = run.appointment
     if appointment is None:
@@ -404,6 +433,7 @@ def record_absence(
     from apps.licensing import appointments
 
     _lock_application(app)
+    _assert_no_waiting_sheet(app)
     if not missed_counts_as_attempt():
         appointments.record_outcome(
             actor=actor, appointment=appointment, status=AppointmentStatus.MISSED
@@ -574,6 +604,7 @@ def summary(app: Any) -> dict[str, Any]:
         "retake_wait_days": retake_wait_days(),
         "retake_available_on": ready.isoformat() if ready else "",
         "can_attempt": can_attempt(app),
+        "sheet_waiting": waiting_sheet(app) is not None,
         "pass_percent": pass_percent(),
         "missed_counts_as_attempt": missed_counts_as_attempt(),
         "appointment": _appointment_payload(appointment),

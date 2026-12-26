@@ -101,3 +101,14 @@ def test_a_clerk_sees_no_setting_and_cannot_change_one(make_actor):  # noqa: F81
         assert resp.status_code in (403, 404), key
         assert store.get_value(key) == before
     assert APIClient().post(f"{S}{PLAIN[0]}/versions/", {"value": 1}).status_code in (401, 403)
+
+
+def test_every_settings_group_has_a_name_on_the_settings_page():
+    """B-154: eight groups showed their raw code ("driving"). A new group here also needs a name
+    under ``registry.group`` in the bn and en ``settings.json`` (settings.test checks them)."""
+    assert {d.group for d in reg.REGISTRY.values()} == {
+        "appearance", "assignment", "card", "chassis", "citizen", "city", "countersign",
+        "driving", "enforcement", "fitness", "fleet", "garage", "licence", "mushak",
+        "nid_limits", "number_format", "plate", "refund", "registration", "signatory",
+        "system", "tags",
+    }  # fmt: skip

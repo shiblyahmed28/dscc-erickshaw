@@ -77,7 +77,7 @@ const STAFF = {
   form_open: false,
   sections: {
     request: { wants_garage: true, wants_charging: false },
-    premises: { name_bn: 'ধানমন্ডি গ্যারেজ' },
+    premises: { name_bn: 'ধানমন্ডি গ্যারেজ', ward_name_bn: 'ওয়ার্ড ১৫' },
     garage: { capacity: 12, trade_licence_no: 'TL-1' },
   },
   applicant: {
@@ -284,6 +284,8 @@ describe('the garage and charging point licence application (X7.1)', () => {
     expect(await screen.findByText('1987654321')).toBeInTheDocument()
     expect(screen.getByText(gar.application.field.capacity)).toBeInTheDocument()
     expect(screen.getByText(gar.application.field.trade_licence_no)).toBeInTheDocument()
+    expect(screen.getByText('ওয়ার্ড ১৫')).toBeInTheDocument() // found from the pin
+    expect(screen.queryByText(gar.application.field.ward_override_reason)).not.toBeInTheDocument()
     // the mock NID portal's result (the panel shows it with the time of the check)
     expect(await screen.findByText(/MATCHED/)).toBeInTheDocument()
   })

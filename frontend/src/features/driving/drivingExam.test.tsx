@@ -256,6 +256,19 @@ describe('the exam screen offers only what the server will accept', () => {
     expect(screen.queryByRole('button', { name: bnDriving.exam.recordAttempt })).toBeNull()
   })
 
+  it('a signed sheet must be recorded before anything else (B-153)', async () => {
+    await show({
+      ...SUMMARY,
+      sheet_waiting: true,
+      appointment: { ...SUMMARY.appointment, id: 'ap1' },
+      attempts: [],
+    })
+    await screen.findByRole('button', { name: bnDriving.exam.recordAttempt })
+    expect(screen.getByText(bnDriving.exam.sheetWaiting)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: bnDriving.exam.cancelBooking })).toBeNull()
+    expect(screen.queryByRole('button', { name: bnDriving.exam.recordAbsence })).toBeNull()
+  })
+
   it('does not offer to record a score sheet twice', async () => {
     await show({ ...SUMMARY, last_outcome: 'FAIL', attempts: [attempt('FAIL')] })
     await screen.findByRole('button', { name: bnDriving.exam.book })

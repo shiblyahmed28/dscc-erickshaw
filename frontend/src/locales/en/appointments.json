@@ -21,6 +21,9 @@
     "DONE": "Done",
     "MISSED": "Missed"
   },
+  "locationHint": "Left empty, the address in the application is used.",
+  "findOfficer": "Search by name or role",
+  "noOfficer": "Nobody found.",
   "field": {
     "application": "Application",
     "officers": "Officers",

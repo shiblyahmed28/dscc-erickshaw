@@ -96,7 +96,10 @@ describe('Citizen tracker', () => {
       next_step: { ...base.next_step, code: 'WAIT_DSCC', button: null, blocking_party: 'DSCC' },
     })
     renderWithProviders(<Tracker id="a1" />)
-    expect((await screen.findByTestId('next-step')).querySelector('a')).toBeNull()
+    const box = await screen.findByTestId('next-step')
+    expect(box.querySelector('a')).toBeNull()
+    // who is waited for is the title; it is not said a second time above it
+    expect(box.children).toHaveLength(2)
   })
 
   it('shows the decision date with the working days from the rule once the clock runs', async () => {

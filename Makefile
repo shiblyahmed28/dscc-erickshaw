@@ -307,6 +307,9 @@ qa-run: ## X18: run targets on the QA stack: make qa-run T="ci e2e"
 	$(QA) run $(T)
 qa-fresh: ## X11: the first day of a new installation in a browser (right after qa-reset, once per database)
 	$(FULL_SPEED_RUN) $(QA) fresh
+qa-login: ## Show the password and the current code of a login of the local test system: make qa-login LOGIN=demo.officer@demo.example
+	@python3 infra/scripts/qa_login.py "$(LOGIN)"
+
 qa-down: ## X18: stop the QA stack (its data stays)
 	$(QA) down
 qa-reset: ## X18: delete the QA volumes only and start again (asks for 'yes')

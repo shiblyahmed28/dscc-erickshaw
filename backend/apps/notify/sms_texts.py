@@ -48,7 +48,7 @@ SMS_TEXTS: dict[str, str] = {
     "citizen_account.signed_out_by_officer": "The office signed you out of all devices.",
     # ---- the appointments
     "appointment.scheduled": "{{ purpose }} on {{ scheduled_on }} at {{ start_time }}.",
-    "appointment.changed": "New time: {{ scheduled_on }} at {{ start_time }}.",
+    "appointment.changed": "{{ purpose }} moved to {{ scheduled_on }} at {{ start_time }}.",
     "appointment.cancelled": "Cancelled: {{ purpose }} on {{ scheduled_on }}.",
     # ---- the fee
     "application.reg_fee_due_soon": "Pay the reg. fee {{ amount }} by {{ due_on }}.",
@@ -116,11 +116,11 @@ SMS_TEXTS: dict[str, str] = {
     "accident.recorded": "Accident {{ accident_no }} recorded.",
     "fine.due_reminder": "Case {{ case_no }}: fine {{ fine_amount }} due {{ due_date }}.",
     # ---- the driving licence (the learner permit)
-    "driving.fee_due": "Pay the fee {{ fee_amount }} for app {{ application_no }}.",
+    "driving.fee_due": "App {{ application_no }}: pay {{ fee_amount }} by {{ due_on }}.",
     "driving.returned": "{{ application_no }} back: {{ reason }}",
     "driving.approved": "Permit {{ licence_no }} issued for learning only.",
     "driving.exam_result": "{{ application_no }} exam {{ exam_outcome }}{% if next_attempt_on %}, next {{ next_attempt_on }}{% endif %}.",
-    "driving.licence_fee_due": "Pay the fee {{ fee_amount }} for app {{ application_no }}.",
+    "driving.licence_fee_due": "App {{ application_no }}: pay {{ fee_amount }} by {{ due_on }}.",
     "driving.licence_issued": "Licence {{ licence_no }} issued.",
     # ---- the garage and charging point licence
     "garage.fee_due": "App {{ application_no }} ({{ licence_kind }}): pay {{ fee_amount }}.",

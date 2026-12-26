@@ -274,8 +274,10 @@ def test_two_score_sheets_posted_at_once_cannot_pass_the_cap(examiner, applicant
         results = list(pool.map(record, runs))
 
     assert results.count("OK") == 1, results
-    # the other is a clean refusal, not an IntegrityError on the attempt number
-    assert results.count("DL_EXAM_ATTEMPTS_EXHAUSTED") == 1, results
+    # the other is a clean refusal, not an IntegrityError on the attempt number. Which one depends
+    # on who got the lock: the newer sheet, first in, is told the older one waits (B-153)
+    refused = [r for r in results if r != "OK"]
+    assert refused in (["DL_EXAM_ATTEMPTS_EXHAUSTED"], ["DL_EXAM_SHEET_WAITS"]), results
     assert exam.attempts_made(app) == 1
 
 

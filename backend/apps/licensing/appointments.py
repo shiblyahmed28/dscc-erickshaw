@@ -394,6 +394,21 @@ def _time_fields(
     }
 
 
+# where the application itself says the place is: (section, field)
+_ADDRESS_IN_FORM = {
+    AppointmentPurpose.SITE_VISIT.value: ("premises", "address"),
+    AppointmentPurpose.FACTORY_VISIT.value: ("company", "factory_address"),
+}
+
+
+def _address_of(app: Application, purpose: str) -> str:
+    """The address on the form, for a visit whose officer wrote none: the applicant's message
+    said "at 11:00, at ." and the officer's list named no place (B-151)."""
+    section, field = _ADDRESS_IN_FORM.get(str(purpose), ("", ""))
+    sections = (app.form_data or {}).get("sections") or {}
+    return str((sections.get(section) or {}).get(field) or "").strip()[:255]
+
+
 def _when(appt: Appointment) -> dict[str, Any]:
     return {
         "date": str(appt.date),
@@ -507,6 +522,8 @@ def schedule(
         place=place,
         location=location,
     )
+    if fields["place"] is None and not fields["location"]:
+        fields["location"] = _address_of(app, purpose)
     appt = Appointment(application=app, purpose=purpose, note=note.strip()[:300], **fields)
     appt.stamp(actor)
     appt.save()

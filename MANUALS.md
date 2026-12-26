@@ -455,6 +455,63 @@ TOTP enrolment. The **citizen** user has no password at all — it signs in with
 | `manufacturer.admin@dscc.local` | Manufacturer administrator | `manufacturer_admin`, all, organisation `MFR-SAMPLE` |
 | `citizen@example.com` | The demo citizen | a citizen — **no password**; the one-time code arrives by e-mail (Mailpit) or SMS |
 
+**The local test system (`dscc-qa`, `make qa-up`).** A second, separate copy of the system for
+testing, with the demo data and realistic people. All of it is on this machine only.
+
+| Page | Address |
+| --- | --- |
+| Homepage and citizen portal | `http://localhost:8280/` · `http://localhost:8280/citizen/` |
+| Officer portal | `http://localhost:8290/officer/` |
+| E-mails it "sent" | `http://localhost:8225/` |
+| Keycloak administration | `http://localhost:8281/` (user `admin`, password `KC_BOOTSTRAP_ADMIN_PASSWORD` in `.env.qa`) |
+
+Its passwords are made at random on each machine and stand only in the git-ignored `.env.qa`, so
+they cannot be printed here. To see the password and the current authenticator code of a login, run
+in your own terminal:
+
+```bash
+make qa-login LOGIN=demo.officer@demo.example
+```
+
+All staff logins below end in `@demo.example` and share one password; each needs the code too.
+
+| Login | Role |
+| --- | --- |
+| `demo.dscc.admin` | DSCC administrator |
+| `demo.police.admin` | Police administrator |
+| `demo.officer`, `demo.officer2` | DSCC officer: checks documents, visits |
+| `demo.cro`, `demo.cro2` | CRO: the final decision, appeals |
+| `demo.data.entry.operator` | Counter operator |
+| `demo.collection.desk` | Handover desk: documents, plates |
+| `demo.finance.officer` | Fees, payments, reconciliation, VAT |
+| `demo.police.inspector` | Fitness inspection (its code comes from its own authenticator, not from `make qa-login`) |
+| `demo.police.countersigner` | Countersigns the fitness |
+| `demo.police.operator`, `demo.police.viewer` | Police: data entry and counter; read only |
+| `demo.case.officer` | Enforcement cases |
+| `demo.garage.inspector` | Garage and charging visits |
+| `demo.licence.verification.officer`, `demo.licence.issuer` | Licence applications: check; issue |
+| `demo.dl.examiner`, `demo.dl.issuing.officer` | Driving test; driving licence |
+| `demo.committee.chair`, `demo.committee.member`, `demo.committee.member2` | Manufacturer and model committee |
+| `demo.manufacturer.user` | A manufacturer company |
+| `demo.auditor`, `demo.report.viewer` | Audit log; reports |
+
+| Citizen | Signs in with |
+| --- | --- |
+| `01300001001` (demo citizen with a vehicle) | the same password as the demo staff, no code |
+
+**The demo data on another installation** (`make demo-seed`, or the demonstration server) has the
+same logins. The password is `DEMO_STAFF_PASSWORD` of that installation's own `.env`; authenticator
+codes come from the app each person set up at the first sign-in.
+
+**The mobile app** has no accounts of its own: an officer signs in with an officer login and the
+code, a citizen with a citizen login. The app opens the same Keycloak page.
+
+| App file (`mobileapp/dist/`, made by) | Talks to |
+| --- | --- |
+| `dscc-erickshaw-local-….apk` (`make mobile-apk-local`) | the system on the laptop, over USB |
+| `dscc-erickshaw-wifi-….apk` (`make mobile-apk-wifi IP=…`) | the system on the laptop, over Wi-Fi |
+| `dscc-erickshaw-live-….apk` (`make mobile-apk-live`) | the live server |
+
 **Where the codes and the letters go:** every e-mail — the OTP, the notifications, the letters —
 is written to **Mailpit** (`http://localhost:8025/`) while `EMAIL_MODE=mailpit`. It is not sent to
 the internet, so a demo citizen's code is read there. `make mail-test TO=you@example.com` sends

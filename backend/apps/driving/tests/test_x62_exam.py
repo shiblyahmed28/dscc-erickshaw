@@ -15,7 +15,7 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from apps.core import settings_services as setting
-from apps.core.exceptions import BusinessRuleError
+from apps.core.exceptions import BusinessRuleError, ConflictError
 from apps.licensing import appointments, checklists
 from apps.licensing.enums import AppointmentPurpose, AppointmentStatus, ChecklistKind
 from apps.licensing.models import AppointmentSlot
@@ -514,7 +514,6 @@ def test_the_gate_opens_when_the_attempts_run_out(examiner, applicant):
 
 def test_an_attempt_cannot_be_recorded_twice(examiner, applicant):
     """A signed score sheet is the attempt: it cannot become two."""
-    from apps.core.exceptions import ConflictError
     from apps.driving import exam
 
     app = with_permit(examiner, applicant)
@@ -523,6 +522,29 @@ def test_an_attempt_cannot_be_recorded_twice(examiner, applicant):
     with pytest.raises(ConflictError) as exc:
         exam.record_attempt(actor=examiner, app=app, run=run)
     assert exc.value.code == "DL_EXAM_ALREADY_RECORDED"
+
+
+def test_a_signed_failed_sheet_cannot_be_walked_around(examiner, applicant, centre):
+    """B-153: no second sheet, no cancelling and no absence before the failed one is recorded."""
+    from apps.driving import exam
+
+    app = with_permit(examiner, applicant)
+    slot = slot_of(examiner, centre)
+    exam.book(actor=examiner, app=app, slot_id=slot.pk)
+    failed = failing_run(examiner, app)
+    better = passing_run(examiner, app)
+    assert exam.summary(app)["sheet_waiting"] is True
+    booked = exam.booked_appointment(app)
+    for action in (
+        lambda: exam.record_attempt(actor=examiner, app=app, run=better),
+        lambda: exam.cancel_booking(actor=examiner, app=app, reason="ভুল"),
+        lambda: exam.record_absence(actor=examiner, app=app, appointment=booked),
+    ):
+        with pytest.raises(ConflictError) as err:
+            action()
+        assert err.value.code == "DL_EXAM_SHEET_WAITS"
+    attempt = exam.record_attempt(actor=examiner, app=app, run=failed)
+    assert attempt.outcome == "FAIL"
 
 
 def test_every_attempt_is_audited(examiner, applicant):

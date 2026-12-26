@@ -163,7 +163,7 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
       ) : null}
 
       <Can perm="appointment.schedule">
-        {booked ? (
+        {booked && data.sheet_waiting ? null : booked ? (
           <Button
             variant="outline"
             className="min-h-11 justify-self-start"
@@ -201,10 +201,16 @@ export function ExamPanel({ applicationId }: { applicationId: string }) {
       ) : null}
 
       <Can perm="checklist.fill">
-        <ChecklistPanel applicationId={applicationId} />
+        <ChecklistPanel
+          applicationId={applicationId}
+          closed={data.can_attempt && !data.sheet_waiting ? [] : ['DL_EXAM']}
+        />
+        {data.sheet_waiting ? (
+          <p className="m-0 text-sm text-warn">{t('exam.sheetWaiting')}</p>
+        ) : null}
         <ExamResult
           applicationId={applicationId}
-          appointmentId={data.appointment?.id}
+          appointmentId={data.sheet_waiting ? undefined : data.appointment?.id}
           recorded={data.attempts.map((a) => a.run_id)}
           passed={passed}
           onError={failed}

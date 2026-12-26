@@ -231,6 +231,24 @@ def test_bad_free_dates_are_refused(boss, kwargs, code):
     assert exc.value.code == code
 
 
+def test_a_visit_without_a_place_goes_to_the_address_on_the_form(boss):
+    """B-151: the applicant was told "at 11:00, at ."."""
+    from apps.notify.catalogue import _appointment_context
+
+    app = make_app(boss)
+    app.form_data = {"sections": {"premises": {"address": "১২ শেখ সাহেব বাজার রোড"}}}
+    app.save(update_fields=["form_data"])
+    appt = appointments.schedule(
+        actor=boss, application=app, purpose="SITE_VISIT", day=tomorrow(), start_time=time(11, 0)
+    )
+    assert appt.location == "১২ শেখ সাহেব বাজার রোড"
+    # an older appointment, saved without one
+    Appointment.objects.filter(pk=appt.pk).update(location="")
+    context = _appointment_context({"appointment": str(appt.pk)})
+    assert context is not None
+    assert context.values["place_name"]["bn"] == "আবেদনে দেওয়া ঠিকানা"
+
+
 def test_purpose_state_duplicates_and_slot_rules(boss, centre):
     garage = make_app(boss)
     with pytest.raises(BusinessRuleError) as wrong:

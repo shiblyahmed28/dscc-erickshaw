@@ -1040,10 +1040,10 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/fleet/chassis/{pk}/photos/` | POST | `chassis.manage` |
 | `/api/v1/fleet/chassis/{pk}/unblock/` | POST | `chassis.manage` |
 | `/api/v1/fleet/chassis/{pk}/unfreeze/` | POST | `chassis.unfreeze` |
-| `/api/v1/fleet/manufacturers/` | GET | `page.settings` |
+| `/api/v1/fleet/manufacturers/` | GET | `page.settings` or `chassis.manage` or `tags.allocate` |
 | `/api/v1/fleet/manufacturers/` | POST | `settings.fleet_masters_manage` |
 | `/api/v1/fleet/manufacturers/{pk}/` | PATCH | `settings.fleet_masters_manage` |
-| `/api/v1/fleet/models/` | GET | `page.settings` or `page.vehicles` |
+| `/api/v1/fleet/models/` | GET | `page.settings` or `chassis.manage` or `tags.allocate` or `page.vehicles` |
 | `/api/v1/fleet/models/` | POST | `settings.fleet_masters_manage` |
 | `/api/v1/fleet/models/{pk}/withdraw/` | POST | `settings.fleet_masters_manage` |
 | `/api/v1/fleet/number-format/` | GET | `page.settings` or `settings.number_format_manage` |

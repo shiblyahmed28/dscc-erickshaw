@@ -460,7 +460,15 @@
       "chassis": "Chassis limits",
       "refund": "Refunds",
       "appearance": "Appearance",
-      "tags": "Smart plates and chips"
+      "tags": "Smart plates and chips",
+      "driving": "Driving licences",
+      "card": "Registration card",
+      "enforcement": "Traffic enforcement",
+      "fleet": "Fleet and drivers",
+      "mushak": "Mushak (VAT) invoices",
+      "number_format": "Number formats",
+      "plate": "Number plate",
+      "signatory": "Signatory"
     },
     "choice": {
       "BLOCK": "Refuse",

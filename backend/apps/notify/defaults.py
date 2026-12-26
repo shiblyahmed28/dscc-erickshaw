@@ -1720,8 +1720,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "শিক্ষানবিশ ফি পরিশোধের আহ্বান: {{ application_no }}",
                 "Learner permit fee due: {{ application_no }}",
-                "প্রিয় {{ recipient_name }},\n\nআপনার শিক্ষানবিশ অনুমতিপত্রের আবেদন {{ application_no }} এর জন্য {{ fee_amount }} টাকা ফি পরিশোধ করতে হবে। পোর্টালে ফি পরিশোধ করলেই যাচাই শুরু হবে।",
-                "Dear {{ recipient_name }},\n\nThe learner permit application {{ application_no }} needs a fee of {{ fee_amount }}. Pay it in the portal and the verification begins.",
+                "প্রিয় {{ recipient_name }},\n\nআপনার শিক্ষানবিশ অনুমতিপত্রের আবেদন {{ application_no }} এর জন্য {{ due_on }} তারিখের মধ্যে {{ fee_amount }} টাকা ফি পরিশোধ করতে হবে। পোর্টালে ফি পরিশোধ করলেই যাচাই শুরু হবে।",
+                "Dear {{ recipient_name }},\n\nThe learner permit application {{ application_no }} needs a fee of {{ fee_amount }} by {{ due_on }}. Pay it in the portal and the verification begins.",
             ),
             "IN_APP": Text(
                 "শিক্ষানবিশ ফি দিতে হবে: {{ application_no }}",
@@ -1815,8 +1815,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "ড্রাইভিং লাইসেন্স ফি পরিশোধের আহ্বান: {{ application_no }}",
                 "Driving licence fee due: {{ application_no }}",
-                "প্রিয় {{ recipient_name }},\n\nআপনার ড্রাইভিং লাইসেন্সের আবেদন {{ application_no }} এর জন্য {{ fee_amount }} টাকা ফি পরিশোধ করতে হবে। পোর্টালে ফি পরিশোধ করলে লাইসেন্স ইস্যুর সিদ্ধান্ত নেওয়া হবে।",
-                "Dear {{ recipient_name }},\n\nThe driving licence application {{ application_no }} needs a fee of {{ fee_amount }}. Pay it in the portal and the licence decision follows.",
+                "প্রিয় {{ recipient_name }},\n\nআপনার ড্রাইভিং লাইসেন্সের আবেদন {{ application_no }} এর জন্য {{ due_on }} তারিখের মধ্যে {{ fee_amount }} টাকা ফি পরিশোধ করতে হবে। পোর্টালে ফি পরিশোধ করলে লাইসেন্স ইস্যুর সিদ্ধান্ত নেওয়া হবে।",
+                "Dear {{ recipient_name }},\n\nThe driving licence application {{ application_no }} needs a fee of {{ fee_amount }} by {{ due_on }}. Pay it in the portal and the licence decision follows.",
             ),
             "IN_APP": Text(
                 "ড্রাইভিং লাইসেন্স ফি দিতে হবে: {{ application_no }}",
@@ -1863,8 +1863,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "গ্যারেজ লাইসেন্স ফি পরিশোধের আহ্বান: {{ application_no }}",
                 "Garage licence fee due: {{ application_no }}",
-                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্সের আবেদন {{ application_no }} এর জন্য {{ fee_amount }} টাকা ফি পরিশোধ করতে হবে। পোর্টালে ফি পরিশোধ করলে ফরম খুলবে।",
-                "Dear {{ recipient_name }},\n\nThe garage and charging licence application {{ application_no }} needs a fee of {{ fee_amount }}. Pay it in the portal and the form opens.",
+                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্সের আবেদন {{ application_no }} এর জন্য {{ due_on }} তারিখের মধ্যে {{ fee_amount }} টাকা ফি পরিশোধ করতে হবে। পোর্টালে ফি পরিশোধ করলে ফরম খুলবে।",
+                "Dear {{ recipient_name }},\n\nThe garage and charging licence application {{ application_no }} needs a fee of {{ fee_amount }} by {{ due_on }}. Pay it in the portal and the form opens.",
             ),
             "IN_APP": Text(
                 "গ্যারেজ লাইসেন্স ফি দিতে হবে: {{ application_no }}",
@@ -1933,8 +1933,8 @@ DEFAULTS: dict[str, tuple[list[tuple[str, list[str]]], dict[str, Text]]] = {
             "EMAIL": Text(
                 "গ্যারেজ লাইসেন্স ফি পরিশোধের আহ্বান: {{ application_no }}",
                 "Garage licence fee due: {{ application_no }}",
-                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্সের আবেদন {{ application_no }} ({{ licence_kind }}) অনুমোদিত হয়েছে। এর জন্য {{ fee_amount }} টাকা লাইসেন্স ফি পরিশোধ করতে হবে।",
-                "Dear {{ recipient_name }},\n\nYour garage and charging licence application {{ application_no }} ({{ licence_kind }}) has been approved. The licence fee of {{ fee_amount }} is due.",
+                "প্রিয় {{ recipient_name }},\n\nআপনার গ্যারেজ ও চার্জিং লাইসেন্সের আবেদন {{ application_no }} ({{ licence_kind }}) অনুমোদিত হয়েছে। এর জন্য {{ due_on }} তারিখের মধ্যে {{ fee_amount }} টাকা লাইসেন্স ফি পরিশোধ করতে হবে।",
+                "Dear {{ recipient_name }},\n\nYour garage and charging licence application {{ application_no }} ({{ licence_kind }}) has been approved. The licence fee of {{ fee_amount }} is due by {{ due_on }}.",
             ),
             "IN_APP": Text(
                 "গ্যারেজ লাইসেন্স ফি দিতে হবে: {{ application_no }}",

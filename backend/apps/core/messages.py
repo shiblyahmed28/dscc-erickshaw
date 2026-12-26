@@ -2478,6 +2478,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই পরীক্ষার ফলাফল ইতিমধ্যেই সংরক্ষণ করা হয়েছে।",
         "The result of this exam has already been recorded.",
     ),
+    "DL_EXAM_SHEET_WAITS": (
+        "স্বাক্ষরিত একটি স্কোরশিটের ফলাফল এখনো লেখা হয়নি। আগে সেই চেষ্টাটি লিখে রাখুন।",
+        "A signed score sheet has no recorded result yet. Record that attempt first.",
+    ),
     "DL_EXAM_ALREADY_PASSED": (
         "পরীক্ষায় উত্তীর্ণ হওয়ার পর আর পরীক্ষা দেওয়া যাবে না।",
         "The exam cannot be sat again: it has already been passed.",
@@ -2496,7 +2500,7 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "Applications of this type are no longer accepted.",
     ),
     "DRIVER_LICENCE_REQUIRED": (
-        "গাড়ির সাথে চালক নিযোগ করতে হলে ওই চালকের বৈধ ড্রাইভিং লাইসেন্স থাকতে হবে।",
+        "গাড়ির সাথে চালক নিয়োগ করতে হলে ওই চালকের বৈধ ড্রাইভিং লাইসেন্স থাকতে হবে।",
         "A driver may be assigned to a vehicle only with a valid driving licence.",
     ),
     # ---- X7.1: the garage and charging point licence (the application and its verification)

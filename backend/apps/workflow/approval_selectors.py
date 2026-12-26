@@ -123,6 +123,20 @@ def acting_task_for(user: Any, app: Application) -> ApprovalTask | None:
     return None
 
 
+def waiting_for(app: Application) -> list[dict[str, str]]:
+    """The open steps of ``app`` and the role each one waits for."""
+    tasks = app.approval_tasks.filter(status__in=OPEN_TASK_STATUSES).select_related("step__role")
+    return [
+        {
+            "step_bn": t.step.name_bn,
+            "step_en": t.step.name_en,
+            "role_bn": t.step.role.name_bn if t.step.role else "",
+            "role_en": t.step.role.name_en if t.step.role else "",
+        }
+        for t in tasks.order_by("created_at")
+    ]
+
+
 def verifying_task_for(user: Any, app: Application) -> ApprovalTask | None:
     """``acting_task_for`` for DSCC's own checks. The documents, the NID, the citizen link, the
     garage and the area are DSCC's to verify: a police user's task (fitness, countersign) gives no

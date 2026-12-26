@@ -164,6 +164,9 @@ QA stack, in Bangla, invented people. The state of each workflow is in the root 
 - **W04, complete:** a role made, its code used twice refused, narrowed; one officer with two roles and a different zone for each right; a role in use cannot be deleted.
 - **W15, complete:** times published, refused and closed; the fee paid, a time booked, cancelled, another booked; an inspection failed and repeated with new photos; countersigned by another officer.
 - **W16, complete:** a rejection with its notice, an appeal upheld (APL-2026-000002) and one that reopened the application.
-- **W27, in part:** 30 kinds of PDF looked at. Not seen on paper size: chassis sale invoice, invoice, driver card, plastic licence card.
+- **W18, complete:** application, learner fee and permit, an exam failed, the waiting time shown, the retake passed, the licence fee paid, DSCC-DL-2026-000010 issued, the learner permit closed (B-153, B-155). The waiting time was set to 0 days for the retake.
+- **W19, complete:** GLA-2026-000005: visit set, moved and done; an incomplete checklist refused, one that failed blocked the approval, the repeat passed; decided, ৳23,000 paid, garage and charging licence issued. Renewal LRA-2026-000003 of DSCC-GRL-2026-00005 from the citizen portal: paid, submitted, verified, decided; valid until 8 January 2028 instead of 2027 (B-151, B-152, B-156).
+- **W27, complete:** all 34 kinds of PDF looked at on the screen (on paper: `HUMAN_CHECKLIST.md`).
+- The three looks of the citizen portal (old, city file, road) on the home, dues and licence pages: readable, nothing cut off.
 - **W28, complete:** every citizen page and 65 officer pages in both languages.
-- Found: B-062 to B-150, G-019 to G-021.
+- Found: B-062 to B-156, G-019 to G-021.

@@ -349,7 +349,17 @@ export default function LicenceAppReviewPage() {
             </Can>
           </>
         ) : (
-          <p className="m-0 text-sm text-muted">{t('apps.review.noTask')}</p>
+          <>
+            <p className="m-0 text-sm text-muted">{t('apps.review.noTask')}</p>
+            {(app.waiting_for ?? []).map((w) => (
+              <p key={w.step_en} className="m-0">
+                {t('apps.review.waitingFor', {
+                  step: lang === 'bn' ? w.step_bn : w.step_en,
+                  role: lang === 'bn' ? w.role_bn : w.role_en,
+                })}
+              </p>
+            ))}
+          </>
         )}
       </section>
     </>

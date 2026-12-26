@@ -411,11 +411,24 @@ export function GarageSections({ sections }: { sections: Sections }) {
       const raw = values[f.name] ?? ''
       let shown = raw
       if (raw && f.kind === 'select') shown = t(`options.${raw}`, { defaultValue: raw })
-      if (raw && f.kind === 'check')
-        shown = raw === 'true' ? t('application.yes') : t('application.no')
-      if (raw && f.kind === 'number' && lang === 'bn') shown = toBnDigits(raw)
+      // a box that was never touched is not sent: it is a "no", not an open question
+      if (f.kind === 'check') shown = raw === 'true' ? t('application.yes') : t('application.no')
+      if (raw && (f.kind === 'number' || f.kind === 'decimal') && lang === 'bn')
+        shown = toBnDigits(raw)
       return [t(`application.field.${f.name}`), shown]
     })
+  /** The ward the server found for the pin, and why another one was taken (an old form). */
+  const ward = (values: Values): [string, string][] => [
+    [t('application.wardOfPin'), (lang === 'bn' ? values.ward_name_bn : values.ward_name_en) ?? ''],
+    ...(values.ward_override_reason
+      ? [
+          [t('application.field.ward_override_reason'), values.ward_override_reason] as [
+            string,
+            string,
+          ],
+        ]
+      : []),
+  ]
   const block = (name: SectionName, fields: FieldDef[]) => {
     const values = asText(sections[name])
     if (!sections[name]) return null
@@ -423,12 +436,14 @@ export function GarageSections({ sections }: { sections: Sections }) {
       <div key={name} className="grid gap-2">
         <h3 className="m-0 text-sm font-semibold">{t(`application.section.${name}`)}</h3>
         <dl className="m-0 grid gap-2 sm:grid-cols-2">
-          {rows(values, fields).map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted">{label}</dt>
-              <dd className="m-0 break-words">{value || '—'}</dd>
-            </div>
-          ))}
+          {[...rows(values, fields), ...(name === 'premises' ? ward(values) : [])].map(
+            ([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className="m-0 break-words">{value || '—'}</dd>
+              </div>
+            ),
+          )}
         </dl>
       </div>
     )
@@ -442,7 +457,10 @@ export function GarageSections({ sections }: { sections: Sections }) {
         {wants.wants_charging ? t('application.yes') : t('application.no')}
       </p>
       {block('request', REQUEST_FIELDS)}
-      {block('premises', PREMISES_FIELDS)}
+      {block(
+        'premises',
+        PREMISES_FIELDS.filter((f) => f.name !== 'ward_override_reason'),
+      )}
       {block('garage', GARAGE_FIELDS)}
       {block('charging', CHARGING_FIELDS)}
       {block('safety', SAFETY_FIELDS)}

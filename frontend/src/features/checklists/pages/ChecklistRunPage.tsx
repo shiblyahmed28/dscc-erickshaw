@@ -102,7 +102,8 @@ function Fill({ run }: { run: ChecklistRunDetail }) {
           step="any"
           inputMode="decimal"
           className="min-h-11 max-w-48"
-          value={a.number ?? ''}
+          // the server keeps two decimals: a count of 12 came back as "12.00"
+          value={edits[key] || a.number === null ? (a.number ?? '') : String(Number(a.number))}
           disabled={!editable}
           onChange={(e) => set(key, { number: e.target.value || null })}
         />
@@ -145,7 +146,7 @@ function Fill({ run }: { run: ChecklistRunDetail }) {
               {done ? (
                 <span className="text-sm font-normal text-muted">
                   {' '}
-                  · {t('checklist.percent', { percent: digits(done.percent) })}
+                  · {t('checklist.percent', { percent: digits(String(Number(done.percent))) })}
                   {done.pass_mark
                     ? ` · ${t('checklist.passMark', { mark: digits(done.pass_mark) })}`
                     : ''}{' '}
@@ -218,7 +219,7 @@ function Fill({ run }: { run: ChecklistRunDetail }) {
           <p className="m-0">
             {t('checklist.total')}: {digits(String(Number(run.total_points ?? 0)))} /{' '}
             {digits(String(Number(run.max_points ?? 0)))} ·{' '}
-            {t('checklist.percent', { percent: digits(run.percent ?? '0') })}
+            {t('checklist.percent', { percent: digits(String(Number(run.percent ?? 0))) })}
           </p>
           <Button
             variant="outline"

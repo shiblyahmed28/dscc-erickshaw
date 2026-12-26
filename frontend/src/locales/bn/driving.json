@@ -108,6 +108,7 @@
     "confirmCancel": "পরীক্ষা বাতিল করুন",
     "recordResult": "ফলাফল",
     "scoreSheet": "স্কোরশিট",
+    "sheetWaiting": "স্কোরশিট স্বাক্ষরিত। আগে চেষ্টাটি লিখে রাখুন।",
     "recordAttempt": "চেষ্টা লিখে রাখুন",
     "recordAbsence": "অনুপস্থিতি লিখে রাখুন",
     "outcome": {

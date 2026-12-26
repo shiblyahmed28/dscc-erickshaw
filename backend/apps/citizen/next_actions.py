@@ -301,6 +301,32 @@ def _exam_time(app: Any) -> dict[str, Any]:
     }
 
 
+def _renewal_words(app: Any, state: str) -> tuple[str, dict[str, str], str, str] | None:
+    """A licence renewal has no form, and most need no document: "fill in the form, add the
+    documents" with a button that opened nothing left the holder searching (B-156)."""
+    if app.type != ApplicationType.LICENCE_RENEWAL or state not in (S.APP_FEE_DUE, S.FORM_OPEN):
+        return None
+    if state == S.APP_FEE_DUE:
+        text = {
+            "bn": "নবায়নের ফি পরিশোধ করুন, তারপর আবেদন জমা দিন।",
+            "en": "Pay the renewal fee, then submit the application.",
+        }
+        return "PAY_FEE", text, "", ""
+    from apps.workflow.required_documents import documents_of
+
+    if any(d.required for d in documents_of(app)):
+        text = {
+            "bn": "নথি যুক্ত করুন এবং আবেদন জমা দিন।",
+            "en": "Add the documents and submit the application.",
+        }
+        return "UPLOAD_DOCUMENT", text, "", ""
+    text = {
+        "bn": "ফি পরিশোধ হয়েছে। এখন আবেদন জমা দিন; কোনো নথি লাগবে না।",
+        "en": "The fee is paid. Submit the application now; no document is needed.",
+    }
+    return "FILL_FORM", text, "আবেদন জমা দিন", "Submit the application"
+
+
 def next_action(app: Any, user: Any = None) -> dict[str, Any]:
     """The next step of ``app``: ``code``, texts in both languages, the ``button`` (or ``None``),
     ``due_at`` and ``amount`` when a fee waits, the ``appointment`` when one is booked, and
@@ -319,6 +345,12 @@ def next_action(app: Any, user: Any = None) -> dict[str, Any]:
         code, party = driving_code, DSCC
     title_bn, title_en, button_bn, button_en = CATALOGUE[code]
     text = driving_text or transitions.next_action(state)
+    renewal = _renewal_words(app, state)
+    if renewal is not None:
+        code, text, own_bn, own_en = renewal
+        title_bn, title_en, button_bn, button_en = CATALOGUE[code]
+        if own_bn:  # the code stays: the app and the portal know it
+            title_bn, title_en, button_bn, button_en = own_bn, own_en, own_bn, own_en
     if code == "BOOK_APPOINTMENT" and _booking(app) is not None:
         # the citizen has asked for a time: the police confirm it before the state moves on
         code, party = "WAIT_POLICE", POLICE

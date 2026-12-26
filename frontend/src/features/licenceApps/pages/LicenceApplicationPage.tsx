@@ -104,7 +104,12 @@ export default function LicenceApplicationPage() {
         ) : null}
         {app.licence ? (
           <p className="m-0">
-            {t('apps.app.licence')}: <span className="font-mono">{app.licence.licence_no}</span>{' '}
+            {t('apps.app.licence')}:{' '}
+            <span className="font-mono">
+              {(app.licences?.length ? app.licences : [app.licence])
+                .map((l) => l.licence_no)
+                .join(', ')}
+            </span>{' '}
             <Link to="/vehicles" className="underline">
               {t('apps.app.openLicences')}
             </Link>
@@ -126,7 +131,7 @@ export default function LicenceApplicationPage() {
             {/* a driving application pays two fees in this state, and the learner one comes before
                 any approval (X11, I-43) */}
             {app.state !== 'LICENCE_FEE_DUE'
-              ? t('apps.app.feeHelp')
+              ? t(app.type === 'LICENCE_RENEWAL' ? 'apps.app.renewalFeeHelp' : 'apps.app.feeHelp')
               : driving
                 ? t('apps.app.drivingFeeHelp')
                 : t('apps.app.licenceFeeHelp')}
@@ -177,7 +182,9 @@ export default function LicenceApplicationPage() {
       {app.form_open && !inPortal ? (
         <section className="grid gap-3 rounded-xl border border-line bg-surface p-4">
           <h2 className="m-0 text-base font-semibold">{t('apps.app.documents')}</h2>
-          {manufacturer ? null : <p className="m-0 text-sm text-muted">{t('apps.app.formHelp')}</p>}
+          {manufacturer || app.required_documents.every((d) => !d.required) ? null : (
+            <p className="m-0 text-sm text-muted">{t('apps.app.formHelp')}</p>
+          )}
           <AppDocuments
             app={app}
             endpoint="/citizen/files/"

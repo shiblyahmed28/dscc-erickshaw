@@ -8,6 +8,7 @@ import { checkFile } from '@/shared/files/validation'
 import { renderWithProviders } from '@/test/utils'
 import ChecklistRunPage from '@/features/checklists/pages/ChecklistRunPage'
 import { AppointmentPanel } from './components/AppointmentPanel'
+import { OfficerPicker } from './components/OfficerPicker'
 import AppointmentsPage from './pages/AppointmentsPage'
 import PlacesPage from './pages/PlacesPage'
 
@@ -367,5 +368,22 @@ describe('checklists (X3.3)', () => {
     const file = (name: string, type: string) => ({ name, type, size: 10 })
     expect(checkFile(file('a.jpg', 'image/jpeg'), 'CHECKLIST_PHOTO')).toBeNull()
     expect(checkFile(file('a.pdf', 'application/pdf'), 'CHECKLIST_PHOTO')).toBe('type')
+  })
+})
+
+describe('OfficerPicker', () => {
+  it('a long list is searched by name or role, and the chosen ones stay in sight', async () => {
+    const options = Array.from({ length: 12 }, (_, i) => ({
+      id: `o${i}`,
+      name: `কর্মকর্তা ${i}`,
+      role_bn: i === 7 ? 'গ্যারেজ পরিদর্শক' : 'নিরীক্ষক',
+      role_en: '',
+    }))
+    const user = userEvent.setup()
+    renderWithProviders(<OfficerPicker options={options} value={['o1']} onChange={() => {}} />)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(12)
+    await user.type(screen.getByRole('searchbox', { name: loc.findOfficer }), 'গ্যারেজ')
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.getByLabelText(/কর্মকর্তা 1/)).toBeChecked()
   })
 })

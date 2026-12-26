@@ -12586,7 +12586,7 @@ export interface components {
             readonly rejected_by_name: {
                 [key: string]: string;
             } | null;
-            decision?: components["schemas"]["AppealDecisionEnum"] | components["schemas"]["BlankEnum"];
+            decision?: components["schemas"]["Decision0e7Enum"] | components["schemas"]["BlankEnum"];
             decision_note?: string;
             readonly decided_by_name: {
                 [key: string]: string;
@@ -12598,12 +12598,6 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
-        /**
-         * @description * `UPHELD` - Rejection upheld
-         *     * `OVERTURNED` - Rejection overturned
-         * @enum {string}
-         */
-        AppealDecisionEnum: "UPHELD" | "OVERTURNED";
         Application: {
             /** Format: uuid */
             id: string;
@@ -12613,6 +12607,16 @@ export interface components {
             state: string;
             /** Format: date */
             sla_due_on: string | null;
+        };
+        ApplicationAppeal: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly appeal_no: string;
+            /** Format: date */
+            readonly filed_on: string;
+            readonly decision: components["schemas"]["Decision0e7Enum"];
+            /** Format: date-time */
+            readonly decided_at: string | null;
         };
         ApplicationDetail: {
             /** Format: uuid */
@@ -12701,6 +12705,7 @@ export interface components {
              * @description Last day to appeal a rejection (None when the application was not rejected).
              */
             readonly appeal_deadline: string | null;
+            readonly appeal: components["schemas"]["ApplicationAppeal"] | null;
             /** Format: uuid */
             readonly applicant_person_id: string;
             readonly assisted_by_name: string;
@@ -14103,6 +14108,7 @@ export interface components {
              * @description Last day to appeal a rejection (None when the application was not rejected).
              */
             readonly appeal_deadline: string | null;
+            readonly appeal: components["schemas"]["ApplicationAppeal"] | null;
             readonly can_edit: boolean;
             readonly steps: {
                 [key: string]: unknown;
@@ -14305,8 +14311,8 @@ export interface components {
             id: string;
             chassis_no: string;
             motor_no: string;
-            /** @default  */
-            model_name: string;
+            /** @description The listed model, or what was typed for an unlisted chassis (B-136). */
+            readonly model_name: string;
             passenger_capacity: number;
             status: string;
             op_zone_code?: string;
@@ -14589,6 +14595,12 @@ export interface components {
             /** @default  */
             note: string;
         };
+        /**
+         * @description * `UPHELD` - Rejection upheld
+         *     * `OVERTURNED` - Rejection overturned
+         * @enum {string}
+         */
+        Decision0e7Enum: "UPHELD" | "OVERTURNED";
         /**
          * @description * `APPROVE` - Approve
          *     * `REJECT` - Reject
@@ -15141,6 +15153,7 @@ export interface components {
             retake_wait_days: number;
             retake_available_on: string;
             can_attempt: boolean;
+            sheet_waiting: boolean;
             pass_percent: number;
             missed_counts_as_attempt: boolean;
             appointment: {
@@ -15856,6 +15869,9 @@ export interface components {
             licence: {
                 [key: string]: unknown;
             } | null;
+            licences: {
+                [key: string]: unknown;
+            }[];
             company_login: string;
             model_change: string;
             company: {
@@ -19140,6 +19156,8 @@ export interface components {
             /** Format: uuid */
             payment_id?: string | null;
             /** @default  */
+            payment_no: string;
+            /** @default  */
             note: string;
         };
         /**
@@ -19929,6 +19947,9 @@ export interface components {
             licence: {
                 [key: string]: unknown;
             } | null;
+            licences: {
+                [key: string]: unknown;
+            }[];
             company_login: string;
             model_change: string;
             company: {
@@ -19940,6 +19961,9 @@ export interface components {
             task: {
                 [key: string]: unknown;
             } | null;
+            waiting_for?: {
+                [key: string]: unknown;
+            }[];
         };
         /** @description The user plus their profile (built from the ``User`` row). */
         StaffProfile: {
@@ -27653,6 +27677,10 @@ export interface operations {
                 batch?: string;
                 /** @description Which field to use when ordering the results. */
                 ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
                 /** @description A search term. */
                 search?: string;
                 stage?: "approve" | "verify";
@@ -27668,7 +27696,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Chassis"][];
+                    "application/json": components["schemas"]["PaginatedChassisList"];
                 };
             };
         };

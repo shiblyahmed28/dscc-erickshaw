@@ -16,11 +16,12 @@ Entry template:
 ## [Walk of the workflows, low findings, mobile endpoints] 2026-12-26
 Changed rule: a payment the payer cancels no longer sends "payment failed" (B-116; `test_fail_and_cancel_leave_the_invoice_unpaid` follows it: only a failure is announced).
 
-Decisions: ADR-X123. Bugs: B-062 to B-150 (`docs/test/BUGS.md`). On a server: `make migrate` (notify 0011 and 0012, finance 0021), then `seed_templates` and `seed_roles --add-missing` (the driving licence issuing officer reads checklists).
+Decisions: ADR-X123. Bugs: B-062 to B-156 (`docs/test/BUGS.md`). On a server: `make migrate` (notify 0011 to 0014, finance 0021), then `seed_templates` and `seed_roles --add-missing` (the driving licence issuing officer reads checklists).
 - **Added:** renewal of a licence from the citizen portal; handover of duplicate plates and Blue Books; the citizen's home names a fitness or a licence that is about to end; after a passed inspection the page names the next step and opens it; a maker filter in report 18; battery fields and a maker list for a typed vehicle; an announcement when a later-dated chassis switch starts.
 - **Added (mobile API):** `/citizen/home/`, `/citizen/my-applications/`, `/citizen/my-payments/`, `/citizen/my-licence-forms/`, `/citizen/mine/` (see `mobileapp/API.md`).
 - **Changed tests:** the forgotten-password tests tick "e-mail" first (the server refuses an e-mail address with SMS chosen); two staff-link tests expect `/officer/…` paths (the links changed in `dbcaf27a`); tests of pages with record links give their reader the right to open them (B-144).
 - **Fixed:** the low findings of the review of X16 and X17; what the walk found: refused actions that were offered, a paid slip that still said "pay now", questions nobody could answer, one-click verification of a bank slip, codes and Latin digits on Bangla screens, covered map labels, seeded texts that named payment companies that are off.
+- **Tests changed:** two exam sheets posted at once: the second may now be told that the first waits (B-153).
 - **Tests changed:** a match on the motor number alone is `MOTOR_EXISTS_IN_MASTER`; the chassis policy answer has `makers`; 97 notification events; the upload box shows no SHA-256; Bangla digits in the settings lists; new wording of the NID limit buttons.
 - **Database:** `homepage.0002` (seeded texts), `enforcement.0012` (the wording of offence R19-BATTERY); both can be reversed. Run `seed_templates` after an upgrade: some message texts changed.
 - **Checks:** backend 5396 passed, 31 skipped, 94 %; after that suite only the homepage texts and the names in the notification matrix changed (225 targeted tests pass); frontend 1243, build, lint, hygiene; mobile 259. **Not run on this code:** the browser suite.

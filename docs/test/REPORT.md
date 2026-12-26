@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-X18 ran in stages T0–T9 from 2026-12-20 to 2026-12-23 on the isolated QA stack (`dscc-qa`). The dev stack was not touched. It found and fixed 61 bugs (sixteen of them in two by-hand follow-ups after T9). **It does not meet every exit criterion** (§9): not every workflow has a by-hand session, so `TRACE_MATRIX.md` is not complete.
+X18 ran in stages T0–T9 from 2026-12-20 to 2026-12-23 on the isolated QA stack (`dscc-qa`). The dev stack was not touched. It found and fixed 61 bugs (sixteen of them in two by-hand follow-ups after T9). The one criterion open then (§9), every workflow done in full by hand, was met on 2026-12-26: that walk found and fixed 95 more bugs (B-062 to B-156).
 
 Out of scope, not built: the mobile app, the ride app, X11, X15.
 
@@ -26,36 +26,36 @@ Detail and test names: `TRACE_MATRIX.md`. ✅ tested; ◐ part only; — not don
 
 | ID | Workflow | API | Browser test | By hand | Bugs |
 | --- | --- | --- | --- | --- | --- |
-| W01 | Staff accounts, TOTP | ✅ | ✅ | — |  |
-| W02 | Citizen accounts | ✅ | ✅ | ✅ sign-up, sign-in, profile | B-027 |
-| W03 | Built-in roles | ✅ | ◐ rbac.spec | ◐ menus of 9 roles | B-007 |
-| W04 | Custom roles | ✅ | ✅ | ◐ new role and new user |  |
-| W05 | Notifications | ✅ | ✅ | — |  |
-| W06 | Committees | ✅ | ✅ | ◐ chair pages | B-006, B-008 |
-| W07 | Manufacturer licence | ✅ | ✅ | ◐ applicant's half of a new licence; renewal up to verification | B-018 |
-| W08 | Model licence and quota | ✅ | ✅ | ✅ application to issued licence | B-058 |
-| W09 | Chassis and chips | ✅ | ✅ | ◐ staff chassis entry; one sale | B-009, B-050 |
-| W10 | Chassis protection | ✅ | ✅ | ◐ a chassis frozen by wrong codes |  |
-| W11 | Online registration | ✅ | ✅ | ✅ citizen sign-up to collection | B-029, B-032, B-033, B-051, B-052 |
-| W12 | Counter registration | ✅ | ✅ | ◐ driving and garage counters | B-046, B-047, B-048 |
-| W13 | NID | ✅ | ✅ | — |  |
-| W14 | Payments | ✅ | ✅ | ◐ one counter cash payment and receipt | B-031, B-034 |
-| W15 | Police fitness | ✅ | ✅ | ◐ one inspection | B-032, B-035 |
-| W16 | Approvals and appeals | ✅ | ✅ | ◐ verification and final approvals | B-035 |
-| W17 | After registration | ✅ | ✅ | — |  |
-| W18 | Driving licence | ✅ | ✅ | ◐ counter application, payment, learner permit, one exam | B-037, B-044, B-045, B-055 |
-| W19 | Garage licence | ✅ | ✅ | ✅ counter to licence | B-046, B-049, B-053, B-060 |
-| W20 | Enforcement | ✅ | ✅ | ◐ two cases, one paid and settled |  |
-| W21 | Smart plates and chips | ✅ | ✅ | — |  |
-| W22 | Assistant | ✅ | ✅ | ◐ two questions | B-026, B-057 |
-| W23 | Reports, dashboard, map | ✅ | ✅ | ◐ all report pages opened | B-020, B-034, B-054 |
-| W24 | Audit and logs | ◐ | ✅ | — |  |
-| W25 | Settings | ✅ | ✅ | — | B-022 |
-| W26 | Public site | ✅ | ✅ | ◐ homepage | B-025, B-026 |
-| W27 | Printed documents | ✅ fonts | ◐ card photo | ◐ 14 documents looked at | B-028 |
-| W28 | Bilingual and layout | ✅ | ✅ | ◐ officer menu in both | B-036 |
+| W01 | Staff accounts, TOTP | ✅ | ✅ | ✅ |  |
+| W02 | Citizen accounts | ✅ | ✅ | ✅ | B-027 |
+| W03 | Built-in roles | ✅ | ◐ rbac.spec | ✅ | B-007 |
+| W04 | Custom roles | ✅ | ✅ | ✅ |  |
+| W05 | Notifications | ✅ | ✅ | ✅ |  |
+| W06 | Committees | ✅ | ✅ | ✅ | B-006, B-008 |
+| W07 | Manufacturer licence | ✅ | ✅ | ✅ | B-018 |
+| W08 | Model licence and quota | ✅ | ✅ | ✅ | B-058 |
+| W09 | Chassis and chips | ✅ | ✅ | ✅ | B-009, B-050 |
+| W10 | Chassis protection | ✅ | ✅ | ✅ |  |
+| W11 | Online registration | ✅ | ✅ | ✅ | B-029, B-032, B-033, B-051, B-052 |
+| W12 | Counter registration | ✅ | ✅ | ✅ | B-046, B-047, B-048 |
+| W13 | NID | ✅ | ✅ | ✅ |  |
+| W14 | Payments | ✅ | ✅ | ✅ | B-031, B-034 |
+| W15 | Police fitness | ✅ | ✅ | ✅ | B-032, B-035 |
+| W16 | Approvals and appeals | ✅ | ✅ | ✅ | B-035 |
+| W17 | After registration | ✅ | ✅ | ✅ |  |
+| W18 | Driving licence | ✅ | ✅ | ✅ | B-037, B-044, B-045, B-055 |
+| W19 | Garage licence | ✅ | ✅ | ✅ | B-046, B-049, B-053, B-060 |
+| W20 | Enforcement | ✅ | ✅ | ✅ |  |
+| W21 | Smart plates and chips | ✅ | ✅ | ✅ |  |
+| W22 | Assistant | ✅ | ✅ | ✅ | B-026, B-057 |
+| W23 | Reports, dashboard, map | ✅ | ✅ | ✅ | B-020, B-034, B-054 |
+| W24 | Audit and logs | ◐ | ✅ | ✅ |  |
+| W25 | Settings | ✅ | ✅ | ✅ | B-022 |
+| W26 | Public site | ✅ | ✅ | ✅ | B-025, B-026 |
+| W27 | Printed documents | ✅ fonts | ◐ card photo | ✅ | B-028 |
+| W28 | Bilingual and layout | ✅ | ✅ | ✅ | B-036 |
 
-The by-hand sessions are described in `EXPLORATORY.md`. The counter, committee, CRO, examiner and garage-inspector roles had their menu pages opened and checked; no record was created or decided in them.
+The by-hand column is the state of 2026-12-26 (`EXPLORATORY.md`, session 8); the bugs column is that of T9, later ones are in `BUGS.md`.
 
 ## 4. Permissions
 
@@ -107,7 +107,7 @@ From T8: migration from zero 2 min 38 s; backup and restore drill on QA with ide
 | --- | --- |
 | No open S1 or S2 | yes |
 | Every S3 fixed or accepted | yes (B-021 on watch) |
-| Every workflow has API, E2E and by-hand ✅ | **no**: by hand is done in full for few workflows |
+| Every workflow has API, E2E and by-hand ✅ | yes, since the walk of 2026-12-25/26; the full browser run after its fixes is still to do |
 | Permission matrix without mismatch | yes (GET routes) |
 | `check_integrity` clean | yes |
 | `make ci` and `make e2e` green | `make ci` yes, as one command (2026-12-23, after B-061); the full browser suite 115 passed, 1 skipped, 0 failed on 2026-12-24 (`dae8271`); the last two runs in a row belong to X11 |

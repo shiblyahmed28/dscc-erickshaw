@@ -62,6 +62,8 @@ export interface LicenceApp {
     valid_until?: string | null
     subject?: Bilingual
   } | null
+  /** Every licence this application issued: garage and charging are two (B-152). */
+  licences?: { id: string; licence_no: string; kind: string }[]
   /** The e-mail the company's portal login was sent to (a manufacturer, once issued). */
   company_login?: string
   /** X5.3: what a company's model approval asks for (empty otherwise). */
@@ -101,6 +103,8 @@ export interface StaffLicenceApp extends LicenceApp {
      * site visit and the checklists). */
     gate_failures?: { gate: string; message_bn: string; message_en: string }[]
   } | null
+  /** The open steps and the role each waits for, for an officer who has no task here. */
+  waiting_for?: { step_bn: string; step_en: string; role_bn: string; role_en: string }[]
 }
 
 const CIT = '/citizen/licence-applications/'

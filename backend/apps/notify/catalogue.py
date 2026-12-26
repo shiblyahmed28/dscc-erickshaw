@@ -879,6 +879,40 @@ def _money(amount: Any) -> dict[str, str]:
     return {"bn": money_bn(Decimal(amount)), "en": money_en(Decimal(amount))}
 
 
+def _plain_money(amount: Any) -> dict[str, str]:
+    """An amount without the taka sign in Bangla, for the texts that say "টাকা" themselves."""
+    if amount in (None, ""):
+        return {"bn": "", "en": ""}
+    money = _money(amount)
+    return {"bn": money["bn"].removeprefix("৳ "), "en": money["en"]}
+
+
+def _iso_date(value: Any) -> Any:
+    """A date that travelled in an event payload as text, so that it is written like the others."""
+    from datetime import date as date_cls
+
+    return date_cls.fromisoformat(str(value)) if value else ""
+
+
+def _has_its_own_fee_message(invoice: Any) -> bool:
+    """A driving or garage licence fee is announced by the module (``driving.fee_due`` …): with
+    this message too the applicant got two texts for one fee (B-155)."""
+    from apps.driving import notifications as driving
+    from apps.garage import notifications as garage
+
+    codes: tuple[str, ...] = {
+        "DRIVING_LICENCE": (driving.FEE_CODE, driving.LICENCE_FEE_CODE),
+        "GARAGE_LICENCE": (garage.FEE_CODE, *garage.LICENCE_FEE_CODES),
+    }.get(invoice.application.type if invoice.application else "", ())
+    return bool(codes) and invoice.lines.filter(code__in=codes).exists()
+
+
+def _fee_due_on(app: Any) -> Any:
+    """Until when the application's newest invoice is to be paid."""
+    invoice = app.invoices.order_by("created_at").last()
+    return invoice.due_date if invoice is not None else ""
+
+
 @event("invoice.created", INVOICE_VARS)
 def _invoice_created(payload: dict[str, Any]) -> EventContext | None:
     """Only invoices the payer still has to pay and that no other message already announces: an
@@ -898,6 +932,8 @@ def _invoice_created(payload: dict[str, Any]) -> EventContext | None:
         or invoice.status != InvoiceStatus.UNPAID
         or invoice.kind not in (InvoiceKind.APPLICATION, InvoiceKind.REQUEST, InvoiceKind.MANUAL)
     ):
+        return None
+    if _has_its_own_fee_message(invoice):
         return None
     zone = invoice.registration.op_zone if invoice.registration else None
     return EventContext(
@@ -1211,8 +1247,8 @@ def _appointment_context(payload: dict[str, Any]) -> EventContext | None:
         return None
     app = appt.application
     bn, en = _PURPOSES.get(appt.purpose, (appt.purpose, appt.purpose))
-    place_bn = appt.place.name_bn if appt.place else appt.location
-    place_en = appt.place.name_en if appt.place else appt.location
+    place_bn = appt.place.name_bn if appt.place else appt.location or "আবেদনে দেওয়া ঠিকানা"
+    place_en = appt.place.name_en if appt.place else appt.location or "the address you gave"
     return EventContext(
         values={
             "application_no": app.application_no,
@@ -1618,6 +1654,7 @@ DRIVING_VARS = {
     "application_no": ("Application number", "আবেদন নম্বর"),
     "permit_kind": ("Kind of permit", "অনুমতিপত্রের ধরন"),
     "fee_amount": ("Amount to pay", "পরিশোধযোগ্য টাকা"),
+    "due_on": ("Pay by", "পরিশোধের শেষ তারিখ"),
     "fee_code": ("Fee code", "ফির কোড"),
     "reason": ("Why the application was returned", "ফেরত দেওয়ার কারণ"),
     "licence_no": ("Permit number", "অনুমতিপত্র নম্বর"),
@@ -1651,7 +1688,8 @@ def _driving_context(payload: dict[str, Any]) -> EventContext | None:
     ctx.values.update(
         {
             "permit_kind": labels.pair(labels.TYPE, app.type),
-            "fee_amount": str(amount or ""),
+            "fee_amount": _plain_money(amount),
+            "due_on": _fee_due_on(app),
             "fee_code": str(payload.get("fee_code", "") or "DL_LEARNER"),
             "reason": str(payload.get("reason", "") or ""),
             "licence_no": licence.licence_no if licence is not None else "",
@@ -1680,7 +1718,8 @@ def _driving_licence_context(payload: dict[str, Any]) -> EventContext | None:
     ctx.values.update(
         {
             "permit_kind": labels.pair(labels.TYPE, app.type),
-            "fee_amount": str(amount or ""),
+            "fee_amount": _plain_money(amount),
+            "due_on": _fee_due_on(app),
             "fee_code": str(payload.get("fee_code", "") or "DL_LIC"),
             "reason": str(payload.get("reason", "") or ""),
             "licence_no": licence.licence_no if licence is not None else "",
@@ -1739,6 +1778,7 @@ GARAGE_VARS = {
     "application_no": ("Application number", "আবেদন নম্বর"),
     "licence_kind": ("Kind of licence applied for", "আবেদনের লাইসেন্সের ধরন"),
     "fee_amount": ("Amount to pay", "পরিশোধযোগ্য টাকা"),
+    "due_on": ("Pay by", "পরিশোধের শেষ তারিখ"),
     "fee_code": ("Fee code", "ফির কোড"),
     "reason": ("Why the application was returned", "ফেরত দেওয়ার কারণ"),
     # X7.2: the licence itself (its number and the day it is valid until)
@@ -1774,11 +1814,12 @@ def _garage_context(payload: dict[str, Any]) -> EventContext | None:
                 "bn": ", ".join(bn for bn, _en in kinds),
                 "en": "+".join(en for _bn, en in kinds),
             },
-            "fee_amount": str(amount or ""),
+            "fee_amount": _plain_money(amount),
+            "due_on": _fee_due_on(app),
             "fee_code": str(payload.get("fee_code", "") or "GAR_APP"),
             "reason": str(payload.get("reason", "") or ""),
             "licence_no": str(payload.get("licence_no", "") or ""),
-            "valid_until": str(payload.get("valid_until", "") or ""),
+            "valid_until": _iso_date(payload.get("valid_until")),
         }
     )
     ctx.citizen_path = f"/citizen/licence-applications/{app.pk}"

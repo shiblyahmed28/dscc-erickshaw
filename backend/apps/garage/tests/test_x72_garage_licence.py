@@ -257,6 +257,17 @@ def test_the_decision_is_the_cros(officer, applicant):
     assert set(step.gates) == {"VISIT_DONE", "CHECKLISTS_PASSED"}
 
 
+def test_an_officer_without_a_task_sees_who_it_waits_for(officer, applicant):
+    """B-151: the page said only "there is no task for you"."""
+    from apps.workflow.approval_selectors import waiting_for
+
+    app = submitted(officer, applicant)
+    (row,) = waiting_for(app)
+    step = app.workflow_steps.get(code="VERIFICATION")
+    assert row["step_en"] == step.name_en
+    assert row["role_bn"] == step.role.name_bn
+
+
 def test_the_licence_fee_is_invoiced_after_the_decision(officer, applicant):
     """The CRO approved → the licence fee is due."""
     app = submitted(officer, applicant)
@@ -271,6 +282,15 @@ def test_the_licence_fee_is_invoiced_after_the_decision(officer, applicant):
     invoice = app.invoices.filter(status="UNPAID").first()
     assert invoice is not None
     assert invoice.lines.filter(code="GAR_LIC").exists()
+    # B-155: one fee, one message: the garage module's own, which says how much and until when
+    from apps.notify.catalogue import _garage_context, _invoice_created
+
+    assert _invoice_created({"invoice_id": str(invoice.pk)}) is None
+    context = _garage_context({"application_id": str(app.pk), "amount": str(invoice.total)})
+    assert context is not None
+    assert context.values["due_on"] == invoice.due_date
+    assert context.values["fee_amount"]["en"].startswith("৳ ")
+    assert "৳" not in context.values["fee_amount"]["bn"]
 
 
 # ------------------------------------------------------------------ the checklist kinds
@@ -678,6 +698,24 @@ def test_a_renewal_extends_the_licence_by_a_year(officer, applicant):
     licence.refresh_from_db()
     assert licence.valid_until == add_months(last_day + timedelta(days=1), 12) - timedelta(days=1)
     assert licence.events.filter(type="RENEWED").exists()
+
+
+def test_the_holder_of_a_renewal_is_not_sent_to_a_form(officer, applicant):
+    """B-156: a renewal has no form and needs no document, but the page asked for both."""
+    from apps.citizen.next_actions import next_action
+
+    app = issued(officer, applicant)
+    licence = Licence.objects.get(source_application=app, kind="GARAGE")
+    renewal = licence_apps.create(
+        actor=officer, type=T.LICENCE_RENEWAL, applicant=applicant.person, renews=licence.pk
+    )
+    assert "ফরম" not in next_action(renewal)["text_bn"]
+    invoices.mock_pay(actor=officer, invoice_id=renewal.invoices.get(status="UNPAID").pk)
+    renewal.refresh_from_db()
+    step = next_action(renewal)
+    assert step["code"] == "FILL_FORM"
+    assert step["button"]["label_en"] == "Submit the application"
+    assert "ফরম" not in step["text_bn"]
 
 
 def test_the_renewal_pays_the_renewal_fee_of_the_garage_licence(officer, applicant):

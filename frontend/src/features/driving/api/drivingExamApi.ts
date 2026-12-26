@@ -19,6 +19,8 @@ export interface DrivingExamSummary {
   retake_wait_days: number
   retake_available_on: string
   can_attempt: boolean
+  /** A signed score sheet waits to be recorded: nothing else may happen first (B-153). */
+  sheet_waiting?: boolean
   pass_percent: number
   missed_counts_as_attempt: boolean
   appointment: {

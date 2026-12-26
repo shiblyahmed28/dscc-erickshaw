@@ -5,7 +5,16 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
 **Current work (2026-12-26, the human: "do everything"):** everything open in this file, in this order: A commit what is built → B the open code work (section 3) → C the walk of all 28 workflows by hand in Chrome (section 1a; closes X18 and the two open steps of X11) → D the mobile app, side by side with B and C.
 
-**Left out by the human (2026-12-24):** X15 (local AI assistant), RD1 and RD2 (ride server pages and ride app).
+**Task list of the human (2026-12-26, newest):**
+1. [ ] Finish the mobile app (`mobileapp/`): M7.1, then the audits M3 to M7.
+2. [ ] Read this whole file, check what is due and fix it.
+3. [ ] Build DSCC Ride as its own track: first the server part RD1.1–RD1.5, then the app `rideapp/` RD2.1–RD2.6 ([`rideapp/README.md`](rideapp/README.md) "Build order").
+4. [ ] **After every phase**, without being asked: close it (`/phase-done <phase>`) and audit it (`/audit-phase <phase>`; for the apps `/m-audit M<n>` and `/r-audit RD2`).
+5. [ ] Update every `.md` file whose facts changed.
+6. [x] `MANUALS.md` §19.2: the logins of the test system, `make qa-login`, the app files.
+- **Parked by the human (2026-12-26): everything on the live server** (upgrade, clock, `LIVE_TEST.md`, M6.1-3).
+
+**Left out by the human (2026-12-24):** X15 (local AI assistant). RD1 and RD2 were left out too and are back since 2026-12-26.
 
 ## 1. Next
 
@@ -44,18 +53,19 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [x] W12 counter registration (2026-12-26, APP-2026-000025: form sale, Form-1, papers, slip, the owner's password link) · [x] W13 NID cases and limits (2026-12-26) · [x] W14 payments, refund, reconciliation, Mushak (2026-12-26)
 - [x] W15 police fitness · [x] W16 approvals and appeals
 - [x] W17 after registration: transfer, duplicates, driver change, fitness renewal, cancellation (2026-12-26)
-- [~] W18 driving licence · [~] W19 garage and charging licence · [x] W20 enforcement · [x] W21 smart plates and chips (simulator)
+- [x] W18 driving licence · [x] W19 garage and charging licence · [x] W20 enforcement · [x] W21 smart plates and chips (simulator)
 - [x] W22 assistant · [x] W23 dashboards, map, reports · [x] W24 audit, login and SMS logs · [x] W25 master settings and appearance
-- [x] W26 public pages · [~] W27 printed documents (4 of 34 kinds left) · [x] W28 Bangla and English on every page
+- [x] W26 public pages · [x] W27 printed documents (all 34 kinds on the screen) · [x] W28 Bangla and English on every page
 
-**Found in this walk:** B-062 to B-150 in `docs/test/BUGS.md`, all fixed. Still open:
-- [ ] Latin digits or Latin names on some Bangla screens: tags, enforcement, finance, the policy list; the owner's mobile number shows as +880….
+**Found in this walk:** B-062 to B-156 in `docs/test/BUGS.md`, all fixed. Still open:
+- [ ] Latin digits or Latin names on some Bangla screens: tags, enforcement, finance, the policy list; the mobile number of an owner who signed up online shows as +880… (stored so; searches accept both forms).
 - [ ] For DSCC: a duplicate plate before the first was handed over (G-019); a fitness renewed early loses the days left (G-020).
 
 ## 2. Needs the human
 
 - [x] **Rule:** linking a garage of another zone on the vehicle page stays as it is (the human, 2026-12-24).
-- [ ] Deploy `master` to the VM (`DEPLOY.md`); then on the server: `make migrate`, `seed_roles --add-missing`, `seed_templates`, `seed_settings`, `manage.py remake_pdfs`; run the X12–X17 manual tests there.
+- [ ] (parked by the human, 2026-12-26) Deploy `master` to the VM (`DEPLOY.md`); then on the server: `make migrate`, `seed_roles --add-missing`, `seed_templates`, `seed_settings`, `manage.py remake_pdfs`; run the X12–X17 manual tests there. The mobile app needs this too: six of its addresses answer 404 on the live server (2026-12-26, `mobileapp/tool/live_check.sh`).
+- [ ] (parked) The live server's clock is about 30 seconds slow (2026-12-26): on the VM run `timedatectl set-ntp true`. Authenticator codes live for 30 seconds, so a slow clock can refuse a right code.
 - [x] Push `master` and the tags: pushed with the tag `final-reviewed`.
 - [ ] By hand: scan a QR with a phone, the home page's read-aloud button, a printout on paper (also `docs/test/HUMAN_CHECKLIST.md`).
 - [ ] **Before go-live:** switch off the System setting **Demo: inspections on any date** (`DEMO_ANY_INSPECTION_DATE`, ON in the dev database, ADR-X93; the production settings ignore it).
@@ -100,7 +110,8 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [x] Boot unit path, full nginx server block, `dscc` user, mobile checks, missing `.env.prod.example` variables, tag-key volume, `package.sh` and `dist/`, section numbers (X11).
 
 **System test (X18)**
-- [~] One exit criterion is open, in progress in section 1a: not every workflow was done in full **by hand** (`docs/test/REPORT.md` §9). The full browser run it also names belongs to the end of X11.
+- [x] The last exit criterion is met: every workflow was done in full by hand, 2026-12-25/26 (section 1a, `docs/test/REPORT.md` §9).
+- [ ] A full browser run (`make qa-run T=e2e`) and `check_integrity` after the fixes of the walk.
 
 **Found in the X11 walk**
 - [x] All fixed 2026-12-25 (CHANGELOG `[Open items]`).
@@ -129,4 +140,5 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [x] X9.1 · [x] X9.3 · [x] X9.4 · [x] X9.2
 - [x] X10.1 · [x] X10.2 · [x] X10.3 · [x] X10.4 · [x] X10.5 · [x] X10.6 · [x] X10.7 (live check by the human, 2026-12-25) · [x] X10.8
 - [x] X12.1–X12.7 · [x] X13.1–X13.5 · [x] X14 · [x] X16 · [x] X17 · [x] X18
-- Left out: X15.1–X15.3, RD1.1–RD1.5, RD2
+- [ ] RD1.1 · [ ] RD1.2 · [ ] RD1.3 · [ ] RD1.4 · [ ] RD1.5 · [ ] RD2.1–RD2.6 (`rideapp/TODO.md`)
+- Left out: X15.1–X15.3

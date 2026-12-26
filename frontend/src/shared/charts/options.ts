@@ -48,6 +48,18 @@ export function barOption(
   }
 }
 
+/** Lines of whole words. The chart's own wrapping breaks Bangla in the middle of a word. */
+export function wrapWords(text: string, max = 16): string {
+  const lines: string[] = []
+  for (const word of text.split(' ')) {
+    const last = lines.at(-1)
+    if (last !== undefined && last.length + 1 + word.length <= max)
+      lines[lines.length - 1] = `${last} ${word}`
+    else lines.push(word)
+  }
+  return lines.join('\n')
+}
+
 export function horizontalBarOption(
   t: ChartTokens,
   f: Format,
@@ -68,9 +80,7 @@ export function horizontalBarOption(
       inverse: true,
       axisLabel: {
         color: t.muted,
-        width: 96,
-        overflow: 'break' as const,
-        formatter: f.label ?? ((s: string) => s),
+        formatter: (s: string) => wrapWords(f.label ? f.label(s) : s),
       },
       axisLine: { lineStyle: { color: t.line } },
     },

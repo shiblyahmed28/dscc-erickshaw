@@ -50,6 +50,7 @@ class ExamSummarySerializer(s.Serializer):
     retake_wait_days = s.IntegerField()
     retake_available_on = s.CharField(allow_blank=True)
     can_attempt = s.BooleanField()
+    sheet_waiting = s.BooleanField()
     pass_percent = s.IntegerField()
     missed_counts_as_attempt = s.BooleanField()
     appointment = s.DictField()

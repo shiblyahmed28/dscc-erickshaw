@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { apiJson, APPROVE_BUTTON, openFolderTab } from './helpers'
+import { pdfText, portraitImages } from './pdf-images'
 import {
   approveGarage,
   fillInspection,
@@ -192,6 +193,14 @@ test('a counter application goes through the officer steps in the inbox to issua
         { timeout: 60_000, intervals: [1000] },
       )
       .toBe(true)
+    // X17: the photo uploaded with the application is on the printed registration card
+    const card = await apiJson(page, 'GET', `/fleet/registrations/${reg?.id}/card-status/`)
+    expect(card.data).toMatchObject({ has_photo: true, can_print: true })
+    const printed = await apiJson(page, 'POST', `/fleet/registrations/${reg?.id}/print-card/`)
+    expect(printed.status, JSON.stringify(printed.data)).toBe(201)
+    const cardPdf = await pdfText(page, (printed.data as { url: string }).url)
+    expect(cardPdf.startsWith('%PDF-')).toBe(true)
+    expect(portraitImages(cardPdf)).toBeGreaterThan(0)
     // R2.2: the QR is an opaque login-only link; the old public verify page is gone (410)
     const qrPath = new URL(reg?.qr_url ?? '').pathname
     expect(qrPath).toMatch(/^\/q\/[A-Za-z0-9_-]{22}$/)

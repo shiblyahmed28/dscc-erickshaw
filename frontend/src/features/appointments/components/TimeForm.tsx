@@ -82,10 +82,11 @@ export function TimeForm({ purpose, busy, submitLabel, onSubmit, onCancel, allow
               />
             )}
           </Field>
-          <Field label={t('field.location')}>
-            {(id) => (
+          <Field label={t('field.location')} hint={t('locationHint')}>
+            {(id, describedBy) => (
               <Input
                 id={id}
+                aria-describedby={describedBy}
                 className="min-h-11"
                 value={location}
                 maxLength={255}

@@ -287,6 +287,10 @@ describe('chart options', () => {
   it('build bar, line and funnel shapes', () => {
     const h = horizontalBarOption(tokens, fmt, { labels: ['x'], values: [3] }) as Opt
     expect(h.yAxis.type).toBe('category')
+    // a long name wraps between words, never inside one
+    expect(h.yAxis.axisLabel.formatter('ট্রাফিক প্রতিস্বাক্ষর বাকি আছে')).toBe(
+      'ট্রাফিক\nপ্রতিস্বাক্ষর\nবাকি আছে',
+    )
     const l = lineOption(tokens, fmt, { labels: ['x'], values: [3] }) as Opt
     expect(l.series[0].type).toBe('line')
     const f = funnelOption(tokens, fmt, [
