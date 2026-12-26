@@ -74,7 +74,8 @@ def next_chassis_no(maker: Manufacturer, model: ApprovedModel, *, year: int) -> 
     from 1 every year."""
     pattern = str(settings_store.get_value("CHASSIS_NUMBER_PATTERN"))
     series = f"CHNO-{model.pk}" + (f"-{year}" if "{YYYY}" in pattern else "")  # <= 64
-    mfr = _alnum(maker.code or maker.name_en, 10, "MFR")
+    # the whole code: a licence number cut short is the same for every company (X18 B-112)
+    mfr = _alnum(maker.code or maker.name_en, 16, "MFR")
     mod = _alnum(model.model_name, 12, "MODEL")
     for _ in range(1000):
         value = numbering.next_value(series)
@@ -291,6 +292,8 @@ def install(
             raise _err("CHIP_NOT_RECEIVED")
         if line.installed_at is not None:
             raise ConflictError.from_code("CHIP_ALREADY_INSTALLED")
+        if check.reason == Reason.REPLAY:
+            raise _err("CHIP_TAP_USED")  # the chip is fine: a mistake in the form used the tap
         if check.outcome != Outcome.PASS:
             raise _err("CHIP_INSTALL_CHECK_FAILED")
         given = normalise_serial(chassis_no) if chassis_no else ""
@@ -419,7 +422,9 @@ def decide_replacement(
             if not fresh:
                 raise _err("CHIP_ALLOCATION_NO_STOCK", have=0, wanted=1)
             old = Tag.objects.get(pk=row.old_tag_id)
-            services.block(actor=actor, tag=old, reason=f"replaced: {note}")
+            # a clone alarm may have blocked it already: that chip needs replacing most (B-114)
+            if old.status not in (TagStatus.BLOCKED, TagStatus.RETIRED):
+                services.block(actor=actor, tag=old, reason=f"replaced: {note}")
             services.issue(actor=actor, tag=fresh[0], note=f"replaces {old.uid}")
             line.tag = fresh[0]
             line.installed_at = None

@@ -235,7 +235,7 @@ export default function WatchPage() {
               className="min-h-11"
               onClick={() => setDismissing(null)}
             >
-              {t('page.previous')}
+              {t('common:action.cancel')}
             </Button>
           </div>
         </form>

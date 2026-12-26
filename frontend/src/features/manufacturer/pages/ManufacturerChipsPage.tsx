@@ -11,7 +11,7 @@ import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip, type ChipVariant } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { uploadFile } from '@/shared/files/upload'
-import { formatDate } from '@/shared/i18n/format'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   portalSheet,
@@ -175,7 +175,8 @@ function Lines({ id }: { id: string }) {
                 </td>
                 <td className="p-2">{l.installed_at ? formatDate(l.installed_at, lang) : '—'}</td>
                 <td className="p-2">
-                  {a.status === 'RECEIVED' && l.installed_at && !l.replacement_open ? (
+                  {/* also before it is installed: a chip can be lost or blocked in the store (B-114) */}
+                  {a.status === 'RECEIVED' && !l.replacement_open ? (
                     <Button size="sm" variant="outline" onClick={() => setLine(l.id)}>
                       {t('portal.replace.ask')}
                     </Button>
@@ -226,7 +227,8 @@ export default function ManufacturerChipsPage() {
                   {t(`allocations.status.${a.status}`)}
                 </StatusChip>
                 <span className="text-sm">
-                  {a.model_name} · {a.installed_count}/{a.quantity}
+                  {a.model_name} · {formatNumber(a.installed_count, lang)}/
+                  {formatNumber(a.quantity, lang)}
                 </span>
                 <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>
               </div>

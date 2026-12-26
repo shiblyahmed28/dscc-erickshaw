@@ -2734,6 +2734,10 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "চিপটির প্রথম যাচাই সফল হয়নি; এটি লাগানো গেল না।",
         "The chip's first check did not pass, so it was not installed.",
     ),
+    "CHIP_TAP_USED": (
+        "এই ট্যাপ আগেই ব্যবহার হয়েছে। চিপটি আবার ট্যাপ করে নতুন ঠিকানা দিন।",
+        "This tap was already used. Tap the chip again and give the new address.",
+    ),
     "CHASSIS_CHIP_REQUIRED": (
         "এই মডেলের চেসিসের জন্য আগে চিপ লাগিয়ে যাচাই করতে হবে (চেসিস নম্বর {chassis_no})।",
         "This model's chassis needs an installed chip first (chassis number {chassis_no}).",

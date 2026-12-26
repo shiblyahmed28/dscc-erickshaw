@@ -5,6 +5,7 @@ install with the first tap, the chassis that needs a chip, replacement and the A
 from datetime import timedelta
 
 import pytest
+from django.db import transaction
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -274,6 +275,21 @@ def test_a_chip_whose_first_tap_fails_is_not_installed(dscc, admin, acme, user, 
     assert line.installed_at is None
 
 
+def test_a_tap_used_by_a_typing_mistake_asks_for_another_tap(dscc, admin, acme, user, three, stock):
+    """X18 B-113: it said the chip had failed its check, as if the chip were broken."""
+    line = received(dscc, user, acme, model_of(admin, acme)).lines.first()
+    url = simulator.tap(Tag.objects.get(pk=line.tag_id))
+
+    def with_url(chassis_no=""):
+        return chips.install(
+            actor=user, maker=acme, url=url, chassis_no=chassis_no, photo_id=plate_photo(user)
+        )
+
+    assert code_of(lambda: with_url("WRONG1")) == "CHIP_CHASSIS_NO_MISMATCH"
+    assert code_of(with_url) == "CHIP_TAP_USED"
+    assert install(user, acme, line).installed_at is not None  # a new tap goes through
+
+
 def test_another_makers_chip_looks_like_a_chip_that_does_not_exist(
     dscc, admin, acme, user, three, stock, django_user_model, grant
 ):
@@ -398,6 +414,28 @@ def test_a_replacement_blocks_the_old_chip_and_issues_a_new_one(
     )
 
 
+def test_a_chip_blocked_by_an_alarm_before_it_is_installed_can_be_replaced(
+    dscc, admin, acme, user, three, stock
+):
+    """X18 B-114: approving failed on the state of the blocked chip; its number was stuck."""
+    line = received(dscc, user, acme, model_of(admin, acme)).lines.first()
+    old = Tag.objects.get(pk=line.tag_id)
+    with pytest.raises(BusinessRuleError):
+        chips.install(
+            actor=user,
+            maker=acme,
+            url=simulator.tap(old, bad="wrong_cmac"),
+            photo_id=plate_photo(user),
+        )
+    old.refresh_from_db()
+    assert old.status == TagStatus.BLOCKED
+    asked = chips.request_replacement(actor=user, maker=acme, line_id=line.pk, reason="blocked")
+    chips.decide_replacement(actor=dscc, replacement=asked, approve=True, note="new chip")
+    line.refresh_from_db()
+    assert line.tag_id != old.pk
+    assert install(user, acme, line).installed_at is not None
+
+
 def test_a_rejected_replacement_changes_nothing(dscc, admin, acme, user, three, stock):
     allocation = received(dscc, user, acme, model_of(admin, acme), quantity=1)
     line = allocation.lines.get()
@@ -451,6 +489,27 @@ def test_the_officer_api_allocates_hands_over_and_serves_the_sheet(dscc, admin, 
     )
     assert c.post(f"/api/v1/tags/allocations/{pk}/hand-over/").data["status"] == "HANDED_OVER"
     assert c.post(f"/api/v1/tags/allocations/{pk}/hand-over/").status_code == 422
+
+
+def test_the_number_carries_the_whole_code_of_the_company(admin, acme, three):
+    """X18 B-112: a code like DSCC-MFL-2026-00002 was cut to DSCCMFL202, the same for everyone."""
+    acme.code = "DSCC-MFL-2026-00002"
+    with transaction.atomic():
+        number = chips.next_chassis_no(acme, model_of(admin, acme), year=2026)
+    assert number.startswith("DSCCMFL202600002RIDER2026") and len(number) <= 50
+
+
+def test_who_allocates_chips_can_pick_the_company_and_its_model(staff, admin, acme, three):
+    """X18 B-111: the CRO opened the form and both lists stayed empty (403)."""
+    model = model_of(admin, acme)
+    cro = api(staff("tags.view", "tags.allocate"))
+    makers = cro.get("/api/v1/fleet/manufacturers/")
+    assert makers.status_code == 200 and str(acme.pk) in {m["id"] for m in makers.json()}
+    models = cro.get("/api/v1/fleet/models/?status=APPROVED")
+    assert models.status_code == 200 and str(model.pk) in {m["id"] for m in models.json()}
+    # reading only, and only for those who pick
+    assert cro.post("/api/v1/fleet/manufacturers/", {}, format="json").status_code == 403
+    assert api(staff("tags.view")).get("/api/v1/fleet/manufacturers/").status_code == 403
 
 
 def test_each_chip_endpoint_needs_its_permission(staff, dscc, admin, acme, user, three, stock):

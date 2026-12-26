@@ -147,7 +147,7 @@ function OrderForm({ onDone }: { onDone: () => void }) {
           {t('batches.create')}
         </Button>
         <Button type="button" variant="outline" className="min-h-11" onClick={onDone}>
-          {t('page.previous')}
+          {t('common:action.cancel')}
         </Button>
       </div>
     </form>

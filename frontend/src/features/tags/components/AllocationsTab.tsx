@@ -44,6 +44,16 @@ function NewAllocation({ onDone }: { onDone: () => void }) {
   const [model, setModel] = useState('')
   const [quantity, setQuantity] = useState('')
   const [note, setNote] = useState('')
+  if (makers.isError || models.isError) {
+    return (
+      <ErrorState
+        onRetry={() => {
+          if (makers.isError) void makers.refetch()
+          if (models.isError) void models.refetch()
+        }}
+      />
+    )
+  }
   const mine = (models.data ?? []).filter((m) => m.manufacturer === maker)
   const ready = maker && model && Number(quantity) > 0
   return (
@@ -123,7 +133,7 @@ function NewAllocation({ onDone }: { onDone: () => void }) {
           {t('allocations.create')}
         </Button>
         <Button type="button" variant="outline" className="min-h-11" onClick={onDone}>
-          {t('page.previous')}
+          {t('common:action.cancel')}
         </Button>
       </div>
     </form>

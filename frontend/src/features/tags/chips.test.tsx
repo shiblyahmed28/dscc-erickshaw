@@ -143,6 +143,21 @@ describe('the allocations tab (DSCC)', () => {
     )
   })
 
+  it('says so when the companies cannot be read, not an empty list (B-111)', async () => {
+    const answer = mocks.apiFetch.getMockImplementation()!
+    mocks.apiFetch.mockImplementation((path: string, init?: { method?: string }) =>
+      path.startsWith('/fleet/manufacturers/')
+        ? Promise.reject(new Error('403'))
+        : (answer(path, init) as Promise<unknown>),
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<TagsPage />)
+    await user.click(await screen.findByRole('tab', { name: bn.tabs.allocations }))
+    await user.click(await screen.findByRole('button', { name: bn.allocations.add }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: bn.allocations.add })).not.toBeInTheDocument()
+  })
+
   it('decides a replacement request only with a reason', async () => {
     const user = userEvent.setup()
     renderWithProviders(<TagsPage />)
@@ -198,6 +213,16 @@ describe('the manufacturer chips page', () => {
     portal([], {})
     renderWithProviders(<ManufacturerChipsPage />)
     expect(await screen.findByText(bn.portal.none)).toBeInTheDocument()
+  })
+
+  it('asks for another chip also before the chip is installed (B-114)', async () => {
+    const user = userEvent.setup()
+    as(['tags.install'])
+    portal([ROW({ status: 'RECEIVED' })], DETAIL({ status: 'RECEIVED' }))
+    renderWithProviders(<ManufacturerChipsPage />)
+    await user.click(await screen.findByRole('button', { name: bn.portal.open }))
+    await user.click(await screen.findByRole('button', { name: bn.portal.replace.ask }))
+    expect(screen.getByRole('form', { name: bn.portal.replace.title })).toBeInTheDocument()
   })
 
   it('uploads the plate photo, then sends the first tap with it in the body', async () => {

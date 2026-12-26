@@ -40,6 +40,8 @@ from .models import ApprovedModel, DriverAssignment, Manufacturer, Vehicle
 READ_VEHICLES = "page.vehicles"
 WRITE_VEHICLES = "vehicle.manage"
 READ_MASTERS = "page.settings"
+# the forms that pick a company and its model: a chassis, a chip allocation (X18 B-111)
+PICK_MASTERS = (READ_MASTERS, "chassis.manage", "tags.allocate")
 WRITE_MASTERS = "settings.fleet_masters_manage"
 
 
@@ -52,7 +54,7 @@ class ManufacturerViewSet(
 ):
     permission_classes = [HasPermission]
     permission_map = {
-        "list": READ_MASTERS,
+        "list": PICK_MASTERS,
         "create": WRITE_MASTERS,
         "partial_update": WRITE_MASTERS,
     }
@@ -109,7 +111,7 @@ class ManufacturerViewSet(
 class ModelViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
     permission_classes = [HasPermission]
     permission_map = {
-        "list": (READ_MASTERS, READ_VEHICLES),
+        "list": (*PICK_MASTERS, READ_VEHICLES),
         "create": WRITE_MASTERS,
         "withdraw": WRITE_MASTERS,
     }

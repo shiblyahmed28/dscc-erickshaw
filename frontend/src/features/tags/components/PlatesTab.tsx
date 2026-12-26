@@ -208,7 +208,7 @@ function BindForm({ order, onDone }: { order: PlateOrder; onDone: () => void }) 
           {t('plates.bind')}
         </Button>
         <Button type="button" variant="outline" className="min-h-11" onClick={onDone}>
-          {t('page.previous')}
+          {t('common:action.cancel')}
         </Button>
       </div>
     </form>
@@ -361,7 +361,7 @@ function Orders() {
             }}
           />
           <Button variant="outline" className="min-h-11 w-fit" onClick={() => setFitting(null)}>
-            {t('page.previous')}
+            {t('common:action.cancel')}
           </Button>
         </div>
       ) : null}

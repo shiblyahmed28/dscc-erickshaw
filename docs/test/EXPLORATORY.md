@@ -147,4 +147,4 @@ QA stack, in Bangla, invented people. The state of each workflow is in the root 
 - **W07, complete:** MLA-2026-000003 (Lalbagh Bahon Industries): an 11-digit director NID refused, 15 papers, documents round, a failed and a repeated model test, factory visit, quota 30, fee ৳57,500, licence DSCC-MFL-2026-00002, the company's own link: authenticator, password, first sign-in.
 - **W08, complete:** larger quota MDA-2026-000002: fee, papers, chair's vote and decision by hand (the second vote cast through the service), quota 30 to 50.
 - **W13, the limit:** set to 1 and "refuse" from today: the owner is refused with the neutral text before paying. The page does not change a rule twice on one day, so the QA row was set back to 5 and "warn" in the shell.
-- Found: B-062 to B-110, G-019, G-020.
+- Found: B-062 to B-114, G-019, G-020.
