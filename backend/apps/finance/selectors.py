@@ -16,7 +16,13 @@ from apps.iam import contact
 from apps.iam.models import ScopeType, organisation_kind_of
 from apps.iam.selectors import effective_access
 
-from .enums import OPEN_INVOICE_STATUSES, PayChannel, PayeeCode, PaymentStatus
+from .enums import (
+    ONLINE_CHANNELS,
+    OPEN_INVOICE_STATUSES,
+    PayChannel,
+    PayeeCode,
+    PaymentStatus,
+)
 from .models import Invoice, Payment
 
 REVENUE_PAGE = "page.revenue"
@@ -162,6 +168,16 @@ def slip_pending_ids(invoices: Any) -> set[Any]:
     return set(
         Payment.objects.filter(
             invoice__in=invoices, channel=PayChannel.BANK, status=PaymentStatus.PENDING
+        ).values_list("invoice_id", flat=True)
+    )
+
+
+def online_pending_ids(invoices: Any) -> set[Any]:
+    """The invoices with an online payment the provider has not answered yet: the page says so, or
+    the payer pays twice (B-115). They may still pay again: a new attempt settles this one first."""
+    return set(
+        Payment.objects.filter(
+            invoice__in=invoices, channel__in=ONLINE_CHANNELS, status=PaymentStatus.PENDING
         ).values_list("invoice_id", flat=True)
     )
 

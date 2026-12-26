@@ -43,6 +43,8 @@ export interface Invoice {
   mushak_serial: string | null
   /** citizen's own dues only: a bank slip was sent and waits to be verified */
   slip_pending?: boolean
+  /** citizen's own dues only: an online payment waits for the provider's answer */
+  payment_pending?: boolean
   lines: InvoiceLine[]
 }
 

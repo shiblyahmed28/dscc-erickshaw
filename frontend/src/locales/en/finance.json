@@ -141,6 +141,7 @@
     }
   },
   "pay": {
+    "onlineWaiting": "An earlier payment is waiting for confirmation. Wait a few minutes; if money was taken, do not pay again.",
     "title": "Pay an invoice",
     "amount": "Amount to pay",
     "channels": "Payment channels",

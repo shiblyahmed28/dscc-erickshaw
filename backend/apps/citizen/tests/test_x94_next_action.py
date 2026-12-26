@@ -125,6 +125,23 @@ def test_a_bank_slip_waiting_to_be_verified_is_not_asked_for_again(
     assert c.get(f"{C}dues/").json()["items"][0]["slip_pending"] is False
 
 
+def test_the_dues_say_that_an_online_payment_waits_for_its_answer(make_citizen, world):
+    """X18 B-115: the dues offered "pay" and did not mention the payment on its way."""
+    from apps.finance import payments
+
+    citizen, app_id = submitted_online(make_citizen, world)
+    invoice = Application.objects.get(pk=app_id).invoices.get(status="UNPAID")
+    paid = payments.start_online_payment(
+        actor=citizen, invoice_id=invoice.pk, channel="BKASH", return_url="/citizen/x"
+    )
+    c = api(citizen)
+    assert c.get(f"{C}dues/").json()["items"][0]["payment_pending"] is False  # not sent yet
+    payments.mock_checkout_action(payment_no=paid.payment_no, outcome="DELAY")
+    payments.confirm_with_query(paid.pk)
+    row = c.get(f"{C}dues/").json()["items"][0]
+    assert row["payment_pending"] is True and row["slip_pending"] is False
+
+
 def test_waiting_for_the_office_is_not_on_the_citizens_to_do_list(online):
     o = online
     c = api(o["citizen"])

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { formatNumber } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Field, TextField } from '@/features/iam/components/fields'
@@ -12,6 +14,7 @@ import { useReason } from './useReason'
  * the inspection screens (X13.2) and the officer app call the same endpoint. */
 export function CheckTab() {
   const { t } = useTranslation('tags')
+  const lang = useLang()
   const apiError = useApiError()
   const reason = useReason()
   const { verify } = useTagActions()
@@ -98,7 +101,9 @@ export function CheckTab() {
             <dt className="text-muted">{t('check.authentic')}</dt>
             <dd className="m-0">{yes(result.authentic)}</dd>
             <dt className="text-muted">{t('check.counter')}</dt>
-            <dd className="m-0">{result.counter ?? '—'}</dd>
+            <dd className="m-0">
+              {result.counter == null ? '—' : formatNumber(result.counter, lang)}
+            </dd>
             <dt className="text-muted">{t('check.tamper')}</dt>
             <dd className="m-0">{t(`tamper.${result.tamper}`)}</dd>
             <dt className="text-muted">{t('check.match')}</dt>

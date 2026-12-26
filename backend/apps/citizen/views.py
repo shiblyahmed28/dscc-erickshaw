@@ -754,8 +754,13 @@ class DuesView(_CitizenView):
         own = finance_selectors.own_invoices(_user(request))
         open_rows = own.filter(status__in=OPEN_INVOICE_STATUSES).order_by("due_date")
         slips = {str(pk) for pk in finance_selectors.slip_pending_ids(own)}
+        waiting = {str(pk) for pk in finance_selectors.online_pending_ids(own)}
         items = [
-            {**row, "slip_pending": str(row["id"]) in slips}
+            {
+                **row,
+                "slip_pending": str(row["id"]) in slips,
+                "payment_pending": str(row["id"]) in waiting,
+            }
             for row in InvoiceSerializer(open_rows, many=True).data
         ]
         return Response(

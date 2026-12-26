@@ -119,6 +119,11 @@ export default function PayInvoicePage() {
       <p className="m-0 text-3xl font-semibold" aria-label={t('pay.amount')}>
         {formatMoney(invoice.balance, lang)}
       </p>
+      {invoice.payment_pending ? (
+        <p role="status" className="m-0 rounded-xl border border-warn bg-surface p-4 text-sm">
+          {t('pay.onlineWaiting')}
+        </p>
+      ) : null}
       {sent || invoice.slip_pending ? (
         <p role="status" className="m-0 rounded-xl border border-good bg-surface p-4 text-sm">
           {t('pay.bank.waiting')}

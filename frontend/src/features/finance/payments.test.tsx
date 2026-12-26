@@ -208,6 +208,19 @@ describe('Citizen Pay page', () => {
     expect(screen.queryByLabelText(finance.pay.bank.slipNo)).toBeNull()
   })
 
+  it('mentions an online payment that waits for its answer, and still lets one pay (B-115)', async () => {
+    serve(BUTTONS)
+    const plain = mocks.apiFetch.getMockImplementation()
+    mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) =>
+      url === '/citizen/dues/'
+        ? Promise.resolve({ summary: {}, items: [{ ...invoice, payment_pending: true }] })
+        : plain?.(url, init),
+    )
+    page()
+    expect(await screen.findByText(finance.pay.onlineWaiting)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /বিকাশ/ })).toBeInTheDocument()
+  })
+
   it('says so when no channel is available and still offers the bank slip', async () => {
     serve([])
     page()

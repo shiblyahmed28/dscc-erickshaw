@@ -420,11 +420,12 @@ def _fail_locked(
     payment.last_queried_at = timezone.now()
     payment.save()
     _audit(None, AuditAction.UPDATE, payment, before, {"status": status, "code": code})
-    events.emit(
-        "payment.failed",
-        payload={"payment_id": payment.pk, "invoice_id": payment.invoice_id, "code": code},
-        actor=None,
-    )
+    if code != "CANCELLED":  # the payer who cancelled it knows, and it did not fail (B-116)
+        events.emit(
+            "payment.failed",
+            payload={"payment_id": payment.pk, "invoice_id": payment.invoice_id, "code": code},
+            actor=None,
+        )
     if alert:  # an amount/currency/reference problem: tax officers must look at it
         events.emit(
             "payment.mismatch",

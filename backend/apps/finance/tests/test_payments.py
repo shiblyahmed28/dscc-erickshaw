@@ -135,7 +135,8 @@ def test_fail_and_cancel_leave_the_invoice_unpaid(actor, invoice, outcome, state
     invoice.refresh_from_db()
     assert p.status == state and invoice.status == InvoiceStatus.UNPAID
     assert not Receipt.objects.filter(payment=p).exists()
-    assert EventLog.objects.filter(code="payment.failed").exists()
+    # only a failure is news: who cancelled it knows, and "failed" would be untrue (X18 B-116)
+    assert EventLog.objects.filter(code="payment.failed").exists() is (outcome == "FAILED")
 
 
 def test_delay_stays_pending_until_the_poller_finds_it(actor, invoice, monkeypatch):

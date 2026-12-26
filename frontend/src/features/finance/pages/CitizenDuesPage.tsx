@@ -74,6 +74,11 @@ export default function CitizenDuesPage() {
                     {t('invoice.mushak')}
                   </Button>
                 ) : null}
+                {inv.payment_pending ? (
+                  <p role="status" className="m-0 content-center text-sm text-warn">
+                    {t('pay.onlineWaiting')}
+                  </p>
+                ) : null}
                 {inv.slip_pending ? (
                   <p role="status" className="m-0 content-center text-sm text-good">
                     {t('pay.bank.waiting')}
