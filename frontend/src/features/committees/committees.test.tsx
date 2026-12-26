@@ -113,6 +113,22 @@ describe('committees (X3.4)', () => {
     expect(String(mocks.apiFetch.mock.calls[0]![0])).toContain('status=OPEN')
   })
 
+  it('offers the checklists once the visit is done (X18)', async () => {
+    as(['page.committee', 'page.checklists', 'checklist.fill'])
+    const visit = { id: 'v1', date: '2030-01-06', start_time: null, location: '', status: 'DONE' }
+    mocks.apiFetch.mockImplementation((url?: string) =>
+      Promise.resolve(
+        url?.includes('committee-rounds')
+          ? detail({ visits: [visit] })
+          : url?.includes('options')
+            ? { purposes: [], checklist_kinds: ['MODEL_TEST'], open: true }
+            : { results: [] },
+      ),
+    )
+    page()
+    expect(await screen.findByRole('button', { name: /মডেল পরীক্ষা/ })).toBeEnabled()
+  })
+
   it('shows the applicant in full and asks for remarks on a vote against', async () => {
     as(['page.committee', 'committee.vote'])
     mocks.apiFetch.mockResolvedValue(detail())

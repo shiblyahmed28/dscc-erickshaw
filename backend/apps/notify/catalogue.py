@@ -185,7 +185,6 @@ def _application_context(app: Application) -> EventContext:
         owner=app.applicant_person,
         officer_path=f"/officer/{page}/{app.pk}",
         citizen_path=f"/citizen/{page}/{app.pk}",
-        company_path=f"/officer/manufacturer/applications/{app.pk}",
     )
 
 

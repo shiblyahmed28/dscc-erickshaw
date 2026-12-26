@@ -142,4 +142,5 @@ QA stack, in Bangla, invented people. The state of each workflow is in the root 
 - **W24, complete:** audit log with search and details, sign-in history (a refused sign-in is there), SMS log (one-time codes hidden).
 - **W25, complete:** a setting changed with a date and a reason, its history; the regulated values; the appearance page refuses to publish unreadable colours.
 - **W05, in part:** the bell, templates, rules, matrix, dispatch list; SMS and e-mails seen arriving in the other walks.
-- Found: B-062 to B-081, G-019, G-020.
+- **W06 and W08, new model:** maker1's application MDA-2026-000001 (values over the limits refused), papers verified, committee vote with quorum, factory visit, two checklists (signing without the photo refused by name), chair's decision with quota 50, licence DSCC-MDL-2026-00002. Company licence renewal LRA-2026-000002 paid and decided.
+- Found: B-062 to B-101, G-019, G-020.

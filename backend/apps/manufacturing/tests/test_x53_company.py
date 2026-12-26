@@ -491,6 +491,8 @@ def test_the_company_administrator_who_applied_is_told_too(
     mine = next(r for r in told if r.user == boss)
     link = services._recipient_values(ctx, mine)["link"]
     assert link.endswith(f"/officer/manufacturer/applications/{app.pk}")
+    ctx.applicant = None  # a change of an appointment that only its new officers hear of
+    assert audiences.resolve("APPLICANT", ctx) == []
 
 
 def test_a_renewal_extends_from_the_old_expiry(admin, boss, maker, renewal_officer, cro):

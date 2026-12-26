@@ -142,7 +142,9 @@ def _task_assignees(ctx: EventContext) -> list[User]:
 def _company_applicants(ctx: EventContext) -> list[User]:
     """An application of the manufacturer portal is made by the company's administrators, not by
     the person who holds the licence: they are told as well (B-099)."""
-    form = (ctx.application.form_data or {}) if ctx.application is not None else {}
+    if ctx.application is None or ctx.applicant is None:  # a message without an applicant
+        return []
+    form = ctx.application.form_data or {}
     organisation_id = (form.get("licence") or {}).get("organisation_id")
     if not organisation_id:
         return []

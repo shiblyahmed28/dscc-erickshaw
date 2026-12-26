@@ -5,10 +5,12 @@ import { ManufacturerSections } from '@/features/manufacturing/components/Manufa
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { todayIso } from '@/features/appointments/api/appointmentApi'
+import { ChecklistPanel } from '@/features/checklists/components/ChecklistPanel'
 import { openChecklistPdf } from '@/features/checklists/api/checklistApi'
 import { Field, TextField } from '@/features/iam/components/fields'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
+import { useAccess } from '@/shared/auth/useAccess'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
 import type { LicenceApp } from '@/features/licenceApps/api/licenceAppApi'
@@ -338,12 +340,15 @@ export default function CommitteeRoundPage() {
   const apiError = useApiError()
   const { id = '' } = useParams()
   const q = useRound(id)
+  const mayFill = useAccess().hasAny('checklist.fill')
 
   if (q.isLoading) return <LoadingState />
   if (q.isError || !q.data)
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
   const round = q.data
   const app = round.review
+  const filling =
+    mayFill && round.status === 'OPEN' && round.visits.some((v) => v.status === 'DONE')
   const failed = (e: unknown) => toast.error(apiError(e))
   const name = (bn: string, en: string) => (lang === 'bn' ? bn : en || bn)
   const pick = (v: unknown) => {
@@ -539,9 +544,11 @@ export default function CommitteeRoundPage() {
             ))}
           </ul>
         )}
+        {/* the approval waits for the signed checklists: they are filled from here too */}
+        {filling ? <ChecklistPanel applicationId={round.application.id} /> : null}
         <Can perm="page.checklists">
           <ul className="m-0 grid list-none gap-1 p-0">
-            {round.checklists.map((c) => (
+            {(filling ? [] : round.checklists).map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
                 <Link
                   to={`/checklists/runs/${c.id}`}

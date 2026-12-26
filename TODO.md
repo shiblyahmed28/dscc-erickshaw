@@ -20,7 +20,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
   - [x] Clean-up of the dev database
   - [x] Full browser suite green twice in a row (123 passed each); tag `final-reviewed`
 - [x] Live SMS check with CloudXino (ADR-X121): done by the human, confirmed 2026-12-25.
-- [ ] X11, two steps never walked by hand: the manufacturer company's own sign-in, and approving a second new model (browser tests cover both). In the walk below, W07 and W08.
+- [x] X11, two steps never walked by hand: the manufacturer company's own sign-in, and approving a second new model. Both done on 2026-12-26: maker's administrator signed in, renewed the licence and applied for "Dhaka Bahon 5"; committee vote, visit, two checklists, chair's decision; licence DSCC-MDL-2026-00002, quota 50.
 - [x] Commit gate for the work of 2026-12-25/26: backend 5396, frontend 1243, build, lint, hygiene, mobile 259 (2026-12-26).
 - [ ] The browser suite (`make qa-run T=e2e`) on this code; first put the QA settings `REINSPECTION_ALLOWED` and `REG_FEE_REMINDER_DAYS` back to off and 3.
 - [ ] **Mobile app**, 17 sub-phases. The details are in [`mobileapp/TODO.md`](mobileapp/TODO.md).
@@ -48,7 +48,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [~] W22 assistant · [~] W23 dashboards, map, reports · [x] W24 audit, login and SMS logs · [x] W25 master settings and appearance
 - [~] W26 public pages · [~] W27 printed documents · [~] W28 Bangla and English on every page
 
-**Found in this walk:** B-062 to B-083 in `docs/test/BUGS.md`, all fixed. Still open:
+**Found in this walk:** B-062 to B-101 in `docs/test/BUGS.md`, all fixed. Still open:
 - [ ] Latin digits or Latin names on some Bangla screens: tags, enforcement, finance, the policy list; the owner's mobile number shows as +880….
 - [ ] For DSCC: a duplicate plate before the first was handed over (G-019); a fitness renewed early loses the days left (G-020).
 
