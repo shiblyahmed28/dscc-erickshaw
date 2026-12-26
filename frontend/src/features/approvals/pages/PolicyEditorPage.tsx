@@ -9,7 +9,7 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
-import { pickLang } from '@/shared/i18n/format'
+import { pickLang, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   usePolicies,
@@ -409,7 +409,8 @@ export default function PolicyEditorPage() {
             <div className="flex flex-wrap items-center gap-2">
               <strong>{t(`policy.types.${p.application_type}`)}</strong>
               <span className="text-sm">
-                {pickLang(p as unknown as Record<string, unknown>, 'name', lang)} · v{p.version}
+                {pickLang(p as unknown as Record<string, unknown>, 'name', lang)} · v
+                {formatNumber(p.version, lang)}
               </span>
               <StatusChip variant={p.is_active ? 'good' : 'neutral'}>
                 {p.is_active ? t('policy.activeChip') : t('policy.inactiveChip')}
@@ -444,7 +445,7 @@ export default function PolicyEditorPage() {
               {p.steps
                 .map(
                   (s) =>
-                    `${s.step_no}. ${pickLang(s as unknown as Record<string, unknown>, 'role_name', lang)}`,
+                    `${formatNumber(s.step_no, lang)}. ${pickLang(s as unknown as Record<string, unknown>, 'role_name', lang)}`,
                 )
                 .join(' → ')}
             </p>

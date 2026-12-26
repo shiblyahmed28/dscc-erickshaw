@@ -16,11 +16,12 @@ import { useLang } from '@/shared/i18n/useLang'
 import { useWardAreaText, useWardAreaTextSubmit, type TextPlan } from '../api/areaApi'
 
 function PlanList({ title, rows }: { title: string; rows: string[] }) {
+  const lang = useLang()
   if (rows.length === 0) return null
   return (
     <div>
       <h4 className="m-0 text-sm font-semibold">
-        {title} ({rows.length})
+        {title} ({formatNumber(rows.length, lang)})
       </h4>
       <ul className="m-0 pl-5 text-sm">
         {rows.map((r, i) => (

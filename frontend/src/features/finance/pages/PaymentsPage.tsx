@@ -186,7 +186,7 @@ function Row({ p }: { p: StaffPayment }) {
           }}
         >
           <label className="grid gap-1.5 text-sm">
-            {t('refunds.amountLabel', { total: p.amount })}
+            {t('refunds.amountLabel', { total: formatMoney(p.amount, lang) })}
             <Input
               inputMode="decimal"
               value={amount}

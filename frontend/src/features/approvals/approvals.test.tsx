@@ -493,7 +493,8 @@ describe('Policy editor', () => {
     setup({ valid: true, issues: [] })
     const list = await screen.findByRole('list', { name: 'অনুমোদন নীতি' })
     expect(list).toHaveTextContent('নতুন নিবন্ধন')
-    expect(list).toHaveTextContent('1. পর্যালোচক')
+    // the step numbers follow the language, like every other number
+    expect(list).toHaveTextContent('১. পর্যালোচক')
     expect(within(list).getByText('চালু')).toBeInTheDocument()
   })
 

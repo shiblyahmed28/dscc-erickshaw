@@ -5,12 +5,14 @@ import { useApiError } from '@/shared/api/useApiError'
 import { useAccess } from '@/shared/auth/useAccess'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate } from '@/shared/i18n/format'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
 import { useRestore, useVersions } from '../api/homepageApi'
 
 /** Published versions, newest first; restoring one copies it into the draft (publish to go live). */
 export function HistoryPanel({ live }: { live: number | null }) {
   const { t, i18n } = useTranslation('homepage')
+  const lang = useLang()
   const apiError = useApiError()
   const access = useAccess()
   const versions = useVersions()
@@ -26,7 +28,7 @@ export function HistoryPanel({ live }: { live: number | null }) {
             key={v.version}
             className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3"
           >
-            <span className="font-semibold">v{v.version}</span>
+            <span className="font-semibold">v{formatNumber(v.version, lang)}</span>
             {v.version === live ? (
               <span className="rounded bg-soft px-2 py-0.5 text-xs">{t('history.live')}</span>
             ) : null}

@@ -22,6 +22,8 @@ import {
   usePortalModels,
   useSaveChassis,
 } from '../api/portalApi'
+import { formatNumber } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
 
 const text = (v: string | number | null | undefined) =>
   v === null || v === undefined ? '' : String(v)
@@ -38,6 +40,7 @@ export function ChassisDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation('manufacturer')
+  const lang = useLang()
   const apiError = useApiError()
   const models = usePortalModels()
   const save = useSaveChassis(chassis?.id)
@@ -106,7 +109,7 @@ export function ChassisDialog({
                 <option value="">—</option>
                 {(models.data ?? []).map((m) => (
                   <option key={m.id} value={m.model_name}>
-                    {m.model_name} ({m.seats})
+                    {m.model_name} ({formatNumber(m.seats, lang)})
                   </option>
                 ))}
               </select>
