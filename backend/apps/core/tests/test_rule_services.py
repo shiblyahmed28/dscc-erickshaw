@@ -335,3 +335,20 @@ def test_the_new_version_copies_the_description(admin_user):
         reason="r",
     )
     assert out.rule.description_en == "Horn limit" and out.rule.description_bn == "হর্ন"
+
+
+def test_the_seed_run_again_keeps_what_an_administrator_changed(django_user_model):
+    """B-161: the seed is part of every upgrade; it stopped on the overlap of the two versions."""
+    admin = django_user_model.objects.create_superuser("root@dscc.local", "pw-12345-test")
+    change_rule(
+        actor=admin,
+        code="HORN_MAX_DB",
+        value=45,
+        effective_from=today(),
+        gazette_ref=REF,
+        reason="new order",
+    )
+    before = [(r.value, r.effective_from, r.effective_to) for r in rows("HORN_MAX_DB")]
+    assert len(before) == 2
+    call_command("seed_rules", verbosity=0)
+    assert [(r.value, r.effective_from, r.effective_to) for r in rows("HORN_MAX_DB")] == before
