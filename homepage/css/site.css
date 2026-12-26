@@ -1301,6 +1301,11 @@ textarea:focus {
 .status-result.show {
   display: block;
 }
+.fare-amount {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+}
 
 footer.site {
   background: #18211d;

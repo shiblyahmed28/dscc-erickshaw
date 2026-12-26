@@ -30,7 +30,7 @@ FULL_SPEED_RUN = bash infra/scripts/full-speed.sh
 BE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx backend; then $(DCA) exec backend $(2); else echo "Not available yet — arrives in $(1)"; fi
 FE = @if $(DCA) ps --status running --services 2>/dev/null | grep -qx frontend; then $(DCA) exec frontend $(2); else echo "Not available yet — arrives in $(1)"; fi
 
-.PHONY: qa-fresh qa-up qa-reset qa-down qa-seed qa-run demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates check-theme check-realm check-nginx-headers simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
+.PHONY: osrm-prepare qa-fresh qa-up qa-reset qa-down qa-seed qa-run demo-seed up-demo migrate-run up-rehearsal e2e-prefix down-rehearsal ports e2e-ports seed-starter ci-gates check-theme check-realm check-nginx-headers simulate-application simulate-committee mock-statement nginx-test help up up-prefix down-prefix down restart ps logs config psql kc-psql redis-cli mail-test sms-test smoke backup restore nuke \
 	nidmock-up nidmock-seed nidmock-test nidmock-admin migrate makemigrations shell createsuperuser celery-ping kc-config kc-export seed-dev-users seed-admins test test-be test-be-path test-fe e2e e2e-style lint fmt setup-dev seed api-types \
 	wait-healthy lint-be lint-fe test-be-ci test-fe-ci build-fe check-migrations compose-check hygiene build-images audit ci package prod-config homepage-check \
 	mobile-get mobile-check mobile-run mobile-apk-debug mobile-devices mobile-reverse mobile-logs docs-shots
@@ -166,6 +166,8 @@ simulate-application: ## Dev only (W5.1): one synthetic application walked throu
 	$(BEX) python manage.py simulate_application --pause $(or $(PAUSE),0)
 demo-seed: ## Dev/demo only (X10.4): the demo data set on a running stack; safe to run again (SCALE=0.2 for a small one)
 	$(FULL_SPEED_RUN) $(DC) --profile demo run --rm demo-seed python manage.py seed_demo --scale $(or $(SCALE),1)
+osrm-prepare: ## RD1.1, once: download the map of Bangladesh (about 300 MB) and build the road data (about 4 GB RAM, 2 GB disk)
+	$(FULL_SPEED_RUN) infra/scripts/osrm-prepare.sh
 seed-starter: ## Dev only (X9.2): the starter data set (vehicles, drivers, makers, committee, cases); safe to run again
 	$(FULL_SPEED_RUN) $(BEX) python manage.py seed_starter
 simulate-committee: ## Dev only (X3.4): one synthetic model-approval application in a committee document round
@@ -219,6 +221,7 @@ compose-check: ## Validate docker-compose.yml (every profile) and docker-compose
 	$(DC) --profile app config -q
 	$(DC) --profile e2e config -q
 	$(DC) --profile demo config -q
+	$(DC) --profile ride config -q
 	@$(MAKE) --no-print-directory prod-config
 	@python3 scripts/check_ports.py
 	@python3 scripts/check_prod_env.py

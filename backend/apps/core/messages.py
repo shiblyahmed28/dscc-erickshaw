@@ -2843,6 +2843,75 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই ঘটনার সঙ্গে কোনো গাড়ি যুক্ত নেই, তাই মামলা খোলা যায় না।",
         "This event names no vehicle, so no case can be opened from it.",
     ),
+    # ---- RD1.1: DSCC Ride
+    "RIDE_OFF": (
+        "ই-রিকশা যাত্রা এখন চালু নেই।",
+        "E-rickshaw rides are not open at the moment.",
+    ),
+    "RIDE_NO_TARIFF": (
+        "এই সময়ের জন্য ভাড়ার কোনো তালিকা নেই।",
+        "There is no fare table for this time.",
+    ),
+    "RIDE_SAME_PLACE": (
+        "শুরু আর গন্তব্য একই জায়গা। গন্তব্য বদলান।",
+        "The start and the destination are the same place. Change the destination.",
+    ),
+    "RIDE_TOO_NEAR": (
+        "গন্তব্য খুব কাছে ({metres} মিটারের কম)।",
+        "The destination is very near (less than {metres} metres).",
+    ),
+    "RIDE_TOO_FAR": (
+        "গন্তব্য খুব দূরে। সর্বোচ্চ {km} কিলোমিটার যাওয়া যায়।",
+        "The destination is too far. A trip can be {km} km at most.",
+    ),
+    "RIDE_PICKUP_OUTSIDE": (
+        "শুরুর জায়গাটি সেবা এলাকার বাইরে।",
+        "The starting point is outside the service area.",
+    ),
+    "RIDE_DROP_OUTSIDE": (
+        "গন্তব্যটি সেবা এলাকার বাইরে।",
+        "The destination is outside the service area.",
+    ),
+    "RIDE_PARTY_TOO_BIG": (
+        "এক যাত্রায় সর্বোচ্চ {people} জন যেতে পারেন।",
+        "At most {people} people can go in one trip.",
+    ),
+    "RIDE_PREBOOK_TIME": (
+        "আগাম বুকিং করা যায় অন্তত {minutes} মিনিট পরের এবং সর্বোচ্চ {days} দিন পরের জন্য।",
+        "A booking must be at least {minutes} minutes and at most {days} days ahead.",
+    ),
+    "RIDE_TARIFF_NOT_DRAFT": (
+        "শুধু খসড়া বদলানো বা অনুমোদন করা যায়। নতুন সংস্করণ তৈরি করুন।",
+        "Only a draft can be changed or approved. Make a new version.",
+    ),
+    "RIDE_TARIFF_SECOND_PERSON": (
+        "যিনি খসড়া লিখেছেন বা শেষে বদলেছেন তিনি অনুমোদন করতে পারেন না; অন্য কেউ করবেন।",
+        "Whoever wrote or last changed the draft cannot approve it; somebody else must.",
+    ),
+    "RIDE_TARIFF_CHANGED": (
+        "আপনি দেখার পর খসড়াটি বদলানো হয়েছে। নতুন সংখ্যাগুলো দেখে আবার অনুমোদন করুন।",
+        "The draft was changed after you opened it. Read the new numbers and approve again.",
+    ),
+    "RIDE_TARIFF_SAME_START": (
+        "একই সময়ে শুরু হওয়া আরেকটি অনুমোদিত তালিকা আছে। শুরুর সময় বদলান।",
+        "Another approved version starts at the same time. Change the start.",
+    ),
+    "RIDE_TARIFF_CANNOT_RETIRE": (
+        "কার্যকর তালিকা সরানো যায় না; নতুন সংস্করণ দিয়ে বদলান।",
+        "A version in force cannot be put aside; replace it with a new one.",
+    ),
+    "RIDE_ZONE_MULTIPLIER_INVALID": (
+        "জোনের গুণক ঠিক নেই: জোনের কোড এবং ০.৫ থেকে ৫-এর মধ্যে সংখ্যা দিন।",  # noqa: RUF001
+        "A zone multiplier is not right: give a zone code and a number from 0.5 to 5.",
+    ),
+    "RIDE_PLACE_NAME_TAKEN": (
+        "এই নামে একটি স্থান আছে।",
+        "There is already a place with this name.",
+    ),
+    "RIDE_AREA_CODE_TAKEN": (
+        "এই কোডে একটি সেবা এলাকা আছে।",
+        "There is already a service area with this code.",
+    ),
 }
 
 

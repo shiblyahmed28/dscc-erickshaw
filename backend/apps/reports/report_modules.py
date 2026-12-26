@@ -8,7 +8,7 @@ No domain model carries a ``module`` column — the word belongs to the **permis
 **notification events** (the part of the event code before the dot). The rows of a report carry
 their own discriminator instead, and this module says which module that discriminator means.
 
-The codes are the system's own: ``core.modules.MODULE_CODES``. The ten of them are the officer
+The codes are the system's own: ``core.modules.MODULE_CODES``. They are the officer
 menu's groups, the settings' tabs and the Roles page's sections — so a filter on "the driving
 module" means the same thing in a report as it does in the menu.
 

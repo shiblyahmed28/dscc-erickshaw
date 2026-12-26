@@ -317,7 +317,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | --- | --- | --- | --- | --- |
 | `committee_chair` | Committee chair | COMMITTEE | 0 | 9 |
 | `committee_member` | Committee member | COMMITTEE | 0 | 8 |
-| `dscc_admin` | DSCC administrator | DSCC | 80 | 173 |
+| `dscc_admin` | DSCC administrator | DSCC | 80 | 182 |
 | `cro` | CRO | DSCC | 50 | 44 |
 | `dl_examiner` | Driving examiner | DSCC | 30 | 15 |
 | `dl_issuing_officer` | Driving licence issuing officer | DSCC | 30 | 11 |
@@ -338,9 +338,9 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `police_inspector` | Police inspector | POLICE | 30 | 26 |
 | `police_operator` | Police operator | POLICE | 10 | 16 |
 | `police_viewer` | Police viewer | POLICE | 5 | 9 |
-| `super_admin` | Super administrator | SYSTEM | 90 | 180 |
+| `super_admin` | Super administrator | SYSTEM | 90 | 189 |
 
-### Permissions (180) and the default roles that hold them
+### Permissions (189) and the default roles that hold them
 
 `super_admin` holds every permission and is not repeated.
 
@@ -526,6 +526,15 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `report.operations` | reports | REPORT | Operations reports | auditor, case_officer, cro, dscc_admin, finance_officer, officer, police_admin, police_countersigner, police_inspector, report_viewer |
 | `report.revenue` | reports | REPORT | Revenue reports | auditor, dscc_admin, finance_officer |
 | `report.schedule` | reports | REPORT | Schedule reports | auditor, dscc_admin, finance_officer |
+| `ride.complaints` | ride | ACTION | Ride complaints | dscc_admin |
+| `ride.manage_drivers` | ride | ACTION | Manage ride drivers | dscc_admin |
+| `ride.manage_riders` | ride | ACTION | Block riders | dscc_admin |
+| `ride.monitor` | ride | ACTION | Watch the live map | dscc_admin |
+| `ride.reports` | ride | ACTION | Ride reports | dscc_admin |
+| `ride.tariff.approve` | ride | ACTION | Approve the ride tariff | dscc_admin |
+| `ride.tariff.edit` | ride | ACTION | Write the ride tariff | dscc_admin |
+| `ride.view` | ride | ACTION | See the ride records | dscc_admin |
+| `settings.dscc.ride` | ride | ACTION | E-rickshaw ride settings | dscc_admin |
 
 <!-- END GENERATED: rbac -->
 
@@ -533,7 +542,7 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 
 <!-- BEGIN GENERATED: rbac_endpoints -->
 
-145 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `page.driving_exam`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.dscc.tags`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
+149 permissions guard API operations. The others guard pages, menu items, fields or checks inside a service (no operation names them directly): `application.request_clarification`, `application.return`, `application.verify_documents`, `application.withdraw`, `approval.view_all`, `data.import`, `gps.manage_devices`, `gps.view_live`, `gps.view_tracks`, `intercc.manage`, `org.user_manage`, `page.audit`, `page.driving_exam`, `payment.record_dscc`, `payment.record_police`, `registration.approve_final`, `registration.cancel`, `registration.transfer`, `report.revenue`, `report.schedule`, `ride.complaints`, `ride.manage_drivers`, `ride.manage_riders`, `ride.monitor`, `ride.reports`, `scan.perform`, `settings.dscc.appearance`, `settings.dscc.citizen`, `settings.dscc.city`, `settings.dscc.driving`, `settings.dscc.garage`, `settings.dscc.licence`, `settings.dscc.nid_limits`, `settings.dscc.refund`, `settings.dscc.registration`, `settings.dscc.tags`, `settings.police.assignment`, `settings.police.countersign`, `settings.system`, `staff.edit_own_profile`.
 
 | Permission | API operations |
 | --- | --- |
@@ -653,9 +662,13 @@ From `apps/iam/registry.py` (`make docs-gen`; `make ci` fails when it is out of 
 | `registration.suspend_for_case` | POST `/api/v1/fleet/registrations/{pk}/suspend/` |
 | `report.export` | POST `/api/v1/reports/exports/`<br>GET `/api/v1/reports/exports/{pk}/`<br>GET `/api/v1/reports/exports/{pk}/download/`<br>POST `/api/v1/reports/fixed/reports/{key}/export/` |
 | `report.operations` | GET `/api/v1/reports/fixed/chassis-registrations/`<br>GET `/api/v1/reports/fixed/manufacturer-production/`<br>GET `/api/v1/reports/forms-outside-system/` |
+| `ride.tariff.approve` | GET `/api/v1/ride/admin/places/`<br>GET `/api/v1/ride/admin/tariffs/`<br>POST `/api/v1/ride/admin/tariffs/calculate/`<br>GET `/api/v1/ride/admin/tariffs/{pk}/`<br>POST `/api/v1/ride/admin/tariffs/{pk}/approve/`<br>POST `/api/v1/ride/admin/tariffs/{pk}/retire/` |
+| `ride.tariff.edit` | GET `/api/v1/ride/admin/places/`<br>GET `/api/v1/ride/admin/tariffs/`<br>POST `/api/v1/ride/admin/tariffs/`<br>POST `/api/v1/ride/admin/tariffs/calculate/`<br>GET `/api/v1/ride/admin/tariffs/{pk}/`<br>PATCH `/api/v1/ride/admin/tariffs/{pk}/`<br>POST `/api/v1/ride/admin/tariffs/{pk}/retire/` |
+| `ride.view` | GET `/api/v1/ride/admin/areas/`<br>GET `/api/v1/ride/admin/places/`<br>GET `/api/v1/ride/admin/places/{pk}/`<br>GET `/api/v1/ride/admin/tariffs/`<br>POST `/api/v1/ride/admin/tariffs/calculate/`<br>GET `/api/v1/ride/admin/tariffs/{pk}/` |
 | `role.manage` | POST `/api/v1/iam/roles/`<br>PUT `/api/v1/iam/roles/{pk}/`<br>PATCH `/api/v1/iam/roles/{pk}/`<br>DELETE `/api/v1/iam/roles/{pk}/`<br>PUT `/api/v1/iam/roles/{pk}/permissions/` |
 | `settings.card_manage` | GET `/api/v1/fleet/card-settings/`<br>PUT `/api/v1/fleet/card-settings/`<br>POST `/api/v1/fleet/card-settings/preview/` |
 | `settings.dscc.chassis` | GET `/api/v1/fleet/chassis-policy/`<br>POST `/api/v1/fleet/chassis-policy/turn-all-off/` |
+| `settings.dscc.ride` | GET `/api/v1/ride/admin/areas/`<br>POST `/api/v1/ride/admin/areas/`<br>PATCH `/api/v1/ride/admin/areas/{pk}/`<br>GET `/api/v1/ride/admin/places/`<br>POST `/api/v1/ride/admin/places/`<br>GET `/api/v1/ride/admin/places/{pk}/`<br>PATCH `/api/v1/ride/admin/places/{pk}/` |
 | `settings.fees_manage` | PATCH `/api/v1/finance/fee-types/versions/{pk}/`<br>DELETE `/api/v1/finance/fee-types/versions/{pk}/`<br>POST `/api/v1/finance/fee-types/{code}/versions/` |
 | `settings.fleet_masters_manage` | POST `/api/v1/fleet/manufacturers/`<br>PATCH `/api/v1/fleet/manufacturers/{pk}/`<br>POST `/api/v1/fleet/models/`<br>POST `/api/v1/fleet/models/{pk}/withdraw/` |
 | `settings.geo_manage` | POST `/api/v1/geo/admin-zones/`<br>PUT `/api/v1/geo/admin-zones/{pk}/`<br>PATCH `/api/v1/geo/admin-zones/{pk}/`<br>PUT `/api/v1/geo/op-zones/{pk}/`<br>PATCH `/api/v1/geo/op-zones/{pk}/`<br>POST `/api/v1/geo/restricted-roads/`<br>PUT `/api/v1/geo/restricted-roads/{pk}/`<br>PATCH `/api/v1/geo/restricted-roads/{pk}/`<br>POST `/api/v1/geo/routes/`<br>PUT `/api/v1/geo/routes/{pk}/`<br>PATCH `/api/v1/geo/routes/{pk}/`<br>POST `/api/v1/geo/slow-areas/`<br>PUT `/api/v1/geo/slow-areas/{pk}/`<br>PATCH `/api/v1/geo/slow-areas/{pk}/`<br>POST `/api/v1/geo/wards/assign/`<br>PUT `/api/v1/geo/wards/{pk}/`<br>PATCH `/api/v1/geo/wards/{pk}/`<br>POST `/api/v1/iam/offices/`<br>PUT `/api/v1/iam/offices/{pk}/`<br>PATCH `/api/v1/iam/offices/{pk}/` |

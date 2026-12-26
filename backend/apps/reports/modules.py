@@ -116,6 +116,18 @@ def _rounds(user: Any) -> QuerySet[Any]:
     return selectors.committee_rounds(user).filter(status=RoundStatus.OPEN)
 
 
+def _ride_places(user: Any) -> QuerySet[Any]:
+    from apps.iam.scoping import scope_queryset
+    from apps.ride.models import Place
+
+    rows = Place.objects.filter(is_active=True)
+    held = [
+        scope_queryset(rows, user, code, scope_field="zone_id")
+        for code in ("ride.view", "settings.dscc.ride")
+    ]
+    return held[0] | held[1]
+
+
 def _invoices(user: Any) -> QuerySet[Any]:
     from apps.finance import selectors
     from apps.finance.enums import InvoiceStatus
@@ -174,6 +186,7 @@ COUNTS: tuple[Count, ...] = (
     Count(m.LICENSING, "licences", "/licences", ("page.licences",), _licences()),
     Count(m.LICENSING, "appointments", "/appointments", ("page.appointments",), _appointments),
     Count(m.LICENSING, "committeeRounds", "/committee", ("page.committee",), _rounds),
+    Count(m.RIDE, "ridePlaces", "/ride/places", ("ride.view", "settings.dscc.ride"), _ride_places),
     Count(m.FINANCE, "unpaidInvoices", "/revenue?tab=invoices", ("page.revenue",), _invoices),
     Count(m.REPORTS, "savedReports", "/reports", ("page.reports",), _saved_reports),
     Count(m.ADMINISTRATION, "users", "/users", ("page.users",), _users),

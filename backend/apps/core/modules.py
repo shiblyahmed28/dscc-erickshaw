@@ -19,6 +19,7 @@ ENFORCEMENT = "enforcement"
 MANUFACTURER = "manufacturer"
 DRIVING = "driving"
 GARAGE = "garage"
+RIDE = "ride"  # RD1: DSCC Ride
 LICENSING = "licensing"
 FINANCE = "finance"
 REPORTS = "reports"
@@ -33,6 +34,7 @@ MODULES: tuple[Module, ...] = (
     Module(DRIVING, "ড্রাইভিং লাইসেন্স", "Driving licence"),
     Module(GARAGE, "গ্যারেজ ও চার্জিং", "Garage and charging"),
     Module(LICENSING, "লাইসেন্সিং", "Licensing"),
+    Module(RIDE, "ই-রিকশা যাত্রা", "E-rickshaw rides"),
     Module(FINANCE, "অর্থ", "Finance"),
     Module(REPORTS, "প্রতিবেদন", "Reports"),
     Module(ADMINISTRATION, "প্রশাসন", "Administration"),

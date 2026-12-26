@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.assistant",
     "apps.tags",
     "apps.homepage",
+    "apps.ride",
 ]
 
 MIDDLEWARE = [
@@ -381,6 +382,10 @@ NIDMOCK_API_KEY = env.str("NIDMOCK_API_KEY", default="")  # a secret in any shar
 NIDMOCK_TIMEOUT_SECONDS = env.float("NIDMOCK_TIMEOUT_SECONDS", default=5.0)
 
 # --- Smart plates and chassis chips (X13.1, ADR-X111) ---
+# RD1.1: DSCC's own OSRM server (compose profile ``ride``); empty = distances are estimated
+OSRM_URL = env.str("OSRM_URL", default="")
+# the app's sign-in class (RD1.2); empty = nobody is signed in to the app's endpoints
+RIDE_AUTHENTICATION_CLASS = ""
 # The master keys of the tags are never in the database or the repository: a secrets file the
 # backend reads (docs/SECURITY.md, "Tag keys"). The simulator makes fake tags with fixed test keys
 # and is for development and the demonstration only: production leaves it off (hard rule 18).
@@ -419,6 +424,7 @@ API_RATE_ANON = env.str("API_RATE_ANON", default="60/min")
 # X10.8: the public homepage and its pictures are cached reads that one page view hits ~15 times,
 # and a mobile carrier puts many visitors behind one address: they get a larger allowance.
 API_RATE_HOMEPAGE = env.str("API_RATE_HOMEPAGE", default="600/min")
+API_RATE_RIDE_FARE = env.str("API_RATE_RIDE_FARE", default="20/min")  # RD1.1: the fare box
 CITIZEN_STEP_RATE = env.str("CITIZEN_STEP_RATE", default="60/min")
 # steps that send a driver's NID (the neutral refusal still answers yes or no)
 CITIZEN_NID_TRY_RATE = env.str("CITIZEN_NID_TRY_RATE", default="20/hour")
@@ -446,6 +452,7 @@ REST_FRAMEWORK = {
         "homepage_read": API_RATE_HOMEPAGE,
         "payment_callback": "120/min",
         "public_receipt": "60/min",
+        "ride_public_fare": API_RATE_RIDE_FARE,
     },  # P4.2 public payment endpoints
     "NUM_PROXIES": TRUSTED_PROXY_COUNT,  # the proxies in front of the API
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",

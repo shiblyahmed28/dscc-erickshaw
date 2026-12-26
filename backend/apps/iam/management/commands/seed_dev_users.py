@@ -44,6 +44,17 @@ DEV_USERS: list[dict[str, Any]] = [
         "password": True,
         "rbac": ("dscc_admin", "ALL", None),
     },
+    # DEV/TEST ONLY: a second administrator, for steps one person may not do alone (RD1.1)
+    {
+        "email": "e2e.second@dscc.local",
+        "type": UserType.STAFF,
+        "super": False,
+        "name": "E2E Second Administrator",
+        "actions": [],
+        "role": "mfa-exempt-e2e",
+        "password": True,
+        "rbac": ("dscc_admin", "ALL", None),
+    },
     # DEV/TEST ONLY: the Police side of the e2e tests (opens the fitness renewal window, X11)
     {
         "email": "e2e.police@dscc.local",

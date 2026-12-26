@@ -40,6 +40,7 @@ from apps.ops import models as ops
 from apps.person import models as person
 from apps.police import models as police
 from apps.reports import models as reports
+from apps.ride import models as ride
 from apps.tags import models as tags
 from apps.workflow import models as workflow
 
@@ -127,6 +128,7 @@ TRANSACTIONAL_MODELS = (
     tags.WatchEvent,  # X13.4: what the readers flagged (points at registrations and tags)
     tags.ReaderRead,  # X13.4: every read (the readers themselves are configuration and stay)
     tags.ReaderBatch,
+    ride.Quote,  # RD1.1: the tariff, the landmarks and the service areas are masters and stay
     ops.RegistrationLastSeen,
     ops.FieldScan,
     core.File,

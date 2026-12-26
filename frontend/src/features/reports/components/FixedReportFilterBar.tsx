@@ -16,6 +16,7 @@ const MODULES = [
   'driving',
   'garage',
   'licensing',
+  'ride',
   'finance',
   'reports',
   'administration',

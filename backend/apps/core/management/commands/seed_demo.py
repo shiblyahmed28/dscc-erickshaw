@@ -29,6 +29,7 @@ from apps.core.demo_data import (
 from apps.core.demo_data.numbers import DEMO_MOBILE_PREFIX
 from apps.iam.models import User
 from apps.person.models import Person
+from apps.ride import demo as ride_demo
 
 MASTERS = ("seed_fees", "seed_policies", "seed_checklist", "seed_checklist_templates")
 COMMITTEE_ROLES = ("committee_chair", "committee_member")
@@ -55,6 +56,8 @@ class Command(BaseCommand):
         for name in MASTERS:
             call_command(name, verbosity=0)
         actor = self._admin()
+        made = ride_demo.seed(actor)  # RD1.1
+        self._done("ride tariff, area and landmarks", sum(made.values()))
         with kit.quiet():
             self._seed(actor, counts)
         registrations = vehicles.registrations(counts)

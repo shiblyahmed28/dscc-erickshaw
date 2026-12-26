@@ -146,6 +146,8 @@ const CommitteeInboxPage = lazy(() => import('@/features/committees/pages/Commit
 const CommitteeRoundPage = lazy(() => import('@/features/committees/pages/CommitteeRoundPage'))
 const PlacesPage = lazy(() => import('@/features/appointments/pages/PlacesPage'))
 const SpeedometersPage = lazy(() => import('@/features/manufacturing/pages/SpeedometersPage'))
+const RideTariffPage = lazy(() => import('@/features/ride/pages/TariffPage'))
+const RidePlacesPage = lazy(() => import('@/features/ride/pages/RidePlacesPage'))
 const TagsPage = lazy(() => import('@/features/tags/pages/TagsPage'))
 const ChecklistRunsPage = lazy(() => import('@/features/checklists/pages/ChecklistRunsPage'))
 const ChecklistRunPage = lazy(() => import('@/features/checklists/pages/ChecklistRunPage'))
@@ -534,6 +536,19 @@ export const routes: RouteObject[] = [
       guarded('speedometers', 'page.speedometers', <SpeedometersPage />, 'nav:item.speedometers'),
       // X13.1: the registry of smart plates and chassis chips
       guarded('tags', 'tags.view', <TagsPage />, 'nav:item.tags'),
+      // RD1.1: DSCC Ride, the tariff and the places
+      guarded(
+        'ride/tariff',
+        ['ride.view', 'ride.tariff.edit', 'ride.tariff.approve'],
+        <RideTariffPage />,
+        'nav:item.rideTariff',
+      ),
+      guarded(
+        'ride/places',
+        ['ride.view', 'settings.dscc.ride'],
+        <RidePlacesPage />,
+        'nav:item.ridePlaces',
+      ),
       // X13.4: what the UHF readers flagged, for the police
       guarded('watch', 'page.watch', <WatchPage />, 'nav:item.watch'),
       // X3.3: appointments and scored checklists

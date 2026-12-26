@@ -7,6 +7,7 @@
     "driving": "Driving licence",
     "garage": "Garage and charging",
     "licensing": "Licensing",
+    "ride": "E-rickshaw rides",
     "finance": "Finance",
     "reports": "Reports and dashboards",
     "administration": "Administration"
@@ -71,7 +72,9 @@
     "smsLog": "SMS log",
     "assistantLog": "Assistant questions",
     "tags": "Tags and chips",
-    "watch": "Watch list"
+    "watch": "Watch list",
+    "rideTariff": "Ride tariff",
+    "ridePlaces": "Places and service areas"
   },
   "count": {
     "applicationsOpen": "Applications on the way",
@@ -89,6 +92,7 @@
     "licences": "Active licences",
     "appointments": "Appointments ahead",
     "committeeRounds": "Committee rounds open",
+    "ridePlaces": "Ride landmarks",
     "unpaidInvoices": "Unpaid invoices",
     "savedReports": "Saved reports",
     "users": "Active staff users",

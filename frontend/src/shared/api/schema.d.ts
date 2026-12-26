@@ -9881,6 +9881,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/ride/fare/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description ``GET /public/ride/fare/``: the DSCC fare between two landmarks or two points, now. Nothing
+         *     is stored: no quote, no account, no address.
+         */
+        get: operations["public_ride_fare_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/ride/places/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /public/ride/places/``: whether the homepage shows the fare box, and its landmarks. */
+        get: operations["public_ride_places_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/verify/{token}/": {
         parameters: {
             query?: never;
@@ -10416,6 +10453,254 @@ export interface paths {
         };
         /** @description ``GET /reports/zone/{code}/``: one zone's KPIs, wards and top garages. */
         get: operations["reports_zone_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/admin/areas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The service areas. Whoever may read the ride pages sees them all (they are the background
+         *     of every map); changing one needs the permission for the whole city.
+         */
+        get: operations["ride_admin_areas_list"];
+        put?: never;
+        /**
+         * @description The service areas. Whoever may read the ride pages sees them all (they are the background
+         *     of every map); changing one needs the permission for the whole city.
+         */
+        post: operations["ride_admin_areas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/admin/areas/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description The service areas. Whoever may read the ride pages sees them all (they are the background
+         *     of every map); changing one needs the permission for the whole city.
+         */
+        patch: operations["ride_admin_areas_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/ride/admin/places/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["ride_admin_places_list"];
+        put?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        post: operations["ride_admin_places_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/admin/places/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        get: operations["ride_admin_places_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Viewset mixin: filters ``get_queryset()`` by the scope of the permission the current action
+         *     needs (``permission_map``). Put it before the DRF base class.
+         */
+        patch: operations["ride_admin_places_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/ride/admin/tariffs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The versions of the fare table. The fares are one for the whole city, so a user whose
+         *     permission is limited to a zone sees none of them (fail closed).
+         */
+        get: operations["ride_admin_tariffs_list"];
+        put?: never;
+        /**
+         * @description The versions of the fare table. The fares are one for the whole city, so a user whose
+         *     permission is limited to a zone sees none of them (fail closed).
+         */
+        post: operations["ride_admin_tariffs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/admin/tariffs/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The versions of the fare table. The fares are one for the whole city, so a user whose
+         *     permission is limited to a zone sees none of them (fail closed).
+         */
+        get: operations["ride_admin_tariffs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description The versions of the fare table. The fares are one for the whole city, so a user whose
+         *     permission is limited to a zone sees none of them (fail closed).
+         */
+        patch: operations["ride_admin_tariffs_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/ride/admin/tariffs/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The versions of the fare table. The fares are one for the whole city, so a user whose
+         *     permission is limited to a zone sees none of them (fail closed).
+         */
+        post: operations["ride_admin_tariffs_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/admin/tariffs/{id}/retire/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description The versions of the fare table. The fares are one for the whole city, so a user whose
+         *     permission is limited to a zone sees none of them (fail closed).
+         */
+        post: operations["ride_admin_tariffs_retire_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/admin/tariffs/calculate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Try a draft's numbers without saving them. */
+        post: operations["ride_admin_tariffs_calculate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/places/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /ride/places/?q=``: the landmarks, by either name. */
+        get: operations["ride_places_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/quotes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ``POST /ride/quotes/``: the fare for a trip, kept for a few minutes. */
+        post: operations["ride_quotes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ride/reverse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ``GET /ride/reverse/?lat=&lng=``: what to call a point on the map. */
+        get: operations["ride_reverse_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12669,7 +12954,7 @@ export interface components {
             readonly type: components["schemas"]["Type4caEnum"];
             readonly kind: components["schemas"]["Kind378Enum"];
             readonly channel: components["schemas"]["Channel890Enum"];
-            readonly state: components["schemas"]["StateEnum"];
+            readonly state: components["schemas"]["State807Enum"];
             readonly flags: string[];
             /** Format: uuid */
             readonly op_zone: string | null;
@@ -12762,7 +13047,7 @@ export interface components {
             readonly type: components["schemas"]["Type4caEnum"];
             readonly kind: components["schemas"]["Kind378Enum"];
             readonly channel: components["schemas"]["Channel890Enum"];
-            readonly state: components["schemas"]["StateEnum"];
+            readonly state: components["schemas"]["State807Enum"];
             readonly flags: string[];
             /** Format: uuid */
             readonly op_zone: string | null;
@@ -14073,7 +14358,7 @@ export interface components {
             readonly application_no: string;
             readonly type: components["schemas"]["Type4caEnum"];
             readonly kind: components["schemas"]["Kind378Enum"];
-            readonly state: components["schemas"]["StateEnum"];
+            readonly state: components["schemas"]["State807Enum"];
             /** Format: uuid */
             readonly op_zone: string | null;
             readonly op_zone_code: string;
@@ -14185,7 +14470,7 @@ export interface components {
             readonly id: string;
             readonly application_no: string;
             readonly type: components["schemas"]["Type4caEnum"];
-            readonly state: components["schemas"]["StateEnum"];
+            readonly state: components["schemas"]["State807Enum"];
             readonly next_step: components["schemas"]["NextStep"];
             readonly op_zone_code: string;
             readonly colour_hex: string;
@@ -17526,6 +17811,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Registration"][];
         };
+        PaginatedRideTariffList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["RideTariff"][];
+        };
         PaginatedSmsMessageList: {
             /** @example 123 */
             count: number;
@@ -18117,6 +18417,72 @@ export interface components {
             readonly valid_to?: string | null;
             readonly boundary_source?: components["schemas"]["BoundarySourceEnum"];
             readonly is_active?: boolean;
+        };
+        PatchedRideAreaInput: {
+            code?: string;
+            name_bn?: string;
+            name_en?: string;
+            boundary?: unknown;
+            /** @default true */
+            is_active: boolean;
+        };
+        PatchedRidePlaceInput: {
+            name_bn?: string;
+            name_en?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            /** @default 100 */
+            sort: number;
+            /** @default true */
+            is_active: boolean;
+        };
+        PatchedRideTariffInput: {
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: decimal */
+            base_fare?: string;
+            /** Format: decimal */
+            base_km?: string;
+            /** Format: decimal */
+            per_km?: string;
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            per_wait_min: string;
+            /** @default 0 */
+            free_wait_min: number;
+            /** Format: decimal */
+            min_fare?: string;
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            booking_fee: string;
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            prebook_fee: string;
+            /** Format: time */
+            night_start?: string;
+            /** Format: time */
+            night_end?: string;
+            /** Format: decimal */
+            night_multiplier?: string;
+            zone_multiplier?: {
+                [key: string]: string;
+            };
+            rounding?: components["schemas"]["RoundingEnum"];
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            cancel_fee_after_arrival: string;
+            /** @default  */
+            note: string;
         };
         PatchedRoleUpdate: {
             name_bn?: string;
@@ -19526,6 +19892,264 @@ export interface components {
         Results: {
             results: components["schemas"]["ResultInput"][];
         };
+        RideArea: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            readonly is_active: boolean;
+            readonly boundary: {
+                [key: string]: unknown;
+            };
+        };
+        RideAreaInput: {
+            code: string;
+            name_bn: string;
+            name_en: string;
+            boundary: unknown;
+            /** @default true */
+            is_active: boolean;
+        };
+        RideCalculation: {
+            distance_m: number;
+            duration_s: number | null;
+            approximate: boolean;
+            /** Format: decimal */
+            fare: string;
+            breakdown: components["schemas"]["RideFare"];
+        };
+        /** @description The live calculator: a draft's own numbers, and two points or a distance. */
+        RideCalculatorInput: {
+            tariff: components["schemas"]["RideTariffInput"];
+            pickup?: components["schemas"]["RidePoint"] | null;
+            drop?: components["schemas"]["RidePoint"] | null;
+            /** Format: decimal */
+            km?: string | null;
+            /** @default  */
+            zone_code: string;
+            /** Format: date-time */
+            at?: string | null;
+            /** @default false */
+            prebook: boolean;
+        };
+        /** @description The steps to a fare (``fares.Fare.as_dict``). */
+        RideFare: {
+            base_fare: string;
+            distance_fare: string;
+            min_fare_applied: boolean;
+            night: boolean;
+            night_multiplier: string;
+            zone_multiplier: string;
+            booking_fee: string;
+            prebook_fee: string;
+            rounding_added: string;
+            fare: string;
+        };
+        RideFareBox: {
+            enabled: boolean;
+            places: components["schemas"]["RidePublicPlace"][];
+        };
+        RideName: {
+            kind: components["schemas"]["RideNameKindEnum"];
+            name_bn: string;
+            name_en: string;
+        };
+        /**
+         * @description * `PLACE` - PLACE
+         *     * `STREET` - STREET
+         *     * `WARD` - WARD
+         *     * `NONE` - NONE
+         * @enum {string}
+         */
+        RideNameKindEnum: "PLACE" | "STREET" | "WARD" | "NONE";
+        RidePlace: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name_bn: string;
+            readonly name_en: string;
+            /** Format: double */
+            readonly lat: number;
+            /** Format: double */
+            readonly lng: number;
+            /** @default  */
+            readonly zone_code: string;
+            readonly sort: number;
+            readonly is_active: boolean;
+        };
+        RidePlaceInput: {
+            name_bn: string;
+            name_en: string;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+            /** @default 100 */
+            sort: number;
+            /** @default true */
+            is_active: boolean;
+        };
+        RidePoint: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+        };
+        RidePublicFare: {
+            /** Format: decimal */
+            fare: string;
+            distance_m: number;
+            duration_s: number;
+            approximate: boolean;
+            night: boolean;
+        };
+        RidePublicPlace: {
+            /** Format: uuid */
+            id: string;
+            name_bn: string;
+            name_en: string;
+        };
+        RideQuote: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly tariff_version: number;
+            /** Format: date-time */
+            readonly pickup_at: string;
+            readonly party_size: number;
+            readonly prebook: boolean;
+            readonly distance_m: number;
+            readonly duration_s: number;
+            readonly approximate: boolean;
+            readonly breakdown: components["schemas"]["RideFare"];
+            /** Format: decimal */
+            readonly fare: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+        };
+        RideQuoteInput: {
+            pickup: components["schemas"]["RidePoint"];
+            drop: components["schemas"]["RidePoint"];
+            /** @default 1 */
+            party_size: number;
+            /** @default false */
+            prebook: boolean;
+            /** Format: date-time */
+            pickup_at?: string | null;
+        };
+        RideTariff: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly version_no: number;
+            readonly status: components["schemas"]["RideTariffStatusEnum"];
+            readonly state: components["schemas"]["RideTariffStateEnum"];
+            /** Format: date-time */
+            readonly effective_from: string;
+            /** Format: decimal */
+            readonly base_fare: string;
+            /** Format: decimal */
+            readonly base_km: string;
+            /** Format: decimal */
+            readonly per_km: string;
+            /** Format: decimal */
+            readonly per_wait_min: string;
+            readonly free_wait_min: number;
+            /** Format: decimal */
+            readonly min_fare: string;
+            /** Format: decimal */
+            readonly booking_fee: string;
+            /** Format: decimal */
+            readonly prebook_fee: string;
+            /** Format: time */
+            readonly night_start: string;
+            /** Format: time */
+            readonly night_end: string;
+            /** Format: decimal */
+            readonly night_multiplier: string;
+            readonly zone_multiplier: unknown;
+            readonly rounding: number;
+            /** Format: decimal */
+            readonly cancel_fee_after_arrival: string;
+            readonly note: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly approved_at: string | null;
+            readonly approved_by_name: string;
+            /** @description This user may approve this draft (the permission and the second-person rule). */
+            readonly can_approve: boolean;
+        };
+        RideTariffApproval: {
+            /**
+             * Format: date-time
+             * @description ``updated_at`` of the draft the approver read
+             */
+            seen: string;
+        };
+        RideTariffInput: {
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: decimal */
+            base_fare: string;
+            /** Format: decimal */
+            base_km: string;
+            /** Format: decimal */
+            per_km: string;
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            per_wait_min: string;
+            /** @default 0 */
+            free_wait_min: number;
+            /** Format: decimal */
+            min_fare: string;
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            booking_fee: string;
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            prebook_fee: string;
+            /** Format: time */
+            night_start: string;
+            /** Format: time */
+            night_end: string;
+            /** Format: decimal */
+            night_multiplier: string;
+            zone_multiplier?: {
+                [key: string]: string;
+            };
+            rounding: components["schemas"]["RoundingEnum"];
+            /**
+             * Format: decimal
+             * @default 0.00
+             */
+            cancel_fee_after_arrival: string;
+            /** @default  */
+            note: string;
+        };
+        /**
+         * @description * `DRAFT` - DRAFT
+         *     * `IN_FORCE` - IN_FORCE
+         *     * `SCHEDULED` - SCHEDULED
+         *     * `REPLACED` - REPLACED
+         *     * `RETIRED` - RETIRED
+         * @enum {string}
+         */
+        RideTariffStateEnum: "DRAFT" | "IN_FORCE" | "SCHEDULED" | "REPLACED" | "RETIRED";
+        /**
+         * @description * `DRAFT` - Draft
+         *     * `APPROVED` - Approved
+         *     * `RETIRED` - Retired
+         * @enum {string}
+         */
+        RideTariffStatusEnum: "DRAFT" | "APPROVED" | "RETIRED";
         Role: {
             /** Format: uuid */
             readonly id: string;
@@ -19619,6 +20243,13 @@ export interface components {
             default_scope_type?: components["schemas"]["DefaultScopeTypeEnum"];
             default_scope_ids?: string[];
         };
+        /**
+         * @description * `1` - 1
+         *     * `5` - 5
+         *     * `10` - 10
+         * @enum {integer}
+         */
+        RoundingEnum: 1 | 5 | 10;
         Route: {
             /** Format: uuid */
             readonly id: string;
@@ -20094,7 +20725,7 @@ export interface components {
          *     * `ISSUED` - Licence issued
          * @enum {string}
          */
-        StateEnum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN" | "APP_FEE_DUE" | "FORM_OPEN" | "SUBMITTED" | "UNDER_VERIFICATION" | "UNDER_COMMITTEE_REVIEW" | "VISIT_SCHEDULED" | "EXAM_SCHEDULED" | "EXAM_PASSED" | "EXAM_FAILED" | "AWAITING_DECISION" | "LICENCE_FEE_DUE" | "AWAITING_ISSUE" | "ISSUED";
+        State807Enum: "DRAFT" | "FORM_BOUGHT" | "FITNESS_FEE_DUE" | "FITNESS_FEE_PAID" | "INSPECTION_SCHEDULED" | "FITNESS_FAILED" | "AWAITING_COUNTERSIGN" | "FITNESS_COMPLETED" | "REGISTRATION_FEE_DUE" | "REGISTRATION_FEE_PAID" | "UNDER_DSCC_VERIFICATION" | "RETURNED" | "AWAITING_FINAL_APPROVAL" | "REJECTED" | "APPEALED" | "REGISTERED" | "READY_FOR_COLLECTION" | "COLLECTED" | "CANCELLED" | "WITHDRAWN" | "APP_FEE_DUE" | "FORM_OPEN" | "SUBMITTED" | "UNDER_VERIFICATION" | "UNDER_COMMITTEE_REVIEW" | "VISIT_SCHEDULED" | "EXAM_SCHEDULED" | "EXAM_PASSED" | "EXAM_FAILED" | "AWAITING_DECISION" | "LICENCE_FEE_DUE" | "AWAITING_ISSUE" | "ISSUED";
         Status: {
             code: string;
             label_bn: string;
@@ -38494,6 +39125,51 @@ export interface operations {
             };
         };
     };
+    public_ride_fare_retrieve: {
+        parameters: {
+            query?: {
+                from_lat?: number;
+                from_lng?: number;
+                from_place?: string;
+                to_lat?: number;
+                to_lng?: number;
+                to_place?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidePublicFare"];
+                };
+            };
+        };
+    };
+    public_ride_places_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideFareBox"];
+                };
+            };
+        };
+    };
     public_verify_retrieve: {
         parameters: {
             query?: never;
@@ -38586,11 +39262,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -38662,11 +39339,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -38850,11 +39528,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -38934,11 +39613,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -39012,11 +39692,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -39069,11 +39750,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -39210,11 +39892,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -39269,11 +39952,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -39492,11 +40176,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -39549,11 +40234,12 @@ export interface operations {
                  *     * `driving` - driving
                  *     * `garage` - garage
                  *     * `licensing` - licensing
+                 *     * `ride` - ride
                  *     * `finance` - finance
                  *     * `reports` - reports
                  *     * `administration` - administration
                  */
-                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "finance" | "reports" | "administration";
+                module?: "registration" | "police_fitness" | "enforcement" | "manufacturer" | "driving" | "garage" | "licensing" | "ride" | "finance" | "reports" | "administration";
                 /** @description zone id(s), comma separated or repeated */
                 op_zone?: string;
                 /**
@@ -39587,6 +40273,416 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    ride_admin_areas_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideArea"][];
+                };
+            };
+        };
+    };
+    ride_admin_areas_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RideAreaInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideAreaInput"];
+                "multipart/form-data": components["schemas"]["RideAreaInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideArea"];
+                };
+            };
+        };
+    };
+    ride_admin_areas_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this service area. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRideAreaInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRideAreaInput"];
+                "multipart/form-data": components["schemas"]["PatchedRideAreaInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideArea"];
+                };
+            };
+        };
+    };
+    ride_admin_places_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidePlace"][];
+                };
+            };
+        };
+    };
+    ride_admin_places_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RidePlaceInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["RidePlaceInput"];
+                "multipart/form-data": components["schemas"]["RidePlaceInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidePlace"];
+                };
+            };
+        };
+    };
+    ride_admin_places_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this place. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidePlace"];
+                };
+            };
+        };
+    };
+    ride_admin_places_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this place. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRidePlaceInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRidePlaceInput"];
+                "multipart/form-data": components["schemas"]["PatchedRidePlaceInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidePlace"];
+                };
+            };
+        };
+    };
+    ride_admin_tariffs_list: {
+        parameters: {
+            query?: {
+                /** @description Only the version in force */
+                in_force?: boolean;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedRideTariffList"];
+                };
+            };
+        };
+    };
+    ride_admin_tariffs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RideTariffInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideTariffInput"];
+                "multipart/form-data": components["schemas"]["RideTariffInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideTariff"];
+                };
+            };
+        };
+    };
+    ride_admin_tariffs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tariff. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideTariff"];
+                };
+            };
+        };
+    };
+    ride_admin_tariffs_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tariff. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRideTariffInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedRideTariffInput"];
+                "multipart/form-data": components["schemas"]["PatchedRideTariffInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideTariff"];
+                };
+            };
+        };
+    };
+    ride_admin_tariffs_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tariff. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RideTariffApproval"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideTariffApproval"];
+                "multipart/form-data": components["schemas"]["RideTariffApproval"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideTariff"];
+                };
+            };
+        };
+    };
+    ride_admin_tariffs_retire_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this tariff. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideTariff"];
+                };
+            };
+        };
+    };
+    ride_admin_tariffs_calculate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RideCalculatorInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideCalculatorInput"];
+                "multipart/form-data": components["schemas"]["RideCalculatorInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideCalculation"];
+                };
+            };
+        };
+    };
+    ride_places_list: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RidePlace"][];
+                };
+            };
+        };
+    };
+    ride_quotes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RideQuoteInput"];
+                "application/x-www-form-urlencoded": components["schemas"]["RideQuoteInput"];
+                "multipart/form-data": components["schemas"]["RideQuoteInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideQuote"];
+                };
+            };
+        };
+    };
+    ride_reverse_retrieve: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RideName"];
                 };
             };
         };

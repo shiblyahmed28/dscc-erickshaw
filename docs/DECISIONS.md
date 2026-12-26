@@ -2847,3 +2847,22 @@ Decided by the agent on the human's instruction "use your best judgement"; each 
 - **The public pages say "mobile banking"**, not the names of payment companies: which ones are on is a setting.
 - **The driving licence issuing officer reads the signed score sheet** (`page.checklists`, read only; B-096): the officer decided without seeing the marks. An existing server gets it with `seed_roles --add-missing`.
 - **A statement row of another payee** (for example the treasury's fitness fee in a bKash statement a DSCC officer imports) is `OTHER_PAYEE`: named, nothing to resolve, and nothing of that payment is shown (B-094).
+
+## ADR-RD-04 — DSCC Ride: maps and distance (2026-12-26, RD1.1)
+
+- **Road distance comes from our own OSRM server** (Compose profile `ride`, road data built once by `make osrm-prepare` from the public OpenStreetMap extract of Bangladesh). No start or destination of a person goes to an outside company. The bicycle profile is used: the nearest to the roads and the speed of an e-rickshaw.
+- **It is optional.** Without `OSRM_URL`, or when the server does not answer in 2 seconds, the distance is the straight line × `RIDE_ROAD_FACTOR` and is marked approximate. A fare is never refused because a server is down.
+- A distance is kept for 10 minutes by coordinates of five decimals (about a metre), an estimate for 30 seconds.
+- **The homepage offers a list of landmarks, not a map:** quicker on a cheap phone, and the page keeps its strict content policy with no outside host.
+- Rejected: a paid map service (cost, and people's trips leave the country), a routing table in PostGIS (more to keep up than OSRM).
+
+## ADR-RD-05 — DSCC Ride: tariff, settings and permissions (2026-12-26, RD1.1)
+
+- **The tariff is a table of versions, not settings:** it needs a draft, a second person and a start date, and a quote points at its version. It is the same for the whole city; a zone differs only by its multiplier, so a person limited to some zones does not see the tariff pages.
+- **`ride.settings.edit` of the specification is `settings.dscc.ride`**, the permission every settings group has. It also covers landmarks and service areas.
+- **Money is `NUMERIC(12,2)`** (hard rule 7), not the `(10,2)` of the prompt.
+- **An approval names the draft it read** (`seen` = its `updated_at`); a draft changed since answers 409.
+- **Limits that catch a slip of the keyboard stay in code** (multipliers 0.5 to 5, 250 m for "near a landmark"); they set no fare.
+- **An approval of a start in the past takes effect at the approval.**
+- **`RIDE_SERVICE_AREAS` empty means every active area.** Three limits the specification leaves open became settings: `RIDE_MIN_M`, `RIDE_MAX_PARTY`, `RIDE_AVERAGE_SPEED_KMH`.
+- **The public fare stores nothing** and has its own throttle per address (`API_RATE_RIDE_FARE`, 20/min).

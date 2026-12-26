@@ -31,3 +31,11 @@ export function styleFor(
       return { color: AMBER, weight: 2, fillColor: AMBER, fillOpacity: 0.35, dashArray: '2 4' }
   }
 }
+
+/** DSCC Ride (RD1.1): the landmarks and the outlines of the service areas. */
+export const RIDE_COLOURS = {
+  area: '#0f766e',
+  place: '#b91c1c',
+  closedPlace: '#6b7280',
+  placeEdge: '#ffffff',
+} as const

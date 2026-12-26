@@ -461,6 +461,7 @@
       "refund": "Refunds",
       "appearance": "Appearance",
       "tags": "Smart plates and chips",
+      "ride": "E-rickshaw rides",
       "driving": "Driving licences",
       "card": "Registration card",
       "enforcement": "Traffic enforcement",
@@ -487,7 +488,9 @@
       "poth": "Path",
       "FAIL": "Fail the check",
       "BLOCK_TAG": "Block the chip",
-      "FLAG_ONLY": "Only flag it"
+      "FLAG_ONLY": "Only flag it",
+      "during_trip": "During the trip",
+      "never": "Never"
     },
     "logoUploaded": "Uploaded logo",
     "logoBundled": "The bundled logo",

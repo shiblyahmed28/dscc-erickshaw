@@ -1297,6 +1297,78 @@ PERMISSIONS = (
     ),
 )
 
+# RD1.1: DSCC Ride (rideapp/docs/RIDE_SPEC.md §9). ``ride.settings.edit`` of the spec is the
+# settings group's own permission, ``settings.dscc.ride`` (ADR-RD-05); it also covers landmarks
+# and areas.
+# The pages of monitoring, drivers, riders, complaints and reports come with RD1.2 to RD1.5.
+PERMISSIONS = (
+    *PERMISSIONS,
+    _p(
+        "ride.view",
+        "ride",
+        ACTION,
+        "যাত্রার তথ্য দেখা",
+        "See the ride records",
+        "See the tariff, landmarks and areas; the trips, drivers and riders",
+    ),
+    _p(
+        "ride.monitor",
+        "ride",
+        ACTION,
+        "চলমান যাত্রা ও জরুরি সংকেত",
+        "Watch the live map",
+        "The live map of drivers and trips, and the emergency alerts",
+    ),
+    _p(
+        "ride.manage_drivers",
+        "ride",
+        ACTION,
+        "যাত্রার চালক ব্যবস্থাপনা",
+        "Manage ride drivers",
+        "Approve, suspend and unlink the drivers of e-rickshaw rides",
+    ),
+    _p(
+        "ride.manage_riders",
+        "ride",
+        ACTION,
+        "যাত্রী আটকানো ও ছাড়া",
+        "Block riders",
+        "Block and unblock a rider, with a reason",
+    ),
+    _p(
+        "ride.tariff.edit",
+        "ride",
+        ACTION,
+        "ভাড়ার তালিকার খসড়া",
+        "Write the ride tariff",
+        "Write and change a draft of the ride tariff",
+    ),
+    _p(
+        "ride.tariff.approve",
+        "ride",
+        ACTION,
+        "ভাড়ার তালিকা অনুমোদন",
+        "Approve the ride tariff",
+        "Approve a draft of the ride tariff, so that it comes into force",
+    ),
+    _p(
+        "ride.complaints",
+        "ride",
+        ACTION,
+        "যাত্রার অভিযোগ",
+        "Ride complaints",
+        "Read and settle the complaints about trips",
+    ),
+    _p(
+        "ride.reports",
+        "ride",
+        ACTION,
+        "যাত্রার প্রতিবেদন",
+        "Ride reports",
+        "Read and export the reports about trips",
+    ),
+)
+
 # W1.2: one permission per settings group (settings.dscc.<group>, settings.police.<group>) and one
 # for the system settings; the registry in core.settings_registry names them
 _SETTINGS_NAMES: dict[str, tuple[str, str]] = {
@@ -1309,6 +1381,7 @@ _SETTINGS_NAMES: dict[str, tuple[str, str]] = {
     "settings.dscc.nid_limits": ("এনআইডি-প্রতি সীমার সেটিংস", "Per-NID limit settings"),
     "settings.dscc.driving": ("ড্রাইভিং লাইসেন্স সেটিংস", "Driving licence settings"),
     "settings.dscc.tags": ("স্মার্ট প্লেট ও চিপ সেটিংস", "Smart plate and chip settings"),
+    "settings.dscc.ride": ("ই-রিকশা যাত্রার সেটিংস", "E-rickshaw ride settings"),
     "settings.dscc.chassis": ("চেসিস সেটিংস", "Chassis settings"),
     "settings.dscc.refund": ("ফেরত সেটিংস", "Refund settings"),
     "settings.police.fitness": ("পুলিশ ফিটনেস সেটিংস", "Police fitness settings"),

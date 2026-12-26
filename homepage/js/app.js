@@ -892,6 +892,135 @@
     }
   }
 
+  // ---------------------------------------------------------------- the fare box (RD1.1)
+
+  /** The landmarks of the fare box, asked once; none while DSCC Ride is off or cannot be read. */
+  function loadFarePlaces() {
+    if (!state.farePlaces) {
+      state.farePlaces = fetch(base("api/v1/public/ride/places/"), {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error("not read");
+          return r.json();
+        })
+        .then(function (box) {
+          return (box.enabled && box.places) || [];
+        })
+        .catch(function () {
+          state.farePlaces = null; // asked again when the page is drawn again
+          return [];
+        });
+    }
+    return state.farePlaces;
+  }
+
+  function fareBlock(places) {
+    var result = el("div", {
+      class: "status-result fare-result",
+      role: "status",
+      "aria-live": "polite",
+    });
+    function chooser(id, label) {
+      var select = el("select", { id: id }, [
+        el("option", { value: "", text: t("fare.choose") }),
+      ]);
+      places.forEach(function (p) {
+        select.appendChild(
+          el("option", { value: p.id, text: pick(p.name_bn, p.name_en) }),
+        );
+      });
+      select.addEventListener("change", function () {
+        result.className = "status-result fare-result"; // the old fare is not of these places
+      });
+      return {
+        select: select,
+        node: el("div", {}, [el("label", { for: id, text: label }), select]),
+      };
+    }
+    var from = chooser("fare-from", t("fare.from"));
+    var to = chooser("fare-to", t("fare.to"));
+    var button = el("button", { class: "btn btn-primary", type: "submit" }, [
+      icon("search", "btn-ic"),
+      el("span", { text: t("fare.show") }),
+    ]);
+    var form = el("form", { novalidate: "novalidate" }, [
+      el("div", { class: "row2" }, [from.node, to.node]),
+      el("p", { class: "gap" }, [button]),
+    ]);
+    function say(nodes) {
+      result.textContent = "";
+      result.className = "status-result fare-result show";
+      nodes.forEach(function (n) {
+        result.appendChild(n);
+      });
+    }
+    function note(text) {
+      say([el("p", { class: "nextbox", text: text })]);
+    }
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!from.select.value || !to.select.value) {
+        note(t("fare.pickBoth"));
+        return;
+      }
+      button.disabled = true;
+      fetch(
+        base("api/v1/public/ride/fare/") +
+          "?from_place=" +
+          encodeURIComponent(from.select.value) +
+          "&to_place=" +
+          encodeURIComponent(to.select.value),
+        {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        },
+      )
+        .then(function (r) {
+          if (r.status === 429) throw new Error("busy");
+          return r.json().then(function (body) {
+            // a refusal (too near, too far, …) comes with its own words in both languages
+            if (r.ok) return showFare(say, body);
+            if (r.status !== 422) throw new Error("error");
+            return note(pick(body.message_bn, body.message_en));
+          });
+        })
+        .catch(function (e) {
+          note(e.message === "busy" ? t("fare.busy") : t("fare.error"));
+        })
+        .then(function () {
+          button.disabled = false;
+        });
+    });
+    return el("div", { class: "wrap block" }, [
+      el("section", { class: "box", id: "fare" }, [
+        el("h2", { text: t("fare.title") }),
+        form,
+        result,
+      ]),
+    ]);
+  }
+
+  function showFare(say, answer) {
+    var km = (answer.distance_m / 1000).toFixed(1);
+    var parts = [
+      d(km) + " " + t("fare.km"),
+      t("fare.about") +
+        " " +
+        d(Math.ceil(answer.duration_s / 60)) +
+        " " +
+        t("fare.minutes"),
+    ];
+    if (answer.approximate) parts.push(t("fare.approximate"));
+    if (answer.night) parts.push(t("fare.night"));
+    say([
+      el("p", { class: "fare-amount", text: "৳ " + money(answer.fare) }),
+      el("p", { text: parts.join(" · ") }),
+      el("p", { class: "nextbox", text: t("fare.setBy") }),
+    ]);
+  }
+
   // ---------------------------------------------------------------- pages
 
   function colourClass(page) {
@@ -1098,7 +1227,14 @@
   }
 
   function homePage(page) {
-    return el("div", {}, [renderBlocks(page).fragment]);
+    var root = el("div", {}, [renderBlocks(page).fragment]);
+    // the fare box goes under the opening picture; it stays away while DSCC Ride is off
+    var slot = el("div", {});
+    root.insertBefore(slot, root.children[1] || null);
+    loadFarePlaces().then(function (places) {
+      if (places.length > 1) slot.appendChild(fareBlock(places));
+    });
+    return root;
   }
 
   function signinPage() {

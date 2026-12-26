@@ -794,3 +794,17 @@ sendmysms.net is no longer supported: with `SMS_PROVIDER=sendmysms` the app refu
 3. Type `SMS_API_KEY` and `SMS_API_SECRET` (from the CloudXino portal) and set `SMS_PROVIDER=cloudxino`.
 
 After the upgrade `scripts/vm/set-keys.sh` does all three steps and hides what you type. If the CloudXino account uses the IP whitelist, add the server's public address there. Then run `sms_preflight` and `sms_test` ([checklist](docs/SMS_TEST_CHECKLIST.md)).
+
+## 28. Upgrading to the DSCC Ride code (RD1.1)
+
+The upgrade adds tables, permissions and settings; `migrate` and `seed` do it. The module stays off: `RIDE_ENABLED` is off, there is no tariff, and nothing changes for citizens until an administrator switches it on (Master settings → DSCC → Ride).
+
+**Before it is switched on:** a tariff that a second person approved (Ride → Ride tariff), and at least one service area and some landmarks (Ride → Places and service areas).
+
+**The routing server** (optional). Without it every distance is the straight line times a setting, and the fare is shown as "about". To have road distances (about 300 MB to download, 2 GB of disk, 4 GB of RAM while building):
+
+1. `COMPOSE="$D" infra/scripts/osrm-prepare.sh`
+2. In `.env.prod`: `OSRM_URL=http://osrm:5000`
+3. `$D --profile ride up -d osrm`, then `$D up -d backend`
+
+The server is not reachable from outside. Run step 1 again for a newer map. If it stops, fares go on as estimates.

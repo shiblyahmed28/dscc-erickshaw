@@ -51,6 +51,8 @@ export const S3_ORIGIN = process.env.E2E_S3_URL ?? 'http://localhost:9002' // de
 export const E2E_OFFICER = 'e2e.officer@dscc.local'
 /** The Police administrator of the tests: Police settings are not the DSCC's to change (rule 21). */
 export const E2E_POLICE = 'e2e.police@dscc.local'
+/** A second DSCC administrator, for steps that one person may not do alone (RD1.1). */
+export const E2E_SECOND = 'e2e.second@dscc.local'
 export const E2E_PASSWORD = process.env.DEV_SEED_PASSWORD ?? ''
 
 /** Signs in through the real Keycloak page as the TOTP-exempt e2e officer. */

@@ -2,6 +2,7 @@
 version in effect on its date and opens a new one (``core.versioning``). The caller (the view)
 checks the permission of the key's group; these functions check the value and the date."""
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -21,6 +22,15 @@ SETTING_FIELDS = ("code", "value", "owner_org", "effective_from", "effective_to"
 class Outcome:
     plan: versioning.Plan
     setting: Setting | None  # None for a dry run
+
+
+#: What a module knows about its own settings beyond their type (registered in its ``ready``).
+_checks: dict[str, Callable[[str, Any], None]] = {}
+
+
+def register_check(keys: Iterable[str], check: Callable[[str, Any], None]) -> None:
+    """``check(key, value)`` raises ``SETTING_INVALID`` for a value that cannot be right."""
+    _checks.update(dict.fromkeys(keys, check))
 
 
 def _definition(key: str) -> settings_registry.SettingDef:
@@ -45,6 +55,8 @@ def change_setting(
     stored = settings_registry.validate_value(definition, value)
     if key == "CITY_LOGO":  # X2.5: an image the documents can carry, or empty (the bundled logo)
         city.check_logo(stored)
+    if key in _checks:
+        _checks[key](key, stored)
     today = timezone.localdate()
     start = effective_from or today
     if start < today:

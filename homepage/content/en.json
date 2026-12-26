@@ -69,6 +69,22 @@
     "steps": "So far",
     "login": "Log in to continue"
   },
+  "fare": {
+    "title": "Check the e-rickshaw fare",
+    "from": "From",
+    "to": "Where to",
+    "choose": "Choose",
+    "show": "Show the fare",
+    "pickBoth": "Choose both places: from and to.",
+    "km": "km",
+    "about": "about",
+    "minutes": "minutes",
+    "approximate": "estimated distance",
+    "night": "night fare",
+    "setBy": "Fare set by DSCC",
+    "busy": "Asked too many times. Try again in a minute.",
+    "error": "The fare cannot be shown now. Try again in a little while."
+  },
   "help": {
     "title": "Having trouble?",
     "text": "Call us and we will help step by step. Or come to your nearest zone office."

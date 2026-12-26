@@ -33,6 +33,8 @@ pytestmark = pytest.mark.django_db
 # The only operations that answer without a permission code. Each one is public by design or
 # serves the signed-in user's own data; anything else must name a permission (docs/RBAC.md §10).
 PUBLIC = {
+    "/api/v1/public/ride/places/",  # RD1.1: the fare box of the homepage
+    "/api/v1/public/ride/fare/",
     "/api/docs/",  # the OpenAPI viewer (the schema below; development)
     "/api/schema/",
     "/api/v1/health/",
@@ -98,6 +100,8 @@ def test_every_api_operation_names_a_permission_or_is_on_the_allowlist():
             continue  # a permission code (HasPermission)
         if main == "IsCitizenUser" and "/citizen/" in path:
             continue  # the citizen portal: own records only (rule 19)
+        if main == "HasRideAccount" and path.startswith("/api/v1/ride/"):
+            continue  # the ride app: its own token, its own records only (ADR-RD-01)
         if main == "public" and path in PUBLIC:
             continue
         if main in ("IsAuthenticated", "IsStaffUser") and path in SIGNED_IN:

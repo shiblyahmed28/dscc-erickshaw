@@ -443,6 +443,7 @@ TOTP enrolment. The **citizen** user has no password at all — it signs in with
 | `admin@dscc.local` | Super admin | `super_admin`, everything (this is `SUPER_ADMIN_EMAIL`) |
 | `dscc.admin@dscc.local` | DSCC administrator | `dscc_admin`, all of DSCC |
 | `e2e.officer@dscc.local` | The e2e officer | `dscc_admin`, all of DSCC, **TOTP-exempt** (the Keycloak realm role `mfa-exempt-e2e`) — the Playwright suite signs in as this one (`E2E_OFFICER` in `frontend/e2e/helpers.ts`) |
+| `e2e.second@dscc.local` | The second e2e administrator | `dscc_admin`, TOTP-exempt; approves what the e2e officer wrote (`E2E_SECOND` in `frontend/e2e/helpers.ts`) |
 | `officer@dscc.local` | Processing officer | `officer`, all zones — the profiles, the garages, the applications, the issued documents |
 | `operator@dscc.local` | Counter operator | `data_entry_operator`, office scope `HQ` — files counter applications and takes counter payments |
 | `approver.z1@dscc.local` | Approver | `cro`, operating zone `Z1` only (the example of the optional zone limit) — the final approval |
@@ -888,3 +889,14 @@ For a DSCC administrator. Needs the right *Appearance editor* (`appearance.manag
 6. **Version history** lists what was published; **Restore as draft** copies an old version into your form so you can publish it again.
 
 Nothing here accepts free text for styles: no custom CSS, no uploaded fonts. The logo and the city name are in the city identity settings. Every save and publish is in the audit log.
+
+## 36. E-rickshaw rides: fares, places and the homepage fare box (RD1.1)
+
+The module is off until **Master settings → DSCC → E-rickshaw rides are on** (`RIDE_ENABLED`) is switched on.
+
+1. **Tariff** (menu *E-rickshaw rides → Ride tariff*; needs `ride.tariff.edit`): *New version* starts from the numbers in force. The calculator beside the form shows the fare while you type. Save: it is a draft.
+2. **Approval** (`ride.tariff.approve`): another person opens the page and presses *Approve*; the question lists every number. If the draft was changed after the page was opened, the approval is refused: read the new numbers and approve again. A start time that has passed becomes the time of the approval. An approved version is never edited; a new version replaces it.
+3. **Places and service areas** (`settings.dscc.ride`): click the map to place a landmark; draw an area corner by corner. Fares are given only between two points inside an open area.
+4. **Homepage:** with the module and the setting *Fare box on the homepage* on, a visitor chooses two landmarks and sees the fare. "About" means that the distance is an estimate (`DEPLOY.md` §28).
+
+To try it on the local stack: `seed_ride_demo` makes one tariff, one area and the landmarks. Users: §19.2; the second administrator for the approval is `e2e.second@dscc.local`.

@@ -736,7 +736,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-818 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+837 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -1509,6 +1509,8 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/public/homepage/media/{media_id}/` | GET | public |
 | `/api/v1/public/qr-public-key/` | GET | public |
 | `/api/v1/public/receipts/{token}/` | GET | public |
+| `/api/v1/public/ride/fare/` | GET | public |
+| `/api/v1/public/ride/places/` | GET | public |
 | `/api/v1/public/verify/{token}/` | GET | public |
 | `/api/v1/public/zones/` | GET | public |
 
@@ -1552,6 +1554,28 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/reports/saved/{pk}/share/` | POST | `page.reports` or `page.dashboard` |
 | `/api/v1/reports/trends/` | GET | `page.dashboard` |
 | `/api/v1/reports/zone/{code}/` | GET | `page.zone_dashboard` |
+
+### ride
+
+| Path | Method | Access |
+| --- | --- | --- |
+| `/api/v1/ride/admin/areas/` | GET | `ride.view` or `settings.dscc.ride` |
+| `/api/v1/ride/admin/areas/` | POST | `settings.dscc.ride` |
+| `/api/v1/ride/admin/areas/{pk}/` | PATCH | `settings.dscc.ride` |
+| `/api/v1/ride/admin/places/` | GET | `ride.view` or `settings.dscc.ride` or `ride.tariff.edit` or `ride.tariff.approve` |
+| `/api/v1/ride/admin/places/` | POST | `settings.dscc.ride` |
+| `/api/v1/ride/admin/places/{pk}/` | GET | `ride.view` or `settings.dscc.ride` |
+| `/api/v1/ride/admin/places/{pk}/` | PATCH | `settings.dscc.ride` |
+| `/api/v1/ride/admin/tariffs/` | GET | `ride.view` or `ride.tariff.edit` or `ride.tariff.approve` |
+| `/api/v1/ride/admin/tariffs/` | POST | `ride.tariff.edit` |
+| `/api/v1/ride/admin/tariffs/calculate/` | POST | `ride.view` or `ride.tariff.edit` or `ride.tariff.approve` |
+| `/api/v1/ride/admin/tariffs/{pk}/` | GET | `ride.view` or `ride.tariff.edit` or `ride.tariff.approve` |
+| `/api/v1/ride/admin/tariffs/{pk}/` | PATCH | `ride.tariff.edit` |
+| `/api/v1/ride/admin/tariffs/{pk}/approve/` | POST | `ride.tariff.approve` |
+| `/api/v1/ride/admin/tariffs/{pk}/retire/` | POST | `ride.tariff.edit` or `ride.tariff.approve` |
+| `/api/v1/ride/places/` | GET | HasRideAccount |
+| `/api/v1/ride/quotes/` | POST | HasRideAccount |
+| `/api/v1/ride/reverse/` | GET | HasRideAccount |
 
 ### schema
 

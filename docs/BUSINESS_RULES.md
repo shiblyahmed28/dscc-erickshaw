@@ -678,3 +678,17 @@ One function, `citizen/next_actions.next_action(application)`, answers "what hap
 | `ISSUED` | Licence issued | `DOWNLOAD_LICENCE` | NONE |
 
 The button goes to: the invoice's payment page for `PAY_FEE`, `/licences` for `DOWNLOAD_LICENCE`, the licence application page for a licence type, the wizard for a draft, otherwise the application page. The amount and the due date of `PAY_FEE` come from the open invoice; an appointment shows the booked day and place. Only `CITIZEN` rows appear on the dashboard. Never an officer's name or an internal remark.
+
+## DSCC Ride: fares (RD1.1, ADR-RD-04, ADR-RD-05)
+
+Hiring an e-rickshaw at the fare DSCC sets. Spec: `rideapp/docs/RIDE_SPEC.md`. The numbers live in the **tariff versions** (`ride_tariff`), the limits in the settings group "ই-রিকশা যাত্রা" (`RIDE_*`); none is in the code.
+
+1. **One calculation** (`ride/fares.py:quote`) for the homepage, the app and later the trip:
+   `max(base_fare + per_km × max(0, km − base_km), min_fare) × night × zone + booking_fee + prebook_fee`, then rounded **up** to 1, 5 or 10 taka. The kilometres are not rounded before the calculation.
+2. **Night** runs from `night_start` (included) to `night_end` (not included) at the pickup time in Dhaka, also across midnight. The same start and end mean no night rate. The **zone multiplier** is that of the pickup's zone (0.5 to 5).
+3. **Versions.** A draft can be changed. An approved version never can: a new version replaces it from its own date and time. The version in force is the approved one with the latest start that is not after the pickup time. A start in the past counts from the moment of approval, so no past fare changes.
+4. **Second person.** While `RIDE_TARIFF_TWO_PERSON` is on, whoever wrote or last changed a draft cannot approve it. A draft or a version that has not started can be put aside; the one in force cannot.
+5. **Refused, with the reason in plain words:** the same place twice, nearer than `RIDE_MIN_M`, farther than `RIDE_MAX_KM`, a start or an end outside the open service areas, more than `RIDE_MAX_PARTY` people, a booking earlier or later than allowed, no tariff for that time.
+6. **Distance** is the road distance of DSCC's own routing server. When it does not answer in 2 seconds, or none is set, it is the straight line × `RIDE_ROAD_FACTOR`, marked "estimated distance".
+7. **A quote** given to a person of the app is stored with its tariff version, its breakdown and its end (`RIDE_QUOTE_TTL_S`): a later tariff never changes it. The fare box of the homepage stores nothing.
+8. **The homepage's fare box** shows when `RIDE_ENABLED` and `RIDE_HOMEPAGE_FARE_BOX` are on and a tariff is in force.

@@ -47,6 +47,8 @@ def _another(d: reg.SettingDef) -> Any:
         return nums if sorted(nums, reverse=True) != d.default else nums[:1]
     if d.choices:
         return [c for c in d.choices if c != (d.default or [None])[0]][:1]
+    if d.pattern:
+        return None  # its shape is tested with the module (apps/ride/tests/test_settings.py)
     return ["x18"]
 
 
@@ -109,6 +111,6 @@ def test_every_settings_group_has_a_name_on_the_settings_page():
     assert {d.group for d in reg.REGISTRY.values()} == {
         "appearance", "assignment", "card", "chassis", "citizen", "city", "countersign",
         "driving", "enforcement", "fitness", "fleet", "garage", "licence", "mushak",
-        "nid_limits", "number_format", "plate", "refund", "registration", "signatory",
+        "nid_limits", "number_format", "plate", "refund", "registration", "ride", "signatory",
         "system", "tags",
     }  # fmt: skip

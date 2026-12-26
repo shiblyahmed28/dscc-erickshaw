@@ -435,7 +435,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-156 managed tables in 19 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+160 managed tables in 20 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### assistant
 
@@ -654,6 +654,15 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | `reports_report_definition` | ReportDefinition | name_bn, name_en, dataset, columns, filters, period, organisation_id → iam_organisation, is_shared | — |
 | `reports_report_export` | ReportExport | definition_id → reports_report_definition, report_key, filters, format, status, file_id → core_file, expires_at, error | — |
 
+### ride
+
+| Table | Model | Columns | Constraints |
+| --- | --- | --- | --- |
+| `ride_place` | Place | is_active, name_bn, name_en, location, zone_id → geo_opzone, sort | ride_place_name_en_unique, ride_place_name_bn_unique |
+| `ride_quote` | Quote | tariff_id → ride_tariff, pickup, drop, pickup_zone_id → geo_opzone, pickup_at, party_size, prebook, distance_m, duration_s, approximate, breakdown, fare, expires_at, created_for | — |
+| `ride_servicearea` | ServiceArea | is_active, code, name_bn, name_en, boundary | — |
+| `ride_tariff` | Tariff | version_no, status, effective_from, base_fare, base_km, per_km, per_wait_min, free_wait_min, min_fare, booking_fee, prebook_fee, night_start, night_end, night_multiplier, zone_multiplier, rounding, cancel_fee_after_arrival, note, approved_by_id → iam_user, approved_at | ride_tariff_one_per_start, ride_tariff_rounding_known, ride_tariff_night_not_below_1, ride_tariff_approved_has_time |
+
 ### tags
 
 | Table | Model | Columns | Constraints |
@@ -809,6 +818,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | reports | DatasetKind | APPLICATIONS, PAYMENTS, INVOICES_DUES, FITNESS, BOOKINGS, VEHICLES, OWNERS, DRIVERS, CHASSIS, MODEL_LICENCES, CASES, ACCIDENTS |
 | reports | ExportFormat | XLSX, CSV, PDF |
 | reports | ExportStatus | PENDING, READY, FAILED |
+| ride | TariffStatus | DRAFT, APPROVED, RETIRED |
 | tags | AllocationStatus | PREPARED, HANDED_OVER, RECEIVED, CLOSED |
 | tags | BatchStatus | ORDERED, ENCODED, RECEIVED, CLOSED |
 | tags | BoundType | CHASSIS, PLATE, BODY |

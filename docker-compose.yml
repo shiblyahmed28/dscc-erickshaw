@@ -86,6 +86,7 @@ x-backend-env: &backend-env
   API_RATE_USER: ${API_RATE_USER:-600/min}
   API_RATE_ANON: ${API_RATE_ANON:-60/min}
   API_RATE_HOMEPAGE: ${API_RATE_HOMEPAGE:-600/min}
+  API_RATE_RIDE_FARE: ${API_RATE_RIDE_FARE:-20/min}
   CITIZEN_STEP_RATE: ${CITIZEN_STEP_RATE:-60/min}
   CITIZEN_NID_TRY_RATE: ${CITIZEN_NID_TRY_RATE:-20/hour}
   CHASSIS_LOOKUP_RATE: ${CHASSIS_LOOKUP_RATE:-10/min}
@@ -117,6 +118,8 @@ x-backend-env: &backend-env
   OTP_MAX_SMS_PER_PHONE_PER_HOUR: ${OTP_MAX_SMS_PER_PHONE_PER_HOUR:-5}
   NID_VERIFY_MODE: ${NID_VERIFY_MODE}
   NID_MOCK_DELAY_SECONDS: ${NID_MOCK_DELAY_SECONDS:-0.3}
+  # RD1.1: DSCC's own routing server (profile `ride`); empty = distances are estimated
+  OSRM_URL: ${OSRM_URL:-}
   # R3.3: the mock NID portal the "Verify NID" check calls (dev/demo only; synthetic data)
   NID_VERIFY_PROVIDER: ${NID_VERIFY_PROVIDER:-mock}
   NIDMOCK_URL: ${NIDMOCK_URL:-http://nidmock:8000}
@@ -524,6 +527,24 @@ services:
       retries: 3
       start_period: 15s
 
+  # RD1.1 (ADR-RD-04): road distances for DSCC Ride. Not started by `make up`: run
+  # `make osrm-prepare` once (it downloads the map of Bangladesh), set OSRM_URL=http://osrm:5000 in
+  # .env, then `docker compose --profile ride up -d osrm`. Without it, distances are estimated.
+  osrm:
+    <<: *restart
+    profiles: ["ride"]
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    command: ["osrm-routed", "--algorithm", "mld", "/data/bangladesh.osrm"]
+    volumes:
+      - osrmdata:/data
+    networks: [dscc_net]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/5000' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
   frontend:
     <<: *app
     profiles: ["app", "frontend", "demo"]
@@ -604,6 +625,7 @@ volumes:
   kcdata:
   redisdata:
   miniodata:
+  osrmdata:  # RD1.1: the prepared road map (make osrm-prepare)
   frontend_node_modules:
   e2e_node_modules:
   # H1: the homepage's runtime configuration, rendered when the nginx container starts

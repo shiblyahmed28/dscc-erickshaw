@@ -13,6 +13,27 @@ Entry template:
 ### Known gaps
 ```
 
+## [RD1.1] — 2026-12-26 — E-rickshaw rides: tariff, fare quotes, settings, homepage fare box
+### Added
+- The app `ride`: tariff versions (draft, approval by a second person, start date), service areas, landmarks, fare quotes; 38 settings in the group Ride; 6 permissions of its own and `settings.dscc.ride`; a road-distance adapter (`integrations/routing`, OSRM, off by default: the distance is then estimated).
+- Officer pages **Ride tariff** (with a calculator) and **Places and service areas**; the **fare box** on the public homepage. All of it is off until `RIDE_ENABLED` is switched on.
+- `make osrm-prepare`, the Compose profile `ride`, `seed_ride_demo` (part of the demo seed), the test administrator `e2e.second@dscc.local`.
+- `register_check` in `core/settings_services.py`: a module can check its own settings (area codes, search distances).
+### Changed
+- An upgrade no longer stops when an administrator has changed a regulated value; `seed_rules` names what it left alone (B-161).
+- Setting lists of texts can have an allowed form (the control room's mobile numbers).
+### Database (migration: ride/0001_tariff_places_quotes)
+### Docs
+- ADR-RD-04, ADR-RD-05; `docs/BUSINESS_RULES.md` (Ride: fares); `DEPLOY.md` §28; `MANUALS.md` §36.
+### Review
+- `phase-reviewer`: pass with fixes, no high finding. Fixed: two drafts at the same moment, an approval of numbers changed after they were read (409 `RIDE_TARIFF_CHANGED`), the missing production routing service, a transaction held open during routing, the browser spec leaving its fare in force, and ten low findings.
+### Bugs (found in the walk, fixed)
+- Four landmarks (Gulistan, Jatrabari, Kakrail, Chawkbazar) lay on roads between two ward outlines, so their fares would have been refused as outside the service area. The demo area closes such gaps, and a point on such a road takes the zone of the nearest ward.
+### Known gaps
+- The homepage fare box has a browser test and no unit test (the homepage is plain JavaScript without a test runner).
+- The road map has not been downloaded, so real road distances are untested; the adapter is tested with recorded answers.
+- `ride_quote` has no clean-up job yet (RD1.3).
+
 ## [Walk of the mobile app: server fixes] 2026-12-26
 ### Changed
 - A licence application offers only the papers that belong to that licence, and always those DSCC's setting requires (B-158). A paper added earlier keeps its name.

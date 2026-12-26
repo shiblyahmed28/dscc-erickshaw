@@ -3,7 +3,12 @@
 Legend: `[ ]` not started · `[~]` in progress · `[x]` done. For each, write "Built by: <model>", "Checked by: <model or –>", "Manual test: waiting/passed".
 
 ## RD1 — server and web (master)
-- [ ] RD1.1 ★ Ride core: tariff, quotes, settings, homepage fare box — Built by: – · Checked by: –
+- [x] RD1.1 ★ Ride core: tariff, quotes, settings, homepage fare box — Built by: Opus 5.6 · Checked by: phase-reviewer (pass with fixes, all medium fixed) · Manual test: waiting
+  - Gaps: no unit test for the homepage box (browser test only); road data not downloaded, distances are estimates until `make osrm-prepare`
+  - For RD1.2/RD1.3: a clean-up job for `ride_quote` (it keeps start and end points), also at account deletion (spec §12)
+  - To confirm with DSCC: one person with `ride.tariff.edit` may put aside a version that two people approved but that has not started; somebody who edited a draft before the last editor may approve it
+  - A service area drawn or imported from ward outlines must not leave out the roads between them (the demo area closes these gaps)
+  - Input guards kept in code (ADR-RD-05): multipliers 0.5 to 5, 250 m for "near a landmark"
 - [ ] RD1.2 ★ Phone sign-in, riders, driver onboarding with the owner's code — Built by: – · Checked by: –
 - [ ] RD1.3 ★ Dispatch, trips, pre-booking, realtime — Built by: – · Checked by: –
 - [ ] RD1.4 Safety, ratings, complaints, enforcement link — Built by: – · Checked by: –
