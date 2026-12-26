@@ -6,7 +6,7 @@ import { toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { TextField } from '@/features/iam/components/fields'
 import { PHOTO_VIEWS, type PhotoView } from '@/features/vehicles/types'
-import { useWizardVehicles } from '../../api/applicationApi'
+import { type ManualChassis, useWizardVehicles } from '../../api/applicationApi'
 import { ChassisPicker } from './ChassisPicker'
 import { StepMessages } from '../Messages'
 import type { StepProps } from '../StepContext'
@@ -178,12 +178,21 @@ function ChassisDetails({ info }: { info: ChassisInfo | undefined }) {
 
 /** Vehicle: an existing one found by chassis number, or a new one picked from the approved chassis
  * master (never typed in, X2.2), then its photos and the applicant's battery. */
+/** A saved hand-typed chassis as the form's own values (the server keeps the year as a number). */
+function typedValues(saved: unknown): ManualChassis | undefined {
+  if (!saved || typeof saved !== 'object') return undefined
+  return Object.fromEntries(
+    Object.entries(saved).map(([k, v]) => [k, v === null ? '' : String(v)]),
+  ) as unknown as ManualChassis
+}
+
 export function VehicleStep({ draft, value, info, saving, onChange }: StepProps) {
   const { t } = useTranslation('applications')
   const lang = useLang()
   const [chassis, setChassis] = useState('')
   const citizen = useWizardMode() === 'citizen'
   const [extras, setExtras] = useState<Record<string, string>>({})
+  const [typed, setTyped] = useState<ManualChassis | undefined>()
   const [notes, setNotes] = useState(String(value.condition_notes ?? ''))
   const found = useWizardVehicles(chassis)
   const digits = (v: string | number) => (lang === 'bn' ? toBnDigits(String(v)) : String(v))
@@ -218,7 +227,10 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
             variant="ghost"
             size="sm"
             className="ms-auto"
-            onClick={() => onChange({}, { save: true })}
+            onClick={() => {
+              setTyped(typedValues(value.manual))
+              onChange({}, { save: true })
+            }}
           >
             {t('vehicle.change')}
           </Button>
@@ -366,6 +378,7 @@ export function VehicleStep({ draft, value, info, saving, onChange }: StepProps)
 
       <ChassisPicker
         applicationId={draft.id}
+        typed={typed}
         saving={saving}
         onManual={(manual) =>
           onChange(

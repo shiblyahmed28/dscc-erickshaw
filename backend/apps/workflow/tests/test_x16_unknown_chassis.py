@@ -108,6 +108,15 @@ def test_every_field_of_a_typed_chassis_is_needed(world, bad):
     assert not save(world, typed(**bad)).valid
 
 
+def test_the_list_of_faults_names_the_field(world):
+    """X18 B-118: "this value is not valid" under the step did not say which of seven."""
+    allow_unknown()
+    result = save(world, typed(manufacture_year=1850))
+    assert [e["message_en"] for e in result.errors] == [
+        "Year of manufacture: This value is not valid."
+    ]
+
+
 def test_the_submitted_application_carries_the_flag_the_check_and_the_review(world):
     allow_unknown()
     app = submit(world, typed())

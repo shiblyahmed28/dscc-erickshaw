@@ -61,8 +61,24 @@ class StepResult:
         return not self.errors
 
 
+# the wizard lists these faults under the step, away from the field: the field's name comes first
+FIELD_NAMES: dict[str, tuple[str, str]] = {
+    "manual.chassis_no": ("চেসিস নম্বর", "Chassis number"),
+    "manual.motor_no": ("মোটর নম্বর", "Motor number"),
+    "manual.manufacturer_name_text": ("প্রস্তুতকারকের নাম", "Manufacturer's name"),
+    "manual.model_name_text": ("মডেলের নাম", "Model name"),
+    "manual.body_colour": ("রং", "Colour"),
+    "manual.manufacture_year": ("তৈরির বছর", "Year of manufacture"),
+    "applicant_battery.serial_no": ("ব্যাটারির সিরিয়াল নম্বর", "Battery serial number"),
+    "applicant_battery.capacity_ah": ("ব্যাটারির ধারণক্ষমতা", "Battery capacity"),
+}
+
+
 def issue(code: str, fld: str = "", **fmt: Any) -> dict[str, Any]:
     bn, en = message_pair(code, **fmt)
+    if code in ("FIELD_REQUIRED", "FIELD_INVALID") and fld in FIELD_NAMES:
+        name_bn, name_en = FIELD_NAMES[fld]
+        bn, en = f"{name_bn}: {bn}", f"{name_en}: {en}"
     return {"code": code, "field": fld, "message_bn": bn, "message_en": en}
 
 

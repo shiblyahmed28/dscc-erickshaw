@@ -27,11 +27,14 @@ export interface ChassisPick {
  * the same message (X2.2). A chassis can never be typed in as a new vehicle. */
 export function ChassisPicker({
   applicationId,
+  typed,
   saving,
   onPick,
   onManual,
 }: {
   applicationId: string
+  /** a chassis typed by hand that is being changed */
+  typed?: ManualChassis
   saving: boolean
   onPick: (pick: ChassisPick) => void
   /** X16: a chassis the master does not have, typed by the applicant (only when DSCC allows it) */
@@ -39,10 +42,11 @@ export function ChassisPicker({
 }) {
   const citizen = useWizardMode() === 'citizen'
   return citizen ? (
-    <CitizenCheck saving={saving} onPick={onPick} onManual={onManual} />
+    <CitizenCheck typed={typed} saving={saving} onPick={onPick} onManual={onManual} />
   ) : (
     <OfficerSearch
       applicationId={applicationId}
+      typed={typed}
       saving={saving}
       onPick={onPick}
       onManual={onManual}
@@ -51,17 +55,19 @@ export function ChassisPicker({
 }
 
 function CitizenCheck({
+  typed,
   saving,
   onPick,
   onManual,
 }: {
+  typed?: ManualChassis
   saving: boolean
   onPick: (pick: ChassisPick) => void
   onManual: (value: ManualChassis) => void
 }) {
   const { t } = useTranslation('applications')
   const lang = useLang()
-  const [number, setNumber] = useState('')
+  const [number, setNumber] = useState(typed?.chassis_no ?? '')
   const [code, setCode] = useState('')
   const check = useClaimChassis()
   const policy = useCitizenChassisPolicy()
@@ -119,6 +125,7 @@ function CitizenCheck({
       {result && !result.found && policy.data?.manual_allowed ? (
         <ManualChassisForm
           key={number.trim()}
+          typed={typed}
           initialNumber={number.trim()}
           makers={policy.data.makers ?? []}
           saving={saving}
@@ -152,18 +159,21 @@ function CitizenCheck({
 
 function OfficerSearch({
   applicationId,
+  typed,
   saving,
   onPick,
   onManual,
 }: {
   applicationId: string
+  /** a chassis typed by hand that is being changed */
+  typed?: ManualChassis
   saving: boolean
   onPick: (pick: ChassisPick) => void
   onManual: (value: ManualChassis) => void
 }) {
   const { t } = useTranslation('applications')
   const lang = useLang()
-  const [term, setTerm] = useState('')
+  const [term, setTerm] = useState(typed?.chassis_no ?? '')
   const found = useWizardChassis(term, applicationId)
   const rows: ChassisMatch[] = found.data?.results ?? []
   const long = term.trim().length >= 4
@@ -246,6 +256,7 @@ function OfficerSearch({
       ) : null}
       {long && !known && !found.isFetching && found.data?.manual_allowed ? (
         <ManualChassisForm
+          typed={typed}
           initialNumber={term.trim()}
           makers={found.data.makers ?? []}
           saving={saving}

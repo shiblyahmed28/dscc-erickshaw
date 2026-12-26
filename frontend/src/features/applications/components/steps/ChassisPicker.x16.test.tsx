@@ -147,4 +147,36 @@ describe('the chassis step with the protections switched (X16)', () => {
     expect(await screen.findByText(c.none)).toBeInTheDocument()
     expect(screen.queryByTestId('manual-chassis-offer')).toBeNull()
   })
+
+  it('keeps what was typed by hand when it is changed (B-118)', async () => {
+    const typed = {
+      chassis_no: 'OLD777',
+      motor_no: 'M777',
+      manufacturer_name_text: 'Workshop',
+      model_name_text: 'Local',
+      body_colour: 'Red',
+      manufacture_year: '2031',
+      passenger_capacity: '4',
+    }
+    route({ manual: true })
+    const onManual = vi.fn()
+    renderWithProviders(
+      <WizardModeProvider value="citizen">
+        <ChassisPicker
+          applicationId="a1"
+          typed={typed}
+          saving={false}
+          onPick={vi.fn()}
+          onManual={onManual}
+        />
+      </WizardModeProvider>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: c.claimCheck }))
+    const year = await screen.findByLabelText(m.year)
+    await user.clear(year)
+    await user.type(year, '2024')
+    await user.click(screen.getByRole('button', { name: m.use }))
+    expect(onManual).toHaveBeenCalledWith({ ...typed, manufacture_year: '2024' })
+  })
 })

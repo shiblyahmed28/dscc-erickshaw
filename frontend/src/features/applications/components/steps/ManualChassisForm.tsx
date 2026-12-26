@@ -20,19 +20,25 @@ const EMPTY: ManualChassis = {
 export function ManualChassisForm({
   initialNumber,
   makers = [],
+  typed,
   saving,
   onSubmit,
 }: {
   initialNumber: string
   /** Names the system knows, offered while typing; any other name may be typed. */
   makers?: string[]
+  /** what was typed before "change" was pressed: a wrong year costs one field, not seven */
+  typed?: ManualChassis
   saving: boolean
   onSubmit: (value: ManualChassis) => void
 }) {
   const { t } = useTranslation('applications')
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(typed !== undefined)
   const makerList = useId()
-  const [v, setV] = useState<ManualChassis>({ ...EMPTY, chassis_no: initialNumber })
+  const [v, setV] = useState<ManualChassis>({
+    ...(typed ?? EMPTY),
+    chassis_no: initialNumber,
+  })
   const set = (k: keyof ManualChassis) => (e: { target: { value: string } }) =>
     setV({ ...v, [k]: e.target.value })
   const complete = Object.values(v).every((x) => x.trim().length > 0)

@@ -48,7 +48,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [~] W22 assistant · [~] W23 dashboards, map, reports · [x] W24 audit, login and SMS logs · [x] W25 master settings and appearance
 - [~] W26 public pages · [~] W27 printed documents · [~] W28 Bangla and English on every page
 
-**Found in this walk:** B-062 to B-117 in `docs/test/BUGS.md`, all fixed. Still open:
+**Found in this walk:** B-062 to B-118 in `docs/test/BUGS.md`, all fixed. Still open:
 - [ ] Latin digits or Latin names on some Bangla screens: tags, enforcement, finance, the policy list; the owner's mobile number shows as +880….
 - [ ] For DSCC: a duplicate plate before the first was handed over (G-019); a fitness renewed early loses the days left (G-020).
 
