@@ -74,7 +74,9 @@
     "tags": "ট্যাগ ও চিপ",
     "watch": "নজরদারির তালিকা",
     "rideTariff": "ভাড়ার তালিকা",
-    "ridePlaces": "স্থান ও সেবা এলাকা"
+    "ridePlaces": "স্থান ও সেবা এলাকা",
+    "rideDrivers": "যাত্রার চালক",
+    "rideRiders": "যাত্রী"
   },
   "count": {
     "applicationsOpen": "চলমান আবেদন",

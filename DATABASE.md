@@ -435,7 +435,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 <!-- BEGIN GENERATED: database -->
 
-160 managed tables in 20 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
+166 managed tables in 20 apps (Django's own tables, link tables made by Django and database views are not listed). The shared columns `id, created_at, created_by_id, updated_at, updated_by_id` are left out of each row. **Constraints** are the named ones declared on the model (raw-SQL exclusion constraints are described in the hand-written sections).
 
 ### assistant
 
@@ -658,8 +658,14 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 
 | Table | Model | Columns | Constraints |
 | --- | --- | --- | --- |
+| `ride_drivervehiclelink` | DriverVehicleLink | driver_id → ride_ridedriver, vehicle_id → fleet_vehicle, owner_person_id → person_person, method, valid_until, revoked_at, revoked_by_id → iam_user, revoke_reason | ride_link_one_open |
+| `ride_emergencycontact` | EmergencyContact | account_id → ride_rideaccount, name, mobile | ride_contact_unique |
 | `ride_place` | Place | is_active, name_bn, name_en, location, zone_id → geo_opzone, sort | ride_place_name_en_unique, ride_place_name_bn_unique |
 | `ride_quote` | Quote | tariff_id → ride_tariff, pickup, drop, pickup_zone_id → geo_opzone, pickup_at, party_size, prebook, distance_m, duration_s, approximate, breakdown, fare, expires_at, created_for | — |
+| `ride_rideaccount` | RideAccount | mobile, name, email, language, person_id → person_person, status, status_reason, last_seen_at | ride_account_has_mobile |
+| `ride_ridedevice` | RideDevice | account_id → ride_rideaccount, device_id, platform, push_token, last_seen_at | ride_device_unique |
+| `ride_ridedriver` | RideDriver | account_id → ride_rideaccount, licence_id → licensing_licence, status, reason, closed_as, decided_by_id → iam_user, decided_at | ride_driver_one_per_licence |
+| `ride_riderefreshtoken` | RideRefreshToken | device_id → ride_ridedevice, family, token_hash, expires_at, rotated_at, revoked_at | — |
 | `ride_servicearea` | ServiceArea | is_active, code, name_bn, name_en, boundary | — |
 | `ride_tariff` | Tariff | version_no, status, effective_from, base_fare, base_km, per_km, per_wait_min, free_wait_min, min_fare, booking_fee, prebook_fee, night_start, night_end, night_multiplier, zone_multiplier, rounding, cancel_fee_after_arrival, note, approved_by_id → iam_user, approved_at | ride_tariff_one_per_start, ride_tariff_rounding_known, ride_tariff_night_not_below_1, ride_tariff_approved_has_time |
 
@@ -772,7 +778,7 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | iam | OfficeType | HQ, ZONAL, WARD, COUNTER, INSPECTION |
 | iam | OrganisationKind | DSCC, POLICE, TREASURY, MANUFACTURER, COMMITTEE, CITIZEN |
 | iam | OtpChannel | EMAIL, SMS |
-| iam | OtpPurpose | SIGNUP, RESET, ADD_CONTACT, SET_PASSWORD, HANDOVER |
+| iam | OtpPurpose | SIGNUP, RESET, ADD_CONTACT, SET_PASSWORD, HANDOVER, RIDE_SIGNIN, RIDE_LICENCE, RIDE_OWNER |
 | iam | PermissionKind | PAGE, ACTION, FIELD, REPORT |
 | iam | RoleKind | DSCC, POLICE, MANUFACTURER, COMMITTEE, SYSTEM |
 | iam | ScopeType | ALL, OP_ZONE, WARD, OFFICE, POLICE_DIVISION, MANUFACTURER |
@@ -818,6 +824,11 @@ From the Django models (`make docs-gen`; `make ci` fails when it is out of date)
 | reports | DatasetKind | APPLICATIONS, PAYMENTS, INVOICES_DUES, FITNESS, BOOKINGS, VEHICLES, OWNERS, DRIVERS, CHASSIS, MODEL_LICENCES, CASES, ACCIDENTS |
 | reports | ExportFormat | XLSX, CSV, PDF |
 | reports | ExportStatus | PENDING, READY, FAILED |
+| ride | AccountStatus | ACTIVE, BLOCKED, DELETED |
+| ride | ConsentMethod | OWNER_OTP, OWNER_SELF, REGISTERED_DRIVER, OFFICER |
+| ride | DriverStatus | PENDING, APPROVED, SUSPENDED, REFUSED, CLOSED |
+| ride | Language | bn, en |
+| ride | Platform | ANDROID, IOS |
 | ride | TariffStatus | DRAFT, APPROVED, RETIRED |
 | tags | AllocationStatus | PREPARED, HANDED_OVER, RECEIVED, CLOSED |
 | tags | BatchStatus | ORDERED, ENCODED, RECEIVED, CLOSED |

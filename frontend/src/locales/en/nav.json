@@ -74,7 +74,9 @@
     "tags": "Tags and chips",
     "watch": "Watch list",
     "rideTariff": "Ride tariff",
-    "ridePlaces": "Places and service areas"
+    "ridePlaces": "Places and service areas",
+    "rideDrivers": "Ride drivers",
+    "rideRiders": "Riders"
   },
   "count": {
     "applicationsOpen": "Applications on the way",

@@ -107,3 +107,95 @@ function useSave<Body, Row>(what: 'places' | 'areas') {
 
 export const useSavePlace = () => useSave<PlaceInput, RidePlace>('places')
 export const useSaveArea = () => useSave<AreaInput, RideArea>('areas')
+
+// ------------------------------------------------------------------ drivers and riders (RD1.2)
+export type RideDriverRow = S['RideDriverRow']
+export type RideDriverDetail = S['RideDriverDetail']
+export type Rider = S['RideRider']
+export type Consent = S['RideOwnerLink']
+export const DRIVER_STATUSES = ['PENDING', 'APPROVED', 'SUSPENDED', 'REFUSED'] as const
+export type DriverStatus = (typeof DRIVER_STATUSES)[number]
+export type DriverAction = 'approve' | 'refuse' | 'suspend' | 'reinstate'
+export type RiderAction = 'block' | 'unblock' | 'end-sessions'
+
+export function useRideDrivers(status: DriverStatus, page: number) {
+  return useQuery({
+    queryKey: ['ride', 'drivers', status, page],
+    queryFn: () =>
+      apiFetch<Paged<RideDriverRow>>(
+        `${ROOT}/drivers/?status=${status}&page=${page}&page_size=${PAGE_SIZE}`,
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useRideDriver(id: string) {
+  return useQuery({
+    queryKey: ['ride', 'driver', id],
+    queryFn: () => apiFetch<RideDriverDetail>(`${ROOT}/drivers/${id}/`),
+  })
+}
+
+export function useDriverActions(id: string) {
+  const qc = useQueryClient()
+  const onSettled = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ['ride', 'drivers'] }),
+      qc.invalidateQueries({ queryKey: ['ride', 'driver', id] }),
+    ])
+  return {
+    decide: useMutation({
+      mutationFn: ({ action, reason }: { action: DriverAction; reason: string }) =>
+        apiFetch(`${ROOT}/drivers/${id}/${action}/`, { method: 'POST', body: { reason } }),
+      onSettled,
+    }),
+    unlink: useMutation({
+      mutationFn: (body: { link_id: string; reason: string }) =>
+        apiFetch(`${ROOT}/drivers/${id}/unlink/`, { method: 'POST', body }),
+      onSettled,
+    }),
+  }
+}
+
+/** The mobile number travels in the body, never in the address. */
+export function useRiders(search: { mobile?: string; status?: string }, page: number) {
+  return useQuery({
+    queryKey: ['ride', 'riders', search, page],
+    queryFn: () =>
+      apiFetch<Paged<Rider>>(`${ROOT}/riders/search/?page=${page}&page_size=${PAGE_SIZE}`, {
+        method: 'POST',
+        body: search,
+      }),
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+}
+
+export function useRiderAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action, reason }: { id: string; action: RiderAction; reason: string }) =>
+      apiFetch(`${ROOT}/riders/${id}/${action}/`, { method: 'POST', body: { reason } }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['ride', 'riders'] }),
+  })
+}
+
+/** Who may drive one e-rickshaw in the app: the owner's own list, or the officer's. */
+export function useConsents(vehicleId: string, portal: 'citizen' | 'officer') {
+  const qc = useQueryClient()
+  const url =
+    portal === 'citizen'
+      ? `/citizen/vehicles/${vehicleId}/ride-drivers/`
+      : `${ROOT}/vehicles/${vehicleId}/drivers/`
+  const queryKey = ['ride', 'consents', portal, vehicleId]
+  return {
+    list: useQuery({ queryKey, queryFn: () => apiFetch<Consent[]>(url) }),
+    end: useMutation({
+      mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+        portal === 'citizen'
+          ? apiFetch(`${url}${id}/`, { method: 'DELETE' })
+          : apiFetch(url, { method: 'POST', body: { link_id: id, reason } }),
+      onSettled: () => qc.invalidateQueries({ queryKey }),
+    }),
+  }
+}

@@ -145,6 +145,7 @@ def test_production_settings_refuse_extra_issuers():
             "TAG_ALLOW_SIMULATOR": "true",  # the simulator guard (X13.1) comes first in prod.py
             "PII_ENCRYPTION_KEY": "test-only",
             "PII_HASH_PEPPER": "test-only",
+            "RIDE_JWT_SIGNING_KEY": "test-only-0123456789-0123456789-0123",
         },
         capture_output=True,
         text=True,

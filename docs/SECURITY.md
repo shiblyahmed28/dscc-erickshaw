@@ -240,6 +240,14 @@ Collect only Schedule I data + operational needs; demo/dev use synthetic data on
 - **Scope of the page (review of X9.3).** `page.citizen_accounts` is a city-wide permission: accounts have no zone, and the licences, cases, messages and history tabs show the person's records whatever the zone. Applications, vehicles, invoices and payments are narrowed to the viewer's scope. Give the permission with scope ALL only to people who may see the whole person.
 - A pure 10/13/17 digit text in the free-text search is refused on GET (`NID_IN_QUERY`); the page sends it as a POST NID search. A username must be 3–64 letters, digits, `-` or `_` and must not look like a mobile number or an e-mail (it could shadow another person's sign-in).
 
+## RD1.2 DSCC Ride: tokens and codes (ADR-RD-01)
+
+- **Key:** `RIDE_JWT_SIGNING_KEY` (32 characters or more), never shared with the portals. Production does not start without it. With a new key every open access token stops at once; the app fetches a new one with its refresh token, so nobody has to sign in again.
+- **Tokens:** a ride token opens only `/api/v1/ride/…`, and a portal token nothing there. Refresh tokens are kept as SHA-256 hashes, bound to the phone, used once; a second use ends the session and is in the audit log.
+- **Codes** use the one-time codes of `iam` with purposes of their own, so a code for one step, licence or e-rickshaw is worth nothing for another.
+- **Never logged:** codes, tokens, mobiles, licence numbers. A rider is searched with the mobile in the POST body. Cache keys hold hashes.
+- **Text messages to third persons** (owner, emergency contact) are limited per hour or day and per number, and hold no text of the rider but a shortened name of letters only.
+
 ## X13.1 Tag keys (smart plates and chassis chips, ADR-X111)
 
 - **The AI never sees a real key.** Keys are made and loaded by the human, at the key ceremony below. Code, tests, fixtures, logs, docs and chat hold only the published NXP test vectors (all-zero or repeated-byte keys), which exist only while `TAG_SIMULATOR_ENABLED` is on.

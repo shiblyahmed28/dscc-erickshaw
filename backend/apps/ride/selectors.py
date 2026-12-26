@@ -9,6 +9,7 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from apps.core import settings_store
+from apps.core.exceptions import BusinessRuleError
 from apps.geo.models import SRID, OpZone, Ward
 from apps.geo.selectors import ward_for_point
 
@@ -52,6 +53,22 @@ def service_areas() -> QuerySet[ServiceArea]:
 
 def in_service(point: Point) -> bool:
     return service_areas().filter(boundary__intersects=point).exists()
+
+
+def need_ride_on() -> None:
+    if not ride_enabled():
+        raise BusinessRuleError.from_code("RIDE_OFF")
+
+
+def zone_in_service(zone: OpZone) -> bool:
+    """An e-rickshaw may be driven in the app when its zone lies in (or partly in) an open area."""
+    areas = service_areas()
+    if zone.boundary is not None:
+        return areas.filter(boundary__intersects=zone.boundary).exists()
+    return any(
+        areas.filter(boundary__intersects=ward.boundary).exists()
+        for ward in Ward.objects.filter(op_zone=zone, is_active=True, boundary__isnull=False)
+    )
 
 
 def zone_of(point: Point) -> OpZone | None:

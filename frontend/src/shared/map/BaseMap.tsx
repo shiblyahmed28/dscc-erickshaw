@@ -48,7 +48,8 @@ export function BaseMap({ children, bounds, className, label }: Props) {
     <div
       role="region"
       aria-label={label}
-      className={cn('h-[360px] overflow-hidden rounded-xl border border-line', className)}
+      // `isolate`: Leaflet's own layers (z-index up to 1000) stay below the top bar and dialogs (B-162)
+      className={cn('isolate h-[360px] overflow-hidden rounded-xl border border-line', className)}
     >
       <MapContainer
         center={[city.map.lat, city.map.lng]}

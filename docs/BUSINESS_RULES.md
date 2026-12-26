@@ -692,3 +692,14 @@ Hiring an e-rickshaw at the fare DSCC sets. Spec: `rideapp/docs/RIDE_SPEC.md`. T
 6. **Distance** is the road distance of DSCC's own routing server. When it does not answer in 2 seconds, or none is set, it is the straight line × `RIDE_ROAD_FACTOR`, marked "estimated distance".
 7. **A quote** given to a person of the app is stored with its tariff version, its breakdown and its end (`RIDE_QUOTE_TTL_S`): a later tariff never changes it. The fare box of the homepage stores nothing.
 8. **The homepage's fare box** shows when `RIDE_ENABLED` and `RIDE_HOMEPAGE_FARE_BOX` are on and a tariff is in force.
+
+## DSCC Ride: drivers (RD1.2, ADR-RD-01)
+
+1. **Licence.** The driver gives the number and the birth date of a DSCC driving licence that is in force; a code goes to the mobile on the licence. One person drives under one account.
+2. **E-rickshaw.** It must be registered and active, not held (a frozen chassis), fit (`RIDE_BLOCK_IF_FITNESS_EXPIRED`), without unpaid fines (`RIDE_BLOCK_IF_UNPAID_FINES`) and of a zone in service.
+3. **Owner's consent.** A code goes to the owner's mobile with the driver's name and licence. No code when the driver is the owner, or is the registered driver and `RIDE_SKIP_OWNER_OTP_FOR_REGISTERED_DRIVER` is on. The consent lasts `RIDE_VEHICLE_LINK_DAYS` (0 = until taken back) and ends when the e-rickshaw is sold.
+4. **Several drivers** may drive one e-rickshaw, and a driver several e-rickshaws.
+5. **Approval** is automatic with `RIDE_DRIVER_AUTO_APPROVE` when every check passes; otherwise an officer approves. States: waiting → approved or refused; approved → suspended → approved; refused → approved. Every decision of an officer needs a reason, which the driver reads.
+6. **Before every shift** the same checks run again (`onboarding.problems`).
+7. **The owner ends the consent** in the citizen portal (My e-rickshaws) or at the counter; it counts at once.
+8. **A suspension follows the person** when the account is deleted and opened again.

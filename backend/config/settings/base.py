@@ -1,5 +1,6 @@
 """Base settings. Environment-specific modules (dev, test, prod) import from here."""
 
+import hashlib
 from pathlib import Path
 
 import environ
@@ -344,6 +345,9 @@ OTP_MAX_PER_HOUR = env.int("OTP_MAX_PER_HOUR", default=5)  # per contact (email 
 OTP_MAX_SMS_PER_PHONE_PER_HOUR = env.int("OTP_MAX_SMS_PER_PHONE_PER_HOUR", default=5)
 # per client address; fixed here so production cannot loosen it. Only dev.py reads an override
 OTP_MAX_PER_IP_PER_HOUR = OTP_MAX_PER_HOUR
+# DSCC Ride (RD1.2): mobile operators put many phones behind one address, so the app's codes have
+# their own count per address; the limits per telephone above stay the same
+RIDE_OTP_MAX_PER_IP_PER_HOUR = 100
 # Sign-up, one-time code and set-password routes: requests per client address per hour
 # (``iam.throttles.SignupIPThrottle``). Only ``dev.py`` reads it from the environment.
 SIGNUP_MAX_PER_IP_PER_HOUR = 60
@@ -384,8 +388,18 @@ NIDMOCK_TIMEOUT_SECONDS = env.float("NIDMOCK_TIMEOUT_SECONDS", default=5.0)
 # --- Smart plates and chassis chips (X13.1, ADR-X111) ---
 # RD1.1: DSCC's own OSRM server (compose profile ``ride``); empty = distances are estimated
 OSRM_URL = env.str("OSRM_URL", default="")
-# the app's sign-in class (RD1.2); empty = nobody is signed in to the app's endpoints
-RIDE_AUTHENTICATION_CLASS = ""
+# RD1.2 (ADR-RD-01): the app's own tokens. The key signs nothing else; without one, development
+# uses a key made from DJANGO_SECRET_KEY and production refuses to start (prod.py).
+RIDE_AUTHENTICATION_CLASS = "apps.ride.authentication.RideTokenAuthentication"
+RIDE_JWT_SIGNING_KEY = env.str("RIDE_JWT_SIGNING_KEY", default="")
+RIDE_JWT_KEY_IS_SET = bool(RIDE_JWT_SIGNING_KEY)
+if not RIDE_JWT_KEY_IS_SET:
+    RIDE_JWT_SIGNING_KEY = hashlib.sha256(f"ride:{SECRET_KEY}".encode()).hexdigest()
+RIDE_ACCESS_TOKEN_SECONDS = env.int("RIDE_ACCESS_TOKEN_SECONDS", default=900)
+RIDE_REFRESH_TOKEN_DAYS = env.int("RIDE_REFRESH_TOKEN_DAYS", default=60)
+# wrong answers in one step of joining (licence, code, e-rickshaw), then how long it is closed
+RIDE_STEP_TRIES = env.int("RIDE_STEP_TRIES", default=5)
+RIDE_STEP_LOCK_SECONDS = env.int("RIDE_STEP_LOCK_SECONDS", default=3600)
 # The master keys of the tags are never in the database or the repository: a secrets file the
 # backend reads (docs/SECURITY.md, "Tag keys"). The simulator makes fake tags with fixed test keys
 # and is for development and the demonstration only: production leaves it off (hard rule 18).
@@ -425,6 +439,8 @@ API_RATE_ANON = env.str("API_RATE_ANON", default="60/min")
 # and a mobile carrier puts many visitors behind one address: they get a larger allowance.
 API_RATE_HOMEPAGE = env.str("API_RATE_HOMEPAGE", default="600/min")
 API_RATE_RIDE_FARE = env.str("API_RATE_RIDE_FARE", default="20/min")  # RD1.1: the fare box
+API_RATE_RIDE_SIGN_IN = env.str("API_RATE_RIDE_SIGN_IN", default="30/min")  # RD1.2, per address
+API_RATE_RIDE_REFRESH = env.str("API_RATE_RIDE_REFRESH", default="60/min")
 CITIZEN_STEP_RATE = env.str("CITIZEN_STEP_RATE", default="60/min")
 # steps that send a driver's NID (the neutral refusal still answers yes or no)
 CITIZEN_NID_TRY_RATE = env.str("CITIZEN_NID_TRY_RATE", default="20/hour")
@@ -453,6 +469,8 @@ REST_FRAMEWORK = {
         "payment_callback": "120/min",
         "public_receipt": "60/min",
         "ride_public_fare": API_RATE_RIDE_FARE,
+        "ride_sign_in": API_RATE_RIDE_SIGN_IN,
+        "ride_refresh": API_RATE_RIDE_REFRESH,
     },  # P4.2 public payment endpoints
     "NUM_PROXIES": TRUSTED_PROXY_COUNT,  # the proxies in front of the API
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",

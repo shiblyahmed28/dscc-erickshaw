@@ -149,3 +149,27 @@ class Quote(BaseModel):
     @property
     def is_valid(self) -> bool:
         return timezone.now() < self.expires_at
+
+
+# RD1.2: the people of the app live in their own file; Django finds a model through this module
+from .account_models import (  # noqa: E402
+    DriverVehicleLink,
+    EmergencyContact,
+    RideAccount,
+    RideDevice,
+    RideDriver,
+    RideRefreshToken,
+)
+
+__all__ = [
+    "DriverVehicleLink",
+    "EmergencyContact",
+    "Place",
+    "Quote",
+    "RideAccount",
+    "RideDevice",
+    "RideDriver",
+    "RideRefreshToken",
+    "ServiceArea",
+    "Tariff",
+]

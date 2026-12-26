@@ -795,7 +795,9 @@ sendmysms.net is no longer supported: with `SMS_PROVIDER=sendmysms` the app refu
 
 After the upgrade `scripts/vm/set-keys.sh` does all three steps and hides what you type. If the CloudXino account uses the IP whitelist, add the server's public address there. Then run `sms_preflight` and `sms_test` ([checklist](docs/SMS_TEST_CHECKLIST.md)).
 
-## 28. Upgrading to the DSCC Ride code (RD1.1)
+## 28. Upgrading to the DSCC Ride code (RD1.1, RD1.2)
+
+**Before the upgrade:** add `RIDE_JWT_SIGNING_KEY` to `.env.prod`, a random secret of 32 characters or more (for example from `openssl rand -hex 32`). Without it Compose and the API refuse to start, also while the module is off.
 
 The upgrade adds tables, permissions and settings; `migrate` and `seed` do it. The module stays off: `RIDE_ENABLED` is off, there is no tariff, and nothing changes for citizens until an administrator switches it on (Master settings → DSCC → Ride).
 

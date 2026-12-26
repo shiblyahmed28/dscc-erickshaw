@@ -736,7 +736,7 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 
 <!-- BEGIN GENERATED: api -->
 
-837 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
+866 operations. **Access** is the permission a staff user needs (any one when several are named; the data is also scoped to the user's zone, division or organisation), or the permission class. Extra checks a view makes are named after a semicolon; every view may also check the record's state, the payee or ownership.
 
 ### assistant
 
@@ -826,6 +826,8 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/citizen/vehicles/{pk}/fitness-renewal/` | GET | IsCitizenUser |
 | `/api/v1/citizen/vehicles/{pk}/fitness-renewal/` | POST | IsCitizenUser |
 | `/api/v1/citizen/vehicles/{pk}/requests/` | POST | IsCitizenUser |
+| `/api/v1/citizen/vehicles/{pk}/ride-drivers/` | GET | IsCitizenUser |
+| `/api/v1/citizen/vehicles/{pk}/ride-drivers/{link_id}/` | DELETE | IsCitizenUser |
 | `/api/v1/citizen/vehicles/{pk}/service-requests/` | POST | IsCitizenUser |
 | `/api/v1/citizen/vehicles/{pk}/{kind}/` | GET | IsCitizenUser |
 | `/api/v1/citizen/wards/` | GET | IsCitizenUser |
@@ -1562,10 +1564,21 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/ride/admin/areas/` | GET | `ride.view` or `settings.dscc.ride` |
 | `/api/v1/ride/admin/areas/` | POST | `settings.dscc.ride` |
 | `/api/v1/ride/admin/areas/{pk}/` | PATCH | `settings.dscc.ride` |
+| `/api/v1/ride/admin/drivers/` | GET | `ride.view` or `ride.manage_drivers` |
+| `/api/v1/ride/admin/drivers/{pk}/` | GET | `ride.view` or `ride.manage_drivers` |
+| `/api/v1/ride/admin/drivers/{pk}/approve/` | POST | `ride.manage_drivers` |
+| `/api/v1/ride/admin/drivers/{pk}/refuse/` | POST | `ride.manage_drivers` |
+| `/api/v1/ride/admin/drivers/{pk}/reinstate/` | POST | `ride.manage_drivers` |
+| `/api/v1/ride/admin/drivers/{pk}/suspend/` | POST | `ride.manage_drivers` |
+| `/api/v1/ride/admin/drivers/{pk}/unlink/` | POST | `ride.manage_drivers` |
 | `/api/v1/ride/admin/places/` | GET | `ride.view` or `settings.dscc.ride` or `ride.tariff.edit` or `ride.tariff.approve` |
 | `/api/v1/ride/admin/places/` | POST | `settings.dscc.ride` |
 | `/api/v1/ride/admin/places/{pk}/` | GET | `ride.view` or `settings.dscc.ride` |
 | `/api/v1/ride/admin/places/{pk}/` | PATCH | `settings.dscc.ride` |
+| `/api/v1/ride/admin/riders/search/` | POST | `ride.view` or `ride.manage_riders` |
+| `/api/v1/ride/admin/riders/{pk}/block/` | POST | `ride.manage_riders` |
+| `/api/v1/ride/admin/riders/{pk}/end-sessions/` | POST | `ride.manage_riders` |
+| `/api/v1/ride/admin/riders/{pk}/unblock/` | POST | `ride.manage_riders` |
 | `/api/v1/ride/admin/tariffs/` | GET | `ride.view` or `ride.tariff.edit` or `ride.tariff.approve` |
 | `/api/v1/ride/admin/tariffs/` | POST | `ride.tariff.edit` |
 | `/api/v1/ride/admin/tariffs/calculate/` | POST | `ride.view` or `ride.tariff.edit` or `ride.tariff.approve` |
@@ -1573,6 +1586,22 @@ From the URL patterns and each view's permission map (`make docs-gen`; `make ci`
 | `/api/v1/ride/admin/tariffs/{pk}/` | PATCH | `ride.tariff.edit` |
 | `/api/v1/ride/admin/tariffs/{pk}/approve/` | POST | `ride.tariff.approve` |
 | `/api/v1/ride/admin/tariffs/{pk}/retire/` | POST | `ride.tariff.edit` or `ride.tariff.approve` |
+| `/api/v1/ride/admin/vehicles/{pk}/drivers/` | GET | `ride.view` or `ride.manage_drivers` or `application.create_counter` |
+| `/api/v1/ride/admin/vehicles/{pk}/drivers/` | POST | `ride.manage_drivers` or `application.create_counter` |
+| `/api/v1/ride/auth/logout/` | POST | public |
+| `/api/v1/ride/auth/otp/start/` | POST | public |
+| `/api/v1/ride/auth/otp/verify/` | POST | public |
+| `/api/v1/ride/auth/refresh/` | POST | public |
+| `/api/v1/ride/driver/onboard/licence/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/onboard/licence/verify/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/onboard/vehicle/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/onboard/vehicle/verify/` | POST | HasRideAccount |
+| `/api/v1/ride/driver/status/` | GET | HasRideAccount |
+| `/api/v1/ride/me/` | GET | HasRideAccount |
+| `/api/v1/ride/me/` | PATCH | HasRideAccount |
+| `/api/v1/ride/me/` | DELETE | HasRideAccount |
+| `/api/v1/ride/me/emergency-contacts/` | POST | HasRideAccount |
+| `/api/v1/ride/me/emergency-contacts/{pk}/` | DELETE | HasRideAccount |
 | `/api/v1/ride/places/` | GET | HasRideAccount |
 | `/api/v1/ride/quotes/` | POST | HasRideAccount |
 | `/api/v1/ride/reverse/` | GET | HasRideAccount |

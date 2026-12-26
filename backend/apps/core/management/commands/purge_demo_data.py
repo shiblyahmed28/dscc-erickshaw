@@ -128,6 +128,12 @@ TRANSACTIONAL_MODELS = (
     tags.WatchEvent,  # X13.4: what the readers flagged (points at registrations and tags)
     tags.ReaderRead,  # X13.4: every read (the readers themselves are configuration and stay)
     tags.ReaderBatch,
+    ride.RideRefreshToken,  # RD1.2: the people of the ride app
+    ride.RideDevice,
+    ride.EmergencyContact,
+    ride.DriverVehicleLink,
+    ride.RideDriver,
+    ride.RideAccount,
     ride.Quote,  # RD1.1: the tariff, the landmarks and the service areas are masters and stay
     ops.RegistrationLastSeen,
     ops.FieldScan,

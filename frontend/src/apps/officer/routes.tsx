@@ -147,6 +147,9 @@ const CommitteeRoundPage = lazy(() => import('@/features/committees/pages/Commit
 const PlacesPage = lazy(() => import('@/features/appointments/pages/PlacesPage'))
 const SpeedometersPage = lazy(() => import('@/features/manufacturing/pages/SpeedometersPage'))
 const RideTariffPage = lazy(() => import('@/features/ride/pages/TariffPage'))
+const RideDriversPage = lazy(() => import('@/features/ride/pages/RideDriversPage'))
+const RideDriverPage = lazy(() => import('@/features/ride/pages/RideDriverPage'))
+const RidersPage = lazy(() => import('@/features/ride/pages/RidersPage'))
 const RidePlacesPage = lazy(() => import('@/features/ride/pages/RidePlacesPage'))
 const TagsPage = lazy(() => import('@/features/tags/pages/TagsPage'))
 const ChecklistRunsPage = lazy(() => import('@/features/checklists/pages/ChecklistRunsPage'))
@@ -548,6 +551,24 @@ export const routes: RouteObject[] = [
         ['ride.view', 'settings.dscc.ride'],
         <RidePlacesPage />,
         'nav:item.ridePlaces',
+      ),
+      guarded(
+        'ride/drivers',
+        ['ride.view', 'ride.manage_drivers'],
+        <RideDriversPage />,
+        'nav:item.rideDrivers',
+      ),
+      guarded(
+        'ride/drivers/:id',
+        ['ride.view', 'ride.manage_drivers'],
+        <RideDriverPage />,
+        'nav:item.rideDrivers',
+      ),
+      guarded(
+        'ride/riders',
+        ['ride.view', 'ride.manage_riders'],
+        <RidersPage />,
+        'nav:item.rideRiders',
       ),
       // X13.4: what the UHF readers flagged, for the police
       guarded('watch', 'page.watch', <WatchPage />, 'nav:item.watch'),

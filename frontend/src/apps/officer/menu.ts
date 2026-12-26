@@ -532,6 +532,22 @@ const GROUPS: GroupDefinition[] = [
         phase: 'RD1.1',
         ready: true,
       },
+      {
+        key: 'rideDrivers',
+        path: '/ride/drivers',
+        icon: IdCard,
+        permission: ['ride.view', 'ride.manage_drivers'],
+        phase: 'RD1.2',
+        ready: true,
+      },
+      {
+        key: 'rideRiders',
+        path: '/ride/riders',
+        icon: Users,
+        permission: ['ride.view', 'ride.manage_riders'],
+        phase: 'RD1.2',
+        ready: true,
+      },
     ],
   },
   {

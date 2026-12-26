@@ -9,7 +9,10 @@ Legend: `[ ]` not started · `[~]` in progress · `[x]` done. For each, write "B
   - To confirm with DSCC: one person with `ride.tariff.edit` may put aside a version that two people approved but that has not started; somebody who edited a draft before the last editor may approve it
   - A service area drawn or imported from ward outlines must not leave out the roads between them (the demo area closes these gaps)
   - Input guards kept in code (ADR-RD-05): multipliers 0.5 to 5, 250 m for "near a landmark"
-- [ ] RD1.2 ★ Phone sign-in, riders, driver onboarding with the owner's code — Built by: – · Checked by: –
+- [x] RD1.2 ★ Phone sign-in, riders, driver onboarding with the owner's code — Built by: Opus 5.6 · Checked by: phase-reviewer (pass with fixes, 3 high and 4 medium fixed, 1 kept by ADR-RD-01) · Manual test: waiting
+  - Gaps: no "stolen" record in the system, so only a held chassis is refused; the owner's text `RIDE STOP <registration>` needs a gateway that receives texts
+  - To confirm with DSCC: the words of the texts to owners and drivers; whether an officer of any zone of a driver may suspend them (built so)
+  - Manual test: sign in and join on a phone when RD2.1 and RD2.3 exist; the owner's text on a real phone
 - [ ] RD1.3 ★ Dispatch, trips, pre-booking, realtime — Built by: – · Checked by: –
 - [ ] RD1.4 Safety, ratings, complaints, enforcement link — Built by: – · Checked by: –
 - [ ] RD1.5 Live monitoring, trips, SOS, reports — Built by: – · Checked by: –

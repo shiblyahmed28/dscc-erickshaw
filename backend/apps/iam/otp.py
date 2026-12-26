@@ -38,7 +38,15 @@ from .models import Otp, User
 #: A **handover** is not one of them: every handover keeps its own code and is checked against its
 #: own row (``verify_id``), so a second vehicle's handover must not kill the first one's code.
 #: The set-password link is not one of them either: it is a link, not a code.
-REPLACING_PURPOSES = (OtpPurpose.SIGNUP, OtpPurpose.RESET, OtpPurpose.ADD_CONTACT)
+REPLACING_PURPOSES = (
+    OtpPurpose.SIGNUP,
+    OtpPurpose.RESET,
+    OtpPurpose.ADD_CONTACT,
+    OtpPurpose.RIDE_SIGNIN,
+)
+
+RIDE_PURPOSES = (OtpPurpose.RIDE_SIGNIN, OtpPurpose.RIDE_LICENCE, OtpPurpose.RIDE_OWNER)
+CONSENT_SMS_CHARS = 160  # one full text message
 
 # {name_bn}, {short_bn}, {short_en} are the city's (``core.city``, X2.5); ``_names()`` fills them
 _TEXT = {
@@ -77,6 +85,8 @@ _SMS_TEXT = {
     OtpPurpose.RESET: "Password reset OTP {code}. Valid {minutes} min. Do not share.",
     OtpPurpose.ADD_CONTACT: "OTP {code}. Valid {minutes} min. Do not share.",
     OtpPurpose.HANDOVER: "Collection code {code}. Valid {minutes} min.",
+    OtpPurpose.RIDE_SIGNIN: "Ride app OTP {code}. Valid {minutes} min. Do not share.",
+    OtpPurpose.RIDE_LICENCE: "Ride driver code {code}. Valid {minutes} min. Do not share.",
 }
 
 
@@ -153,6 +163,8 @@ def deliver(
                 text=text,
                 purpose=str(OtpPurpose(purpose)),
                 is_otp=True,
+                # the owner's text names the driver, the licence and the e-rickshaw (RD1.2)
+                max_chars=CONSENT_SMS_CHARS if purpose == OtpPurpose.RIDE_OWNER else None,
             )
 
 
@@ -175,12 +187,18 @@ def _check_limits(
         ).count()
         if sent_to_phone >= settings.OTP_MAX_SMS_PER_PHONE_PER_HOUR:
             raise BusinessRuleError.from_code("OTP_RATE_LIMIT")
-    if (
-        ip
-        and Otp.objects.filter(ip=ip, created_at__gte=hour_ago).count()
-        >= settings.OTP_MAX_PER_IP_PER_HOUR
-    ):
-        raise BusinessRuleError.from_code("OTP_RATE_LIMIT")
+    if ip:
+        # the app and the portals count apart: riders behind one address must not use up the
+        # portal's few codes, and the other way round
+        here = Otp.objects.filter(ip=ip, created_at__gte=hour_ago)
+        if purpose in RIDE_PURPOSES:
+            here = here.filter(purpose__in=RIDE_PURPOSES)
+            most = settings.RIDE_OTP_MAX_PER_IP_PER_HOUR
+        else:
+            here = here.exclude(purpose__in=RIDE_PURPOSES)
+            most = settings.OTP_MAX_PER_IP_PER_HOUR
+        if here.count() >= most:
+            raise BusinessRuleError.from_code("OTP_RATE_LIMIT")
 
 
 def issue(
@@ -192,9 +210,12 @@ def issue(
     user: User | None = None,
     send: bool = True,
     lang: str = "bn",
+    sms_text: str | None = None,
 ) -> Otp:
     """Create a code and send it. ``send=False`` still counts against the limits (used when the
-    answer must look the same whether or not the account exists).
+    answer must look the same whether or not the account exists). ``sms_text`` replaces the usual
+    text of an SMS: it holds ``{code}`` and says what the code is for (RD1.2, the owner's
+    consent).
 
     X8.2: for the purposes where a resend **replaces** the code (sign-up, password reset, adding a
     contact), only **one** code per (purpose, contact) is open at a time — asking for a new one
@@ -219,6 +240,7 @@ def issue(
             user=user,
             send=send,
             lang=lang,
+            sms_text=sms_text,
             now=now,
             thash=thash,
         )
@@ -233,6 +255,7 @@ def _issue_locked(
     user: User | None,
     send: bool,
     lang: str,
+    sms_text: str | None,
     now: Any,
     thash: str,
 ) -> Otp:
@@ -258,7 +281,7 @@ def _issue_locked(
     if send:
         minutes = settings.OTP_TTL_SECONDS // 60
         if channel == OtpChannel.SMS:
-            text = _SMS_TEXT.get(OtpPurpose(purpose), _SMS_TEXT[OtpPurpose.SIGNUP])
+            text = sms_text or _SMS_TEXT.get(OtpPurpose(purpose), _SMS_TEXT[OtpPurpose.SIGNUP])
             # the raw text: the prefix and the cut are added once, by the outbox
             body = text.format(code=code, minutes=minutes)
             _dispatch(channel, target, body, body, "en", purpose)

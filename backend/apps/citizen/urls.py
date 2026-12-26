@@ -90,6 +90,16 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="citizen-vehicle-fitness-renewal",
     ),
     path(
+        "vehicles/<uuid:pk>/ride-drivers/",
+        views.VehicleRideDriversView.as_view(),
+        name="citizen-vehicle-ride-drivers",
+    ),
+    path(
+        "vehicles/<uuid:pk>/ride-drivers/<uuid:link_id>/",
+        views.VehicleRideDriverView.as_view(),
+        name="citizen-vehicle-ride-driver",
+    ),
+    path(
         "vehicles/<uuid:pk>/drivers/",
         views.VehicleDriversView.as_view(),
         name="citizen-vehicle-drivers",

@@ -35,6 +35,10 @@ pytestmark = pytest.mark.django_db
 PUBLIC = {
     "/api/v1/public/ride/places/",  # RD1.1: the fare box of the homepage
     "/api/v1/public/ride/fare/",
+    "/api/v1/ride/auth/otp/start/",  # RD1.2: the ride app before its sign-in
+    "/api/v1/ride/auth/otp/verify/",
+    "/api/v1/ride/auth/refresh/",
+    "/api/v1/ride/auth/logout/",
     "/api/docs/",  # the OpenAPI viewer (the schema below; development)
     "/api/schema/",
     "/api/v1/health/",

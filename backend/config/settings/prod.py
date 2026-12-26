@@ -22,6 +22,12 @@ from django.core.exceptions import ImproperlyConfigured  # noqa: E402
 if not PII_ENCRYPTION_KEY or not PII_HASH_PEPPER:
     raise ImproperlyConfigured("PII_ENCRYPTION_KEY and PII_HASH_PEPPER must be set in production.")
 
+if not RIDE_JWT_KEY_IS_SET or len(RIDE_JWT_SIGNING_KEY) < 32:
+    raise ImproperlyConfigured(
+        "RIDE_JWT_SIGNING_KEY must be set in production, 32 characters or more "
+        "(openssl rand -hex 32)."
+    )
+
 if TAG_SIMULATOR_ENABLED and not env.bool("TAG_ALLOW_SIMULATOR", default=False):
     raise ImproperlyConfigured(
         "TAG_SIMULATOR_ENABLED makes fake tags and test keys: it is a development tool. "

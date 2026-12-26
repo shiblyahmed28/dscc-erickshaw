@@ -1,6 +1,16 @@
 from django.contrib import admin
 
-from .models import Place, Quote, ServiceArea, Tariff
+from .models import (
+    DriverVehicleLink,
+    EmergencyContact,
+    Place,
+    Quote,
+    RideAccount,
+    RideDevice,
+    RideDriver,
+    ServiceArea,
+    Tariff,
+)
 
 
 class ReadOnly(admin.ModelAdmin):
@@ -16,5 +26,16 @@ class ReadOnly(admin.ModelAdmin):
         return False
 
 
-for model in (Tariff, ServiceArea, Place, Quote):
+# the refresh tokens are left out: even their hashes are nobody's business
+for model in (
+    Tariff,
+    ServiceArea,
+    Place,
+    Quote,
+    RideAccount,
+    RideDevice,
+    EmergencyContact,
+    RideDriver,
+    DriverVehicleLink,
+):
     admin.site.register(model, ReadOnly)

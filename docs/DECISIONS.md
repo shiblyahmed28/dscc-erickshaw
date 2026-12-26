@@ -2848,6 +2848,19 @@ Decided by the agent on the human's instruction "use your best judgement"; each 
 - **The driving licence issuing officer reads the signed score sheet** (`page.checklists`, read only; B-096): the officer decided without seeing the marks. An existing server gets it with `seed_roles --add-missing`.
 - **A statement row of another payee** (for example the treasury's fitness fee in a bKash statement a DSCC officer imports) is `OTHER_PAYEE`: named, nothing to resolve, and nothing of that payment is shown (B-094).
 
+## ADR-RD-01 — DSCC Ride: sign-in, riders and drivers (2026-12-26, RD1.2)
+
+- **The app has its own accounts and its own tokens; it never opens a portal.** A person signs in with a code sent to the mobile. The access token is a JWT of 15 minutes, signed with a key of its own (`RIDE_JWT_SIGNING_KEY`, required in production) for the audience `ride`. The refresh token is random, stored only as a hash, bound to the phone and new at every use; an old one used again ends the whole session. Each request also needs an open session, so a block counts at once. Rejected: Keycloak accounts for riders (a password and a portal account for every passenger).
+- **The account row is locked first** by a refresh, a sign-out, a block and a deletion, so none of them misses a token another one is just making.
+- **An account is linked to a Person only by the code of the driving licence.** The register needs a birth date and a gender, and a mobile number alone proves neither, so none is found or created by mobile.
+- **The owner's consent** is a link between a driver and a vehicle, given with a code to the owner's mobile. It names the owner: after a sale it is worth nothing. It ends by its days, by the owner (portal or counter) or by an officer. It is closed, never deleted.
+- **Leaving does not undo a decision.** When an account is deleted its driver row is closed with the state it had; the same person comes back suspended or refused, also under another mobile or a renewed licence. One person drives under one account.
+- **A refusal about an e-rickshaw gives its plain reason** (not registered, held, not fit, unpaid fines, area), as the specification asks. This is an exception to hard rule 19: only somebody who proved a driving licence sees it, five tries an hour, each kept as a count. An unknown licence and a wrong birth date get one neutral answer.
+- **Five wrong tries lock a step for an hour**, per account and per licence or vehicle. The lock on a licence can be caused by somebody else; that is accepted, because the birth date must not be guessed from many accounts.
+- **Codes per address:** the app counts apart from the portals (100 an hour in code, against 5), because mobile operators put many phones behind one address. The limits per telephone are the same.
+- **Zones:** an officer limited to some zones sees and decides on a driver who has an open consent for an e-rickshaw there (any such zone may suspend), and sees and ends only the consents of these zones. Riders belong to no zone, so only a permission for the whole city shows them.
+- **Kept after a deletion:** the licence of a former driver, the consents and the audit log (hard rule 6). Mobile, name, e-mail, contacts, phones and sessions go.
+
 ## ADR-RD-04 — DSCC Ride: maps and distance (2026-12-26, RD1.1)
 
 - **Road distance comes from our own OSRM server** (Compose profile `ride`, road data built once by `make osrm-prepare` from the public OpenStreetMap extract of Bangladesh). No start or destination of a person goes to an outside company. The bicycle profile is used: the nearest to the roads and the speed of an e-rickshaw.

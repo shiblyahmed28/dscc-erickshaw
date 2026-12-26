@@ -1,20 +1,52 @@
-"""Who may call the app's own endpoints. The ride account and its token come in RD1.2 (ADR-RD-01):
-until then ``RIDE_AUTHENTICATION_CLASS`` is empty and nobody is signed in, so every call that needs
-an account is refused. Tests put a fake class there."""
+"""Sign-in of the app (ADR-RD-01): ``Authorization: Bearer <ride token>``, read only by the ride
+endpoints. A portal's token means nothing here, and a ride token means nothing anywhere else: it
+is signed with another key for another audience."""
 
 from typing import Any
 
 from django.conf import settings
 from django.utils.module_loading import import_string
+from rest_framework.authentication import BaseAuthentication, get_authorization_header
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import BasePermission
+
+from . import tokens
+from .account_models import RideAccount
+
+
+class RideUser:
+    """What ``request.user`` is inside the ride API: the account, and never a portal user."""
+
+    is_authenticated = True
+    is_anonymous = False
+    is_active = True
+
+    def __init__(self, account: RideAccount) -> None:
+        self.account = account
+        self.ride_account_id = account.pk
+        self.pk = account.pk  # the throttle counts by it
+
+
+class RideTokenAuthentication(BaseAuthentication):
+    def authenticate(self, request: Any) -> tuple[RideUser, None] | None:
+        parts = get_authorization_header(request).split()
+        if len(parts) != 2 or parts[0].lower() != b"bearer":
+            return None
+        try:
+            account = tokens.account_of(parts[1].decode("ascii"))
+        except tokens.TokenInvalid, UnicodeDecodeError:
+            raise AuthenticationFailed() from None
+        return RideUser(account), None
+
+    def authenticate_header(self, request: Any) -> str:
+        return 'Bearer realm="ride"'
 
 
 class RideAuthMixin:
     """The ride endpoints read the ride token only, never a portal's (spec §3.1)."""
 
     def get_authenticators(self) -> list[Any]:
-        path = str(getattr(settings, "RIDE_AUTHENTICATION_CLASS", "") or "")
-        return [import_string(path)()] if path else []
+        return [import_string(settings.RIDE_AUTHENTICATION_CLASS)()]
 
 
 class HasRideAccount(BasePermission):

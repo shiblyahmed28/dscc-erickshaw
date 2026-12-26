@@ -27,6 +27,8 @@ from apps.geo import selectors as geo_selectors
 from apps.iam.models import User
 from apps.licensing import views as licensing_views
 from apps.person.models import Person
+from apps.ride import onboarding
+from apps.ride.account_serializers import RideOwnerLinkSerializer
 from apps.workflow import views as workflow_views
 from apps.workflow.models import Application
 from apps.workflow.serializers import TrackerSerializer
@@ -921,6 +923,31 @@ class VehicleDriversView(_CitizenView):
         reg = _my_live_registration(request, pk)
         rows = services.vehicle_drivers(reg)
         return Response(serializers.CitizenVehicleDriverSerializer(rows, many=True).data)
+
+
+class VehicleRideDriversView(_CitizenView):
+    """RD1.2: who may drive one's own e-rickshaw in the ride app, by the owner's consent."""
+
+    @extend_schema(responses={200: RideOwnerLinkSerializer(many=True)})
+    def get(self, request: Request, pk: str) -> Response:
+        vehicle = _my_live_registration(request, pk).vehicle
+        return Response(
+            RideOwnerLinkSerializer(onboarding.links_of_vehicle(vehicle), many=True).data
+        )
+
+
+class VehicleRideDriverView(_CitizenView):
+    @extend_schema(responses={204: None})
+    def delete(self, request: Request, pk: str, link_id: str) -> Response:
+        """The owner takes the consent back; it counts at once."""
+        vehicle = _my_live_registration(request, pk).vehicle
+        link = onboarding.links_of_vehicle(vehicle).filter(pk=link_id).first()
+        if link is None:
+            raise NotFound()
+        onboarding.revoke_link(
+            link=link, actor=_user(request), reason="removed by the owner", request=request
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class VehicleServiceRequestView(_CitizenView):

@@ -253,7 +253,7 @@ hygiene: compose-check ## pre-commit on all files (whitespace, JSON/YAML, privat
 package: ## Zip the deployment archive (dist-release/dscc-erickshaw-<version>.zip); VERSION=1.0.0 optional
 	infra/scripts/package.sh $(VERSION)
 prod-config: ## Validate docker-compose.prod.yml with the example env (no secrets needed)
-	@PUBLIC_BASE_URL=http://localhost DJANGO_SECRET_KEY=x DJANGO_ALLOWED_HOSTS=localhost POSTGRES_PASSWORD=x S3_SECRET_KEY=x KEYCLOAK_ADMIN_CLIENT_SECRET=x PII_ENCRYPTION_KEY=x PII_HASH_PEPPER=x KC_DB_PASSWORD=x KC_BOOTSTRAP_ADMIN_PASSWORD=x MINIO_ROOT_PASSWORD=x EMAIL_MODE=gmail BOOTSTRAP_ADMIN_EMAIL=a@b.c VITE_MAP_TILE_URL=x docker compose -f docker-compose.prod.yml config -q && echo 'prod compose config OK'
+	@PUBLIC_BASE_URL=http://localhost DJANGO_SECRET_KEY=x DJANGO_ALLOWED_HOSTS=localhost POSTGRES_PASSWORD=x S3_SECRET_KEY=x KEYCLOAK_ADMIN_CLIENT_SECRET=x PII_ENCRYPTION_KEY=x PII_HASH_PEPPER=x RIDE_JWT_SIGNING_KEY=x KC_DB_PASSWORD=x KC_BOOTSTRAP_ADMIN_PASSWORD=x MINIO_ROOT_PASSWORD=x EMAIL_MODE=gmail BOOTSTRAP_ADMIN_EMAIL=a@b.c VITE_MAP_TILE_URL=x docker compose -f docker-compose.prod.yml config -q && echo 'prod compose config OK'
 build-images: ## Build the backend, frontend and Keycloak images (MinIO's ~17 min source build is excluded)
 	$(DCA) build backend frontend keycloak
 audit: ## Dependency audit, report only (never fails; blocking scanners arrive in P7.1)

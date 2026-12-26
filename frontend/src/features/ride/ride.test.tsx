@@ -6,6 +6,9 @@ import { renderWithProviders } from '@/test/utils'
 import type { Tariff } from './api/rideApi'
 import { polygonOf } from './corners'
 import RidePlacesPage from './pages/RidePlacesPage'
+import RideDriverPage from './pages/RideDriverPage'
+import RidersPage from './pages/RidersPage'
+import { ConsentList } from './components/ConsentList'
 import TariffPage from './pages/TariffPage'
 import { badFields, blankForm, bodyOf, dhakaField, formOf } from './tariffForm'
 
@@ -311,5 +314,109 @@ describe('places and service areas', () => {
         { lon: 2, lat: 2 },
       ]),
     ).toBe('')
+  })
+})
+
+const CONSENT = {
+  id: 'c1',
+  driver_name_bn: 'রহিম',
+  driver_name_en: 'Rahim',
+  licence_no: 'DL-1',
+  method: 'OWNER_OTP',
+  valid_until: '2027-03-26',
+  created_at: '2026-12-26T10:00:00Z',
+}
+const DRIVER = {
+  id: 'd1',
+  status: 'APPROVED',
+  reason: '',
+  name_bn: 'রহিম',
+  name_en: 'Rahim',
+  licence_no: 'DL-1',
+  licence_id: 'l1',
+  person_id: 'p1',
+  licence_status: 'ACTIVE',
+  licence_valid_until: '2030-01-01',
+  mobile: '+8801712000021',
+  decided_at: '2026-12-26T10:00:00Z',
+  decided_by_name: '',
+  created_at: '2026-12-26T10:00:00Z',
+  links: [
+    {
+      id: 'c1',
+      registration_no: 'R-1',
+      plate_no_bn: 'ক-১',
+      plate_no_en: 'KA-1',
+      method: 'OWNER_OTP',
+      valid_until: null,
+      usable: false,
+      problems: [{ code: 'RIDE_VEHICLE_FINES', message_bn: 'জরিমানা বাকি', message_en: 'Fines' }],
+      vehicle_id: 'v1',
+      owner_name_bn: 'করিম',
+      owner_name_en: 'Karim',
+      created_at: '2026-12-26T10:00:00Z',
+      revoked_at: null,
+      revoke_reason: '',
+    },
+  ],
+}
+
+describe('drivers and riders (RD1.2)', () => {
+  it('suspends a driver only with a reason, and says what is wrong with an e-rickshaw', async () => {
+    as('ride.view', 'ride.manage_drivers')
+    mocks.apiFetch.mockResolvedValue(DRIVER)
+    renderWithProviders(<RideDriverPage />)
+    expect(await screen.findByText('জরিমানা বাকি')).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(bn.drivers.byRule))).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: bn.drivers.do.suspend }))
+    const box = await screen.findByRole('dialog')
+    const go = within(box).getByRole('button', { name: bn.drivers.do.suspend })
+    expect(go).toBeDisabled()
+    await userEvent.type(within(box).getByRole('textbox'), 'অভিযোগ')
+    await userEvent.click(go)
+    await waitFor(() =>
+      expect(
+        calls().some(([p, o]) => p.endsWith('/suspend/') && o?.body?.reason === 'অভিযোগ'),
+      ).toBe(true),
+    )
+  })
+
+  it('a reader of the driver page decides nothing', async () => {
+    as('ride.view')
+    mocks.apiFetch.mockResolvedValue(DRIVER)
+    renderWithProviders(<RideDriverPage />)
+    await screen.findByText('জরিমানা বাকি')
+    for (const name of [bn.drivers.do.suspend, bn.drivers.do.unlink])
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  })
+
+  it('searches a rider in the body, never in the address', async () => {
+    as('ride.view', 'ride.manage_riders')
+    mocks.apiFetch.mockResolvedValue({ count: 0, results: [] })
+    renderWithProviders(<RidersPage />)
+    await userEvent.type(screen.getByLabelText(bn.riders.mobile), '০১৭১২০০০০২১')
+    await userEvent.click(screen.getByRole('button', { name: bn.riders.search }))
+    await waitFor(() =>
+      expect(calls().some(([, o]) => o?.body?.mobile === '01712000021')).toBe(true),
+    )
+    expect(calls().every(([p]) => !p.includes('1712'))).toBe(true)
+  })
+
+  it('the owner removes a driver; nothing is shown while there is none', async () => {
+    mocks.apiFetch.mockResolvedValue([CONSENT])
+    const { unmount } = renderWithProviders(<ConsentList vehicleId="v1" portal="citizen" canEnd />)
+    await userEvent.click(await screen.findByRole('button', { name: /রহিম/ }))
+    const box = await screen.findByRole('dialog')
+    await userEvent.click(within(box).getByRole('button', { name: bn.consent.remove }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/vehicles/v1/ride-drivers/c1/', {
+        method: 'DELETE',
+      }),
+    )
+    unmount()
+    mocks.apiFetch.mockResolvedValue([])
+    renderWithProviders(<ConsentList vehicleId="v2" portal="citizen" canEnd />)
+    await waitFor(() => expect(calls().some(([p]) => p.includes('/v2/'))).toBe(true))
+    expect(screen.queryByRole('region', { name: bn.consent.title })).not.toBeInTheDocument()
   })
 })

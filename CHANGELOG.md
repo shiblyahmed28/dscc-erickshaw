@@ -13,9 +13,27 @@ Entry template:
 ### Known gaps
 ```
 
+## [RD1.2] — 2026-12-26 — E-rickshaw rides: phone sign-in, riders, driver onboarding
+### Added
+- The app's API: sign-in with a code, tokens of its own, profile, emergency contacts, deleting the account; joining as a driver with the driving licence and the owner's code; the check before every shift.
+- Officer pages **Ride drivers** (approve, refuse, suspend, reinstate, end a consent) and **Riders** (search by mobile, block, sign out everywhere). A card with the ride drivers on the e-rickshaw's profile and in the citizen's *My e-rickshaws*, with *Remove*.
+- `RIDE_JWT_SIGNING_KEY`, **required in production** (`DEPLOY.md` §28).
+### Changed
+- One-time codes of the ride app are counted apart from the portals, per address.
+### Database (migrations: ride/0002_accounts_drivers, iam/0025_ride_otp_purposes)
+### Docs
+- ADR-RD-01; `docs/BUSINESS_RULES.md` (Ride: drivers); `docs/SECURITY.md`; `MANUALS.md` §36.
+### Review
+- `phase-reviewer`: pass with fixes. High, fixed: a suspended driver could delete the account and join again; emergency contacts could flood a number with texts; five sign-ins an hour for everybody behind one address. Medium, fixed: a refresh racing a block, zone officers acting on another zone's consents, an approval outside a transaction, a vehicle locked by repeated taps. Kept on purpose: the plain reason about an e-rickshaw (ADR-RD-01).
+### Bugs (found in the walk, fixed)
+- B-162: maps were drawn over the top bar and over open dialogs, on every page with a map.
+### Known gaps
+- There is no record of a *stolen* e-rickshaw in the system; only a held (frozen) chassis is refused.
+- The text `RIDE STOP <registration>` from an owner is not built: the system receives no text messages.
+
 ## [RD1.1] — 2026-12-26 — E-rickshaw rides: tariff, fare quotes, settings, homepage fare box
 ### Added
-- The app `ride`: tariff versions (draft, approval by a second person, start date), service areas, landmarks, fare quotes; 38 settings in the group Ride; 6 permissions of its own and `settings.dscc.ride`; a road-distance adapter (`integrations/routing`, OSRM, off by default: the distance is then estimated).
+- The app `ride`: tariff versions (draft, approval by a second person, start date), service areas, landmarks, fare quotes; 38 settings in the group Ride; 8 permissions of its own and `settings.dscc.ride`; a road-distance adapter (`integrations/routing`, OSRM, off by default: the distance is then estimated).
 - Officer pages **Ride tariff** (with a calculator) and **Places and service areas**; the **fare box** on the public homepage. All of it is off until `RIDE_ENABLED` is switched on.
 - `make osrm-prepare`, the Compose profile `ride`, `seed_ride_demo` (part of the demo seed), the test administrator `e2e.second@dscc.local`.
 - `register_check` in `core/settings_services.py`: a module can check its own settings (area codes, search distances).

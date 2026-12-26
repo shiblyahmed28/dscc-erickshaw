@@ -2912,6 +2912,118 @@ MESSAGES: dict[str, tuple[str, str]] = {
         "এই কোডে একটি সেবা এলাকা আছে।",
         "There is already a service area with this code.",
     ),
+    "RIDE_MOBILE_INVALID": (
+        "মোবাইল নম্বরটি ঠিক নেই। ০১ দিয়ে শুরু ১১ সংখ্যার নম্বর দিন।",
+        "The mobile number is not right. Give 11 digits that begin with 01.",
+    ),
+    "RIDE_STEP_LOCKED": (
+        "অনেকবার চেষ্টা হয়েছে। এক ঘণ্টা পরে আবার চেষ্টা করুন।",
+        "Too many tries. Try again in an hour.",
+    ),
+    "RIDE_ACCOUNT_BLOCKED": (
+        "আপনার অ্যাকাউন্ট বন্ধ আছে। হেল্পলাইনে যোগাযোগ করুন।",
+        "Your account is blocked. Please call the helpline.",
+    ),
+    "RIDE_ACCOUNT_STATE": (
+        "অ্যাকাউন্টটি এখন এই অবস্থায় নেই। পাতাটি আবার খুলুন।",
+        "The account is no longer in that state. Open the page again.",
+    ),
+    "RIDE_CONTACT_OWN": (
+        "নিজের নম্বর জরুরি যোগাযোগে দেওয়া যায় না।",
+        "Your own number cannot be an emergency contact.",
+    ),
+    "RIDE_CONTACT_LIMIT": (
+        "সর্বোচ্চ {most} জন জরুরি যোগাযোগ রাখা যায়।",
+        "You can keep {most} emergency contacts at most.",
+    ),
+    "RIDE_CONTACT_TAKEN": (
+        "এই নম্বরটি আগে থেকেই আছে।",
+        "This number is already in your list.",
+    ),
+    "RIDE_LICENCE_NO_MATCH": (
+        "লাইসেন্স নম্বর ও জন্মতারিখ মিলছে না। দুটিই আবার দেখে লিখুন।",
+        "The licence number and the date of birth do not match. Check both and try again.",
+    ),
+    "RIDE_LICENCE_SUSPENDED": (
+        "আপনার ড্রাইভিং লাইসেন্স স্থগিত আছে।",
+        "Your driving licence is suspended.",
+    ),
+    "RIDE_LICENCE_EXPIRED": (
+        "আপনার ড্রাইভিং লাইসেন্সের মেয়াদ শেষ। আগে নবায়ন করুন।",
+        "Your driving licence has expired. Renew it first.",
+    ),
+    "RIDE_LICENCE_NOT_VALID": (
+        "আপনার ড্রাইভিং লাইসেন্স এখন কার্যকর নয়।",
+        "Your driving licence is not in force.",
+    ),
+    "RIDE_LICENCE_NO_MOBILE": (
+        "লাইসেন্সে কোনো মোবাইল নম্বর নেই। {city_short_bn} অফিসে গিয়ে নম্বর যোগ করুন।",
+        "There is no mobile number on the licence. Add one at a {city_short_en} office.",
+    ),
+    "RIDE_LICENCE_IN_USE": (
+        "এই লাইসেন্স দিয়ে অন্য একটি অ্যাকাউন্টে চালক যুক্ত আছেন।",
+        "Another account already uses this licence.",
+    ),
+    "RIDE_LICENCE_FIRST": (
+        "আগে আপনার ড্রাইভিং লাইসেন্স যাচাই করুন।",
+        "Verify your driving licence first.",
+    ),
+    "RIDE_DRIVER_OTHER_PERSON": (
+        "এই অ্যাকাউন্টে অন্য একজনের লাইসেন্স যুক্ত আছে।",
+        "This account already belongs to the holder of another licence.",
+    ),
+    "RIDE_DRIVER_SUSPENDED": (
+        "চালক হিসেবে আপনি এখন স্থগিত।",
+        "You are suspended as a driver.",
+    ),
+    "RIDE_DRIVER_WAITING": (
+        "{city_short_bn}-র অনুমোদনের অপেক্ষায় আছেন।",
+        "You are waiting for the approval of {city_short_en}.",
+    ),
+    "RIDE_DRIVER_REFUSED": (
+        "চালক হওয়ার অনুরোধ মঞ্জুর হয়নি।",
+        "Your request to be a driver was refused.",
+    ),
+    "RIDE_DRIVER_STATE": (
+        "চালকের বর্তমান অবস্থায় এটি করা যায় না। পাতাটি আবার খুলুন।",
+        "This cannot be done in the driver's present state. Open the page again.",
+    ),
+    "RIDE_VEHICLE_UNKNOWN": (
+        "এই নম্বরে কোনো ই-রিকশা পাওয়া যায়নি। নম্বরটি আবার দেখে লিখুন।",
+        "No e-rickshaw was found with this number. Check it and try again.",
+    ),
+    "RIDE_VEHICLE_NOT_ACTIVE": (
+        "ই-রিকশাটির নিবন্ধন এখন কার্যকর নয়।",
+        "The registration of this e-rickshaw is not active.",
+    ),
+    "RIDE_VEHICLE_HELD": (
+        "ই-রিকশাটি আটক রাখা আছে। {city_short_bn} অফিসে যোগাযোগ করুন।",
+        "This e-rickshaw is on hold. Ask at a {city_short_en} office.",
+    ),
+    "RIDE_VEHICLE_NOT_FIT": (
+        "ই-রিকশাটির ফিটনেস সনদ কার্যকর নয়।",
+        "This e-rickshaw has no valid fitness certificate.",
+    ),
+    "RIDE_VEHICLE_FINES": (
+        "ই-রিকশাটির জরিমানা বাকি আছে।",
+        "This e-rickshaw has unpaid fines.",
+    ),
+    "RIDE_VEHICLE_AREA": (
+        "ই-রিকশাটির জোন সেবা এলাকার বাইরে।",
+        "The zone of this e-rickshaw is outside the service area.",
+    ),
+    "RIDE_OWNER_NO_MOBILE": (
+        "মালিকের মোবাইল নম্বর নেই, তাই কোড পাঠানো গেল না। {city_short_bn} অফিসে যোগাযোগ করুন।",
+        "The owner has no mobile number, so no code can be sent. Ask at a {city_short_en} office.",
+    ),
+    "RIDE_NO_VEHICLE": (
+        "আপনার সঙ্গে কোনো ই-রিকশা যুক্ত নেই।",
+        "No e-rickshaw is linked to you.",
+    ),
+    "RIDE_LINK_ENDED": (
+        "এই ই-রিকশা চালানোর জন্য মালিকের সম্মতি শেষ হয়েছে।",
+        "The owner's consent for this e-rickshaw has ended.",
+    ),
 }
 
 

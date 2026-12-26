@@ -12,6 +12,7 @@ import { formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { toast } from 'sonner'
 import { openPdf } from '@/features/fitness/api/fitnessApi'
+import { ConsentList } from '@/features/ride/components/ConsentList'
 import { RegistrationPlate } from '@/features/registration/components/RegistrationPlate'
 import { StatusWordChip } from '@/features/registration/components/StatusWordChip'
 import { formatDate } from '@/shared/i18n/format'
@@ -120,6 +121,7 @@ export default function VehiclesPage() {
                   {v.registration.fitness ? (
                     <FitnessBlock vehicleId={v.id} f={v.registration.fitness} />
                   ) : null}
+                  <ConsentList vehicleId={v.id} portal="citizen" canEnd />
                   {v.registration.transfer_request ? (
                     <p className="m-0 rounded-md bg-soft p-2 text-sm" data-testid="transfer-sent">
                       {tr('citizen.transferSent', {

@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { RecordLink } from '@/shared/auth/RecordLink'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
+import { useAccess } from '@/shared/auth/useAccess'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
@@ -26,6 +27,7 @@ import { AssignGarageDialog } from '@/features/vehicles/components/AssignGarageD
 import { ProfileDocuments } from '@/features/profiles/components/ProfileDocuments'
 import { BatteryHistory } from '@/features/chassis/components/BatteryHistory'
 import { DocumentGallery } from '@/shared/files/DocumentGallery'
+import { ConsentList } from '@/features/ride/components/ConsentList'
 import { PhotoGrid } from '@/features/vehicles/components/PhotoGrid'
 import type { VehiclePhoto } from '@/features/vehicles/types'
 import { useTimeline, useVehicleProfile } from '../api/profileApi'
@@ -66,6 +68,7 @@ function Profile({ profile }: { profile: VehicleProfile }) {
   const apiError = useApiError()
   const v = profile.vehicle
   const actions = useVehicleActions(v.id)
+  const access = useAccess()
   const [driverOpen, setDriverOpen] = useState(false)
   const [garageOpen, setGarageOpen] = useState(false)
   const [ending, setEnding] = useState<string | null>(null)
@@ -266,6 +269,14 @@ function Profile({ profile }: { profile: VehicleProfile }) {
           </div>
         )}
       </Section>
+
+      <Can perm={['ride.view', 'ride.manage_drivers', 'application.create_counter']}>
+        <ConsentList
+          vehicleId={v.id}
+          portal="officer"
+          canEnd={access.hasAny('ride.manage_drivers', 'application.create_counter')}
+        />
+      </Can>
 
       <Section title={t('sections.photos')}>
         {profile.chassis ? (

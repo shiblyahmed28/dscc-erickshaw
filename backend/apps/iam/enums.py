@@ -85,6 +85,10 @@ class OtpPurpose(models.TextChoices):
     ADD_CONTACT = "ADD_CONTACT", _("Add a contact")
     SET_PASSWORD = "SET_PASSWORD", _("Set password link")
     HANDOVER = "HANDOVER", _("Document handover")
+    # RD1.2: the ride app (sign-in, the driving licence, the owner's consent)
+    RIDE_SIGNIN = "RIDE_SIGNIN", _("Ride app sign-in")
+    RIDE_LICENCE = "RIDE_LICENCE", _("Ride app driving licence")
+    RIDE_OWNER = "RIDE_OWNER", _("Ride app owner's consent")
 
 
 class OtpChannel(models.TextChoices):

@@ -72,7 +72,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [x] W22 assistant · [x] W23 dashboards, map, reports · [x] W24 audit, login and SMS logs · [x] W25 master settings and appearance
 - [x] W26 public pages · [x] W27 printed documents (all 34 kinds on the screen) · [x] W28 Bangla and English on every page
 
-**Found in this walk:** B-062 to B-161 in `docs/test/BUGS.md`, all fixed. Still open:
+**Found in this walk:** B-062 to B-162 in `docs/test/BUGS.md`, all fixed. Still open:
 - [x] Latin digits on some Bangla screens (2026-12-26): policy versions and steps, homepage history, ward list, seats of a model, refund amount; other numbers were already converted by the translation layer. Record numbers (APP-…, plates' Latin form) stay as they are printed. The mobile number of an owner who signed up online shows as +880… (stored so; searches accept both forms).
 - [ ] For DSCC: a duplicate plate before the first was handed over (G-019); a fitness renewed early loses the days left (G-020).
 
@@ -155,5 +155,5 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [x] X9.1 · [x] X9.3 · [x] X9.4 · [x] X9.2
 - [x] X10.1 · [x] X10.2 · [x] X10.3 · [x] X10.4 · [x] X10.5 · [x] X10.6 · [x] X10.7 (live check by the human, 2026-12-25) · [x] X10.8
 - [x] X12.1–X12.7 · [x] X13.1–X13.5 · [x] X14 · [x] X16 · [x] X17 · [x] X18
-- [x] RD1.1 · [ ] RD1.2 · [ ] RD1.3 · [ ] RD1.4 · [ ] RD1.5 · [ ] RD2.1–RD2.6 (`rideapp/TODO.md`)
+- [x] RD1.1 · [x] RD1.2 · [ ] RD1.3 · [ ] RD1.4 · [ ] RD1.5 · [ ] RD2.1–RD2.6 (`rideapp/TODO.md`)
 - Left out: X15.1–X15.3

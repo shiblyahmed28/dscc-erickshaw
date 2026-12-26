@@ -118,5 +118,101 @@
     "code": "Code",
     "codeHelp": "Capital letters and digits, for example OLD-DHAKA.",
     "saved": "Saved"
+  },
+  "consent": {
+    "title": "Drivers of this e-rickshaw in the ride app",
+    "licence": "Licence {{no}}",
+    "until": "until {{date}}",
+    "always": "until it is taken back",
+    "remove": "Remove",
+    "removeOne": "Remove {{name}}",
+    "removeBody": "This driver may no longer drive this e-rickshaw in the app. It counts at once.",
+    "removed": "The driver is removed",
+    "method": {
+      "OWNER_OTP": "By the owner's code",
+      "OWNER_SELF": "The driver is the owner",
+      "REGISTERED_DRIVER": "Registered driver",
+      "OFFICER": "By an officer"
+    },
+    "failed": "The list of ride drivers could not be loaded. Try again."
+  },
+  "drivers": {
+    "title": "Ride drivers",
+    "subtitle": "The people who drive in the app, or ask to.",
+    "one": "Ride driver",
+    "name": "Name",
+    "licence": "Driving licence",
+    "licenceState": "State of the licence",
+    "licenceUntil": "Licence valid until",
+    "asked": "Asked on",
+    "decided": "Decided",
+    "byRule": "by the rule, automatically",
+    "none": "No driver is in this state",
+    "vehicles": "E-rickshaws and the owner's consent",
+    "noVehicles": "No e-rickshaw is linked",
+    "usable": "May be driven",
+    "notUsable": "May not be driven",
+    "owner": "Owner: {{name}}",
+    "ended": "Consent ended: {{date}}",
+    "unlinkTitle": "Unlink the driver from {{plate}}?",
+    "reasonHelp": "Give the reason. It is kept, and the driver reads these words in the app, so write politely and clearly.",
+    "states": {
+      "PENDING": "Waiting",
+      "APPROVED": "Approved",
+      "SUSPENDED": "Suspended",
+      "REFUSED": "Refused"
+    },
+    "licenceStates": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Cancelled",
+      "CLOSED": "Closed"
+    },
+    "do": {
+      "approve": "Approve",
+      "refuse": "Refuse",
+      "suspend": "Suspend",
+      "reinstate": "Reinstate",
+      "unlink": "End the consent"
+    },
+    "done": {
+      "approve": "The driver is approved",
+      "refuse": "The request is refused",
+      "suspend": "The driver is suspended",
+      "reinstate": "The driver is reinstated",
+      "unlink": "The consent has ended"
+    }
+  },
+  "riders": {
+    "title": "Riders",
+    "subtitle": "The accounts of the app. Search by mobile number.",
+    "mobile": "Mobile",
+    "search": "Search",
+    "blockedOnly": "Blocked only",
+    "none": "No account was found",
+    "driver": "Driver",
+    "joined": "Joined",
+    "seen": "Last used",
+    "states": {
+      "ACTIVE": "Active",
+      "BLOCKED": "Blocked",
+      "DELETED": "Deleted"
+    },
+    "do": {
+      "block": "Block",
+      "unblock": "Unblock",
+      "end-sessions": "Sign out everywhere"
+    },
+    "help": {
+      "block": "The app can no longer be used with this account. Give the reason.",
+      "unblock": "The account opens again. Give the reason.",
+      "end-sessions": "The person must sign in with a code again, for example after losing a phone. Give the reason."
+    },
+    "done": {
+      "block": "The account is blocked",
+      "unblock": "The account is open again",
+      "end-sessions": "Signed out on every phone"
+    }
   }
 }

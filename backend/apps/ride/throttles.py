@@ -18,3 +18,13 @@ class PublicPlacesThrottle(_ByAddress):
     """The landmarks of the fare box: read with each visit of the homepage."""
 
     scope = "homepage_read"
+
+
+class SignInThrottle(_ByAddress):
+    """Codes asked for and tried, per address; the code itself has its own limits per mobile."""
+
+    scope = "ride_sign_in"
+
+
+class RefreshThrottle(_ByAddress):
+    scope = "ride_refresh"

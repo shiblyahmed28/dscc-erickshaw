@@ -12,6 +12,11 @@ describe('BaseMap', () => {
       ATTRIBUTION,
     )
   })
+
+  it('keeps the layers of the map below the top bar and dialogs (B-162)', () => {
+    renderWithProviders(<BaseMap label="test map" />)
+    expect(screen.getByRole('region', { name: 'test map' })).toHaveClass('isolate')
+  })
 })
 
 describe('layer styles', () => {

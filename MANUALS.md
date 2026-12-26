@@ -890,7 +890,7 @@ For a DSCC administrator. Needs the right *Appearance editor* (`appearance.manag
 
 Nothing here accepts free text for styles: no custom CSS, no uploaded fonts. The logo and the city name are in the city identity settings. Every save and publish is in the audit log.
 
-## 36. E-rickshaw rides: fares, places and the homepage fare box (RD1.1)
+## 36. E-rickshaw rides: fares, places, drivers and riders (RD1.1, RD1.2)
 
 The module is off until **Master settings → DSCC → E-rickshaw rides are on** (`RIDE_ENABLED`) is switched on.
 
@@ -898,5 +898,13 @@ The module is off until **Master settings → DSCC → E-rickshaw rides are on**
 2. **Approval** (`ride.tariff.approve`): another person opens the page and presses *Approve*; the question lists every number. If the draft was changed after the page was opened, the approval is refused: read the new numbers and approve again. A start time that has passed becomes the time of the approval. An approved version is never edited; a new version replaces it.
 3. **Places and service areas** (`settings.dscc.ride`): click the map to place a landmark; draw an area corner by corner. Fares are given only between two points inside an open area.
 4. **Homepage:** with the module and the setting *Fare box on the homepage* on, a visitor chooses two landmarks and sees the fare. "About" means that the distance is an estimate (`DEPLOY.md` §28).
+
+### Drivers and riders (RD1.2)
+
+1. **Ride drivers** (menu *E-rickshaw rides*; `ride.view`, decisions need `ride.manage_drivers`): the list by state, the waiting ones first. Open a driver to see the licence, the e-rickshaws and what is wrong with each. *Approve, refuse, suspend, reinstate, end the consent*: each asks for a reason. **The driver reads the reason in the app.**
+2. With the setting *Approve drivers automatically* on, a driver who passes every check is approved without an officer.
+3. **Riders** (`ride.manage_riders`): search by mobile. *Block* closes the account and signs it out at once; *Sign out everywhere* is for a lost phone.
+4. **The owner** sees the drivers in the citizen portal under *My e-rickshaws* and removes one there. An owner without the portal asks at a counter: the officer opens the e-rickshaw's profile and removes the driver (`application.create_counter`).
+5. Set the **hotline** in the city settings: messages about a block or a suspension end with it.
 
 To try it on the local stack: `seed_ride_demo` makes one tariff, one area and the landmarks. Users: §19.2; the second administrator for the approval is `e2e.second@dscc.local`.

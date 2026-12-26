@@ -87,6 +87,8 @@ x-backend-env: &backend-env
   API_RATE_ANON: ${API_RATE_ANON:-60/min}
   API_RATE_HOMEPAGE: ${API_RATE_HOMEPAGE:-600/min}
   API_RATE_RIDE_FARE: ${API_RATE_RIDE_FARE:-20/min}
+  API_RATE_RIDE_SIGN_IN: ${API_RATE_RIDE_SIGN_IN:-30/min}
+  API_RATE_RIDE_REFRESH: ${API_RATE_RIDE_REFRESH:-60/min}
   CITIZEN_STEP_RATE: ${CITIZEN_STEP_RATE:-60/min}
   CITIZEN_NID_TRY_RATE: ${CITIZEN_NID_TRY_RATE:-20/hour}
   CHASSIS_LOOKUP_RATE: ${CHASSIS_LOOKUP_RATE:-10/min}
@@ -120,6 +122,7 @@ x-backend-env: &backend-env
   NID_MOCK_DELAY_SECONDS: ${NID_MOCK_DELAY_SECONDS:-0.3}
   # RD1.1: DSCC's own routing server (profile `ride`); empty = distances are estimated
   OSRM_URL: ${OSRM_URL:-}
+  RIDE_JWT_SIGNING_KEY: ${RIDE_JWT_SIGNING_KEY:-}
   # R3.3: the mock NID portal the "Verify NID" check calls (dev/demo only; synthetic data)
   NID_VERIFY_PROVIDER: ${NID_VERIFY_PROVIDER:-mock}
   NIDMOCK_URL: ${NIDMOCK_URL:-http://nidmock:8000}
