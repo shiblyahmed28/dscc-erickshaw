@@ -258,8 +258,8 @@ def request_for_rejection(*, actor: Any, application: Any, request: Any = None) 
     if invoice is None:
         return None
     reason = (
-        f"Application {application.application_no} was rejected after the registration fee "
-        "was paid: the applicant asks for the fee back."
+        f"নিবন্ধন ফি পরিশোধের পর আবেদন {application.application_no} প্রত্যাখ্যাত হয়েছে; "
+        "আবেদনকারী ফি ফেরত চান।"
     )
     made: list[Refund] = []
     with transaction.atomic():

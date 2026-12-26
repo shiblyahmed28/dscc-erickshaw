@@ -286,7 +286,7 @@ def officer_options() -> list[dict[str, Any]]:
     return [
         {
             "id": str(u.pk),
-            "name": u.full_name_bn or u.full_name_en or u.email,
+            "name": u.shown_name or u.email,
             "role_bn": ", ".join(r.name_bn for r in roles.get(u.pk, {}).values()),
             "role_en": ", ".join(r.name_en for r in roles.get(u.pk, {}).values()),
         }

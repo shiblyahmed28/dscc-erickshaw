@@ -78,6 +78,7 @@
   },
   "validation": {
     "required": "This field is required",
+    "mobile": "Enter a mobile number, for example 01712345678",
     "email": "Enter a valid email address",
     "scopeIds": "Pick at least one place, or choose All {{cityShort}}",
     "period": "The end date cannot be before the start date",

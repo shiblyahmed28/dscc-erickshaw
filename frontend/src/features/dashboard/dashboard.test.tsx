@@ -76,6 +76,7 @@ const KPIS: Kpis = {
   overdue: 4,
   fitness_expired: 6,
   suspended: 2,
+  penalised: 3,
   owners_over_limit: 1,
   arrears: '15000.00',
   observed: 37,
@@ -220,7 +221,7 @@ const dashboard = (route = '/') =>
 
 beforeEach(() => {
   mocks.apiFetch.mockReset()
-  as(['page.dashboard', 'page.revenue', 'approval.act'])
+  as(['page.dashboard', 'page.revenue', 'approval.act', 'page.vehicles', 'page.zone_dashboard'])
   api()
 })
 
@@ -273,6 +274,8 @@ describe('chart options', () => {
     expect(bar.yAxis.axisLabel.formatter(1250)).toBe('১,২৫০')
     expect(bar.tooltip.valueFormatter(12)).toBe('১২')
     expect(bar.yAxis.splitLine.lineStyle.color).toBe('#ddd')
+    // B-124: with small counts half steps were shown as 0, 1, 1, 2, 2
+    expect(bar.yAxis.minInterval).toBe(1)
     const dark = barOption({ ...tokens, brand: '#3b8', ink: '#eee' }, fmt, {
       labels: [],
       values: [],

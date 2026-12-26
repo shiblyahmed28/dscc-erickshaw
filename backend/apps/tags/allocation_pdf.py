@@ -32,11 +32,11 @@ def _qr(text: str) -> str:
 def _who(user: Any) -> str:
     if user is None:
         return ""
-    return str(getattr(user, "full_name_en", "") or getattr(user, "email", "") or user)
+    return str(user.full_name_bn or user.full_name_en or user.email)
 
 
 def _when(value: Any) -> str:
-    return timezone.localtime(value).strftime("%d %b %Y %H:%M") if value else ""
+    return bn_digits(timezone.localtime(value).strftime("%d-%m-%Y %H:%M")) if value else ""
 
 
 def render(allocation: ChipAllocation, *, actor: Any) -> File:

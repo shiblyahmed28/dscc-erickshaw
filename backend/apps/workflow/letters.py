@@ -12,6 +12,7 @@ from apps.core import calendar, pdf, rules
 from apps.core.i18n import bn_digits
 from apps.core.models import File
 
+from .enums import LICENCE_TYPES
 from .models import Application
 
 
@@ -39,6 +40,8 @@ def render_rejection_letter(app: Application, *, actor: Any = None) -> File:
     person = app.applicant_person
     ctx = {
         "application_no": app.application_no,
+        # Rule 4 is about registrations: a licence has no chassis and is not decided under it
+        "licence": app.type in LICENCE_TYPES,
         "type": app.type,
         "applicant_bn": person.name_bn if person else "",
         "applicant_en": person.name_en if person else "",
@@ -65,6 +68,8 @@ def render_appeal_letter(appeal: Any, *, actor: Any = None) -> File:
     ctx = {
         "appeal_no": appeal.appeal_no,
         "application_no": app.application_no,
+        # Rule 4 is about registrations: a licence has no chassis and is not decided under it
+        "licence": app.type in LICENCE_TYPES,
         "applicant_bn": person.name_bn if person else "",
         "applicant_en": person.name_en if person else "",
         "filed": _pair(appeal.filed_on),

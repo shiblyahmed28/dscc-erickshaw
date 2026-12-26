@@ -12,7 +12,7 @@ from .models import Appointment, AppointmentChange, AppointmentPlace, Appointmen
 
 
 def person_name(user: Any) -> str:
-    return str(user.full_name_bn or user.full_name_en or user.email) if user else ""
+    return str(user.shown_name or user.email) if user else ""
 
 
 class AppointmentPlaceSerializer(s.ModelSerializer):

@@ -107,6 +107,8 @@ async function request<T>(path: string, init: ApiInit, allowRenew: boolean): Pro
   const h = new Headers(headers)
   h.set('Accept', 'application/json')
   h.set('X-Request-ID', requestId)
+  // the language of the screen, not the browser's: a field with one name comes in this one
+  h.set('Accept-Language', document.documentElement.lang || 'bn')
   const token = await tokenGetter()
   if (token) h.set('Authorization', `Bearer ${token}`)
   for (const [name, value] of Object.entries(actAsHeaders(path))) h.set(name, value)

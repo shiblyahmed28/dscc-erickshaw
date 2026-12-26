@@ -41,7 +41,10 @@ export default function ReceiptVerifyPage() {
             label={t('receipt.channel')}
             value={t(`dashboard:channel.${r.channel}`, { defaultValue: r.channel })}
           />
-          <Field label={t('receipt.payee')} value={r.payee} />
+          <Field
+            label={t('receipt.payee')}
+            value={t(`day.payee.${r.payee}`, { defaultValue: r.payee })}
+          />
           <Field label={t('receipt.invoiceNo')} value={r.invoice_no} mono />
           <Field
             label={t('receipt.payer')}

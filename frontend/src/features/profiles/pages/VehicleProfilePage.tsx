@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { CircleMarker } from 'react-leaflet'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
@@ -166,9 +167,9 @@ function Profile({ profile }: { profile: VehicleProfile }) {
           {owner ? (
             <>
               <p className="m-0">
-                <Link to={`/owners/${owner.person_id}`} className="font-semibold">
+                <RecordLink to={`/owners/${owner.person_id}`} className="font-semibold">
                   {pickLang(rec(owner), 'name', lang)}
-                </Link>{' '}
+                </RecordLink>{' '}
                 <span className="text-xs text-muted">
                   {owner.owner_no ? `${owner.owner_no} · ` : ''}
                   {tf('detail.since', { date: formatDate(owner.since, lang) })} ·{' '}
@@ -238,9 +239,9 @@ function Profile({ profile }: { profile: VehicleProfile }) {
                 <p className="m-0 flex flex-wrap items-center gap-2">
                   <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>
                   {d.driver_no ? (
-                    <Link to={`/drivers/${d.person_id}`} className="font-semibold">
+                    <RecordLink to={`/drivers/${d.person_id}`} className="font-semibold">
                       {pickLang(rec(d), 'name', lang)}
-                    </Link>
+                    </RecordLink>
                   ) : (
                     <span className="font-semibold">{pickLang(rec(d), 'name', lang)}</span>
                   )}
@@ -300,9 +301,9 @@ function Profile({ profile }: { profile: VehicleProfile }) {
           <ul className="m-0 grid list-none gap-1 p-0">
             {profile.applications.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2">
-                <Link to={a.link} className="font-semibold">
+                <RecordLink to={a.link} className="font-semibold">
                   {a.application_no || ta('list.noNumber')}
-                </Link>
+                </RecordLink>
                 <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
                 <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>
               </li>

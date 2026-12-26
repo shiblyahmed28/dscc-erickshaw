@@ -19,6 +19,7 @@ import {
   useCitizenTimeline,
   useWithdrawApplication,
 } from '../api/citizenApi'
+import { PlateZoneNote } from '@/features/applications/components/PlateZoneNote'
 import { CitizenAppeal } from '@/features/appeals/components/CitizenAppeal'
 import { InspectionOutcome } from '@/features/fitness/components/InspectionOutcome'
 import { isEditableDraft } from '../drafts'
@@ -105,6 +106,7 @@ export default function ApplicationDetailPage() {
             <div>
               <dt className="text-xs text-muted">{t('detail.zone')}</dt>
               <dd className="m-0">{`${zone.code} · ${pickLang(zone as unknown as Record<string, unknown>, 'name', lang)}`}</dd>
+              <PlateZoneNote zone={a.form_data.zone_garage?.plate_zone} />
             </div>
           ) : null}
           {a.form_fee ? (

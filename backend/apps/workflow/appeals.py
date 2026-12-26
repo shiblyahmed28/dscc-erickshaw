@@ -223,7 +223,7 @@ def decide_appeal(
             from apps.finance import refunds
 
             refunds.deny_open_for_application(
-                actor=actor, application=app, note="The rejection was overturned on appeal."
+                actor=actor, application=app, note="আপিলে প্রত্যাখ্যান বাতিল হয়েছে।"
             )
             _reserve_chassis_again(app, actor, request)
             _take_garage_again(app, row, actor)

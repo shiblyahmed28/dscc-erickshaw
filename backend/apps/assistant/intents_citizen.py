@@ -71,7 +71,7 @@ def next_steps(user: Any, lang: str, message: str) -> Reply:
                 f" (৳ {_money(step['amount'], lang)})",
                 f" (Tk {_money(step['amount'], lang)})",
             )
-        lines.append(f"{app.application_no}: {title}{extra}. {text}")
+        lines.append(f"{app.application_no}: {title}{extra}{_t(lang, '। ', '. ')}{text}")
         button = step.get("button")
         if button:
             links.append(
@@ -192,8 +192,11 @@ def expiry(user: Any, lang: str, message: str) -> Reply:
         )
     for cert in FitnessCertificate.objects.filter(
         vehicle__in=vehicles, status="VALID", valid_until__isnull=False
-    ):
-        lines.append((cert.valid_until, _t(lang, "ফিটনেস সনদ", "Fitness certificate")))
+    ).select_related("vehicle"):
+        # an owner of two vehicles must see whose certificate it is (B-135)
+        chassis = cert.vehicle.chassis_no
+        what = _t(lang, f"ফিটনেস সনদ, চেসিস {chassis}", f"Fitness certificate, chassis {chassis}")
+        lines.append((cert.valid_until, what))
     for lic in licensing.citizen_licences(user).filter(status="ACTIVE", valid_until__isnull=False):
         lines.append(
             (lic.valid_until, f"{word(lic.kind, lang, lic.get_kind_display())} {lic.licence_no}")

@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { formatDateTime, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { Button } from './ui/button'
@@ -64,7 +64,7 @@ export function Timeline({ items, hasMore, loadingMore, onLoadMore }: Props) {
               </span>
               <div>
                 <p className="m-0 text-sm font-semibold">
-                  {item.link ? <Link to={item.link}>{title}</Link> : title}
+                  {item.link ? <RecordLink to={item.link}>{title}</RecordLink> : title}
                 </p>
                 <p className="m-0 text-xs text-muted">
                   <time dateTime={item.at}>{formatDateTime(item.at, lang)}</time>

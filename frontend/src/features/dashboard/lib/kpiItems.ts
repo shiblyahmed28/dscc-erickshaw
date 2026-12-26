@@ -65,7 +65,7 @@ export function kpiItems(k: Kpis, t: TFunction<'dashboard'>, lang: 'bn' | 'en'):
       key: 'suspended',
       label: t('kpi.suspended'),
       value: n(k.suspended),
-      note: t('kpis.penalisedLater'),
+      note: t('kpis.penalised', { count: n(k.penalised) }),
       tone: 'neutral',
     },
   ]

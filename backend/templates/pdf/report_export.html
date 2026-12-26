@@ -5,7 +5,7 @@
 <style>
   @font-face { font-family: "Noto Sans Bengali"; font-weight: 400; src: url("{{ font_dir }}/NotoSansBengali-Regular.ttf"); }
   @font-face { font-family: "Noto Sans Bengali"; font-weight: 700; src: url("{{ font_dir }}/NotoSansBengali-Bold.ttf"); }
-  @page { size: A4; margin: 12mm }
+  @page { size: A4{% if wide %} landscape{% endif %}; margin: 12mm }
   * { box-sizing: border-box }
   body { font-family: "Noto Sans Bengali", sans-serif; font-size: 8.5pt; color: #111; }
   .head { text-align: center; border-bottom: 1.5mm solid #0b6b4f; padding-bottom: 3mm; margin-bottom: 5mm }

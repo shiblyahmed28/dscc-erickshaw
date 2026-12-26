@@ -6,6 +6,8 @@ import { toast } from 'sonner'
 import { Field } from '@/features/iam/components/fields'
 import { openPdf } from '@/features/fitness/api/fitnessApi'
 import { useApiError } from '@/shared/api/useApiError'
+import { RecordLink } from '@/shared/auth/RecordLink'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
 import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
@@ -27,6 +29,8 @@ export default function AppealDecisionPage() {
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<number | null>(null)
+  /** Final either way, so it is asked once more (B-146). */
+  const [asked, setAsked] = useState<'UPHELD' | 'OVERTURNED' | null>(null)
   if (q.isLoading) return <LoadingState />
   if (q.isError || !q.data)
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
@@ -41,7 +45,10 @@ export default function AppealDecisionPage() {
     setError(null)
     decide
       .mutateAsync({ decision, note: note.trim() })
-      .then(() => toast.success(t(`done.${decision}`)))
+      .then(() => {
+        setAsked(null)
+        toast.success(t(`done.${decision}`))
+      })
       .catch((e: unknown) => setError(apiError(e)))
   }
   return (
@@ -57,6 +64,12 @@ export default function AppealDecisionPage() {
       />
       <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
         <h3 className="m-0 text-sm font-semibold">{t('rejection')}</h3>
+        <p className="m-0 text-sm">
+          {t('application')}:{' '}
+          <RecordLink to={`/applications/${a.application_id}`} className="font-medium underline">
+            {a.application_no}
+          </RecordLink>
+        </p>
         <p className="m-0 text-sm">{a.reason_bn}</p>
         <p className="m-0 text-sm text-muted">{a.reason_en}</p>
         <p className="m-0 text-xs text-muted">
@@ -126,16 +139,11 @@ export default function AppealDecisionPage() {
               />
             )}
           </Field>
-          {error ? (
-            <p role="alert" className="m-0 text-sm text-bad">
-              {error}
-            </p>
-          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button
               className="min-h-11"
               disabled={!note.trim() || decide.isPending}
-              onClick={() => run('OVERTURNED')}
+              onClick={() => setAsked('OVERTURNED')}
             >
               {t('overturn')}
             </Button>
@@ -143,11 +151,27 @@ export default function AppealDecisionPage() {
               variant="outline"
               className="min-h-11"
               disabled={!note.trim() || decide.isPending}
-              onClick={() => run('UPHELD')}
+              onClick={() => setAsked('UPHELD')}
             >
               {t('uphold')}
             </Button>
           </div>
+          {asked ? (
+            <ConfirmDialog
+              open
+              title={t(asked === 'UPHELD' ? 'uphold' : 'overturn')}
+              description={t(`confirm.${asked}`)}
+              confirmLabel={t(asked === 'UPHELD' ? 'uphold' : 'overturn')}
+              destructive={asked === 'UPHELD'}
+              confirmDisabled={decide.isPending}
+              error={error}
+              onConfirm={() => run(asked)}
+              onCancel={() => {
+                setAsked(null)
+                setError(null)
+              }}
+            />
+          ) : null}
         </section>
       ) : (
         <p role="status" className="m-0 text-sm text-muted">

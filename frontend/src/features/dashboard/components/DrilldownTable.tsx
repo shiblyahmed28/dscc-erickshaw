@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
@@ -55,9 +55,9 @@ export function DrilldownTable({ kpi, rows }: { kpi: DrilldownKpi; rows: DrillRo
               {family === 'vehicle' ? (
                 <>
                   <td className={cell}>
-                    <Link to={`/vehicles/${s(r.vehicle_id)}`} className="font-semibold">
+                    <RecordLink to={`/vehicles/${s(r.vehicle_id)}`} className="font-semibold">
                       {lang === 'bn' ? s(r.plate_no_bn) : s(r.plate_no_en)}
-                    </Link>
+                    </RecordLink>
                   </td>
                   <td className={cell}>{s(r.zone)}</td>
                   <td className={cell}>{name(r, 'owner_name')}</td>
@@ -73,9 +73,12 @@ export function DrilldownTable({ kpi, rows }: { kpi: DrilldownKpi; rows: DrillRo
               ) : family === 'application' ? (
                 <>
                   <td className={cell}>
-                    <Link to={`/applications/${s(r.application_id)}`} className="font-semibold">
+                    <RecordLink
+                      to={`/applications/${s(r.application_id)}`}
+                      className="font-semibold"
+                    >
                       {s(r.application_no)}
-                    </Link>
+                    </RecordLink>
                   </td>
                   <td className={cell}>{name(r, 'applicant_name')}</td>
                   <td className={cell}>{s(r.zone)}</td>
@@ -104,9 +107,9 @@ export function DrilldownTable({ kpi, rows }: { kpi: DrilldownKpi; rows: DrillRo
               ) : (
                 <>
                   <td className={cell}>
-                    <Link to={`/owners/${s(r.person_id)}`} className="font-semibold">
+                    <RecordLink to={`/owners/${s(r.person_id)}`} className="font-semibold">
                       {name(r, 'name')}
-                    </Link>
+                    </RecordLink>
                   </td>
                   <td className={cell}>{formatNumber(Number(r.vehicles), lang)}</td>
                 </>

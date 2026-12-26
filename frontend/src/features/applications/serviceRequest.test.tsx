@@ -52,7 +52,7 @@ const REQUEST = {
 beforeEach(() => {
   mocks.me = {
     data: {
-      permissions: ['application.create_counter'],
+      permissions: ['application.create_counter', 'page.vehicles'],
       scopes: {},
       all_scope_codes: ['application.create_counter'],
       is_super_admin: false,

@@ -164,6 +164,9 @@ def test_upheld_is_final(case, django_user_model, person, object_store):
     assert twice.value.code == "APPEAL_DECIDED"
     with pytest.raises(ConflictError):  # no second appeal
         appeals.file_appeal(actor=user, application=app, grounds="again")
+    # the officer's page knows of it, so it offers no second one (B-147)
+    seen = api(admin).get(f"/api/v1/workflow/applications/{app.pk}/").json()["appeal"]
+    assert (seen["appeal_no"], seen["decision"]) == (appeal.appeal_no, "UPHELD")
     assert app.events.filter(event="APPEAL_DECIDED").exists()
     assert "appeal.decided" in EventLog.objects.values_list("code", flat=True)
 

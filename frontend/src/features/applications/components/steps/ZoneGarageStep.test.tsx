@@ -63,4 +63,21 @@ describe('ZoneGarageStep (X2.2)', () => {
       { save: true },
     )
   })
+
+  it('says which zone the plate gets when the garage is in another zone (B-126)', () => {
+    const step = (plate_zone?: Record<string, string>) => (
+      <ZoneGarageStep
+        draft={makeDraft()}
+        value={{ zone_from_address: true, op_zone_id: 'z1', plate_zone }}
+        info={undefined}
+        saving={false}
+        onChange={vi.fn()}
+      />
+    )
+    const { unmount } = renderWithProviders(step())
+    expect(screen.queryByRole('note')).toBeNull()
+    unmount()
+    renderWithProviders(step({ code: 'Z2', name_bn: 'সবুজ অঞ্চল', name_en: 'Green zone' }))
+    expect(screen.getByRole('note')).toHaveTextContent('Z2 · সবুজ অঞ্চল')
+  })
 })

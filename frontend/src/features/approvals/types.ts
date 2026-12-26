@@ -116,6 +116,8 @@ export interface TaskLimits {
     ack_required: boolean
   }
   quota: null | { used: number; quota: number | null; full: boolean }
+  /** The zone the plate will be issued in: the garage's, by the ZONE_SOURCE setting (B-126). */
+  plate_zone?: string | null
   acknowledged: boolean
 }
 

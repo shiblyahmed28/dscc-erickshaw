@@ -307,7 +307,7 @@ class MushakSerializer(s.ModelSerializer[Mushak63]):
     @extend_schema_field(s.CharField())
     def get_cancelled_by_name(self, obj: Mushak63) -> str:
         user = obj.cancelled_by
-        return (user.full_name_en or user.full_name_bn or user.email) if user else ""
+        return (user.shown_name or user.email) if user else ""
 
 
 class MushakReasonSerializer(s.Serializer[Any]):

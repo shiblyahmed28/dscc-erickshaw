@@ -154,7 +154,7 @@ class EnfEvidenceSerializer(serializers.ModelSerializer[EnfEvidence]):
         user = obj.captured_by
         if user is None:
             return ""
-        return user.full_name_en or user.full_name_bn  # never the email address
+        return user.shown_name  # never the email address
 
 
 def _person(person: Any) -> dict[str, Any] | None:
@@ -513,7 +513,7 @@ class AccidentSerializer(serializers.ModelSerializer[EnfAccident]):
     def _name(user: Any) -> str:
         if user is None:
             return ""
-        return user.full_name_en or user.full_name_bn  # never the email address
+        return user.shown_name  # never the email address
 
     def get_reported_by_name(self, obj: EnfAccident) -> str:
         return self._name(obj.reported_by)

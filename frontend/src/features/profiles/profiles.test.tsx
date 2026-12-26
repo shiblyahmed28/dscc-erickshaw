@@ -209,7 +209,7 @@ function as(perms: string[]) {
 
 beforeEach(() => {
   mocks.apiFetch.mockReset()
-  as(['page.vehicles', 'page.owners', 'page.drivers'])
+  as(['page.vehicles', 'page.owners', 'page.drivers', 'page.applications'])
 })
 
 describe('NidMeter', () => {
@@ -444,7 +444,7 @@ describe('Driver profile', () => {
   })
 
   it('lists the request numbers of the driver', async () => {
-    as(['page.drivers'])
+    as(['page.drivers', 'page.applications'])
     open(
       driver({
         applications: [

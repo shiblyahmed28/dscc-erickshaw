@@ -128,18 +128,21 @@ function Row({ m }: { m: MushakRow }) {
         >
           {t('mushak.pdf')}
         </Button>
-        <Button
-          variant="outline"
-          disabled={actions.regenerate.isPending}
-          onClick={() =>
-            actions.regenerate
-              .mutateAsync(m.id)
-              .then(() => toast.success(t('mushak.regenerated')))
-              .catch((e: unknown) => toast.error(apiError(e)))
-          }
-        >
-          {t('mushak.regenerate')}
-        </Button>
+        {/* a write: the server asks for the same right as cancelling (B-143) */}
+        <Can perm="finance.mushak_cancel">
+          <Button
+            variant="outline"
+            disabled={actions.regenerate.isPending}
+            onClick={() =>
+              actions.regenerate
+                .mutateAsync(m.id)
+                .then(() => toast.success(t('mushak.regenerated')))
+                .catch((e: unknown) => toast.error(apiError(e)))
+            }
+          >
+            {t('mushak.regenerate')}
+          </Button>
+        </Can>
         {m.status === 'ISSUED' ? (
           <Can perm="finance.mushak_cancel">
             <Button variant="outline" onClick={() => setAsking(true)}>

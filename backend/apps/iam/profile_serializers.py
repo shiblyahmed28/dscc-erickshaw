@@ -7,7 +7,7 @@ from rest_framework import serializers as s
 from apps.core import pii
 
 from .models import Posting, StaffProfile, User
-from .serializers import OfficeBriefSerializer
+from .serializers import OfficeBriefSerializer, StaffMobileField
 
 
 class PostingSerializer(s.ModelSerializer[Posting]):
@@ -136,7 +136,7 @@ class StaffProfileSerializer(s.Serializer[User]):
 class ProfileUpdateSerializer(s.Serializer[None]):
     """Every field optional. Which ones a caller may send is decided by the service."""
 
-    phone = s.CharField(max_length=20, required=False, allow_blank=True)
+    phone = StaffMobileField(max_length=20, required=False, allow_blank=True)
     email = s.EmailField(max_length=254, required=False)
     emergency_contact_name = s.CharField(max_length=150, required=False, allow_blank=True)
     emergency_contact_phone = s.CharField(max_length=20, required=False, allow_blank=True)

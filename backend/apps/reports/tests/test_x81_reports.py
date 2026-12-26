@@ -698,3 +698,81 @@ def test_a_fixed_report_export_download_works_for_the_caller_who_may_run_it(
     assert resp.status_code == 200, resp.content
     assert resp.json()["download_url"]
     assert resp.json()["expires_at"]
+
+
+def test_the_fees_of_an_application_belong_to_the_registration_it_produced(full, admin):
+    """B-127: a registration's own fees are paid on its application's invoices, before it has a
+    number; the report showed only the money paid afterwards."""
+    from apps.finance.models import Invoice, Payment
+    from apps.fleet.models import Registration
+    from apps.workflow.models import Application
+
+    application = Application.objects.create(
+        application_no="APP-B127", type="NEW", state="REGISTERED", op_zone=full.b,
+        applicant_person=full.o1,
+    )  # fmt: skip
+    Registration.objects.filter(pk=full.r4.pk).update(application_id=application.pk)
+    before = Decimal(run("revenue-by-registration", admin)["totals"]["net"])
+    paid = Payment.objects.filter(status="SUCCESS", invoice__registration=full.r6).first()
+    assert paid is not None
+    Invoice.objects.filter(pk=paid.invoice_id).update(registration=None, application=application)
+    out = run("revenue-by-registration", admin)
+    assert Decimal(out["totals"]["net"]) == before  # the same money, now r4's
+    assert full.r4.registration_no in {row["registration_no"] for row in out["rows"]}
+
+
+def test_a_reader_of_reports_without_the_case_page_sees_the_fines(full, person):
+    """B-128: the report opened for them and said that there were no cases."""
+    out = run("fines", person("auditor", scope="ALL"))
+    assert out["totals"]["filed"] == 1
+
+
+def test_the_pdf_of_a_wide_report_is_on_a_lying_page():
+    """B-130: twelve columns ran off the right edge of an upright page."""
+    import io
+
+    from pypdf import PdfReader
+
+    from apps.reports import services
+
+    def page(count):
+        columns = tuple(f"c{i}" for i in range(count))
+        data = services._build_pdf(
+            "শিরোনাম", "Title", [(c, c) for c in columns], columns, [dict.fromkeys(columns, "x")]
+        )
+        return PdfReader(io.BytesIO(data)).pages[0].mediabox
+
+    assert page(4).height > page(4).width
+    assert page(12).width > page(12).height
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "registrations-by-zone-ward",
+        "fitness-inspections",
+        "garages-and-charging-points",
+        "driving-licences",
+        "fines",
+    ],
+)
+def test_a_report_viewer_reads_the_rows_an_administrator_reads(full, admin, person, key):
+    """B-128: the report opened, and said "no rows", for a caller with ``report.operations`` but
+    without the page the rows come from. A zone's officer still gets only that zone's rows."""
+    viewer = person("report_viewer", scope="ALL")
+    spec = catalogue.get_report(key)
+    assert spec is not None and spec.may_run(viewer)
+    assert len(run(key, viewer)["rows"]) == len(run(key, admin)["rows"])
+
+
+def test_a_zone_limited_reader_gets_only_the_zone(full, admin, person):
+    mine = run("registrations-by-zone-ward", person("report_viewer", zone=full.a))["rows"]
+    assert mine and {row["zone"] for row in mine} == {full.a.code}
+
+
+def test_the_manufacturer_reports_are_not_offered_to_the_police(full, person):
+    """Only the DSCC and the manufacturers get rows (ADR-X49), so the police's list left them
+    three reports that were always empty."""
+    keys = {e["key"] for e in catalogue.catalogue(person("police_inspector"))}
+    assert "fines" in keys
+    assert not keys & {"manufacturer-licences-and-quota", "chassis-registrations", "tag-chips"}

@@ -14,6 +14,16 @@ afterEach(() => {
 })
 
 describe('apiFetch', () => {
+  it('asks in the language of the screen, not of the browser (B-123)', async () => {
+    mockFetch(async () => new Response('{}', { status: 200 }))
+    const before = document.documentElement.lang
+    document.documentElement.lang = 'en'
+    await apiFetch('/health/live/')
+    document.documentElement.lang = before
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+    expect(new Headers(init.headers).get('Accept-Language')).toBe('en')
+  })
+
   it('returns parsed JSON and sends X-Request-ID', async () => {
     mockFetch(async () => new Response(JSON.stringify({ status: 'ok' }), { status: 200 }))
     await expect(apiFetch('/health/live/')).resolves.toEqual({ status: 'ok' })

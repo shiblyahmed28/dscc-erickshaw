@@ -28,7 +28,7 @@
     "ofRegistered": "{{pct}}% of registered",
     "window": "Observed: scanned in the last {{hours}} h",
     "breached": "{{count}} past their deadline",
-    "penalisedLater": "Penalised: enforcement arrives later"
+    "penalised": "With a case in the period: {{count}}"
   },
   "kpi": {
     "registered": "Registered vehicles",

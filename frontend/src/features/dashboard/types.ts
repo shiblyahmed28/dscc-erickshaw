@@ -38,6 +38,8 @@ export interface Kpis {
   overdue: number
   fitness_expired: number
   suspended: number
+  /** Registrations with a case filed in the period (Q10). */
+  penalised: number
   owners_over_limit: number
   arrears: string
   observed: number

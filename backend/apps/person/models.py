@@ -11,6 +11,7 @@ from typing import Any
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import get_language
 
 from apps.core.models import BaseModel
 
@@ -101,6 +102,15 @@ class Person(BaseModel):
 
     def __str__(self) -> str:
         return self.name_en or self.name_bn
+
+    @property
+    def shown_name(self) -> str:
+        """The name in the language of the request, the other one when it is missing. For a field
+        that carries one name, not a ``_bn``/``_en`` pair (as ``User.shown_name``)."""
+        first, second = self.name_bn, self.name_en
+        if (get_language() or "bn").startswith("en"):
+            first, second = second, first
+        return first or second
 
     def age_on(self, on: date) -> int:
         """Completed years on ``on`` (29 Feb birthdays count from 1 March in common years)."""

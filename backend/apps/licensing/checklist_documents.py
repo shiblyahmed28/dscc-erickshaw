@@ -4,6 +4,7 @@ signing, never today's settings."""
 
 import base64
 import logging
+from decimal import Decimal
 from typing import Any
 
 from django.utils import timezone
@@ -28,7 +29,10 @@ KIND_TITLES: dict[str, tuple[str, str]] = {
 
 
 def _number(value: Any) -> str:
-    return f"{value:.2f}".rstrip("0").rstrip(".") if value is not None else ""
+    """A number for the Bangla paper: ``24.50`` is printed ২৪.৫."""
+    if value is None or value == "":
+        return ""
+    return bn_digits(f"{Decimal(str(value)):.2f}".rstrip("0").rstrip("."))
 
 
 def _photo(file: Any) -> str:
@@ -59,7 +63,7 @@ def _answer_text(item: Any, answer: Any) -> str:
 
 def _limit_text(item: Any, answer: Any) -> str:
     if item.item_type == ChecklistItemType.SCORE:
-        return f"0-{_number(item.max_score)}"
+        return f"{_number(0)}-{_number(item.max_score)}"
     if item.item_type != ChecklistItemType.NUMBER or answer is None:
         return ""
     low, high = answer.limit_min, answer.limit_max
@@ -96,8 +100,8 @@ def context(run: ChecklistRun) -> dict[str, Any]:
             {
                 "name_bn": section.name_bn,
                 "name_en": section.name_en,
-                "percent": summary.get("percent", ""),
-                "pass_mark": summary.get("pass_mark"),
+                "percent": _number(summary.get("percent")),
+                "pass_mark": _number(summary.get("pass_mark")),
                 "passed": summary.get("passed", True),
                 "items": rows,
             }
@@ -125,7 +129,7 @@ def context(run: ChecklistRun) -> dict[str, Any]:
         "total": _number(run.total_points),
         "max_total": _number(run.max_points),
         "percent": _number(run.percent),
-        "pass_mark": (run.summary or {}).get("pass_mark"),
+        "pass_mark": _number((run.summary or {}).get("pass_mark")),
         "passed": passed,
         "result_bn": "উত্তীর্ণ" if passed else "অনুত্তীর্ণ",
         "result_en": "PASS" if passed else "FAIL",

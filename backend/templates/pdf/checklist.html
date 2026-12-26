@@ -22,7 +22,7 @@
   .photo { max-width: 45mm; max-height: 35mm; display: block; margin-top: 1mm }
   .result { margin-top: 5mm; border: 0.6mm solid #0b6b4f; padding: 3mm; font-weight: 700; font-size: 11pt }
   .result.fail { border-color: #b42318; color: #b42318 }
-  .sign { margin-top: 12mm; width: 70mm; margin-left: auto; text-align: center; border-top: 0.3mm solid #333; padding-top: 1mm }
+  .sign { margin-top: 8mm; width: 70mm; margin-left: auto; text-align: center; border-top: 0.3mm solid #333; padding-top: 1mm }
 </style>
 </head>
 <body>
@@ -48,17 +48,19 @@
     <td>{% firstof item.name_bn item.name_en %}{% if item.remarks %}<br><em>{{ item.remarks }}</em>{% endif %}{% if item.photo %}<img class="photo" src="{{ item.photo }}" alt="">{% endif %}</td>
     <td{% if item.failed %} class="failed"{% endif %}>{{ item.answer }}</td>
     <td>{{ item.limit }}</td>
-    <td>{% if item.max_points and item.max_points != "0" %}{{ item.points }} / {{ item.max_points }}{% endif %}</td>
+    <td>{% if item.max_points and item.max_points != "০" %}{{ item.points }} / {{ item.max_points }}{% endif %}</td>
   </tr>
   {% endfor %}
 </table>
 {% endfor %}
 
+<div style="break-inside: avoid">
 <div class="result{% if not passed %} fail{% endif %}">
   ফলাফল: {% firstof result_bn result_en %}<br>
   মোট: {{ total }} / {{ max_total }} ({{ percent }}%){% if pass_mark %} · পাস {{ pass_mark }}%{% endif %}
 </div>
 
 <div class="sign">{{ filled_by }}{% if designation %}<br>{{ designation }}{% endif %}<br>পূরণকারী কর্মকর্তা</div>
+</div>
 </body>
 </html>

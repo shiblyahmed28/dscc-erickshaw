@@ -202,5 +202,13 @@
  {
   "q": "what are the office timings",
   "id": "contact.hours"
+ },
+ {
+  "q": "How much is the registration fee for four passengers?",
+  "id": "fee.reg"
+ },
+ {
+  "q": "registration fee for a 2 seater",
+  "id": "fee.reg"
  }
 ]

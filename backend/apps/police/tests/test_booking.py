@@ -200,6 +200,20 @@ def test_a_slot_with_bookings_cannot_be_closed(world, division, place, django_us
     assert e.value.code == "SLOT_HAS_BOOKINGS"
 
 
+def test_a_closed_slot_is_opened_again_by_publishing_it_again(place, django_user_model):
+    """B-145: a slot closed by mistake had no way back; publishing it again did nothing."""
+    admin = officer(django_user_model, "police_admin")
+    hours = {"place": place, "dates": [tomorrow()], "start_time": time(9, 0)}
+    [slot] = services.publish_slots(actor=admin, end_time=time(12, 0), capacity=5, **hours)
+    services.close_slot(actor=admin, slot=slot)
+    [again] = services.publish_slots(actor=admin, end_time=time(13, 0), capacity=7, **hours)
+    slot.refresh_from_db()
+    assert again.pk == slot.pk
+    assert (slot.is_open, slot.end_time, slot.capacity) == (True, time(13, 0), 7)
+    row = AuditLog.objects.filter(entity="police.slot", action="UPDATE").latest("at")
+    assert row.after and row.after["is_open"] is True
+
+
 # ------------------------------------------------------------------ the whole path
 
 

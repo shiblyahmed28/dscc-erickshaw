@@ -131,12 +131,8 @@ class MessageSerializer(s.ModelSerializer[Message]):
 
     def get_recipient_name(self, obj: Message) -> str:
         if obj.recipient_user:
-            return str(obj.recipient_user.full_name_en or obj.recipient_user.full_name_bn or "")
-        return (
-            str(obj.recipient_person.name_en or obj.recipient_person.name_bn)
-            if obj.recipient_person
-            else ""
-        )
+            return str(obj.recipient_user.shown_name)
+        return obj.recipient_person.shown_name if obj.recipient_person else ""
 
 
 class InboxSerializer(s.ModelSerializer[Message]):

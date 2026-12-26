@@ -105,6 +105,14 @@ test.describe('the public homepage', () => {
     await page.goto(`${HOME_URL}/#/p/fees`)
     await expect(page.locator('table.fee tbody tr').first()).toBeVisible()
     await expect(page.locator('table.fee').first()).toContainText('টাকা')
+    // B-125: the fee cards stay in the page's column, two of the same width side by side
+    const column = await page.locator('.pagehead .wrap').first().boundingBox()
+    const feeCard = await page.locator('.feeboard-host .box').nth(0).boundingBox()
+    const nextCard = await page.locator('.feeboard-host .box').nth(1).boundingBox()
+    if (!column || !feeCard || !nextCard) throw new Error('the fee board is not drawn')
+    expect(feeCard.x).toBeGreaterThanOrEqual(column.x)
+    expect(nextCard.x + nextCard.width).toBeLessThanOrEqual(column.x + column.width)
+    expect(Math.abs(feeCard.width - nextCard.width)).toBeLessThan(2)
 
     await page.goto(`${HOME_URL}/#/p/faq`)
     const first = page.locator('.faq details').first()

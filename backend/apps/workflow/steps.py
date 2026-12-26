@@ -842,10 +842,20 @@ def validate_zone_garage(app: Application, raw: dict[str, Any]) -> StepResult:
             "name_bn": zone.name_bn,
             "name_en": zone.name_en,
         }
-        if zone.quota is not None:
-            used = _zone_usage(app, zone)
-            if used >= zone.quota:
-                warnings.append(warning(Flag.QUOTA_FULL, used=used, quota=zone.quota))
+        issued_in = zone
+        if garage_zone is not None and garage_zone.pk != zone.pk:
+            # B-126: the address keeps the review (R-D3), but the plate, its letter and its quota
+            # are the garage's zone (ZONE_SOURCE); say so instead of surprising people at issuance
+            issued_in = garage_zone
+            block["plate_zone"] = {
+                "code": garage_zone.code,
+                "name_bn": garage_zone.name_bn,
+                "name_en": garage_zone.name_en,
+            }
+        if issued_in.quota is not None:
+            used = _zone_usage(app, issued_in)
+            if used >= issued_in.quota:
+                warnings.append(warning(Flag.QUOTA_FULL, used=used, quota=issued_in.quota))
     return StepResult(block, errors, warnings)
 
 

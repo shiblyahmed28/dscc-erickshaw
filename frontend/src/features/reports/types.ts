@@ -123,6 +123,7 @@ export type ChassisRegistrationRow = {
   buyer_nid: string
   registration_no: string
   owner_name: string
+  owner_name_bn?: string
   owner_nid: string
   zone: string
   ward: string

@@ -1245,6 +1245,19 @@ ACCOUNT_VARS = {
 }
 
 
+_CHANGED = {
+    "mobile": {"bn": "মোবাইল", "en": "mobile"},
+    "email": {"bn": "ইমেইল", "en": "e-mail"},
+    "username": {"bn": "ইউজারনেম", "en": "username"},
+}
+
+
+def _changed_text(codes: str) -> dict[str, str]:
+    """``mobile, email`` as the reader's own words (B-142)."""
+    parts = [c.strip() for c in codes[:60].split(",") if c.strip()]
+    return {lg: ", ".join(_CHANGED.get(c, {}).get(lg, c) for c in parts) for lg in ("bn", "en")}
+
+
 def _account_context(payload: dict[str, Any]) -> EventContext | None:
     """X9.3: an officer changed a citizen account. Told to the account itself, never with the
     contact, the password or the officer's name in the message."""
@@ -1253,7 +1266,7 @@ def _account_context(payload: dict[str, Any]) -> EventContext | None:
         return None
     return EventContext(
         values={
-            "changed": str(payload.get("changed", ""))[:60],
+            "changed": _changed_text(str(payload.get("changed", ""))),
             "channel": str(payload.get("channel", ""))[:10],
         },
         to_user=account,

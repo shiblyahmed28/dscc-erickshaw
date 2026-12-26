@@ -173,7 +173,9 @@ def publish_slots(
     end_time: time,
     capacity: int,
 ) -> list[InspectionSlot]:
-    """One slot per date at the same hours (a date that already has the slot is left as it is)."""
+    """One slot per date at the same hours. A date that already has the slot is left as it is; one
+    that was closed is opened again with the new end and capacity (a slot closed by mistake had no
+    way back, B-145). Returns the slots made or opened."""
     today = timezone.localdate()
     if end_time <= start_time or capacity < 1 or not dates:
         raise BusinessRuleError.from_code("validation")
@@ -192,17 +194,26 @@ def publish_slots(
                     )
             except IntegrityError:
                 continue  # the other publisher made it first
-            if made:
-                slot.stamp(actor)
-                slot.save()
-                _audit(
-                    actor,
-                    AuditAction.CREATE,
-                    "slot",
-                    slot,
-                    after={"date": str(day), "capacity": capacity, "place": str(place.pk)},
-                )
-                created.append(slot)
+            if not made:
+                slot = InspectionSlot.objects.select_for_update().get(pk=slot.pk)
+                if slot.is_open:
+                    continue
+                slot.is_open, slot.end_time, slot.capacity = True, end_time, capacity
+            slot.stamp(actor)
+            slot.save()
+            _audit(
+                actor,
+                AuditAction.CREATE if made else AuditAction.UPDATE,
+                "slot",
+                slot,
+                after={
+                    "date": str(day),
+                    "capacity": capacity,
+                    "place": str(place.pk),
+                    "is_open": True,
+                },
+            )
+            created.append(slot)
     return created
 
 

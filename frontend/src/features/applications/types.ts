@@ -152,6 +152,14 @@ export interface ApplicationDetail extends ApplicationRow {
   vehicle_id: string | null
   registration_id?: string | null
   appeal_deadline?: string | null
+  /** the one appeal an application can have */
+  appeal?: {
+    id: string
+    appeal_no: string
+    filed_on: string
+    decision: '' | 'UPHELD' | 'OVERTURNED'
+    decided_at: string | null
+  } | null
   rejection_letter_issued_at?: string | null
   applicant_person_id: string | null
   assisted_by_name: string

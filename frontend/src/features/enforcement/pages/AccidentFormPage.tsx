@@ -296,8 +296,9 @@ export default function AccidentFormPage() {
               {v.info?.owner ? (
                 <p className="m-0 text-sm">
                   {t('enforcement.accident.owner')}:{' '}
-                  {lang === 'bn' ? v.info.owner.name_bn : v.info.owner.name_en} · {v.info.owner.nid}{' '}
-                  · {v.info.owner.mobile}
+                  {(lang === 'bn' ? v.info.owner.name_bn : v.info.owner.name_en) ||
+                    v.info.owner.name_bn}{' '}
+                  · {v.info.owner.nid} · {v.info.owner.mobile}
                 </p>
               ) : null}
               {v.info ? (

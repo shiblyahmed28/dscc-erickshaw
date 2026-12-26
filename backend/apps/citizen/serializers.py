@@ -276,12 +276,20 @@ class CitizenVehicleSerializer(s.Serializer[Any]):
     id = s.UUIDField()
     chassis_no = s.CharField()
     motor_no = s.CharField()
-    model_name = s.CharField(source="model.model_name", default="")
+    model_name = s.SerializerMethodField()
     passenger_capacity = s.IntegerField()
     status = s.CharField()
     op_zone_code = s.CharField(source="op_zone.code", default=None)
     colour_hex = s.CharField(source="op_zone.colour_hex", default=None)
     registration = s.SerializerMethodField()
+
+    @staticmethod
+    def get_model_name(vehicle: Any) -> str:
+        """The listed model, or what was typed for an unlisted chassis (B-136)."""
+        if vehicle.model:
+            return str(vehicle.model.model_name)
+        typed = (vehicle.manufacturer_name_text, vehicle.model_name_text)
+        return " ".join(part for part in typed if part)
 
     @staticmethod
     def _fitness(vehicle: Any, registration: Any = None) -> dict[str, Any]:

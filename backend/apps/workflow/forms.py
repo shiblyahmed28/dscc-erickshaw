@@ -529,7 +529,7 @@ def outside_system_row(purchase: FormPurchase) -> dict[str, Any]:
         "buyer_mobile": basic.get("mobile", ""),
         "remark": purchase.remark,
         "marked_at": purchase.bought_at,
-        "marked_by": (by.full_name_en or by.full_name_bn) if by else "",
+        "marked_by": by.shown_name if by else "",
     }
 
 

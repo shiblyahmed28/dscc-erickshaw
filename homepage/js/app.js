@@ -564,6 +564,21 @@
     return box;
   }
 
+  /** "2026-12-26" as a written date; the text itself when it is not a date. */
+  function writtenDate(iso) {
+    var when = new Date(iso + "T00:00:00");
+    if (isNaN(when.getTime())) return d(iso);
+    try {
+      return when.toLocaleDateString(state.lang === "bn" ? "bn-BD" : "en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    } catch (e) {
+      return d(iso);
+    }
+  }
+
   function noticesBlock(block, more) {
     var ul = el("ul", { class: "notice" });
     var items = block.items || [];
@@ -847,7 +862,7 @@
       list.appendChild(
         el("li", { class: "d" }, [
           el("b", {}),
-          row.title + " · " + d(row.date),
+          row.title + " · " + writtenDate(row.date),
         ]),
       );
     });

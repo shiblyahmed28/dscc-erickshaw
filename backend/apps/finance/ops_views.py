@@ -284,7 +284,7 @@ class ReconResolveView(APIView):
 def day_row(d: CounterDay) -> dict[str, Any]:
     return {
         "id": str(d.pk),
-        "operator": {"id": str(d.operator_id), "name": d.operator.full_name_bn or d.operator.email},
+        "operator": {"id": str(d.operator_id), "name": d.operator.shown_name or d.operator.email},
         "day": d.day,
         "status": d.status,
         "cash_system": _money(d.cash_system),

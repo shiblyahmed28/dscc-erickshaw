@@ -272,7 +272,12 @@ def _derived_username(
         return contact.local_mobile(new_phone)
     if new_phone and not old_phone and not contact.has_real_email(old_email):
         return contact.local_mobile(new_phone)
-    if new_email and contact.has_real_email(old_email) and kc_username.lower() == old_email.lower():
+    by_email = contact.has_real_email(old_email) and kc_username.lower() == old_email.lower()
+    if new_phone and by_email:
+        # the sign-in page asks for "mobile or e-mail" and Keycloak finds an e-mail by itself, so
+        # with the mobile as the username both work (B-148: the new mobile did not)
+        return contact.local_mobile(new_phone)
+    if new_email and by_email:
         return new_email
     return None
 

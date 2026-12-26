@@ -1,5 +1,6 @@
 """X3.3: scoring and pass rules, settings-based limits, template versions, runs and the PDF."""
 
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -210,6 +211,10 @@ def test_a_run_computes_totals_and_pass_and_prints(boss, seeded):
     assert [s["code"] for s in signed.summary["sections"]] == ["premises", "utilities"]
     context = checklist_documents.context(signed)
     assert context["result_en"] == "PASS" and context["application_no"]
+    # a Bangla paper shows Bangla digits (B-136)
+    assert context["percent"] == "১০০" and not re.search(
+        r"[0-9]", context["sections"][0]["percent"]
+    )
     body = pdf.render_bytes(checklist_documents.TEMPLATE, context)
     assert body.startswith(b"%PDF") and len(body) > 10_000
 
@@ -270,7 +275,7 @@ def test_limits_come_from_the_settings_and_are_kept_with_the_result(boss, seeded
     setting.change_setting(actor=boss, key="CHASSIS_MAX_HORN_DB", value="35")
     signed.refresh_from_db()
     assert signed.result == "PASS"  # a later change never rewrites a signed result
-    assert checklist_documents.context(signed)["sections"][0]["items"][2]["limit"] == "≤ 45"
+    assert checklist_documents.context(signed)["sections"][0]["items"][2]["limit"] == "≤ ৪৫"
 
 
 @pytest.mark.parametrize(

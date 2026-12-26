@@ -423,6 +423,24 @@ def test_a_new_mobile_moves_keycloak_the_database_and_the_person_together(boss, 
     assert res.json()["mobile_verified"] is True
 
 
+def test_an_email_account_that_gets_a_mobile_signs_in_with_either(boss, make_citizen, kc):
+    """B-148: the sign-in page takes "mobile or e-mail", but the added mobile was refused."""
+    user = make_citizen(email="only.mail@example.com", keycloak_sub="kc-mail")
+    kc.add("kc-mail", "only.mail@example.com", "only.mail@example.com")
+    res = _login(boss, user, mobile="01812345679", reason="asked for it")
+    assert res.status_code == 200, res.content
+    assert kc.users["kc-mail"]["username"] == "01812345679"
+    assert kc.users["kc-mail"]["email"] == "only.mail@example.com"  # still a way in
+
+
+def test_the_message_names_what_changed_in_the_readers_language():
+    """B-142: a Bangla message said "mobile, email" in English."""
+    from apps.notify.catalogue import _changed_text
+
+    assert _changed_text("mobile, email") == {"bn": "মোবাইল, ইমেইল", "en": "mobile, e-mail"}
+    assert _changed_text("") == {"bn": "", "en": ""}
+
+
 def test_a_new_email_is_marked_verified_by_the_officer_in_keycloak(boss, citizen, kc):
     res = _login(boss, citizen, email="New.Name@Example.com", reason="typo at sign-up")
     assert res.status_code == 200, res.content

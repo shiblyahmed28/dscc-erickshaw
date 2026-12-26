@@ -97,6 +97,17 @@ def open_task(app):
     return task
 
 
+@pytest.mark.parametrize("code", ["abc", "121", "12134"])
+def test_a_post_code_is_four_digits(officer, applicant, code):
+    """B-149; in Bangla digits it is accepted (every other test here)."""
+    app = licence_apps.create(actor=officer, type=T.DRIVING_LICENCE, applicant=applicant)
+    form = sections()
+    form["address"]["post_code"] = code
+    with pytest.raises(BusinessRuleError) as refused:
+        licence_apps.save_form(actor=officer, application=app, sections=form, request=None)
+    assert refused.value.data["fields"] == ["address.post_code"]
+
+
 # ------------------------------------------------------------------ the chain
 
 

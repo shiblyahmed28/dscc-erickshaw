@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { apiFetch } from '@/shared/api/client'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
@@ -116,12 +117,12 @@ export default function AccidentDetailPage() {
             {a.vehicles.map((v) => (
               <li key={v.id} className="rounded-xl border border-line bg-surface p-3 text-sm">
                 {v.vehicle_id ? (
-                  <Link
+                  <RecordLink
                     to={`/vehicles/${v.vehicle_id}`}
                     className="min-h-11 content-center font-semibold underline"
                   >
                     {v.label[lang]}
-                  </Link>
+                  </RecordLink>
                 ) : (
                   <strong>{v.description}</strong>
                 )}

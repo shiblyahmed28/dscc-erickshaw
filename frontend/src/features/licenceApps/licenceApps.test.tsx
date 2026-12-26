@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import appeals from '@/locales/bn/appeals.json'
 import gar from '@/locales/bn/garage.json'
 import lic from '@/locales/bn/licences.json'
+import drv from '@/locales/bn/driving.json'
 import man from '@/locales/bn/manufacturer.json'
 import { ApiError } from '@/shared/api/errors'
 import { UiStyleContext } from '@/shared/style/context'
@@ -255,6 +256,33 @@ describe('licence applications (X3.2)', () => {
     await user.type(within(company).getByLabelText(man.application.field.name_en), 'P')
     expect(submit).toBeDisabled()
     expect(screen.getByText(new RegExp(man.application.saveFirst))).toBeInTheDocument()
+  })
+
+  it('names an unsaved part of the driving form in words, not by its code (B-149)', async () => {
+    mocks.apiFetch.mockImplementation((path: string) => {
+      if (path.startsWith('/citizen/profile')) return Promise.resolve({ name_bn: 'নাসরিন' })
+      return Promise.resolve({
+        ...APP,
+        type: 'DRIVING_LICENCE',
+        state: 'FORM_OPEN',
+        form_open: true,
+        invoices: [],
+        required_documents: [],
+        sections: {},
+      })
+    })
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/a1' },
+    )
+    const name = await screen.findByLabelText(drv.application.field.name_en)
+    await user.type(name, 'N')
+    const told = screen.getByText(new RegExp(man.application.saveFirst))
+    expect(told).toHaveTextContent(drv.application.section.personal)
+    expect(told).not.toHaveTextContent('personal')
   })
 
   it('lets the citizen appeal a rejected licence application (X9.1 H.4 (5))', async () => {

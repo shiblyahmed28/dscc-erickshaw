@@ -23,11 +23,13 @@ import {
 export function EditProfileDialog({
   account,
   open,
+  error,
   onCancel,
   onSave,
 }: {
   account: AccountDetail
   open: boolean
+  error: string | null
   onCancel: () => void
   onSave: (body: EditProfileBody) => void
 }) {
@@ -40,6 +42,7 @@ export function EditProfileDialog({
   return (
     <ConfirmDialog
       open={open}
+      error={error}
       title={t('citizenAccounts.edit.title')}
       description={t('citizenAccounts.edit.body')}
       confirmLabel={t('citizenAccounts.edit.save')}
@@ -94,11 +97,13 @@ export function EditProfileDialog({
 export function EditLoginDialog({
   account,
   open,
+  error,
   onCancel,
   onSave,
 }: {
   account: AccountDetail
   open: boolean
+  error: string | null
   onCancel: () => void
   onSave: (body: EditLoginBody) => void
 }) {
@@ -109,6 +114,7 @@ export function EditLoginDialog({
   return (
     <ConfirmDialog
       open={open}
+      error={error}
       title={t('citizenAccounts.login.title')}
       description={t('citizenAccounts.login.body')}
       confirmLabel={t('citizenAccounts.login.save')}
@@ -188,10 +194,12 @@ export function ResetLinkDialog({
 /** Pick the person record the account should belong to, then give a reason. */
 export function RelinkDialog({
   open,
+  error,
   onCancel,
   onRelink,
 }: {
   open: boolean
+  error: string | null
   onCancel: () => void
   onRelink: (personId: string, reason: string) => void
 }) {
@@ -204,6 +212,8 @@ export function RelinkDialog({
   return (
     <ConfirmDialog
       open={open}
+      error={error}
+      confirmDisabled={!picked}
       title={t('citizenAccounts.relink.title')}
       description={t('citizenAccounts.relink.body')}
       confirmLabel={t('citizenAccounts.relink.confirm')}

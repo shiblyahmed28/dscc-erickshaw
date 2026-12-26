@@ -112,7 +112,7 @@ class TagEventSerializer(serializers.ModelSerializer[TagEvent]):
 
     def get_actor_name(self, obj: TagEvent) -> str:
         actor = obj.actor
-        return (actor.full_name_en or actor.full_name_bn or actor.email) if actor else ""
+        return (actor.shown_name or actor.email) if actor else ""
 
 
 class TagContextInput(serializers.Serializer[None]):
@@ -531,7 +531,7 @@ class TagWatchEventSerializer(serializers.ModelSerializer[WatchEvent]):
 
     def get_acted_by_name(self, obj: WatchEvent) -> str:
         who = obj.acted_by
-        return (who.full_name_en or who.full_name_bn or who.email) if who else ""
+        return (who.shown_name or who.email) if who else ""
 
 
 class TagWatchNoteInput(serializers.Serializer[None]):

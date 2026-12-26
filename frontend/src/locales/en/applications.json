@@ -301,7 +301,8 @@
       "CLOSED": "Closed"
     },
     "fromAddress": "The zone comes from the area of the owner's address.",
-    "fromGarage": "The operating zone is the zone of the garage."
+    "fromGarage": "The operating zone is the zone of the garage.",
+    "plateZone": "Officers of the address’s zone review the application. The plate will be of the garage’s zone: {{zone}}."
   },
   "drivers": {
     "title": "Drivers",
@@ -388,6 +389,7 @@
     "owner": "Owner",
     "vehicle": "Vehicle",
     "zone": "Operating zone",
+    "plateZone": "Zone of the plate (from the garage)",
     "garage": "Garage",
     "drivers": "Drivers",
     "documents": "Documents",

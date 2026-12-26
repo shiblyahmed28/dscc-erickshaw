@@ -18,7 +18,7 @@ from apps.person.serializers import NidCheckSerializer
 
 from . import approval_selectors, chassis_review, letters, service_view
 from .enums import AREA_CORRECTABLE_STATES, DRAFT_STATES, ApplicationType
-from .models import Application, ApplicationDocument, ApplicationEvent
+from .models import Appeal, Application, ApplicationDocument, ApplicationEvent
 from .steps import STEPS
 
 _SEALED = ("nid_encrypted", "nid_sealed")
@@ -142,7 +142,7 @@ class EventSerializer(s.ModelSerializer[ApplicationEvent]):
 
     def get_actor_name(self, obj: ApplicationEvent) -> str:
         user = obj.actor
-        return (user.full_name_bn or user.full_name_en or user.email) if user else ""
+        return (user.shown_name or user.email) if user else ""
 
 
 class ApplicationListSerializer(s.ModelSerializer[Application]):
@@ -192,12 +192,20 @@ class ApplicationListSerializer(s.ModelSerializer[Application]):
         read_only_fields = fields
 
 
+class ApplicationAppealSerializer(s.ModelSerializer):
+    class Meta:
+        model = Appeal
+        fields = ["id", "appeal_no", "filed_on", "decision", "decided_at"]
+        read_only_fields = fields
+
+
 class ApplicationDetailSerializer(ApplicationListSerializer):
     form_data = s.SerializerMethodField()
     documents = DocumentSerializer(many=True, read_only=True)
     vehicle_id = s.UUIDField(read_only=True)
     registration_id = s.UUIDField(read_only=True)
     appeal_deadline = s.SerializerMethodField()
+    appeal = s.SerializerMethodField()
     applicant_person_id = s.UUIDField(read_only=True)
     assisted_by_name = s.SerializerMethodField()
     can_edit = s.SerializerMethodField()
@@ -231,6 +239,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "rejection_notice_due_on",
             "rejection_letter_issued_at",
             "appeal_deadline",
+            "appeal",
             "applicant_person_id",
             "assisted_by_name",
             "can_edit",
@@ -327,6 +336,13 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
         """Last day to appeal a rejection (None when the application was not rejected)."""
         return letters.appeal_deadline(obj) if obj.state in ("REJECTED", "APPEALED") else None
 
+    @extend_schema_field(ApplicationAppealSerializer(allow_null=True))
+    def get_appeal(self, obj: Application) -> dict[str, Any] | None:
+        """The one appeal an application can have (B-147: a page that did not know of it went on
+        offering another one after the final decision)."""
+        appeal = Appeal.objects.filter(application=obj).first()
+        return ApplicationAppealSerializer(appeal).data if appeal else None
+
     def _user(self) -> Any:
         request = self.context.get("request")
         return getattr(request, "user", None)
@@ -336,7 +352,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
 
     def get_assisted_by_name(self, obj: Application) -> str:
         user = obj.assisted_by
-        return (user.full_name_bn or user.full_name_en or user.email) if user else ""
+        return (user.shown_name or user.email) if user else ""
 
     def get_can_edit(self, obj: Application) -> bool:
         # a submitted request waiting for its fee is DRAFT too, but there is nothing to edit

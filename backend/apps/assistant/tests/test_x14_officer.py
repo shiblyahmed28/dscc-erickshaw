@@ -2,6 +2,8 @@
 """X14: the officer assistant gives an officer exactly what their portal pages give: each lookup
 checks the page's permission and zone scope, and writes one audit row without the typed text."""
 
+from uuid import uuid4
+
 import pytest
 from django.contrib.auth import get_user_model
 
@@ -254,3 +256,33 @@ def test_the_suggested_lookup_chip_is_run_as_a_vehicle_lookup(super_admin, lang,
     body = ask(super_admin, chip, lang)
     assert body["intent"] != "fallback", body
     assert len(lookups_of(super_admin)) == 1
+
+
+def test_a_case_number_finds_the_case_for_those_who_may_read_it(records, person, bare, super_admin):
+    """B-134: a person's card named the case numbers, and asking one said there is no record."""
+    from apps.enforcement.models import EnfCase, EnfOffenceType
+    from apps.police.models import PoliceDivision
+
+    offence = EnfOffenceType.objects.create(
+        offence_code="B134", title_bn="অতিরিক্ত গতি", title_en="Speeding"
+    )
+    division = PoliceDivision.objects.create(code="B134", name_bn="লালবাগ", name_en="Lalbagh")
+    case = EnfCase.objects.create(
+        case_no="CASE-2026-000077",
+        offence_type=offence,
+        subject_type="VEHICLE",
+        subject_id=uuid4(),
+        registration=records["reg"],
+        police_division=division,
+        fine_amount=500,
+        filed_by=super_admin,
+    )
+    body = ask(super_admin, case.case_no)
+    assert body["intent"] == "task:officer.find_case", body
+    assert "Speeding" in body["text"] and "500" in body["text"]
+    assert lookups_of(super_admin)[-1].entity_id == str(case.pk)
+    assert "অতিরিক্ত গতি" in ask(super_admin, case.case_no, "bn")["text"]
+    assert ask(bare, case.case_no)["text"] == DENIED_EN
+    elsewhere = person("officer", zone=make_zone("Z7", "ঘ", "GHA"))
+    assert "Speeding" not in ask(elsewhere, case.case_no)["text"]
+    assert "no record" in ask(super_admin, "CASE-2026-999999")["text"]

@@ -207,7 +207,7 @@ Every kind adds the other city corporations' counts from the national hub. `exce
 | Q7 | Expired/outstanding payments | cycles OVERDUE; arrears = Σ unpaid invoice balances |
 | Q8 | Expired fitness | registered vehicles without a VALID, unexpired certificate |
 | Q9 | Operating without authorised zone/route | scans (later GPS) with result OUT_OF_ZONE, or on restricted road, in period |
-| Q10 | Suspended or penalised | registrations SUSPENDED now; cases with actions in period (**P5.1:** only the suspended count; `penalised` is null until enforcement cases exist, P6.2) |
+| Q10 | Suspended or penalised | registrations SUSPENDED now; `penalised` = registrations with a case filed in the period, withdrawn cases left out (B-129) |
 | Q11 | Revenue collected | Σ SUCCESS payments in period, by fee type, channel, zone; FY = Jul–Jun (**W3.2:** Σ SUCCESS payments by paid day in Dhaka **minus the refunds paid out** (by their own paid-out day); by channel the payment's channel, by fee the payment split over its invoice lines in proportion, by zone the invoice's zone; the Police organisation sees the treasury's only; the "interim" label is gone) |
 | Q12 | Highest concentration | Q1 by zone and ward; scans per ward/route segment |
 | Q13 | Operating at a time | **Observed** = distinct registrations scanned in last `OBSERVED_WINDOW_HOURS`; **Active** = last `ACTIVE_WINDOW_DAYS`; **Tracked** = GPS ping < 5 min (P9). Always labelled with its source. |

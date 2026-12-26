@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import type { ZoneSummary } from '../types'
@@ -27,9 +27,9 @@ export function ZoneBars({ zones }: { zones: ZoneSummary[] }) {
               key={z.op_zone_id}
               className="grid grid-cols-[110px_1fr_70px] items-center gap-2.5 border-b border-dashed border-line py-2 text-[0.9rem] last:border-b-0"
             >
-              <Link to={`/zones/${z.code}`} className="min-h-11 content-center text-inherit">
+              <RecordLink to={`/zones/${z.code}`} className="min-h-11 content-center text-inherit">
                 {z.code} · {pickLang(z as unknown as Record<string, unknown>, 'name', lang)}
-              </Link>
+              </RecordLink>
               <span
                 role="img"
                 aria-label={`${formatNumber(z.registered, lang)}${z.quota ? ` / ${formatNumber(z.quota, lang)}` : ''}`}

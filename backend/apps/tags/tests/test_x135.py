@@ -145,7 +145,7 @@ def test_the_event_is_known_to_the_notification_catalogue():
 
     assert "watch.hit" in NAMES and "watch.hit" in DEFAULTS
     ctx = build("watch.hit", {"rule": "FINES_DUE", "reader": "van-1", "uid": "E2AA"})
-    assert ctx is not None and ctx.officer_path == "/watch"
+    assert ctx is not None and ctx.officer_path == "/officer/watch"
     assert ctx.values["subject"] == "E2AA" and ctx.values["reason"]["en"] == "Unpaid fines"
 
 

@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import bn from '@/locales/bn/appeals.json'
 import { renderWithProviders } from '@/test/utils'
 import { RequestDialog } from '@/features/registration/components/RequestDialog'
 import { CitizenAppeal } from './components/CitizenAppeal'
@@ -163,11 +164,28 @@ describe('Appeals inbox and decision', () => {
     expect(overturn).toBeDisabled()
     await user.type(screen.getByLabelText('সিদ্ধান্তের কারণ'), 'নথি সম্পূর্ণ')
     await user.click(overturn)
+    // final either way: nothing is sent before the officer has confirmed it (B-146)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(bn.confirm.OVERTURNED)).toBeInTheDocument()
+    expect(mocks.apiFetch).not.toHaveBeenCalledWith(
+      '/workflow/appeals/p1/decide/',
+      expect.anything(),
+    )
+    await user.click(within(dialog).getByRole('button', { name: 'প্রত্যাখ্যান বাতিল করুন' }))
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith('/workflow/appeals/p1/decide/', {
         method: 'POST',
         body: { decision: 'OVERTURNED', note: 'নথি সম্পূর্ণ' },
       }),
+    )
+  })
+
+  it('opens the application that is judged, for a reader of applications', async () => {
+    as(['appeal.decide', 'application.view'])
+    open(appeal())
+    expect(await screen.findByRole('link', { name: 'APP-2026-000042' })).toHaveAttribute(
+      'href',
+      '/applications/a1',
     )
   })
 
@@ -201,11 +219,36 @@ describe('Appeals inbox and decision', () => {
 })
 
 describe('Officer: rejected application', () => {
+  it('offers no second appeal after one, and none after the last day (B-147)', () => {
+    as(['application.create_counter', 'appeal.decide'])
+    const first = renderWithProviders(
+      <RejectionActions
+        application={{
+          id: 'a1',
+          state: 'REJECTED',
+          appeal_deadline: '2099-12-06',
+          appeal: { id: 'p1', appeal_no: 'APL-2026-000001', decision: 'UPHELD' },
+        }}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'APL-2026-000001' })).toBeInTheDocument()
+    expect(screen.getByText('প্রত্যাখ্যান বহাল')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'আপিল দাখিল করুন' })).not.toBeInTheDocument()
+    first.unmount()
+    renderWithProviders(
+      <RejectionActions
+        application={{ id: 'a1', state: 'REJECTED', appeal_deadline: '2020-12-06' }}
+      />,
+    )
+    expect(screen.getByText(/তারিখে শেষ হয়েছে/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'আপিল দাখিল করুন' })).not.toBeInTheDocument()
+  })
+
   it('offers the letter, and filing an appeal only to counter staff while it is rejected', () => {
     as(['application.create_counter'])
     const { unmount } = renderWithProviders(
       <RejectionActions
-        application={{ id: 'a1', state: 'REJECTED', appeal_deadline: '2026-12-06' }}
+        application={{ id: 'a1', state: 'REJECTED', appeal_deadline: '2099-12-06' }}
       />,
     )
     expect(screen.getByRole('button', { name: 'প্রত্যাখ্যানের নোটিশের পিডিএফ' })).toBeInTheDocument()

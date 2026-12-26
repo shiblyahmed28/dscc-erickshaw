@@ -3,6 +3,7 @@
 that gates the handover, the levels of a check, the replacement plate and the old plates."""
 
 import re
+import uuid
 
 import pytest
 from django.core import mail
@@ -633,3 +634,25 @@ def test_a_chip_that_is_tapped_is_read_also_with_its_switch_off(issued, desk, ta
     wrong = simulator.tap(Tag.objects.get(pk=order.nfc_tag_id))
     bad = plates.check(actor=desk, qr=qr_of(issued), chassis_url=wrong)
     assert bad["ok"] is False and bad["legs"]["chip"]["reason"]
+
+
+def test_another_vehicles_chip_fails_the_check_of_a_vehicle_without_one(
+    issued, desk, tags, monkeypatch
+):
+    """B-133: the plate was moved to another vehicle and its chassis chip was tapped, but the
+    record knows no chip for the plate's own vehicle: the tap was passed over in silence and the
+    check was green."""
+    alerts = []
+    monkeypatch.setattr(plates, "_alert", lambda reg, reason, place, actor: alerts.append(reason))
+    order = arrive(desk, plates.create_order(actor=desk, registration=issued))
+    batch = simulator.make_batch(actor=desk, kind=TagKind.CHASSIS_CHIP, quantity=1)
+    foreign = batch.tags.get()
+    tag_services.issue(actor=desk, tag=foreign)
+    tag_services.install(actor=desk, tag=foreign)
+    tag_services.bind(actor=desk, tag=foreign, bound_type=BoundType.CHASSIS, bound_id=uuid.uuid4())
+    args = fit_args(desk, order)
+    result = plates.check(
+        actor=desk, qr=args["qr"], nfc_url=args["nfc_url"], chassis_url=simulator.tap(foreign)
+    )
+    assert not result["ok"] and result["reason"] and result["legs"]["chip"]
+    assert alerts == [result["reason"]]

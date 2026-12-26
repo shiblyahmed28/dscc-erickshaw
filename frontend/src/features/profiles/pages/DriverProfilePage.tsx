@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -165,9 +166,9 @@ function Profile({ s }: { s: DriverSummary }) {
       <ProfilePhoto fileId={p.photo_file} label={t('person.photo')} />
       <div className="flex flex-wrap items-center gap-2">
         {s.is_owner ? (
-          <Link to={`/owners/${p.person_id}`}>
+          <RecordLink to={`/owners/${p.person_id}`}>
             <StatusChip variant="good">{t('badge.ownerDriver')}</StatusChip>
-          </Link>
+          </RecordLink>
         ) : null}
       </div>
 
@@ -250,9 +251,9 @@ function Profile({ s }: { s: DriverSummary }) {
           <ul className="m-0 grid list-none gap-1 p-0">
             {otherApplications.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2">
-                <Link to={a.link} className="font-semibold">
+                <RecordLink to={a.link} className="font-semibold">
                   {a.application_no || ta('list.noNumber')}
-                </Link>
+                </RecordLink>
                 <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
                 <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>
               </li>
@@ -283,9 +284,9 @@ function Profile({ s }: { s: DriverSummary }) {
             {s.vehicles.map((v) => (
               <li key={`${v.id}-${v.shift}`} className="flex flex-wrap items-center gap-2">
                 <StatusChip variant="neutral">{tf(`shift.${v.shift}`)}</StatusChip>
-                <Link to={`/vehicles/${v.id}`} className="font-semibold">
+                <RecordLink to={`/vehicles/${v.id}`} className="font-semibold">
                   {v.chassis_no}
-                </Link>
+                </RecordLink>
                 {v.op_zone ? (
                   <ZoneSwatch
                     colour={v.op_zone.colour_hex}

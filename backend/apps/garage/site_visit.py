@@ -56,9 +56,7 @@ def rows_for(user: Any) -> list[dict[str, Any]]:
                 "state": app.state,
                 "stage_bn": task.step.name_bn if task else "",
                 "stage_en": task.step.name_en if task else "",
-                "applicant_name": (
-                    app.applicant_person.name_bn if app.applicant_person is not None else ""
-                ),
+                "applicant_name": app.applicant_person.shown_name if app.applicant_person else "",
                 "wants_garage": bool(request.get("wants_garage")),
                 "wants_charging": bool(request.get("wants_charging")),
                 "checklist_kinds": list(kinds.checklist_kinds(app)),

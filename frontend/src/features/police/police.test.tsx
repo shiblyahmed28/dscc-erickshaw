@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/locales/en/police.json'
 import bn from '@/locales/bn/police.json'
+import { Toaster } from '@/shared/components/ui/sonner'
 import { renderWithProviders } from '@/test/utils'
 import { BookingPanel } from './components/BookingPanel'
 import DashboardPage from './pages/DashboardPage'
 import FleetMapPage from './pages/FleetMapPage'
+import SlotsPage from './pages/SlotsPage'
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }))
 vi.mock('@/shared/api/client', async (orig) => ({
@@ -274,5 +276,39 @@ describe('Police map', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: bn.fitness.EXPIRING }))
     await userEvent.click(screen.getByRole('checkbox', { name: bn.fitness.EXPIRED }))
     expect(screen.getByRole('checkbox', { name: bn.fitness.EXPIRED })).toBeChecked() // the last one stays
+  })
+})
+
+describe('publishing inspection times (B-145)', () => {
+  it('says what is wrong with the hours, and how many dates already had the time', async () => {
+    mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) => {
+      if (init?.method === 'POST') return Promise.resolve([slot])
+      return Promise.resolve(
+        url.includes('places') ? [{ id: 'p1', name_bn: 'ওয়ারী কেন্দ্র', name_en: 'Wari' }] : [],
+      )
+    })
+    renderWithProviders(
+      <>
+        <SlotsPage />
+        <Toaster />
+      </>,
+    )
+    const user = userEvent.setup()
+    await screen.findByRole('option', { name: 'ওয়ারী কেন্দ্র' })
+    await user.selectOptions(screen.getByLabelText(bn.slots.place), 'p1')
+    await user.type(screen.getByLabelText(bn.slots.dates), '2027-01-04 2027-01-05')
+    const submit = screen.getByRole('button', { name: bn.slots.submit })
+    const end = screen.getByLabelText(bn.slots.end)
+    await user.clear(end)
+    await user.type(end, '09:00')
+    expect(screen.getByRole('alert')).toHaveTextContent(bn.slots.endFirst)
+    expect(submit).toBeDisabled()
+    await user.clear(end)
+    await user.type(end, '13:00')
+    await user.click(submit)
+    expect(await screen.findByText('১টি সময় প্রকাশ হয়েছে')).toBeInTheDocument()
+    expect(
+      await screen.findByText('১টি তারিখে এই সময় আগে থেকেই প্রকাশ করা আছে।'),
+    ).toBeInTheDocument()
   })
 })

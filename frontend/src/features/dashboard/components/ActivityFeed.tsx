@@ -1,6 +1,6 @@
 import { AlertTriangle, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -43,9 +43,9 @@ export function ActivityFeed({ query }: { query: string }) {
                 />
                 <div className="grid">
                   {r.link ? (
-                    <Link to={r.link} className="min-h-6">
+                    <RecordLink to={r.link} className="min-h-6">
                       {title}
-                    </Link>
+                    </RecordLink>
                   ) : (
                     <span>{title}</span>
                   )}

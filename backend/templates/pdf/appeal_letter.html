@@ -5,7 +5,7 @@
 <div class="head">
   <div class="org">{{ city.name_bn }}</div>
   <h1>আপিলের সিদ্ধান্ত</h1>
-  <div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬, বিধি ৪(৭)</div>
+  {% if not licence %}<div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬, বিধি ৪(৭)</div>{% endif %}
 </div>
 <table class="kv">
   <tr><td class="k">আপিল নম্বর</td><td>{{ appeal_no }}</td><td class="k">আবেদন নম্বর</td><td>{{ application_no }}</td></tr>

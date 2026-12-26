@@ -7,17 +7,22 @@ import type { GeoCollection } from '@/shared/map/geo'
 
 // the cluster layer draws on a Leaflet map; here the markers are plain divs
 const markers: { html: string; title: string }[] = []
+type ClusterIcon = (c: { getChildCount: () => number }) => { options: { html: string } }
+let clusterIcon: ClusterIcon | undefined
 vi.mock('leaflet.markercluster', () => ({}))
 vi.mock('leaflet', () => ({
   default: {
     divIcon: (opts: { html: string }) => ({ options: opts }),
-    markerClusterGroup: () => ({
-      addLayer: (m: { getIcon: () => { options: { html: string } } }) =>
-        markers.push({
-          html: m.getIcon().options.html,
-          title: '',
-        }),
-    }),
+    markerClusterGroup: (opts: { iconCreateFunction: ClusterIcon }) => {
+      clusterIcon = opts.iconCreateFunction
+      return {
+        addLayer: (m: { getIcon: () => { options: { html: string } } }) =>
+          markers.push({
+            html: m.getIcon().options.html,
+            title: '',
+          }),
+      }
+    },
     marker: (latlng: number[], opts: { icon: { options: { html: string } }; title: string }) => ({
       getIcon: () => opts.icon,
       on: () => undefined,
@@ -61,6 +66,15 @@ const garageFeature = (
 })
 
 describe('the map shows the licence status (X7.3)', () => {
+  it('counts the garages of a cluster in Bangla digits (B-124)', () => {
+    const data = {
+      type: 'FeatureCollection',
+      features: [garageFeature('ACTIVE')],
+    } as unknown as GeoCollection
+    renderWithProviders(<GarageClusterLayer data={data} lang="bn" onSelect={() => undefined} />)
+    expect(clusterIcon?.({ getChildCount: () => 12 }).options.html).toContain('১২')
+  })
+
   it('a licensed garage keeps the zone colour', () => {
     markers.length = 0
     const data = {

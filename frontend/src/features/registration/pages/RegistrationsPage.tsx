@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -98,13 +98,13 @@ export default function RegistrationsPage() {
                 {lang === 'bn' ? r.plate_no_bn : r.plate_no_en}
               </span>
               {/* the link covers the whole card */}
-              <Link
+              <RecordLink
                 to={`/vehicles/${r.vehicle_id}`}
                 className="font-semibold after:absolute after:inset-0 after:rounded-xl"
                 dir="ltr"
               >
                 {r.registration_no}
-              </Link>
+              </RecordLink>
               <StatusWordChip status={r.status_word} />
               <span className="text-sm text-muted" dir="ltr">
                 {r.chassis_no}

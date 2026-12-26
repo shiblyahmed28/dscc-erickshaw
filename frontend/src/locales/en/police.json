@@ -57,6 +57,9 @@
     "free": "{{free}} of {{capacity}} free",
     "empty": "No slots published.",
     "published": "{{n}} slot(s) published",
+    "already": "{{n}} of the dates already had this time published.",
+    "endFirst": "The end must be after the start.",
+    "capacityWrong": "Enter how many vehicles at a time, from 1 to 200.",
     "choosePlace": "Choose a place"
   },
   "setup": {

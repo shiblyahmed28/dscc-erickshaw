@@ -312,7 +312,7 @@ class GarageSerializer(PlaceSerializer):
 
     def get_owner_name(self, obj: Garage) -> str:
         owner = obj.owner_person
-        return (owner.name_bn or owner.name_en) if owner else ""
+        return owner.shown_name if owner else ""
 
     def get_occupied_count(self, obj: Garage) -> int:
         return obj.occupied_count()

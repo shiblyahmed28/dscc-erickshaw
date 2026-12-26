@@ -7,6 +7,7 @@ from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Permis
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import F, Q
+from django.utils.translation import get_language
 
 from apps.core.models import BaseModel, MasterModel
 
@@ -169,6 +170,15 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return self.email
+
+    @property
+    def shown_name(self) -> str:
+        """The name in the language of the request, the other one when it is missing; never the
+        email address. For a field that carries one name, not a ``_bn``/``_en`` pair."""
+        first, second = self.full_name_bn, self.full_name_en
+        if (get_language() or "bn").startswith("en"):
+            first, second = second, first
+        return first or second
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         if self.organisation_id is None:

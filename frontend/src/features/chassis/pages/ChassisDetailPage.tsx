@@ -130,7 +130,9 @@ export default function ChassisDetailPage() {
           {c.used_by_vehicle ? (
             <>
               {' '}
-              <Link to={`/vehicles/${c.used_by_vehicle}`}>{t('chassis.openVehicle')}</Link>
+              <Can perm="page.vehicles">
+                <Link to={`/vehicles/${c.used_by_vehicle}`}>{t('chassis.openVehicle')}</Link>
+              </Can>
             </>
           ) : null}
         </p>

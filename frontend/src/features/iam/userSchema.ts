@@ -6,7 +6,11 @@ export const userSchema = z.object({
   email: z.string().trim().min(1, 'required').pipe(z.email('email')),
   full_name_bn: required.max(150),
   full_name_en: z.string().max(150),
-  phone: z.string().max(20),
+  // messages go to it as SMS: a mobile number, in either digits, or nothing
+  phone: z
+    .string()
+    .trim()
+    .regex(/^$|^(\+?(88|৮৮))?[0০][1১][3-9৩-৯][\d০-৯]{8}$/, 'mobile'),
   job_role: z.string().max(100),
   designation_bn: z.string().max(150),
   designation_en: z.string().max(150),

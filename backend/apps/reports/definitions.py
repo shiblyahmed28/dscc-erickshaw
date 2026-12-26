@@ -55,9 +55,9 @@ QUESTIONS: dict[str, dict[str, Any]] = {
         "source": "ops_field_scan (GPS tracking arrives in P9)",
     },
     "Q10": {
-        "bn": "স্থগিত বা শাস্তিপ্রাপ্ত: এখন স্থগিত নিবন্ধন; শাস্তির মামলা প্রয়োগ পর্বে (P6.2) যুক্ত হবে।",
-        "en": "Suspended or penalised: registrations SUSPENDED now; enforcement cases arrive in P6.2.",
-        "source": "fleet_registration; ops_enforcement_case (P6.2)",
+        "bn": "স্থগিত বা শাস্তিপ্রাপ্ত: এখন স্থগিত নিবন্ধন; আর নির্ধারিত সময়ে মামলা হয়েছে এমন নিবন্ধন (প্রত্যাহার করা মামলা বাদে)।",
+        "en": "Suspended or penalised: registrations SUSPENDED now, and those with a case filed in the period (withdrawn left out).",
+        "source": "fleet_registration; enforcement_enfcase",
     },
     "Q11": {
         "bn": "আদায়কৃত রাজস্ব: সফল পেমেন্ট থেকে ফেরত বাদ দিয়ে, ফি, মাধ্যম ও অঞ্চলভিত্তিক; অর্থবছর জুলাই–জুন।",

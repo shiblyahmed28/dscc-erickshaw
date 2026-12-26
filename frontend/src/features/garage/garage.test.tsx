@@ -21,6 +21,14 @@ vi.mock('@/shared/api/client', async (orig) => ({
   apiFetch: mocks.apiFetch,
 }))
 
+// Leaflet needs a real map container: a button stands for a click on the map
+vi.mock('@/shared/map/LocationPicker', () => ({
+  LocationPicker: ({ onChange }: { onChange: (p: { lat: number; lon: number }) => void }) => (
+    <button type="button" onClick={() => onChange({ lat: 23.72, lon: 90.41 })}>
+      pick on the map
+    </button>
+  ),
+}))
 vi.mock('@/shared/auth/useMe', async (orig) => ({
   ...(await orig<typeof import('@/shared/auth/useMe')>()),
   useMe: () => mocks.me,
@@ -197,6 +205,49 @@ describe('the garage and charging point licence application (X7.1)', () => {
     await user.click(screen.getByLabelText(field.has_electricity_connection))
     expect(screen.getByLabelText(field.electricity_meter_no)).toBeVisible()
     expect(screen.getByLabelText(`${field.government_approval_no} ${optional}`)).toBeInTheDocument()
+  })
+
+  it('takes the place from the map and leaves the ward to the server (B-150)', async () => {
+    const premises = { lat: 23.7, lon: 90.4, ward_id: 'w1', ward_name_bn: 'ওয়ার্ড ২৫' }
+    const saved = { ...GARAGE, sections: { premises } }
+    const usual = mocks.apiFetch.getMockImplementation()!
+    mocks.apiFetch.mockImplementation((path: string, init?: { method?: string }) => {
+      if (init?.method === 'PUT')
+        return Promise.reject(
+          new ApiError({
+            status: 422,
+            type: 'business_rule',
+            code: 'GAR_FORM_INVALID',
+            messageBn: 'ফরমের কিছু তথ্য সঠিক নয়।',
+            messageEn: 'Some details are not valid.',
+            data: { fields: ['premises.lat', 'premises.lon'] },
+          }),
+        )
+      return path === '/citizen/licence-applications/g1/' ? Promise.resolve(saved) : usual(path)
+    })
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceApplicationPage />} />
+      </Routes>,
+      { route: '/licence-applications/g1' },
+    )
+    const form = await screen.findByRole('form', { name: gar.application.section.premises })
+    expect(within(form).getByText(/ওয়ার্ড ২৫/)).toBeInTheDocument()
+    expect(
+      within(form).queryByText(new RegExp(gar.application.field.ward_override_reason)),
+    ).not.toBeInTheDocument()
+    await user.click(within(form).getByRole('button', { name: 'pick on the map' }))
+    expect(within(form).queryByText(/ওয়ার্ড ২৫/)).not.toBeInTheDocument()
+    await user.click(within(form).getByRole('button', { name: gar.application.save }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/citizen/licence-applications/g1/form/', {
+        method: 'PUT',
+        body: { sections: { premises: { lat: '23.72', lon: '90.41' } } },
+      }),
+    )
+    // two numbers "to check" told nobody that the place is outside the city
+    expect(await within(form).findByRole('alert')).toHaveTextContent(gar.application.outsideCity)
   })
 
   it('saves one section on its own', async () => {

@@ -25,6 +25,7 @@ from .reply import Reply
 
 PERSON_PAGES = ("page.owners", "page.drivers")
 APPLICATION_PREFIX = "APP-"
+CASE_PREFIX = "CASE-"
 LIMIT = 5
 AUDIT_ENTITY = "assistant.lookup"
 
@@ -478,6 +479,29 @@ def licences(user: Any, lang: str, number: str) -> Reply | None:
     return _named(Reply("\n".join(lines), links=links), "licence")
 
 
+def cases(user: Any, lang: str, number: str) -> Reply | None:
+    """One enforcement case by its number: a person's card names the numbers (B-134)."""
+    from apps.enforcement import selectors
+
+    case = selectors.readable_cases(user).filter(case_no__iexact=number).first()
+    if case is None:
+        return None
+    record(user, "case_number", "case", [case.pk])
+    offence = case.offence_type.title_bn if lang == "bn" else case.offence_type.title_en
+    with translation.override(lang):
+        lines = [
+            _t(lang, "মামলা", "Case") + f" {case.case_no}: {offence}",
+            _t(lang, "অবস্থা", "Status") + f": {word(case.status, lang, case.get_status_display())}",
+            _t(lang, "জরিমানা", "Fine") + f": ৳ {_n(case.fine_amount, lang)}",
+            _t(lang, "দায়েরের তারিখ", "Filed on")
+            + f": {_d(timezone.localtime(case.filed_at), lang)}",
+        ]
+    links = []
+    if _holds(user, "page.enforcement"):
+        links = [{"label": _t(lang, "মামলার তালিকা", "Case list"), "path": "/enforcement"}]
+    return _named(Reply("\n".join(lines), links=links), "case")
+
+
 # ------------------------------------------------------------------------------ routing
 
 
@@ -486,6 +510,7 @@ def _by_code(
 ) -> tuple[str, str, bool, Reply | None]:
     """A code may be an application, licence, vehicle or owner/driver number: try each record the
     officer may see. Returns (query, record, permitted, reply)."""
+    from apps.enforcement.selectors import READ_CASES
     from apps.licensing import selectors as licensing
     from apps.workflow.selectors import DETAIL_PERMISSIONS
 
@@ -493,6 +518,9 @@ def _by_code(
     if value.startswith(APPLICATION_PREFIX):
         reply = applications(user, lang, value) if may_applications else None
         return "application_number", "application", may_applications, reply
+    if value.startswith(CASE_PREFIX):
+        may_cases = _holds(user, *READ_CASES)
+        return "case_number", "case", may_cases, cases(user, lang, value) if may_cases else None
     from apps.fleet.selectors import PROFILE_PAGES
 
     attempts: list[tuple[bool, Callable[[], Reply | None]]] = [

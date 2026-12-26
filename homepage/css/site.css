@@ -165,6 +165,9 @@ header.site {
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
+header.site .wrap > .btn {
+  white-space: nowrap;
+}
 header.site .wrap {
   display: flex;
   align-items: center;
@@ -872,6 +875,7 @@ textarea:focus {
   vertical-align: top;
 }
 .fee td:last-child {
+  padding-left: 12px;
   text-align: right;
   font-weight: 700;
   white-space: nowrap;
@@ -1490,16 +1494,23 @@ footer.site .base {
 }
 .page-body.feeboard-host {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   align-items: start;
+  /* the board itself keeps the page's width; its cards fill their columns */
+  max-width: 1140px;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
 }
 @media (max-width: 760px) {
   .page-body.feeboard-host {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .page-body.feeboard-host > .wrap {
+  width: 100%;
+  margin: 0;
   padding: 0;
   grid-column: auto;
 }

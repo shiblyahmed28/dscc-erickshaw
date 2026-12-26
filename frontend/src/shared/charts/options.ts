@@ -39,6 +39,7 @@ export function barOption(
     },
     yAxis: {
       type: 'value',
+      minInterval: 1, // half steps would be rounded to the same number twice
       axisLabel: { color: t.muted, hideOverlap: true, formatter: (v: number) => f.value(v) },
       splitLine: { lineStyle: { color: t.line } },
     },
@@ -56,6 +57,7 @@ export function horizontalBarOption(
     ...base(t),
     xAxis: {
       type: 'value',
+      minInterval: 1, // half steps would be rounded to the same number twice
       splitNumber: 3,
       axisLabel: { color: t.muted, hideOverlap: true, formatter: (v: number) => f.value(v) },
       splitLine: { lineStyle: { color: t.line } },
@@ -93,6 +95,7 @@ export function lineOption(
     },
     yAxis: {
       type: 'value',
+      minInterval: 1, // half steps would be rounded to the same number twice
       axisLabel: { color: t.muted, hideOverlap: true, formatter: (v: number) => f.value(v) },
       splitLine: { lineStyle: { color: t.line } },
     },

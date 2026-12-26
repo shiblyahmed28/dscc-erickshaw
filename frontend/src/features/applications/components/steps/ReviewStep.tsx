@@ -5,6 +5,7 @@ import { toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { STEP_ORDER, type StepName } from '../../types'
 import { FlagChips } from '../Messages'
+import { PlateZoneNote } from '../PlateZoneNote'
 import type { StepProps } from '../StepContext'
 
 interface Props extends StepProps {
@@ -86,6 +87,7 @@ export function ReviewStep({
       </Block>
       <Block title={t('review.zone')} step="zone_garage" onGo={onGo}>
         {zone ? `${zone.code} · ${name(zone)}` : '—'} · {name(garage)}
+        <PlateZoneNote zone={form.zone_garage?.plate_zone} />
       </Block>
       <Block title={t('review.drivers')} step="drivers" onGo={onGo}>
         {drivers.length === 0

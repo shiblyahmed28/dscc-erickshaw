@@ -38,17 +38,17 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
 `[x]` only when the whole workflow was done by hand from start to end on the QA stack; `[~]` = part of it. What each one contains: `docs/test/TRACE_MATRIX.md`.
 
-- [~] W01 officers, roles, first sign-in · [~] W02 citizen account · [~] W03 built-in roles · [~] W04 custom roles
+- [x] W01 officers, roles, first sign-in · [x] W02 citizen account · [x] W03 built-in roles · [x] W04 custom roles
 - [x] W05 notifications · [x] W06 committees · [x] W07 manufacturer licence · [x] W08 model licence and quota
 - [x] W09 chassis and chips (2026-12-26, from entry and CSV to the buyer's application with the sale code) · [x] W10 chassis protection (2026-12-26, APP-2026-000027 with an unlisted chassis; the switches) · [x] W11 online registration, sign-up to collection (2026-12-25/26, APP-2026-000013)
 - [x] W12 counter registration (2026-12-26, APP-2026-000025: form sale, Form-1, papers, slip, the owner's password link) · [x] W13 NID cases and limits (2026-12-26) · [x] W14 payments, refund, reconciliation, Mushak (2026-12-26)
-- [~] W15 police fitness · [~] W16 approvals and appeals
+- [x] W15 police fitness · [x] W16 approvals and appeals
 - [x] W17 after registration: transfer, duplicates, driver change, fitness renewal, cancellation (2026-12-26)
-- [~] W18 driving licence · [~] W19 garage and charging licence · [~] W20 enforcement · [~] W21 smart plates and chips (simulator; chips done, left: plates, readers)
-- [~] W22 assistant · [~] W23 dashboards, map, reports · [x] W24 audit, login and SMS logs · [x] W25 master settings and appearance
-- [~] W26 public pages · [~] W27 printed documents · [~] W28 Bangla and English on every page
+- [~] W18 driving licence · [~] W19 garage and charging licence · [x] W20 enforcement · [x] W21 smart plates and chips (simulator)
+- [x] W22 assistant · [x] W23 dashboards, map, reports · [x] W24 audit, login and SMS logs · [x] W25 master settings and appearance
+- [x] W26 public pages · [~] W27 printed documents (4 of 34 kinds left) · [x] W28 Bangla and English on every page
 
-**Found in this walk:** B-062 to B-122 in `docs/test/BUGS.md`, all fixed. Still open:
+**Found in this walk:** B-062 to B-150 in `docs/test/BUGS.md`, all fixed. Still open:
 - [ ] Latin digits or Latin names on some Bangla screens: tags, enforcement, finance, the policy list; the owner's mobile number shows as +880….
 - [ ] For DSCC: a duplicate plate before the first was handed over (G-019); a fitness renewed early loses the days left (G-020).
 

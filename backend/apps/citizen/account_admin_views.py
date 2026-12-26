@@ -457,7 +457,7 @@ class CitizenAccountViewSet(viewsets.GenericViewSet[User]):
             lambda r: {
                 "id": r.pk,
                 "at": r.at,
-                "actor": (r.actor_user.full_name_en or r.actor_user.email) if r.actor_user else "",
+                "actor": (r.actor_user.shown_name or r.actor_user.email) if r.actor_user else "",
                 "action": (r.after or {}).get("action") or r.action,
                 "entity": r.entity,
                 "before": audit.open_sealed(r.before),

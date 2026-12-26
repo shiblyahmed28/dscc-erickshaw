@@ -11,6 +11,7 @@ digits of the NID. The date of birth itself is the applicant's own business (the
 asks for it at sign-up), so the form does not carry it.
 """
 
+import re
 from typing import Any
 
 from rest_framework import serializers as s
@@ -57,6 +58,12 @@ class AddressSection(s.Serializer[Any]):
     thana = _Text(120)
     district = _Text(120)
     post_code = _Text(10)
+
+    def validate_post_code(self, value: str) -> str:
+        """Four digits, in either script ("abc" was saved and sent, B-149)."""
+        if value and not re.fullmatch(r"\d{4}", value):
+            raise s.ValidationError("post_code")
+        return value
 
 
 def _invalid(errors: Any) -> BusinessRuleError:

@@ -158,9 +158,15 @@ export default function CitizenAccountPage() {
 
   const name =
     pickLang(account as unknown as Record<string, unknown>, 'name', lang) || account.mobile
-  const close = () => setDialog(null)
-  const done = (key: string) => {
+  const close = () => {
+    setDialog(null)
     setMessage(null)
+  }
+  const show = (d: Dialog) => {
+    setMessage(null)
+    setDialog(d)
+  }
+  const done = (key: string) => {
     close()
     toast.success(t(key))
   }
@@ -168,6 +174,8 @@ export default function CitizenAccountPage() {
     close()
     setMessage(apiError(e))
   }
+  // a form with typed values stays open and says what is wrong, so nothing is typed twice (B-141)
+  const refuse = (e: unknown) => setMessage(apiError(e))
 
   return (
     <div className="grid gap-4">
@@ -184,39 +192,39 @@ export default function CitizenAccountPage() {
               )}
             </StatusChip>
             <Can perm="citizen_account.edit_profile">
-              <Button variant="outline" onClick={() => setDialog('profile')}>
+              <Button variant="outline" onClick={() => show('profile')}>
                 {t('citizenAccounts.actions.editProfile')}
               </Button>
             </Can>
             <Can perm="citizen_account.edit_login">
-              <Button variant="outline" onClick={() => setDialog('login')}>
+              <Button variant="outline" onClick={() => show('login')}>
                 {t('citizenAccounts.actions.editLogin')}
               </Button>
             </Can>
             <Can perm="citizen_account.reset_password">
-              <Button variant="outline" onClick={() => setDialog('reset')}>
+              <Button variant="outline" onClick={() => show('reset')}>
                 {t('citizenAccounts.actions.resetLink')}
               </Button>
             </Can>
             <Can perm="citizen_account.set_password">
-              <Button variant="outline" onClick={() => setDialog('temp')}>
+              <Button variant="outline" onClick={() => show('temp')}>
                 {t('citizenAccounts.actions.tempPassword')}
               </Button>
             </Can>
             <Can perm="citizen_account.logout">
-              <Button variant="outline" onClick={() => setDialog('logout')}>
+              <Button variant="outline" onClick={() => show('logout')}>
                 {t('citizenAccounts.actions.logout')}
               </Button>
             </Can>
             <Can perm="citizen_account.relink">
-              <Button variant="outline" onClick={() => setDialog('relink')}>
+              <Button variant="outline" onClick={() => show('relink')}>
                 {t('citizenAccounts.actions.relink')}
               </Button>
             </Can>
             <Can perm="citizen_account.lock">
               <Button
                 variant={account.is_active ? 'destructive' : 'default'}
-                onClick={() => setDialog(account.is_active ? 'lock' : 'unlock')}
+                onClick={() => show(account.is_active ? 'lock' : 'unlock')}
               >
                 {t(
                   account.is_active
@@ -228,7 +236,7 @@ export default function CitizenAccountPage() {
           </div>
         }
       />
-      {message ? (
+      {message && dialog === null ? (
         <p role="alert" className="m-0 rounded-md border border-bad p-3 text-bad">
           {message}
         </p>
@@ -253,11 +261,12 @@ export default function CitizenAccountPage() {
         <EditProfileDialog
           account={account}
           open
+          error={message}
           onCancel={close}
           onSave={(body) =>
             editProfile.mutate(body, {
               onSuccess: () => done('citizenAccounts.done.profile'),
-              onError: fail,
+              onError: refuse,
             })
           }
         />
@@ -266,11 +275,12 @@ export default function CitizenAccountPage() {
         <EditLoginDialog
           account={account}
           open
+          error={message}
           onCancel={close}
           onSave={(body) =>
             editLogin.mutate(body, {
               onSuccess: () => done('citizenAccounts.done.login'),
-              onError: fail,
+              onError: refuse,
             })
           }
         />
@@ -291,11 +301,12 @@ export default function CitizenAccountPage() {
       {dialog === 'relink' ? (
         <RelinkDialog
           open
+          error={message}
           onCancel={close}
           onRelink={(person_id, reason) =>
             relink.mutate(
               { person_id, reason },
-              { onSuccess: () => done('citizenAccounts.done.relink'), onError: fail },
+              { onSuccess: () => done('citizenAccounts.done.relink'), onError: refuse },
             )
           }
         />

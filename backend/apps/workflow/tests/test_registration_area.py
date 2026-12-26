@@ -120,3 +120,31 @@ def test_the_chosen_zone_is_kept_when_the_address_setting_decides(actor, world, 
         actor=actor, application=world.draft(), step="zone_garage", data=data
     )
     assert app.op_zone == world.zone and "zone_from_garage" not in result.data
+
+
+def test_a_garage_in_another_zone_is_said_and_its_quota_counts(actor, world, other):
+    """B-126: the address keeps the review (R-D3), the plate goes to the garage's zone. The form
+    says so, and the quota warning is about the zone whose place is really used."""
+    from apps.fleet.tests.factories import make_garage
+    from apps.geo.enums import GarageStatus
+
+    zone, _ward, area = other
+    zone.quota = 0  # the address's zone is full, the garage's is not: no warning
+    zone.save(update_fields=["quota"])
+    app = world.draft()
+    services.save_step(
+        actor=actor, application=app, step="owner", data=owner_new(present_area=str(area.pk))
+    )
+    app.refresh_from_db()
+    garage = make_garage(world.ward, status=GarageStatus.APPROVED)
+    data = zone_garage(zone, garage={"mode": "existing", "garage_id": str(garage.pk)})
+    app, result = services.save_step(actor=actor, application=app, step="zone_garage", data=data)
+    assert app.op_zone == zone
+    assert result.data["plate_zone"]["code"] == world.zone.code
+    assert "QUOTA_FULL" not in [w["flag"] for w in result.warnings]
+
+    world.zone.quota = 0
+    world.zone.save(update_fields=["quota"])
+    app.refresh_from_db()
+    _app, result = services.save_step(actor=actor, application=app, step="zone_garage", data=data)
+    assert "QUOTA_FULL" in [w["flag"] for w in result.warnings]

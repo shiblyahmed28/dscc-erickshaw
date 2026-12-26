@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Marker, Popup } from 'react-leaflet'
+import { Can } from '@/shared/auth/Can'
 import { formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { badgeIcon, compactBadgeIcon } from '../lib/badge'
@@ -61,9 +62,11 @@ export function ZoneBadgesLayer({ zones, observedHours, onSelect, compact }: Pro
                   <span>
                     {t('badge.active')}: {n(z.active)}
                   </span>
-                  <Link to={`/zones/${z.code}`} className="font-semibold">
-                    {t('badge.open')}
-                  </Link>
+                  <Can perm="page.zone_dashboard">
+                    <Link to={`/zones/${z.code}`} className="font-semibold">
+                      {t('badge.open')}
+                    </Link>
+                  </Can>
                 </div>
               </Popup>
             )}

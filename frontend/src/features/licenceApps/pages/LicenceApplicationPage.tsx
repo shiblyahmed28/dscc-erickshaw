@@ -42,12 +42,14 @@ export default function LicenceApplicationPage() {
   /** The label of a field the server named: the module's own words (X6.1's driving form). */
   const drivingLabel = (path: string) => {
     const field = path.split('.').at(-1) ?? ''
-    return td(`application.field.${field}`, { defaultValue: field })
+    const key = path.includes('.') ? 'field' : 'section' // a whole section is named alone
+    return td(`application.${key}.${field}`, { defaultValue: field })
   }
   /** The same for the garage form (X7.1). */
   const garageLabel = (path: string) => {
     const field = path.split('.').at(-1) ?? ''
-    return tg(`application.field.${field}`, { defaultValue: field })
+    const key = path.includes('.') ? 'field' : 'section' // a whole section is named alone
+    return tg(`application.${key}.${field}`, { defaultValue: field })
   }
   const [unsaved, setUnsaved] = useState<string[]>([])
   const [wrong, setWrong] = useState<string[]>([])

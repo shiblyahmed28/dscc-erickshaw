@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from apps.compliance.documents import date_bn, date_en
 from apps.core import links, numbering, pdf, pii
+from apps.core.i18n import bn_digits
 from apps.core.models import File
 from apps.fleet import qr as fleet_qr
 
@@ -113,7 +114,7 @@ def render_pdf(receipt: Receipt, *, actor: Any = None) -> File:
         "txn": payment.gateway_txn_id or payment.reference or "—",
         "paid_bn": date_bn(timezone.localtime(paid).date()),
         "paid_en": date_en(timezone.localtime(paid).date()),
-        "paid_time": timezone.localtime(paid).strftime("%H:%M"),
+        "paid_time": bn_digits(timezone.localtime(paid).strftime("%H:%M")),
         "lines": [
             {
                 "bn": line.description_bn,

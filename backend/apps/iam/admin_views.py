@@ -120,10 +120,11 @@ class UserViewSet(
         request=serializers.UserUpdateSerializer, responses=serializers.UserAdminSerializer
     )
     def partial_update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        target = self.get_object()  # first: another organisation's user is a 404, whatever is sent
         ser = serializers.UserUpdateSerializer(data=request.data, partial=True)
         ser.is_valid(raise_exception=True)
         user = user_services.update_user(
-            actor=cast(User, request.user), user=self.get_object(), changes=dict(ser.validated_data)
+            actor=cast(User, request.user), user=target, changes=dict(ser.validated_data)
         )
         return Response(serializers.UserAdminSerializer(self.get_queryset().get(pk=user.pk)).data)
 

@@ -268,7 +268,8 @@ def contact_proofs(user: User) -> dict[str, Any]:
             mobile_by_code = mobile_by_code or channel == "SMS"
             email_by_code = email_by_code or channel == "EMAIL"
         if action == "citizen_change_login":
-            officer = {"at": row.at, "by": after.get("verified_by_officer", "")}
+            by = row.actor_user.shown_name if row.actor_user else after.get("verified_by_officer")
+            officer = {"at": row.at, "by": by or ""}
             mobile_by_code = False  # the old proof does not carry over to the new number
     return {
         "mobile_verified": bool(user.phone) and (mobile_by_code or officer is not None),

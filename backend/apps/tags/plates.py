@@ -421,8 +421,9 @@ def _alert(reg: Registration, reason: str, place: str, actor: Any) -> None:
 def _run_legs(
     reg: Registration, *, nfc_url: str, chassis_url: str, actor: Any, place: str
 ) -> dict[str, Any]:
-    """The NFC and chassis legs against the registration the QR named. The chassis chip is a leg
-    only when the vehicle's chassis has one (older chassis have none)."""
+    """The NFC and chassis legs against the registration the QR named. The chassis chip is asked
+    for only when the vehicle's chassis has one (older chassis have none), but a chip that **is**
+    tapped is always read: on a vehicle without one it can only be another vehicle's (B-133)."""
     out = _result(reg, CheckLevel.QR_ONLY)
     chassis_id = reg.vehicle.chassis_master_id
     has_chip = chassis_id is not None and chips.has_chip(chassis_id)
@@ -443,10 +444,12 @@ def _run_legs(
         if reason in chips.RETRY_REASONS:
             out["retry"] = True
     # X16: the switch decides whether a missing tap blocks; a chip that is tapped is always read
-    if chassis_url and has_chip and chassis_id is not None:
+    if chassis_url:
         check, reason = _nfc_leg(
             chassis_url,
-            context=verification.Context(chassis_id=chassis_id),
+            # only a chassis chip of this chassis passes. A vehicle without a chassis record names
+            # itself, which no chip is bound to: an empty context would mean "not checked"
+            context=verification.Context(chassis_id=chassis_id or reg.vehicle_id),
             actor=actor,
             place=place,
         )

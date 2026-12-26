@@ -210,6 +210,25 @@ describe('the citizen account profile', () => {
     )
   })
 
+  it('keeps the login form open with what was typed when the server refuses (B-141)', async () => {
+    const user = userEvent.setup()
+    setup(ALL, 'one')
+    await screen.findByText('9991234567')
+    const answer = mocks.apiFetch.getMockImplementation()
+    mocks.apiFetch.mockImplementation((url: string, init?: { method?: string }) =>
+      init?.method ? Promise.reject(new Error('refused')) : answer?.(url),
+    )
+    await user.click(screen.getByRole('button', { name: 'লগইন তথ্য বদল' }))
+    const dialog = await screen.findByRole('dialog')
+    const [mobile] = within(dialog).getAllByRole('textbox')
+    await user.type(mobile as HTMLElement, '12345')
+    await user.type(within(dialog).getByLabelText('কারণ'), 'নাগরিকের আবেদনে')
+    await user.click(within(dialog).getByRole('button', { name: 'বদলান' }))
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument()
+    expect(mobile).toHaveValue('12345')
+    expect(within(dialog).getByLabelText('কারণ')).toHaveValue('নাগরিকের আবেদনে')
+  })
+
   it('shows the temporary password once, in its own dialog', async () => {
     const user = userEvent.setup()
     setup(ALL, 'one')

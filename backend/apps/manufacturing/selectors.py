@@ -204,6 +204,7 @@ def chassis_registrations(makers: QuerySet[Manufacturer]) -> list[dict[str, Any]
                 "buyer_nid": pii.plain_nid(sale) if sale else "",
                 "registration_no": registration.registration_no if registration else "",
                 "owner_name": owner.name_en if owner else "",
+                "owner_name_bn": owner.name_bn if owner else "",
                 "owner_nid": pii.plain_nid(owner) if owner else "",
                 "zone": vehicle.op_zone.code if vehicle and vehicle.op_zone else "",
                 "ward": ward,

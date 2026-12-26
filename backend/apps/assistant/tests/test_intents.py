@@ -108,7 +108,7 @@ def test_expiry_lists_the_registration_and_certificate_dates_earliest_first(
     reply = ask("when does my registration expire", user)
     assert reply.intent == "task:citizen.expiry"
     assert reg.plate_no_en in reply.text and "days left" in reply.text
-    assert "Fitness certificate" in reply.text
+    assert f"Fitness certificate, chassis {reg.vehicle.chassis_no}" in reply.text  # B-135
     assert "no current registration" in ask("when does my registration expire", make_citizen()).text
 
 

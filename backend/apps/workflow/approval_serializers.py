@@ -7,7 +7,7 @@ from rest_framework import serializers as s
 
 from apps.core.permissions import user_has_permission
 
-from . import approval_selectors, approvals, chassis_review, engine, fitness, limits
+from . import approval_selectors, approvals, chassis_review, engine, fitness, limits, zones
 from .engine import STAGE_FIELDS
 from .enums import (
     OPEN_TASK_STATUSES,
@@ -211,7 +211,8 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
             if person is not None and person.has_nid
             else None
         )
-        quota = limits.check_quota(app.op_zone, exclude_application=app) if app.op_zone else None
+        plate_zone = zones.zone_of(app)  # where the plate is issued: the quota that counts
+        quota = limits.check_quota(plate_zone, exclude_application=app) if plate_zone else None
         return {
             "nid": (
                 # X2.6: + the other cities' counts and whether the national hub answered
@@ -222,6 +223,7 @@ class ApprovalTaskDetailSerializer(ApprovalTaskSerializer):
             "quota": (
                 {"used": quota.used, "quota": quota.quota, "full": quota.full} if quota else None
             ),
+            "plate_zone": plate_zone.code if plate_zone else None,
             "acknowledged": obj.limit_warning_acknowledged,
         }
 

@@ -40,7 +40,20 @@ export function GarageClusterLayer({ data, lang, onSelect, highlight }: Props) {
   const { t } = useTranslation('map')
   useEffect(() => {
     if (!data) return
-    const group = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 50 })
+    const group = L.markerClusterGroup({
+      showCoverageOnHover: false,
+      maxClusterRadius: 50,
+      // the plugin writes the count in Latin digits; its own look is kept
+      iconCreateFunction: (cluster) => {
+        const n = cluster.getChildCount()
+        const size = n < 10 ? 'small' : n < 100 ? 'medium' : 'large'
+        return L.divIcon({
+          html: `<div><span>${formatNumber(n, lang)}</span></div>`,
+          className: `marker-cluster marker-cluster-${size}`,
+          iconSize: [40, 40],
+        })
+      },
+    })
     for (const f of data.features) {
       if (f.geometry.type !== 'Point') continue
       const [lon, lat] = f.geometry.coordinates as [number, number]

@@ -77,6 +77,6 @@ def version_dict(v: HomeVersion) -> dict[str, Any]:
         "version": v.version,
         "note": v.note,
         "published_at": v.published_at,
-        "published_by": v.published_by.full_name_en if v.published_by else None,
+        "published_by": v.published_by.shown_name if v.published_by else None,
         "pages": len(v.snapshot.get("pages", [])),
     }

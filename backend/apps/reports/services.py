@@ -98,6 +98,9 @@ def _build_csv(
     return buf.getvalue().encode("utf-8-sig")  # a BOM so Excel reads the Bangla (X1.5)
 
 
+PORTRAIT_COLUMNS = 9  # what an upright A4 page holds at the export's text size
+
+
 def _build_pdf(
     title_bn: str,
     title_en: str,
@@ -112,8 +115,10 @@ def _build_pdf(
             "title_bn": title_bn,
             "title_en": title_en,
             "generated_on": bn_digits(timezone.localtime().strftime("%d/%m/%Y %H:%M")),
-            "column_count": len(columns),
-            "row_count": len(rows),
+            "column_count": bn_digits(str(len(columns))),
+            "row_count": bn_digits(str(len(rows))),
+            # B-130: a wide table is cut off at the right edge of an upright page
+            "wide": len(columns) > PORTRAIT_COLUMNS,
             "headings": headings,
             "rows": [[_text(row.get(cid)) for cid in columns] for row in rows],
         },

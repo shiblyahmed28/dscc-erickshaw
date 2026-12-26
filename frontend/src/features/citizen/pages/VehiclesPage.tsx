@@ -99,7 +99,8 @@ export default function VehiclesPage() {
                 <StatusChip variant="neutral">{tf(`vehicles.status.${v.status}`)}</StatusChip>
               </div>
               <p className="m-0 text-sm text-muted">
-                {v.model_name} · {formatNumber(v.passenger_capacity, lang)} {t('vehicles.seats')}
+                {v.model_name ? `${v.model_name} · ` : ''}
+                {formatNumber(v.passenger_capacity, lang)} {t('vehicles.seats')}
               </p>
               {v.registration ? (
                 <div className="mt-2 grid gap-2">

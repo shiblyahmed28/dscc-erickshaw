@@ -64,7 +64,9 @@ function Setup() {
           // the name given at sign-up; it can be corrected here
           prefill={{
             name_bn: me.data?.full_name_bn ?? '',
-            name_en: me.data?.full_name_en ?? '',
+            name_en: (me.data?.full_name_en ?? '').toUpperCase(),
+            // the server adds the account's own contacts when they are left empty; show the e-mail
+            email: me.data?.email.endsWith('.invalid') ? '' : (me.data?.email ?? ''),
           }}
           submitLabel={t('profile.save')}
           submitting={link.isPending}

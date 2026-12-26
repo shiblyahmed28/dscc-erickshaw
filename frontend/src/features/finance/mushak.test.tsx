@@ -86,6 +86,10 @@ describe('MushakPage', () => {
     expect(screen.getByText('Dup')).toBeInTheDocument()
     expect(await screen.findByRole('status')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: bnFinance.mushak.cancel })).not.toBeInTheDocument()
+    // making the PDF again is a write too, and the server refuses it (B-143)
+    expect(
+      screen.queryByRole('button', { name: bnFinance.mushak.regenerate }),
+    ).not.toBeInTheDocument()
   })
 
   it('shows the cancel button to a user who may cancel, and the VAT summary tab', async () => {

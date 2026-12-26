@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { StepMessages } from '@/features/applications/components/Messages'
+import { PlateZoneNote } from '@/features/applications/components/PlateZoneNote'
 import type { StepProps } from '@/features/applications/components/StepContext'
 import { STEP_ORDER, type StepName } from '@/features/applications/types'
 import { Button } from '@/shared/components/ui/button'
@@ -82,6 +83,7 @@ export function CitizenReview({
       </Block>
       <Block title={ta('review.zone')} step="zone_garage" onGo={onGo}>
         {zone ? `${zone.code} · ${name(zone)}` : '—'} · {name(garage)}
+        <PlateZoneNote zone={form.zone_garage?.plate_zone} />
       </Block>
       <Block title={ta('review.drivers')} step="drivers" onGo={onGo}>
         {drivers.length === 0

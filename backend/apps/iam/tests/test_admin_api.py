@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import pytest
 from rest_framework.test import APIClient
 
-from apps.iam.models import LoginEvent, Office, Role
+from apps.iam.models import LoginEvent, Office, Role, User
 
 pytestmark = pytest.mark.django_db
 U, R, OFF = "/api/v1/iam/users/", "/api/v1/iam/roles/", "/api/v1/iam/offices/"
@@ -407,3 +407,18 @@ def test_scope_ids_must_exist_for_their_type(admin, make_actor, kc):
         format="json",
     )
     assert again.status_code == 422
+
+
+def test_an_officers_phone_is_a_mobile_number_or_empty(admin, kc):
+    """Messages go to it as SMS: "12345" was accepted and no SMS could arrive (B-138)."""
+    body = {"email": "p@example.com", "full_name_bn": "ক", "phone": "12345"}
+    resp = api(admin).post(U, body, format="json")
+    assert resp.status_code == 400 and "phone" in resp.content.decode()
+    made = api(admin).post(U, {**body, "phone": "০১৭১২৩৪৫৬৭৮"}, format="json")
+    assert made.status_code == 201, made.content
+    user = User.objects.get(email="p@example.com")
+    assert user.phone == "01712345678"
+    assert api(admin).patch(f"{U}{user.pk}/", {"phone": "1"}, format="json").status_code == 400
+    assert api(admin).patch(f"{U}{user.pk}/", {"phone": ""}, format="json").status_code == 200
+    user.refresh_from_db()
+    assert user.phone == ""

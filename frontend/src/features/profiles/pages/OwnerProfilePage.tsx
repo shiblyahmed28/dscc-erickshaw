@@ -2,6 +2,7 @@ import { EnforcementHistory } from '@/features/enforcement/components/Enforcemen
 import { FileCaseButton } from '@/features/enforcement/components/FileCaseButton'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -65,9 +66,9 @@ function Profile({ s }: { s: OwnerSummary }) {
       <ProfilePhoto fileId={p.photo_file} label={t('person.photo')} />
       <div className="flex flex-wrap items-center gap-2">
         {s.is_driver ? (
-          <Link to={`/drivers/${p.person_id}`}>
+          <RecordLink to={`/drivers/${p.person_id}`}>
             <StatusChip variant="good">{t('badge.ownerDriver')}</StatusChip>
-          </Link>
+          </RecordLink>
         ) : null}
         {s.garages.length > 0 ? (
           <StatusChip variant="neutral">{t('badge.ownsGarage')}</StatusChip>
@@ -110,9 +111,9 @@ function Profile({ s }: { s: OwnerSummary }) {
                 {s.vehicles.map((v) => (
                   <tr key={v.id} className="border-t border-line">
                     <td className="py-1.5 pe-3">
-                      <Link to={`/vehicles/${v.id}`} className="font-semibold">
+                      <RecordLink to={`/vehicles/${v.id}`} className="font-semibold">
                         {v.chassis_no}
-                      </Link>
+                      </RecordLink>
                     </td>
                     <td className="py-1.5 pe-3">{v.motor_no}</td>
                     <td className="py-1.5 pe-3">{n(v.passenger_capacity)}</td>
@@ -170,9 +171,9 @@ function Profile({ s }: { s: OwnerSummary }) {
                 >
                   <StatusChip variant="neutral">{tf(`shift.${d.shift}`)}</StatusChip>
                   {d.has_driver_profile ? (
-                    <Link to={`/drivers/${d.person_id}`} className="font-semibold">
+                    <RecordLink to={`/drivers/${d.person_id}`} className="font-semibold">
                       {pickLang(rec(d), 'name', lang)}
-                    </Link>
+                    </RecordLink>
                   ) : (
                     <span className="font-semibold">{pickLang(rec(d), 'name', lang)}</span>
                   )}
@@ -190,9 +191,9 @@ function Profile({ s }: { s: OwnerSummary }) {
           <ul className="m-0 grid list-none gap-1 p-0">
             {s.applications.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-2">
-                <Link to={a.link} className="font-semibold">
+                <RecordLink to={a.link} className="font-semibold">
                   {a.application_no || ta('list.noNumber')}
-                </Link>
+                </RecordLink>
                 <StatusChip variant="neutral">{ta(`state.${a.state}`, a.state)}</StatusChip>
                 <span className="text-xs text-muted">{formatDate(a.created_at, lang)}</span>
               </li>
@@ -228,9 +229,9 @@ function OwnerRenewals({ rows }: { rows: ProfileRenewal[] }) {
         {rows.map((r) => (
           <li key={r.request_no} className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs">{r.request_no}</span>
-            <Link to={`/vehicles/${r.vehicle_id}`} dir="ltr">
+            <RecordLink to={`/vehicles/${r.vehicle_id}`} dir="ltr">
               {r.registration_no}
-            </Link>
+            </RecordLink>
             <span className="text-muted">
               {formatDate(r.period_start, lang)} – {formatDate(r.period_end, lang)}
             </span>

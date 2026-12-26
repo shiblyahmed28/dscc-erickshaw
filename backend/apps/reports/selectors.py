@@ -18,6 +18,8 @@ from django.utils import timezone
 
 from apps.core import rules
 from apps.core.permissions import user_has_permission
+from apps.enforcement.enums import CaseStatus
+from apps.enforcement.models import EnfCase
 from apps.finance.models import Invoice
 from apps.fleet import selectors as fleet_selectors
 from apps.fleet.models import Registration, Vehicle
@@ -255,6 +257,21 @@ def stock(user: Any, f: Filters) -> dict[str, Any]:
     )
 
 
+def penalised(user: Any, f: Filters) -> int:
+    """Registrations with a case filed in the period (Q10); a withdrawn case penalises nobody."""
+    return (
+        EnfCase.objects.filter(
+            registration_id__in=status_qs(user, f).values("registration_id"),
+            filed_at__gte=f.start_dt,
+            filed_at__lt=f.end_dt,
+        )
+        .exclude(status=CaseStatus.WITHDRAWN)
+        .values("registration_id")
+        .distinct()
+        .count()
+    )
+
+
 def kpis(user: Any, f: Filters, _stock: dict[str, Any] | None = None) -> dict[str, Any]:
     """The headline numbers for the filters (stock numbers are live, flows are for the period)."""
     apps = application_qs(user, f)
@@ -271,6 +288,7 @@ def kpis(user: Any, f: Filters, _stock: dict[str, Any] | None = None) -> dict[st
         "overdue": st["overdue"],
         "fitness_expired": st["fitness_expired"],
         "suspended": st["suspended"],
+        "penalised": penalised(user, f),
         "owners_over_limit": st["owners_over_limit"],
         "arrears": f"{(st['arrears'] or Decimal('0')):.2f}",
         "windows": {
@@ -424,7 +442,10 @@ def answer_questions(user: Any, f: Filters) -> dict[str, Any]:
             "Q10",
             k["suspended"],
             "suspended registrations",
-            {"penalised": None, "penalised_note": "Enforcement cases arrive in P6.2"},
+            {
+                "penalised": k["penalised"],
+                "period": {"from": f.start.isoformat(), "to": f.end.isoformat()},
+            },
         ),
         "Q11": _q(
             "Q11",

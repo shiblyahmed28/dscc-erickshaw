@@ -224,6 +224,8 @@ def test_api_self_and_admin_paths(make_actor, kc):
     assert me.get("/api/v1/iam/me/profile/").status_code == 200
     ok = me.patch("/api/v1/iam/me/profile/", {"phone": "01712345678"}, format="json")
     assert ok.status_code == 200 and ok.json()["phone"] == "01712345678"
+    # a number no SMS can reach is refused (B-138)
+    assert me.patch("/api/v1/iam/me/profile/", {"phone": "12345"}, format="json").status_code == 400
     no = me.patch("/api/v1/iam/me/profile/", {"designation_en": "Boss"}, format="json")
     assert no.status_code == 422 and no.json()["code"] == "STAFF_FIELD_FORBIDDEN"
     # the admin endpoint is closed to the clerk and open to the admin

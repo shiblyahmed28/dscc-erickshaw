@@ -160,6 +160,7 @@ export function ContactStep({
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<{ contact: string; [k: string]: string }>({
     resolver: zodResolver(contactSchema.passthrough()) as never,
@@ -167,6 +168,12 @@ export function ContactStep({
   const submit = handleSubmit(async (values) => {
     setServerError(null)
     if (validate && !validate()) return
+    // a good address with the other channel ticked is not a wrong address (B-140)
+    const isEmail = values.contact.includes('@')
+    if (channel && isEmail !== (channel === 'EMAIL')) {
+      setError('contact', { message: isEmail ? 'auth:channel.isEmail' : 'auth:channel.isMobile' })
+      return
+    }
     try {
       const res = await apiFetch<{ contact_hint: string }>(endpoint, {
         method: 'POST',

@@ -1,8 +1,11 @@
+from typing import Any
+
 from rest_framework import serializers
 
 from apps.core import demo
 from apps.core.settings_registry import UI_STYLES
 
+from .contact import ContactError, local_mobile, normalise_mobile
 from .enums import Language, Theme
 from .models import User
 from .selectors import ALL_SCOPE, effective_access, is_super_admin, valid_today_q
@@ -376,11 +379,22 @@ class UserAdminSerializer(s.ModelSerializer[User]):
         return bool(profile and profile.signature_file_id)
 
 
+class StaffMobileField(s.CharField):
+    """An officer's own number: messages go to it as SMS, so it is a mobile or empty (B-138)."""
+
+    def to_internal_value(self, data: Any) -> str:
+        try:
+            number = normalise_mobile(super().to_internal_value(data))
+        except ContactError as exc:
+            raise s.ValidationError("CONTACT_INVALID", code="CONTACT_INVALID") from exc
+        return local_mobile(number) if number else ""
+
+
 class UserCreateSerializer(s.Serializer[User]):
     email = s.EmailField(max_length=254)
     full_name_bn = s.CharField(max_length=150)
     full_name_en = s.CharField(max_length=150, required=False, allow_blank=True, default="")
-    phone = s.CharField(max_length=20, required=False, allow_blank=True, default="")
+    phone = StaffMobileField(max_length=20, required=False, allow_blank=True, default="")
     job_role = s.CharField(max_length=100, required=False, allow_blank=True, default="")
     designation_bn = s.CharField(max_length=150, required=False, allow_blank=True, default="")
     designation_en = s.CharField(max_length=150, required=False, allow_blank=True, default="")
@@ -398,7 +412,7 @@ class UserCreateSerializer(s.Serializer[User]):
 class UserUpdateSerializer(s.Serializer[User]):
     full_name_bn = s.CharField(max_length=150, required=False)
     full_name_en = s.CharField(max_length=150, required=False, allow_blank=True)
-    phone = s.CharField(max_length=20, required=False, allow_blank=True)
+    phone = StaffMobileField(max_length=20, required=False, allow_blank=True)
     job_role = s.CharField(max_length=100, required=False, allow_blank=True)
     designation_bn = s.CharField(max_length=150, required=False, allow_blank=True)
     designation_en = s.CharField(max_length=150, required=False, allow_blank=True)

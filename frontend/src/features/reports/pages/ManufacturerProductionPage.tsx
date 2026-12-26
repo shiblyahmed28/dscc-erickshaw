@@ -212,7 +212,9 @@ export default function ManufacturerProductionPage() {
                   <td className="p-2">{row.sale_date ?? '—'}</td>
                   <td className="p-2">{row.buyer_nid || '—'}</td>
                   <td className="p-2">{row.registration_no || '—'}</td>
-                  <td className="p-2">{row.owner_name || '—'}</td>
+                  <td className="p-2">
+                    {(lang === 'bn' && row.owner_name_bn) || row.owner_name || '—'}
+                  </td>
                   <td className="p-2">{row.owner_nid || '—'}</td>
                   <td className="p-2">{row.zone || '—'}</td>
                   <td className="p-2">{row.ward || '—'}</td>

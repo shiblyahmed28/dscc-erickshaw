@@ -26,6 +26,18 @@ export default function SlotsPage() {
   const publish = usePublishSlots()
   const close = useCloseSlot()
   const list = (dates.match(/\d{4}-\d{2}-\d{2}/g) ?? []) as string[]
+  // said beside the form, in words, before the server is asked (B-145)
+  const problem =
+    end <= start
+      ? 'slots.endFirst'
+      : !(capacity >= 1 && capacity <= 200)
+        ? 'slots.capacityWrong'
+        : ''
+  const told = (made: number) => {
+    const asked = new Set(list).size
+    if (made > 0) toast.success(t('slots.published', { n: formatNumber(made, lang) }))
+    if (made < asked) toast.info(t('slots.already', { n: formatNumber(asked - made, lang) }))
+  }
   return (
     <div className="grid gap-4">
       <PageHeader title={t('slots.title')} />
@@ -88,14 +100,19 @@ export default function SlotsPage() {
             />
           </label>
         </div>
+        {problem ? (
+          <p role="alert" className="m-0 text-sm text-bad">
+            {t(problem)}
+          </p>
+        ) : null}
         <Button
           className="min-h-11 justify-self-start"
-          disabled={!place || list.length === 0 || publish.isPending}
+          disabled={!place || list.length === 0 || problem !== '' || publish.isPending}
           onClick={() =>
             publish.mutate(
               { place, dates: list, start_time: start, end_time: end, capacity },
               {
-                onSuccess: (made) => toast.success(t('slots.published', { n: made.length })),
+                onSuccess: (made) => told(made.length),
                 onError: (e) => toast.error(apiError(e)),
               },
             )

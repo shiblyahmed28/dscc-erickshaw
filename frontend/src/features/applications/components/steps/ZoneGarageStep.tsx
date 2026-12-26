@@ -8,6 +8,7 @@ import { boundsOf } from '@/shared/map/geo'
 import { PlacesLayer } from '@/features/garages/components/PlacesLayer'
 import { useWizardGarages, useWizardZones } from '../../api/applicationApi'
 import { StepMessages } from '../Messages'
+import { PlateZoneNote } from '../PlateZoneNote'
 import type { StepProps } from '../StepContext'
 import { useWizardMode } from '../WizardMode'
 
@@ -45,6 +46,7 @@ export function ZoneGarageStep({ value, info, saving, onChange }: StepProps) {
             {t(value.zone_from_address ? 'zone.fromAddress' : 'zone.fromGarage')}
           </p>
         ) : null}
+        <PlateZoneNote zone={value.plate_zone} />
         <div
           role="radiogroup"
           aria-label={t('zone.title')}

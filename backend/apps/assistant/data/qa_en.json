@@ -257,7 +257,10 @@
    "how much is the registration fee",
    "e-rickshaw registration fee",
    "cost of registering a vehicle",
-   "registration charge"
+   "registration charge",
+   "registration fee for a four passenger vehicle",
+   "registration fee for two passengers",
+   "registration fee for a two seater"
   ],
   "a": "Registration costs {fee:REG_2P} Tk for up to 2 passengers and {fee:REG_4P} Tk for more, before VAT where it applies. It is paid after the fitness certificate is countersigned.",
   "next": [

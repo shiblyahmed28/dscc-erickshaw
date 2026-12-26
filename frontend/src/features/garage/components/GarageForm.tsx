@@ -9,6 +9,7 @@ import { isApiError } from '@/shared/api/errors'
 import { useApiError } from '@/shared/api/useApiError'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { LocationPicker } from '@/shared/map/LocationPicker'
 import { useGarageOptions } from '../api/garageApi'
 import {
   asText,
@@ -98,7 +99,9 @@ function SectionCard({
       {children}
       {wrong.length > 0 ? (
         <p role="alert" className="m-0 text-sm text-bad">
-          {t('application.check')}: {wrong.map(label).join(', ')}
+          {wrong.includes('premises.lat') && wrong.includes('premises.lon')
+            ? t('application.outsideCity') // both at once: a pin no ward of the city holds
+            : `${t('application.check')}: ${wrong.map(label).join(', ')}`}
         </p>
       ) : null}
       <Button type="submit" className="min-h-11 justify-self-start" disabled={save.isPending}>
@@ -220,6 +223,67 @@ function Section({
   )
 }
 
+const PIN_FIELDS = new Set(['lat', 'lon'])
+/** The premises, with the pin on a map: nobody knows the latitude of their own garage, and the
+ * two numbers were all the form asked for (B-150). The number fields stay the keyboard path. The
+ * server finds the ward of the pin: the form neither sends one (a moved pin kept the old ward) nor
+ * asks for a reason to change it. */
+function Premises({
+  applicationId,
+  section,
+  onDirty,
+}: {
+  applicationId: string
+  section?: object
+  onDirty: OnDirty
+}) {
+  const { t } = useTranslation('garage')
+  const lang = useLang()
+  const stored = asText(section as Record<string, unknown>)
+  const [values, setValues] = useState(() =>
+    Object.fromEntries(Object.entries(stored).filter(([k]) => !k.startsWith('ward_'))),
+  )
+  const set = (field: string, value: string) => setValues((v) => ({ ...v, [field]: value }))
+  const pin = values.lat && values.lon ? { lat: Number(values.lat), lon: Number(values.lon) } : null
+  const inputs = (fields: FieldDef[]) => (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Inputs fields={fields} values={values} set={set} choices={{}} />
+    </div>
+  )
+  const place = PREMISES_FIELDS.filter((f) => PIN_FIELDS.has(f.name))
+  const rest = PREMISES_FIELDS.filter(
+    (f) => !PIN_FIELDS.has(f.name) && f.name !== 'ward_override_reason',
+  )
+  const here = values.lat === stored.lat && values.lon === stored.lon
+  const ward = here ? stored[lang === 'bn' ? 'ward_name_bn' : 'ward_name_en'] : ''
+  return (
+    <SectionCard
+      applicationId={applicationId}
+      name="premises"
+      onDirty={onDirty}
+      saved={Boolean(section)}
+      values={() => filled(values)}
+    >
+      {inputs(rest)}
+      <p className="m-0 text-sm text-muted">{t('application.pickPlace')}</p>
+      <LocationPicker
+        label={t('application.pickPlace')}
+        value={pin}
+        onChange={(p) => {
+          set('lat', String(p.lat))
+          set('lon', String(p.lon))
+        }}
+      />
+      {inputs(place)}
+      {ward ? (
+        <p className="m-0 text-sm">
+          {t('application.wardOfPin')}: {ward}
+        </p>
+      ) : null}
+    </SectionCard>
+  )
+}
+
 /** The request section: the two ticks and how the applicant holds the premises. The ticks
  * decide which sections the rest of the form asks for, so they are kept here and passed
  * down. */
@@ -296,13 +360,9 @@ export function GarageForm({
         onTicks={onTicks}
         {...(sections.request ? { section: sections.request } : {})}
       />
-      <Section
+      <Premises
         applicationId={applicationId}
-        name="premises"
         onDirty={onDirty}
-        fields={PREMISES_FIELDS}
-        choices={choices}
-        checks={checkNames(PREMISES_FIELDS)}
         {...(sections.premises ? { section: sections.premises } : {})}
       />
       {wants.garage ? (

@@ -30,7 +30,7 @@ class LicenceEventSerializer(s.ModelSerializer):
         user = obj.actor
         if user is None:
             return ""
-        return str(user.full_name_bn or user.full_name_en or user.email)
+        return str(user.shown_name or user.email)
 
 
 class _Base(s.ModelSerializer):
@@ -173,7 +173,7 @@ class LicenceDetailSerializer(LicenceListSerializer):
 
     def get_issued_by_name(self, obj: Licence) -> str:
         user = obj.issued_by
-        return str(user.full_name_bn or user.full_name_en or user.email) if user else ""
+        return str(user.shown_name or user.email) if user else ""
 
     def get_source_application_no(self, obj: Licence) -> str:
         app = obj.source_application

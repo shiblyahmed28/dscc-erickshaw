@@ -28,6 +28,11 @@
   "uphold": "Uphold the rejection",
   "cannotDecide": "Only a user senior to the person who rejected may decide this appeal.",
   "letter": "Decision letter PDF",
+  "application": "Application",
+  "confirm": {
+    "UPHELD": "The rejection stands and the application ends here. This decision is final and cannot be changed later. The applicant gets a letter.",
+    "OVERTURNED": "The application goes back to the final approval step. This decision cannot be changed later. The applicant gets a letter."
+  },
   "done": {
     "UPHELD": "Rejection upheld: the decision is final",
     "OVERTURNED": "Rejection overturned: the application is back at final approval"
@@ -52,6 +57,7 @@
   "officer": {
     "title": "Rejection and appeal",
     "deadline": "The applicant may appeal until {{date}}.",
+    "closed": "The time to appeal ended on {{date}}.",
     "letter": "Rejection letter PDF",
     "fileAppeal": "File an appeal",
     "fileTitle": "File an appeal for the applicant",

@@ -7,6 +7,7 @@ import { LICENCE_TYPES } from '@/features/licenceApps/types'
 import { Link, Navigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { openPdf } from '@/features/fitness/api/fitnessApi'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
@@ -113,9 +114,9 @@ export function ApplicationSections({
           </Section>
           <Section title={t('detail.vehicle')}>
             {app.vehicle_id ? (
-              <Link to={`/vehicles/${app.vehicle_id}`} dir="ltr">
+              <RecordLink to={`/vehicles/${app.vehicle_id}`} dir="ltr">
                 {app.chassis_no}
-              </Link>
+              </RecordLink>
             ) : (
               '—'
             )}
@@ -135,9 +136,9 @@ export function ApplicationSections({
           </Section>
           <Section title={t('detail.vehicle')}>
             {app.vehicle_id ? (
-              <Link to={`/vehicles/${app.vehicle_id}`} dir="ltr">
+              <RecordLink to={`/vehicles/${app.vehicle_id}`} dir="ltr">
                 {form.vehicle?.summary?.chassis_no ?? app.chassis_no}
-              </Link>
+              </RecordLink>
             ) : (
               <span>
                 <span dir="ltr">{form.vehicle?.summary?.chassis_no ?? '—'}</span> ·{' '}

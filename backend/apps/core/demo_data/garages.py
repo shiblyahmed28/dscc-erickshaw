@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.core.demo_data import kit
+from apps.core.i18n import bn_digits
 from apps.geo.models import Ward
 from apps.workflow.models import Application
 
@@ -39,7 +40,7 @@ def _sections(index: int, ward: Ward, charging: bool) -> dict[str, Any]:
             "ownership_document_no": f"DA-{2000 + index}",
         },
         "premises": {
-            "name_bn": f"{name} গ্যারেজ {index + 1}",
+            "name_bn": f"{name} গ্যারেজ {bn_digits(index + 1)}",
             "name_en": f"Demo Garage {index + 1}",
             "lat": round(point.y, 6),
             "lon": round(point.x, 6),

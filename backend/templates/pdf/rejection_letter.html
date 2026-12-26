@@ -5,11 +5,11 @@
 <div class="head">
   <div class="org">{{ city.name_bn }}</div>
   <h1>আবেদন প্রত্যাখ্যানের নোটিশ</h1>
-  <div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬, বিধি ৪(৬)</div>
+  {% if not licence %}<div class="muted">এস.আর.ও. ৩৮৪-আইন/২০২৬, বিধি ৪(৬)</div>{% endif %}
 </div>
 <table class="kv">
   <tr><td class="k">আবেদন নম্বর</td><td>{{ application_no }}</td><td class="k">সিদ্ধান্তের তারিখ</td><td>{{ decided.bn }}</td></tr>
-  <tr><td class="k">আবেদনকারী</td><td>{% firstof applicant_bn applicant_en %}</td><td class="k">চেসিস</td><td>{{ chassis_no|default:"—" }}</td></tr>
+  <tr><td class="k">আবেদনকারী</td><td{% if licence %} colspan="3"{% endif %}>{% firstof applicant_bn applicant_en %}</td>{% if not licence %}<td class="k">চেসিস</td><td>{{ chassis_no|default:"—" }}</td>{% endif %}</tr>
 </table>
 <h2>আপনার আবেদন প্রত্যাখ্যান করা হয়েছে</h2>
 <h2>কারণ</h2>

@@ -33,9 +33,16 @@
   .sign img { height: 14mm }
   .sign .line { border-top: 0.3mm solid #333; padding-top: 1mm }
   .foot { margin-top: 8mm; font-size: 8pt; color: #567; border-top: 0.2mm solid #999; padding-top: 2mm }
+  .close { break-inside: avoid }
+  /* a garage or charging point has three blocks: tighter, so that the signature stays on the page */
+  .long .head { margin-bottom: 3mm }
+  .long .box { padding: 2.5mm 4mm; margin-bottom: 2.5mm }
+  .long td { padding: 0.6mm 1.5mm }
+  .long .sign { margin-top: 5mm }
+  .long .foot { margin-top: 4mm }
 </style>
 </head>
-<body>
+<body{% if place %} class="long"{% endif %}>
 <div class="head">
   <div class="logo">{% if city.logo %}<img src="{{ city.logo }}" alt="">{% endif %}</div>
   <div class="text">
@@ -83,6 +90,7 @@
 {% endif %}
 {% if kind_block %}{% include kind_block %}{% endif %}
 
+<div class="close">
 <div class="sign">
   {% if signatory.signature %}<img src="{{ signatory.signature }}" alt=""><br>{% endif %}
   <div class="line">
@@ -95,6 +103,7 @@
 <div class="foot">
   QR কোডটি শুধু কর্মকর্তারা লগইন করে স্ক্যান করতে পারেন<br>
   {{ city.short_bn }} ই-রিকশা ব্যবস্থাপনা
+</div>
 </div>
 </body>
 </html>

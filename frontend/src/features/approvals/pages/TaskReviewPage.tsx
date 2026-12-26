@@ -140,6 +140,10 @@ export default function TaskReviewPage() {
               label: ta('detail.zone'),
               value: formatZone(d.application.op_zone_code, lang) || '—',
             },
+            // B-126: only when the plate will be of another zone than the one that reviews
+            ...(d.limits?.plate_zone && d.limits.plate_zone !== d.application.op_zone_code
+              ? [{ label: ta('detail.plateZone'), value: formatZone(d.limits.plate_zone, lang) }]
+              : []),
             {
               label: ta('detail.sla'),
               value: <SlaChip state={d.sla_state} dueOn={d.due_on} paused={d.paused} />,

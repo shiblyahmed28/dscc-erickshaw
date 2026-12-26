@@ -18,6 +18,18 @@ vi.mock('@/shared/api/client', async (orig) => ({
   ...(await orig<typeof import('@/shared/api/client')>()),
   apiFetch: mocks.apiFetch,
 }))
+// someone who may open the records the map links to
+vi.mock('@/shared/auth/useMe', async (orig) => ({
+  ...(await orig<typeof import('@/shared/auth/useMe')>()),
+  useMe: () => ({
+    data: {
+      permissions: ['page.vehicles', 'page.zone_dashboard'],
+      scopes: {},
+      all_scope_codes: [],
+    },
+    isError: false,
+  }),
+}))
 vi.mock('react-leaflet', () => ({
   Marker: ({ children, title }: { children?: React.ReactNode; title?: string }) => (
     <div data-testid="marker" title={title}>

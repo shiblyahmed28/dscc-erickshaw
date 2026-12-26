@@ -393,7 +393,7 @@ class NidCheckSerializer(serializers.ModelSerializer[NidCheck]):
 
     def get_checked_by_name(self, obj: NidCheck) -> str:
         user = obj.checked_by
-        return (user.full_name_en or user.full_name_bn or user.email) if user else ""
+        return (user.shown_name or user.email) if user else ""
 
 
 class RelinkAccountSerializer(serializers.Serializer[None]):

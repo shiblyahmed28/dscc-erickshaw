@@ -100,9 +100,15 @@ def test_q9_scans_outside_the_zone(full, admin):
     )
 
 
-def test_q10_suspended_now_and_no_cases_yet(full, admin):
+def test_q10_suspended_now_and_registrations_with_a_case(full, admin):
+    """B-129: the count was left empty "until enforcement exists" (P6.2), which it does."""
+    from apps.enforcement.models import EnfCase
+
     q10 = answers(admin)["Q10"]
-    assert q10["value"] == 1 and q10["detail"]["penalised"] is None
+    assert q10["value"] == 1 and q10["detail"]["penalised"] == 1  # r1's case
+    EnfCase.objects.update(status="WITHDRAWN")
+    cache.invalidate()
+    assert answers(admin)["Q10"]["detail"]["penalised"] == 0
 
 
 def test_q11_revenue_is_read_from_payments_and_not_labelled_interim(full, admin):

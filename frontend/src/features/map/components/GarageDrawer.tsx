@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { useApiError } from '@/shared/api/useApiError'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { ErrorState } from '@/shared/components/ErrorState'
@@ -56,9 +56,9 @@ export function GarageDrawer({ id, onClose }: { id: string | null; onClose: () =
                   key={v.vehicle_id}
                   className="flex flex-wrap items-center gap-2 rounded-lg border border-line p-2 text-sm"
                 >
-                  <Link to={`/vehicles/${v.vehicle_id}`} className="min-h-6 font-semibold">
+                  <RecordLink to={`/vehicles/${v.vehicle_id}`} className="min-h-6 font-semibold">
                     {lang === 'bn' ? v.plate_no_bn : v.plate_no_en}
-                  </Link>
+                  </RecordLink>
                   <StatusChip variant={v.registration_status === 'ACTIVE' ? 'good' : 'warning'}>
                     {t(`status.${v.registration_status || 'NONE'}`, v.registration_status)}
                   </StatusChip>

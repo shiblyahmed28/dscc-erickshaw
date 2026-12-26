@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
 import { useZones } from '@/features/geo/api/geoApi'
+import { RecordLink } from '@/shared/auth/RecordLink'
 import { useApiError } from '@/shared/api/useApiError'
 import { Can } from '@/shared/auth/Can'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog'
@@ -299,9 +300,9 @@ export default function RevenuePage() {
               key={r.registration_id}
               className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3"
             >
-              <Link to={`/vehicles/${r.vehicle_id}`} className="font-semibold">
+              <RecordLink to={`/vehicles/${r.vehicle_id}`} className="font-semibold">
                 {lang === 'bn' ? r.plate_no_bn : r.plate_no_en}
-              </Link>
+              </RecordLink>
               <span className="font-mono text-xs">{r.registration_no}</span>
               <span className="text-sm">{r.zone_code}</span>
               <span className="text-sm text-muted">

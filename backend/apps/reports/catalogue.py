@@ -55,10 +55,15 @@ from apps.workflow.enums import ApplicationState
 
 from . import report_modules
 from . import revenue as revenue_reads
-from .datasets import _scope_fitness, _scope_permission
+from .datasets import _may_see_x55_columns, _scope_fitness, _scope_permission
 from .filters import Filters
 
 # ------------------------------------------------------------------ the shape of a report
+
+#: the permission that opens the operational reports. A caller who has it but not the page the
+#: rows come from (an auditor, a report viewer) reads the report with **its** scope: before B-128
+#: such a caller opened the report and was told that there were no rows.
+OPERATIONS = "report.operations"
 
 
 @dataclass(frozen=True)
@@ -86,8 +91,14 @@ class ReportSpec:
     #: states exist and the filter bar offers them as a list)
     status_options: tuple[str, ...] = ()
 
+    #: ADR-X49: only the DSCC and the manufacturers get rows, so nobody else is offered it
+    makers_only: bool = False
+
     def may_run(self, user: Any) -> bool:
         return any(user_has_permission(user, code) for code in self.permissions)
+
+    def offered_to(self, user: Any) -> bool:
+        return self.may_run(user) and (not self.makers_only or _may_see_x55_columns(user))
 
 
 # the common filters (the prompt: "date range, zone, ward, module, status; scoped by role")
@@ -190,6 +201,23 @@ def _rows(rows: list[dict[str, Any]], **totals: Any) -> dict[str, Any]:
 # ------------------------------------------------------------------ 1, 2, 3, 4: the revenue
 
 
+def _registrations_by_application(applications: list[Any]) -> dict[Any, Registration]:
+    """The registration each application is about: the one it produced, or the one a later
+    application (a transfer, a duplicate, a renewal) was made for."""
+    named = {a.registration_id for a in applications if a.registration_id}
+    found = Registration.objects.select_related("op_zone").filter(
+        Q(application_id__in={a.pk for a in applications}) | Q(pk__in=named)
+    )
+    by_id = {r.pk: r for r in found}
+    made = {r.application_id: r for r in by_id.values() if r.application_id}
+    out: dict[Any, Registration] = {}
+    for application in applications:
+        registration = by_id.get(application.registration_id) or made.get(application.pk)
+        if registration is not None:
+            out[application.pk] = registration
+    return out
+
+
 def _revenue_rows(user: Any, f: Filters) -> list[dict[str, Any]]:
     """The revenue of the period, one row per **payment** and one per **refund paid out**.
 
@@ -199,9 +227,14 @@ def _revenue_rows(user: Any, f: Filters) -> list[dict[str, Any]]:
     """
     permission = revenue_reads.revenue_permission(user)
     out: list[dict[str, Any]] = []
-    for payment in revenue_reads.payments_in(user, f, permission).prefetch_related(
-        "invoice__lines", "invoice__payee", "invoice__registration", "invoice__application"
-    ):
+    related = ("invoice__lines", "invoice__payee", "invoice__registration", "invoice__application")
+    payments = list(revenue_reads.payments_in(user, f, permission).prefetch_related(*related))
+    refunds = list(revenue_reads.refunds_in(user, f, permission).prefetch_related(*related))
+    moved: list[Any] = [*payments, *refunds]
+    of_application = _registrations_by_application(
+        [m.invoice.application for m in moved if m.invoice.application]
+    )
+    for payment in payments:
         invoice = payment.invoice
         fee_codes = sorted({line.code for line in invoice.lines.all()})
         registration = invoice.registration
@@ -213,7 +246,8 @@ def _revenue_rows(user: Any, f: Filters) -> list[dict[str, Any]]:
                 "invoice_no": invoice.invoice_no,
                 "invoice_kind": invoice.kind,
                 "application_no": application.application_no if application else "",
-                "registration_no": registration.registration_no if registration else "",
+                "registration": registration
+                or of_application.get(application.pk if application else None),
                 "zone": _zone_of_registration(registration)
                 or (application.op_zone.code if application and application.op_zone else ""),
                 "payee": invoice.payee.code if invoice.payee else "",
@@ -225,9 +259,7 @@ def _revenue_rows(user: Any, f: Filters) -> list[dict[str, Any]]:
                 "module": report_modules.module_of_invoice(invoice),
             }
         )
-    for refund in revenue_reads.refunds_in(user, f, permission).prefetch_related(
-        "invoice__lines", "invoice__payee", "invoice__registration", "invoice__application"
-    ):
+    for refund in refunds:
         invoice = refund.invoice
         fee_codes = sorted({line.code for line in invoice.lines.all()})
         registration = invoice.registration
@@ -239,7 +271,8 @@ def _revenue_rows(user: Any, f: Filters) -> list[dict[str, Any]]:
                 "invoice_no": invoice.invoice_no,
                 "invoice_kind": invoice.kind,
                 "application_no": application.application_no if application else "",
-                "registration_no": registration.registration_no if registration else "",
+                "registration": registration
+                or of_application.get(application.pk if application else None),
                 "zone": _zone_of_registration(registration)
                 or (application.op_zone.code if application and application.op_zone else ""),
                 "payee": invoice.payee.code if invoice.payee else "",
@@ -317,26 +350,30 @@ def report_revenue_by_application(user: Any, f: Filters) -> dict[str, Any]:
 
 
 def report_revenue_by_registration(user: Any, f: Filters) -> dict[str, Any]:
-    """**2 — Revenue by registration and ward.** One row per registration, with its ward.
+    """**2 — Revenue by registration and ward.** One row per registration,
+    payee and module.
 
+    B-127: the fees paid on the way to a registration (form, fitness, registration) carry the
+    application, not the registration; they belong to the registration the application produced.
     The money of **no registration** is left out: the report is *by registration*, and a row
     with no registration would be a row about nothing (a manufacturer's licence fee, an
-    application's form fee paid before the registration exists). That money is still in the
+    application still under review). That money is still in the
     revenue **summary** and the revenue **trend**, which are not by registration — so this
     report's total is a part of the whole revenue and the consistency test says so."""
     rows = _revenue_rows(user, f)
     registrations = _registrations_of(user, f).select_related("op_zone")
     wards = _wards_of_registrations(registrations)
-    grouped: dict[str, dict[str, Any]] = {}
+    by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
     for row in rows:
-        if not row["registration_no"]:
+        registration = row["registration"]
+        if registration is None:
             continue  # the money belongs to no registration
-        key = row["registration_no"]
-        entry = grouped.setdefault(
+        key = (registration.registration_no, row["payee"], row["module"])
+        entry = by_key.setdefault(
             key,
             {
-                "registration_no": row["registration_no"],
-                "zone": row["zone"],
+                "registration_no": registration.registration_no,
+                "zone": _zone_of_registration(registration) or row["zone"],
                 "payee": row["payee"],
                 "module": row["module"],
                 "gross": Decimal("0"),
@@ -349,7 +386,7 @@ def report_revenue_by_registration(user: Any, f: Filters) -> dict[str, Any]:
         else:
             entry["gross"] += amount
     out = []
-    for entry in grouped.values():
+    for entry in by_key.values():
         out.append(
             {
                 "registration_no": entry["registration_no"],
@@ -611,7 +648,7 @@ def report_registrations_by_zone_ward(user: Any, f: Filters) -> dict[str, Any]:
 
     if f.module and f.module != modules.REGISTRATION:
         return _rows([], row_count=0)  # the registrations are the registration module's
-    qs = status_qs(user, f, permission="page.vehicles")
+    qs = status_qs(user, f, permission=_scope_permission(user, "page.vehicles", OPERATIONS))
     if f.status:
         qs = qs.filter(registration_status=f.status)
     rows_qs = qs.values("op_zone_id", "ward_id").annotate(
@@ -773,7 +810,9 @@ def report_fitness_inspections(user: Any, f: Filters) -> dict[str, Any]:
 
     certificates = FitnessCertificate.objects.select_related("vehicle__op_zone", "inspection")
     # the certificates are the caller's scope: a zone officer sees their own zones' vehicles
-    certificates = _scope_fitness(certificates, user, _scope_permission(user, "page.fitness"))
+    certificates = _scope_fitness(
+        certificates, user, _scope_permission(user, "page.fitness", OPERATIONS)
+    )
     if f.op_zones:
         certificates = certificates.filter(vehicle__op_zone_id__in=_uuid_ids(f.op_zones))
     if f.wards:
@@ -823,9 +862,10 @@ def report_driving_licences(user: Any, f: Filters) -> dict[str, Any]:
     its number, its validity and its status."""
     from apps.licensing import selectors as licensing_selectors
 
-    licences = licensing_selectors.readable_licences(user).filter(
-        kind__in=(LicenceKind.DRIVING, LicenceKind.LEARNER)
-    )
+    licences = licensing_selectors.readable_licences(user)
+    if not user_has_permission(user, licensing_selectors.PAGE) and not licences.exists():
+        licences = licensing_selectors.staff_licences(user, OPERATIONS)
+    licences = licences.filter(kind__in=(LicenceKind.DRIVING, LicenceKind.LEARNER))
     if f.op_zones:
         licences = licences.filter(ward__op_zone_id__in=_uuid_ids(f.op_zones))
     if f.wards:
@@ -960,7 +1000,7 @@ def report_garages_and_charging(user: Any, f: Filters) -> dict[str, Any]:
     out = []
     garages = Garage.objects.select_related("ward__op_zone", "owner_person")
     # the places are the caller's scope: a zone officer sees their own zones' places
-    garages = _scoped_places(garages, user, "page.garages", "garage.manage")
+    garages = _scoped_places(garages, user, "page.garages", "garage.manage", OPERATIONS)
     if f.wards:
         garages = garages.filter(ward_id__in=_uuid_ids(f.wards))
     if f.op_zones:
@@ -993,7 +1033,7 @@ def report_garages_and_charging(user: Any, f: Filters) -> dict[str, Any]:
         )
     points = ChargingPoint.objects.select_related("ward__op_zone", "owner_person")
     # the places are the caller's scope: a zone officer sees their own zones' places
-    points = _scoped_places(points, user, "page.garages", "garage.manage")
+    points = _scoped_places(points, user, "page.garages", "garage.manage", OPERATIONS)
     if f.wards:
         points = points.filter(ward_id__in=_uuid_ids(f.wards))
     if f.op_zones:
@@ -1043,6 +1083,10 @@ def report_fines(user: Any, f: Filters) -> dict[str, Any]:
     from apps.enforcement import selectors as enforcement_selectors
 
     cases = enforcement_selectors.readable_cases(user)
+    if not any(user_has_permission(user, code) for code in enforcement_selectors.READ_CASES):
+        # B-128: who may run the report but has no case page (auditor, report viewer) reads it
+        # with the scope of the report's own permission, not an empty table
+        cases = enforcement_selectors.scoped_cases(user, OPERATIONS)
     if f.op_zones:
         ids = _uuid_ids(f.op_zones)
         cases = cases.filter(
@@ -1295,6 +1339,7 @@ REPORTS: tuple[ReportSpec, ...] = (
     ),
     ReportSpec(
         key="manufacturer-licences-and-quota",
+        makers_only=True,
         number=10,
         title_bn="প্রস্তুতকারকের লাইসেন্স ও কোটা",
         title_en="Manufacturer licences and quota",
@@ -1322,6 +1367,7 @@ REPORTS: tuple[ReportSpec, ...] = (
     ),
     ReportSpec(
         key="chassis-registrations",
+        makers_only=True,
         number=11,
         title_bn="চেসিস ও নিবন্ধনের সম্পর্ক",
         title_en="Chassis and registration",
@@ -1419,6 +1465,7 @@ REPORTS = (
     *REPORTS,
     ReportSpec(
         key="tag-chips",
+        makers_only=True,
         number=14,
         title_bn="চেসিস চিপ: প্রস্তুতকারক ও মডেল অনুযায়ী",
         title_en="Chassis chips by manufacturer and model",
@@ -1560,7 +1607,7 @@ def catalogue(user: Any) -> list[dict[str, Any]]:
             "status_options": list(spec.status_options),
         }
         for spec in REPORTS
-        if spec.may_run(user)
+        if spec.offered_to(user)
     ]
 
 

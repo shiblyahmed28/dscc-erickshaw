@@ -496,7 +496,7 @@ def test_the_licence_events_reach_the_holder_and_the_company(officer, holder, co
     ctx = catalogue.build("licence.expiring", {"licence": str(licence.pk), "days_left": 7})
     assert ctx is not None and ctx.applicant == holder
     assert ctx.values["licence_no"] == licence.licence_no and ctx.values["days_left"] == "7"
-    assert ctx.officer_path == f"/licences/{licence.pk}"
+    assert ctx.officer_path == f"/officer/licences/{licence.pk}"
     company = catalogue.build("licence.expired", {"licence": str(company_licence.pk)})
     assert company is not None
     assert company.values["organisation_code"] == company_licence.organisation.code

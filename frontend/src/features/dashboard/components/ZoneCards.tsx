@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { Can } from '@/shared/auth/Can'
 import { formatMoney, formatNumber, pickLang } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { cn } from '@/shared/utils/cn'
@@ -44,9 +45,11 @@ export function ZoneCards({ zones, revenue, selected, onSelect }: Props) {
                 >
                   {z.code} · {pickLang(z as unknown as Record<string, unknown>, 'name', lang)}
                 </button>
-                <Link to={`/zones/${z.code}`} className="ms-auto min-h-11 py-2 text-xs">
-                  {t('zones.open')}
-                </Link>
+                <Can perm="page.zone_dashboard">
+                  <Link to={`/zones/${z.code}`} className="ms-auto min-h-11 py-2 text-xs">
+                    {t('zones.open')}
+                  </Link>
+                </Can>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted">
                 <span>

@@ -21,6 +21,11 @@ interface Props {
   destructive?: boolean
   /** Extra fields shown above the reason. */
   children?: ReactNode
+  /** A dialog that stays open when the server refuses passes its message (null: none yet): it is
+   *  shown here and the typed reason is kept. The caller unmounts the dialog on success. */
+  error?: string | null
+  /** Something in `children` is still missing. */
+  confirmDisabled?: boolean
   onConfirm: (reason: string) => void
   onCancel: () => void
 }
@@ -33,6 +38,8 @@ export function ConfirmDialog({
   confirmLabel,
   destructive,
   children,
+  error,
+  confirmDisabled,
   onConfirm,
   onCancel,
 }: Props) {
@@ -44,7 +51,7 @@ export function ConfirmDialog({
     setReason('')
     onCancel()
   }
-  const canConfirm = !requireReason || reason.trim().length > 0
+  const canConfirm = !confirmDisabled && (!requireReason || reason.trim().length > 0)
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && cancel()}>
@@ -69,6 +76,11 @@ export function ConfirmDialog({
             />
           </div>
         ) : null}
+        {error ? (
+          <p role="alert" className="m-0 text-sm text-bad">
+            {error}
+          </p>
+        ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={cancel}>
             {t('action.cancel')}
@@ -78,7 +90,7 @@ export function ConfirmDialog({
             disabled={!canConfirm}
             onClick={() => {
               onConfirm(reason.trim())
-              setReason('')
+              if (error === undefined) setReason('')
             }}
           >
             {confirmLabel ?? t('action.confirm')}

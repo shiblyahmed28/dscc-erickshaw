@@ -91,7 +91,11 @@ def build_snapshot(registration: Registration, on: date) -> dict[str, Any]:
         "vehicle": {
             "chassis_no": vehicle.chassis_no,
             "motor_no": vehicle.motor_no,
-            "model": model.model_name if model else vehicle.manufacturer_name_text,
+            "model": (
+                model.model_name
+                if model
+                else vehicle.model_name_text or vehicle.manufacturer_name_text
+            ),
             "manufacturer": (
                 {"name_bn": model.manufacturer.name_bn, "name_en": model.manufacturer.name_en}
                 if model

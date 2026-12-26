@@ -213,9 +213,7 @@ class ExamListView(APIView):
                 "id": str(app.pk),
                 "application_no": app.application_no,
                 "state": app.state,
-                "applicant_name": (
-                    app.applicant_person.name_bn if app.applicant_person is not None else ""
-                ),
+                "applicant_name": app.applicant_person.shown_name if app.applicant_person else "",
             }
             for app in qs.order_by("-created_at")[:100]
         ]
