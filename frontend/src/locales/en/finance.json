@@ -335,6 +335,10 @@
     "note": "Note",
     "explain": "Explain",
     "explained": "Line explained.",
+    "link": "Link to the payment",
+    "paymentNo": "Payment number",
+    "linked": "The line is linked to the payment.",
+    "ours": "{{amount}} in our record",
     "status": {
       "OPEN": "Open",
       "RECONCILED": "Reconciled"

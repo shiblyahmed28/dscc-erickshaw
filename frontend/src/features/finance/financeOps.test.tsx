@@ -158,7 +158,7 @@ describe('Reconciliation page', () => {
     await waitFor(() =>
       expect(mocks.apiFetch).toHaveBeenCalledWith('/finance/reconciliations/lines/l2/resolve/', {
         method: 'POST',
-        body: { action: 'explain', payment_id: undefined, note: 'settles tomorrow' },
+        body: { action: 'explain', payment_no: undefined, note: 'settles tomorrow' },
       }),
     )
   })
@@ -175,6 +175,36 @@ describe('Reconciliation page', () => {
       finance.recon.line.OTHER_PAYEE,
     )
     expect(screen.queryByRole('button', { name: finance.recon.explain })).toBeNull()
+  })
+
+  it('shows our amount beside a different one and links a line by payment number (B-120)', async () => {
+    as(['reconciliation.manage'])
+    const odd = {
+      ...detail,
+      lines: [
+        {
+          ...detail.lines[1],
+          status: 'AMOUNT_MISMATCH',
+          payment_no: 'PAY-9',
+          payment_amount: '5000.00',
+        },
+      ],
+    }
+    mocks.apiFetch.mockImplementation((url: string) =>
+      Promise.resolve(url.endsWith('/b1/') ? odd : { count: 1, results: [batch] }),
+    )
+    renderWithProviders(<ReconciliationPage />)
+    await userEvent.click(await screen.findByRole('button', { name: finance.recon.show }))
+    expect(await screen.findByTestId('recon-line')).toHaveTextContent('৫,০০০')
+    await userEvent.type(screen.getByLabelText(finance.recon.note), 'bank fee')
+    await userEvent.type(screen.getByLabelText(finance.recon.paymentNo), 'PAY-9')
+    await userEvent.click(screen.getByRole('button', { name: finance.recon.link }))
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith('/finance/reconciliations/lines/l2/resolve/', {
+        method: 'POST',
+        body: { action: 'link', payment_no: 'PAY-9', note: 'bank fee' },
+      }),
+    )
   })
 
   it('sends the chosen channel, date and the file text to the import', async () => {

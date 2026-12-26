@@ -37,8 +37,21 @@ function Line({ line }: { line: ReconLine }) {
   const apiError = useApiError()
   const resolve = useResolveLine()
   const [note, setNote] = useState('')
+  const [paymentNo, setPaymentNo] = useState('')
   const open =
     line.status !== 'MATCHED' && line.status !== 'OTHER_PAYEE' && line.resolution === 'NONE'
+  const linkable =
+    open && (line.status === 'MISSING_IN_SYSTEM' || line.status === 'AMOUNT_MISMATCH')
+  const send = (action: 'link' | 'explain') =>
+    void resolve
+      .mutateAsync({
+        id: line.id,
+        action,
+        note,
+        ...(action === 'link' ? { payment_no: paymentNo } : {}),
+      })
+      .then(() => toast.success(t(action === 'link' ? 'recon.linked' : 'recon.explained')))
+      .catch((e: unknown) => toast.error(apiError(e)))
   return (
     <li
       className="grid gap-2 rounded-xl border border-line bg-surface p-3"
@@ -51,6 +64,9 @@ function Line({ line }: { line: ReconLine }) {
       <p className="m-0 text-sm">
         {t(`recon.line.${line.status}`)}
         {line.payment_no ? ` · ${line.payment_no}` : ''}
+        {line.status === 'AMOUNT_MISMATCH' && line.payment_amount
+          ? ` · ${t('recon.ours', { amount: formatMoney(line.payment_amount, lang) })}`
+          : ''}
         {line.resolution !== 'NONE' ? ` · ${t(`recon.resolution.${line.resolution}`)}` : ''}
         {line.note ? ` · ${line.note}` : ''}
       </p>
@@ -65,15 +81,28 @@ function Line({ line }: { line: ReconLine }) {
             variant="outline"
             className="min-h-11"
             disabled={resolve.isPending || !note.trim()}
-            onClick={() =>
-              void resolve
-                .mutateAsync({ id: line.id, action: 'explain', note })
-                .then(() => toast.success(t('recon.explained')))
-                .catch((e: unknown) => toast.error(apiError(e)))
-            }
+            onClick={() => send('explain')}
           >
             {t('recon.explain')}
           </Button>
+          {linkable ? (
+            <>
+              <TextField
+                label={t('recon.paymentNo')}
+                value={paymentNo}
+                dir="ltr"
+                onChange={(e) => setPaymentNo(e.target.value)}
+              />
+              <Button
+                variant="outline"
+                className="min-h-11"
+                disabled={resolve.isPending || !paymentNo.trim()}
+                onClick={() => send('link')}
+              >
+                {t('recon.link')}
+              </Button>
+            </>
+          ) : null}
         </div>
       ) : null}
     </li>
@@ -153,7 +182,14 @@ export default function ReconciliationPage() {
               type="file"
               accept=".csv,text/csv"
               disabled={importer.isPending}
-              onChange={(e) => void upload(e.target.files?.[0])}
+              onChange={(e) => {
+                const input = e.target
+                // emptied afterwards: the corrected file usually has the same name, and choosing
+                // the same name again is no change to the browser
+                void upload(input.files?.[0]).finally(() => {
+                  input.value = ''
+                })
+              }}
             />
           )}
         </Field>

@@ -582,14 +582,43 @@ def test_a_link_needs_an_open_exception_an_unused_payment_and_a_note_when_amount
         reconciliation.resolve_line(
             actor=ops.recon, line_id=lost.pk, action="link", payment_id=p1.pk, note="x"
         )
-    with pytest.raises(BusinessRuleError):  # the amounts differ (5.00 against 11500.00): a note
+    with pytest.raises(BusinessRuleError) as e:  # the amounts differ (5.00, 11500.00): a note
         reconciliation.resolve_line(
             actor=ops.recon, line_id=lost.pk, action="link", payment_id=p2.pk
         )
+    assert e.value.code == "REASON_REQUIRED"
+    with pytest.raises(BusinessRuleError):  # neither an id nor a number links nothing
+        reconciliation.resolve_line(actor=ops.recon, line_id=lost.pk, action="link", note="x")
+    # the page sends the number the clerk reads on the receipt (X18 B-120)
     done = reconciliation.resolve_line(
-        actor=ops.recon, line_id=lost.pk, action="link", payment_id=p2.pk, note="a typo, 5.00"
+        actor=ops.recon,
+        line_id=lost.pk,
+        action="link",
+        payment_no=p2.payment_no,
+        note="a typo, 5.00",
     )
     assert done.resolution == LineResolution.LINKED and done.payment_id == p2.pk
+
+
+def test_a_line_is_linked_by_payment_number_through_the_api(ops, actor):
+    day = timezone.localdate()
+    _, p = paid(actor, "REG_2P")
+    batch = reconciliation.import_statement(
+        actor=ops.recon,
+        channel="BKASH",
+        statement_date=day,
+        content=statement([("LOST", f"{p.amount}", day, "x")]).encode(),
+    )
+    lost = batch.lines.get(status=LineStatus.MISSING_IN_SYSTEM)
+    r = api(ops.recon).post(
+        F + f"reconciliations/lines/{lost.pk}/resolve/",
+        {"action": "link", "payment_no": p.payment_no.lower()},
+        format="json",
+    )
+    assert r.status_code == 200
+    assert r.json()["line"]["resolution"] == LineResolution.LINKED
+    assert r.json()["line"]["payment_no"] == p.payment_no
+    assert Decimal(r.json()["line"]["payment_amount"]) == p.amount
 
 
 def test_a_closed_day_also_stops_cash_taken_while_filing_an_application(ops, actor):

@@ -252,6 +252,7 @@ def resolve_line(
     line_id: Any,
     action: str,
     payment_id: Any = None,
+    payment_no: str = "",
     note: str = "",
     request: Any = None,
 ) -> ReconLine:
@@ -268,7 +269,8 @@ def resolve_line(
             raise BusinessRuleError.from_code("RECON_LINK_INVALID")
         payment = (
             Payment.objects.select_related("invoice__payee")
-            .filter(pk=payment_id, channel=line.batch.channel, status=PaymentStatus.SUCCESS)
+            .filter(channel=line.batch.channel, status=PaymentStatus.SUCCESS)
+            .filter(Q(pk=payment_id) if payment_id else Q(payment_no=payment_no.strip().upper()))
             .first()
         )
         in_use = (
@@ -278,13 +280,10 @@ def resolve_line(
             .exclude(pk=line.pk)
             .exists()
         )
-        if (
-            payment is None
-            or in_use
-            or not payees.may_record(actor, payment.invoice.payee)
-            or (Decimal(payment.amount) != Decimal(line.amount) and not note.strip())
-        ):
+        if payment is None or in_use or not payees.may_record(actor, payment.invoice.payee):
             raise BusinessRuleError.from_code("RECON_LINK_INVALID")
+        if Decimal(payment.amount) != Decimal(line.amount) and not note.strip():
+            raise BusinessRuleError.from_code("REASON_REQUIRED")
         line.payment, line.resolution = payment, LineResolution.LINKED
     elif action == "explain":
         if not note.strip():

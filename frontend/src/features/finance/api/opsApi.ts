@@ -50,6 +50,7 @@ export interface ReconLine {
   status: LineStatus
   payment_no: string | null
   payment_id: string | null
+  payment_amount: string | null
   resolution: 'NONE' | 'LINKED' | 'EXPLAINED'
   note: string
 }
@@ -149,12 +150,12 @@ export function useResolveLine() {
     mutationFn: (b: {
       id: string
       action: 'link' | 'explain'
-      payment_id?: string
+      payment_no?: string
       note: string
     }) =>
       apiFetch<{ line: ReconLine; batch: ReconBatch }>(
         `/finance/reconciliations/lines/${b.id}/resolve/`,
-        { method: 'POST', body: { action: b.action, payment_id: b.payment_id, note: b.note } },
+        { method: 'POST', body: { action: b.action, payment_no: b.payment_no, note: b.note } },
       ),
     onSuccess: done,
   })

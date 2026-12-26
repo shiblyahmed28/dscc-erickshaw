@@ -193,6 +193,7 @@ def line_row(line: ReconLine) -> dict[str, Any]:
         "reference": line.reference,
         "status": line.status,
         "payment_no": line.payment.payment_no if line.payment else None,
+        "payment_amount": _money(line.payment.amount) if line.payment else None,
         "payment_id": str(line.payment_id) if line.payment_id else None,
         "resolution": line.resolution,
         "note": line.note,
@@ -246,6 +247,8 @@ class ReconBatchView(APIView):
 class ReconResolveSerializer(s.Serializer[None]):
     action = s.ChoiceField(choices=["link", "explain"])
     payment_id = s.UUIDField(required=False, allow_null=True, default=None)
+    # the clerk has the number from the receipt or the payments list, not the id
+    payment_no = s.CharField(max_length=40, required=False, allow_blank=True, default="")
     note = s.CharField(max_length=300, required=False, allow_blank=True, default="")
 
 
@@ -267,6 +270,7 @@ class ReconResolveView(APIView):
             line_id=pk,
             action=d["action"],
             payment_id=d["payment_id"],
+            payment_no=d["payment_no"],
             note=d["note"],
             request=request,
         )
