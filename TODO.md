@@ -8,7 +8,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 **Task list of the human (2026-12-26, newest), in this order:**
 1. [ ] **Finish the mobile app** (`mobileapp/`).
    - [x] M5.1, M6.1 (prepared) and M7.1 built, committed (`03bd4a86`); the three APKs rebuilt
-   - [ ] The full browser suite on this code (`make qa-run T=e2e`); fix what it finds. `check_integrity` is clean (2026-12-26)
+   - [x] The full browser suite on this code (2026-12-26): 124 tests, 111 passed at once; the other 13 failed from one cause (B-157, fixed) and passed again. `check_integrity` is clean
    - [ ] Walk the citizen screens on the emulator
    - [ ] Audits M3, M4, M5, M6, M7 with their reports (`mobileapp/docs/audits/`)
 2. [ ] **Read this whole file, check what is due and fix it.**
@@ -46,7 +46,7 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 - [x] Live SMS check with CloudXino (ADR-X121): done by the human, confirmed 2026-12-25.
 - [x] X11, two steps never walked by hand: the manufacturer company's own sign-in, and approving a second new model. Both done on 2026-12-26: maker's administrator signed in, renewed the licence and applied for "Dhaka Bahon 5"; committee vote, visit, two checklists, chair's decision; licence DSCC-MDL-2026-00002, quota 50.
 - [x] Commit gate for the work of 2026-12-25/26: backend 5396, frontend 1243, build, lint, hygiene, mobile 259 (2026-12-26).
-- [ ] The browser suite (`make qa-run T=e2e`) on this code; first put the QA settings `REINSPECTION_ALLOWED` and `REG_FEE_REMINDER_DAYS` back to off and 3.
+- [x] The browser suite (`make qa-run T=e2e`) on this code (2026-12-26, see the task list above).
 - [ ] **Mobile app**, 17 sub-phases. The details are in [`mobileapp/TODO.md`](mobileapp/TODO.md).
   - [x] M0.1–M2.2 built, phases M0–M2 audited (their 📱 items wait for the human)
   - [x] M3.1–M3.3 citizen: sign-up and home, applications, payments and fines: built
@@ -119,14 +119,14 @@ None of these blocks the checks. Checked again on 2026-12-25: finished and outda
 - [x] X16, never built: battery fields and a maker list in the typed form, a maker filter in report 18, an alert for a duplicate while its switch is off, an announcement when a later-dated switch change starts.
 - [x] X17: a file-store outage reads as "bad photo, upload a new one"; the card status decodes the photo at every call; the owner profile may show another photo than the card.
 - [x] X17: `normalise_photos --dry-run` lists damaged files as fixable and does not look at `Person.photo_file`; three document pictures are still read with a silent size limit (`plate_print`, `mushak`, `checklist_documents`).
-- [ ] X17: `card-photo.spec.ts` only looks for a picture on one demo card; the full path (upload, issue, print) has backend tests only.
+- [x] X17: the full path of the card's photo in the browser: `approvals.spec.ts` issues a registration, prints its card and finds the portrait in the PDF (2026-12-26).
 
 **Deployment guide**
 - [x] Boot unit path, full nginx server block, `dscc` user, mobile checks, missing `.env.prod.example` variables, tag-key volume, `package.sh` and `dist/`, section numbers (X11).
 
 **System test (X18)**
 - [x] The last exit criterion is met: every workflow was done in full by hand, 2026-12-25/26 (section 1a, `docs/test/REPORT.md` §9).
-- [ ] A full browser run (`make qa-run T=e2e`) and `check_integrity` after the fixes of the walk.
+- [x] A full browser run (`make qa-run T=e2e`) and `check_integrity` after the fixes of the walk (2026-12-26).
 
 **Found in the X11 walk**
 - [x] All fixed 2026-12-25 (CHANGELOG `[Open items]`).

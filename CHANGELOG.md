@@ -17,6 +17,7 @@ Entry template:
 ### Added
 - `/mobile/vehicles/<id>/tags/` and `…/simulate/` (M7.1, `tags.verify`), `check_tags` in the mobile profile, the message `PLATE_NOT_SMART`. No migration. Details: `mobileapp/CHANGELOG.md`.
 ### Changed
+- The choice of language and look is saved in order, also when the tab is closed right after it (B-157).
 - Policy versions and steps, homepage history, ward list, seats of a model and the refund amount follow the language's digits (the policy test expects Bangla digits now).
 
 ## [Walk of the workflows, low findings, mobile endpoints] 2026-12-26

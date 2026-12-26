@@ -63,7 +63,15 @@ test('a disguised .exe named .pdf is refused with the Bangla and English message
     .locator('input[type=file]')
     .setInputFiles({ name: 'invoice2.pdf', mimeType: 'application/pdf', buffer: exe })
   await expect(page.getByRole('alert')).toContainText('This file type is not allowed')
-  await page.getByRole('radio', { name: 'বাং' }).click() // leave the preference as it was
+  // leave the preference as it was, and saved: the next test starts with what the server has
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().includes('/iam/me/preferences/') &&
+      r.request().method() === 'PATCH' &&
+      (r.request().postData() ?? '').includes('"BN"'),
+  )
+  await page.getByRole('radio', { name: 'বাং' }).click()
+  await saved
 })
 
 test('the browser rejects a wrong type and an oversize file before any request', async ({

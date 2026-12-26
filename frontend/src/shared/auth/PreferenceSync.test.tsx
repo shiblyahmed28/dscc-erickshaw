@@ -51,7 +51,30 @@ describe('PreferenceSync', () => {
     expect(mocks.apiFetch).toHaveBeenCalledWith('/iam/me/preferences/', {
       method: 'PATCH',
       body: { preferred_language: 'EN', preferred_theme: 'LIGHT' },
+      keepalive: true, // the tab may be closed right after the click
     })
+  })
+
+  it('saves two quick changes in their order, the last one last', async () => {
+    let finishFirst: (me: unknown) => void = () => {}
+    mocks.apiFetch.mockImplementationOnce(() => new Promise((resolve) => (finishFirst = resolve)))
+    renderWithProviders(
+      <>
+        <PreferenceSync />
+        <LanguageSwitch />
+      </>,
+    )
+    await waitFor(() => expect(i18n.language).toBe('en'))
+    await userEvent.click(screen.getByRole('radio', { name: 'বাং' }))
+    await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledTimes(1))
+    await userEvent.click(screen.getByRole('radio', { name: 'EN' }))
+    await new Promise((r) => setTimeout(r, 30))
+    expect(mocks.apiFetch).toHaveBeenCalledTimes(1) // waits for the first
+    finishFirst({ ...ME })
+    await waitFor(() => expect(mocks.apiFetch).toHaveBeenCalledTimes(2))
+    const body = (call: number) => (mocks.apiFetch.mock.calls[call]?.[1] as { body: unknown }).body
+    expect(body(0)).toMatchObject({ preferred_language: 'BN' })
+    expect(body(1)).toMatchObject({ preferred_language: 'EN' })
   })
 
   it('does nothing before the user is loaded', async () => {

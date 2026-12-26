@@ -8,7 +8,9 @@ import { useMe, type Me } from './useMe'
 
 /**
  * After login the server preference wins (language/theme are initialised from `/iam/me/`);
- * afterwards every local switch is pushed with PATCH `/iam/me/preferences/` (fire and forget).
+ * afterwards every local switch is pushed with PATCH `/iam/me/preferences/` (fire and forget), one
+ * at a time, so the last choice is also the last one saved; `keepalive` lets it finish when the tab
+ * is closed right after the click.
  *
  * `server` is the last value known to be stored on the server. Local changes are pushed only after
  * the local state has first converged to it, so adopting the server value never PATCHes the stale
@@ -21,6 +23,7 @@ export function PreferenceSync() {
   const queryClient = useQueryClient()
   const server = useRef<{ lang: string; skin: string } | null>(null)
   const converged = useRef(false)
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
   const data = me.data
 
   useEffect(() => {
@@ -43,10 +46,14 @@ export function PreferenceSync() {
     }
     if (inSync) return
     server.current = { lang, skin }
-    apiFetch<Me>('/iam/me/preferences/', {
-      method: 'PATCH',
-      body: { preferred_language: lang.toUpperCase(), preferred_theme: skin.toUpperCase() },
-    })
+    const push = () =>
+      apiFetch<Me>('/iam/me/preferences/', {
+        method: 'PATCH',
+        body: { preferred_language: lang.toUpperCase(), preferred_theme: skin.toUpperCase() },
+        keepalive: true,
+      })
+    saving.current = saving.current
+      .then(push)
       .then((updated) => queryClient.setQueryData(['iam', 'me', updated.id], updated))
       .catch(() => {
         /* preferences are a convenience: the local choice still applies */
