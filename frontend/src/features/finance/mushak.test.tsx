@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import bnFinance from '@/locales/bn/finance.json'
@@ -91,10 +91,16 @@ describe('MushakPage', () => {
   it('shows the cancel button to a user who may cancel, and the VAT summary tab', async () => {
     as(['finance.mushak_view', 'finance.mushak_cancel'])
     renderWithProviders(<MushakPage />)
-    expect(await screen.findByRole('button', { name: bnFinance.mushak.cancel })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: bnFinance.mushak.cancel }))
+    // B-121: closing the dialog and cancelling the invoice must not share one word
+    const words = within(await screen.findByRole('dialog'))
+      .getAllByRole('button')
+      .map((b) => b.textContent)
+    expect(new Set(words).size).toBe(words.length)
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByRole('tab', { name: bnFinance.mushak.tab.summary }))
     expect(await screen.findByTestId('vat-summary')).toBeInTheDocument()
-    expect(screen.getByText('2026-11')).toBeInTheDocument()
+    expect(screen.getByText('২০২৬-১১')).toBeInTheDocument()
   })
 })
 

@@ -10,7 +10,7 @@ import { ErrorState } from '@/shared/components/ErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate, formatMoney, formatNumber, pickLang } from '@/shared/i18n/format'
+import { formatDate, formatMoney, formatNumber, pickLang, toBnDigits } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   downloadMushak,
@@ -77,7 +77,7 @@ function Summary({ f }: { f: Pick<MushakFilters, 'date_from' | 'date_to'> }) {
         <tbody>
           {s.periods.map((p) => (
             <tr key={p.period}>
-              <td>{p.period}</td>
+              <td>{lang === 'bn' ? toBnDigits(p.period) : p.period}</td>
               <td className="text-end">{formatNumber(p.count, lang)}</td>
               <td className="text-end">{formatMoney(p.base, lang)}</td>
               <td className="text-end">{formatMoney(p.vat, lang)}</td>
@@ -159,7 +159,10 @@ function Row({ m }: { m: MushakRow }) {
           onConfirm={(reason) =>
             actions.cancel
               .mutateAsync({ id: m.id, reason })
-              .then(() => setAsking(false))
+              .then(() => {
+                setAsking(false)
+                toast.success(t('mushak.cancelled'))
+              })
               .catch((e: unknown) => toast.error(apiError(e)))
           }
         />
