@@ -3,16 +3,31 @@
 Rewritten 2026-12-24. Everything finished, with its notes, gaps, bugs and manual-test steps, is in [`docs/archive/TODO-until-2026-12-24.md`](docs/archive/TODO-until-2026-12-24.md) (older still: [`TODO-before-X.md`](docs/archive/TODO-before-X.md)).
 Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 
-**Current work (2026-12-26, the human: "do everything"):** everything open in this file, in this order: A commit what is built → B the open code work (section 3) → C the walk of all 28 workflows by hand in Chrome (section 1a; closes X18 and the two open steps of X11) → D the mobile app, side by side with B and C.
+**Earlier order (2026-12-26, the human: "do everything"; A to C are done):** everything open in this file, in this order: A commit what is built → B the open code work (section 3) → C the walk of all 28 workflows by hand in Chrome (section 1a; closes X18 and the two open steps of X11) → D the mobile app, side by side with B and C.
 
-**Task list of the human (2026-12-26, newest):**
-1. [ ] Finish the mobile app (`mobileapp/`): M7.1, then the audits M3 to M7.
-2. [ ] Read this whole file, check what is due and fix it.
-3. [ ] Build DSCC Ride as its own track: first the server part RD1.1–RD1.5, then the app `rideapp/` RD2.1–RD2.6 ([`rideapp/README.md`](rideapp/README.md) "Build order").
-4. [ ] **After every phase**, without being asked: close it (`/phase-done <phase>`) and audit it (`/audit-phase <phase>`; for the apps `/m-audit M<n>` and `/r-audit RD2`).
-5. [ ] Update every `.md` file whose facts changed.
-6. [x] `MANUALS.md` §19.2: the logins of the test system, `make qa-login`, the app files.
-- **Parked by the human (2026-12-26): everything on the live server** (upgrade, clock, `LIVE_TEST.md`, M6.1-3).
+**Task list of the human (2026-12-26, newest), in this order:**
+1. [ ] **Finish the mobile app** (`mobileapp/`).
+   - [x] M5.1, M6.1 (prepared) and M7.1 built, committed (`03bd4a86`); the three APKs rebuilt
+   - [ ] The full browser suite on this code (`make qa-run T=e2e`); fix what it finds. `check_integrity` is clean (2026-12-26)
+   - [ ] Walk the citizen screens on the emulator
+   - [ ] Audits M3, M4, M5, M6, M7 with their reports (`mobileapp/docs/audits/`)
+2. [ ] **Read this whole file, check what is due and fix it.**
+3. [ ] **DSCC Ride, as its own track:** the server part RD1.1–RD1.5, then the app `rideapp/` RD2.1–RD2.6 ([`rideapp/README.md`](rideapp/README.md) "Build order"; the app can start after RD1.2).
+4. [ ] **Update every `.md` file** whose facts changed.
+5. [x] `MANUALS.md` §19.2: the logins of the test system, `make qa-login`, the app files.
+
+**Standing instructions of the human (every session follows them without asking):**
+- After **every** phase: close it with `/phase-done <phase>` and audit it with `/audit-phase <phase>` (mobile app `/m-audit M<n>`, ride app `/r-audit RD2`), then start the next phase.
+- Use best judgement for open decisions and record each one with its reason (`docs/DECISIONS.md`, `mobileapp/DECISIONS.md`, `rideapp/DECISIONS.md`).
+- Keep this file, `STATUS.md` and the changelogs current; commit and push after every sub-phase, never with red tests.
+- Test by hand in Chrome as well as with the suites; web and mobile work may go side by side, but only one backend suite at a time and no backend edits while it runs.
+- Heavy runs use the whole machine, through `make`. Slow checks are split into independent parts that run side by side where that is safe; no check is left out.
+- **Parked: everything on the live server** (upgrade, clock, `mobileapp/LIVE_TEST.md`, M6.1-3) until the human says otherwise.
+- Passwords are never written into a tracked file: `make qa-login LOGIN=…` shows them on the human's own screen.
+
+**Where the phone apps are:** `mobileapp/dist/` (git-ignored). `…-local-….apk` = laptop over USB, `…-wifi-….apk` = laptop over Wi-Fi at the address it was built with, `…-live-….apk` = live server. Rebuild: `make mobile-apk-local`, `make mobile-apk-wifi IP=<laptop address>`, `make mobile-apk-live`.
+
+**What only the human can do:** the 📱 items in `mobileapp/TODO.md` (the mobile phases stay open until they are ticked), the release key (`mobileapp/README.md`, Signing), section 2 below.
 
 **Left out by the human (2026-12-24):** X15 (local AI assistant). RD1 and RD2 were left out too and are back since 2026-12-26.
 
