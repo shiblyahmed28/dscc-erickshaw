@@ -340,7 +340,12 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
 
     def get_can_edit(self, obj: Application) -> bool:
         # a submitted request waiting for its fee is DRAFT too, but there is nothing to edit
-        return obj.state in DRAFT_STATES and obj.submitted_at is None
+        if obj.state not in DRAFT_STATES or obj.submitted_at is not None:
+            return False
+        request = self.context.get("request")
+        if request is None or obj.created_by_id == request.user.pk:
+            return True
+        return user_has_permission(request.user, "application.edit_draft")
 
 
 class DraftSerializer(ApplicationDetailSerializer):

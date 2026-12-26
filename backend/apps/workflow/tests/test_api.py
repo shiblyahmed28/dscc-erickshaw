@@ -186,6 +186,19 @@ def test_drafts_are_private_to_their_creator_unless_edit_draft_in_scope(staff, w
     assert api(elsewhere).get(f"{W}drafts/{did}/").status_code == 404
 
 
+def test_only_who_may_go_on_with_a_form_is_told_so(staff, world):
+    c = api(staff(*OPERATOR))
+    did = post_draft(c, "NEW", buy=True).json()["id"]
+    app = Application.objects.get(pk=did)
+    app.op_zone = make_zone("Z7", "চ", "CHA")
+    app.save(update_fields=["op_zone"])
+    assert c.get(f"{W}applications/{did}/").json()["can_edit"] is True
+    reader = api(staff("page.applications"))
+    assert reader.get(f"{W}applications/{did}/").json()["can_edit"] is False
+    editor = api(staff("page.applications", "application.edit_draft"))
+    assert editor.get(f"{W}applications/{did}/").json()["can_edit"] is True
+
+
 def test_submit_returns_the_application_and_errors_name_the_steps(staff, world):
     c = api(staff(*OPERATOR))
     did = post_draft(c, "NEW", buy=True).json()["id"]

@@ -66,6 +66,15 @@ def issue(code: str, fld: str = "", **fmt: Any) -> dict[str, Any]:
     return {"code": code, "field": fld, "message_bn": bn, "message_en": en}
 
 
+def _picture_issue(code: str, key: str, fld: str, **fmt: Any) -> dict[str, Any]:
+    """A fault of one picture, with the paper's name first: the list shows several papers."""
+    found = issue(code, fld, **fmt)
+    name_bn, name_en = DOCUMENT_NAMES.get(key, (key, key))
+    found["message_bn"] = f"{name_bn}: {found['message_bn']}"
+    found["message_en"] = f"{name_en}: {found['message_en']}"
+    return found
+
+
 def _missing_document(key: str) -> dict[str, Any]:
     """The paper's name in each language, never its internal key."""
     name_bn, name_en = DOCUMENT_NAMES.get(key, (key, key))
@@ -911,19 +920,22 @@ def _check_picture(
         return False
     where = f"items.{index}.file_id"
     if key in ("photo", "signature") and photos.is_decodable(file) is False:
-        errors.append(issue("DOCUMENT_NOT_IMAGE", where))  # X17: read-only, a GET never rewrites
+        errors.append(
+            _picture_issue("DOCUMENT_NOT_IMAGE", key, where)
+        )  # X17: read-only, a GET never rewrites
         return False
     found = upload_quality.assess(key, file)
     if found.not_image:
-        errors.append(issue("DOCUMENT_NOT_IMAGE", where))
+        errors.append(_picture_issue("DOCUMENT_NOT_IMAGE", key, where))
         return False
     if found.quality is not None:
         entry["quality"] = found.quality.as_dict()
     if found.too_small and found.quality is not None:
         min_w, min_h = upload_quality.minimum_size(key)
         errors.append(
-            issue(
+            _picture_issue(
                 "DOCUMENT_TOO_SMALL",
+                key,
                 where,
                 width=found.quality.width,
                 height=found.quality.height,

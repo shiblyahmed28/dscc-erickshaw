@@ -401,6 +401,8 @@
     "noFlags": "No flags.",
     "notFound": "Application not found.",
     "vehicleMissing": "No vehicle record yet (a duplicate number was flagged).",
+    "vehicleOpen": "The vehicle record is made when the form is handed in.",
+    "continue": "Continue the form",
     "print": "Print acknowledgement",
     "readOnly": "Read-only",
     "form1": "Form-1 (PDF)",

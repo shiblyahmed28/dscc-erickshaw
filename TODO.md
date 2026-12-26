@@ -39,16 +39,16 @@ Legend: `[ ]` open · `[~]` partly done · `[x]` done.
 `[x]` only when the whole workflow was done by hand from start to end on the QA stack; `[~]` = part of it. What each one contains: `docs/test/TRACE_MATRIX.md`.
 
 - [~] W01 officers, roles, first sign-in · [~] W02 citizen account · [~] W03 built-in roles · [~] W04 custom roles
-- [x] W05 notifications · [~] W06 committees · [~] W07 manufacturer licence · [~] W08 model licence and quota
+- [x] W05 notifications · [x] W06 committees · [~] W07 manufacturer licence · [~] W08 model licence and quota (new model done; left: more quota)
 - [~] W09 chassis and chips · [~] W10 chassis protection · [x] W11 online registration, sign-up to collection (2026-12-25/26, APP-2026-000013)
-- [~] W12 counter registration · [~] W13 NID cases and limits (match, mismatch, duplicate, wrong length done; left: not found, blocked, the limit) · [~] W14 payments, refund, reconciliation, Mushak
+- [x] W12 counter registration (2026-12-26, APP-2026-000025: form sale, Form-1, papers, slip, the owner's password link) · [~] W13 NID cases and limits (match, mismatch, duplicate, wrong length done; left: not found, blocked, the limit) · [~] W14 payments, refund, reconciliation, Mushak
 - [~] W15 police fitness · [~] W16 approvals and appeals
 - [x] W17 after registration: transfer, duplicates, driver change, fitness renewal, cancellation (2026-12-26)
 - [~] W18 driving licence · [~] W19 garage and charging licence · [~] W20 enforcement · [ ] W21 smart plates and chips (simulator)
 - [~] W22 assistant · [~] W23 dashboards, map, reports · [x] W24 audit, login and SMS logs · [x] W25 master settings and appearance
 - [~] W26 public pages · [~] W27 printed documents · [~] W28 Bangla and English on every page
 
-**Found in this walk:** B-062 to B-101 in `docs/test/BUGS.md`, all fixed. Still open:
+**Found in this walk:** B-062 to B-103 in `docs/test/BUGS.md`, all fixed. Still open:
 - [ ] Latin digits or Latin names on some Bangla screens: tags, enforcement, finance, the policy list; the owner's mobile number shows as +880….
 - [ ] For DSCC: a duplicate plate before the first was handed over (G-019); a fitness renewed early loses the days left (G-020).
 

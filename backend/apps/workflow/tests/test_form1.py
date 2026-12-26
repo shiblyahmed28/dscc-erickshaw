@@ -13,7 +13,7 @@ from apps.core import language, pii
 from apps.core.i18n import bn_digits
 from apps.core.models import File
 from apps.person.serializers import PersonWriteSerializer
-from apps.workflow import form1, services, upload_quality
+from apps.workflow import form1, services, steps, upload_quality
 from apps.workflow.enums import ApplicationState as S
 from apps.workflow.enums import Flag
 from apps.workflow.tests import factories as f
@@ -207,6 +207,7 @@ def test_too_small_and_blurred_pictures_are_caught_by_the_documents_step(world, 
     small = [e for e in result.errors if e["code"] == "DOCUMENT_TOO_SMALL"]
     assert len(small) == 1 and small[0]["field"] == "items.0.file_id"
     assert "300" in small[0]["message_en"] and "600" in small[0]["message_en"]
+    assert small[0]["message_en"].startswith(steps.DOCUMENT_NAMES["nid_copy"][1])  # which paper
     assert [w["flag"] for w in result.warnings if w["flag"] == Flag.DOCUMENT_BLURRY]
     assert result.data["items"][1]["quality"]["sharpness"] < 20  # the figures are kept
 

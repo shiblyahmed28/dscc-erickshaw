@@ -130,3 +130,26 @@ describe('A service request', () => {
     )
   })
 })
+
+it('lets the operator go on with a form that is not handed in (B-102)', async () => {
+  const form = {
+    ...REQUEST,
+    type: 'NEW',
+    state: 'FORM_BOUGHT',
+    submitted_at: null,
+    vehicle_id: null,
+    chassis_no: '',
+    can_edit: true,
+    service_request: null,
+  }
+  mocks.apiFetch.mockImplementation((path?: string) =>
+    Promise.resolve(path?.endsWith('/timeline/') ? [] : form),
+  )
+  page()
+  expect(await screen.findByRole('link', { name: applications.detail.continue })).toHaveAttribute(
+    'href',
+    '/applications/drafts/a1',
+  )
+  // before hand-in: no word of a duplicate number
+  expect(screen.getByText(new RegExp(applications.detail.vehicleOpen))).toBeInTheDocument()
+})

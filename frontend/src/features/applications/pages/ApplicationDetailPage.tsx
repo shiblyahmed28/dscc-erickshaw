@@ -141,7 +141,7 @@ export function ApplicationSections({
             ) : (
               <span>
                 <span dir="ltr">{form.vehicle?.summary?.chassis_no ?? '—'}</span> ·{' '}
-                {t('detail.vehicleMissing')}
+                {t(app.submitted_at ? 'detail.vehicleMissing' : 'detail.vehicleOpen')}
               </span>
             )}
             {form.vehicle?.condition_notes ? (
@@ -224,6 +224,17 @@ function WithdrawRequest({ app }: { app: ApplicationDetail }) {
 }
 
 /** Read-only view of a submitted application: the Schedule I data, flags, documents, timeline. */
+/** Form-1 is bought and not yet handed in: the operator who began it goes on from here (B-102). */
+function ContinueEntry({ app }: { app: ApplicationDetail }) {
+  const { t } = useTranslation('applications')
+  if (!app.can_edit || app.state !== 'FORM_BOUGHT') return null
+  return (
+    <Button asChild>
+      <Link to={`/applications/drafts/${app.id}`}>{t('detail.continue')}</Link>
+    </Button>
+  )
+}
+
 function Detail({ app }: { app: ApplicationDetail }) {
   const { t } = useTranslation('applications')
   const { t: tp } = useTranslation('finance')
@@ -258,6 +269,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
           ]}
           actions={
             <>
+              <ContinueEntry app={app} />
               <Button asChild variant="outline">
                 <Link to="/applications">{t('detail.back')}</Link>
               </Button>
@@ -324,6 +336,7 @@ function Detail({ app }: { app: ApplicationDetail }) {
         subtitle={t(`type.${app.type}`)}
         actions={
           <>
+            <ContinueEntry app={app} />
             <Button asChild variant="outline">
               <Link to="/applications">{t('detail.back')}</Link>
             </Button>
