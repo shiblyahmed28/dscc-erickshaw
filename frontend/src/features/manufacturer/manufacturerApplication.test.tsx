@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import finance from '@/locales/bn/finance.json'
 import licences from '@/locales/bn/licences.json'
 import manufacturer from '@/locales/bn/manufacturer.json'
 import { renderWithProviders } from '@/test/utils'
@@ -49,7 +50,11 @@ const APP = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-function show(app: unknown, permissions = ['page.manufacturer', 'manufacturer.apply']) {
+function show(
+  app: unknown,
+  permissions = ['page.manufacturer', 'manufacturer.apply'],
+  search = '',
+) {
   mocks.me = { data: { permissions, scopes: {}, all_scope_codes: permissions } }
   mocks.apiFetch.mockImplementation((url: string) => {
     if (url.endsWith('pay-channels/'))
@@ -62,7 +67,7 @@ function show(app: unknown, permissions = ['page.manufacturer', 'manufacturer.ap
     <Routes>
       <Route path="/manufacturer/applications/:id" element={<ManufacturerApplicationPage />} />
     </Routes>,
-    { route: '/manufacturer/applications/a1' },
+    { route: `/manufacturer/applications/a1${search}` },
   )
 }
 
@@ -71,6 +76,38 @@ beforeEach(() => {
 })
 
 describe('Company application page (X5.3)', () => {
+  it('says how the payment ended and which licence is renewed (walk 2026-12-26)', async () => {
+    show(
+      APP({
+        type: 'LICENCE_RENEWAL',
+        model_change: '',
+        form_open: false,
+        licence: { id: 'l1', licence_no: 'MFL-1', status: 'EXPIRED', valid_until: '2026-12-18' },
+        invoices: [
+          {
+            id: 'i1',
+            invoice_no: 'INV-1',
+            status: 'UNPAID',
+            total: '28750.00',
+            codes: [],
+            last_payment: { payment_no: 'P9', status: 'CANCELLED' },
+          },
+        ],
+      }),
+      undefined,
+      '?payment=P9',
+    )
+    expect(await screen.findByText(finance.pay.return.CANCELLED.title)).toBeInTheDocument()
+    expect(screen.getByText('MFL-1')).toBeInTheDocument()
+    // nothing happened yet: no heading over an empty history
+    expect(screen.queryByText(licences.apps.app.history)).toBeNull()
+  })
+
+  it('says so when no paper is needed', async () => {
+    show(APP({ type: 'LICENCE_RENEWAL', model_change: '' }))
+    expect(await screen.findByText(licences.apps.app.noDocuments)).toBeInTheDocument()
+  })
+
   it('saves the larger quota asked for through the portal API', async () => {
     show(APP())
     await userEvent.type(

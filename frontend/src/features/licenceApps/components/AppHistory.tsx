@@ -9,6 +9,7 @@ export function AppHistory({ app }: { app: LicenceApp }) {
   const { t } = useTranslation('licences')
   const { t: tw } = useTranslation('approvals')
   const lang = useLang()
+  if (app.history.length === 0) return null // the fee comes before the first entry
   return (
     <section className="grid gap-2" aria-labelledby="licence-app-history">
       <h2 id="licence-app-history" className="m-0 text-base font-semibold">

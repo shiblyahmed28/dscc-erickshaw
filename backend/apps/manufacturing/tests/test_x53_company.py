@@ -474,6 +474,25 @@ def renew(admin, boss, maker, renewal_officer, cro) -> Application:
     return app
 
 
+def test_the_company_administrator_who_applied_is_told_too(
+    admin, boss, maker, django_user_model, holder
+):
+    """Walk 2026-12-26 (B-099): only the licence's holder heard of a decision or a return."""
+    from apps.notify import audiences, catalogue, services
+
+    clerk = company_user(django_user_model, maker, "clerk2@padma.example", "manufacturer_user")
+    other = make_company(admin, holder_two(admin), "Meghna")
+    stranger = company_user(django_user_model, other, "y@meghna.example", "manufacturer_admin")
+    app = company_apps.start(actor=boss, maker=maker, kind="RENEWAL")
+    ctx = catalogue._application_context(app)
+    told = [r for r in audiences.resolve("APPLICANT", ctx) if r.user is not None]
+    assert boss in [r.user for r in told]
+    assert not {clerk, stranger} & {r.user for r in told}
+    mine = next(r for r in told if r.user == boss)
+    link = services._recipient_values(ctx, mine)["link"]
+    assert link.endswith(f"/officer/manufacturer/applications/{app.pk}")
+
+
 def test_a_renewal_extends_from_the_old_expiry(admin, boss, maker, renewal_officer, cro):
     old = last_day(maker)
     app = renew(admin, boss, maker, renewal_officer, cro)
@@ -556,6 +575,8 @@ def test_the_portal_starts_pays_and_shows_the_remaining_quota(
     started = c.post(f"{PORTAL}{app_id}/pay/", {"channel": channels[0]["code"]}, format="json")
     assert started.status_code == 201, started.content
     assert started.json()["redirect_url"]
+    due = c.get(f"{PORTAL}{app_id}/").json()["invoices"][0]
+    assert due["last_payment"]["payment_no"] == started.json()["payment_no"]  # B-098
     licence = approved(admin, boss, maker, speedometer, officer, trio, quota=4, name="পদ্মা কার্গো")
     licensing.use_quota(actor=boss, licence=licence, count=1)
     overview = c.get(PORTAL + "overview/").json()

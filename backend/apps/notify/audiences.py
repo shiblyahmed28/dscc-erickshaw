@@ -139,6 +139,20 @@ def _task_assignees(ctx: EventContext) -> list[User]:
     return [u for u in users if u.pk != task.excluded_user_id]
 
 
+def _company_applicants(ctx: EventContext) -> list[User]:
+    """An application of the manufacturer portal is made by the company's administrators, not by
+    the person who holds the licence: they are told as well (B-099)."""
+    form = (ctx.application.form_data or {}) if ctx.application is not None else {}
+    organisation_id = (form.get("licence") or {}).get("organisation_id")
+    if not organisation_id:
+        return []
+    return [
+        u
+        for u in users_with_permission("manufacturer.apply", None)
+        if str(u.organisation_id) == str(organisation_id)
+    ]
+
+
 def _division_of(ctx: EventContext) -> Any:
     """The police division the event's application is routed to (None when not routed); for an
     event with no application (a reader's watch hit, X13.5) the division its values name."""
@@ -184,7 +198,7 @@ def _division_staff(ctx: EventContext) -> list[User]:
 def resolve(audience: str, ctx: EventContext) -> list[Recipient]:
     out: list[Recipient | None] = []
     if audience == "APPLICANT":
-        out = [for_person(ctx.applicant)]
+        out = [for_person(ctx.applicant), *(for_user(u) for u in _company_applicants(ctx))]
     elif audience == "OWNER":
         out = [for_person(ctx.owner)]
     elif audience == "NEW_OWNER":

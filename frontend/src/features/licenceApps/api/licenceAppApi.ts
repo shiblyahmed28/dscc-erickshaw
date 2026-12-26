@@ -20,6 +20,7 @@ export interface LicenceAppInvoice {
   status: string
   total: string
   codes: string[]
+  last_payment?: { payment_no: string; status: string } | null
 }
 export interface LicenceAppDocument {
   id: string

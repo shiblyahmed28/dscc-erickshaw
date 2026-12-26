@@ -140,6 +140,7 @@
       "pay": "Pay the fee",
       "formHelp": "Add the documents below, then submit.",
       "documents": "Documents",
+      "noDocuments": "This application needs no papers. Check it and submit.",
       "required": "Required",
       "optional": "Optional",
       "missing": "Missing",

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { AppDocuments } from '@/features/licenceApps/components/AppDocuments'
 import { AppHistory } from '@/features/licenceApps/components/AppHistory'
@@ -18,9 +18,11 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
-import { formatMoney, formatNumber } from '@/shared/i18n/format'
+import { formatDate, formatMoney, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { usePayChannels, usePortalActions, usePortalApplication } from '../api/applicationApi'
+
+const OUTCOMES = new Set(['INITIATED', 'PENDING', 'FAILED', 'CANCELLED'])
 
 /** One application of the company (X5.3): pay the fee, fill the model or quota part, add the
  * papers, submit, and follow it. */
@@ -28,12 +30,14 @@ export default function ManufacturerApplicationPage() {
   const { t } = useTranslation('manufacturer')
   const { t: tl } = useTranslation('licences')
   const { t: ta } = useTranslation('applications')
+  const { t: tf } = useTranslation('finance')
   const lang = useLang()
   const apiError = useApiError()
   const label = useFieldLabel()
   const mayApply = useAccess().has('manufacturer.apply')
   const { id = '' } = useParams()
   const q = usePortalApplication(id)
+  const [params] = useSearchParams()
   const { attach, submit, withdraw, pay } = usePortalActions(id)
   const due = q.data?.invoices.find((i) => i.status === 'UNPAID' || i.status === 'PARTIAL')
   const channels = usePayChannels(Boolean(due) && mayApply)
@@ -53,6 +57,12 @@ export default function ManufacturerApplicationPage() {
   if (q.isError || !q.data)
     return <ErrorState message={apiError(q.error)} onRetry={() => void q.refetch()} />
   const app = q.data
+  // back from the provider: how that try ended, while the fee is still open
+  const tried = due?.last_payment
+  const outcome =
+    tried && tried.payment_no === params.get('payment') && OUTCOMES.has(tried.status)
+      ? tried.status
+      : ''
   const pick = (v: { bn: string; en: string }) => (lang === 'bn' ? v.bn : v.en || v.bn)
   const failed = (e: unknown) => toast.error(apiError(e))
   const open = app.form_open && mayApply
@@ -94,7 +104,13 @@ export default function ManufacturerApplicationPage() {
             })}
           </p>
         ) : null}
-        {app.state === 'ISSUED' && app.licence ? (
+        {app.type === 'LICENCE_RENEWAL' && app.licence ? (
+          <p className="m-0">
+            {tl('apps.review.renews')}: <span className="font-mono">{app.licence.licence_no}</span>
+            {app.licence.valid_until ? ` · ${formatDate(app.licence.valid_until, lang)}` : ''}
+          </p>
+        ) : null}
+        {app.state === 'ISSUED' && app.licence && app.type !== 'LICENCE_RENEWAL' ? (
           <p className="m-0">
             {tl('apps.app.licence')}: <span className="font-mono">{app.licence.licence_no}</span>
           </p>
@@ -107,6 +123,13 @@ export default function ManufacturerApplicationPage() {
           <p className="m-0">
             {due.invoice_no} · {formatMoney(due.total, lang)}
           </p>
+          {outcome ? (
+            <p role="status" className="m-0 text-sm">
+              <strong>{tf(`pay.return.${outcome}.title`)}</strong>{' '}
+              {tf(`pay.return.${outcome}.text`)}{' '}
+              <span className="font-mono">{tried?.payment_no}</span>
+            </p>
+          ) : null}
           <Can perm="manufacturer.apply">
             <div className="flex flex-wrap gap-2">
               {(channels.data?.channels ?? []).map((c) => (

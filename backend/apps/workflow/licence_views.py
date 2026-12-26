@@ -37,6 +37,12 @@ def _next_words(app: Application) -> dict[str, str]:
     return {"bn": step["text_bn"], "en": step["text_en"]}
 
 
+def _last_payment(invoice: Any) -> dict[str, str] | None:
+    """The newest try to pay: who comes back from the provider learns how it ended."""
+    p = invoice.payments.order_by("-created_at").first()
+    return {"payment_no": p.payment_no, "status": p.status} if p else None
+
+
 def _invoices(app: Application) -> list[dict[str, Any]]:
     return [
         {
@@ -45,6 +51,7 @@ def _invoices(app: Application) -> list[dict[str, Any]]:
             "status": i.status,
             "total": str(i.total),
             "codes": list(i.lines.values_list("code", flat=True)),
+            "last_payment": _last_payment(i),
         }
         for i in app.invoices.order_by("created_at")
     ]
