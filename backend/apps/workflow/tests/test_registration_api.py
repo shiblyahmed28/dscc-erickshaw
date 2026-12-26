@@ -67,9 +67,19 @@ def test_filters_by_zone_status_eligibility_and_plate_search(issued, person):
     assert reader.get(R, {"eligible": "true"}).json()["results"] == []
     assert len(reader.get(R, {"eligible": "false"}).json()["results"]) == 1
     reg = issued["reg"]
-    for term in ("গ-০০০১", "GA-0001", "ga 1", reg.registration_no, reg.vehicle.chassis_no):
+    # the plate's last number alone is what is read at the roadside (X18 B-122)
+    for term in (
+        "গ-০০০১",
+        "GA-0001",
+        "ga 1",
+        "0001",
+        "০০০১",
+        reg.registration_no,
+        reg.vehicle.chassis_no,
+    ):
         assert len(reader.get(R, {"search": term}).json()["results"]) == 1, term
-    assert reader.get(R, {"search": "GA-0002"}).json()["results"] == []
+    for term in ("GA-0002", "0002", "99999999999"):
+        assert reader.get(R, {"search": term}).json()["results"] == [], term
     assert (
         len(
             reader.get(R, {"status": "ACTIVE", "application": str(issued["app"].pk)}).json()[

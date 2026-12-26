@@ -16,7 +16,7 @@ Entry template:
 ## [Walk of the workflows, low findings, mobile endpoints] 2026-12-26
 Changed rule: a payment the payer cancels no longer sends "payment failed" (B-116; `test_fail_and_cancel_leave_the_invoice_unpaid` follows it: only a failure is announced).
 
-Decisions: ADR-X123. Bugs: B-062 to B-121 (`docs/test/BUGS.md`). On a server: `make migrate` (notify 0011 and 0012, finance 0021), then `seed_templates` and `seed_roles --add-missing` (the driving licence issuing officer reads checklists).
+Decisions: ADR-X123. Bugs: B-062 to B-122 (`docs/test/BUGS.md`). On a server: `make migrate` (notify 0011 and 0012, finance 0021), then `seed_templates` and `seed_roles --add-missing` (the driving licence issuing officer reads checklists).
 - **Added:** renewal of a licence from the citizen portal; handover of duplicate plates and Blue Books; the citizen's home names a fitness or a licence that is about to end; after a passed inspection the page names the next step and opens it; a maker filter in report 18; battery fields and a maker list for a typed vehicle; an announcement when a later-dated chassis switch starts.
 - **Added (mobile API):** `/citizen/home/`, `/citizen/my-applications/`, `/citizen/my-payments/`, `/citizen/my-licence-forms/`, `/citizen/mine/` (see `mobileapp/API.md`).
 - **Fixed:** the low findings of the review of X16 and X17; what the walk found: refused actions that were offered, a paid slip that still said "pay now", questions nobody could answer, one-click verification of a bank slip, codes and Latin digits on Bangla screens, covered map labels, seeded texts that named payment companies that are off.

@@ -223,9 +223,12 @@ def get_approved_model(model_id: Any) -> Any:
     return ApprovedModel.objects.select_related("manufacturer").filter(pk=model_id).first()
 
 
+PLATE_SERIAL_DIGITS = 9  # the column is a 32-bit integer
+
+
 def registration_search(qs: QuerySet[Registration], term: str) -> QuerySet[Registration]:
-    """Registrations by plate (``গ-০০০১``, ``GA-0001``, ``ga 1``), by registration number, or by
-    (normalised) chassis number."""
+    """Registrations by plate (``গ-০০০১``, ``GA-0001``, ``ga 1``, or its last number alone, in
+    either script), by registration number, or by (normalised) chassis number."""
     text = term.strip()
     if not text:
         return qs
@@ -244,7 +247,11 @@ def registration_search(qs: QuerySet[Registration], term: str) -> QuerySet[Regis
         return qs.filter(by_en | by_bn | Q(vehicle__chassis_no__contains=normalise_serial(text)))
     from .services import normalise_serial
 
-    return qs.filter(vehicle__chassis_no__contains=normalise_serial(text))
+    norm = normalise_serial(text)
+    found = Q(vehicle__chassis_no__contains=norm)
+    if norm.isascii() and norm.isdigit() and len(norm) <= PLATE_SERIAL_DIGITS:
+        found |= Q(plate_serial=int(norm))  # what an officer at the roadside reads and types
+    return qs.filter(found)
 
 
 def registrations_of_owner(person: Any, on: date | None = None) -> int:
