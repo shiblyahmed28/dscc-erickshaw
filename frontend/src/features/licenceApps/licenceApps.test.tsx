@@ -316,6 +316,36 @@ describe('licence applications (X3.2)', () => {
     )
   })
 
+  it('shows the officer the quota a larger quota is added to', async () => {
+    as(['page.approvals', 'approval.act'])
+    mocks.apiFetch.mockResolvedValue({
+      ...STAFF,
+      type: 'MODEL_APPROVAL',
+      model_change: 'QUOTA_INCREASE',
+      sections: { quota: { quantity: 20, reason: 'More orders' } },
+      company: {
+        name_bn: 'লালবাগ বাহন',
+        name_en: 'Lalbagh Bahon',
+        licence_no: 'DSCC-MFL-2026-00002',
+        target: {
+          licence_no: 'DSCC-MDL-2026-00003',
+          model: { bn: 'Lalbagh L1', en: 'Lalbagh L1' },
+          quota_total: 30,
+          quota_used: 4,
+        },
+      },
+    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/licence-applications/:id" element={<LicenceAppReviewPage />} />
+      </Routes>,
+      { route: '/licence-applications/a1' },
+    )
+    expect(await screen.findByTestId('quota-now')).toHaveTextContent('কোটা ৩০, ব্যবহৃত ৪')
+    // the title names the request, not a model approval (B-106)
+    expect(screen.getAllByText(new RegExp(man.apply.kind.QUOTA_INCREASE)).length).toBeGreaterThan(0)
+  })
+
   it('tells the officer which licence a renewal is for', async () => {
     as(['page.approvals', 'approval.act'])
     mocks.apiFetch.mockResolvedValue({

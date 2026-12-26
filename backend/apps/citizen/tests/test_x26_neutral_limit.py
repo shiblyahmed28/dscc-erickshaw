@@ -4,6 +4,7 @@ gets the one neutral refusal: no count, no limit, no city, no breakdown."""
 import json
 
 import pytest
+from django.core.cache import cache
 from django.test import override_settings
 
 from apps.core import rules
@@ -46,10 +47,12 @@ def test_over_the_limit_through_another_city_the_citizen_sees_only_the_neutral_t
     world,
 ):
     me = Person.objects.get(pk=citizen.person_id)
-    hub.set_count(nid_limits.national_hash(me), 5, city="DNCC")
-    _block()
     c = api(citizen)
     app_id, _ = start(citizen)
+    # the limit fills after the form was bought (B-104: before that no form is sold)
+    hub.set_count(nid_limits.national_hash(me), 5, city="DNCC")
+    _block()
+    cache.clear()
     fill(c, app_id, world, citizen)
     owner = c.put(f"{C}applications/{app_id}/steps/owner/", {}, format="json")
     assert owner.status_code == 200
@@ -60,6 +63,17 @@ def test_over_the_limit_through_another_city_the_citizen_sees_only_the_neutral_t
     assert r.status_code == 422
     _assert_neutral(r.json())
     assert Application.objects.get(pk=app_id).state == "FORM_BOUGHT"
+
+
+def test_no_form_is_sold_to_a_citizen_who_is_at_the_limit(citizen, world):  # noqa: F811
+    """B-104: refused before the form fee, with the neutral text and nothing left behind."""
+    me = Person.objects.get(pk=citizen.person_id)
+    hub.set_count(nid_limits.national_hash(me), 5, city="DNCC")
+    _block()
+    r = api(citizen).post(f"{C}applications/", {"type": "NEW"}, format="json")
+    assert r.status_code == 422 and r.json()["code"] == "CITIZEN_NEUTRAL_REFUSAL"
+    _assert_neutral(r.json())
+    assert not Application.objects.filter(applicant_person=me).exists()
 
 
 def test_in_warn_mode_the_citizen_sees_a_neutral_warning_and_the_officer_gets_the_flag(
@@ -88,9 +102,10 @@ def test_hub_down_in_block_mode_the_citizen_sees_only_the_neutral_text(
     citizen,  # noqa: F811
     world,
 ):
-    hub.set_down(True)
     c = api(citizen)
     app_id, _ = start(citizen)
+    hub.set_down(True)
+    cache.clear()
     fill(c, app_id, world, citizen)
     r = c.post(f"{C}applications/{app_id}/submit/")
     assert r.status_code == 422

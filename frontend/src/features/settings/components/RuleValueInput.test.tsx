@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import settings from '@/locales/bn/settings.json'
 import { renderWithProviders } from '@/test/utils'
 import type { JsonSchema } from '../types'
 import { RuleValueInput } from './RuleValueInput'
@@ -38,9 +39,9 @@ describe('RuleValueInput', () => {
   it('renders a select for enums', async () => {
     renderWithProviders(<Harness schema={{ enum: ['off', 'manual', 'api'] }} initial="manual" />)
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'off',
-      'manual',
-      'api',
+      settings.rules.word.off,
+      settings.rules.word.manual,
+      settings.rules.word.api,
     ])
     await userEvent.selectOptions(screen.getByLabelText('Value'), 'api')
     expect(out()).toBe('"api"')
@@ -73,10 +74,10 @@ describe('RuleValueInput', () => {
       properties: { limit: { type: 'integer', minimum: 1 }, mode: { enum: ['WARN', 'BLOCK'] } },
     }
     renderWithProviders(<Harness schema={schema} initial={{ limit: 5, mode: 'WARN' }} />)
-    await userEvent.selectOptions(screen.getByLabelText('mode'), 'BLOCK')
+    await userEvent.selectOptions(screen.getByLabelText(/^(mode|পদ্ধতি)$/i), 'BLOCK')
     expect(out()).toBe('{"limit":5,"mode":"BLOCK"}')
-    await userEvent.clear(screen.getByLabelText('limit'))
-    await userEvent.type(screen.getByLabelText('limit'), '7')
+    await userEvent.clear(screen.getByLabelText(/^(limit|সীমা)$/i))
+    await userEvent.type(screen.getByLabelText(/^(limit|সীমা)$/i), '7')
     expect(out()).toBe('{"limit":7,"mode":"BLOCK"}')
   })
 })

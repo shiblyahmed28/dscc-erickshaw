@@ -82,6 +82,15 @@
       "HOURS": "hours",
       "AGE": "years"
     },
+    "word": {
+      "limit": "Limit",
+      "mode": "Mode",
+      "WARN": "Warn",
+      "BLOCK": "Block",
+      "off": "Off",
+      "manual": "By an officer",
+      "api": "Automatic"
+    },
     "list": {
       "hint": "Separate values with commas"
     },

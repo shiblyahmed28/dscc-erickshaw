@@ -121,6 +121,9 @@ def find_user_by_email(email: str) -> dict[str, Any] | None:
     return users[0] if users else None
 
 
+DEFAULT_LOCALE = "bn"
+
+
 def create_user(
     *,
     email: str = "",
@@ -146,6 +149,8 @@ def create_user(
         "enabled": enabled,
         "emailVerified": email_verified,
         "requiredActions": required_actions or [],
+        # the language of the first email and page (B-105); a person changes it on the page
+        "attributes": {"locale": [DEFAULT_LOCALE]},
     }
     if email:
         body["email"] = email

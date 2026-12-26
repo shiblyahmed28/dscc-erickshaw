@@ -28,7 +28,7 @@ import { StatusChip } from '@/shared/components/StatusChip'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import type { FileUrl } from '@/shared/files/useFileUrl'
-import { formatDate, formatDateTime } from '@/shared/i18n/format'
+import { formatDate, formatDateTime, formatNumber } from '@/shared/i18n/format'
 import { useLang } from '@/shared/i18n/useLang'
 import { useUiStyle } from '@/shared/style/context'
 import { DecisionBox, FileFolder, FileHead } from '@/features/nothi/FileView'
@@ -92,6 +92,10 @@ export default function LicenceAppReviewPage() {
       </Can>
     ) : null
 
+  // a larger quota is not called a model approval (B-106)
+  const kind = app.model_change
+    ? t(`manufacturer:apply.kind.${app.model_change}`)
+    : ta(`type.${app.type}`)
   const applicantSection = app.applicant ? (
     <section className="grid gap-2 rounded-xl border border-line bg-surface p-4">
       <h2 className="m-0 text-base font-semibold">{t('apps.review.applicant')}</h2>
@@ -130,6 +134,14 @@ export default function LicenceAppReviewPage() {
             {app.company.target
               ? ` · ${pick(app.company.target.model)} · ${app.company.target.licence_no}`
               : ''}
+          </p>
+        ) : null}
+        {app.company?.target ? (
+          <p className="m-0" data-testid="quota-now">
+            {t('manufacturer:apply.quotaNow', {
+              used: formatNumber(app.company.target.quota_used ?? 0, lang),
+              total: formatNumber(app.company.target.quota_total ?? 0, lang),
+            })}
           </p>
         ) : null}
         {app.type === 'LICENCE_RENEWAL' && app.licence ? (
@@ -444,8 +456,8 @@ export default function LicenceAppReviewPage() {
     return (
       <div className="grid gap-4">
         <FileHead
-          fileNo={app.application_no || ta(`type.${app.type}`)}
-          line={ta(`type.${app.type}`)}
+          fileNo={app.application_no || kind}
+          line={kind}
           meta={[{ label: ta('detail.state'), value: pick(app.state_label) }]}
         />
         {flagsBlock}
@@ -496,8 +508,8 @@ export default function LicenceAppReviewPage() {
   return (
     <div className="grid gap-4">
       <PageHeader
-        title={app.application_no || ta(`type.${app.type}`)}
-        subtitle={`${ta(`type.${app.type}`)} · ${pick(app.state_label)}`}
+        title={app.application_no || kind}
+        subtitle={`${kind} · ${pick(app.state_label)}`}
       />
       {flagsBlock}
       {issueBlock}

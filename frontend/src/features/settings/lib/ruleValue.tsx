@@ -48,7 +48,12 @@ function unitOf(code: string): string | null {
   return UNITS.find(([suffix]) => code.endsWith(suffix))?.[1] ?? null
 }
 
-/** A rule value in words, e.g. `30 working days`, `Yes`, `60, 30, 7`, `limit 5 · WARN`. */
+/** The parts and the choices of a rule in words; one without a word stays as it is. */
+export function ruleWord(word: string, t: TFunction): string {
+  return t(`settings:rules.word.${word}`, { defaultValue: word })
+}
+
+/** A rule value in words, e.g. `30 working days`, `Yes`, `60, 30, 7`, `Limit: 5 · Mode: Warn`. */
 export function formatRuleValue(code: string, value: unknown, lang: Lang, t: TFunction): string {
   if (typeof value === 'boolean') return t(`settings:rules.bool.${value}`)
   if (typeof value === 'number') {
@@ -56,13 +61,17 @@ export function formatRuleValue(code: string, value: unknown, lang: Lang, t: TFu
     const n = formatNumber(value, lang)
     return unit ? `${n} ${t(`settings:rules.unit.${unit}`)}` : n
   }
-  if (typeof value === 'string') return value
+  if (typeof value === 'string') return ruleWord(value, t)
   if (Array.isArray(value)) {
     return value.map((v) => (typeof v === 'number' ? formatNumber(v, lang) : String(v))).join(', ')
   }
   if (value && typeof value === 'object') {
     return Object.entries(value as Record<string, unknown>)
-      .map(([k, v]) => `${k} ${typeof v === 'number' ? formatNumber(v, lang) : String(v)}`)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(
+        ([k, v]) =>
+          `${ruleWord(k, t)}: ${typeof v === 'number' ? formatNumber(v, lang) : ruleWord(String(v), t)}`,
+      )
       .join(' · ')
   }
   return ''

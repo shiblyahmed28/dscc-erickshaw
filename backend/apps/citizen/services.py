@@ -19,7 +19,9 @@ from apps.fleet import selectors as fleet_selectors
 from apps.fleet.enums import Shift
 from apps.iam import contact
 from apps.iam.models import User
+from apps.person import nid_limits
 from apps.person import services as person_services
+from apps.person.enums import NidLimitKind
 from apps.person.models import Person
 from apps.workflow import approvals, billing, forms
 from apps.workflow import services as workflow_services
@@ -176,6 +178,10 @@ def start_online_draft(
     citizen pays (or at once when no form fee is active)."""
     _require_profile(user)
     person = Person.objects.get(pk=str(user.person_id))
+    # refused before the form is paid for, as the licences are; the submit checks again (B-104)
+    limit = nid_limits.NidLimitService.check(person, NidLimitKind.ERICKSHAW)
+    if limit.blocks:
+        raise limit.refusal(citizen=True)
     app = workflow_services.start_draft(
         actor=user,
         type=type,

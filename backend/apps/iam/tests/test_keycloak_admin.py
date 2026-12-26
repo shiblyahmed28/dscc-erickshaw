@@ -68,6 +68,7 @@ def test_create_user_returns_id_from_location_and_sends_password_flags(http):
     assert uid == "abc-123"
     body = http["requests"][-1][3]["json"]
     assert body["username"] == "x@example.com" and body["requiredActions"] == ["CONFIGURE_TOTP"]
+    assert body["attributes"] == {"locale": ["bn"]}  # B-105: the first email is in Bangla
     assert body["credentials"] == [
         {"type": "password", "value": "placeholder-pw", "temporary": False}
     ]

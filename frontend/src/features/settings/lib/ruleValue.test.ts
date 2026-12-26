@@ -37,8 +37,8 @@ describe('formatRuleValue', () => {
     expect(formatRuleValue('MAX_SPEED_KMH', 25, 'bn', t)).toBe('২৫ কিমি/ঘণ্টা')
     expect(formatRuleValue('INSURANCE_REQUIRED', false, 'bn', t)).toBe('না')
     expect(formatRuleValue('RENEWAL_REMINDER_DAYS', [60, 30, 7], 'bn', t)).toBe('৬০, ৩০, ৭')
-    expect(formatRuleValue('MAX_REG_PER_NID', { limit: 5, mode: 'WARN' }, 'bn', t)).toBe(
-      'limit ৫ · mode WARN',
+    expect(formatRuleValue('MAX_REG_PER_NID', { mode: 'WARN', limit: 5 }, 'bn', t)).toBe(
+      'সীমা: ৫ · পদ্ধতি: সতর্কতা',
     )
   })
 
@@ -48,7 +48,7 @@ describe('formatRuleValue', () => {
     expect(formatRuleValue('HORN_MAX_DB', 40, 'en', t)).toBe('40 dB')
     expect(formatRuleValue('MIN_AGE', 18, 'en', t)).toBe('18 years')
     expect(formatRuleValue('INSURANCE_REQUIRED', true, 'en', t)).toBe('Yes')
-    expect(formatRuleValue('NID_VERIFY_MODE', 'manual', 'en', t)).toBe('manual')
+    expect(formatRuleValue('NID_VERIFY_MODE', 'manual', 'en', t)).toBe('By an officer')
     expect(formatRuleValue('REFUNDABLE_FEE_CODES', ['REG_2P', 'REG_4P'], 'en', t)).toBe(
       'REG_2P, REG_4P',
     )

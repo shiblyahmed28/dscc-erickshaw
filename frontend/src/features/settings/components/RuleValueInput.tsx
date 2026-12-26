@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Field, selectClass, TextField } from '@/features/iam/components/fields'
-import { parseIntList, parseStringList, schemaKind } from '../lib/ruleValue'
+import { parseIntList, parseStringList, ruleWord, schemaKind } from '../lib/ruleValue'
 import type { JsonSchema } from '../types'
 
 interface Props {
@@ -53,7 +53,7 @@ export function RuleValueInput({ schema, value, onChange, label }: Props) {
           >
             {(schema.enum ?? []).map((option) => (
               <option key={String(option)} value={String(option)}>
-                {String(option)}
+                {ruleWord(String(option), t)}
               </option>
             ))}
           </select>
@@ -84,7 +84,7 @@ export function RuleValueInput({ schema, value, onChange, label }: Props) {
         <RuleValueInput
           key={name}
           schema={child}
-          label={name}
+          label={ruleWord(name, t)}
           value={current[name]}
           onChange={(v) => onChange({ ...current, [name]: v })}
         />

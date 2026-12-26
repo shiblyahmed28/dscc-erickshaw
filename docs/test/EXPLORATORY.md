@@ -144,4 +144,7 @@ QA stack, in Bangla, invented people. The state of each workflow is in the root 
 - **W05, in part:** the bell, templates, rules, matrix, dispatch list; SMS and e-mails seen arriving in the other walks.
 - **W06 and W08, new model:** maker1's application MDA-2026-000001 (values over the limits refused), papers verified, committee vote with quorum, factory visit, two checklists (signing without the photo refused by name), chair's decision with quota 50, licence DSCC-MDL-2026-00002. Company licence renewal LRA-2026-000002 paid and decided.
 - **W12, complete:** counter sale and Form-1 of APP-2026-000025 (chassis from DSCC's list, zone and garage, the owner as driver, a photo that is too small refused), hand-in while the server restarted (told to try again, nothing lost), acknowledgement slip, the owner's password link (weak password refused), first sign-in with the fee to pay.
-- Found: B-062 to B-103, G-019, G-020.
+- **W07, complete:** MLA-2026-000003 (Lalbagh Bahon Industries): an 11-digit director NID refused, 15 papers, documents round, a failed and a repeated model test, factory visit, quota 30, fee ৳57,500, licence DSCC-MFL-2026-00002, the company's own link: authenticator, password, first sign-in.
+- **W08, complete:** larger quota MDA-2026-000002: fee, papers, chair's vote and decision by hand (the second vote cast through the service), quota 30 to 50.
+- **W13, the limit:** set to 1 and "refuse" from today: the owner is refused with the neutral text before paying. The page does not change a rule twice on one day, so the QA row was set back to 5 and "warn" in the shell.
+- Found: B-062 to B-107, G-019, G-020.

@@ -41,8 +41,8 @@
       "limit": 5,
       "mode": "WARN"
     },
-    "description_bn": "একটি এনআইডিতে সর্বোচ্চ নিবন্ধন; mode = WARN বা BLOCK",
-    "description_en": "Maximum registrations per NID; mode WARN or BLOCK",
+    "description_bn": "একটি এনআইডিতে সর্বোচ্চ নিবন্ধন: সীমা পূর্ণ হলে সতর্কতা বা বাধা",
+    "description_en": "Maximum registrations per NID: warn or refuse when the limit is reached",
     "gazette_ref": "S.R.O. 384-Law/2026, Rule 4(8); mode = DSCC decision",
     "effective_from": "2026-10-29",
     "effective_to": null

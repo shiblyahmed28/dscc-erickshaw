@@ -374,7 +374,11 @@ export default function CommitteeRoundPage() {
     <div className="grid gap-4">
       <PageHeader
         title={app.application_no}
-        subtitle={`${ta(`type.${app.type}`)} · ${pick(app.state_label)}`}
+        subtitle={`${
+          app.model_change
+            ? tl(`manufacturer:apply.kind.${app.model_change}`)
+            : ta(`type.${app.type}`)
+        } · ${pick(app.state_label)}`}
       />
       <p className="m-0">
         <Link to="/committee" className="inline-block min-h-11 content-center underline">
