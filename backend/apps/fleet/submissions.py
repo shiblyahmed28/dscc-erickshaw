@@ -20,9 +20,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit, events, files, numbering, settings_store
+from apps.core import audit, events, files, numbering, row_problems, settings_store
 from apps.core.enums import AuditAction, FilePurpose
 from apps.core.exceptions import BusinessRuleError
+from apps.core.messages import message_pair
 
 from . import chassis_import, chassis_policy, chassis_services, manufacturers, quota
 from .enums import (
@@ -88,6 +89,34 @@ _REQUIRED_BATTERY = (
     ("count", "battery count"),
     ("weight_kg", "battery weight"),
 )
+# the same parts in Bangla, for the refusal the maker reads (X18 B-108)
+MISSING_BN = {
+    "model": "মডেল",
+    "year": "সাল",
+    "colour": "রং",
+    "seats": "আসন সংখ্যা",
+    "body type": "বডির ধরন",
+    "length": "দৈর্ঘ্য",
+    "width": "প্রস্থ",
+    "height": "উচ্চতা",
+    "controller no": "কন্ট্রোলার নম্বর",
+    "speed limiter": "গতি সীমাবদ্ধকের রেটিং",
+    "horn": "হর্নের রেটিং",
+    "speedometer": "স্পিডোমিটার লাগানো",
+    "speedometer serial": "স্পিডোমিটার নম্বর",
+    "battery type": "ব্যাটারির ধরন",
+    "battery capacity": "ব্যাটারির ক্ষমতা",
+    "battery voltage": "ব্যাটারির ভোল্টেজ",
+    "battery brand": "ব্যাটারির ব্র্যান্ড",
+    "battery serial": "ব্যাটারির সিরিয়াল",
+    "battery count": "ব্যাটারির সংখ্যা",
+    "battery weight": "ব্যাটারির ওজন",
+    "photo front": "সামনের ছবি",
+    "photo back": "পেছনের ছবি",
+    "photo left": "বাঁ পাশের ছবি",
+    "photo right": "ডান পাশের ছবি",
+    "photo chassis_plate": "চেসিস প্লেটের ছবি",
+}
 
 
 def _err(code: str, **fmt: Any) -> BusinessRuleError:
@@ -424,7 +453,16 @@ def submit(
             if all(all(p.startswith("photo ") for p in v) for v in problems.values())
             else "CHASSIS_INCOMPLETE"
         )
-        raise BusinessRuleError.from_code(code, missing=shown, data={"problems": problems})
+        shown_bn = "; ".join(
+            f"{k}: {', '.join(MISSING_BN.get(x, x) for x in v)}"
+            for k, v in list(problems.items())[:3]
+        )
+        raise BusinessRuleError(
+            code,
+            message_pair(code, missing=shown_bn)[0],
+            message_pair(code, missing=shown)[1],
+            data={"problems": problems},
+        )
     now = timezone.now()
     for c in chosen:
         if quota.licence_blocked(c):
@@ -532,7 +570,7 @@ def _extras(raw: dict[str, Any], problems: list[str]) -> dict[str, Any]:
 
 
 def _message(exc: BusinessRuleError) -> str:
-    return str(exc.detail)
+    return row_problems.Note(exc.message_en, exc.message_bn)
 
 
 def read_images(
@@ -684,9 +722,9 @@ def _import_file(
             problems.setdefault(row_no, []).append(note)
     report = Report(
         rows=len(rows),
-        create=len(plan),
+        create=sum(1 for r, _v, _b in plan if r.number not in problems),
         images=len(pictures),
-        errors=[{"row": n, "problems": p} for n, p in sorted(problems.items())],
+        errors=[row_problems.row_error(n, p) for n, p in sorted(problems.items())],
         unmatched_images=unmatched,
     )
     if dry_run:

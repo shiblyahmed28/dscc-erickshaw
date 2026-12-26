@@ -307,6 +307,9 @@ describe('Import page', () => {
       expect(sent.get('dry_run')).toBe('false')
       expect((sent.get('images') as File).name).toBe('images.zip')
     })
+    // the old check goes with the import: nothing says "you can import now" any more (B-108)
+    await waitFor(() => expect(screen.queryByTestId('report')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: manufacturer.import.apply })).toBeDisabled()
   })
 })
 

@@ -490,3 +490,13 @@ def test_only_the_local_test_inbox_has_no_daily_cap(db, settings, mode, allowed)
     settings.EMAIL_MAX_PER_MINUTE = 100
     with time_machine.travel("2026-11-21 09:00:00+06:00", tick=False):
         assert sum(guard.allow_email().allowed for _ in range(5)) == allowed
+
+
+def test_counts_and_days_are_in_bangla_digits_in_a_bangla_message():
+    """X18 B-110: "২টি চেসিস", never "2টি"; a number that is a code keeps its digits."""
+    from apps.notify import rendering
+
+    values = {"count": "2", "days_left": 7, "batch_no": "CHB-2026-000002"}
+    text = "{{ batch_no }}: {{ count }} / {{ days_left }}"
+    assert rendering.render(text, values, "bn") == "CHB-2026-000002: ২ / ৭"  # noqa: RUF001
+    assert rendering.render(text, values, "en") == "CHB-2026-000002: 2 / 7"

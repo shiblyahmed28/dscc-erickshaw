@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { actAsHeaders } from '@/shared/api/actAs'
 import { apiFetch, apiUrl, getAuthToken } from '@/shared/api/client'
 import type { BatteryForm } from '@/features/chassis/types'
+import type { RowProblems } from '@/shared/i18n/rowProblems'
 import { batteryBody } from '@/features/chassis/types'
 
 const ROOT = '/fleet/portal'
@@ -106,7 +107,7 @@ export interface ImportReport {
   rows: number
   create: number
   images: number
-  errors: { row: number; problems: string[] }[]
+  errors: RowProblems[]
   unmatched_images: string[]
   batch_id: string | null
 }

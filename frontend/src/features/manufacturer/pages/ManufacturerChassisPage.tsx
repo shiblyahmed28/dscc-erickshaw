@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { formatNumber } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { selectClass, TextField } from '@/features/iam/components/fields'
@@ -135,6 +137,7 @@ function Row({ c, onEdit }: { c: PortalChassis; onEdit: (c: PortalChassis) => vo
   const del = useDeleteChassis()
   const submit = useSubmit()
   const [confirm, setConfirm] = useState(false)
+  const lang = useLang()
   const editable = EDITABLE.includes(c.approval_status)
   return (
     <li className="grid gap-2 rounded-2xl border border-line bg-surface p-4" data-testid="chassis">
@@ -145,7 +148,8 @@ function Row({ c, onEdit }: { c: PortalChassis; onEdit: (c: PortalChassis) => vo
         </span>
       </div>
       <p className="m-0 text-sm">
-        {c.motor_no} · {c.model || '—'} · {c.seat_capacity} {t('chassis.seats')}
+        {c.motor_no} · {c.model || '—'} ·{' '}
+        {c.seat_capacity == null ? '—' : formatNumber(c.seat_capacity, lang)} {t('chassis.seats')}
       </p>
       {c.review_note && (c.approval_status === 'RETURNED' || c.approval_status === 'REJECTED') ? (
         <p className="m-0 text-sm text-warn" data-testid="review-note">

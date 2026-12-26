@@ -14,7 +14,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core import audit
+from apps.core import audit, row_problems
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError
 
@@ -258,7 +258,7 @@ def _validate(
             else:
                 problems.append("battery_count: use a whole number from 1")
         if problems:
-            errors.append({"row": i, "problems": problems})
+            errors.append(row_problems.row_error(i, problems))
             continue
         good.append(_Row(i, maker, name, code, raw["chassis"], raw["motor"], fields, battery))
     return good, errors, sorted(new_makers.values())

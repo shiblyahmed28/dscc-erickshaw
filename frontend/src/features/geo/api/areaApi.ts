@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, apiUrl, getAuthToken } from '@/shared/api/client'
+import type { RowProblems } from '@/shared/i18n/rowProblems'
 import type { components } from '@/shared/api/schema'
 
 type S = components['schemas']
@@ -23,7 +24,7 @@ export interface ImportReport {
   rows: number
   create: number
   update: number
-  errors: { row: number; problems: string[] }[]
+  errors: RowProblems[]
   batch_id: string | null
 }
 

@@ -30,7 +30,6 @@ STAGES = {
     "verify": (ChassisApproval.SUBMITTED, VERIFY),
     "approve": (ChassisApproval.VERIFIED, APPROVE),
 }
-MAX_ROWS = 300
 
 
 def _user(request: Request) -> User:
@@ -76,7 +75,6 @@ class ChassisReviewViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     permission_classes = [HasPermission]
     permission_map = {"list": PAGE, "batches": PAGE, "verify": VERIFY, "decide": APPROVE}
     serializer_class = cs.ChassisSerializer
-    pagination_class = None
 
     def get_queryset(self) -> QuerySet[ChassisMaster]:
         if getattr(self, "swagger_fake_view", False):
@@ -97,8 +95,8 @@ class ChassisReviewViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         ]
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        rows = self.get_queryset()[:MAX_ROWS]
-        return Response({"results": cs.ChassisSerializer(rows, many=True).data})
+        # a page at a time: the screen shows the total and the next page (X18 B-109)
+        return super().list(request, *args, **kwargs)
 
     @extend_schema(
         parameters=[OpenApiParameter("stage", str, enum=["verify", "approve"])],

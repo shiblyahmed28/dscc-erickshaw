@@ -21,6 +21,14 @@ from . import catalogue
 
 SUBJECT_MAX = 120
 SMS_MAX = 160
+# counts, days and money: written in Bangla digits in a Bangla message (X18 B-110). A number that
+# is a code, such as an application or licence number, keeps the digits it is printed with.
+NUMBER_KEYS = frozenset(
+    {
+        "amount", "attempt_no", "attempts_left", "cap", "changed", "count", "days_left",
+        "fee_amount", "limit", "quota", "sent", "sla_days", "total",
+    }
+)  # fmt: skip
 _ENGINE = Engine(autoescape=True, debug=False)
 ALLOWED_NODES = (TextNode, VariableNode, IfNode, CommentNode)
 
@@ -78,6 +86,8 @@ def flatten(values: dict[str, Any], lang: str) -> dict[str, Any]:
             out[key] = bn_digits(clock) if lang == "bn" else clock
         elif value is None:
             out[key] = ""
+        elif lang == "bn" and key in NUMBER_KEYS:
+            out[key] = bn_digits(value)
         else:
             out[key] = value
     return out

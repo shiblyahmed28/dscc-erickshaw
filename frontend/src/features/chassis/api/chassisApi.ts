@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, apiUrl, getAuthToken } from '@/shared/api/client'
+import type { RowProblems } from '@/shared/i18n/rowProblems'
 import type { Chassis, ChassisBatch, ChassisPhotoView, VehicleBattery } from '../types'
 
 const ROOT = '/fleet/chassis'
@@ -20,7 +21,7 @@ export const EMPTY_CHASSIS_FILTERS: ChassisFilters = { q: '', manufacturer: '', 
 export interface ImportReport {
   rows: number
   create: number
-  errors: { row: number; problems: string[] }[]
+  errors: RowProblems[]
   new_manufacturers: string[]
   batch_id: string | null
 }

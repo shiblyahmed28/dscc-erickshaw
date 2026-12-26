@@ -83,6 +83,9 @@ def test_a_submitted_batch_goes_through_verification_and_the_cro_to_the_form1_se
     assert reason_of("CH0001") == "CHASSIS_NOT_APPROVED"  # not approved yet
     queue = client(verifier).get(REVIEW + "?stage=verify").json()["results"]
     assert len(queue) == 3
+    # a page at a time with the total, or the screen shows "page 1 / " and no way on (X18 B-109)
+    one = client(verifier).get(REVIEW + "?stage=verify&page=2&page_size=2").json()
+    assert one["count"] == 3 and len(one["results"]) == 1
     batches = client(verifier).get(REVIEW + "batches/?stage=verify").json()["results"]
     assert batches[0]["waiting"] == 3 and batches[0]["manufacturer_code"] == "ACME"
     # the CRO has nothing yet
@@ -337,7 +340,7 @@ def test_each_notification_reaches_the_right_people_with_the_decision(
         },
     )
     assert ctx.values["decision"]["en"] == "Returned" and ctx.values["note"] == "blurry"
-    assert ctx.officer_path == "/manufacturer/chassis"
+    assert ctx.officer_path == "/officer/manufacturer/chassis"  # the portal's address (B-097)
     mine = {r.user.pk for r in audiences.resolve("EVENT_ORGANISATION", ctx) if r.user}
     assert user.pk in mine and verifier.pk not in mine
 

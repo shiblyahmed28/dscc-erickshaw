@@ -9,7 +9,8 @@ import { LoadingState } from '@/shared/components/LoadingState'
 import { PageHeader } from '@/shared/components/PageHeader'
 import { Pager } from '@/shared/components/Pager'
 import { Button } from '@/shared/components/ui/button'
-import { formatDate } from '@/shared/i18n/format'
+import { formatDate, formatNumber } from '@/shared/i18n/format'
+import { rowProblemText } from '@/shared/i18n/rowProblems'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   downloadTemplate,
@@ -23,6 +24,8 @@ import { LicenceBanner } from '../components/LicenceBanner'
 
 function Report({ r }: { r: ImportReport }) {
   const { t } = useTranslation('manufacturer')
+  const lang = useLang()
+  const n = (v: number) => formatNumber(v, lang)
   return (
     <section
       aria-label={t('import.report')}
@@ -30,13 +33,13 @@ function Report({ r }: { r: ImportReport }) {
       data-testid="report"
     >
       <p className="m-0">
-        {t('import.summary', { rows: r.rows, create: r.create, images: r.images })}
+        {t('import.summary', { rows: n(r.rows), create: n(r.create), images: n(r.images) })}
       </p>
       {r.errors.length > 0 ? (
         <ul className="m-0 grid list-none gap-1 p-0 text-sm text-bad">
           {r.errors.map((e) => (
             <li key={e.row}>
-              {t('import.row', { row: e.row })}: {e.problems.join('; ')}
+              {t('import.row', { row: n(e.row) })}: {rowProblemText(e, lang)}
             </li>
           ))}
         </ul>
@@ -69,7 +72,7 @@ function BatchRow({ b }: { b: PortalBatch }) {
       </p>
       <p className="m-0 text-sm text-muted">
         {Object.entries(b.counts)
-          .map(([k, n]) => `${t(`status.${k}`)}: ${n}`)
+          .map(([k, n]) => `${t(`status.${k}`)}: ${formatNumber(n, lang)}`)
           .join(' · ')}
       </p>
       {drafts > 0 ? (
@@ -82,11 +85,13 @@ function BatchRow({ b }: { b: PortalBatch }) {
               onClick={() =>
                 void submit
                   .mutateAsync({ batch: b.id })
-                  .then((r) => toast.success(t('batch.submitted', { n: r.submitted })))
+                  .then((r) =>
+                    toast.success(t('batch.submitted', { n: formatNumber(r.submitted, lang) })),
+                  )
                   .catch((e: unknown) => toast.error(apiError(e)))
               }
             >
-              {t('batch.submit', { n: drafts })}
+              {t('batch.submit', { n: formatNumber(drafts, lang) })}
             </Button>
           </div>
         </Can>
@@ -100,11 +105,13 @@ export default function ManufacturerImportPage() {
   const { t } = useTranslation('manufacturer')
   const apiError = useApiError()
   const [page, setPage] = useState(1)
+  const lang = useLang()
   const batches = usePortalBatches(page)
   const importer = useImportList()
   const [file, setFile] = useState<File | null>(null)
   const [images, setImages] = useState<File | null>(null)
   const [report, setReport] = useState<ImportReport | null>(null)
+  const [round, setRound] = useState(0)
   const clean = report !== null && report.errors.length === 0 && report.create > 0
 
   const run = (dryRun: boolean) => {
@@ -112,11 +119,12 @@ export default function ManufacturerImportPage() {
     void importer
       .mutateAsync({ file, images, dryRun })
       .then((r) => {
-        setReport(r)
+        setReport(dryRun ? r : null)
         if (!dryRun) {
-          toast.success(t('import.done', { n: r.create }))
+          toast.success(t('import.done', { n: formatNumber(r.create, lang) }))
           setFile(null)
           setImages(null)
+          setRound((n) => n + 1) // empties the two file fields
         }
       })
       .catch((e: unknown) => toast.error(apiError(e)))
@@ -142,6 +150,7 @@ export default function ManufacturerImportPage() {
           <label className="grid gap-1 text-sm">
             {t('import.file')}
             <input
+              key={`list-${round}`}
               type="file"
               accept=".xlsx,.csv"
               onChange={(e) => {
@@ -153,6 +162,7 @@ export default function ManufacturerImportPage() {
           <label className="grid gap-1 text-sm">
             {t('import.images')}
             <input
+              key={`images-${round}`}
               type="file"
               accept=".zip"
               onChange={(e) => {

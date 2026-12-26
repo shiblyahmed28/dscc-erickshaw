@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { formatNumber } from '@/shared/i18n/format'
+import { useLang } from '@/shared/i18n/useLang'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useApiError } from '@/shared/api/useApiError'
@@ -39,6 +41,7 @@ function Panel({ stage }: { stage: Stage }) {
   const verify = useVerify()
   const decide = useDecide()
   const bn = i18n.language === 'bn'
+  const lang = useLang()
 
   if (batches.isPending || rows.isPending) return <LoadingState />
   if (batches.isError || rows.isError) {
@@ -126,7 +129,8 @@ function Panel({ stage }: { stage: Stage }) {
                   />
                   <strong className="font-mono">{c.chassis_no}</strong>
                   <span className="text-sm">
-                    {c.motor_no} · {c.model || '—'} · {c.seat_capacity} {t('chassis.seats')}
+                    {c.motor_no} · {c.model || '—'} · {formatNumber(c.seat_capacity ?? 0, lang)}{' '}
+                    {t('chassis.seats')}
                   </span>
                   <span className="text-sm">
                     {bn ? c.manufacturer_name_bn : c.manufacturer_name_en}

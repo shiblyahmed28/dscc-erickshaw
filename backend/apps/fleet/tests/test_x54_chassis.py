@@ -232,6 +232,7 @@ def test_an_import_needs_the_part_columns_and_a_plate_picture(user, acme, three)
     problems = {e["row"]: " ".join(e["problems"]) for e in report["errors"]}
     assert "speedometer_serial: required" in problems[2]
     assert "chassis plate photo: required" in problems[3]
+    assert report["create"] == 0  # a refused row is not counted as importable (X18 B-108)
 
 
 # ------------------------------------------------------------------ the sale

@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog'
 import { formatNumber } from '@/shared/i18n/format'
+import { rowProblemText } from '@/shared/i18n/rowProblems'
 import { useLang } from '@/shared/i18n/useLang'
 import {
   downloadAreaTemplate,
@@ -86,7 +87,7 @@ export function AreaImportDialog({ onClose }: { onClose: () => void }) {
               <ul className="m-0 pl-5 text-sm text-bad">
                 {report.errors.slice(0, 50).map((e) => (
                   <li key={e.row}>
-                    {t('areas.row', { row: n(e.row) })}: {e.problems.join('; ')}
+                    {t('areas.row', { row: n(e.row) })}: {rowProblemText(e, lang)}
                   </li>
                 ))}
               </ul>

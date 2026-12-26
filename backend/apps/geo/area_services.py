@@ -15,7 +15,7 @@ from django.db.models import Q, QuerySet
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from apps.core import audit
+from apps.core import audit, row_problems
 from apps.core.enums import AuditAction
 from apps.core.exceptions import BusinessRuleError, ConflictError
 
@@ -359,7 +359,7 @@ def _validate(rows: list[dict[str, str]]) -> tuple[list[_Row], list[dict[str, An
             problems.append("repeated in the file")
         seen.add(key)
         if problems:
-            errors.append({"row": i, "problems": problems})
+            errors.append(row_problems.row_error(i, problems))
             continue
         aliases = _clean_aliases(row.get("aliases", "").split(";"))
         good.append(_Row(i, wards[number], name_en, name_bn, zone, aliases))
