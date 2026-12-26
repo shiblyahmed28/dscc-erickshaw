@@ -151,4 +151,5 @@ QA stack, in Bangla, invented people. The state of each workflow is in the root 
 - **W21, chips:** 500 chips refused (quota leaves 50), 3 allocated, handed over, received; a wrong chassis number, a reused tap and a forged tap refused, one installed; replacement asked and approved; the check page: passed, same tap, tamper loop open, counter jump, counter back (blocks the chip).
 - **W13, complete:** a blocked NID (red for the officer, nothing shown to the citizen) and one that is not in the record; the application rejected with a reason, the chassis free again.
 - **W14, in part:** failed, cancelled and delayed payments of one invoice (the poller found the late one). The fitness and registration stages of APP-2026-000025 and -26 were moved on with the simulator.
-- Found: B-062 to B-118, G-019, G-020.
+- **W10, complete:** "allow chassis not in the system" switched on; Jasim typed one by hand (future year and nine seats refused; a real unsold chassis typed by hand refused with the neutral text); the warning before submitting; red flag, failed check and blocked NID on the CRO's page; approval closed until "add to the list?" is answered ("no" needs a reason, "yes" a maker); the chassis added as used; plate given. Then the switch off, all protections off with a reason, each on again.
+- Found: B-062 to B-119, G-019, G-020.

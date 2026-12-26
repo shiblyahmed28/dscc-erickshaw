@@ -29,6 +29,8 @@ function SwitchRow({
   const [confirming, setConfirming] = useState(false)
   const on = entry.value === true
   const grey = greyedOut(entry.key, entries)
+  // a protection is loosened by unticking it; "allow chassis not in the system" by ticking it
+  const loosens = !entry.protection
   const by = lang === 'bn' ? entry.current?.changed_by_name_bn : entry.current?.changed_by_name_en
   const apply = (value: boolean, reason: string) =>
     set
@@ -49,7 +51,9 @@ function SwitchRow({
           className="mt-1 size-5"
           checked={on}
           disabled={set.isPending}
-          onChange={(e) => (e.target.checked ? void apply(true, '') : setConfirming(true))}
+          onChange={(e) =>
+            e.target.checked === loosens ? setConfirming(true) : void apply(!loosens, '')
+          }
         />
         <span className="grid gap-0.5">
           <span className="font-medium">{lang === 'bn' ? entry.label_bn : entry.label_en}</span>
@@ -68,13 +72,15 @@ function SwitchRow({
       </label>
       <ConfirmDialog
         open={confirming}
-        title={t('chassisProtection.offTitle', {
+        title={t(entry.protection ? 'chassisProtection.offTitle' : 'chassisProtection.allowTitle', {
           name: lang === 'bn' ? entry.label_bn : entry.label_en,
         })}
-        description={t('chassisProtection.offHelp')}
+        description={t(
+          entry.protection ? 'chassisProtection.offHelp' : 'chassisProtection.allowHelp',
+        )}
         requireReason
         destructive
-        onConfirm={(reason) => void apply(false, reason)}
+        onConfirm={(reason) => void apply(loosens, reason)}
         onCancel={() => setConfirming(false)}
       >
         <p className="m-0 text-sm">{lang === 'bn' ? entry.help_bn : entry.help_en}</p>

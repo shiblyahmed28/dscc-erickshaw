@@ -611,6 +611,8 @@
     "turnAllOffHelp": "Every check listed below stops. Only whether the chassis number exists in the master is checked. It is saved as one version and written to the audit log; there is no \"turn all on\" — tick again what you want.",
     "offTitle": "Turn off: {{name}}?",
     "offHelp": "This check will stop. Give a reason; the change is versioned and audited.",
+    "allowTitle": "Turn on: {{name}}?",
+    "allowHelp": "Applications may then carry a chassis that is not in the list. Give a reason; the change is versioned and audited.",
     "lastChanged": "Last changed by {{who}} on {{date}}",
     "alwaysOn": "These are always on",
     "always": {

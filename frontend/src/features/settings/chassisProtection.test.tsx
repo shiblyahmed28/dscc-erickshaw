@@ -133,6 +133,32 @@ describe('the chassis protection switches (X16)', () => {
     )
   })
 
+  it('allowing unknown chassis asks for a reason, forbidding them does not (B-119)', async () => {
+    const { unmount } = renderWithProviders(<ChassisProtectionPanel entries={ENTRIES} />)
+    const box = () =>
+      within(screen.getByTestId('switch-CHASSIS_ALLOW_UNKNOWN')).getByRole('checkbox')
+    await userEvent.click(box())
+    expect(await screen.findByText(settingsBn.chassisProtection.allowHelp)).toBeInTheDocument()
+    const url = '/core/settings/CHASSIS_ALLOW_UNKNOWN/versions/'
+    expect(mocks.apiFetch).not.toHaveBeenCalledWith(url, expect.anything())
+    unmount()
+    renderWithProviders(
+      <ChassisProtectionPanel
+        entries={[
+          ...ENTRIES.slice(0, 3),
+          entry('CHASSIS_ALLOW_UNKNOWN', true, { protection: false }),
+        ]}
+      />,
+    )
+    await userEvent.click(box())
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(url, {
+        method: 'POST',
+        body: { value: false, reason: '' },
+      }),
+    )
+  })
+
   it('"Turn all protection off" lists exactly what will stop being checked', async () => {
     renderWithProviders(<ChassisProtectionPanel entries={ENTRIES} />)
     await userEvent.click(
